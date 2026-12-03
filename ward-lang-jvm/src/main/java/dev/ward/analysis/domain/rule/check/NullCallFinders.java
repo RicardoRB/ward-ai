@@ -57,6 +57,7 @@ final class NullCallFinders {
         (type, method, hits) -> {
           final Set<String> names = NullFlow.nullable(type, method);
           final Set<String> calls = NullFlow.nullableCalls(type);
+          final int before = hits.size();
           for (final SyntaxNode expression : NullSyntax.expressions(method.body())) {
             final List<SyntaxNode> parts = expression.children();
             if (parts.size() == NullSyntax.BINARY
@@ -67,6 +68,7 @@ final class NullCallFinders {
               hits.add(NullHit.at(parts.get(0), SyntaxWalk.text(parts.get(0))));
             }
           }
+          NullPrivateGuards.dropChecked(type, method, hits.subList(before, hits.size()));
         }
     );
   }
