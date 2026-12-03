@@ -321,7 +321,7 @@ methodSignature
     ;
 
 typeAliasDeclaration
-    : Export? 'type' identifier typeParameters? '=' type_ eos
+    : Export? Declare? 'type' identifier typeParameters? '=' type_ eos
     ;
 
 constructorDeclaration
