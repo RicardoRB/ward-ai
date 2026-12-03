@@ -141,3 +141,15 @@ check = "array-range"
 mode = "length"
 message = "the length does not fit the array from this offset, so this throws IndexOutOfBoundsException"
 '''
+
+[[rules]]
+id = "ward:java/inverted-length-guard"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "inverted-length-guard"
+message = "the branch runs only when the string is shorter than the index, so this call always throws StringIndexOutOfBoundsException; the test is inverted"
+'''

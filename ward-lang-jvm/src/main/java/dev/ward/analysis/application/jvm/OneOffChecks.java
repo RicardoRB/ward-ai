@@ -10,6 +10,7 @@ import dev.ward.analysis.domain.rule.check.ArrayRangeCheck;
 import dev.ward.analysis.domain.rule.check.ByteAddCheck;
 import dev.ward.analysis.domain.rule.check.CastedArgumentCheck;
 import dev.ward.analysis.domain.rule.check.ControlBodyBracesCheck;
+import dev.ward.analysis.domain.rule.check.InvertedLengthGuardCheck;
 import dev.ward.analysis.domain.rule.check.LoopEndsWithBranchCheck;
 import dev.ward.analysis.domain.rule.check.StringRangeCheck;
 import dev.ward.analysis.domain.rule.check.TerminateVmCheck;
@@ -50,6 +51,10 @@ final class OneOffChecks {
         entry("terminate-vm", toml -> new TerminateVmCheck(TomlValues.required(toml, MESSAGE))),
         entry("byte-add", toml -> new ByteAddCheck(TomlValues.required(toml, MESSAGE))),
         entry("time-from-int", toml -> new TimeFromIntCheck(TomlValues.required(toml, MESSAGE))),
+        entry(
+            "inverted-length-guard",
+            toml -> new InvertedLengthGuardCheck(TomlValues.required(toml, MESSAGE))
+        ),
         entry("string-range", toml -> new StringRangeCheck(TomlValues.required(toml, MESSAGE))),
         entry(
             "casted-argument",
