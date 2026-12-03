@@ -1,0 +1,12 @@
+const a = { yield: 1, await: 2, let: 3, async: 4, of: 5, static: 6, get: 7 };
+const b = a?.yield ? 1 : 2;
+const c = a?.await ? 1 : 2;
+const d = a?.let ? 1 : 2;
+const e = a?.async ? 1 : 2;
+const f = a?.of ? 1 : 2;
+const g = a?.static ? 1 : 2;
+const h = a.yield ? 1 : 2;
+const i = a.await ? 1 : 2;
+const j = a.let ? 1 : 2;
+const k = a?.get ? a?.yield() : Promise.resolve();
+const l = a?.if ? 1 : 2;

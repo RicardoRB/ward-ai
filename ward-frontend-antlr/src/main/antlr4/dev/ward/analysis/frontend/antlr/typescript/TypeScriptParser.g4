@@ -831,7 +831,7 @@ singleExpression
     : anonymousFunction                                           # FunctionExpression
     | Class identifier? typeParameters? classHeritage classTail   # ClassExpression
     | singleExpression '?.'? '[' expressionSequence ']'           # MemberIndexExpression
-    | singleExpression '?.' singleExpression                      # OptionalChainExpression
+    | singleExpression '?.' '#'? identifierName                    # MemberDotExpression
     | singleExpression '!'? '.' '#'? identifierName typeGeneric?  # MemberDotExpression
     | singleExpression '?' '.' '#'? identifierName typeGeneric?   # MemberDotExpression
     // TypeScript v2.0; a postfix operator, so it binds tighter than every binary operator and `=`
