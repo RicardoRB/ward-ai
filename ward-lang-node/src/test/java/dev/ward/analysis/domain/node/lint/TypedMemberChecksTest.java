@@ -80,6 +80,28 @@ class TypedMemberChecksTest {
   }
 
   @Test
+  void anOptionalCallOfAMethodIsACallAndAnOptionalReadIsNot() {
+    final String text =
+        "declare const host: { reset?(): void };\nhost.reset?.('x');\n"
+            + "host.reset?.('x')?.toString();\nconst bound = host.reset;\n";
+    final TypeMembers members =
+        new TypeMembers(
+            List.of(LintFixtures.call("reset", LintFixtures.named("void"))),
+            List.of(),
+            List.of(),
+            List.of()
+        );
+    final UnitTypeFacts facts =
+        new LintFixtures.Facts()
+            .membered("2:1", members)
+            .membered("3:1", members)
+            .membered("4:15", members)
+            .build();
+
+    assertThat(positions(new UnboundMethodCheck(MESSAGE), text, facts)).containsExactly("4:15");
+  }
+
+  @Test
   void anObjectWithoutAToStringIsReportedInATemplate() {
     final String text =
         "declare const point: { x: number };\ndeclare const tagged: { toString(): string };\n"
