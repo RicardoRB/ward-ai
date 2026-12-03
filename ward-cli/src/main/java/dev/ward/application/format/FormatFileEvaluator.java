@@ -68,10 +68,10 @@ public final class FormatFileEvaluator {
   ) {
     try {
       final FormatFileOutcome outcome = evaluate(root, target, cache, write);
-      LOGGER.fine(() -> "event=format-file verdict=" + outcome.verdict());
+      LOGGER.finer(() -> "event=format-file verdict=" + outcome.verdict());
       return outcome;
     } catch (final WardException exception) {
-      LOGGER.fine("event=format-failed");
+      LOGGER.finer("event=format-failed");
       return new FormatFileOutcome(
           target.relativePath(),
           Verdict.FAILED,

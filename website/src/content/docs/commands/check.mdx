@@ -270,6 +270,10 @@ analysis=<n> ms`): parse is the parse and dependency summary of the file, analys
 rules on it, with the tree building they need. Paths are relative to the project; no source text is
 logged.
 
+`--verbose` shows the FINE level only. Per-file records (one per parse, cache hit, type-facts
+request or formatted file) are written at FINER and are not printed, so a project of thousands of
+files keeps a readable log.
+
 Diagnostics describe discovery, profile selection, the gate lifecycle, fail-fast skips, and safe
 process status metadata. They never contain gate stdout or stderr, command arguments, configuration
 contents, or credentials. Gate failures stay in the normal check report and are not warnings by

@@ -161,7 +161,7 @@ public final class JvmClasses {
 
     private Map<String, JvmClass> read(final SourceUnit unit) {
       if (LOGGER.isLoggable(Level.FINE)) {
-        LOGGER.fine("event=jvm-source-class-read language=" + unit.language());
+        LOGGER.finer("event=jvm-source-class-read language=" + unit.language());
       }
       if (unit.language() == AnalysisLanguage.JAVA) {
         final JavaUnitModel model =

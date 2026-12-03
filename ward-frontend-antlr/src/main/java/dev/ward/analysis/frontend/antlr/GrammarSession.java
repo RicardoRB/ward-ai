@@ -72,7 +72,7 @@ final class GrammarSession<L extends WardLexerBase, P extends Parser> implements
     lexer.setInputStream(CharStreams.fromString(unit.text()));
     parser.setInputStream(new CommonTokenStream(lexer));
     SharedPrediction.prepare(parser);
-    LOG.fine(() -> "parse started: " + parser.getClass().getSimpleName());
+    LOG.finer(() -> "parse started: " + parser.getClass().getSimpleName());
     final ParserRuleContext root = startRule.apply(parser);
     final List<AnalysisFinding> diagnostics = new ArrayList<>(lexer.findings());
     diagnostics.addAll(findings.findings());
@@ -81,7 +81,7 @@ final class GrammarSession<L extends WardLexerBase, P extends Parser> implements
     );
     final ParseResult result =
         new ParseResult(SyntaxTreeMapper.map(root, parser, rewriter), diagnostics);
-    LOG.fine(
+    LOG.finer(
         () ->
             "parse finished: "
                 + parser.getClass().getSimpleName()
