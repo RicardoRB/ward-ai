@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
+mod forbidden;
+mod java;
 mod python;
 
 fn main() -> ExitCode {
@@ -18,8 +20,17 @@ fn main() -> ExitCode {
     match args.first().map(String::as_str) {
         Some("dump") if args.len() >= 3 => dump(Path::new(&args[1]), &args[2..]),
         Some("diff") if args.len() == 3 => diff(Path::new(&args[1]), Path::new(&args[2])),
+        Some("forbidden") if args.len() == 2 => forbidden::run(Path::new(&args[1])),
+        Some("raw") if args.len() == 2 => {
+            let file = Path::new(&args[1]);
+            let text = fs::read_to_string(file).expect("read source");
+            let mut parser = tree_sitter::Parser::new();
+            parser.set_language(&language(file).expect("a .py or .java file")).expect("grammar version");
+            print!("{}", render(parser.parse(&text, None).expect("parse").root_node(), &text));
+            ExitCode::SUCCESS
+        }
         _ => {
-            eprintln!("usage: ward-spike-trees dump <out> <dir>... | diff <golden> <ours>");
+            eprintln!("usage: ward-spike-trees dump <out> <dir>... | diff <golden> <ours> | raw <file> | forbidden <repo>");
             ExitCode::from(2)
         }
     }
@@ -38,7 +49,9 @@ fn dump(out: &Path, dirs: &[String]) -> ExitCode {
             let mut parser = tree_sitter::Parser::new();
             parser.set_language(&language).expect("grammar version");
             let start = Instant::now();
-            let tree = parser.parse(&text, None).expect("parse");
+            // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
+            let parsed = if text.contains('\0') { text.replace('\0', "\u{1}") } else { text.clone() };
+            let tree = parser.parse(&parsed, None).expect("parse");
             parse += start.elapsed();
             files += 1;
             let relative = file.strip_prefix(root).expect("under root");
@@ -51,7 +64,11 @@ fn dump(out: &Path, dirs: &[String]) -> ExitCode {
                 shape += start.elapsed();
                 python::render(&shaped)
             } else {
-                render(tree.root_node(), &text)
+                let start = Instant::now();
+                let src = python::Src::new(&text);
+                let shaped = java::shape(tree.root_node(), &src);
+                shape += start.elapsed();
+                java::render(&shaped)
             };
             fs::write(&target, dump).expect("write dump");
         }
