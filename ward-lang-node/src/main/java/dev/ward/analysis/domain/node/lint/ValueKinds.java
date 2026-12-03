@@ -1,8 +1,12 @@
 package dev.ward.analysis.domain.node.lint;
 
 import dev.ward.analysis.domain.types.TypeRef;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Classifies a known TypeScript type into the {@link ValueKind} the restrict-* rules use. */
 final class ValueKinds {
@@ -41,6 +45,46 @@ final class ValueKinds {
     return Optional.ofNullable(NAMED.get(name))
         .or(() -> byPattern(name, type))
         .orElse(ValueKind.OTHER);
+  }
+
+  /**
+   * Returns the kind of the members of a union that are neither {@code null} nor {@code undefined},
+   * when the type is such a union with one kind left. A type that is no nullable union has none.
+   */
+  static Optional<ValueKind> withoutNullish(final TypeRef type) {
+    final List<String> parts = unionParts(type.name());
+    final List<String> kept =
+        parts.stream().filter(part -> !"null".equals(part) && !"undefined".equals(part)).toList();
+    if (type.arrayDepth() > 0 || parts.size() < 2 || kept.size() == parts.size()) {
+      return Optional.empty();
+    }
+    final Set<ValueKind> kinds = kept.stream().map(ValueKinds::ofPart).collect(Collectors.toSet());
+    return kinds.size() == 1 ? Optional.of(kinds.iterator().next()) : Optional.empty();
+  }
+
+  private static ValueKind ofPart(final String part) {
+    final TypeRef bare = new TypeRef(part, List.of(), 0, false);
+    return of(new TypeRef(part, List.of(), 0, TypedCheck.isPrimitive(bare)));
+  }
+
+  /** Splits a printed union at its top-level bars. */
+  private static List<String> unionParts(final String name) {
+    final List<String> parts = new ArrayList<>();
+    int depth = 0;
+    int start = 0;
+    for (int i = 0; i < name.length(); i++) {
+      final char c = name.charAt(i);
+      if ("<({[".indexOf(c) >= 0) {
+        depth++;
+      } else if (">)}]".indexOf(c) >= 0) {
+        depth--;
+      } else if (c == '|' && depth == 0) {
+        parts.add(name.substring(start, i).trim());
+        start = i + 1;
+      }
+    }
+    parts.add(name.substring(start).trim());
+    return parts;
   }
 
   /** Classifies a literal type by its text, or an object type by its primitiveness. */

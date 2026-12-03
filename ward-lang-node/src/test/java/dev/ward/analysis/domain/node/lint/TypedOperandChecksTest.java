@@ -20,6 +20,29 @@ class TypedOperandChecksTest {
       new TemplatePolicy(true, false, true, true, true, true, false, Set.of("Error"));
 
   @Test
+  void aNullableNumberCountsAsANumberUnlessNullishIsForbidden() {
+    final String text = "declare const a: number | null;\ndeclare const n: number;\nconst t = (a) + (n);\n";
+    final UnitTypeFacts facts =
+        new LintFixtures.Facts()
+            .typed("3:11", LintFixtures.named("number | null"))
+            .typed("3:19", LintFixtures.primitive("number"))
+            .build();
+
+    assertThat(positions(new RestrictOperandsCheck(ALL_ALLOWED, MESSAGE), text, facts)).isEmpty();
+    assertThat(
+        positions(
+            new RestrictOperandsCheck(
+                new OperandPolicy(true, true, false, true, true, false),
+                MESSAGE
+            ),
+            text,
+            facts
+        )
+    )
+        .containsExactly("3:11");
+  }
+
+  @Test
   void unsafeAssignmentOfAnAnyValueIsReported() {
     assertThat(
         positions(

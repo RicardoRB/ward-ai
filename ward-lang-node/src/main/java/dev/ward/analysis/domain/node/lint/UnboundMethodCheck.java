@@ -22,6 +22,8 @@ public final class UnboundMethodCheck extends TypedCheck {
   private static final String MEMBER = "identifierName";
   private static final String DOT = ".";
   private static final String ARGUMENTS = "arguments";
+  private static final String OPTIONAL = "?.";
+  private static final String OPEN = "(";
 
   private final String message;
 
@@ -58,11 +60,23 @@ public final class UnboundMethodCheck extends TypedCheck {
     final Set<Span> spans = new HashSet<>();
     for (final SyntaxNode node : SyntaxText.nodesOf(root, EXPRESSION)) {
       final List<SyntaxNode> parts = node.children();
-      if (parts.size() == 2 && ARGUMENTS.equals(parts.get(1).kind())) {
+      if (isCall(parts) || isOptionalCall(parts)) {
         spans.add(parts.get(0).span());
       }
     }
     return spans;
+  }
+
+  private static boolean isCall(final List<SyntaxNode> parts) {
+    return parts.size() == 2 && ARGUMENTS.equals(parts.get(1).kind());
+  }
+
+  /** The grammar reads {@code f?.(x)} as {@code f}, {@code ?.} and the expression {@code (x)}. */
+  private static boolean isOptionalCall(final List<SyntaxNode> parts) {
+    return parts.size() == SyntaxText.INFIX_PARTS
+        && SyntaxText.isToken(parts.get(1), OPTIONAL)
+        && !parts.get(2).children().isEmpty()
+        && SyntaxText.isToken(parts.get(2).children().get(0), OPEN);
   }
 
   /** Reports whether the name is a method of the object, and not one of its fields. */

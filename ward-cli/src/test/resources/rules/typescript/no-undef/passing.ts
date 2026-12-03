@@ -31,3 +31,9 @@ export async function loadLater() {
   const {Readable: readable} = await import('node:stream');
   return [lru, readable, import.meta.url];
 }
+export type Loaders = {
+  parse: typeof import("./sums").fade;
+  kind: import("./sums").Kind;
+  generic: import("./sums").Box<string>;
+  nested: typeof import("./sums").a.b;
+};

@@ -62,11 +62,14 @@ public final class DuplicateCheck implements UnitCheck {
     }
   }
 
-  /** The key of {@code child}; a child without the key kind has none and is not compared. */
+  /**
+   * The key of {@code child}; a child without the key kind has none and is not compared. The search
+   * does not enter a nested node of the parents' kinds, whose items belong to another parent.
+   */
   private Optional<String> key(final SyntaxNode child) {
     if (keyKind.isEmpty()) {
       return Optional.of(SyntaxWalk.text(child));
     }
-    return SyntaxWalk.firstDescendant(child, keyKind.get(), Set.of()).map(SyntaxWalk::text);
+    return SyntaxWalk.firstDescendant(child, keyKind.get(), filter.kinds()).map(SyntaxWalk::text);
   }
 }
