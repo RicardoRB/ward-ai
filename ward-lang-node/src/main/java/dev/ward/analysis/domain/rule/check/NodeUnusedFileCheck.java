@@ -5,7 +5,6 @@ import dev.ward.analysis.domain.ir.SyntaxNode;
 import dev.ward.analysis.domain.node.NodeFileFacts;
 import dev.ward.analysis.domain.node.NodeFileFacts.ModuleSpecifier;
 import dev.ward.analysis.domain.node.NodeModuleResolver;
-import dev.ward.analysis.domain.node.NodeProjectLayout;
 import dev.ward.analysis.domain.rule.ProjectFiles;
 import dev.ward.analysis.domain.rule.ProjectMatch;
 import dev.ward.analysis.domain.rule.RuleMatch;
@@ -56,17 +55,14 @@ public final class NodeUnusedFileCheck implements RuleCheck, ProjectCheck {
       SyntaxNode> trees,
       final ProjectFiles files
   ) {
-    final NodeModuleResolver resolver =
-        new NodeModuleResolver(new NodeProjectLayout(trees.keySet(), List.of(), List.of()));
+    final NodeModuleResolver resolver = NodeTsPaths.resolver(trees.keySet(), files);
     final Set<String> reached = new HashSet<>();
     final Deque<String> queue = new ArrayDeque<>(NodeEntryPoints.entryPaths(files, trees.keySet()));
     while (!queue.isEmpty()) {
       final String path = queue.poll();
       if (reached.add(path)) {
         for (final ModuleSpecifier module : NodeFileFacts.specifiers(trees.get(path))) {
-          if (module.specifier().startsWith(".")) {
-            resolver.resolve(path, module.specifier()).ifPresent(queue::add);
-          }
+          resolver.resolve(path, module.specifier()).ifPresent(queue::add);
         }
       }
     }

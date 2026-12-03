@@ -3,6 +3,7 @@ package dev.ward.analysis.domain.rule.check;
 import dev.ward.analysis.domain.ir.SyntaxNode;
 import dev.ward.analysis.domain.node.NodeFileFacts;
 import dev.ward.analysis.domain.node.NodeFileFacts.ModuleSpecifier;
+import dev.ward.analysis.domain.node.NodeModuleResolver;
 import dev.ward.analysis.domain.node.NodeManifest;
 import dev.ward.analysis.domain.node.NodeManifest.Member;
 import dev.ward.analysis.domain.rule.ProjectFiles;
@@ -24,7 +25,9 @@ import java.util.SortedMap;
  * manifest above it, a Node built-in and a {@code #} subpath import are never findings.
  *
  * <p>shortcut: checks the nearest manifest only, so a dependency that only the root manifest lists
- * is reported in a workspace package; a workspace-aware check would read the root manifest too.
+ * is reported in a workspace package; a workspace-aware check would read the root manifest too. An
+ * import through a tsconfig {@code paths} alias, or one that {@code baseUrl} resolves to a file, is
+ * not a package and is never reported.
  */
 public final class NodeUnlistedImportCheck implements RuleCheck, ProjectCheck {
   private static final String MANIFEST = "package.json";
@@ -61,6 +64,9 @@ public final class NodeUnlistedImportCheck implements RuleCheck, ProjectCheck {
       final ProjectFiles files
   ) {
     final Map<String, Set<String>> listed = listedByDirectory(files);
+    final Set<String> known = new HashSet<>(trees.keySet());
+    known.addAll(files.existingPaths());
+    final NodeModuleResolver resolver = NodeTsPaths.resolver(known, files);
     final List<ProjectMatch> found = new ArrayList<>();
     trees.forEach(
         (path, tree) -> {
@@ -70,7 +76,9 @@ public final class NodeUnlistedImportCheck implements RuleCheck, ProjectCheck {
           }
           for (final ModuleSpecifier module : NodeFileFacts.specifiers(tree)) {
             final String name = NodeFileFacts.packageName(module.specifier());
-            if (!name.isEmpty() && !declared.get().contains(name)) {
+            if (!name.isEmpty()
+                && !declared.get().contains(name)
+                && !isAlias(resolver, path, module.specifier())) {
               found.add(
                   new ProjectMatch(path, new RuleMatch(module.span(), message.replace(VALUE, name)))
               );
@@ -79,6 +87,15 @@ public final class NodeUnlistedImportCheck implements RuleCheck, ProjectCheck {
         }
     );
     return List.copyOf(found);
+  }
+
+  /** An import that a tsconfig {@code paths} alias claims or that {@code baseUrl} resolves. */
+  private static boolean isAlias(
+      final NodeModuleResolver resolver,
+      final String path,
+      final String specifier
+  ) {
+    return resolver.declaresAlias(path, specifier) || resolver.resolve(path, specifier).isPresent();
   }
 
   /** Each manifest's directory, with the names it lists in any dependency section. */
