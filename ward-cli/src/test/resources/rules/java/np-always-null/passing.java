@@ -12,3 +12,34 @@ final class Check {
     return other.length();
   }
 }
+
+final class Guarded {
+  boolean andAssign(boolean flag, java.io.File home) {
+    java.io.File secrets = null;
+    boolean present = flag && (secrets = new java.io.File(home, "s")).exists();
+    if (present) {
+      return secrets.canRead();
+    }
+    return false;
+  }
+
+  int orAssign(boolean flag) {
+    String s = null;
+    boolean b = flag || (s = "x").isEmpty();
+    return s.length();
+  }
+
+  int ternary(boolean flag) {
+    String s = null;
+    String t = flag ? (s = "x") : "y";
+    return s.length();
+  }
+
+  int inIf(boolean flag, String v) {
+    String s = null;
+    if (flag && (s = v) != null) {
+      return s.length();
+    }
+    return 0;
+  }
+}
