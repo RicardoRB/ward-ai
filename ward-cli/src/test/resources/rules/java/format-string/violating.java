@@ -14,4 +14,8 @@ class Sample {
   String unknown(int a) {
     return String.format("%q", a);
   }
+
+  String locale(int a) {
+    return String.format(Locale.ROOT, "%s %s", a);
+  }
 }

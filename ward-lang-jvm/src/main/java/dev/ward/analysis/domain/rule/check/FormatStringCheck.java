@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 public final class FormatStringCheck extends FactsCheck {
   private static final Pattern LITERAL = Pattern.compile("^\"((?:[^\"\\\\]|\\\\.)*+)\"$");
   private static final String EXPRESSION = "expression";
-  private static final int FORMAT_POSITIONS = 2;
+  private static final String LOCALE = "java.util.Locale";
   private static final FactNeed NEED =
       new FactNeed(Set.of(EXPRESSION), Set.of(FactKind.CALL, FactKind.TYPE));
 
@@ -66,7 +66,7 @@ public final class FormatStringCheck extends FactsCheck {
       return Optional.empty();
     }
     final List<SyntaxNode> arguments = CallArgumentNodes.all(call);
-    final int format = formatIndex(arguments);
+    final int format = formatIndex(arguments, types);
     if (format < 0) {
       return Optional.empty();
     }
@@ -83,12 +83,26 @@ public final class FormatStringCheck extends FactsCheck {
         .map(fault -> CheckSupport.at(call.span(), CheckSupport.fill(message, fault, "")));
   }
 
-  private static int formatIndex(final List<SyntaxNode> arguments) {
-    for (int index = 0; index < Math.min(FORMAT_POSITIONS, arguments.size()); index++) {
-      if (LITERAL.matcher(SyntaxWalk.text(arguments.get(index))).matches()) {
-        return index;
-      }
+  /**
+   * The format is the first argument, or the second one after a {@code Locale}. A first argument
+   * that is neither a literal nor a {@code Locale} is a constant or another expression whose value
+   * this check does not know, so no later literal is taken for the format.
+   */
+  private static int formatIndex(final List<SyntaxNode> arguments, final UnitTypeFacts types) {
+    if (arguments.isEmpty()) {
+      return -1;
     }
-    return -1;
+    if (LITERAL.matcher(SyntaxWalk.text(arguments.get(0))).matches()) {
+      return 0;
+    }
+    final boolean localeFirst =
+        types.typeOf(arguments.get(0).span()).filter(
+            type -> LOCALE.equals(type.name())
+        ).isPresent();
+    return localeFirst
+        && arguments.size() > 1
+        && LITERAL.matcher(SyntaxWalk.text(arguments.get(1))).matches()
+        ? 1
+        : -1;
   }
 }
