@@ -31,7 +31,7 @@ final class SuperCalls {
   }
 
   /** A call whose callee's first token is the super keyword, and which has arguments. */
-  private static boolean isCall(final SyntaxNode node) {
+  static boolean isCall(final SyntaxNode node) {
     return CALL.equals(node.kind())
         && !node.children().isEmpty()
         && SUPER.equals(firstLeafKind(node.children().get(0)))
