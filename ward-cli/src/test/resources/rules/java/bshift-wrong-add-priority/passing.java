@@ -16,3 +16,32 @@ final class Hex {
     return "\\u" + DIGITS[ch >> 12 & 15] + DIGITS[ch >> 8 & 15];
   }
 }
+
+final class Banner {
+  private static final String MARK = "<<marker>>";
+  private static final String ARROWS = ">>>>";
+
+  String frame(String title) {
+    return "<<" + title + ">>";
+  }
+
+  String rule(String text) {
+    return ">>>> " + text + " <<<<";
+  }
+
+  String chars(char c) {
+    return '<' + "<" + c + ">>" + (c - 1);
+  }
+
+  int minus(int flags) {
+    return flags << -1;
+  }
+
+  int left(int flags, int width) {
+    return flags + width << 2;
+  }
+
+  int wrapped(int flags, int width) {
+    return flags << (width - 1);
+  }
+}

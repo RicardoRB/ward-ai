@@ -64,9 +64,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-text = '^[^()]*(<<|>>>?)(?!=)[^()\[\]]*[-+][^()]*$'
+check = "shift-of-sum"
 message = "{value} shifts by an unparenthesized sum; add parentheses to show the precedence"
 '''
 
