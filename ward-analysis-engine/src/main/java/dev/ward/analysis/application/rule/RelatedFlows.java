@@ -54,11 +54,10 @@ final class RelatedFlows {
    * reads every place that can write to the collection.
    */
   List<ControlFlowGraph> relatedOf(final SourceUnit unit, final List<ControlFlowGraph> own) {
+    final List<SourceUnit> closure = snapshot.closureOf(unit.path());
     final List<ControlFlowGraph> related =
-        snapshot.closureOf(unit.path()).stream()
-            .flatMap(other -> graphsOf(other).stream())
-            .toList();
-    if (!MemberVouching.mayVouch(own) && !MemberVouching.mayVouch(related)) {
+        closure.stream().flatMap(other -> graphsOf(other).stream()).toList();
+    if (!MemberVouching.mayVouch(own) && closure.stream().noneMatch(this::vouches)) {
       return related;
     }
     return Stream.concat(
@@ -66,6 +65,11 @@ final class RelatedFlows {
         snapshot.dependentsAround(unit.path()).stream()
             .flatMap(other -> graphsOf(other).stream())
     ).toList();
+  }
+
+  /** Whether a file has a null check that a membership may vouch for, read once per file. */
+  private boolean vouches(final SourceUnit unit) {
+    return loweredOf(unit).vouches();
   }
 
   /** The graphs of a file of the run, lowered once. Lowers outside the map, so no thread waits for another file; a second result is dropped. */
@@ -102,8 +106,16 @@ final class RelatedFlows {
     }
   }
 
-  /** The graphs of a file and, when it parsed and lowered, its tree. */
-  private record Lowered(List<ControlFlowGraph> graphs, Optional<RelatedFile> file) {
-    static final Lowered NONE = new Lowered(List.of(), Optional.empty());
+  /** The graphs of a file and, when it parsed and lowered, its tree, and whether it has a check. */
+  private record Lowered(
+      List<ControlFlowGraph> graphs,
+      Optional<RelatedFile> file,
+      boolean vouches
+  ) {
+    static final Lowered NONE = new Lowered(List.of(), Optional.empty(), false);
+
+    Lowered(final List<ControlFlowGraph> graphs, final Optional<RelatedFile> file) {
+      this(graphs, file, MemberVouching.mayVouch(graphs));
+    }
   }
 }

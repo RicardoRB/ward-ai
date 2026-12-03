@@ -17,7 +17,7 @@ import java.util.stream.Stream;
  * a file for many specifications shares it.
  *
  * @param known the {@code Owner#name/arity} keys of the methods of the file and of other files
- * @param index the methods of other files, by key
+ * @param index the methods of other files that the calls of the file can reach
  * @param implementors the subtypes of the types the graphs record
  * @param bound the types of the annotated parameters of the graphs, by annotation
  * @param declared the {@code name/arity} keys of every body of the file and of other files
@@ -27,8 +27,7 @@ import java.util.stream.Stream;
  */
 record TaintContext(
     Set<String> known,
-    Map<String,
-    LocalMethod> index,
+    ExternalView index,
     Implementors implementors,
     Set<String> declared,
     Map<String,
@@ -52,7 +51,8 @@ record TaintContext(
   ) {
     final Set<String> known = new HashSet<>();
     final Set<String> declared = new HashSet<>();
-    final List<LocalMethod> externals = new ArrayList<>();
+    final ExternalView index = new ExternalView(memo.externals());
+    final List<String> externalKeys = new ArrayList<>();
     final List<Implementors.Subtype> subtypes = new ArrayList<>();
     final Map<String, Set<String>> bound = new TreeMap<>();
     for (final ControlFlowGraph graph : graphs) {
@@ -64,15 +64,14 @@ record TaintContext(
     }
     for (final ControlFlowGraph graph : related) {
       final GraphFacts facts = memo.facts(graph);
-      facts.external().ifPresent(externals::add);
+      facts.external().ifPresent(method -> index.add(graph, method));
+      facts.externalKey().ifPresent(externalKeys::add);
       read(facts, declared, subtypes, bound);
     }
-    for (final LocalMethod external : externals) {
-      known.add(external.key());
-    }
+    known.addAll(externalKeys);
     return new TaintContext(
         known,
-        LocalMethod.indexExternal(externals),
+        index,
         Implementors.fromSubtypes(subtypes),
         declared,
         bound,

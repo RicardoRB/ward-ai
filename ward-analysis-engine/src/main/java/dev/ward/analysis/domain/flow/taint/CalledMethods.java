@@ -14,7 +14,6 @@ import java.util.Set;
 import java.util.Optional;
 import java.util.ArrayList;
 import java.util.function.UnaryOperator;
-import java.util.stream.Collectors;
 
 /** Picks the methods that the calls of a file can reach, so the analysis reads only those. */
 final class CalledMethods {
@@ -33,20 +32,15 @@ final class CalledMethods {
 
   /**
    * Keeps the methods of other files that a call in the file names, or that a kept method calls, by
-   * name and arity.
+   * name and arity. Each call reads only the methods of its own {@code name/arity} key from the
+   * closure of the file, see {@link ExternalView}.
    */
   static Map<String, LocalMethod> reachable(
       final List<ControlFlowGraph> graphs,
-      final Map<String,
-      LocalMethod> external,
+      final ExternalView external,
       final SummaryMemo memo
   ) {
     final Map<String, LocalMethod> kept = new HashMap<>();
-    final Map<String, List<LocalMethod>> byCall =
-        external.values().stream()
-            .collect(
-                Collectors.groupingBy(method -> LocalMethod.key(method.name(), method.arity()))
-            );
     final Set<String> seen = new HashSet<>();
     final Deque<String> pending = new ArrayDeque<>(callKeys(graphs));
     while (!pending.isEmpty()) {
@@ -54,9 +48,13 @@ final class CalledMethods {
       if (!seen.add(call)) {
         continue;
       }
-      for (final LocalMethod method : byCall.getOrDefault(call, List.of())) {
+      for (final LocalMethod method : external.methods(call)) {
         if (kept.putIfAbsent(method.key(), method) == null) {
-          pending.addAll(memo.facts(method.graph()).callKeys());
+          for (final String called : memo.facts(method.graph()).callKeys()) {
+            if (!seen.contains(called)) {
+              pending.add(called);
+            }
+          }
         }
       }
     }
@@ -83,17 +81,7 @@ final class CalledMethods {
       LocalMethod> reachable,
       final UnaryOperator<ControlFlowGraph> dispatch
   ) {
-    final Map<String, List<LocalMethod>> byQualifiedName = reachable.values().stream()
-        .flatMap(
-            method -> method.qualifiers().stream()
-                .map(qualifier -> Map.entry(qualified(method.name(), qualifier), method))
-        )
-        .collect(
-            Collectors.groupingBy(
-                Map.Entry::getKey,
-                Collectors.mapping(Map.Entry::getValue, Collectors.toList())
-            )
-        );
+    final QualifiedNames names = new QualifiedNames(reachable.values());
     final List<LocalMethod> always = reachable.values().stream()
         .filter(method -> method.name().endsWith("*"))
         .toList();
@@ -104,7 +92,7 @@ final class CalledMethods {
     } while (!pending.isEmpty()) {
       for (final BasicBlock block : pending.pop().blocks()) {
         for (final FlowSite site : block.sites()) {
-          named(site, byQualifiedName, kept, pending, dispatch);
+          named(site, names, kept, pending, dispatch);
         }
       }
     }
@@ -113,8 +101,7 @@ final class CalledMethods {
 
   private static void named(
       final FlowSite site,
-      final Map<String,
-      List<LocalMethod>> byQualifiedName,
+      final QualifiedNames names,
       final Map<String,
       LocalMethod> kept,
       final Deque<ControlFlowGraph> pending,
@@ -128,7 +115,7 @@ final class CalledMethods {
     qualifiers.add(site.qualifier());
     for (final String qualifier : qualifiers) {
       for (final LocalMethod method :
-          byQualifiedName.getOrDefault(qualified(function.get(), qualifier), List.of())) {
+          names.of(function.get(), qualifier)) {
         keep(method, kept, pending, dispatch);
       }
     }
@@ -161,10 +148,6 @@ final class CalledMethods {
   /** A name of the form {@code <what>:<function>@<index>}; another validated site has no entry. */
   private static boolean isValidatedUse(final String name) {
     return name.indexOf(':') >= 0 && name.lastIndexOf('@') > name.indexOf(':');
-  }
-
-  private static String qualified(final String name, final String qualifier) {
-    return name + '\0' + qualifier;
   }
 
   static Set<String> callKeys(final List<ControlFlowGraph> graphs) {

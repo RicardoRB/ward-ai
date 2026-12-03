@@ -41,7 +41,7 @@ class GraphFactsTest {
 
     assertThat(shared.known()).isEqualTo(plain.known());
     assertThat(shared.declared()).isEqualTo(plain.declared()).contains("get/0");
-    assertThat(shared.index()).isEqualTo(plain.index());
+    assertThat(shared.index().methods("get/0")).isEqualTo(plain.index().methods("get/0"));
     assertThat(shared.bound()).isEqualTo(plain.bound());
   }
 }
