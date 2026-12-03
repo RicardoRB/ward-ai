@@ -217,6 +217,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["statement"]
 text = '^returnInteger\.MIN_VALUE;$'
+scope-text = '^(?:@[\w.]+(?:\([^)]*\))?)*[^(@]*int(?:compareTo|compare)\('
 message = "compareTo returns Integer.MIN_VALUE, which cannot be negated"
 '''
 
