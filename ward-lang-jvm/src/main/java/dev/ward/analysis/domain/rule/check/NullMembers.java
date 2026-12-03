@@ -61,7 +61,7 @@ final class NullMembers {
     if (FIELD.equals(node.kind())) {
       fields.addAll(fieldsOf(node, held, modifiers.contains("static")));
     } else {
-      methods.add(method(node, held));
+      methods.add(method(node, held, modifiers.contains("private")));
     }
   }
 
@@ -85,7 +85,11 @@ final class NullMembers {
     return out;
   }
 
-  private static NullModel.Method method(final SyntaxNode node, final NullModel.Notes held) {
+  private static NullModel.Method method(
+      final SyntaxNode node,
+      final NullModel.Notes held,
+      final boolean isPrivate
+  ) {
     final boolean constructor = "constructorDeclaration".equals(node.kind());
     final Optional<SyntaxNode> returnType = NullSyntax.first(node, "typeTypeOrVoid");
     final Optional<SyntaxNode> type = returnType.flatMap(r -> NullSyntax.first(r, TYPE_TYPE));
@@ -112,7 +116,16 @@ final class NullMembers {
                         : NullSyntax.first(child, BLOCK)
             )
             .orElse(null);
-    return new NullModel.Method(name, node, body, params(node), withType, constructor, returns);
+    return new NullModel.Method(
+        name,
+        node,
+        body,
+        params(node),
+        withType,
+        constructor,
+        returns,
+        isPrivate
+    );
   }
 
   private static List<NullModel.Param> params(final SyntaxNode method) {
