@@ -47,14 +47,19 @@ class ParseLogLevelTest {
   private static void parseFiles() {
     final AntlrLanguageFrontend frontend = new AntlrLanguageFrontend();
     for (int i = 0; i < FILES; i++) {
-      frontend.parse(new SourceUnit("A" + i + ".java", AnalysisLanguage.JAVA, "class A {}"));
+      frontend.parse(unit(i));
     }
+  }
+
+  private static SourceUnit unit(final int index) {
+    return new SourceUnit("A" + index + ".java", AnalysisLanguage.JAVA, "class A {}");
   }
 
   private static final class CollectingHandler extends Handler {
     private final List<LogRecord> records;
 
     CollectingHandler(final List<LogRecord> records) {
+      super();
       this.records = records;
     }
 
