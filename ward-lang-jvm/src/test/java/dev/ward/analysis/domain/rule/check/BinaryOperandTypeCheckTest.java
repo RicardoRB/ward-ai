@@ -43,6 +43,7 @@ class BinaryOperandTypeCheckTest {
         operators,
         types.stream().collect(Collectors.toMap(type -> type, type -> range)),
         both,
+        false,
         "message"
     );
   }
@@ -69,7 +70,7 @@ class BinaryOperandTypeCheckTest {
   void declaresWhatItReadsAndNeedsFactsToReport() {
     final BinaryOperandTypeCheck check = check(Set.of("|"), Set.of("byte"), false, null, null);
 
-    assertThat(check.needs().facts()).containsExactly(FactKind.TYPE);
+    assertThat(check.needs().facts()).containsExactlyInAnyOrder(FactKind.TYPE, FactKind.CONSTANT);
     assertThat(check.matches(binary("|", "1"))).isEmpty();
     assertThat(run(check, binary("|", "1"), UnitTypeFacts.none())).isEmpty();
   }

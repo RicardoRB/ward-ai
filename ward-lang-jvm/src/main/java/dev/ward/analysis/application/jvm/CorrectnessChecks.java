@@ -8,6 +8,7 @@ import dev.ward.analysis.domain.rule.check.BinaryOperandTypeCheck;
 import dev.ward.analysis.domain.rule.check.IgnoredResultCheck;
 import dev.ward.analysis.domain.rule.check.InvalidRegexLiteralCheck;
 import dev.ward.analysis.domain.rule.check.SelfRecursiveMethodCheck;
+import dev.ward.analysis.domain.rule.check.ShiftOfSumCheck;
 import dev.ward.analysis.domain.rule.check.TypedCallCheck;
 import java.math.BigInteger;
 import java.util.HashMap;
@@ -32,6 +33,7 @@ final class CorrectnessChecks {
                     TomlValues.strings(toml, "operators"),
                     typeRanges(toml),
                     toml.getBoolean("both", () -> false),
+                    toml.getBoolean("skip-nonnegative-constants", () -> false),
                     TomlValues.required(toml, MESSAGE)
                 )
         ),
@@ -65,6 +67,7 @@ final class CorrectnessChecks {
             "invalid-regex-literal",
             toml -> new InvalidRegexLiteralCheck(TomlValues.required(toml, MESSAGE))
         ),
+        entry("shift-of-sum", toml -> new ShiftOfSumCheck(TomlValues.required(toml, MESSAGE))),
         entry(
             "self-recursive-method",
             toml -> new SelfRecursiveMethodCheck(TomlValues.required(toml, MESSAGE))

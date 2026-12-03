@@ -4,5 +4,32 @@
       "name": "byte",
       "primitive": true
     }
+  },
+  "7:12-7:15": {
+    "type": {
+      "name": "byte",
+      "primitive": true
+    }
+  },
+  "11:20-11:23": {
+    "type": {
+      "name": "byte",
+      "primitive": true
+    },
+    "constant": -128
+  },
+  "26:20-26:24": {
+    "type": {
+      "name": "byte",
+      "primitive": true
+    },
+    "constant": 1
+  },
+  "26:28-26:33": {
+    "type": {
+      "name": "byte",
+      "primitive": true
+    },
+    "constant": 2
   }
 }
