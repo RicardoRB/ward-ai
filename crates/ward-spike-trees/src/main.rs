@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
+mod python;
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
@@ -41,7 +43,13 @@ fn dump(out: &Path, dirs: &[String]) -> ExitCode {
             let relative = file.strip_prefix(root).expect("under root");
             let target = out.join(name).join(format!("{}.tree", relative.display()));
             fs::create_dir_all(target.parent().expect("parent")).expect("create folder");
-            fs::write(&target, render(tree.root_node(), &text)).expect("write dump");
+            let dump = if file.extension().is_some_and(|e| e == "py") {
+                let src = python::Src::new(&text);
+                python::render(&python::shape(tree.root_node(), &src))
+            } else {
+                render(tree.root_node(), &text)
+            };
+            fs::write(&target, dump).expect("write dump");
         }
     }
     eprintln!("spike dump: {files} files, parse {} ms", parse.as_millis());
