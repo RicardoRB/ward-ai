@@ -76,6 +76,7 @@ Divide                     : '/';
 Modulus                    : '%';
 Power                      : '**';
 NullCoalesce               : '??';
+HashBangLine               : {this.isStartOfFile()}? '#!' ~[\r\n  ]*; // only at the first character
 Hashtag                    : '#';
 LeftShiftArithmetic        : '<<';
 // We can't match these in the lexer because it would cause issues when parsing
