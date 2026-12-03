@@ -64,3 +64,10 @@ const whileRead = (count: number) => {
   }
 };
 console.log(ifRead, nestedRead, defaultRead, whileRead);
+const pairValue = (key, value) => value;
+function lastOfThree(a, b, c) {
+  return c;
+}
+const defaultsBeforeUsed = (a = 1, b = 2, c) => c;
+const destructuredBeforeUsed = ({ a }, [b], c) => c;
+const plainBeforeDestructured = (a, { b }) => b;
