@@ -163,5 +163,119 @@
       "name": "java.lang.Object",
       "array": 1
     }
+  },
+  "19:12": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "format",
+      "params": [
+        {
+          "name": "java.util.Locale"
+        },
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "19:26": {
+    "type": {
+      "name": "java.util.Locale"
+    }
+  },
+  "35:12": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "format",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "35:26": {
+    "type": {
+      "name": "java.lang.String"
+    }
+  },
+  "39:12": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "format",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "39:26": {
+    "type": {
+      "name": "java.lang.String"
+    }
+  },
+  "43:12": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "format",
+      "params": [
+        {
+          "name": "java.util.Locale"
+        },
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "43:26": {
+    "type": {
+      "name": "java.util.Locale"
+    }
   }
 }
