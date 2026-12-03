@@ -56,7 +56,8 @@ final class NullModel {
       List<Param> params,
       Notes notes,
       boolean constructor,
-      Returns returns
+      Returns returns,
+      boolean isPrivate
   ) {}
 
   /** A formal parameter. */

@@ -8,6 +8,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ## [Unreleased]
 
+### Fixed
+
+- `ward:java/dereference-nullable` no longer reports a nullable field in a private helper when every call of the helper in the class is preceded by a check of that field: an early return or throw on null, `requireNonNull`, or an `if (field != null)` around the call, also inside a lambda (#948). This differs from NullAway, which reads each method alone. A helper that is not private, is overloaded or used as a method reference, has a call without the check, or whose caller assigns the field keeps the finding.
+
 ## [0.12.4] - 2026-12-03
 
 The `ward` gate finishes on a 2,000-file iOS project, `ward check` runs from the directory you give with `-C` and from a repository that has `ward.toml` but no root manifest, and a file that cannot be read, scanned or resolved is reported as a warning or as not scanned instead of ending a gate with `EXECUTION_ERROR`; plus the false positives, missed findings and parser gaps found by running Ward on more real projects (#931), a `dependency-trust` check for every ecosystem, and fewer security findings that are not weaknesses. Two behavior changes to know: the cache key of the analysis now includes the build time, so a rebuilt Ward never reuses the results of another build, and `self.quote_name` is trusted as an SQL quote only in a class whose base class name ends in `SchemaEditor`.
