@@ -399,7 +399,7 @@ decoratorCallExpression
 
 // ECMAPart
 program
-    : sourceElements? EOF
+    : HashBangLine? sourceElements? EOF
     ;
 
 sourceElement
