@@ -179,6 +179,9 @@ Quality Gate: FAILED
   completion, without ANSI cursor-control sequences.
 - Failed gates show their command and visible findings. The captured output tail is shown when no
   finding is visible.
+- Findings that the project's own reviewed suppressions cover (`eslint-disable` comments,
+  `osv-scanner.toml`) are listed apart under `Suppressed by the project`, with their reason, and do
+  not fail a gate. See [suppressions](/configuration/suppressions/).
 
 ### JSON
 
@@ -187,7 +190,8 @@ Use `--format json` in scripts. Only the JSON report goes to stdout; diagnostics
 Failed `ward`, `secrets`, `compile`, and `format` gates include structured findings
 (rule, file, line, column, message), so agents can fix them without reading raw logs. See
 [structured findings](/configuration/gates/#structured-findings) and
-[JSON output](/reference/json-output/).
+[JSON output](/reference/json-output/). A check with findings that the project suppressed lists them
+in `suppressed`, apart from `findings`.
 
 ### SARIF
 

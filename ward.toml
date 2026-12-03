@@ -17,6 +17,8 @@ full = [".editorconfig", "ward.toml"]
 enabled = true
 uses = "ward"
 profiles = ["default", "pre-commit", "pre-push", "ci"]
+# AGENTS.md forbids suppressions here, so a suppression comment must not hide a finding.
+honor-suppressions = false
 
 [checks.ward.paths]
 match = ["**/*.java"]
@@ -173,6 +175,8 @@ enabled = true
 uses = "vulnerabilities"
 profiles = ["ci"]
 minimum-severity = "high"
+# AGENTS.md forbids suppressions here, so an ignore in osv-scanner.toml must not hide an advisory.
+honor-suppressions = false
 
 # Needs the registries from the network, so it stays out of pre-push. The age is the documented default (2 days).
 [checks.dependency-trust]

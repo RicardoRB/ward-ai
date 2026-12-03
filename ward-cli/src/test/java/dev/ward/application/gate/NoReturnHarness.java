@@ -82,7 +82,8 @@ final class NoReturnHarness {
             null,
             null,
             null,
-            null
+            null,
+            true
         );
     return AnalysisGates.create(check, ports());
   }

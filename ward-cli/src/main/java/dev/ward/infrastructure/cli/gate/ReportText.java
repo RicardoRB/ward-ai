@@ -40,6 +40,7 @@ final class ReportText {
         .append(tally(report))
         .append(NL);
     appendLearning(output, learning);
+    SuppressedText.append(output, report);
     for (final GateResult result : report.results()) {
       if (result.status() != GateStatus.PASSED && result.status() != GateStatus.SKIPPED) {
         appendFailure(output, result, threshold);

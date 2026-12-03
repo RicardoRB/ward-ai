@@ -31,6 +31,11 @@ diagnostics go to stderr.
       "confidence": "proven|possible", "assumptions": ["string"]
     }],
     "findingsTotal": "number", "findingsHidden": "number", "findingsTruncated": "boolean",
+    "suppressed": [{
+      "tool": "string", "rule": "string", "severity": "error|warning|note", "message": "string",
+      "file": "string?", "line": "number?", "column": "number?",
+      "suppressedBy": "string", "reason": "string?"
+    }],
     "scope": "skipped|narrowed|full",
     "prerequisite": {
       "kind": "executable|runtime", "executable": "string?", "required": "string?",
@@ -62,6 +67,15 @@ Omitted fields are intentional in schema v2.
 | `error` | Errors | Passed gates: none. Failed gates: visible findings, or the last 200 lines when no finding is visible. |
 | `warning` (default) | Errors and warnings | Same as `error`. |
 | `info` | Errors, warnings, and notes | Complete `stdout` and `stderr`, plus the `output` tail. |
+
+### Suppressed findings
+
+`suppressed` is present only on a check with findings that the project's own reviewed suppressions
+cover (an `eslint-disable-next-line` comment, an `[[IgnoredVulns]]` entry of `osv-scanner.toml`); it
+is omitted when there are none, and when `honor-suppressions = false`. These findings are not in
+`findings`, `findingsTotal`, `errors` or `warnings`, and they do not change the status. `suppressedBy`
+says where the project suppressed the finding, and `reason` is the reason that suppression gives,
+omitted when it gives none. See [suppressions](/configuration/suppressions/).
 
 ### Partial checks
 

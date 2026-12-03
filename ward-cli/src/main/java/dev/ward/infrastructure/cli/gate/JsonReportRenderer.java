@@ -227,11 +227,13 @@ public class JsonReportRenderer {
       int findingsHidden,
       boolean findingsTruncated,
       String scope,
-      PrerequisiteDto prerequisite
+      PrerequisiteDto prerequisite,
+      @JsonProperty(include = JsonProperty.Include.NON_EMPTY) List<SuppressedDto> suppressed
   ) {
-    /** Copies the findings. */
+    /** Copies the findings and the suppressed findings. */
     public CheckDto {
       findings = List.copyOf(findings);
+      suppressed = List.copyOf(suppressed);
     }
 
     static CheckDto from(final GateResult result, final SeverityThreshold threshold) {
@@ -257,7 +259,8 @@ public class JsonReportRenderer {
           visible.hidden(),
           visible.truncated(),
           result.scope() == null ? null : result.scope().label(),
-          result.prerequisite() == null ? null : PrerequisiteDto.from(result.prerequisite())
+          result.prerequisite() == null ? null : PrerequisiteDto.from(result.prerequisite()),
+          SuppressedDto.allOf(result.findings().suppressed())
       );
     }
 

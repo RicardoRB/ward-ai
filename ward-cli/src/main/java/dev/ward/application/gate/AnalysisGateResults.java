@@ -9,6 +9,7 @@ import dev.ward.domain.gate.FindingSeverity;
 import dev.ward.domain.gate.GateFindings;
 import dev.ward.domain.gate.GateResult;
 import dev.ward.domain.gate.GateStatus;
+import dev.ward.domain.gate.SuppressedFinding;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -38,8 +39,38 @@ final class AnalysisGateResults {
       final RuleRunResult run,
       final List<RuleDefinition> rules
   ) {
-    return result(name, TOOL, run, rules)
+    return result(name, run, rules, List.of());
+  }
+
+  /**
+   * Like {@link #result(String, RuleRunResult, List)}, with the findings that the project's own
+   * suppressions {@code covered}: they are listed apart, counted in the summary, and never fail the
+   * gate.
+   */
+  static GateResult result(
+      final String name,
+      final RuleRunResult run,
+      final List<RuleDefinition> rules,
+      final List<SuppressedFinding> covered
+  ) {
+    return suppressed(result(name, TOOL, run, rules), covered)
         .withSections(AnalysisGateSections.of(run.findings(), rules));
+  }
+
+  private static GateResult suppressed(
+      final GateResult result,
+      final List<SuppressedFinding> covered
+  ) {
+    if (covered.isEmpty()) {
+      return result;
+    }
+    return GateResult.builder(result.name(), result.status())
+        .summary(result.summary() + ", " + covered.size() + " suppressed by the project")
+        .stderr(result.stderr())
+        .errors(result.errors())
+        .warnings(result.warnings())
+        .build()
+        .withFindings(result.findings().withSuppressed(covered));
   }
 
   /** Like {@link #result(String, RuleRunResult, List)}, naming {@code tool} as the finding tool. */

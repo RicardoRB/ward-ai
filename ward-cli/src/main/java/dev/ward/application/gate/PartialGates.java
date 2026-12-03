@@ -145,7 +145,8 @@ final class PartialGates {
         gate.dependencyTrust(),
         gate.license(),
         gate.apiCompat(),
-        null
+        null,
+        gate.honorSuppressions()
     );
   }
 

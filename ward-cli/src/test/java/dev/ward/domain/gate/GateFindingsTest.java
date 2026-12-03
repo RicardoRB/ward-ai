@@ -3,6 +3,7 @@ package dev.ward.domain.gate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.ward.domain.gate.SuppressedFinding;
 import java.util.List;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -207,5 +208,18 @@ class GateFindingsTest {
             .located()
     )
         .isFalse();
+  }
+
+  @Test
+  void suppressedFindingsAreKeptApartAndSurviveANewLimit() {
+    final SuppressedFinding covered = new SuppressedFinding(finding(1), "osv-scanner.toml", "why");
+
+    final GateFindings findings =
+        GateFindings.of(List.of(finding(2))).withSuppressed(List.of(covered)).withLimit(0);
+
+    assertThat(findings.items()).hasSize(1);
+    assertThat(findings.total()).isEqualTo(1);
+    assertThat(findings.suppressed()).containsExactly(covered);
+    assertThat(GateFindings.NONE.suppressed()).isEmpty();
   }
 }

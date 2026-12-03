@@ -13,6 +13,7 @@ uses = "vulnerabilities"
 profiles = ["ci"]
 minimum-severity = "low"   # low, moderate, high or critical
 max-age-days = 7           # how old a stored database may be
+honor-suppressions = true  # honor [[IgnoredVulns]] of osv-scanner.toml (the default)
 ```
 
 It has no `command` and starts no process. `ward init --gate vulnerabilities` writes it. Only the
@@ -45,6 +46,15 @@ before you redistribute the stored copy or a report built from it.
 Every online run asks the server whether the data changed, using the stored `ETag`. An unchanged
 database costs one small request. When the download fails, Ward uses the stored copy if it was
 confirmed within `max-age-days`, and says so on stderr.
+
+## Ignored advisories
+
+The check honors the `[[IgnoredVulns]]` entries of the project's `osv-scanner.toml`, at the project
+root and beside the lockfile. An advisory that an entry names by its `id` or by an alias does not fail
+the check. It is listed apart as suppressed by the project, with the entry's `reason`, in the text
+and in the JSON output. An entry whose `ignoreUntil` date has come is not honored. Set
+`honor-suppressions = false` to report every advisory. See
+[suppressions](/configuration/suppressions/).
 
 ## Offline
 

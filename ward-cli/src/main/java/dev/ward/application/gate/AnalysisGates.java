@@ -4,6 +4,7 @@ import dev.ward.analysis.domain.rule.RuleDefinition;
 import dev.ward.domain.config.GateConfiguration;
 import dev.ward.domain.config.WardException;
 import dev.ward.domain.gate.QualityGate;
+import dev.ward.domain.suppression.SuppressionReaders;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -55,7 +56,9 @@ final class AnalysisGates {
         LanguageFilteredSetup.withoutOpenApi(
             new ArchitectureFileSetup(configured, check.architectureFile(), analysis.rules())
         );
-    return new AnalysisGate(check.name(), setup, analysis, check.javaClasspath(), focus);
+    final AnalysisGate gate =
+        new AnalysisGate(check.name(), setup, analysis, check.javaClasspath(), focus);
+    return check.honorSuppressions() ? gate.honoring(SuppressionReaders.bundled()) : gate;
   }
 
   /**

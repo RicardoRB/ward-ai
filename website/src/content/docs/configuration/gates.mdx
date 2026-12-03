@@ -996,7 +996,13 @@ rules = [
 A file with a syntax error is not checked by these rules. It is reported as an execution error, and
 the gate does not pass. Limits are not keys of the check: a `ward` check accepts only `uses`,
 `enabled`, `profiles`, `rules`, `rules-file`, `architecture-file`, `java-classpath`, `layers`,
-`cycles` and `independence`. Tune a limit in [`ward-rules.toml`](/configuration/ward-rules/).
+`cycles`, `independence` and `honor-suppressions`. Tune a limit in
+[`ward-rules.toml`](/configuration/ward-rules/).
+
+`honor-suppressions` (default `true`) makes the check honor the `eslint-disable` comments that a
+JavaScript or TypeScript project already carries: a finding that a comment suppresses for the rule it
+names does not fail the gate, and is listed apart with its reason. Set it to `false` to report those
+findings like any other. See [suppressions](/configuration/suppressions/).
 
 ## Which rule goes in which file
 

@@ -1,0 +1,125 @@
+---
+title: Suppressions the project already carries
+description: Ward honors the reviewed suppressions of the tools it replaces, lists them apart, and lets you turn that off.
+---
+
+A project that moved to Ward often has suppressions that someone reviewed: an
+`eslint-disable-next-line` comment with a reason, an `[[IgnoredVulns]]` entry in `osv-scanner.toml`
+with an expiry. Ward honors them. A finding that such a suppression covers does not fail the gate. It
+is listed apart as **suppressed by the project**, with the reason the suppression gives, so a
+reviewer can still see every one.
+
+Ward honors a suppression only where it names what it hides. It never honors a suppression for a
+rule or an advisory it does not name.
+
+## What is honored
+
+| Gate | Source | Honored when |
+|---|---|---|
+| `ward` | ESLint comments in JavaScript and TypeScript files (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts`, `.cts`) | The comment names the rule, and the finding is on a line the comment covers |
+| `vulnerabilities` | `[[IgnoredVulns]]` of `osv-scanner.toml` | The `id` is the advisory id or one of its aliases, and `ignoreUntil` has not passed |
+
+### ESLint comments
+
+```ts
+// eslint-disable-next-line eqeqeq -- legacy API compares loosely
+if (a == b) {}
+
+const same = a == b; // eslint-disable-line eqeqeq
+
+/* eslint-disable no-eval, eqeqeq -- generated code */
+// ... covered up to the matching comment below ...
+/* eslint-enable no-eval, eqeqeq */
+```
+
+- `eslint-disable-next-line` covers the next line, `eslint-disable-line` its own line, and
+  `eslint-disable` every line up to the `eslint-enable` that names the same rule, or to the end of
+  the file. Both line and block comment syntax work.
+- The text after ` -- ` is the reason, and Ward lists it with the finding.
+- A rule name is the ESLint rule that Ward's rule replaces: `eqeqeq` suppresses
+  `ward:typescript/eqeqeq` in a TypeScript file and `ward:javascript/eqeqeq` in a JavaScript file.
+  `@typescript-eslint/<rule>` and `@angular-eslint/<rule>` suppress the TypeScript rule of that
+  name. Where Ward named a rule after its Checkstyle or PMD counterpart, the ESLint name still
+  works: `curly` suppresses `need-braces`, and `no-unused-vars` suppresses
+  `unused-local-variable`. A name of any other plugin (`react/no-danger`) suppresses nothing.
+- **A comment without rule names is not honored.** `// eslint-disable-next-line` and
+  `/* eslint-disable */` hide every rule, including rules nobody reviewed, so Ward ignores them and
+  reports the findings. Name the rules to keep the suppression.
+- A directive inside a string or a template literal is not a comment. A comment that never closes is
+  ignored.
+
+### `osv-scanner.toml`
+
+```toml
+[[IgnoredVulns]]
+id = "GHSA-xxxx-yyyy-zzzz"
+ignoreUntil = 2027-03-31
+reason = "Not reachable: we never call the vulnerable parser. Tracked in PLAT-123."
+```
+
+Ward reads the `osv-scanner.toml` at the project root, and the one beside the lockfile that declares
+the package. `id` may be the advisory id or any of its aliases (`GHSA-...`, `CVE-...`). `reason` is
+optional.
+
+- An ignore **ends on its `ignoreUntil` date**: it holds on the days before it, and not on that day
+  or after. The date may be a TOML date or a date-time. An expired ignore is not honored, and the
+  advisory fails the gate again.
+- An entry whose `ignoreUntil` is not a date is not honored, because an ignore that cannot be dated
+  could hide an advisory forever. An entry without an `id` is skipped. A file that does not parse
+  ignores nothing.
+
+## How the report shows them
+
+The text report lists them in a block of their own after the tally:
+
+```text
+Quality Gate: PASSED
+2 passed · 0 failed · 0 skipped
+
+Suppressed by the project (2; they do not fail a gate)
+  ward: src/app.ts:2 ward:typescript/eqeqeq expected '===' or '!==' instead of '==' (suppressed by eslint-disable-next-line at src/app.ts:1, reason: legacy API compares loosely)
+  vulnerabilities: package-lock.json GHSA-xxxx-yyyy-zzzz lodash 4.17.20 is affected by GHSA-xxxx-yyyy-zzzz (high); fixed in 4.17.21 (suppressed by osv-scanner.toml, reason: Not reachable: we never call the vulnerable parser. Tracked in PLAT-123.)
+```
+
+The summary of the gate ends with `N suppressed by the project`. In `check --format json`, each check
+has a `suppressed` array, omitted when empty, that is not part of `findings`, `findingsTotal`,
+`errors` or the status:
+
+```json
+"suppressed": [{
+  "tool": "ward", "rule": "ward:typescript/eqeqeq", "severity": "error",
+  "message": "expected '===' or '!==' instead of '=='", "file": "src/app.ts",
+  "line": 2, "column": 38,
+  "suppressedBy": "eslint-disable-next-line at src/app.ts:1",
+  "reason": "legacy API compares loosely"
+}]
+```
+
+`reason` is omitted when the suppression gives none. See the
+[JSON output reference](/reference/json-output/#suppressed-findings).
+
+## Turning it off
+
+`honor-suppressions` is a key of the `ward` check and of the `vulnerabilities` check. It is `true`
+when absent.
+
+```toml
+[checks.ward]
+uses = "ward"
+honor-suppressions = false
+
+[checks.vulnerabilities]
+uses = "vulnerabilities"
+honor-suppressions = false
+```
+
+With `false`, Ward reads no suppression comment and no `osv-scanner.toml`: a covered finding is a
+finding like any other, and nothing is listed as suppressed. Use it when the project forbids
+suppressions, as Ward's own repository does. Any other check rejects the key.
+
+## Not honored yet
+
+Ward has no reader for these, so they hide nothing: Python `# noqa` and `# pylint: disable`, Swift
+`// swiftlint:disable`, Rust `#[allow(clippy::...)]`, Java and Kotlin `@SuppressWarnings`, `NOPMD`
+and `@Suppress`, Biome `// biome-ignore`, and `.trivyignore`. The SARIF report does not carry
+suppressed findings.

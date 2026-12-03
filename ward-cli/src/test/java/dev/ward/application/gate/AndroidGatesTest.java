@@ -116,7 +116,8 @@ class AndroidGatesTest {
             null,
             null,
             null,
-            null
+            null,
+            true
         );
     return new QualityGateFactory(executor, ports, null)
         .create(new WardConfiguration(1, Map.of("check", check)))
