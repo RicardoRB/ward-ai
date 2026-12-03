@@ -263,8 +263,8 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "call-match"
-declaring-types = ["java.io.File"]
-names = ["delete", "mkdir", "mkdirs", "renameTo", "createNewFile", "setReadOnly"]
+declaring-types = ["java.io.File", "java.util.concurrent.locks.Lock", "java.util.concurrent.locks.ReentrantLock", "java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock", "java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock"]
+names = ["delete", "mkdir", "mkdirs", "renameTo", "createNewFile", "setReadOnly", "tryLock"]
 ignored = true
-message = "the result of this File call is ignored; it reports failure by returning false"
+message = "the result of this call is ignored; it reports failure by returning false"
 '''
