@@ -5,7 +5,7 @@
 use std::collections::VecDeque;
 use tree_sitter::Node;
 
-/// A token with the fields `SyntaxSpans` reads: start line, 0-based UTF-16 column, and UTF-16
+/// A token with the fields `SyntaxSpans` reads: start line, 0-based code-point column, and code-point
 /// start and stop indexes (stop inclusive, so an empty token has stop = start - 1).
 #[derive(Clone, Debug)]
 pub struct Tok {
@@ -36,7 +36,8 @@ impl<'a> Src<'a> {
             for slot in &mut u16[byte..byte + ch.len_utf8()] {
                 *slot = index;
             }
-            index += ch.len_utf16() as i64;
+            // ANTLR's CodePointCharStream counts code points, so an astral char is one column.
+            index += 1;
         }
         u16[text.len()] = index;
         let mut line_starts = vec![0];
@@ -52,7 +53,7 @@ impl<'a> Src<'a> {
         Src { text, u16, line_starts }
     }
 
-    /// 1-based line and 0-based UTF-16 column of a byte offset.
+    /// 1-based line and 0-based code-point column of a byte offset.
     fn pos(&self, byte: usize) -> (usize, usize) {
         let line = self.line_starts.partition_point(|&start| start <= byte) - 1;
         (line + 1, (self.u16[byte] - self.u16[self.line_starts[line]]) as usize)
@@ -510,6 +511,11 @@ impl B<'_, '_> {
     }
 
     fn dotted_name(&self, n: Node) -> N {
+        if n.child_count() == 0 {
+            // `from __future__ import ...`: tree-sitter makes `__future__` a keyword token.
+            let tok = self.src.tok("NAME".into(), n.start_byte(), n.end_byte());
+            return r("dotted_name", vec![r("name", vec![N::Tok(tok)])]);
+        }
         r("dotted_name", self.names(&kids(n)))
     }
 

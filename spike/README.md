@@ -9,7 +9,8 @@ One week, Python and Java. Go if all three hold, otherwise rule kinds get rewrit
 ## Tools
 
 - `ward-frontend-antlr/.../SpikeTreeDumpTest.java` writes the golden: the `SyntaxNode` tree rules see,
-  one node per line (`kind line:column-line:column`, 1-based, UTF-16 columns, end inclusive).
+  one node per line (`kind line:column-line:column`, 1-based, end inclusive). Columns count code
+  points, not UTF-16 units: ANTLR's `CodePointCharStream` makes an emoji one column.
 - `crates/ward-spike-trees` writes the same format from tree-sitter (`dump`) and compares two dumps (`diff`).
 
 ```bash
@@ -50,3 +51,44 @@ Options for the week, to measure on Python first:
   upstream fixes.
 
 Measure for each: matched nodes after one day, kinds still missing, and parse time on the corpora.
+
+## Python result (2026-12-03, option A)
+
+`crates/ward-spike-trees/src/python.rs` is the shape pass: about 1,400 lines that rebuild every
+`Python3Parser.g4` level from the tree-sitter-python 0.25.0 tree and emulate the NEWLINE, INDENT,
+DEDENT and EOF tokens of `Python3LexerBase` from the gaps between the real tokens.
+
+| Set | Files identical | Golden nodes matched |
+|---|---|---|
+| 18 Python syntax fixtures | 18/18 | 2,759/2,759 |
+| Healthchecks 5.0.3, CTFd 3.8.9, FastAPI template 0.12.0 (1,037 files) | 1,037/1,037 | 2,531,882/2,531,882 |
+
+There are no remaining differences. Parse time over the 1,037 corpus files:
+
+| | Time |
+|---|---|
+| JVM, `SpikeTreeDumpTest`, cold | 113,518 ms (parse only) |
+| Rust, tree-sitter parse | 321 ms |
+| Rust, shape pass | 449 ms |
+| Rust, whole `dump` including file I/O and writing the trees | 4.4 s wall, 15.7 MB peak RSS |
+
+The machine had a load of about 30 on 10 cores during both runs, so the numbers are rough. Parse plus
+shape takes 0.8 s, about 140× the cold JVM, far beyond the 3× of criterion 3. The JVM figure includes
+ANTLR's cold adaptive prediction, which is what a `ward check` run pays.
+
+What the pass had to reproduce, besides adding the chain levels:
+
+- Lexer: NEWLINE spans only the last char of its match, and it is skipped inside brackets and before
+  blank or comment lines. A DEDENT takes the line of the last real token and has width 1. At EOF with
+  open indents the lexer emits NEWLINE, DEDENTs and an `<EOF>` token of width 5. `...` in a relative
+  import is one token, and the soft keywords `match`, `case`, `type` and `_` become keyword tokens
+  inside `name`.
+- Parser: chains of `or`/`and`, comparisons and unary operators flatten into one node. `not in` and
+  `is not` are two tokens. `case _` is a `capture_pattern`.
+- Spans: the `SyntaxSpans` rules for an empty rule and for an EOF stop token on column 0, and columns
+  in code points.
+- tree-sitter: `*f(x)` comes out as a call of `*f`, so the pass rebuilds `star_expr` around the call.
+  `from __future__ import` makes `__future__` a keyword leaf, so the pass rebuilds `dotted_name > name > NAME`.
+
+Not yet measured: criterion 2 (`forbidden-node` fixtures), Java (option A not started, raw tree only),
+and the error-recovery trees of files that do not parse (the corpora and fixtures all parse).

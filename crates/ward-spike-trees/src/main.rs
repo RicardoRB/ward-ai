@@ -27,6 +27,7 @@ fn main() -> ExitCode {
 
 fn dump(out: &Path, dirs: &[String]) -> ExitCode {
     let mut parse = Duration::ZERO;
+    let mut shape = Duration::ZERO;
     let mut files = 0;
     for dir in dirs {
         let root = Path::new(dir);
@@ -44,15 +45,18 @@ fn dump(out: &Path, dirs: &[String]) -> ExitCode {
             let target = out.join(name).join(format!("{}.tree", relative.display()));
             fs::create_dir_all(target.parent().expect("parent")).expect("create folder");
             let dump = if file.extension().is_some_and(|e| e == "py") {
+                let start = Instant::now();
                 let src = python::Src::new(&text);
-                python::render(&python::shape(tree.root_node(), &src))
+                let shaped = python::shape(tree.root_node(), &src);
+                shape += start.elapsed();
+                python::render(&shaped)
             } else {
                 render(tree.root_node(), &text)
             };
             fs::write(&target, dump).expect("write dump");
         }
     }
-    eprintln!("spike dump: {files} files, parse {} ms", parse.as_millis());
+    eprintln!("spike dump: {files} files, parse {} ms, shape {} ms", parse.as_millis(), shape.as_millis());
     ExitCode::SUCCESS
 }
 
