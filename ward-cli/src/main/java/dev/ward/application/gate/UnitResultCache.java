@@ -168,18 +168,8 @@ final class UnitResultCache {
     progress.step("project-wide rules");
     final long projectStarted = System.nanoTime();
     final List<AnalysisFinding> wholeRunFindings =
-        new ProjectWideFindings(
-            engine,
-            dependencies,
-            progress::step,
-            new ProjectResults(
-                cache,
-                codec,
-                analyzed.executionErrors().isEmpty() && analyzed.notRun().isEmpty(),
-                log
-            ),
-            new ProjectWideKeys(engineVersion, units)
-        ).of(rules, snapshot, units, frontends, files);
+        projectWide(cache, analyzed, units)
+            .of(rules, snapshot, units, frontends, files);
     log.stage("project-wide rules", projectStarted);
     return new CachedRun(
         ArchitectureRun.withErrors(
@@ -189,6 +179,25 @@ final class UnitResultCache {
             units
         ),
         snapshot.graph()
+    );
+  }
+
+  private ProjectWideFindings projectWide(
+      final AnalysisCache cache,
+      final RuleRunResult analyzed,
+      final List<SourceUnit> units
+  ) {
+    return new ProjectWideFindings(
+        engine,
+        dependencies,
+        progress::step,
+        new ProjectResults(
+            cache,
+            codec,
+            analyzed.executionErrors().isEmpty() && analyzed.notRun().isEmpty(),
+            log
+        ),
+        new ProjectWideKeys(engineVersion, units)
     );
   }
 
