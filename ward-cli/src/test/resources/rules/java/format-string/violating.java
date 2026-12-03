@@ -19,3 +19,51 @@ class Sample {
     return String.format(Locale.ROOT, "%s %s", a);
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+class Constants {
+  static final String TWO = "%s %s";
+  static final String SPLIT = "%s" + " %s";
+
+  String missing(int a) {
+    return String.format(TWO, a);
+  }
+
+  String concatenated(int a) {
+    return String.format(SPLIT, a);
+  }
+
+  String withLocale(int a) {
+    return String.format(Locale.ROOT, TWO, a);
+  }
+
+  String otherClass(int a) {
+    return String.format(Other.FMT, a);
+  }
+}

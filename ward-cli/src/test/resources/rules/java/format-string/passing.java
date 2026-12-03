@@ -43,3 +43,62 @@ class Sample {
     return String.format(Locale.ROOT, "%s %s", a, a);
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+class Constants {
+  static final String TWO = "%s %s";
+  static final String CALLED = prefix() + "%s";
+  static String plain = "%s %s";
+
+  String fits(int a) {
+    return String.format(TWO, a, a);
+  }
+
+  String notConstant(int a) {
+    return String.format(CALLED, a, a);
+  }
+
+  String notFinal(int a) {
+    return String.format(plain, a);
+  }
+
+  String shadowed(String TWO, int a) {
+    return String.format(TWO, a);
+  }
+
+  String otherClass(int a) {
+    return String.format(Other.FMT, a, a);
+  }
+}
