@@ -82,6 +82,21 @@ final class NodeSpecifiers {
     return aliased.isPresent() ? aliased : packages.resolve(reference);
   }
 
+  /**
+   * Tells whether the nearest config of {@code from} has a {@code paths} pattern that matches
+   * {@code specifier}. A pattern that is only wildcards matches every package, so it is no alias.
+   */
+  boolean declaresAlias(final String from, final String specifier) {
+    return nearest(NodePaths.parent(from))
+        .filter(
+            config ->
+                config.paths().keySet().stream()
+                    .filter(pattern -> !pattern.replace(WILDCARD, "").isEmpty())
+                    .anyMatch(pattern -> capture(pattern, specifier).isPresent())
+        )
+        .isPresent();
+  }
+
   private static boolean isRelative(final String specifier) {
     return specifier.startsWith("./")
         || specifier.startsWith("../")
