@@ -9,6 +9,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class EslintBlockSuppressionTest {
+  private static final int ENABLE_LINE = 3;
+  private static final int LAST_LINE = 5;
+
   @Test
   void aDisableBlockEndsAtTheMatchingEnableForTheNamedRule() {
     final List<Suppression> found =
@@ -22,8 +25,8 @@ class EslintBlockSuppressionTest {
     assertThat(found)
         .extracting(Suppression::ruleId, Suppression::fromLine, Suppression::toLine)
         .containsExactlyInAnyOrder(
-            tuple("ward:typescript/eqeqeq", 1, 3),
-            tuple("ward:typescript/no-eval", 1, 5)
+            tuple("ward:typescript/eqeqeq", 1, ENABLE_LINE),
+            tuple("ward:typescript/no-eval", 1, LAST_LINE)
         );
     assertThat(found).extracting(Suppression::reason).containsOnly("generated code");
   }
@@ -33,7 +36,7 @@ class EslintBlockSuppressionTest {
     final List<Suppression> found =
         ts("/* eslint-disable eqeqeq */", "a == b;", "/* eslint-enable */", "c == d;");
     assertThat(found).hasSize(1);
-    assertThat(found.get(0).toLine()).isEqualTo(3);
+    assertThat(found.get(0).toLine()).isEqualTo(ENABLE_LINE);
   }
 
   @Test

@@ -14,9 +14,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class OsvScannerIgnoresTest {
-  private final OsvScannerIgnores ignores = new OsvScannerIgnores();
+  private static final String FILE = "osv-scanner.toml";
+  private static final int UNTIL_YEAR = 2027;
+  private static final int LAST_DAY = 31;
 
   @TempDir Path root;
+
+  private final OsvScannerIgnores ignores = new OsvScannerIgnores();
 
   private void write(final String file, final String text) throws IOException {
     final Path path = root.resolve(file);
@@ -26,7 +30,7 @@ class OsvScannerIgnoresTest {
 
   @Test
   void readsIdReasonAndIgnoreUntilOfEachEntry() throws IOException {
-    write("osv-scanner.toml", """
+    write(FILE, """
         [[IgnoredVulns]]
         id = "GHSA-aaaa-bbbb-cccc"
         ignoreUntil = 2027-01-31
@@ -40,41 +44,38 @@ class OsvScannerIgnoresTest {
         new AdvisoryIgnore(
             "GHSA-aaaa-bbbb-cccc",
             "no fix yet, tracked in our backlog",
-            Optional.of(LocalDate.of(2027, 1, 31)),
-            "osv-scanner.toml"
+            Optional.of(LocalDate.of(UNTIL_YEAR, 1, LAST_DAY)),
+            FILE
         ),
-        new AdvisoryIgnore("CVE-2024-0001", "", Optional.empty(), "osv-scanner.toml")
+        new AdvisoryIgnore("CVE-2024-0001", "", Optional.empty(), FILE)
     );
   }
 
   @Test
   void readsADateTimeAsItsDay() throws IOException {
-    write("osv-scanner.toml", """
+    write(FILE, """
         [[IgnoredVulns]]
         id = "GHSA-1"
         ignoreUntil = 2027-02-01T00:00:00Z
         """);
 
     assertThat(ignores.read(root, "")).singleElement().extracting("until")
-        .isEqualTo(Optional.of(LocalDate.of(2027, 2, 1)));
+        .isEqualTo(Optional.of(LocalDate.of(UNTIL_YEAR, 2, 1)));
   }
 
   @Test
   void readsTheFileBesideTheLockfileAfterTheRootFile() throws IOException {
-    write("osv-scanner.toml", "[[IgnoredVulns]]\nid = \"GHSA-root\"\n");
-    write("web/osv-scanner.toml", "[[IgnoredVulns]]\nid = \"GHSA-web\"\n");
+    write(FILE, "[[IgnoredVulns]]\nid = \"GHSA-root\"\n");
+    write("web/" + FILE, "[[IgnoredVulns]]\nid = \"GHSA-web\"\n");
 
     assertThat(ignores.read(root, "web"))
         .extracting(AdvisoryIgnore::id, AdvisoryIgnore::origin)
-        .containsExactly(
-            tuple("GHSA-root", "osv-scanner.toml"),
-            tuple("GHSA-web", "web/osv-scanner.toml")
-        );
+        .containsExactly(tuple("GHSA-root", FILE), tuple("GHSA-web", "web/" + FILE));
   }
 
   @Test
   void anEntryWithoutAnIdOrWithAnIgnoreUntilThatIsNotADateIsNotHonored() throws IOException {
-    write("osv-scanner.toml", """
+    write(FILE, """
         [[IgnoredVulns]]
         reason = "no id"
 
@@ -92,20 +93,20 @@ class OsvScannerIgnoresTest {
   @Test
   void aMissingOrInvalidFileIgnoresNothing() throws IOException {
     assertThat(ignores.read(root, "")).isEmpty();
-    write("osv-scanner.toml", "[[IgnoredVulns\nid = ");
+    write(FILE, "[[IgnoredVulns\nid = ");
     assertThat(ignores.read(root, "")).isEmpty();
   }
 
   @Test
   void aDirectoryOutsideTheProjectIsNotRead() throws IOException {
-    write("../outside/osv-scanner.toml", "[[IgnoredVulns]]\nid = \"GHSA-1\"\n");
+    write("../outside/" + FILE, "[[IgnoredVulns]]\nid = \"GHSA-1\"\n");
 
     assertThat(ignores.read(root, "../outside")).isEmpty();
   }
 
   @Test
   void aFileWithoutTheTableIgnoresNothing() throws IOException {
-    write("osv-scanner.toml", "[GoVersionOverride]\nvalue = \"1.21\"\n");
+    write(FILE, "[GoVersionOverride]\nvalue = \"1.21\"\n");
 
     assertThat(ignores.read(root, "")).isEqualTo(List.of());
   }

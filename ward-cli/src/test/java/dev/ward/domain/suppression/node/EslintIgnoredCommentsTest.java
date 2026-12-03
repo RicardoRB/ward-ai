@@ -8,6 +8,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class EslintIgnoredCommentsTest {
+  private static final int DIRECTIVE_LINE = 5;
+
   @Test
   void aSuppressionThatNamesNoRuleIsNotHonored() {
     assertThat(ts("// eslint-disable-next-line", "a == b;")).isEmpty();
@@ -47,8 +49,8 @@ class EslintIgnoredCommentsTest {
             "a == b;"
         );
     assertThat(found).hasSize(1);
-    assertThat(found.get(0).line()).isEqualTo(5);
-    assertThat(found.get(0).fromLine()).isEqualTo(6);
+    assertThat(found.get(0).line()).isEqualTo(DIRECTIVE_LINE);
+    assertThat(found.get(0).fromLine()).isEqualTo(DIRECTIVE_LINE + 1);
   }
 
   @Test

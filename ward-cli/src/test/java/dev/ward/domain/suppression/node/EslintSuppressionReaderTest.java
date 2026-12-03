@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class EslintSuppressionReaderTest {
   private static final String EQEQEQ = "ward:typescript/eqeqeq";
+  private static final int THIRD_LINE = 3;
 
   @Test
   void readsOnlyJavaScriptAndTypeScriptFiles() {
@@ -36,7 +37,7 @@ class EslintSuppressionReaderTest {
     final Suppression found = ts("// eslint-disable-next-line eqeqeq", "a == b;").get(0);
     assertThat(found.covers(EQEQEQ, 2)).isTrue();
     assertThat(found.covers(EQEQEQ, 1)).isFalse();
-    assertThat(found.covers(EQEQEQ, 3)).isFalse();
+    assertThat(found.covers(EQEQEQ, THIRD_LINE)).isFalse();
     assertThat(found.covers(EQEQEQ, null)).isFalse();
     assertThat(found.covers("ward:typescript/no-eval", 2)).isFalse();
     assertThat(found.covers("ward:javascript/eqeqeq", 2)).isFalse();
@@ -67,7 +68,7 @@ class EslintSuppressionReaderTest {
             "eval(a);",
             "eval(b); /* eslint-disable-line no-eval */"
         );
-    assertThat(found).extracting(Suppression::fromLine).containsExactly(2, 3);
+    assertThat(found).extracting(Suppression::fromLine).containsExactly(2, THIRD_LINE);
   }
 
   @Test

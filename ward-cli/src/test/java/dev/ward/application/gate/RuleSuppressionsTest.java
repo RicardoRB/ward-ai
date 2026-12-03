@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 class RuleSuppressionsTest {
   private static final String RULE = "ward:typescript/eqeqeq";
   private static final String FILE = "src/a.ts";
+  private static final int COVERED_LINE = 3;
+  private static final int UNCOVERED_LINE = 4;
   private static final SourceUnit UNIT = new SourceUnit(FILE, AnalysisLanguage.TYPESCRIPT, "x");
 
   private static AnalysisFinding finding(final String file, final int line) {
@@ -55,12 +57,18 @@ class RuleSuppressionsTest {
     final Suppression covering = new Suppression("fake-disable", 1, 3, 3, RULE, "why");
     final RuleSuppressions.Split split =
         new RuleSuppressions(List.of(reader(true, covering)))
-            .split("ward", run(finding(FILE, 3), finding(FILE, 4)), List.of(UNIT));
+            .split(
+                "ward",
+                run(finding(FILE, COVERED_LINE), finding(FILE, UNCOVERED_LINE)),
+                List.of(UNIT)
+            );
 
-    assertThat(split.run().findings()).extracting(AnalysisFinding::line).containsExactly(4);
+    assertThat(split.run().findings())
+        .extracting(AnalysisFinding::line)
+        .containsExactly(UNCOVERED_LINE);
     assertThat(split.suppressed()).singleElement().satisfies(
         suppressed -> {
-          assertThat(suppressed.finding().line()).isEqualTo(3);
+          assertThat(suppressed.finding().line()).isEqualTo(COVERED_LINE);
           assertThat(suppressed.suppressedBy()).isEqualTo("fake-disable at src/a.ts:1");
           assertThat(suppressed.reason()).isEqualTo("why");
         }
