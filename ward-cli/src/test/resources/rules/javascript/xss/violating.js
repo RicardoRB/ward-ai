@@ -91,3 +91,14 @@ export function helperForAnother(req, res, other) {
   setBoth(other);
   res.send(req.query.name);
 }
+
+// The untrusted value itself reaches the sink, even when the element is found by a selector.
+export function writeIntoFound(req) {
+  const target = document.querySelector('#out');
+  target.innerHTML = req.query.html;
+}
+
+export function writeIntoSelected(req) {
+  const target = document.querySelector(req.query.selector);
+  target.innerHTML = req.query.html;
+}
