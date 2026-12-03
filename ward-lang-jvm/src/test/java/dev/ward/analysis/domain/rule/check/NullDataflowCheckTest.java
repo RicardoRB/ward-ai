@@ -38,6 +38,17 @@ class NullDataflowCheckTest {
   }
 
   @Test
+  void anAssignmentInAGuardedOperandMakesTheVariableUnknown() {
+    final String body =
+        "  boolean t(boolean f) {\n    String s = null;\n    boolean b = f && (s = \"x\").isEmpty();\n"
+            + "    return s.isEmpty();\n  }\n";
+    assertThat(run(NullDataflowCheck.Mode.ALWAYS_NULL, body)).isEmpty();
+    assertThat(run(NullDataflowCheck.Mode.ALWAYS_NULL, body.replace("s = \"x\"", "x = \"x\"")))
+        .containsExactly("5:12");
+    assertThat(run(NullDataflowCheck.Mode.ALWAYS_NULL, body.replace("&&", "||"))).isEmpty();
+  }
+
+  @Test
   void closeOnANullVariableIsAClosingNullNotAnAlwaysNull() {
     final String body =
         "  void t() throws Exception {\n    java.io.Closeable c = null;\n    c.close();\n  }\n";
