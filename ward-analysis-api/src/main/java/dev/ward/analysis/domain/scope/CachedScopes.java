@@ -34,7 +34,7 @@ public final class CachedScopes implements ScopeAnalysis {
     final UnitScopes known = built.get(key);
     if (known != null) {
       if (LOGGER.isLoggable(Level.FINE)) {
-        LOGGER.fine("event=scopes-cache-hit");
+        LOGGER.finer("event=scopes-cache-hit");
       }
       return known;
     }

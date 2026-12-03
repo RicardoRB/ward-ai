@@ -47,7 +47,7 @@ public final class CachedTypeFacts implements TypeFacts {
     final UnitTypeFacts known = answers.get(key);
     if (known != null) {
       if (LOGGER.isLoggable(Level.FINE)) {
-        LOGGER.fine("event=type-facts-cache-hit");
+        LOGGER.finer("event=type-facts-cache-hit");
       }
       return known;
     }

@@ -147,7 +147,7 @@ final class RustMacroArguments implements ChildRewriter {
       }
       return Optional.of(SyntaxTreeMapper.map(root, parser, this).children());
     } catch (ParseCancellationException notExpressions) {
-      LOG.fine(() -> "macro arguments are not expressions");
+      LOG.finer(() -> "macro arguments are not expressions");
       return Optional.empty();
     }
   }

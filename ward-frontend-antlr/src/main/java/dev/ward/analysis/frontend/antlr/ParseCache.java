@@ -121,7 +121,7 @@ final class ParseCache {
       final SourceUnit dropped = eldest.next();
       eldest.remove();
       weight -= weigh(dropped);
-      LOG.fine(() -> "parse cache dropped " + dropped.path());
+      LOG.finer(() -> "parse cache dropped " + dropped.path());
     }
   }
 

@@ -37,7 +37,7 @@ public final class DeclarationText {
     if (ranges.isEmpty()) {
       return unit;
     }
-    LOG.fine(() -> "bodies blanked: " + ranges.size());
+    LOG.finer(() -> "bodies blanked: " + ranges.size());
     return new SourceUnit(unit.path(), unit.language(), blank(unit.text(), ranges));
   }
 
