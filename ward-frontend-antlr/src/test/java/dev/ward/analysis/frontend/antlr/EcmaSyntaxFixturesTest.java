@@ -38,6 +38,7 @@ class EcmaSyntaxFixturesTest {
   private static final Map<String, List<String>> TYPESCRIPT_KINDS =
       Map.ofEntries(
           Map.entry("accessor-field.ts", List.of("accessorModifier")),
+          Map.entry("hashbang.ts", List.of("program", "variableStatement")),
           Map.entry(
               "trailing-comma-parameters.ts",
               List.of("formalParameterList", "constructorDeclaration")
