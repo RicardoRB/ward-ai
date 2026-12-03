@@ -22,6 +22,7 @@ final class NullPrivateGuards {
   private static final String STATEMENT = "statement";
   private static final String LAMBDA = "lambdaExpression";
   private static final String IF = "if";
+  private static final long ONE_DECLARATION = 1;
   private static final String EQUAL = "==";
   private static final String NOT_EQUAL = "!=";
   private static final Set<String> METHODS = Set.of("methodDeclaration", "constructorDeclaration");
@@ -71,7 +72,9 @@ final class NullPrivateGuards {
    * name is overloaded or used as a method reference.
    */
   private static List<SyntaxWalk.Visit> sites(final NullModel.Type type, final String name) {
-    if (type.methods().stream().filter(method -> name.equals(method.name())).count() != 1) {
+    if (type.methods().stream().filter(
+        method -> name.equals(method.name())
+    ).count() != ONE_DECLARATION) {
       return List.of();
     }
     final List<SyntaxWalk.Visit> expressions =

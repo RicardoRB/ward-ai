@@ -142,7 +142,7 @@ public final class CallMatchCheck implements RuleCheck {
         && anyArgumentsMeet(call, types)
         && criteria.text().matcher(SyntaxWalk.text(call)).find()
         && criteria.spacedText().matcher(SyntaxWalk.spacedText(call)).find()
-        && (!criteria.ignored() || isStatement(call, visit) && !target.get().returnsVoid());
+        && (!criteria.ignored() || isDroppedResult(call, visit, target.get()));
   }
 
   private boolean declares(final CallTarget target) {
@@ -177,9 +177,14 @@ public final class CallMatchCheck implements RuleCheck {
   }
 
   /** Tells whether the call is a whole expression statement, as in {@code call();}. */
-  private static boolean isStatement(final SyntaxNode call, final SyntaxWalk.Visit visit) {
+  /** Whether the call is a whole statement whose result, which is not {@code void}, is dropped. */
+  private static boolean isDroppedResult(
+      final SyntaxNode call,
+      final SyntaxWalk.Visit visit,
+      final CallTarget target
+  ) {
     final List<SyntaxNode> up = visit.ancestors();
-    if (up.isEmpty()) {
+    if (up.isEmpty() || target.returnsVoid()) {
       return false;
     }
     final SyntaxNode parent = up.get(up.size() - 1);
