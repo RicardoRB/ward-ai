@@ -84,6 +84,7 @@ final class GenericChecks {
               filter,
               TomlValues.strings(toml, "items"),
               Optional.ofNullable(toml.getString("key")),
+              TomlValues.optionalStrings(toml, "accessors"),
               message
           );
       default -> measured(kind, toml, filter, message);

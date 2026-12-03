@@ -4,3 +4,12 @@ const o = {
 };
 const spreadLiteral = { ...{ k: 1 }, k: 2 };
 const spreadFallback = { ...(previous ?? { k: 1 }), k: 2 };
+let stored = "";
+export const box = {
+  get text() {
+    return stored;
+  },
+  set text(next) {
+    stored = next;
+  },
+};
