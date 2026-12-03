@@ -55,3 +55,12 @@ export type Deep<F> = F extends (first: infer Head) => infer Rest
     ? [Head, Tail, Last]
     : Head
   : never;
+declare module "virtual:things" {
+  let counter: number;
+  function inner(): void;
+  export { inner as run, counter };
+}
+declare global {
+  function helper(): void;
+  export { helper };
+}

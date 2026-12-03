@@ -21,3 +21,11 @@ class G extends H {
     super();
   }
 }
+class Empty extends Error {
+  constructor() {}
+}
+class WithBody extends Error {
+  constructor(a: string) {
+    this.a = a;
+  }
+}

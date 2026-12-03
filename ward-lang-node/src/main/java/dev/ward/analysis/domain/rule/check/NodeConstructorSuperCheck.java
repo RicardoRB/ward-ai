@@ -34,6 +34,7 @@ public final class NodeConstructorSuperCheck implements RuleCheck {
   private static final String CONSTRUCTOR_DECLARATION = "constructorDeclaration";
   private static final String METHOD = "methodDefinition";
   private static final String CONSTRUCTOR_NAME = "constructor";
+  private static final String FUNCTION_BODY = "functionBody";
 
   private final String message;
   private final String duplicateMessage;
@@ -94,13 +95,15 @@ public final class NodeConstructorSuperCheck implements RuleCheck {
         );
   }
 
+  /** A constructor with a body; an overload signature or an ambient constructor never runs. */
   private static boolean isConstructor(final SyntaxNode node) {
-    return CONSTRUCTOR_DECLARATION.equals(node.kind())
+    return (CONSTRUCTOR_DECLARATION.equals(node.kind())
         || METHOD.equals(node.kind())
         && node.children().stream()
             .anyMatch(
                 c -> CLASS_NAME.equals(c.kind()) && CONSTRUCTOR_NAME.equals(firstLeafText(c))
-            );
+            ))
+        && node.children().stream().anyMatch(c -> FUNCTION_BODY.equals(c.kind()));
   }
 
   private void checkConstructor(
