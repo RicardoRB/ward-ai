@@ -37,3 +37,30 @@ export type Loaders = {
   generic: import("./sums").Box<string>;
   nested: typeof import("./sums").a.b;
 };
+
+interface Holder<T> {
+  item: T;
+}
+declare var Holder: {
+  new <T = unknown>(item?: T): Holder<T>;
+};
+export interface Maker {
+  new <T>(value: T): Holder<T>;
+  <U>(value: U): U;
+}
+export type Params<F> = F extends (...args: infer A) => infer Out ? [A, Out] : never;
+export type Built<F> = F extends new (...args: infer P) => infer Inst ? [P, Inst] : never;
+export type Deep<F> = F extends (first: infer Head) => infer Rest
+  ? Rest extends (second: infer Tail) => infer Last
+    ? [Head, Tail, Last]
+    : Head
+  : never;
+declare module "virtual:things" {
+  let counter: number;
+  function inner(): void;
+  export { inner as run, counter };
+}
+declare global {
+  function helper(): void;
+  export { helper };
+}
