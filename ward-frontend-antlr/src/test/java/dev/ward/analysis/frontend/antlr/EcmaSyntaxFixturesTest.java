@@ -40,6 +40,10 @@ class EcmaSyntaxFixturesTest {
           Map.entry("accessor-field.ts", List.of("accessorModifier")),
           Map.entry("hashbang.ts", List.of("program", "variableStatement")),
           Map.entry(
+              "declare-forms.ts",
+              List.of("typeAliasDeclaration", "interfaceDeclaration", "enumDeclaration")
+          ),
+          Map.entry(
               "trailing-comma-parameters.ts",
               List.of("formalParameterList", "constructorDeclaration")
           ),
