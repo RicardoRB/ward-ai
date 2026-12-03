@@ -23,8 +23,8 @@ pub enum N {
 }
 
 pub struct Src<'a> {
-    text: &'a str,
-    u16: Vec<i64>,
+    pub(crate) text: &'a str,
+    pub(crate) u16: Vec<i64>,
     line_starts: Vec<usize>,
 }
 
@@ -54,17 +54,17 @@ impl<'a> Src<'a> {
     }
 
     /// 1-based line and 0-based code-point column of a byte offset.
-    fn pos(&self, byte: usize) -> (usize, usize) {
+    pub(crate) fn pos(&self, byte: usize) -> (usize, usize) {
         let line = self.line_starts.partition_point(|&start| start <= byte) - 1;
         (line + 1, (self.u16[byte] - self.u16[self.line_starts[line]]) as usize)
     }
 
-    fn tok(&self, kind: String, start: usize, end: usize) -> Tok {
+    pub(crate) fn tok(&self, kind: String, start: usize, end: usize) -> Tok {
         let (line, col) = self.pos(start);
         Tok { kind, line, col, start: self.u16[start], stop: self.u16[end] - 1, eof: false }
     }
 
-    fn text(&self, node: Node) -> &'a str {
+    pub(crate) fn text(&self, node: Node) -> &'a str {
         &self.text[node.byte_range()]
     }
 }
@@ -105,11 +105,11 @@ fn append(node: &N, depth: usize, out: &mut String) {
     }
 }
 
-fn width(t: &Tok) -> usize {
+pub(crate) fn width(t: &Tok) -> usize {
     (t.stop - t.start + 1).max(1) as usize
 }
 
-fn token_span(t: &Tok) -> (usize, usize, usize, usize) {
+pub(crate) fn token_span(t: &Tok) -> (usize, usize, usize, usize) {
     (t.line, t.col + 1, t.line, t.col + width(t))
 }
 
