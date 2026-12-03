@@ -57,6 +57,8 @@ final class NodeScopeWalk {
   final NodeScopeExpressions expressions;
   boolean exporting;
   boolean expressionFunction;
+  /** How many {@code declare} module or global blocks enclose the node being walked. */
+  int ambient;
   /** Whether the parameters being walked belong to a signature without a body. */
   boolean signature;
   private final List<Span> imports;
