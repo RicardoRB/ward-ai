@@ -62,6 +62,17 @@ class NodeLockfileFormatErrorsTest {
   }
 
   @Test
+  void anUnknownBunLockfileVersionNamesTheFileAndTheVersion(@TempDir final Path dir)
+      throws IOException {
+    write(dir, PACKAGE_JSON, LEFT_PAD);
+    write(dir, "bun.lock", "{\"lockfileVersion\":9,\"workspaces\":{},\"packages\":{}}");
+
+    assertThatThrownBy(() -> NodeDependencySourceTest.read(dir, BuildTool.BUN))
+        .hasMessageContaining("bun.lock")
+        .hasMessageContaining("lockfileVersion 9");
+  }
+
+  @Test
   void aLockfileOfAnotherToolIsIgnored(@TempDir final Path dir) throws IOException {
     write(dir, PACKAGE_JSON, LEFT_PAD);
     write(dir, PACKAGE_LOCK, "stale and unreadable");
