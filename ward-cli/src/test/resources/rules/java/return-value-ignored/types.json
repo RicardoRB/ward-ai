@@ -34,5 +34,36 @@
         "name": "java.lang.String"
       }
     }
+  },
+  "15:5-15:39": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "getChars",
+      "params": [
+        {
+          "name": "int",
+          "primitive": true
+        },
+        {
+          "name": "int",
+          "primitive": true
+        },
+        {
+          "name": "char",
+          "primitive": true,
+          "array": 1
+        },
+        {
+          "name": "int",
+          "primitive": true
+        }
+      ],
+      "returns": {
+        "name": "void",
+        "primitive": true
+      }
+    }
   }
 }
