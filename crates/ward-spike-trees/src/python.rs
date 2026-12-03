@@ -366,8 +366,8 @@ impl B<'_, '_> {
     }
 
     fn take(&mut self, kind: &str) -> N {
-        if self.layout.front().is_some_and(|t| t.kind == kind) {
-            return N::Tok(self.layout.pop_front().expect("front"));
+        if let Some(tok) = self.layout.pop_front_if(|t| t.kind == kind) {
+            return N::Tok(tok);
         }
         let at = self.layout.front().cloned();
         let mut missing = at.unwrap_or(Tok { kind: String::new(), line: 0, col: 0, start: 0, stop: -1, eof: false });

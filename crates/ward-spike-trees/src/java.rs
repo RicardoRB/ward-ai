@@ -353,11 +353,10 @@ impl B<'_, '_> {
             c.push(r("packageName", pkg));
         }
         for (i, s) in segs.iter().enumerate().skip(m) {
-            if i > 0 {
-                if let Some(d) = s.dot {
+            if i > 0
+                && let Some(d) = s.dot {
                     c.push(self.t(d));
                 }
-            }
             for &an in &s.annos {
                 c.push(self.annotation(an));
             }
@@ -1822,15 +1821,14 @@ impl B<'_, '_> {
                         // as one more typeIdentifier, so ANTLR never reaches `pattern` here.
                         Some(name)
                             if fin.is_none()
-                                && matches!(ty.kind(), "type_identifier" | "scoped_type_identifier" | "generic_type")
-                                && !matches!(self.src.text(name), "var" | "yield" | "record" | "permits" | "when") =>
+                            && matches!(ty.kind(), "type_identifier" | "scoped_type_identifier" | "generic_type")
+                            && !matches!(self.src.text(name), "var" | "yield" | "record" | "permits" | "when") =>
                         {
                             let J::R(_, mut tt) = self.type_type(ty) else { unreachable!() };
-                            if let Some(J::R(_, coit)) = tt.last_mut() {
-                                if let Some(J::R(_, ct)) = coit.last_mut() {
+                            if let Some(J::R(_, coit)) = tt.last_mut()
+                                && let Some(J::R(_, ct)) = coit.last_mut() {
                                     ct.push(r("typeIdentifier", vec![self.t(name)]));
                                 }
-                            }
                             c.push(r("typeType", tt));
                         }
                         Some(name) => c.push(self.type_pattern(fin, ty, name)),

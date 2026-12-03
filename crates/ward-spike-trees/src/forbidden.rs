@@ -50,7 +50,7 @@ fn from_python(n: &python::N, chars: &[char]) -> Node {
     }
 }
 
-fn from_java(n: &java::J, chars: &[char], src: &str) -> Node {
+fn from_java(n: &java::J, chars: &[char]) -> Node {
     match n {
         java::J::T(t) => Node {
             kind: t.kind.clone(),
@@ -74,7 +74,7 @@ fn from_java(n: &java::J, chars: &[char], src: &str) -> Node {
         java::J::R(kind, children) => {
             let span = java::span_of(n);
             let start = java::first_index(n).unwrap_or(0);
-            let children = children.iter().map(|c| from_java(c, chars, src)).collect();
+            let children = children.iter().map(|c| from_java(c, chars)).collect();
             Node { kind: (*kind).into(), line: span.0, col: span.1, start, text: None, children }
         }
     }
@@ -94,7 +94,7 @@ pub fn tree(path: &Path, text: &str) -> (Node, bool) {
     let node = if python {
         from_python(&python::shape(ts.root_node(), &src), &chars)
     } else {
-        from_java(&java::shape(ts.root_node(), &src), &chars, text)
+        from_java(&java::shape(ts.root_node(), &src), &chars)
     };
     (node, ts.root_node().has_error())
 }
@@ -369,7 +369,7 @@ fn parent_of(s: &str) -> &str {
 fn selects(sel: &str, n: &Node) -> bool {
     match separator(sel) {
         None => sel == n.kind,
-        Some(i) => &sel[..i] == n.kind && n.children.iter().any(|c| selects(&sel[i + 1..], c)),
+        Some(i) => sel[..i] == n.kind && n.children.iter().any(|c| selects(&sel[i + 1..], c)),
     }
 }
 
