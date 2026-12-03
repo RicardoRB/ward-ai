@@ -60,7 +60,7 @@ id = "ward:typescript/no-extra-non-null-assertion"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "node-no-extra-non-null-assertion"
@@ -176,7 +176,7 @@ id = "ward:typescript/ban-ts-comment"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 options.minimum-description-length = { type = "integer", min = 0 }
 options.ts-check = { type = "string" }
