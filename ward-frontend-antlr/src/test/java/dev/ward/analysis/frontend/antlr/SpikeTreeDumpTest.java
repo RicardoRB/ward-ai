@@ -1,5 +1,6 @@
 package dev.ward.analysis.frontend.antlr;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import dev.ward.analysis.domain.ir.AnalysisLanguage;
@@ -11,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Logger;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +29,8 @@ class SpikeTreeDumpTest {
   private static final long NANOS_PER_MILLI = 1_000_000L;
   private static final Map<String, AnalysisLanguage> LANGUAGES =
       Map.of(".py", AnalysisLanguage.PYTHON, ".java", AnalysisLanguage.JAVA);
+
+  private static final Logger LOG = Logger.getLogger(SpikeTreeDumpTest.class.getName());
 
   private static final AntlrLanguageFrontend FRONTEND = new AntlrLanguageFrontend();
 
@@ -45,12 +49,17 @@ class SpikeTreeDumpTest {
         final SyntaxNode tree = FRONTEND.parse(unit(file)).tree();
         parseNanos += System.nanoTime() - start;
         files++;
-        final Path dump = target.resolve(root.getFileName() + "/" + root.relativize(file) + ".tree");
+        final Path dump = target.resolve(
+            root.getFileName() + "/" + root.relativize(file) + ".tree"
+        );
         Files.createDirectories(dump.getParent());
         Files.writeString(dump, dump(tree));
       }
     }
-    System.err.printf("spike dump: %d files, parse %d ms%n", files, parseNanos / NANOS_PER_MILLI);
+    LOG.info(
+        String.format("spike dump: %d files, parse %d ms", files, parseNanos / NANOS_PER_MILLI)
+    );
+    assertThat(files).as("source files under " + in).isPositive();
   }
 
   private static List<Path> sources(final Path root) throws IOException {
