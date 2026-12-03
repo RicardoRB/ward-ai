@@ -11,6 +11,7 @@ still change behavior. Breaking changes are called out under **Changed**.
 ### Fixed
 
 - `knip-unlisted`, `knip-files`, `knip-unresolved` and the enum and namespace member checks read the `paths` and `baseUrl` of `tsconfig.json`, with relative `extends` and comments, so an import through an alias such as `@/lib/b` is no unlisted package and its file is reached; an alias that matches no file is reported by `knip-unresolved` (#1035).
+- `knip-files` and `knip-exports` treat a source file that a `package.json` script or a `ward.toml` command names, also as `--config=<file>` or from a workspace through `../`, as an entry point, and `.dependency-cruiser.{js,cjs,mjs}` when dependency-cruiser is a dependency or a command runs it (#1036).
 
 ## [0.12.4] - 2026-12-03
 
