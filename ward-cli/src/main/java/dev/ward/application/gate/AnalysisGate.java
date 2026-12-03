@@ -15,6 +15,7 @@ import dev.ward.domain.gate.GateProgress;
 import dev.ward.domain.gate.GateResult;
 import dev.ward.domain.gate.QualityGate;
 import dev.ward.domain.project.Project;
+import dev.ward.domain.suppression.SuppressionReader;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -30,6 +31,7 @@ public final class AnalysisGate implements QualityGate {
   private final AnalysisPorts ports;
   private final String javaClasspath;
   private final List<String> focus;
+  private final RuleSuppressions suppressions;
 
   /** Creates the gate that runs {@code rules} through the adapters in {@code ports}. */
   public AnalysisGate(
@@ -79,11 +81,39 @@ public final class AnalysisGate implements QualityGate {
       final String javaClasspath,
       final List<String> focus
   ) {
+    this(name, setup, ports, javaClasspath, focus, new RuleSuppressions(List.of()));
+  }
+
+  private AnalysisGate(
+      final String name,
+      final RuleSetup setup,
+      final AnalysisPorts ports,
+      final String javaClasspath,
+      final List<String> focus,
+      final RuleSuppressions suppressions
+  ) {
     this.name = name;
     this.setup = setup;
     this.ports = ports;
     this.javaClasspath = javaClasspath;
     this.focus = List.copyOf(focus);
+    this.suppressions = suppressions;
+  }
+
+  /**
+   * Returns this gate with the suppression comments that {@code readers} read honored: a finding
+   * that a comment suppresses for its rule is listed apart and does not fail the gate. A gate
+   * without readers honors none.
+   */
+  public AnalysisGate honoring(final List<SuppressionReader> readers) {
+    return new AnalysisGate(
+        name,
+        setup,
+        ports,
+        javaClasspath,
+        focus,
+        new RuleSuppressions(readers)
+    );
   }
 
   @Override
@@ -158,7 +188,9 @@ public final class AnalysisGate implements QualityGate {
             progress
         ).logging(log);
     final UnitResultCache.CachedRun run = results.analyze(cache, units, frontends, rules, files);
-    return AnalysisGateResults.result(name, focused(ExcludedFindings.drop(run, set), rules), rules);
+    final RuleSuppressions.Split split =
+        suppressions.split(name, focused(ExcludedFindings.drop(run, set), rules), units);
+    return AnalysisGateResults.result(name, split.run(), rules, split.suppressed());
   }
 
   /**

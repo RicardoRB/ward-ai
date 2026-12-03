@@ -54,7 +54,8 @@ final class TomlGateParser {
         TomlDependencyTrustParser.parse(where, type, gate),
         TomlLicenseParser.parse(where, type, gate, command),
         TomlApiCompatParser.parse(where, type, gate),
-        TomlArchitectureParser.architectureFile(where, type, gate)
+        TomlArchitectureParser.architectureFile(where, type, gate),
+        TomlSuppressionsParser.parse(where, type, gate)
     );
   }
 

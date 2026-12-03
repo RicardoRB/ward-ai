@@ -1,5 +1,6 @@
 package dev.ward.domain.gate;
 
+import dev.ward.domain.gate.SuppressedFinding;
 import java.util.List;
 
 /**
@@ -8,14 +9,26 @@ import java.util.List;
  * @param items the extracted findings
  * @param total the full finding count
  * @param limit the most findings a report lists; 0 lists all
+ * @param suppressed the findings the project's own reviewed suppressions cover; they are not in
+ *     {@code items} and do not fail the gate
  */
-public record GateFindings(List<Finding> items, int total, int limit) {
+public record GateFindings(
+    List<Finding> items,
+    int total,
+    int limit,
+    List<SuppressedFinding> suppressed
+) {
   public static final int LIMIT = 50;
   public static final GateFindings NONE = new GateFindings(List.of(), 0);
 
   /** Creates findings with the default report limit. */
   public GateFindings(final List<Finding> items, final int total) {
     this(items, total, LIMIT);
+  }
+
+  /** Creates findings that no suppression covers. */
+  public GateFindings(final List<Finding> items, final int total, final int limit) {
+    this(items, total, limit, List.of());
   }
 
   /**
@@ -26,6 +39,7 @@ public record GateFindings(List<Finding> items, int total, int limit) {
    */
   public GateFindings {
     items = List.copyOf(items);
+    suppressed = List.copyOf(suppressed);
     if (limit < 0) {
       throw new IllegalArgumentException("limit must not be negative");
     }
@@ -44,7 +58,12 @@ public record GateFindings(List<Finding> items, int total, int limit) {
 
   /** Returns a copy whose report lists at most {@code max} findings; 0 lists all. */
   public GateFindings withLimit(final int max) {
-    return new GateFindings(items, total, max);
+    return new GateFindings(items, total, max, suppressed);
+  }
+
+  /** Returns a copy that lists {@code covered} apart, as findings the project suppressed. */
+  public GateFindings withSuppressed(final List<SuppressedFinding> covered) {
+    return new GateFindings(items, total, limit, covered);
   }
 
   /** Returns the findings at or above {@code threshold}, capped at the limit when it is set. */
