@@ -1,6 +1,7 @@
 package dev.ward.infrastructure.dependency.maven;
 
 import dev.ward.domain.dependency.DependencyInventory;
+import dev.ward.domain.dependency.DependencyInventoryException;
 import dev.ward.domain.dependency.DependencySource;
 import dev.ward.domain.dependency.GraphCache;
 import dev.ward.domain.json.JsonCodec;
@@ -49,6 +50,16 @@ public final class MavenDependencySource implements DependencySource {
   @Override
   public DependencyInventory read(final Project project) {
     return delegate.read(project);
+  }
+
+  @Override
+  public DependencyInventory readFromLockfiles(final Project project) {
+    throw new DependencyInventoryException(
+        project.root().toString(),
+        "pom.xml",
+        "Maven records no lockfile, and resolve = \"lockfile-only\" never starts Maven",
+        "set resolve = \"build-tool\" to let Ward run Maven"
+    );
   }
 
   /** Returns every POM of the reactor and the regular files below {@code .mvn}. */

@@ -39,9 +39,20 @@ public final class DependencyInventoryService {
    * @throws dev.ward.domain.dependency.DependencyInventoryException if it cannot be resolved
    */
   public DependencyInventory inventory(final Project project) {
+    return inventory(project, false);
+  }
+
+  /**
+   * Returns the packages {@code project} resolves; with {@code lockfileOnly} no build tool is
+   * started, so a project that needs one cannot be resolved.
+   *
+   * @throws dev.ward.domain.dependency.DependencyInventoryException if it cannot be resolved
+   */
+  public DependencyInventory inventory(final Project project, final boolean lockfileOnly) {
     LOGGER.log(Level.FINE, () -> "event=dependency-inventory-start tool=" + project.buildTool());
+    final DependencySource source = DependencySources.forBuildTool(project.buildTool(), readers);
     final DependencyInventory inventory =
-        DependencySources.forBuildTool(project.buildTool(), readers).read(project);
+        lockfileOnly ? source.readFromLockfiles(project) : source.read(project);
     LOGGER.log(
         Level.FINE,
         () ->

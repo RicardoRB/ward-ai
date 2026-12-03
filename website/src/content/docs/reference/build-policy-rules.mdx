@@ -101,7 +101,9 @@ gradle = "8.5"
 Both rules read the dependency inventory and start no build tool of their own: on Maven the
 inventory comes from `maven-dependency-plugin` with the verbose tree, which lists the versions
 that Maven left out. When the inventory cannot be resolved, the check ends with an execution error
-instead of passing.
+instead of passing. Running Maven executes the project's build scripts and plugins; see
+[Gates that start your build tool](/security/#gates-that-start-your-build-tool). `--offline` does not
+stop it, and `resolve = "lockfile-only"` of the `vulnerabilities` check does not apply to this check.
 
 `dependency-convergence` reports a package that appears with more than one version in a module,
 counting the version Maven resolved and every version that the module or a dependency requested

@@ -7,12 +7,15 @@ import dev.ward.domain.vulnerability.Severity;
 import org.tomlj.TomlTable;
 
 /**
- * Parses {@code minimum-severity} and {@code max-age-days} of a {@code vulnerabilities} check and
- * rejects them on any other check.
+ * Parses {@code minimum-severity}, {@code max-age-days} and {@code resolve} of a {@code
+ * vulnerabilities} check and rejects them on any other check.
  */
 final class TomlVulnerabilitiesParser {
   private static final String SEVERITY = "minimum-severity";
   private static final String AGE = "max-age-days";
+  private static final String RESOLVE = "resolve";
+  private static final String LOCKFILE_ONLY = "lockfile-only";
+  private static final String BUILD_TOOL = "build-tool";
 
   private TomlVulnerabilitiesParser() {}
 
@@ -20,9 +23,14 @@ final class TomlVulnerabilitiesParser {
     if (!SupportedQualityGates.VULNERABILITIES.equals(type)) {
       rejectOn(where, gate, SEVERITY);
       rejectOn(where, gate, AGE);
+      rejectOn(where, gate, RESOLVE);
       return null;
     }
-    return new VulnerabilityOptions(severity(where, gate), age(where, gate));
+    return new VulnerabilityOptions(
+        severity(where, gate),
+        age(where, gate),
+        lockfileOnly(where, gate)
+    );
   }
 
   private static void rejectOn(final String where, final TomlTable gate, final String key) {
@@ -55,5 +63,21 @@ final class TomlVulnerabilitiesParser {
       throw new WardException("'" + where + "." + AGE + "' must be a positive whole number");
     }
     return value.intValue();
+  }
+
+  private static boolean lockfileOnly(final String where, final TomlTable gate) {
+    if (!gate.contains(RESOLVE)) {
+      return false;
+    }
+    final String value = gate.isString(RESOLVE) ? gate.getString(RESOLVE) : null;
+    if (LOCKFILE_ONLY.equals(value)) {
+      return true;
+    }
+    if (BUILD_TOOL.equals(value)) {
+      return false;
+    }
+    throw new WardException(
+        "'" + where + "." + RESOLVE + "' must be \"" + BUILD_TOOL + "\" or \"" + LOCKFILE_ONLY + "\""
+    );
   }
 }
