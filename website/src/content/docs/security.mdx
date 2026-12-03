@@ -30,6 +30,25 @@ collecting diagnostics:
 ward --verbose check > report.txt 2> ward-diagnostics.log
 ```
 
+## Gates that start your build tool
+
+Most gates only read files. The gates that run a command of yours (`command` in `ward.toml`: compile,
+tests, coverage, mutation) run it by definition. The native gates below read the dependency inventory,
+and start a process only for Maven and for a Gradle build without a lockfile; every other ecosystem is
+read from its lockfile. Running Maven or Gradle executes the project's build scripts, so do not run
+these gates on a repository you do not trust without isolation.
+
+| Gate or command | When it starts Maven or Gradle |
+|---|---|
+| [`vulnerabilities`](/configuration/vulnerabilities/) | Maven always, Gradle without `gradle.lockfile`. `resolve = "lockfile-only"` never starts it. |
+| `license`, `ward licenses`, `ward sbom` | Same inventory, same rule. |
+| [`dependency-trust`](/configuration/dependency-trust/) | Same inventory, same rule. |
+| [`build-policy`](/reference/build-policy-rules/#dependency-convergence-and-upper-bounds) | Only the `dependency-convergence` and `require-upper-bound` rules on Maven, through the inventory. |
+
+`ward check --offline` does not change this: it only stops network requests of Ward itself. Ward logs
+`event=build-tool-start` on stderr with the tool and the directory, never the arguments, each time it
+starts one; see `--verbose`.
+
 ## Network requests
 
 Ward makes three kinds of network request of its own. The `vulnerabilities` check downloads the OSV

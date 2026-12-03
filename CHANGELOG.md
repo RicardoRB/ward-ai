@@ -8,6 +8,11 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ## [Unreleased]
 
+### Added
+
+- A `vulnerabilities` finding now says where the package is needed, so a shipped dependency can be told from a build or test one (#949): `[shipped; runtimeClasspath]`, `[test scope only; testRuntimeClasspath]`, `[compile-only, not shipped]` or `[development tools only]`, followed by the Gradle configurations that resolve the version. A package needed at runtime in one module and by tests in another is `shipped` and names both. The Gradle configurations of Checkstyle, PMD, SpotBugs, Detekt, ktlint, JaCoCo and PIT in a lockfile are development tools, not runtime.
+- `resolve = "lockfile-only"` on a `vulnerabilities` check never starts Maven or Gradle (#980). A manifest that needs the build tool (Maven, or Gradle without `gradle.lockfile`) is listed as not scanned with the fix; the default `resolve = "build-tool"` is unchanged. Ward logs `event=build-tool-start` with the tool and the directory each time it starts a build tool, and the docs list the gates that start one and say that `--offline` does not stop it.
+
 ### Changed
 
 - `correctness` now means code that likely does something other than intended (#972). 290 rules that detect a style preference, a simplification, a size limit, a policy ban of valid code, unused code or a naming problem moved out of it: to `style` (for example Python `consider-using-assignment-expr`, `redefined-builtin`, `while-used`, JavaScript and TypeScript `no-use-before-define`, Java singleton and serialization hygiene), `complexity` (Python `too-many-try-statements`, `too-few-public-methods`), `dead-code`, `naming`, `error-handling`, `performance`, `null-safety`, `architecture` and `docs`. Rust `unsafe-code` and `mem-forget` are `style` with severity `warning` (they were `error`), because a project that needs `unsafe` is not buggy. Rule ids and presets do not change; update `categories` in `ward-rules.toml` and `--category` filters that selected these rules through `correctness`.

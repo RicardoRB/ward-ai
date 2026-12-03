@@ -29,6 +29,20 @@ final class GradleLockfiles {
   private static final String LOCKFILE = "gradle.lockfile";
   private static final String LEGACY = "gradle/dependency-locks";
 
+  /** Configurations that resolve the analysis and coverage tools of the build, not the code. */
+  private static final Set<String> ANALYSIS_CONFIGURATIONS =
+      Set.of(
+          "checkstyle",
+          "pmd",
+          "spotbugs",
+          "spotbugsplugins",
+          "detekt",
+          "ktlint",
+          "jacocoagent",
+          "jacocoant",
+          "pitest"
+      );
+
   private GradleLockfiles() {}
 
   /** Returns whether {@code dir} has a lockfile of either kind. */
@@ -138,7 +152,7 @@ final class GradleLockfiles {
     }
   }
 
-  /** Processors are development, test-only is test, runtime is runtime, compile-only provided. */
+  /** Processors and analysis tools are development, test-only is test, runtime is runtime, compile-only provided. */
   static DependencyScope scope(final Set<String> configurations) {
     return configurations.stream()
         .map(name -> scopeOf(name.toLowerCase(Locale.ROOT)))
@@ -147,7 +161,10 @@ final class GradleLockfiles {
   }
 
   private static DependencyScope scopeOf(final String name) {
-    if (name.contains("annotationprocessor") || name.startsWith("kapt") || name.startsWith("ksp")) {
+    if (name.contains("annotationprocessor")
+        || name.startsWith("kapt")
+        || name.startsWith("ksp")
+        || ANALYSIS_CONFIGURATIONS.contains(name)) {
       return DependencyScope.DEVELOPMENT;
     }
     if (name.contains("test")) {

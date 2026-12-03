@@ -1,6 +1,7 @@
 package dev.ward.infrastructure.dependency.gradle;
 
 import dev.ward.domain.dependency.DependencyInventory;
+import dev.ward.domain.dependency.DependencyInventoryException;
 import dev.ward.domain.dependency.DependencySource;
 import dev.ward.domain.dependency.GraphCache;
 import dev.ward.domain.json.JsonCodec;
@@ -49,6 +50,21 @@ public final class GradleDependencySource implements DependencySource {
   @Override
   public DependencyInventory read(final Project project) {
     return GradleLockSource.read(project).orElseGet(() -> tool.read(project));
+  }
+
+  @Override
+  public DependencyInventory readFromLockfiles(final Project project) {
+    return GradleLockSource.read(project)
+        .orElseThrow(
+            () ->
+                new DependencyInventoryException(
+                    project.root().toString(),
+                    "gradle.lockfile",
+                    "the build does not lock every configuration, and resolve = \"lockfile-only\""
+                        + " never starts Gradle",
+                    "run `gradle dependencies --write-locks`, or set resolve = \"build-tool\""
+                )
+        );
   }
 
   private static String scriptHash() {
