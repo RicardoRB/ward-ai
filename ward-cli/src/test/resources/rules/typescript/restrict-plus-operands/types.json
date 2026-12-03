@@ -102,5 +102,21 @@
       "name": "1",
       "primitive": true
     }
+  },
+  "34:14-34:19": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "number",
+      "primitive": true
+    }
+  },
+  "34:23-34:28": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "number",
+      "primitive": true
+    }
   }
 }
