@@ -2,8 +2,11 @@ package dev.ward.analysis.domain.rule.check;
 
 import dev.ward.analysis.domain.ir.SyntaxNode;
 import dev.ward.analysis.domain.rule.RuleMatch;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -22,6 +25,8 @@ public final class EqualsWrongThingCheck implements UnitCheck {
           "(?:(?:java\\.util\\.)?Objects\\.equals\\(((?:this\\.)?\\w+(?:\\(\\))?),(\\w+\\.\\w+(?:\\(\\))?)\\)"
               + "|((?:this\\.)?\\w+(?:\\(\\))?)\\.equals\\((\\w+\\.\\w+(?:\\(\\))?)\\))"
       );
+  private static final Pattern FIELD_GETTER =
+      Pattern.compile("\\(\\)(?:throws[\\w.,]+)?\\{return(?:this\\.)?(\\w+);\\}$");
   private static final String THIS = "this.";
   private static final int OWN_OBJECTS = 1;
   private static final int OTHER_OBJECTS = 2;
@@ -41,12 +46,13 @@ public final class EqualsWrongThingCheck implements UnitCheck {
 
   @Override
   public List<RuleMatch> check(final SyntaxNode root, final SourceFile file) {
+    final Map<String, Set<String>> returned = returnedFields(root);
     return SyntaxWalk.visits(root, Set.of(MemberDeclarations.METHOD)).stream()
         .map(SyntaxWalk.Visit::node)
         .filter(EqualsWrongThingCheck::isEquals)
         .flatMap(method -> SyntaxWalk.visits(method, Set.of("expression")).stream())
         .map(SyntaxWalk.Visit::node)
-        .flatMap(expression -> reportOf(expression).stream())
+        .flatMap(expression -> reportOf(expression, returned).stream())
         .toList();
   }
 
@@ -54,7 +60,39 @@ public final class EqualsWrongThingCheck implements UnitCheck {
     return SyntaxWalk.text(method).contains("booleanequals(Object");
   }
 
-  private Optional<RuleMatch> reportOf(final SyntaxNode expression) {
+  /** The fields that the methods without parameters of this file only return, by method name. */
+  private static Map<String, Set<String>> returnedFields(final SyntaxNode root) {
+    final Map<String, Set<String>> returned = new HashMap<>();
+    for (final SyntaxWalk.Visit visit : SyntaxWalk.visits(
+        root,
+        Set.of(MemberDeclarations.METHOD)
+    )) {
+      final Matcher body = FIELD_GETTER.matcher(SyntaxWalk.text(visit.node()));
+      final String name = NullSyntax.first(visit.node(), "identifier").map(SyntaxWalk::text).orElse(
+          ""
+      );
+      if (body.find()) {
+        returned.computeIfAbsent(name, key -> new HashSet<>()).add(body.group(1));
+      }
+    }
+    return returned;
+  }
+
+  /** The member a text names: the field a getter of this file returns, or the name itself. */
+  private static Set<String> members(final String text, final Map<String, Set<String>> returned) {
+    final Set<String> members = new HashSet<>();
+    members.add(member(text));
+    if (text.endsWith("()")) {
+      members.addAll(returned.getOrDefault(text.replace("()", ""), Set.of()));
+    }
+    return members;
+  }
+
+  private Optional<RuleMatch> reportOf(
+      final SyntaxNode expression,
+      final Map<String,
+      Set<String>> returned
+  ) {
     final Matcher pair = PAIR.matcher(SyntaxWalk.text(expression));
     if (!pair.matches()) {
       return Optional.empty();
@@ -64,7 +102,10 @@ public final class EqualsWrongThingCheck implements UnitCheck {
     final String other =
         pair.group(OTHER_OBJECTS) != null ? pair.group(OTHER_OBJECTS) : pair.group(OTHER_RECEIVER);
     final String otherMember = member(other.substring(other.indexOf('.') + 1));
-    if (other.startsWith(THIS) || member(own.replace(THIS, "")).equals(otherMember)) {
+    final String otherName = other.substring(other.indexOf('.') + 1);
+    final Set<String> sameField = members(own.replace(THIS, ""), returned);
+    sameField.retainAll(members(otherName, returned));
+    if (other.startsWith(THIS) || !sameField.isEmpty()) {
       return Optional.empty();
     }
     return Optional.of(

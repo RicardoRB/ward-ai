@@ -13,3 +13,21 @@ class Sample {
     return Objects.equals(this.first, that.second);
   }
 }
+
+class Literal {
+  private final String name;
+  private final String label;
+
+  public String value() {
+    return label;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (!(o instanceof Literal)) {
+      return false;
+    }
+    Literal that = (Literal) o;
+    return this.name.equals(that.value());
+  }
+}

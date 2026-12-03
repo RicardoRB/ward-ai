@@ -142,7 +142,7 @@ public final class CallMatchCheck implements RuleCheck {
         && anyArgumentsMeet(call, types)
         && criteria.text().matcher(SyntaxWalk.text(call)).find()
         && criteria.spacedText().matcher(SyntaxWalk.spacedText(call)).find()
-        && (!criteria.ignored() || isStatement(call, visit));
+        && (!criteria.ignored() || isStatement(call, visit) && !target.get().returnsVoid());
   }
 
   private boolean declares(final CallTarget target) {
