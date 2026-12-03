@@ -277,5 +277,217 @@
     "type": {
       "name": "java.util.Locale"
     }
+  },
+  "55:12": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "format",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "59:12": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "format",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "67:12": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "format",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "86:12": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "format",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "90:12": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "format",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "94:12": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "format",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "98:12": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "format",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "102:12": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "format",
+      "params": [
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "63:12": {
+    "call": {
+      "declaring": {
+        "name": "java.lang.String"
+      },
+      "name": "format",
+      "params": [
+        {
+          "name": "java.util.Locale"
+        },
+        {
+          "name": "java.lang.String"
+        },
+        {
+          "name": "java.lang.Object",
+          "array": 1
+        }
+      ],
+      "returns": {
+        "name": "java.lang.String"
+      },
+      "static": true,
+      "varargs": true
+    }
+  },
+  "63:26": {
+    "type": {
+      "name": "java.util.Locale"
+    }
+  },
+  "67:26": {
+    "constant": "%s %s"
+  },
+  "102:26": {
+    "constant": "%s %s"
   }
 }

@@ -4,10 +4,12 @@ import dev.ward.analysis.domain.ir.SyntaxNode;
 import dev.ward.analysis.domain.rule.FactNeed;
 import dev.ward.analysis.domain.rule.RuleMatch;
 import dev.ward.analysis.domain.types.CallTarget;
+import dev.ward.analysis.domain.types.ConstantValue;
 import dev.ward.analysis.domain.types.FactKind;
 import dev.ward.analysis.domain.types.TypeRef;
 import dev.ward.analysis.domain.types.UnitTypeFacts;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -26,7 +28,7 @@ public final class FormatStringCheck extends FactsCheck {
   private static final String EXPRESSION = "expression";
   private static final String LOCALE = "java.util.Locale";
   private static final FactNeed NEED =
-      new FactNeed(Set.of(EXPRESSION), Set.of(FactKind.CALL, FactKind.TYPE));
+      new FactNeed(Set.of(EXPRESSION), Set.of(FactKind.CALL, FactKind.TYPE, FactKind.CONSTANT));
 
   private final Set<String> declaringTypes;
   private final Set<String> names;
@@ -52,13 +54,19 @@ public final class FormatStringCheck extends FactsCheck {
 
   @Override
   List<RuleMatch> check(final SyntaxNode root, final UnitTypeFacts types) {
+    final Map<String, String> fields = FormatConstants.of(root);
     return SyntaxWalk.visits(root, Set.of(EXPRESSION)).stream()
         .map(SyntaxWalk.Visit::node)
-        .flatMap(call -> reportOf(call, types).stream())
+        .flatMap(call -> reportOf(call, types, fields).stream())
         .toList();
   }
 
-  private Optional<RuleMatch> reportOf(final SyntaxNode call, final UnitTypeFacts types) {
+  private Optional<RuleMatch> reportOf(
+      final SyntaxNode call,
+      final UnitTypeFacts types,
+      final Map<String,
+      String> fields
+  ) {
     final Optional<CallTarget> target = types.callTarget(call.span());
     if (target.isEmpty()
         || !declaringTypes.contains(target.get().declaringType().name())
@@ -66,43 +74,66 @@ public final class FormatStringCheck extends FactsCheck {
       return Optional.empty();
     }
     final List<SyntaxNode> arguments = CallArgumentNodes.all(call);
-    final int format = formatIndex(arguments, types);
-    if (format < 0) {
+    final Optional<Format> format = formatOf(arguments, types, fields);
+    if (format.isEmpty()) {
       return Optional.empty();
     }
-    final List<SyntaxNode> values = arguments.subList(format + 1, arguments.size());
+    final List<SyntaxNode> values = arguments.subList(format.get().index() + 1, arguments.size());
     final List<Optional<TypeRef>> valueTypes =
         values.stream().map(value -> types.typeOf(value.span())).toList();
     if (valueTypes.size() == 1
         && valueTypes.get(0).filter(type -> type.arrayDepth() > 0).isPresent()) {
       return Optional.empty();
     }
-    final Matcher literal = LITERAL.matcher(SyntaxWalk.text(arguments.get(format)));
-    literal.matches();
-    return FormatSpecifiers.fault(literal.group(1), valueTypes)
+    return FormatSpecifiers.fault(format.get().text(), valueTypes)
         .map(fault -> CheckSupport.at(call.span(), CheckSupport.fill(message, fault, "")));
   }
 
   /**
-   * The format is the first argument, or the second one after a {@code Locale}. A first argument
-   * that is neither a literal nor a {@code Locale} is a constant or another expression whose value
-   * this check does not know, so no later literal is taken for the format.
+   * The format is the first argument, or the second one after a {@code Locale}, when its value is
+   * known: a literal, a constant the type facts give, or a final field of the file that holds
+   * literals. A first argument that is none of these nor a {@code Locale} is an expression whose
+   * value this check does not know, so no later literal is taken for the format.
    */
-  private static int formatIndex(final List<SyntaxNode> arguments, final UnitTypeFacts types) {
+  private static Optional<Format> formatOf(
+      final List<SyntaxNode> arguments,
+      final UnitTypeFacts types,
+      final Map<String,
+      String> fields
+  ) {
     if (arguments.isEmpty()) {
-      return -1;
+      return Optional.empty();
     }
-    if (LITERAL.matcher(SyntaxWalk.text(arguments.get(0))).matches()) {
-      return 0;
+    final Optional<String> first = valueOf(arguments.get(0), types, fields);
+    if (first.isPresent()) {
+      return first.map(text -> new Format(0, text));
     }
     final boolean localeFirst =
         types.typeOf(arguments.get(0).span()).filter(
             type -> LOCALE.equals(type.name())
         ).isPresent();
-    return localeFirst
-        && arguments.size() > 1
-        && LITERAL.matcher(SyntaxWalk.text(arguments.get(1))).matches()
-        ? 1
-        : -1;
+    if (!localeFirst || arguments.size() < 2) {
+      return Optional.empty();
+    }
+    return valueOf(arguments.get(1), types, fields).map(text -> new Format(1, text));
   }
+
+  private static Optional<String> valueOf(
+      final SyntaxNode argument,
+      final UnitTypeFacts types,
+      final Map<String,
+      String> fields
+  ) {
+    final String source = SyntaxWalk.text(argument);
+    final Matcher literal = LITERAL.matcher(source);
+    if (literal.matches()) {
+      return Optional.of(literal.group(1));
+    }
+    final Optional<String> constant =
+        types.constant(argument.span()).map(ConstantValue::value).filter(String.class::isInstance)
+            .map(String.class::cast);
+    return constant.isPresent() ? constant : Optional.ofNullable(fields.get(source));
+  }
+
+  private record Format(int index, String text) {}
 }
