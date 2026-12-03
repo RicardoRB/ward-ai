@@ -207,6 +207,39 @@ public final class RuleEngine {
     return List.copyOf(findings);
   }
 
+  /**
+   * The whole-project checks among {@code rules} that {@link #runProject} runs, each with the
+   * languages of the units it reads. Running one scope with {@code List.of(scope.rule())} gives
+   * what {@link #runProject} gives for that rule among all.
+   */
+  public List<ProjectScope> projectScopes(
+      final List<FrontendSupport> frontends,
+      final List<RuleDefinition> rules
+  ) {
+    final Map<AnalysisLanguage, FrontendSupport> support = supportByLanguage(frontends);
+    final List<PreparedRule> prepared =
+        PreparedRule.all(rules, support, matcher, new RuleRunCollector());
+    return prepared.stream()
+        .flatMap(
+            rule -> rule.rule().stream()
+                .filter(CompiledRule::isProject)
+                .filter(
+                    compiled -> !ProjectCheckScope.coveredByAnother(
+                        compiled.definition(),
+                        prepared,
+                        support
+                    )
+                )
+                .map(
+                    compiled -> new ProjectScope(
+                        compiled.definition(),
+                        ProjectCheckScope.reads(rule, compiled.definition(), support)
+                    )
+                )
+        )
+        .toList();
+  }
+
   private static Map<AnalysisLanguage, FrontendSupport> supportByLanguage(
       final List<FrontendSupport> frontends
   ) {

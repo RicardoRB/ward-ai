@@ -24,23 +24,11 @@ public final class SummaryMemo {
   private static final int HASH_STEP = 31;
 
   private final ConcurrentMap<Key, Core> results;
-  private final ConcurrentMap<Identity, GraphFacts> facts = new ConcurrentHashMap<>();
+  private final ConcurrentMap<GraphIdentity, GraphFacts> facts = new ConcurrentHashMap<>();
+  private final ExternalMethods externals = new ExternalMethods();
 
   private SummaryMemo(final ConcurrentMap<Key, Core> results) {
     this.results = results;
-  }
-
-  /** A graph compared by identity, as the graphs of a run are lowered once and shared. */
-  private record Identity(ControlFlowGraph graph) {
-    @Override
-    public boolean equals(final Object other) {
-      return other instanceof Identity identity && graph == identity.graph;
-    }
-
-    @Override
-    public int hashCode() {
-      return System.identityHashCode(graph);
-    }
   }
 
   /** The facts of a graph of another file, read once per run; read again by a disabled memo. */
@@ -48,12 +36,20 @@ public final class SummaryMemo {
     if (results == null) {
       return GraphFacts.of(graph);
     }
-    return facts.computeIfAbsent(new Identity(graph), key -> GraphFacts.of(graph));
+    return facts.computeIfAbsent(new GraphIdentity(graph), key -> GraphFacts.of(graph));
+  }
+
+  /**
+   * The methods of other files that the run reaches, registered once and shared by every file; a
+   * disabled memo gives each file its own.
+   */
+  ExternalMethods externals() {
+    return results == null ? new ExternalMethods() : externals;
   }
 
   /** The hash of a graph: the one read for a graph of the run, or computed for a rewritten one. */
   int hashOf(final ControlFlowGraph graph) {
-    final GraphFacts known = results == null ? null : facts.get(new Identity(graph));
+    final GraphFacts known = results == null ? null : facts.get(new GraphIdentity(graph));
     return known == null ? graph.hashCode() : known.hash();
   }
 

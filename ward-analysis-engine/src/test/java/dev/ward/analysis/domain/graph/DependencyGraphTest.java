@@ -59,4 +59,15 @@ class DependencyGraphTest {
     assertThat(chain.closureOf(A_FILE)).isEmpty();
     assertThat(cycle.closureOf(A_FILE)).containsExactly(B_FILE, C_FILE);
   }
+
+  @Test
+  void aClosureIsComputedOnceAndEveryAskGetsTheSameSortedList() {
+    final DependencyGraph graph = new DependencyGraph(List.of(C_TO_A, C_TO_B, B_TO_A));
+
+    final List<String> first = graph.closureOf(C_FILE);
+
+    assertThat(first).containsExactly(A_FILE, B_FILE);
+    assertThat(graph.closureOf(C_FILE)).isSameAs(first);
+    assertThat(graph.closureOf(B_FILE)).containsExactly(A_FILE);
+  }
 }

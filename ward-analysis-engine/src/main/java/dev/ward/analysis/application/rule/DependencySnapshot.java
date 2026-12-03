@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.TreeSet;
 import java.util.Set;
@@ -93,7 +94,11 @@ public record DependencySnapshot(
    * through others, in path order; a file that is not among the run's units is left out.
    */
   public List<SourceUnit> closureOf(final String path) {
-    final Set<String> seen = new TreeSet<>(graph.closureOf(path));
+    final List<String> direct = graph.closureOf(path);
+    if (subtypes.isEmpty()) {
+      return unitsOf(direct);
+    }
+    final Set<String> seen = new HashSet<>(direct);
     final Deque<String> pending = new ArrayDeque<>(seen);
     pending.add(path);
     while (!pending.isEmpty()) {
@@ -106,7 +111,11 @@ public record DependencySnapshot(
         }
       }
     }
-    return seen.stream().map(units::get).filter(Objects::nonNull).toList();
+    return unitsOf(seen.size() == direct.size() ? direct : seen.stream().sorted().toList());
+  }
+
+  private List<SourceUnit> unitsOf(final List<String> paths) {
+    return paths.stream().map(units::get).filter(Objects::nonNull).toList();
   }
 
   /**

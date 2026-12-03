@@ -45,14 +45,21 @@ class CalledMethodsTest {
     return new LocalMethod(name, "p.Owner", 0, graph, true);
   }
 
+  private static ExternalView viewOf(final LocalMethod... methods) {
+    final ExternalView view = new ExternalView(new ExternalMethods());
+    for (final LocalMethod method : methods) {
+      view.add(method.graph(), method);
+    }
+    return view;
+  }
+
   @Test
   void aMethodCalledByAReachedMethodIsReachedToo() {
     final LocalMethod first = method("first", "second");
     final LocalMethod second = method("second", "third");
     final LocalMethod third = method("third");
     final LocalMethod unused = method("unused");
-    final Map<String, LocalMethod> external =
-        Map.of(first.key(), first, second.key(), second, third.key(), third, unused.key(), unused);
+    final ExternalView external = viewOf(first, second, third, unused);
     final ControlFlowGraph caller = method("caller", "first").graph();
     assertThat(CalledMethods.reachable(List.of(caller), external, SummaryMemo.disabled()).keySet())
         .containsExactlyInAnyOrder(first.key(), second.key(), third.key());
@@ -66,7 +73,7 @@ class CalledMethodsTest {
     assertThat(
         CalledMethods.reachable(
             List.of(caller),
-            Map.of(ping.key(), ping, pong.key(), pong),
+            viewOf(ping, pong),
             SummaryMemo.disabled()
         ).keySet()
     ).containsExactlyInAnyOrder(ping.key(), pong.key());

@@ -839,6 +839,13 @@ reverse-dependency index, which the gate rewrites after every clean run. A rule 
 keys each file on the names of the files it imports and the files that import it, so an edit
 analyzes again only the files around the change. Deleting `.ward/cache/` still forces a full run.
 
+The rules that compare or read every file of a language (the `duplicate-code` rules and the
+whole-project checks, such as the unused-export checks of Node) keep their result too, one entry per
+rule, keyed on the rule with its options, the text of every file of the languages it reads, the
+project's manifest files and the paths of the project. A run in which none of that changed parses no
+file for them. A change to one file of a language computes again the rules that read that language
+and no others. As for file results, a run with an error stores nothing.
+
 ### Java rules
 
 Ward ships thirteen Java rules. They are the structural checks of the strict
