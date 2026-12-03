@@ -107,7 +107,7 @@ fn collect(n: Node, leaves: &mut Vec<(usize, usize)>, comments: &mut Vec<(usize,
 // ---------------------------------------------------------------------------------------------
 // Comment placement, as SyntaxTreeMapper.commentsBefore.
 
-fn first_index(n: &J) -> Option<i64> {
+pub(crate) fn first_index(n: &J) -> Option<i64> {
     match n {
         J::T(t) => Some(t.start),
         J::E(_, t) => Some(t.start),
@@ -152,7 +152,7 @@ fn append(n: &J, depth: usize, out: &mut String) {
         J::T(t) => (t.kind.as_str(), token_span(t)),
         J::C(_, span) => ("comment", *span),
         J::E(kind, t) => (*kind, (t.line, t.col + 1, t.line, t.col + 1)),
-        J::R(kind, _) => (*kind, rule_span(n)),
+        J::R(kind, _) => (*kind, span_of(n)),
     };
     out.push_str(&format!("{}{} {}:{}-{}:{}\n", "  ".repeat(depth), kind, span.0, span.1, span.2, span.3));
     if let J::R(_, children) = n {
@@ -186,7 +186,7 @@ fn first_empty(n: &J) -> Option<&Tok> {
     }
 }
 
-fn rule_span(n: &J) -> (usize, usize, usize, usize) {
+pub(crate) fn span_of(n: &J) -> (usize, usize, usize, usize) {
     let (Some(start), Some(stop)) = (first(n), last(n)) else {
         return first_empty(n).map_or((0, 0, 0, 0), |t| (t.line, t.col + 1, t.line, t.col + 1));
     };

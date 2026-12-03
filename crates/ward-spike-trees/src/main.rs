@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
+mod forbidden;
 mod java;
 mod python;
 
@@ -19,6 +20,7 @@ fn main() -> ExitCode {
     match args.first().map(String::as_str) {
         Some("dump") if args.len() >= 3 => dump(Path::new(&args[1]), &args[2..]),
         Some("diff") if args.len() == 3 => diff(Path::new(&args[1]), Path::new(&args[2])),
+        Some("forbidden") if args.len() == 2 => forbidden::run(Path::new(&args[1])),
         Some("raw") if args.len() == 2 => {
             let file = Path::new(&args[1]);
             let text = fs::read_to_string(file).expect("read source");
@@ -28,7 +30,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         _ => {
-            eprintln!("usage: ward-spike-trees dump <out> <dir>... | diff <golden> <ours> | raw <file>");
+            eprintln!("usage: ward-spike-trees dump <out> <dir>... | diff <golden> <ours> | raw <file> | forbidden <repo>");
             ExitCode::from(2)
         }
     }

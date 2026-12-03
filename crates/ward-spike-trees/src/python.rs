@@ -113,7 +113,7 @@ pub(crate) fn token_span(t: &Tok) -> (usize, usize, usize, usize) {
     (t.line, t.col + 1, t.line, t.col + width(t))
 }
 
-fn first(node: &N) -> Option<&Tok> {
+pub(crate) fn first(node: &N) -> Option<&Tok> {
     match node {
         N::Tok(t) => Some(t),
         N::Rule(_, children) => children.iter().find_map(first),
@@ -127,7 +127,7 @@ fn last(node: &N) -> Option<&Tok> {
     }
 }
 
-fn rule_span(node: &N) -> (usize, usize, usize, usize) {
+pub(crate) fn rule_span(node: &N) -> (usize, usize, usize, usize) {
     let (Some(start), Some(stop)) = (first(node), last(node)) else { return (0, 0, 0, 0) };
     let zero = (start.line, start.col + 1, start.line, start.col + 1);
     if stop.stop < start.start {
@@ -446,6 +446,18 @@ impl B<'_, '_> {
             }
             "delete_statement" => r("del_stmt", vec![self.t(k[0]), self.exprlist(&k[1..])]),
             "type_alias_statement" => self.type_stmt(&k),
+            // tree-sitter keeps the Python 2 `print >> f, x`; Python3Parser.g4 reads it as a tuple
+            // whose first item shifts the name `print`.
+            "print_statement" if k.get(1).is_some_and(|x| x.kind() == "chevron") => {
+                let chevron = kids(k[1]);
+                let word = N::Tok(self.src.tok("NAME".into(), k[0].start_byte(), k[0].end_byte()));
+                let print = r("expr", vec![r("atom_expr", vec![r("atom", vec![r("name", vec![word])])])]);
+                let first = r("expr", vec![print, self.t(chevron[0]), self.expr(chevron[1])]);
+                let first = r("test", vec![r("or_test", vec![r("and_test", vec![r("not_test", vec![r("comparison", vec![first])])])])]);
+                let mut c = vec![first];
+                c.extend(k[2..].iter().map(|x| if x.kind() == "," { self.t(*x) } else { self.test(*x) }));
+                r("expr_stmt", vec![r("testlist_star_expr", c)])
+            }
             other => r(&format!("?{other}"), vec![]),
         };
         r("simple_stmt", vec![inner])
@@ -896,9 +908,62 @@ impl B<'_, '_> {
                 c.push(self.t(a[a.len() - 1]));
                 r("sequence_pattern", c)
             }
+            "class_pattern" => self.class_pattern(x),
+            "integer" | "float" => r("literal_pattern", vec![r("signed_number", vec![self.t(x)])]),
+            "string" | "concatenated_string" => {
+                let parts = if x.kind() == "string" { vec![x] } else { kids(x) };
+                r("literal_pattern", vec![r("strings", parts.iter().map(|p| self.t(*p)).collect())])
+            },
+            "none" | "true" | "false" => r("literal_pattern", vec![self.t(x)]),
             other => r(&format!("?{other}"), vec![]),
         };
         r("closed_pattern", vec![body])
+    }
+
+    fn class_pattern(&self, n: Node) -> N {
+        let a = kids(n);
+        let ids = kids(a[0]);
+        let head = if ids.len() == 1 {
+            r("name_or_attr", vec![self.name(ids[0])])
+        } else {
+            r("name_or_attr", vec![r("attr", self.names(&ids))])
+        };
+        let mut c = vec![head, self.t(a[1])];
+        let items = &a[2..a.len() - 1];
+        let keyword = |x: &Node| kids(*x).first().is_some_and(|y| y.kind() == "keyword_pattern");
+        let (mut pos, mut kw) = (Vec::new(), Vec::new());
+        for (i, x) in items.iter().enumerate() {
+            if x.kind() == "," {
+                let next_kw = items.get(i + 1).is_some_and(keyword);
+                let prev_kw = i > 0 && keyword(&items[i - 1]);
+                match (prev_kw, items.get(i + 1)) {
+                    (true, Some(_)) => kw.push(self.t(*x)),
+                    (false, Some(_)) if !next_kw => pos.push(self.t(*x)),
+                    _ => {
+                        if !pos.is_empty() {
+                            c.push(r("positional_patterns", std::mem::take(&mut pos)));
+                        }
+                        if !kw.is_empty() {
+                            c.push(r("keyword_patterns", std::mem::take(&mut kw)));
+                        }
+                        c.push(self.t(*x));
+                    }
+                }
+            } else if keyword(x) {
+                let p = kids(kids(*x)[0]);
+                kw.push(r("keyword_pattern", vec![self.name(p[0]), self.t(p[1]), self.pattern(p[2])]));
+            } else {
+                pos.push(self.pattern(*x));
+            }
+        }
+        if !pos.is_empty() {
+            c.push(r("positional_patterns", pos));
+        }
+        if !kw.is_empty() {
+            c.push(r("keyword_patterns", kw));
+        }
+        c.push(self.t(a[a.len() - 1]));
+        r("class_pattern", c)
     }
 
     fn maybe_star(&self, n: Node) -> N {
