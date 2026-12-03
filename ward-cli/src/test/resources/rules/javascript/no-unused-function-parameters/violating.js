@@ -10,3 +10,5 @@ function twice(p) {
 const blockUnused = (flag) => {
   return 1;
 };
+const keepFirst = (first, second) => first;
+const allUnused = (x, y) => 1;
