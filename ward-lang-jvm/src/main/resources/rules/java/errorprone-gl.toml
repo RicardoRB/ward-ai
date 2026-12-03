@@ -207,7 +207,7 @@ id = "ward:java/identifier-name"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "naming"
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"

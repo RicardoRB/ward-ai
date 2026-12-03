@@ -8,6 +8,10 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ## [Unreleased]
 
+### Changed
+
+- `correctness` now means code that likely does something other than intended (#972). 290 rules that detect a style preference, a simplification, a size limit, a policy ban of valid code, unused code or a naming problem moved out of it: to `style` (for example Python `consider-using-assignment-expr`, `redefined-builtin`, `while-used`, JavaScript and TypeScript `no-use-before-define`, Java singleton and serialization hygiene), `complexity` (Python `too-many-try-statements`, `too-few-public-methods`), `dead-code`, `naming`, `error-handling`, `performance`, `null-safety`, `architecture` and `docs`. Rust `unsafe-code` and `mem-forget` are `style` with severity `warning` (they were `error`), because a project that needs `unsafe` is not buggy. Rule ids and presets do not change; update `categories` in `ward-rules.toml` and `--category` filters that selected these rules through `correctness`.
+
 ### Fixed
 
 - `ward:java/dereference-nullable` no longer reports a nullable field in a private helper when every call of the helper in the class is preceded by a check of that field: an early return or throw on null, `requireNonNull`, or an `if (field != null)` around the call, also inside a lambda (#948). This differs from NullAway, which reads each method alone. A helper that is not private, is overloaded or used as a method reference, has a call without the check, or whose caller assigns the field keeps the finding.

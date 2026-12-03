@@ -4,12 +4,12 @@
 name = "unused-attribute"
 not-applicable = { java = "vulture V101 checks Python attributes; Java and Kotlin unused members are covered by the dead-code rows", kotlin = "vulture V101 checks Python attributes; Java and Kotlin unused members are covered by the dead-code rows" }
 presets = ["standard", "strict"]
-category = "correctness"
+category = "dead-code"
 vulture = ["V101"]
 
 [[rule]]
 name = "hardcoded-text"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 android-lint = ["HardcodedText"]
 

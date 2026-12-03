@@ -269,12 +269,12 @@ spotbugs = ["DC_PARTIALLY_CONSTRUCTED"]
 
 [[rule]]
 name = "de-might-drop"
-category = "correctness"
+category = "error-handling"
 spotbugs = ["DE_MIGHT_DROP"]
 
 [[rule]]
 name = "de-might-ignore"
-category = "correctness"
+category = "error-handling"
 spotbugs = ["DE_MIGHT_IGNORE"]
 
 [[rule]]
@@ -493,7 +493,7 @@ spotbugs = ["DM_DEFAULT_ENCODING"]
 
 [[rule]]
 name = "dm-exit"
-category = "correctness"
+category = "style"
 spotbugs = ["DM_EXIT"]
 
 [[rule]]
@@ -630,7 +630,7 @@ spotbugs = ["EI_EXPOSE_STATIC_REP2"]
 
 [[rule]]
 name = "env-use-property-instead-of-env"
-category = "correctness"
+category = "style"
 spotbugs = ["ENV_USE_PROPERTY_INSTEAD_OF_ENV"]
 
 [[rule]]
@@ -728,22 +728,22 @@ spotbugs = ["FE_TEST_IF_EQUAL_TO_NOT_A_NUMBER"]
 
 [[rule]]
 name = "fi-empty"
-category = "correctness"
+category = "style"
 spotbugs = ["FI_EMPTY"]
 
 [[rule]]
 name = "fi-explicit-invocation"
-category = "correctness"
+category = "style"
 spotbugs = ["FI_EXPLICIT_INVOCATION"]
 
 [[rule]]
 name = "fi-finalizer-nulls-fields"
-category = "correctness"
+category = "style"
 spotbugs = ["FI_FINALIZER_NULLS_FIELDS"]
 
 [[rule]]
 name = "fi-finalizer-only-nulls-fields"
-category = "correctness"
+category = "style"
 spotbugs = ["FI_FINALIZER_ONLY_NULLS_FIELDS"]
 
 [[rule]]
@@ -762,7 +762,7 @@ spotbugs = ["FI_PUBLIC_SHOULD_BE_PROTECTED"]
 
 [[rule]]
 name = "fi-useless"
-category = "correctness"
+category = "style"
 spotbugs = ["FI_USELESS"]
 
 [[rule]]
@@ -1091,12 +1091,12 @@ spotbugs = ["MC_OVERRIDABLE_METHOD_CALL_IN_READ_OBJECT"]
 
 [[rule]]
 name = "me-enum-field-setter"
-category = "correctness"
+category = "style"
 spotbugs = ["ME_ENUM_FIELD_SETTER"]
 
 [[rule]]
 name = "me-mutable-enum-field"
-category = "correctness"
+category = "style"
 spotbugs = ["ME_MUTABLE_ENUM_FIELD"]
 
 [[rule]]
@@ -1196,12 +1196,12 @@ spotbugs = ["NM_BAD_EQUAL"]
 
 [[rule]]
 name = "nm-class-naming-convention"
-category = "correctness"
+category = "naming"
 spotbugs = ["NM_CLASS_NAMING_CONVENTION"]
 
 [[rule]]
 name = "nm-class-not-exception"
-category = "correctness"
+category = "naming"
 spotbugs = ["NM_CLASS_NOT_EXCEPTION"]
 
 [[rule]]
@@ -1229,17 +1229,17 @@ spotbugs = ["NM_METHOD_CONSTRUCTOR_CONFUSION"]
 
 [[rule]]
 name = "nm-method-naming-convention"
-category = "correctness"
+category = "naming"
 spotbugs = ["NM_METHOD_NAMING_CONVENTION"]
 
 [[rule]]
 name = "nm-same-simple-name-as-interface"
-category = "correctness"
+category = "naming"
 spotbugs = ["NM_SAME_SIMPLE_NAME_AS_INTERFACE"]
 
 [[rule]]
 name = "nm-same-simple-name-as-superclass"
-category = "correctness"
+category = "naming"
 spotbugs = ["NM_SAME_SIMPLE_NAME_AS_SUPERCLASS"]
 
 [[rule]]
@@ -1485,7 +1485,7 @@ spotbugs = ["OVERRIDING_METHODS_MUST_INVOKE_SUPER"]
 
 [[rule]]
 name = "pa-public-array-attribute"
-category = "correctness"
+category = "style"
 spotbugs = ["PA_PUBLIC_ARRAY_ATTRIBUTE"]
 
 [[rule]]
@@ -1494,7 +1494,7 @@ spotbugs = ["PA_PUBLIC_MUTABLE_OBJECT_ATTRIBUTE"]
 
 [[rule]]
 name = "pa-public-primitive-attribute"
-category = "correctness"
+category = "style"
 spotbugs = ["PA_PUBLIC_PRIMITIVE_ATTRIBUTE"]
 
 [[rule]]
@@ -1779,7 +1779,7 @@ spotbugs = ["SE_BAD_FIELD_STORE"]
 
 [[rule]]
 name = "se-comparator-should-be-serializable"
-category = "correctness"
+category = "style"
 spotbugs = ["SE_COMPARATOR_SHOULD_BE_SERIALIZABLE"]
 
 [[rule]]
@@ -1793,22 +1793,22 @@ spotbugs = ["SE_METHOD_MUST_BE_PRIVATE"]
 
 [[rule]]
 name = "se-nonfinal-serialversionid"
-category = "correctness"
+category = "style"
 spotbugs = ["SE_NONFINAL_SERIALVERSIONID"]
 
 [[rule]]
 name = "se-nonlong-serialversionid"
-category = "correctness"
+category = "style"
 spotbugs = ["SE_NONLONG_SERIALVERSIONID"]
 
 [[rule]]
 name = "se-nonstatic-serialversionid"
-category = "correctness"
+category = "style"
 spotbugs = ["SE_NONSTATIC_SERIALVERSIONID"]
 
 [[rule]]
 name = "se-no-serialversionid"
-category = "correctness"
+category = "style"
 spotbugs = ["SE_NO_SERIALVERSIONID"]
 
 [[rule]]
@@ -1893,27 +1893,27 @@ spotbugs = ["SING_SINGLETON_GETTER_NOT_SYNCHRONIZED"]
 
 [[rule]]
 name = "sing-singleton-has-nonprivate-constructor"
-category = "correctness"
+category = "style"
 spotbugs = ["SING_SINGLETON_HAS_NONPRIVATE_CONSTRUCTOR"]
 
 [[rule]]
 name = "sing-singleton-implements-cloneable"
-category = "correctness"
+category = "style"
 spotbugs = ["SING_SINGLETON_IMPLEMENTS_CLONEABLE"]
 
 [[rule]]
 name = "sing-singleton-implements-clone-method"
-category = "correctness"
+category = "style"
 spotbugs = ["SING_SINGLETON_IMPLEMENTS_CLONE_METHOD"]
 
 [[rule]]
 name = "sing-singleton-implements-serializable"
-category = "correctness"
+category = "style"
 spotbugs = ["SING_SINGLETON_IMPLEMENTS_SERIALIZABLE"]
 
 [[rule]]
 name = "sing-singleton-indirectly-implements-cloneable"
-category = "correctness"
+category = "style"
 spotbugs = ["SING_SINGLETON_INDIRECTLY_IMPLEMENTS_CLONEABLE"]
 
 [[rule]]
@@ -2036,17 +2036,17 @@ spotbugs = ["TESTING3"]
 
 [[rule]]
 name = "throws-method-throws-clause-basic-exception"
-category = "correctness"
+category = "error-handling"
 spotbugs = ["THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"]
 
 [[rule]]
 name = "throws-method-throws-clause-throwable"
-category = "correctness"
+category = "error-handling"
 spotbugs = ["THROWS_METHOD_THROWS_CLAUSE_THROWABLE"]
 
 [[rule]]
 name = "throws-method-throws-runtimeexception"
-category = "correctness"
+category = "error-handling"
 spotbugs = ["THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"]
 
 [[rule]]
@@ -2255,7 +2255,7 @@ spotbugs = ["UW_UNCOND_WAIT"]
 
 [[rule]]
 name = "va-format-string-uses-newline"
-category = "correctness"
+category = "style"
 spotbugs = ["VA_FORMAT_STRING_USES_NEWLINE"]
 
 [[rule]]
