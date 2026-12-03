@@ -88,5 +88,125 @@
       "name": "{ label: string; reset(): void; }",
       "primitive": false
     }
+  },
+  "35:1-35:4": {
+    "members": {
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Shape"
+          },
+          "name": "reset",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ label: string; reset(): void; }",
+      "primitive": false
+    }
+  },
+  "36:1-36:4": {
+    "members": {
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Shape"
+          },
+          "name": "reset",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ label: string; reset(): void; }",
+      "primitive": false
+    }
+  },
+  "37:1-37:4": {
+    "members": {
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Shape"
+          },
+          "name": "reset",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ label: string; reset(): void; }",
+      "primitive": false
+    }
+  },
+  "5:11-5:14": {
+    "members": {
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "name": "string",
+            "primitive": true
+          }
+        }
+      ],
+      "methods": [
+        {
+          "declaring": {
+            "name": "Shape"
+          },
+          "name": "reset",
+          "params": [],
+          "returns": {
+            "name": "void",
+            "primitive": true
+          }
+        }
+      ]
+    },
+    "type": {
+      "name": "{ label: string; reset(): void; }",
+      "primitive": false
+    }
   }
 }
