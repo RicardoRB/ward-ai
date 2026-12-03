@@ -16,6 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 class NodeSuppressedFindingsGateTest {
   private static final String EQEQEQ = "ward:typescript/eqeqeq";
   private static final String APP = "src/app.ts";
+  private static final int LINE_AFTER_ENABLE = 4;
 
   @TempDir Path root;
 
@@ -114,7 +115,9 @@ class NodeSuppressedFindingsGateTest {
             "export const b = (x: unknown, y: unknown) => x == y;"
         );
 
-    assertThat(result.findings().items()).singleElement().extracting("line").isEqualTo(4);
+    assertThat(result.findings().items()).singleElement().extracting("line").isEqualTo(
+        LINE_AFTER_ENABLE
+    );
     assertThat(result.findings().suppressed()).hasSize(1);
   }
 }

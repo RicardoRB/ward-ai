@@ -54,16 +54,12 @@ final class JsComments {
   }
 
   private void slash() {
-    switch (peek()) {
+    final int next = pos + NEXT;
+    switch (next < text.length() ? text.charAt(next) : NONE) {
       case '/' -> lineComment();
       case '*' -> blockComment();
       default -> pos++;
     }
-  }
-
-  private char peek() {
-    final int next = pos + NEXT;
-    return next < text.length() ? text.charAt(next) : NONE;
   }
 
   private void lineComment() {

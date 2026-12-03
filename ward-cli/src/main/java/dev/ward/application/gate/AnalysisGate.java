@@ -2,7 +2,6 @@ package dev.ward.application.gate;
 
 import dev.ward.analysis.application.rule.FrontendSupport;
 import dev.ward.analysis.application.rule.RuleEngine;
-import dev.ward.analysis.domain.ir.AnalysisFinding;
 import dev.ward.analysis.domain.ir.AnalysisLanguage;
 import dev.ward.analysis.domain.ir.SourceUnit;
 import dev.ward.analysis.domain.port.AnalysisCache;
@@ -10,7 +9,6 @@ import dev.ward.analysis.domain.port.WorkLimit;
 import dev.ward.analysis.domain.rule.ProjectFiles;
 import dev.ward.analysis.domain.rule.RuleCapability;
 import dev.ward.analysis.domain.rule.RuleDefinition;
-import dev.ward.analysis.domain.rule.RuleRunResult;
 import dev.ward.domain.gate.GateProgress;
 import dev.ward.domain.gate.GateResult;
 import dev.ward.domain.gate.QualityGate;
@@ -30,8 +28,7 @@ public final class AnalysisGate implements QualityGate {
   private final RuleSetup setup;
   private final AnalysisPorts ports;
   private final String javaClasspath;
-  private final List<String> focus;
-  private final RuleSuppressions suppressions;
+  private final GateFindingFilter filter;
 
   /** Creates the gate that runs {@code rules} through the adapters in {@code ports}. */
   public AnalysisGate(
@@ -81,7 +78,13 @@ public final class AnalysisGate implements QualityGate {
       final String javaClasspath,
       final List<String> focus
   ) {
-    this(name, setup, ports, javaClasspath, focus, new RuleSuppressions(List.of()));
+    this(
+        name,
+        setup,
+        ports,
+        javaClasspath,
+        new GateFindingFilter(focus, new RuleSuppressions(List.of()))
+    );
   }
 
   private AnalysisGate(
@@ -89,15 +92,13 @@ public final class AnalysisGate implements QualityGate {
       final RuleSetup setup,
       final AnalysisPorts ports,
       final String javaClasspath,
-      final List<String> focus,
-      final RuleSuppressions suppressions
+      final GateFindingFilter filter
   ) {
     this.name = name;
     this.setup = setup;
     this.ports = ports;
     this.javaClasspath = javaClasspath;
-    this.focus = List.copyOf(focus);
-    this.suppressions = suppressions;
+    this.filter = filter;
   }
 
   /**
@@ -106,14 +107,7 @@ public final class AnalysisGate implements QualityGate {
    * without readers honors none.
    */
   public AnalysisGate honoring(final List<SuppressionReader> readers) {
-    return new AnalysisGate(
-        name,
-        setup,
-        ports,
-        javaClasspath,
-        focus,
-        new RuleSuppressions(readers)
-    );
+    return new AnalysisGate(name, setup, ports, javaClasspath, filter.honoring(readers));
   }
 
   @Override
@@ -188,25 +182,6 @@ public final class AnalysisGate implements QualityGate {
             progress
         ).logging(log);
     final UnitResultCache.CachedRun run = results.analyze(cache, units, frontends, rules, files);
-    final RuleSuppressions.Split split =
-        suppressions.split(name, focused(ExcludedFindings.drop(run, set), rules), units);
-    return AnalysisGateResults.result(name, split.run(), rules, split.suppressed());
-  }
-
-  /**
-   * Keeps the findings that touch the focus. Execution errors and rules that did not run stay, so
-   * unanalyzed code is still never a pass, even when it lies outside the changed files.
-   */
-  private RuleRunResult focused(
-      final UnitResultCache.CachedRun cached,
-      final List<RuleDefinition> rules
-  ) {
-    final RuleRunResult run = cached.result();
-    if (focus.isEmpty()) {
-      return run;
-    }
-    final List<AnalysisFinding> kept =
-        new AnalysisFocus(focus, rules, cached.graph()).keep(run.findings());
-    return new RuleRunResult(kept, run.executionErrors(), run.notRun());
+    return filter.result(name, run, set, rules, units);
   }
 }
