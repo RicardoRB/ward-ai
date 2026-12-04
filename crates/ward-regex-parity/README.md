@@ -21,8 +21,8 @@ Checks that every regex of the rule TOMLs finds the same matches in `fancy-regex
 ```bash
 ./mvnw -pl ward-cli -am -Dtest=RegexParityDumpTest -Dward.regex.dump=/tmp/regex-dump.jsonl \
   -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true test
-cargo run --release -- /tmp/regex-dump.jsonl                # report and exit code
-WARD_REGEX_DUMP=/tmp/regex-dump.jsonl cargo test            # the same, as a test
+cargo run --release < /tmp/regex-dump.jsonl                 # report and exit code
+cp /tmp/regex-dump.jsonl "$TMPDIR/ward-regex-dump.jsonl" && cargo test   # the same, as a test (skipped without that file)
 ```
 
 ## Java compatibility layer

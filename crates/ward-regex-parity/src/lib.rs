@@ -1,5 +1,6 @@
 //! Replays the regex dump of `RegexParityDumpTest` (Java) with `fancy-regex` and compares the
 //! match positions (#1038).
+#![forbid(unsafe_code)]
 
 mod java_compat;
 
@@ -56,10 +57,14 @@ impl Report {
 }
 
 /// Replays `dump`, one JSON entry per line.
-pub fn replay(dump: &str) -> Report {
+///
+/// # Errors
+///
+/// Returns the parse error of the first line that is not a dump entry.
+pub fn replay(dump: &str) -> Result<Report, serde_json::Error> {
     let mut report = Report::default();
     for line in dump.lines().filter(|line| !line.trim().is_empty()) {
-        let entry: Entry = serde_json::from_str(line).expect("dump line is valid JSON");
+        let entry: Entry = serde_json::from_str(line)?;
         report.patterns += 1;
         let pattern = java_compat(&entry.pattern);
         match Regex::new(&pattern) {
@@ -83,7 +88,7 @@ pub fn replay(dump: &str) -> Report {
             }
         }
     }
-    report
+    Ok(report)
 }
 
 fn first_difference(regex: &Regex, anchored: Option<&Regex>, texts: &[&Text]) -> Option<String> {

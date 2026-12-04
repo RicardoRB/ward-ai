@@ -25,7 +25,7 @@ pub fn java_compat(pattern: &str) -> String {
     let chars: Vec<char> = pattern.chars().collect();
     let mut out = String::with_capacity(pattern.len() * 2);
     let mut dot_all = vec![false];
-    let mut class_depth = 0usize;
+    let mut class_depth = 0_usize;
     let mut i = 0;
     while i < chars.len() {
         let c = chars[i];
