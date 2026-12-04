@@ -5,11 +5,14 @@ import dev.ward.analysis.application.rule.CheckProvider;
 import dev.ward.analysis.application.rule.TomlValues;
 import dev.ward.analysis.domain.rust.RustAlmostSwappedCheck;
 import dev.ward.analysis.domain.rust.RustAttachedCheck;
+import dev.ward.analysis.domain.rust.RustAttributeCheck;
 import dev.ward.analysis.domain.rust.RustDocCheck;
 import dev.ward.analysis.domain.rust.RustGetFirstCheck;
 import dev.ward.analysis.domain.rust.RustIfsSameCondCheck;
 import dev.ward.analysis.domain.rust.RustInvalidRegexCheck;
+import dev.ward.analysis.domain.rust.RustItemCheck;
 import dev.ward.analysis.domain.rust.RustLenZeroCheck;
+import dev.ward.analysis.domain.rust.RustLiteralCheck;
 import dev.ward.analysis.domain.rust.RustMapCloneCheck;
 import dev.ward.analysis.domain.rust.RustMissingCommaCheck;
 import dev.ward.analysis.domain.rust.RustNeverLoopCheck;
@@ -28,6 +31,28 @@ public final class RustCheckProvider implements CheckProvider {
         Map.entry(
             "rust-doc",
             toml -> new RustDocCheck(
+                TomlValues.required(toml, MESSAGE),
+                TomlValues.required(toml, "lint")
+            )
+        ),
+        Map.entry(
+            "rust-literal",
+            toml -> new RustLiteralCheck(
+                TomlValues.required(toml, MESSAGE),
+                TomlValues.required(toml, "lint"),
+                TomlValues.optionalInteger(toml, "threshold", 0)
+            )
+        ),
+        Map.entry(
+            "rust-attribute",
+            toml -> new RustAttributeCheck(
+                TomlValues.required(toml, MESSAGE),
+                TomlValues.required(toml, "lint")
+            )
+        ),
+        Map.entry(
+            "rust-item",
+            toml -> new RustItemCheck(
                 TomlValues.required(toml, MESSAGE),
                 TomlValues.required(toml, "lint")
             )

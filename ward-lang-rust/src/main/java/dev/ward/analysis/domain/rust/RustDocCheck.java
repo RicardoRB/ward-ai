@@ -27,9 +27,11 @@ public final class RustDocCheck extends RustSyntaxCheck {
           Map.entry("doc-paragraphs-missing-punctuation", RustDocParagraphs::missingPunctuation),
           Map.entry("doc-suspicious-footnotes", RustDocLinks::footnotes),
           Map.entry("needless-doctest-main", RustDocTests::neededMain),
+          Map.entry("tabs-in-doc-comments", RustDocCheck::tabs),
           Map.entry("test-attr-in-doctest", RustDocTests::testAttributes)
       );
   private static final String EMPTY = "empty-docs";
+  private static final String SUSPICIOUS = "suspicious-doc-comments";
 
   private final String lint;
 
@@ -42,7 +44,7 @@ public final class RustDocCheck extends RustSyntaxCheck {
    */
   public RustDocCheck(final String message, final String lint) {
     super(message);
-    if (!LINTS.containsKey(lint) && !EMPTY.equals(lint)) {
+    if (!LINTS.containsKey(lint) && !EMPTY.equals(lint) && !SUSPICIOUS.equals(lint)) {
       throw new IllegalArgumentException("unknown doc lint: " + lint);
     }
     this.lint = lint;
@@ -59,10 +61,39 @@ public final class RustDocCheck extends RustSyntaxCheck {
     return found;
   }
 
+  /** The outer documentation lines that start with {@code !}, which is a mistyped inner comment. */
+  private static List<Span> suspicious(final RustDocBlocks.Block block) {
+    return block.lines().stream()
+        .filter(line -> line.text().startsWith("!"))
+        .map(line -> line.span(-3, line.text().length() + 3))
+        .toList();
+  }
+
+  /** Each run of tab characters in the documentation text, code blocks included. */
+  private static List<Span> tabs(final List<RustDocMarkdown.Row> rows) {
+    final List<Span> found = new ArrayList<>();
+    for (final RustDocMarkdown.Row row : rows) {
+      final String text = row.line().text();
+      int at = text.indexOf('\t');
+      while (at >= 0) {
+        int end = at;
+        while (end < text.length() && text.charAt(end) == '\t') {
+          end++;
+        }
+        found.add(row.line().span(at, end - at));
+        at = text.indexOf('\t', end);
+      }
+    }
+    return found;
+  }
+
   private List<Span> spans(final RustDocBlocks.Block block) {
     final boolean empty = block.lines().stream().allMatch(line -> line.text().isBlank());
     if (EMPTY.equals(lint)) {
       return empty ? List.of(block.node().span()) : List.of();
+    }
+    if (SUSPICIOUS.equals(lint)) {
+      return block.inner() ? List.of() : suspicious(block);
     }
     final boolean mistyped = !block.inner() && block.lines().get(0).text().startsWith("!");
     if (empty || mistyped) {

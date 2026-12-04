@@ -179,3 +179,16 @@ check = "rust-attached"
 lint = "four-forward-slashes"
 message = "this comment starts with four slashes, so it is not documentation; use three"
 '''
+
+[[rules]]
+id = "ward:rust/tabs-in-doc-comments"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-doc"
+lint = "tabs-in-doc-comments"
+message = "use spaces, not a tab, in documentation comments"
+'''
