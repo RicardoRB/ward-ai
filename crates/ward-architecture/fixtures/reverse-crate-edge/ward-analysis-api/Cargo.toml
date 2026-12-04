@@ -1,0 +1,5 @@
+[package]
+name = "ward-analysis-api"
+
+[dependencies]
+ward-cli = { path = "../ward-cli" }

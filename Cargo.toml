@@ -1,0 +1,15 @@
+[workspace]
+resolver = "3"
+# Every crate under crates/ is a member, so a crate merged later (ward-regex-parity, #1038) joins
+# without editing this file.
+# `[!.]*` skips crates/.ward, the cache of the nested ward-rust check.
+members = ["crates/[!.]*"]
+# The spike tool keeps its own lockfile: its code moves into the frontend crate in wave 1 and the spike
+# is then deleted.
+exclude = ["spike/ward-spike-trees", "crates/ward-architecture/fixtures"]
+
+[workspace.package]
+version = "0.13.0-SNAPSHOT"
+edition = "2024"
+rust-version = "1.100"
+license = "Apache-2.0"

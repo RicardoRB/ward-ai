@@ -7,7 +7,7 @@ uses = "ward-format"
 profiles = ["default", "pre-commit", "pre-push", "ci"]
 
 [checks.format.paths]
-match = ["**/*.{java,kt,kts,ts,tsx,js,jsx,mjs,cjs,py,swift}"]
+match = ["**/*.{java,kt,kts,ts,tsx,js,jsx,mjs,cjs,py,swift,rs}"]
 full = [".editorconfig", "ward.toml"]
 
 # Ward's own rules replace the Checkstyle, PMD and SpotBugs gates (#347). ward-rules.toml lists the
@@ -148,6 +148,64 @@ match = [
   "install.ps1",
 ]
 full = ["ward.toml"]
+
+# ---- Rust workspace (epic #1060). Same bar as the Java gates; see crates/ward-architecture for the layer test. ----
+
+[checks.ward-rust]
+enabled = true
+uses = "command"
+profiles = ["default", "pre-commit", "pre-push", "ci"]
+# crates/ward.toml selects the strict `ward:rust/*` rules (crates/ward-rules.toml) for the crates only.
+command = ["ward", "check", "-C", "crates"]
+
+[checks.ward-rust.paths]
+match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
+
+[checks.cargo-clippy]
+enabled = true
+uses = "cargo-clippy"
+profiles = ["pre-push", "ci"]
+command = ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
+
+[checks.cargo-clippy.paths]
+match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
+
+[checks.cargo-test]
+enabled = true
+uses = "cargo-test"
+profiles = ["pre-push", "ci"]
+command = ["cargo", "test", "--workspace"]
+
+[checks.cargo-test.paths]
+match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
+
+# Branch coverage needs nightly rustc (`--branch`).
+[checks.rust-coverage]
+enabled = true
+uses = "coverage"
+profiles = ["pre-push", "ci"]
+command = ["cargo", "+nightly", "llvm-cov", "--workspace", "--branch", "--lcov", "--output-path", ".ward/reports/coverage.lcov"]
+report = ".ward/reports/coverage.lcov"
+minimum = 85
+minimum-branches = 75
+
+[checks.rust-coverage.paths]
+match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
+
+[checks.cargo-mutants]
+enabled = true
+uses = "cargo-mutants"
+profiles = ["ci"]
+command = ["cargo", "mutants", "--workspace"]
+minimum = 60
+
+[checks.cargo-mutants.paths]
+match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 
 [checks.archunit]
 enabled = true

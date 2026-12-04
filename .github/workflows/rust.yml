@@ -1,0 +1,71 @@
+name: Rust
+
+on:
+  pull_request:
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml"]
+  push:
+    branches: [main, "0.*"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: clippy, test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  coverage:
+    name: coverage (lines 85, branches 75)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchains (branch coverage needs nightly)
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup toolchain install nightly --profile minimal --component llvm-tools-preview
+      - run: cargo install --locked cargo-llvm-cov
+      - run: mkdir -p .ward/reports
+      - run: >
+          cargo +nightly llvm-cov --workspace --branch --locked
+          --fail-under-lines 85 --lcov --output-path .ward/reports/coverage.lcov
+      - name: Branch minimum
+        run: |
+          awk -F: '/^BRF:/{f+=$2} /^BRH:/{h+=$2} END{p=100*h/f; print "branches " p "%"; exit (p<75)}' .ward/reports/coverage.lcov
+
+  mutants:
+    name: cargo-mutants (60)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo install --locked cargo-mutants
+      - name: Mutate and require a 60 % score
+        run: |
+          cargo mutants --workspace --locked || test $? -eq 2
+          caught=$(wc -l < mutants.out/caught.txt); missed=$(wc -l < mutants.out/missed.txt)
+          timeout=$(wc -l < mutants.out/timeout.txt)
+          total=$((caught + missed + timeout))
+          echo "caught $caught of $total"
+          test $((caught + timeout)) -ge $(( (total * 60 + 99) / 100 ))
