@@ -8,7 +8,7 @@
 ripgrep | files 100 | not analysed 0
 tokio | files 811 | not analysed 0
 atuin | files 686 | not analysed 5
-rules 97 | not run (need type facts) 0 | findings 3895
+rules 98 | not run (need type facts) 0 | findings 3895
 ward:rust/allow-attributes | findings 361 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/allow-attributes-without-reason | findings 359 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/approx-constant | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -77,6 +77,7 @@ ward:rust/redundant-semicolons | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/redundant-static-lifetimes | findings 39 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/search-is-some | findings 7 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/self-assignment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/server-side-request-forgery | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/single-char-add-str | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
 ward:rust/single-component-path-imports | findings 2 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/sql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
