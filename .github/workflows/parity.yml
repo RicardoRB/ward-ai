@@ -11,10 +11,10 @@ name: Parity
 on:
   push:
     branches: ['0.13.0']
-    paths: ['crates/ward-parity/**', '.github/workflows/parity.yml', 'ward-cli/src/test/resources/**']
+    paths: ['crates/ward-parity/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/parity.yml', 'ward-cli/src/test/resources/**']
   pull_request:
     branches: ['0.13.0']
-    paths: ['crates/ward-parity/**', '.github/workflows/parity.yml', 'ward-cli/src/test/resources/**']
+    paths: ['crates/ward-parity/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/parity.yml', 'ward-cli/src/test/resources/**']
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,7 @@ permissions:
 
 env:
   MAVEN_ARGS: -ntp -Daether.connector.http.retryHandler.count=10
-  PARITY: crates/ward-parity/target/release/ward-parity
+  PARITY: target/release/ward-parity
   RESOURCES: ward-cli/src/test/resources
 
 jobs:
@@ -41,11 +41,13 @@ jobs:
       - name: Build the 0.12.x jar
         run: ./mvnw -q -DskipTests package
 
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
       - name: Build and test the harness
-        working-directory: crates/ward-parity
         run: |
-          cargo test
-          cargo build --release
+          cargo test -p ward-parity
+          cargo build --release -p ward-parity
 
       - name: JSON, jar against jar
         run: >-
@@ -89,10 +91,13 @@ jobs:
           distribution: temurin
           java-version: '25'
 
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
       - name: Build the 0.12.x jar and the harness
         run: |
           ./mvnw -q -DskipTests package
-          cargo build --release --manifest-path crates/ward-parity/Cargo.toml
+          cargo build --release -p ward-parity
 
       - name: Build the candidate
         run: ${{ vars.PARITY_CANDIDATE_BUILD }}

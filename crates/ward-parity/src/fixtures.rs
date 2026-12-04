@@ -5,10 +5,11 @@
 //! the fixture case), and `ward check --format json --max-findings 0 --gate <gate>` reports.
 //! Only the findings of that rule are compared with `expected.txt`.
 
-use crate::run::{Scratch, Ward, parallel, ward_toml};
+use crate::run::{Scratch, Ward, parallel, say, ward_toml};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -404,7 +405,10 @@ pub fn run_case(ward: &Ward, case: &Case) -> Option<Mismatch> {
         .map_err(|e| e.to_string())
         .and_then(|scratch| {
             project_files(case, scratch.path())?;
-            let json = ward.check_json(scratch.path(), &["--gate", case.gate.name()])?;
+            let json = ward.check_json(
+                scratch.path(),
+                &["--gate", case.gate.name(), "--severity", "info"],
+            )?;
             positions(&json, case)
         });
     match &found {
@@ -429,7 +433,13 @@ fn same_positions(found: &[String], expected: &[String]) -> bool {
 }
 
 /// Runs every case and prints the mismatches per rule. Returns whether all fixtures agree.
-pub fn run(ward: &Ward, resources: &Path, filter: Option<&str>, jobs: usize) -> bool {
+pub fn run(
+    ward: &Ward,
+    resources: &Path,
+    filter: Option<&str>,
+    jobs: usize,
+    out: &mut dyn Write,
+) -> bool {
     let (cases, skipped) = discover(resources, filter);
     let results = parallel(&cases, jobs, |case| run_case(ward, case));
     let mut by_rule: BTreeMap<String, Vec<Mismatch>> = BTreeMap::new();
@@ -440,14 +450,17 @@ pub fn run(ward: &Ward, resources: &Path, filter: Option<&str>, jobs: usize) -> 
             .push(mismatch);
     }
     for (rule, mismatches) in &by_rule {
-        println!("{rule}");
+        say!(out, "{rule}");
         for m in mismatches {
             match &m.found {
-                Ok(found) => println!(
+                Ok(found) => say!(
+                    out,
                     "  {}: expected {:?}, found {:?}",
-                    m.label, m.expected, found
+                    m.label,
+                    m.expected,
+                    found
                 ),
-                Err(error) => println!("  {}: cannot analyse: {error}", m.label),
+                Err(error) => say!(out, "  {}: cannot analyse: {error}", m.label),
             }
         }
     }
@@ -456,13 +469,261 @@ pub fn run(ward: &Ward, resources: &Path, filter: Option<&str>, jobs: usize) -> 
         *reasons.entry(s.reason).or_default() += 1;
     }
     for (reason, count) in reasons {
-        println!("skipped {count} rule(s): {reason}");
+        say!(out, "skipped {count} rule(s): {reason}");
     }
-    println!(
+    say!(
+        out,
         "fixtures: {} analysed, {} rule(s) with a mismatch, {} rule(s) skipped",
         cases.len(),
         by_rule.len(),
         skipped.len()
     );
     by_rule.is_empty()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tree(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("ward-parity-fx-{}-{name}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn put(dir: &Path, relative: &str, text: &str) {
+        let path = dir.join(relative);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+
+    fn resources() -> PathBuf {
+        let dir = tree("resources");
+        put(&dir, "rules/java/a/violating.java", "class A {}");
+        put(&dir, "rules/java/a/passing.java", "class B {}");
+        put(&dir, "rules/java/a/expected.txt", "1:1\n\n");
+        put(&dir, "rules/java/a/violating-small.java", "class C {}");
+        put(&dir, "rules/java/a/expected-small.txt", "2:2\n");
+        put(&dir, "rules/java/a/options-small.toml", "max = 3\n");
+        put(
+            &dir,
+            "rules/java/a/filename-violating-small.txt",
+            "src/C.java\nignored\n",
+        );
+        put(&dir, "rules/java/a/project/pom.xml", "<project/>");
+        put(&dir, "rules/java/typed/violating.java", "class T {}");
+        put(&dir, "rules/java/typed/types.json", "{}");
+        put(&dir, "rules/python/g/violating.py", "x = 1");
+        put(&dir, "rules/python/g/violating_other.py", "y = 2");
+        put(&dir, "rules/python/g/expected.txt", "1:1\n");
+        put(&dir, "rules/swift/s/violating.swift", "struct S {}");
+        put(&dir, "rules/swift/s/expected.txt", "1:1\n");
+        put(&dir, "rules/android/m/violating.xml", "<manifest/>");
+        put(&dir, "rules/android/m/expected.txt", "1:1\n");
+        put(&dir, "rules/openapi/o/violating.yaml", "openapi: 3.0.3");
+        put(&dir, "rules/openapi/o/expected.txt", "1:1\n");
+        put(&dir, "rules/secrets/k/violating.txt", "fake");
+        put(&dir, "rules/secrets/k/expected.txt", "1:1\n");
+        put(
+            &dir,
+            "rules/java/passing-project/passing.java",
+            "class P {}",
+        );
+        put(
+            &dir,
+            "rules/java/passing-project/passing-project/x.java",
+            "class X {}",
+        );
+        put(&dir, "rules/java/passing-project/expected.txt", "");
+        put(
+            &dir,
+            "build-policy/node/minimum-build-tool-version/violating/package.json",
+            "{}",
+        );
+        put(
+            &dir,
+            "build-policy/node/minimum-build-tool-version/violating/options.txt",
+            "pnpm=9.0\nretries=2\nflag=true\n",
+        );
+        put(
+            &dir,
+            "build-policy/node/minimum-build-tool-version/violating/expected.txt",
+            "package.json:3\n",
+        );
+        put(
+            &dir,
+            "build-policy/node/minimum-build-tool-version/passing/package.json",
+            "{}",
+        );
+        put(
+            &dir,
+            "build-policy/maven-inventory/dependency-convergence/violating/pom.xml",
+            "",
+        );
+        dir
+    }
+
+    #[test]
+    fn discovers_cases_skips_and_filters() {
+        let dir = resources();
+        let (cases, skipped) = discover(&dir, None);
+        let labels: Vec<String> = cases
+            .iter()
+            .map(|c| format!("{}:{}", c.rule, c.label))
+            .collect();
+        assert!(labels.contains(&"java/a:violating".to_owned()));
+        assert!(labels.contains(&"java/a:passing".to_owned()));
+        assert!(labels.contains(&"java/a:violating-small".to_owned()));
+        assert!(labels.contains(&"secrets/k:violating".to_owned()));
+        assert!(
+            labels.contains(&"build-policy/node/minimum-build-tool-version:passing".to_owned())
+        );
+        let reasons: Vec<&str> = skipped.iter().map(|s| s.reason).collect();
+        assert!(reasons.contains(&NO_TYPE_FACTS) && reasons.contains(&NEEDS_MAVEN));
+        let (only, none) = discover(&dir, Some("python/"));
+        assert!(only.iter().all(|c| c.rule.starts_with("python/")) && none.is_empty());
+    }
+
+    #[test]
+    fn the_project_of_a_case_has_its_files_config_and_options() {
+        let dir = resources();
+        let (cases, _) = discover(&dir, Some("java/a"));
+        let small = cases.iter().find(|c| c.label == "violating-small").unwrap();
+        let work = tree("work");
+        project_files(small, &work).unwrap();
+        assert!(work.join("src/C.java").is_file() && work.join("pom.xml").is_file());
+        let rules = fs::read_to_string(work.join("ward-rules.toml")).unwrap();
+        assert!(
+            rules.contains("include = [\"java.a\"]") && rules.contains("[rules.java.a]\nmax = 3")
+        );
+        assert_eq!(small.expected, vec!["2:2"]);
+        assert_eq!(small.only_file.as_deref(), Some("src/C.java"));
+    }
+
+    #[test]
+    fn language_specific_setup() {
+        let dir = resources();
+        let work = tree("langs");
+        for (filter, file, text) in [
+            ("swift/s", "Package.swift", "PackageDescription"),
+            ("android/m", "AndroidManifest.xml", "manifest"),
+            ("openapi/o", "openapi.yaml", "openapi"),
+        ] {
+            let (cases, _) = discover(&dir, Some(filter));
+            project_files(&cases[0], &work).unwrap();
+            assert!(
+                fs::read_to_string(work.join(file)).unwrap().contains(text),
+                "{filter}"
+            );
+        }
+        assert!(
+            fs::read_to_string(work.join("ward.toml"))
+                .unwrap()
+                .contains("spec = \"openapi.yaml\"")
+        );
+        let (cases, _) = discover(&dir, Some("python/g"));
+        assert!(
+            cases[0]
+                .files
+                .iter()
+                .any(|(name, _)| name == "violating_other.py")
+        );
+        let (cases, _) = discover(&dir, Some("secrets/k"));
+        project_files(&cases[0], &work).unwrap();
+        assert_eq!(
+            fs::read_to_string(work.join("ward-rules.toml")).unwrap(),
+            "version = 1\n"
+        );
+    }
+
+    #[test]
+    fn build_policy_options_become_toml() {
+        assert_eq!(
+            build_options("pnpm=9.0\nretries=2\nflag=true\nnoequals\n"),
+            "pnpm = \"9.0\"\nretries = 2\nflag = true\n"
+        );
+        let dir = resources();
+        let (cases, _) = discover(&dir, Some("build-policy/node"));
+        let violating = cases.iter().find(|c| c.label == "violating").unwrap();
+        let work = tree("bp");
+        project_files(violating, &work).unwrap();
+        let rules = fs::read_to_string(work.join("ward-rules.toml")).unwrap();
+        assert!(rules.contains("include = [\"build.minimum-build-tool-version\"]"));
+        assert!(rules.contains("[rules.build.minimum-build-tool-version]\npnpm = \"9.0\""));
+        assert!(!work.join("expected.txt").exists() && !work.join("options.txt").exists());
+    }
+
+    fn case_of(gate: Gate, group: &str, name: &str) -> Case {
+        Case {
+            gate,
+            rule: format!("{group}/{name}"),
+            label: "violating".into(),
+            group: group.into(),
+            name: name.into(),
+            files: Vec::new(),
+            generated: Vec::new(),
+            only_file: Some("A.java".into()),
+            options: String::new(),
+            expected: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn positions_read_the_rule_of_the_case_only() {
+        let json = r#"{"checks":[{"status":"FAILED","findings":[
+            {"rule":"ward:java/x","file":"A.java","line":2,"column":3},
+            {"rule":"ward:java/x","file":"B.java","line":9,"column":9},
+            {"rule":"ward:java/other","file":"A.java","line":5,"column":5},
+            {"rule":"ward:build/x","file":"pom.xml","line":4}]}]}"#;
+        assert_eq!(
+            positions(json, &case_of(Gate::Rules, "java", "x")).unwrap(),
+            vec!["2:3"]
+        );
+        let mut build = case_of(Gate::BuildPolicy, "build", "x");
+        build.only_file = None;
+        assert_eq!(positions(json, &build).unwrap(), vec!["pom.xml:4"]);
+    }
+
+    #[test]
+    fn positions_report_an_execution_error_and_bad_output() {
+        let case = case_of(Gate::Rules, "java", "x");
+        let error = r#"{"checks":[{"status":"EXECUTION_ERROR","summary":"boom"}]}"#;
+        assert!(positions(error, &case).unwrap_err().contains("boom"));
+        assert!(
+            positions("not json", &case)
+                .unwrap_err()
+                .starts_with("not JSON")
+        );
+        assert!(
+            positions(r#"{"error":"no config"}"#, &case)
+                .unwrap_err()
+                .contains("no config")
+        );
+    }
+
+    #[test]
+    fn positions_are_compared_sorted() {
+        let list = |items: &[&str]| items.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        assert!(same_positions(
+            &list(&["2:5", "1:1"]),
+            &list(&["1:1", "2:5"])
+        ));
+        assert!(!same_positions(&list(&["1:1"]), &list(&["1:1", "1:1"])));
+    }
+
+    #[test]
+    fn a_program_that_cannot_start_is_a_mismatch_that_names_why() {
+        let dir = resources();
+        let ward = Ward::parse("/nonexistent/ward").unwrap();
+        let mut out = Vec::new();
+        assert!(!run(&ward, &dir, Some("java/a"), 2, &mut out));
+        let text = String::from_utf8(out).unwrap();
+        assert!(
+            text.contains("cannot analyse: cannot start /nonexistent/ward"),
+            "{text}"
+        );
+        assert!(text.contains("rule(s) with a mismatch"));
+    }
 }

@@ -6,7 +6,7 @@ set -eu
 jar=$1
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
-parity=${PARITY:-$root/crates/ward-parity/target/release/ward-parity}
+parity=${PARITY:-$root/target/release/ward-parity}
 wrapper=$(mktemp)
 trap 'rm -f "$wrapper"' EXIT
 cat > "$wrapper" <<EOF

@@ -4,8 +4,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::thread;
 
 /// A Ward program given as a command line, split on whitespace (no quoting: paths with spaces
@@ -99,12 +99,15 @@ pub fn parallel<T: Sync, R: Send>(
                     let index = next.fetch_add(1, Ordering::SeqCst);
                     let Some(item) = items.get(index) else { break };
                     let result = work(item);
-                    results.lock().expect("results lock").push((index, result));
+                    results
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .push((index, result));
                 }
             });
         }
     });
-    let mut collected = results.into_inner().expect("results lock");
+    let mut collected = results.into_inner().unwrap_or_else(PoisonError::into_inner);
     collected.sort_by_key(|(index, _)| *index);
     collected.into_iter().map(|(_, result)| result).collect()
 }
@@ -118,4 +121,72 @@ pub fn ward_toml(gates: &[(&str, &str)]) -> String {
         ));
     }
     text
+}
+
+/// Writes one line to the report. A closed pipe is not an error of the check, so it is ignored.
+macro_rules! say {
+    ($out:expr, $($arg:tt)*) => {{
+        let _ = writeln!($out, $($arg)*);
+    }};
+}
+pub(crate) use say;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_a_command_line_and_rejects_an_empty_one() {
+        assert_eq!(
+            Ward::parse("java -jar x.jar").unwrap().0,
+            vec!["java", "-jar", "x.jar"]
+        );
+        assert!(Ward::parse("   ").is_err());
+    }
+
+    #[test]
+    fn a_missing_program_names_itself() {
+        let ward = Ward::parse("/nonexistent/ward").unwrap();
+        let error = ward.check_json(Path::new("."), &[]).unwrap_err();
+        assert!(error.starts_with("cannot start /nonexistent/ward"));
+    }
+
+    #[test]
+    fn copies_a_tree_without_the_skipped_names() {
+        let from = Scratch::new("from").unwrap();
+        let to = Scratch::new("to").unwrap();
+        fs::create_dir_all(from.path().join("keep/target")).unwrap();
+        fs::write(from.path().join("keep/a.txt"), "a").unwrap();
+        fs::write(from.path().join("keep/target/b.txt"), "b").unwrap();
+        copy_tree(from.path(), &to.path().join("out"), &["target"]).unwrap();
+        assert!(to.path().join("out/keep/a.txt").is_file());
+        assert!(!to.path().join("out/keep/target").exists());
+    }
+
+    #[test]
+    fn parallel_keeps_the_input_order() {
+        let items: Vec<u32> = (0..20).collect();
+        assert_eq!(
+            parallel(&items, 4, |n| n * 2),
+            (0..20).map(|n| n * 2).collect::<Vec<_>>()
+        );
+        assert_eq!(parallel(&items[..1], 0, |n| *n), vec![0]);
+    }
+
+    #[test]
+    fn writes_one_table_per_gate() {
+        let text = ward_toml(&[("ward", "ward"), ("fmt", "ward-format")]);
+        assert!(text.starts_with("version = 2\n[checks.ward]"));
+        assert!(text.contains("[checks.fmt]\nenabled = true\nuses = \"ward-format\""));
+    }
+
+    #[test]
+    fn a_scratch_directory_is_removed_on_drop() {
+        let path = {
+            let scratch = Scratch::new("drop").unwrap();
+            assert!(scratch.path().is_dir());
+            scratch.path().to_path_buf()
+        };
+        assert!(!path.exists());
+    }
 }

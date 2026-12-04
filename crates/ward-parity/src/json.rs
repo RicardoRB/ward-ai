@@ -1,8 +1,9 @@
 //! Check 3: `ward check --format json` of the reference and the candidate, byte for byte.
 
-use crate::run::{Scratch, Ward, copy_tree, parallel, ward_toml};
+use crate::run::{Scratch, Ward, copy_tree, parallel, say, ward_toml};
 use serde_json::Value;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// The gates every pinned project runs: the native ones, which need no external tool.
@@ -23,6 +24,18 @@ pub struct Project {
     pub source: PathBuf,
     /// A source file with a syntax error: it carries the syntax-error scenario.
     pub broken: Option<String>,
+}
+
+/// Reads and parses `projects.txt`; the projects are relative to its directory.
+pub fn load_projects(list: &Path) -> Result<Vec<Project>, String> {
+    let text = fs::read_to_string(list).map_err(|e| format!("{}: {e}", list.display()))?;
+    parse_projects(&text, list.parent().unwrap_or(Path::new(".")))
+}
+
+/// Reads and parses the list of intended differences.
+pub fn load_intended(file: &Path) -> Result<Vec<Intended>, String> {
+    let text = fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    parse_intended(&text)
 }
 
 pub fn parse_projects(text: &str, base: &Path) -> Result<Vec<Project>, String> {
@@ -306,6 +319,7 @@ pub fn run(
     projects: &[Project],
     intended: &[Intended],
     jobs: usize,
+    out: &mut dyn Write,
 ) -> Result<bool, String> {
     let scratch_a = Scratch::new("reference").map_err(|e| e.to_string())?;
     let scratch_b = Scratch::new("candidate").map_err(|e| e.to_string())?;
@@ -326,7 +340,7 @@ pub fn run(
             ),
             (Err(error), _) | (_, Err(error)) => Outcome::Failed(error),
         };
-        ok &= report(&project.name, &outcome);
+        ok &= report(out, &project.name, &outcome);
     }
     Ok(ok)
 }
@@ -341,24 +355,25 @@ fn normalize_root(text: &str, root: &Path) -> String {
         })
 }
 
-fn report(name: &str, outcome: &Outcome) -> bool {
+fn report(out: &mut dyn Write, name: &str, outcome: &Outcome) -> bool {
     match outcome {
-        Outcome::Equal => println!("OK        {name}"),
-        Outcome::Explained(paths) => println!("EXPLAINED {name}: {}", paths.join(", ")),
+        Outcome::Equal => say!(out, "OK        {name}"),
+        Outcome::Explained(paths) => say!(out, "EXPLAINED {name}: {}", paths.join(", ")),
         Outcome::Different {
             offset,
             reference,
             candidate,
             unexplained,
         } => {
-            println!(
+            say!(
+                out,
                 "DIFFERENT {name}: first differing byte {offset}; at {}",
                 unexplained[0]
             );
-            println!("            reference: …{reference}…");
-            println!("            candidate: …{candidate}…");
+            say!(out, "            reference: …{reference}…");
+            say!(out, "            candidate: …{candidate}…");
         }
-        Outcome::Failed(why) => println!("FAILED    {name}: {why}"),
+        Outcome::Failed(why) => say!(out, "FAILED    {name}: {why}"),
     }
     matches!(outcome, Outcome::Equal | Outcome::Explained(_))
 }

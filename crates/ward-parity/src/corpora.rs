@@ -5,10 +5,11 @@
 //! the `ward` gate with exactly the rules the report lists, and counts distinct `file:line`
 //! places per rule, as `CorpusLabels.places` does.
 
-use crate::run::{Scratch, Ward, ward_toml};
+use crate::run::{Scratch, Ward, say, ward_toml};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::io::Write;
 use std::path::Path;
 use std::process::Command;
 
@@ -163,27 +164,38 @@ fn one(
         ),
     )
     .map_err(|e| e.to_string())?;
-    let json = ward.check_json(scratch.path(), &["--gate", "ward", "--jobs", "auto"])?;
+    let json = ward.check_json(
+        scratch.path(),
+        &["--gate", "ward", "--jobs", "auto", "--severity", "info"],
+    )?;
     Ok(differences(&report.counts, &counts(&json)?))
 }
 
 /// Runs the corpora (`only` limits to one key) and prints the rules whose counts differ.
-pub fn run(ward: &Ward, archives: &Path, reports: &Path, only: Option<&str>) -> bool {
+pub fn run(
+    ward: &Ward,
+    archives: &Path,
+    reports: &Path,
+    only: Option<&str>,
+    out: &mut dyn Write,
+) -> bool {
     let mut ok = true;
     for (key, file, group) in CORPORA
         .iter()
         .filter(|(key, _, _)| only.is_none_or(|o| o == *key))
     {
         match one(ward, archives, reports, key, file, group) {
-            Ok(lines) if lines.is_empty() => println!("OK        {key}: per-rule counts identical"),
+            Ok(lines) if lines.is_empty() => {
+                say!(out, "OK        {key}: per-rule counts identical")
+            }
             Ok(lines) => {
                 ok = false;
-                println!("DIFFERENT {key}: {} rule(s)", lines.len());
-                lines.iter().for_each(|line| println!("  {line}"));
+                say!(out, "DIFFERENT {key}: {} rule(s)", lines.len());
+                lines.iter().for_each(|line| say!(out, "  {line}"));
             }
             Err(error) => {
                 ok = false;
-                println!("FAILED    {key}: {error}");
+                say!(out, "FAILED    {key}: {error}");
             }
         }
     }
