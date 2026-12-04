@@ -39,7 +39,7 @@ const same = a == b; // eslint-disable-line eqeqeq
 - A rule name is the ESLint rule that Ward's rule replaces: `eqeqeq` suppresses
   `ward:typescript/eqeqeq` in a TypeScript file and `ward:javascript/eqeqeq` in a JavaScript file.
   `@typescript-eslint/<rule>` and `@angular-eslint/<rule>` suppress the TypeScript rule of that
-  name. Where Ward named a rule after its Checkstyle or PMD counterpart, the ESLint name still
+  name. Where Ward named a rule after a Java analyzer's counterpart, the ESLint name still
   works: `curly` suppresses `need-braces`, and `no-unused-vars` suppresses
   `unused-local-variable`. A name of any other plugin (`react/no-danger`) suppresses nothing.
 - **A comment without rule names is not honored.** `// eslint-disable-next-line` and
@@ -120,6 +120,6 @@ suppressions, as Ward's own repository does. Any other check rejects the key.
 ## Not honored yet
 
 Ward has no reader for these, so they hide nothing: Python `# noqa` and `# pylint: disable`, Swift
-`// swiftlint:disable`, Rust `#[allow(clippy::...)]`, Java and Kotlin `@SuppressWarnings`, `NOPMD`
-and `@Suppress`, Biome `// biome-ignore`, and `.trivyignore`. The SARIF report does not carry
+`// swiftlint:disable`, Rust `#[allow(clippy::...)]`, Java and Kotlin `@SuppressWarnings`,
+suppression comments and `@Suppress`, Biome `// biome-ignore`, and `.trivyignore`. The SARIF report does not carry
 suppressed findings.

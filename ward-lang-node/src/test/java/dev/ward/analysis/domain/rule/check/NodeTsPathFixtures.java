@@ -6,8 +6,6 @@ import java.util.Map;
 
 /** Shared sources and runners of the path-alias tests of the knip checks. */
 final class NodeTsPathFixtures {
-  private NodeTsPathFixtures() {}
-
   static final String MESSAGE = "{value}";
   static final String PACKAGE = "{\"name\":\"app\",\"main\":\"src/index.ts\"}";
   static final String TSCONFIG = "tsconfig.json";
@@ -17,6 +15,8 @@ final class NodeTsPathFixtures {
   static final String LIB = "src/lib/b.ts";
   static final String EXPORT_B = "export const b = 1;";
   static final String LEFT_PAD = "left-pad";
+
+  private NodeTsPathFixtures() {}
 
   static Map<String, String> sources(final String importLine) {
     return Map.of(INDEX, importLine + "\nconsole.log(b);", LIB, EXPORT_B);

@@ -117,7 +117,7 @@ com.google.guava:guava 33.5.0-jre is affected by CVE-2026-102554 (high); fixed i
 | `shipped` | The package is in a runtime classpath, a runtime dependency (Maven `compile` or `runtime`, npm `dependencies`, Python main), so it reaches users. |
 | `compile-only, not shipped` | Needed to compile and supplied by the container: Maven `provided`, Gradle `compileOnly`. |
 | `test scope only` | Needed by tests only. |
-| `development tools only` | Needed by build and development tools only: annotation processors, dev dependencies, and the Gradle configurations of Checkstyle, PMD, SpotBugs, Detekt, ktlint, JaCoCo and PIT. |
+| `development tools only` | Needed by build and development tools only: annotation processors, dev dependencies, and the Gradle configurations of code analysis, coverage and mutation testing plugins. |
 
 After the text come the build tool configurations that resolve this exact version, such as
 `runtimeClasspath, testRuntimeClasspath` (Gradle). A package that a module needs at runtime and

@@ -20,7 +20,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -144,12 +143,10 @@ final class UnitResultCache {
       final SourceUnit unit = units.get(index);
       final String key = unitKeyList.get(index);
       keys.put(unit, key);
-      final Optional<List<AnalysisFinding>> stored = read(cache, key);
-      if (stored.isPresent()) {
-        reused.addAll(stored.get());
-      } else {
-        misses.add(unit);
-      }
+      cache
+          .read(key)
+          .flatMap(value -> codec.decode(key, value))
+          .ifPresentOrElse(reused::addAll, () -> misses.add(unit));
     }
     log.stage("cache read", readStarted);
     progress.step(
@@ -236,10 +233,6 @@ final class UnitResultCache {
             engine.fileSummaries(frontends, unitRules, snapshot)
         )
     );
-  }
-
-  private Optional<List<AnalysisFinding>> read(final AnalysisCache cache, final String key) {
-    return cache.read(key).flatMap(value -> codec.decode(key, value));
   }
 
   /** Stores the results of a run only when it was complete, and rewrites the index. */
