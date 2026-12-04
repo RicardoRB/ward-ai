@@ -10,6 +10,16 @@ final class RustStdIteration {
 
   private RustStdIteration() {}
 
+  /** The type of the items that iterating a value of type {@code iterable} yields, or null. */
+  static TypeRef itemOf(final TypeRef iterable) {
+    if (iterable == null) {
+      return null;
+    }
+    return RustStdTable.method(iterable, "into_iter", List.of()).flatMap(
+        type -> RustTypes.argument(type, 0)
+    ).orElse(null);
+  }
+
   /** The item type of a collection by value, or null when {@code self} is not a collection. */
   static TypeRef collectionItem(final TypeRef self) {
     return switch (self.name()) {

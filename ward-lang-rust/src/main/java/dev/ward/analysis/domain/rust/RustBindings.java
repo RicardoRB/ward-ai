@@ -18,14 +18,10 @@ import java.util.function.Supplier;
 final class RustBindings {
   private static final Set<String> SCOPES =
       Set.of("blockExpression", "matchArms", "closureExpression", "ifExpression", "loopExpression");
-  private static final Set<String> WRAPPERS =
-      Set.of("pattern", "patternNoTopAlt", "patternWithoutRange");
-  private static final String IDENTIFIER_PATTERN = "identifierPattern";
   private static final String SELF = "self";
   private static final String TYPE = "type_";
-
-  /** One binding: visible from offset {@code from}, inside the region {@code start..end}. */
-  record Binding(String name, int from, int start, int end, Supplier<TypeRef> type) {}
+  private static final String SELF_PARAM = "selfParam";
+  private static final String FUNCTION_PARAM = "functionParam";
 
   private final List<Binding> bindings = new ArrayList<>();
   private final RustInference inference;
@@ -45,6 +41,9 @@ final class RustBindings {
     function.children().forEach(child -> walk(child, whole));
   }
 
+  /** One binding: visible from offset {@code from}, inside the region {@code start..end}. */
+  record Binding(String name, int from, int start, int end, Supplier<TypeRef> type) {}
+
   /** The binding of {@code name} visible at {@code offset}, or null when there is none. */
   Binding lookup(final String name, final int offset) {
     Binding best = null;
@@ -58,9 +57,9 @@ final class RustBindings {
   }
 
   private void parameter(final SyntaxNode parameter, final Span scope) {
-    if ("selfParam".equals(parameter.kind())) {
+    if (SELF_PARAM.equals(parameter.kind())) {
       bind(SELF, scope.startOffset(), scope, selfType(parameter));
-    } else if ("functionParam".equals(parameter.kind())) {
+    } else if (FUNCTION_PARAM.equals(parameter.kind())) {
       final SyntaxNode pattern = RustTrees.find(parameter, "functionParamPattern");
       final SyntaxNode written = pattern == null ? null : RustTrees.child(pattern, TYPE);
       declare(
@@ -78,22 +77,18 @@ final class RustBindings {
       return () -> inference.reader().known(RustTrees.child(typed, TYPE), site.self()).orElse(null);
     }
     final SyntaxNode shorthand = RustTrees.child(parameter, "shorthandSelf");
-    final boolean ref = shorthand != null && has(shorthand, "'&'");
-    final boolean mutable = ref && has(shorthand, RustKinds.MUT);
+    final boolean ref = shorthand != null && RustPatterns.has(shorthand, "'&'");
+    final boolean mutable = ref && RustPatterns.has(shorthand, RustKinds.MUT);
     return () -> site.self() == null
         ? null
         : ref ? RustTypes.reference(site.self(), mutable) : site.self();
-  }
-
-  private static boolean has(final SyntaxNode node, final String token) {
-    return node.children().stream().anyMatch(child -> RustTrees.isToken(child, token));
   }
 
   private void walk(final SyntaxNode node, final Span scope) {
     switch (node.kind()) {
       case "letStatement" -> let(node, scope);
       case "iteratorLoopExpression" -> loop(node);
-      case IDENTIFIER_PATTERN -> {
+      case RustPatterns.IDENTIFIER_PATTERN -> {
         poison(node, scope);
         node.children().forEach(child -> walk(child, scope));
       }
@@ -108,7 +103,7 @@ final class RustBindings {
   private void let(final SyntaxNode let, final Span scope) {
     final SyntaxNode pattern = RustTrees.child(let, RustKinds.PATTERN_NO_ALT);
     final SyntaxNode written = RustTrees.child(let, TYPE);
-    final SyntaxNode value = initializer(let);
+    final SyntaxNode value = RustPatterns.initializer(let);
     declare(
         pattern,
         let.span().endOffset(),
@@ -117,26 +112,7 @@ final class RustBindings {
             ? inference.reader().known(written, site.self()).orElse(null)
             : value == null ? null : inference.type(value, site)
     );
-    others(let, pattern).forEach(child -> walk(child, scope));
-  }
-
-  private static List<SyntaxNode> others(final SyntaxNode node, final SyntaxNode pattern) {
-    return node.children().stream().filter(
-        child -> pattern == null || !child.span().equals(pattern.span())
-            || !child.kind().equals(pattern.kind())
-    ).toList();
-  }
-
-  private static SyntaxNode initializer(final SyntaxNode let) {
-    final List<SyntaxNode> parts = let.children();
-    for (int index = 0; index + 1 < parts.size(); index++) {
-      if (RustTrees.isToken(parts.get(index), RustKinds.EQUALS)) {
-        return RustKinds.EXPRESSION.equals(parts.get(index + 1).kind()) ? parts.get(
-            index + 1
-        ) : null;
-      }
-    }
-    return null;
+    RustPatterns.others(let, pattern).forEach(child -> walk(child, scope));
   }
 
   private void loop(final SyntaxNode loop) {
@@ -148,10 +124,10 @@ final class RustBindings {
           pattern,
           source.span().endOffset(),
           scope,
-          () -> inference.itemOf(inference.type(source, site))
+          () -> RustStdIteration.itemOf(inference.type(source, site))
       );
     }
-    others(loop, pattern).forEach(child -> walk(child, scope));
+    RustPatterns.others(loop, pattern).forEach(child -> walk(child, scope));
   }
 
   /** Binds the name of a plain pattern with {@code type}; any other pattern binds untyped names. */
@@ -161,17 +137,11 @@ final class RustBindings {
       final Span scope,
       final Supplier<TypeRef> type
   ) {
-    SyntaxNode node = pattern;
-    while (node != null && WRAPPERS.contains(node.kind()) && node.children().size() == 1) {
-      node = node.children().get(0);
-    }
-    final SyntaxNode name =
-        node != null && IDENTIFIER_PATTERN.equals(node.kind()) && !has(node, "'ref'")
-            && !has(node, "'@'") ? RustTrees.child(node, RustKinds.IDENTIFIER) : null;
+    final SyntaxNode name = RustPatterns.plainName(pattern);
     if (name != null) {
       bind(RustTrees.name(name), from, scope, type);
     } else if (pattern != null) {
-      RustTrees.all(pattern, IDENTIFIER_PATTERN).forEach(each -> poison(each, scope));
+      RustTrees.all(pattern, RustPatterns.IDENTIFIER_PATTERN).forEach(each -> poison(each, scope));
     }
   }
 

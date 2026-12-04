@@ -24,6 +24,7 @@ import dev.ward.analysis.domain.rust.RustSuspiciousOpenOptionsCheck;
 import dev.ward.analysis.domain.rust.RustSuspiciousSplitnCheck;
 import dev.ward.analysis.domain.rust.RustUndocumentedUnsafeCheck;
 import dev.ward.analysis.domain.rust.RustUnitCmpCheck;
+import java.util.HashMap;
 import java.util.Map;
 
 /** The declarative checks that only Rust rules use. */
@@ -32,6 +33,12 @@ public final class RustCheckProvider implements CheckProvider {
 
   @Override
   public Map<String, CheckFactory> checks() {
+    final Map<String, CheckFactory> all = new HashMap<>(first());
+    all.putAll(second());
+    return Map.copyOf(all);
+  }
+
+  private static Map<String, CheckFactory> first() {
     return Map.ofEntries(
         Map.entry(
             "rust-almost-swapped",
@@ -69,10 +76,12 @@ public final class RustCheckProvider implements CheckProvider {
             "rust-iter-skip-next",
             toml -> new RustIterSkipNextCheck(TomlValues.required(toml, MESSAGE))
         ),
-        Map.entry(
-            "rust-len-zero",
-            toml -> new RustLenZeroCheck(TomlValues.required(toml, MESSAGE))
-        ),
+        Map.entry("rust-len-zero", toml -> new RustLenZeroCheck(TomlValues.required(toml, MESSAGE)))
+    );
+  }
+
+  private static Map<String, CheckFactory> second() {
+    return Map.ofEntries(
         Map.entry(
             "rust-let-underscore-lock",
             toml -> new RustLetUnderscoreLockCheck(TomlValues.required(toml, MESSAGE))
