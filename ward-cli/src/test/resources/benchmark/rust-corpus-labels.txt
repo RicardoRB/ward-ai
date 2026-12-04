@@ -8,14 +8,10 @@ ward:rust/allow-attributes-without-reason | tokio/tokio/src/loom/std/rwlock.rs:8
 ward:rust/allow-attributes-without-reason | tokio/tokio/src/util/blocking_check.rs:5 | tp | the code at the line is what the rule describes
 ward:rust/allow-attributes-without-reason | tokio/tokio/tests/uds_socket.rs:34 | tp | the code at the line is what the rule describes
 ward:rust/bool-comparison | ripgrep/crates/globset/src/glob.rs:996 | tp | the code at the line is what the rule describes
-ward:rust/command-injection | atuin/crates/atuin-common/build.rs:24 | fp | the program is the RUSTC variable that Cargo sets for a build script and the argument is a constant
 ward:rust/command-injection | atuin/crates/atuin-common/src/atuin_exe.rs:139 | un | runs the atuin found first on the user PATH with a fixed argument and a cleared environment; the PATH is the user own
 ward:rust/command-injection | atuin/crates/atuin-common/src/atuin_exe.rs:166 | un | runs an atuin found on the user PATH with a fixed argument and a cleared environment; the PATH is the user own
 ward:rust/command-injection | atuin/crates/atuin-common/src/shell.rs:105 | fp | the program is a constant (dscl) started with an argument vector and no shell; USER only names a path argument
 ward:rust/command-injection | atuin/crates/atuin/src/command/client/scripts.rs:141 | tp | the EDITOR variable is split and run as a command; by design for a local command-line tool, not reachable from a request
-ward:rust/command-injection | atuin/crates/atuin/src/command/client/search/interactive.rs:3240 | fp | test code; the program is a shell name that a test table gives, with an optional test override variable
-ward:rust/command-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:202 | fp | test code; the shell is found by the test itself and no external input reaches it
-ward:rust/command-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:209 | fp | test code; the shell is found by the test itself and no external input reaches it
 ward:rust/empty-loop | tokio/tests-build/tests/pass/impl_trait.rs:5 | tp | the code at the line is what the rule describes
 ward:rust/empty-structs-with-brackets | tokio/tokio-util/tests/reusable_box.rs:61 | tp | the code at the line is what the rule describes
 ward:rust/empty-structs-with-brackets | tokio/tokio/src/runtime/metrics/mock.rs:3 | tp | the code at the line is what the rule describes
@@ -94,12 +90,6 @@ ward:rust/panic | tokio/tokio/src/runtime/driver/op.rs:260 | tp | the code at th
 ward:rust/path-injection | ripgrep/crates/ignore/src/gitignore.rs:609 | tp | the code at the line is what the rule describes
 ward:rust/path-injection | ripgrep/crates/ignore/src/gitignore.rs:622 | tp | the code at the line is what the rule describes
 ward:rust/path-injection | ripgrep/crates/ignore/src/gitignore.rs:644 | tp | the code at the line is what the rule describes
-ward:rust/path-injection | atuin/crates/atuin-daemon/build.rs:54 | fp | build script; the path is below OUT_DIR, which Cargo sets
-ward:rust/path-injection | atuin/crates/atuin-octavo/build.rs:18 | fp | build script; the path is below OUT_DIR, which Cargo sets
-ward:rust/path-injection | atuin/crates/atuin/build.rs:80 | fp | build script; the path is below OUT_DIR, which Cargo sets
-ward:rust/path-injection | atuin/crates/atuin/build.rs:87 | fp | build script; paths are below OUT_DIR and the plugin build folder
-ward:rust/path-injection | atuin/crates/atuin/build.rs:106 | fp | build script; the file is below OUT_DIR, which Cargo sets
-ward:rust/path-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:202 | fp | test code; the path is a shell found by the test itself
 ward:rust/print-stderr | ripgrep/crates/grep/examples/simplegrep.rs:16 | tp | the code at the line is what the rule describes
 ward:rust/print-stderr | ripgrep/crates/grep/examples/simplegrep.rs:51 | tp | the code at the line is what the rule describes
 ward:rust/print-stderr | tokio/examples/connect-tcp.rs:61 | tp | the code at the line is what the rule describes
