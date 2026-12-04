@@ -67,7 +67,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
-text = "^([A-Za-z_][\\w.]*)\\s*(?:==|!=|<=|>=|<|>)\\s*\\1$"
+text = "^([A-Za-z_][\\w.]*)\\s*(?:==|!=|<=|>=|<|>)\\s*\\1(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
 message = "comparison of a value with itself"
 '''
 
@@ -137,7 +137,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^([A-Za-z_]\\w*)\\s*=\\s*classmethod\\(\\1\\)$"
+text = "^([A-Za-z_]\\w*)\\s*=\\s*classmethod\\(\\1\\)(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
 message = "use the @classmethod decorator instead of assigning classmethod()"
 '''
 
@@ -151,7 +151,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^([A-Za-z_]\\w*)\\s*=\\s*staticmethod\\(\\1\\)$"
+text = "^([A-Za-z_]\\w*)\\s*=\\s*staticmethod\\(\\1\\)(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
 message = "use the @staticmethod decorator instead of assigning staticmethod()"
 '''
 

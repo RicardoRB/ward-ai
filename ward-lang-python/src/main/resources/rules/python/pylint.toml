@@ -197,7 +197,7 @@ kinds = ["raise_stmt"]
 allowed = ["try_stmt"]
 stop = ["funcdef", "classdef"]
 mode = "outside"
-text = "^raise$"
+text = "^raise(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
 message = "bare raise statement is not inside an exception handler"
 '''
 

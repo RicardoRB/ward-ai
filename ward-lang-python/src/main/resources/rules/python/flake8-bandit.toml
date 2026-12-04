@@ -25,7 +25,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["STRING"]
-text = "^[\"']0\\.0\\.0\\.0[\"']$"
+text = "^[\"']0\\.0\\.0\\.0[\"'](?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
 message = "string 0.0.0.0 binds every interface; bind a specific address"
 '''
 
@@ -39,7 +39,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^\\w*(password|passwd|pwd|secret|token)\\w*=(?!=)(?![\"'][^\"']*(?i:\\1)[^\"']*[\"'])[\"'][^\"']+[\"']$"
+text = "^\\w*(password|passwd|pwd|secret|token)\\w*=(?!=)(?![\"'][^\"']*(?i:\\1)[^\"']*[\"'])[\"'][^\"']+[\"'](?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
 message = "hardcoded password or secret in an assignment; read it from the environment"
 '''
 

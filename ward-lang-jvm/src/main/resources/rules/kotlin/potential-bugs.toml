@@ -25,10 +25,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "call-match"
 declaring-types = ["java.lang.String"]
-text = '(\.\s*(toUpperCase|toLowerCase|capitalize|decapitalize)\s*\(\s*\)$)|(^String\s*\.\s*format\s*\(\s*")'
+text = '(\.\s*(toUpperCase|toLowerCase|capitalize|decapitalize)\s*\(\s*\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z))|(^String\s*\.\s*format\s*\(\s*")'
 # A call chain nests the tail of the chain in the chain; only the whole chain is reported.
 ancestor-kinds = ["postfixUnaryExpression"]
-not-ancestor-text = '(\.\s*(toUpperCase|toLowerCase|capitalize|decapitalize)\s*\(\s*\)$)|(^String\s*\.\s*format\s*\(\s*")'
+not-ancestor-text = '(\.\s*(toUpperCase|toLowerCase|capitalize|decapitalize)\s*\(\s*\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z))|(^String\s*\.\s*format\s*\(\s*")'
 message = "uses the default locale implicitly; pass a Locale explicitly"
 '''
 

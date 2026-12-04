@@ -38,7 +38,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^[\\\"'][^\\\"']*[\\\"']\\.split\\([\\\"'][^\\\"']*[\\\"']\\)$"
+text = "^[\\\"'][^\\\"']*[\\\"']\\.split\\([\\\"'][^\\\"']*[\\\"']\\)(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
 message = "split of a literal string with a literal separator; write the list"
 '''
 

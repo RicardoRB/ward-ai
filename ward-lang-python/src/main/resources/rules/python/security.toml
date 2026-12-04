@@ -24,7 +24,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^(?:\w+\.)*(?:Environment|Template)\(.*\bautoescape=False\b.*\)$'
+text = '^(?:\w+\.)*(?:Environment|Template)\(.*\bautoescape=False\b.*\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
 message = "autoescaping is switched off, so values are written into pages without HTML escaping; turn it on with select_autoescape"
 '''
 
@@ -38,7 +38,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^(?:\w+\.)*XMLParser\(.*\b(?:resolve_entities|load_dtd)=True\b.*\)$|^(?:\w+\.)*XMLParser\(.*\bno_network=False\b.*\)$|^(?:\w+(?:\(\))?\.)*setFeature\((?:\w+\.)*feature_external_(?:ges|pes),True\)$'
+text = '^(?:\w+\.)*XMLParser\(.*\b(?:resolve_entities|load_dtd)=True\b.*\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)|^(?:\w+\.)*XMLParser\(.*\bno_network=False\b.*\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)|^(?:\w+(?:\(\))?\.)*setFeature\((?:\w+\.)*feature_external_(?:ges|pes),True\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
 message = "this setting lets the XML parser load external entities or DTDs, which can read files and call servers; disable it"
 '''
 
@@ -52,7 +52,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^(?:DEBUG=True|SECRET_KEY=["\x27][^"\x27]+["\x27]|ALLOWED_HOSTS=\[["\x27]\*["\x27]\]|(?:SESSION_COOKIE_SECURE|CSRF_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|CSRF_COOKIE_HTTPONLY|SECURE_SSL_REDIRECT)=False)$'
+text = '^(?:DEBUG=True|SECRET_KEY=["\x27][^"\x27]+["\x27]|ALLOWED_HOSTS=\[["\x27]\*["\x27]\]|(?:SESSION_COOKIE_SECURE|CSRF_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|CSRF_COOKIE_HTTPONLY|SECURE_SSL_REDIRECT)=False)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
 message = "this Django setting is unsafe in production; read the secret from the environment and keep debug off and cookies secure"
 '''
 
@@ -66,7 +66,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^\w+\.config\[["\x27](?:SESSION_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|REMEMBER_COOKIE_SECURE|REMEMBER_COOKIE_HTTPONLY)["\x27]\]=False$|^\w+\.(?:secret_key|config\[["\x27]SECRET_KEY["\x27]\])=["\x27][^"\x27]+["\x27]$|^\w+\.config\.update\(.*\b(?:SESSION|REMEMBER)_COOKIE_(?:SECURE|HTTPONLY)=False\b.*\)$'
+text = '^\w+\.config\[["\x27](?:SESSION_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|REMEMBER_COOKIE_SECURE|REMEMBER_COOKIE_HTTPONLY)["\x27]\]=False(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)|^\w+\.(?:secret_key|config\[["\x27]SECRET_KEY["\x27]\])=["\x27][^"\x27]+["\x27](?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)|^\w+\.config\.update\(.*\b(?:SESSION|REMEMBER)_COOKIE_(?:SECURE|HTTPONLY)=False\b.*\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
 message = "this Flask setting is unsafe in production; read the secret from the environment and keep session cookies secure and HTTP-only"
 '''
 

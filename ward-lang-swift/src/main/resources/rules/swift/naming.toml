@@ -160,7 +160,7 @@ kinds = ["class_declaration", "struct_declaration", "enum_declaration", "protoco
 not-modifiers = ["static"]
 name = "declaration_identifier"
 skip = ["attributes", "type_annotation", "function_signature", "generic_parameter_clause", "default_argument_clause"]
-pattern = '^(?!.*[A-Z]{2}).*$'
+pattern = '^(?!.*[A-Z]{2}).*(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
 message = "name '{value}' has more than one consecutive capital letter"
 '''
 
