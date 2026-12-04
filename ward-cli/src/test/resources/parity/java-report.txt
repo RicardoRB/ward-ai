@@ -1,16 +1,16 @@
 # Java parity report: Ward rules against Checkstyle 14.5.0, PMD 7.30.0, SpotBugs 4.10.5,
 # Error Prone 2.53.0 with NullAway 0.14.4.
 # rule, tool, tool id, outcome, note. Regenerate with -Dward.parity.write=true.
-# - no-counterpart: 53
+# - no-counterpart: 54
 # checkstyle agree: 79
 # checkstyle agree-lines: 43
 # checkstyle anchor-differs: 3
 # checkstyle approximation: 18
 # checkstyle tool-silent: 8
 # errorprone agree: 20
-# errorprone agree-lines: 66
+# errorprone agree-lines: 65
 # errorprone anchor-differs: 1
-# errorprone approximation: 9
+# errorprone approximation: 10
 # errorprone not-comparable: 121
 # errorprone tool-silent: 13
 # nullaway agree-lines: 4
@@ -23,9 +23,9 @@
 # pmd anchor-differs: 19
 # pmd approximation: 26
 # pmd tool-silent: 34
-# spotbugs agree-lines: 168
+# spotbugs agree-lines: 167
 # spotbugs anchor-differs: 39
-# spotbugs approximation: 18
+# spotbugs approximation: 19
 # spotbugs not-comparable: 124
 # spotbugs tool-silent: 122
 aa-assertion-of-arguments	spotbugs	AA_ASSERTION_OF_ARGUMENTS	tool-silent	the tool reports nothing on the fixture, which may need its configuration, resolved types or a bytecode shape
@@ -571,6 +571,7 @@ invalid-param	errorprone	InvalidParam	agree
 invalid-pattern-syntax	errorprone	InvalidPatternSyntax	not-comparable	the fixture does not compile
 invalid-time-zone-id	errorprone	InvalidTimeZoneID	not-comparable	the fixture does not compile
 invalid-zone-id	errorprone	InvalidZoneId	not-comparable	the fixture does not compile
+inverted-length-guard	-	-	no-counterpart	
 io-appending-to-object-output-stream	spotbugs	IO_APPENDING_TO_OBJECT_OUTPUT_STREAM	not-comparable	the fixture does not compile
 ip-parameter-is-dead-but-overwritten	spotbugs	IP_PARAMETER_IS_DEAD_BUT_OVERWRITTEN	anchor-differs	tool lines [3], on passing [], fixture [2]
 is-field-not-guarded	spotbugs	IS_FIELD_NOT_GUARDED	approximation	SpotBugs reports nothing on the violating fixture and reports the passing one (line 22); Ward reports the unguarded read (line 8)
