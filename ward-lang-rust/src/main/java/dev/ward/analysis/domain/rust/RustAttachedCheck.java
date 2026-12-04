@@ -23,6 +23,7 @@ public final class RustAttachedCheck extends RustSyntaxCheck {
   private static final String ATTRIBUTE = "outerAttribute";
   private static final String ITEM = "item";
   private static final String ASSOCIATED = "associatedItem";
+  private static final int SLASHES = 4;
   private static final Pattern LINE_END = Pattern.compile("\r\n|\n|\r");
 
   private final String lint;
@@ -171,11 +172,16 @@ public final class RustAttachedCheck extends RustSyntaxCheck {
       if (!text.isEmpty() && !text.startsWith("//") && !text.startsWith("#[")) {
         break;
       }
-      if (text.startsWith("////") && (text.length() == 4 || "/!".indexOf(text.charAt(4)) < 0)) {
-        final int column = lines.get(line - 1).indexOf("////") + 1;
-        top = Optional.of(new Span(line, column, line, column + 4, 0, 4));
+      if (text.startsWith("////")
+          && (text.length() == SLASHES || "/!".indexOf(text.charAt(SLASHES)) < 0)) {
+        top = Optional.of(slashSpan(line, lines.get(line - 1)));
       }
     }
     return top;
+  }
+
+  private static Span slashSpan(final int line, final String text) {
+    final int column = text.indexOf("////") + 1;
+    return new Span(line, column, line, column + SLASHES, 0, SLASHES);
   }
 }

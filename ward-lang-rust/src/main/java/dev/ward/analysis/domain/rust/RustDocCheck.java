@@ -26,10 +26,11 @@ public final class RustDocCheck extends RustSyntaxCheck {
           Map.entry("doc-overindented-list-items", RustDocLists::overindented),
           Map.entry("doc-paragraphs-missing-punctuation", RustDocParagraphs::missingPunctuation),
           Map.entry("doc-suspicious-footnotes", RustDocLinks::footnotes),
-          Map.entry("needless-doctest-main", RustDocTests::neededMain),
+          Map.entry("needless-doctest-main", RustDocExamples::neededMain),
           Map.entry("tabs-in-doc-comments", RustDocCheck::tabs),
-          Map.entry("test-attr-in-doctest", RustDocTests::testAttributes)
+          Map.entry("test-attr-in-doctest", RustDocExamples::testAttributes)
       );
+  private static final int MARKER = 3;
   private static final String EMPTY = "empty-docs";
   private static final String SUSPICIOUS = "suspicious-doc-comments";
 
@@ -65,7 +66,7 @@ public final class RustDocCheck extends RustSyntaxCheck {
   private static List<Span> suspicious(final RustDocBlocks.Block block) {
     return block.lines().stream()
         .filter(line -> line.text().startsWith("!"))
-        .map(line -> line.span(-3, line.text().length() + 3))
+        .map(line -> line.span(-MARKER, line.text().length() + MARKER))
         .toList();
   }
 

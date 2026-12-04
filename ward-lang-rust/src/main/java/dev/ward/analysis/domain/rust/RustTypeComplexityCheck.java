@@ -16,6 +16,7 @@ import java.util.List;
  */
 public final class RustTypeComplexityCheck extends RustSyntaxCheck {
   private static final int DEFAULT_THRESHOLD = 250;
+  private static final String TYPE_PATH_FN = "typePathFn";
   private static final int NAMED = 10;
   private static final int TRAIT_OBJECT = 20;
   private static final int FUNCTION = 50;
@@ -72,7 +73,7 @@ public final class RustTypeComplexityCheck extends RustSyntaxCheck {
   }
 
   private static long score(final SyntaxNode node, final long nest) {
-    if ("typePathFn".equals(node.kind())) {
+    if (TYPE_PATH_FN.equals(node.kind())) {
       return function(node, nest);
     }
     final Step step = step(node, nest);

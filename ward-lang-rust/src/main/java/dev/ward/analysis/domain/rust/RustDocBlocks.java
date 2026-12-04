@@ -4,8 +4,6 @@ import dev.ward.analysis.domain.ir.Span;
 import dev.ward.analysis.domain.ir.SyntaxNode;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * The documentation of a Rust file as Markdown lines. The tree has one comment node per {@code ///}
@@ -13,17 +11,15 @@ import java.util.regex.Pattern;
  * is the documentation that one item, or one module for {@code //!}, carries.
  */
 final class RustDocBlocks {
+  static final String HIDDEN = "#[doc(hidden)]";
+  static final int MARKER = 3;
   private static final String TEXT = "text";
   private static final String COMMENT = "comment";
+  private static final String OUTER_ATTRIBUTE = "outerAttribute";
   private static final String LINE_DOC = "///";
   private static final String LINE_INNER = "//!";
   private static final String BLOCK_DOC = "/**";
   private static final String BLOCK_INNER = "/*!";
-  private static final String BLOCK_END = "*/";
-  private static final String HIDDEN = "#[doc(hidden)]";
-  private static final int MARKER = 3;
-  private static final Pattern NEWLINE = Pattern.compile("\r\n|\n|\r");
-  private static final Pattern BLOCK_PREFIX = Pattern.compile("^\\s*\\*(?!/)");
 
   private RustDocBlocks() {}
 
@@ -71,47 +67,27 @@ final class RustDocBlocks {
     return blocks;
   }
 
-  private static void collect(final SyntaxNode node, final List<Block> blocks) {
-    List<SyntaxNode> run = new ArrayList<>();
-    boolean inner = false;
-    boolean marked = false;
+  static void collect(final SyntaxNode node, final List<Block> blocks) {
+    final RustDocRun run = new RustDocRun(blocks);
     for (final SyntaxNode child : node.children()) {
-      if ("outerAttribute".equals(child.kind())) {
-        marked |= HIDDEN.equals(text(child));
-        continue;
+      if (OUTER_ATTRIBUTE.equals(child.kind())) {
+        run.attribute(child);
+      } else if (COMMENT.equals(child.kind())) {
+        run.comment(child);
+      } else {
+        run.other(child);
       }
-      if (COMMENT.equals(child.kind())) {
-        final String text = child.fields().getOrDefault(TEXT, "");
-        final Boolean isInner = docStyle(text);
-        if (isInner != null) {
-          if (!run.isEmpty() && inner != isInner) {
-            blocks.add(block(run, inner, false));
-            run = new ArrayList<>();
-          }
-          inner = isInner;
-          run.add(child);
-        }
-        continue;
-      }
-      if (!run.isEmpty()) {
-        blocks.add(block(run, inner, marked || hidden(child)));
-        run = new ArrayList<>();
-      }
-      marked = false;
-      collect(child, blocks);
     }
-    if (!run.isEmpty()) {
-      blocks.add(block(run, inner, false));
-    }
+    run.finish();
   }
 
-  private static boolean hidden(final SyntaxNode item) {
+  static boolean hidden(final SyntaxNode item) {
     return item.children().stream()
         .takeWhile(child -> !COMMENT.equals(child.kind()))
-        .anyMatch(child -> "outerAttribute".equals(child.kind()) && HIDDEN.equals(text(child)));
+        .anyMatch(child -> OUTER_ATTRIBUTE.equals(child.kind()) && HIDDEN.equals(text(child)));
   }
 
-  private static String text(final SyntaxNode node) {
+  static String text(final SyntaxNode node) {
     if (node.children().isEmpty()) {
       return node.fields().getOrDefault(TEXT, "");
     }
@@ -131,11 +107,7 @@ final class RustDocBlocks {
     return text.startsWith(LINE_INNER) || text.startsWith(BLOCK_INNER) ? Boolean.TRUE : null;
   }
 
-  private static Block block(
-      final List<SyntaxNode> comments,
-      final boolean inner,
-      final boolean hidden
-  ) {
+  static Block block(final List<SyntaxNode> comments, final boolean inner, final boolean hidden) {
     final List<Line> lines = new ArrayList<>();
     for (final SyntaxNode comment : comments) {
       lines.addAll(lines(comment));
@@ -157,44 +129,6 @@ final class RustDocBlocks {
           )
       );
     }
-    return blockLines(text, span);
-  }
-
-  private static List<Line> blockLines(final String text, final Span span) {
-    final String body = text.endsWith(BLOCK_END)
-        ? text.substring(0, text.length() - BLOCK_END.length())
-        : text;
-    final List<Line> lines = new ArrayList<>();
-    int start = 0;
-    int number = span.startLine();
-    final Matcher matcher = NEWLINE.matcher(body);
-    while (start <= body.length()) {
-      final int end = matcher.find(start) ? matcher.start() : body.length();
-      final String raw = body.substring(start, end);
-      lines.add(blockLine(raw, start, number, span, start == 0));
-      if (end >= body.length()) {
-        break;
-      }
-      start = matcher.end();
-      number++;
-    }
-    return lines;
-  }
-
-  private static Line blockLine(
-      final String raw,
-      final int start,
-      final int number,
-      final Span span,
-      final boolean first
-  ) {
-    final int skip = first ? MARKER : prefix(raw);
-    final int column = first ? span.startColumn() + MARKER : 1 + skip;
-    return new Line(raw.substring(skip), number, column, span.startOffset() + start + skip);
-  }
-
-  private static int prefix(final String raw) {
-    final Matcher matcher = BLOCK_PREFIX.matcher(raw);
-    return matcher.find() ? matcher.end() : 0;
+    return RustDocBlockComments.lines(text, span);
   }
 }

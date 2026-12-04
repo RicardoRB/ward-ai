@@ -49,8 +49,8 @@ final class RustItemDocs {
 
   /** The documentation of {@code holder}, a child of {@code parent}. */
   static Docs of(final SyntaxNode parent, final SyntaxNode holder) {
-    List<RustDocBlocks.Line> lines = new ArrayList<>();
-    List<String> attributes = new ArrayList<>();
+    final List<RustDocBlocks.Line> lines = new ArrayList<>();
+    final List<String> attributes = new ArrayList<>();
     for (final SyntaxNode child : parent.children()) {
       if (child == holder) {
         for (final SyntaxNode own : RustTrees.children(holder, OUTER)) {
@@ -65,8 +65,8 @@ final class RustItemDocs {
       } else if (OUTER.equals(child.kind())) {
         attributes.add(RustTrees.text(child));
       } else {
-        lines = new ArrayList<>();
-        attributes = new ArrayList<>();
+        lines.clear();
+        attributes.clear();
       }
     }
     return new Docs(List.of(), List.of());

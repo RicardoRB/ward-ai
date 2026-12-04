@@ -13,6 +13,7 @@ final class RustDocMarkdown {
   private static final Pattern FENCE = Pattern.compile("^ {0,3}(`{3,}|~{3,})(.*)$");
   private static final Pattern HTML = Pattern.compile("</?[A-Za-z][^<>]*>");
   private static final char TICK = '`';
+  private static final char BREAK = '\n';
   private static final char MASK = ' ';
 
   private RustDocMarkdown() {}
@@ -76,18 +77,24 @@ final class RustDocMarkdown {
         continue;
       }
       int end = index;
-      final StringBuilder joined = new StringBuilder();
       while (end < rows.size() && !rows.get(end).code()) {
-        joined.append(rows.get(end).line().text()).append('\n');
         end++;
       }
-      final String[] parts = blank(joined.toString()).split("\n", -1);
+      final String[] parts = blank(joined(rows, index, end)).split("\n", -1);
       for (int at = index; at < end; at++) {
         out.set(at, withText(rows.get(at), parts[at - index]));
       }
       index = end;
     }
     return out;
+  }
+
+  private static String joined(final List<Row> rows, final int from, final int to) {
+    final StringBuilder joined = new StringBuilder();
+    for (final Row row : rows.subList(from, to)) {
+      joined.append(row.line().text()).append(BREAK);
+    }
+    return joined.toString();
   }
 
   private static Row withText(final Row row, final String text) {
@@ -125,7 +132,7 @@ final class RustDocMarkdown {
   /** Masks the range but keeps the line breaks, so a span over several lines keeps its rows. */
   private static void mask(final char[] chars, final int from, final int to) {
     for (int at = from; at < to; at++) {
-      if (chars[at] != '\n') {
+      if (chars[at] != BREAK) {
         chars[at] = MASK;
       }
     }
