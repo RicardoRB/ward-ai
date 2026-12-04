@@ -104,17 +104,17 @@ derive-ord-xor-partial-ord = { status = "planned", issue = "#681" }
 derive-partial-eq-without-eq = { status = "planned", issue = "#681" }
 derived-hash-with-manual-eq = { status = "planned", issue = "#681" }
 diverging-sub-expression = { status = "planned", issue = "#681" }
-doc-broken-link = { status = "planned", issue = "#682" }
+doc-broken-link = "implemented"
 doc-comment-double-space-linebreaks = { status = "planned", issue = "#681" }
 doc-include-without-cfg = { status = "planned", issue = "#682" }
-doc-lazy-continuation = { status = "planned", issue = "#682" }
+doc-lazy-continuation = "implemented"
 doc-link-code = { status = "planned", issue = "#681" }
-doc-link-with-quotes = { status = "planned", issue = "#682" }
-doc-markdown = { status = "planned", issue = "#682" }
-doc-nested-refdefs = { status = "planned", issue = "#682" }
-doc-overindented-list-items = { status = "planned", issue = "#682" }
-doc-paragraphs-missing-punctuation = { status = "planned", issue = "#682" }
-doc-suspicious-footnotes = { status = "planned", issue = "#682" }
+doc-link-with-quotes = "implemented"
+doc-markdown = "implemented"
+doc-nested-refdefs = "implemented"
+doc-overindented-list-items = "implemented"
+doc-paragraphs-missing-punctuation = "implemented"
+doc-suspicious-footnotes = "implemented"
 double-comparisons = { status = "planned", issue = "#681" }
 double-ended-iterator-last = { status = "planned", issue = "#681" }
 double-must-use = { status = "planned", issue = "#681" }
@@ -129,12 +129,12 @@ duration-subsec = { status = "planned", issue = "#681" }
 eager-transmute = { status = "planned", issue = "#681" }
 elidable-lifetime-names = { status = "planned", issue = "#681" }
 else-if-without-else = { status = "planned", issue = "#681" }
-empty-docs = { status = "planned", issue = "#682" }
+empty-docs = "implemented"
 empty-drop = { status = "planned", issue = "#681" }
 empty-enum-variants-with-brackets = { status = "planned", issue = "#682" }
 empty-enums = { status = "planned", issue = "#681" }
-empty-line-after-doc-comments = { status = "planned", issue = "#682" }
-empty-line-after-outer-attr = { status = "planned", issue = "#682" }
+empty-line-after-doc-comments = "implemented"
+empty-line-after-outer-attr = "implemented"
 empty-loop = "implemented"
 empty-structs-with-brackets = "implemented"
 enum-clike-unportable-variant = { status = "planned", issue = "#681" }
@@ -186,7 +186,7 @@ forget-non-drop = { status = "planned", issue = "#681" }
 format-collect = { status = "planned", issue = "#681" }
 format-in-format-args = { status = "planned", issue = "#681" }
 format-push-string = { status = "planned", issue = "#681" }
-four-forward-slashes = { status = "planned", issue = "#682" }
+four-forward-slashes = "implemented"
 from-over-into = { status = "planned", issue = "#681" }
 from-raw-with-void-ptr = { status = "planned", issue = "#681" }
 from-str-radix-10 = { status = "planned", issue = "#681" }
@@ -440,7 +440,7 @@ needless-borrows-for-generic-args = { status = "planned", issue = "#681" }
 needless-character-iteration = { status = "planned", issue = "#681" }
 needless-collect = { status = "planned", issue = "#681" }
 needless-continue = { status = "planned", issue = "#682" }
-needless-doctest-main = { status = "planned", issue = "#682" }
+needless-doctest-main = "implemented"
 needless-for-each = { status = "planned", issue = "#681" }
 needless-if = "implemented"
 needless-late-init = { status = "planned", issue = "#682" }
@@ -679,7 +679,7 @@ swap-ptr-to-ref = { status = "planned", issue = "#681" }
 swap-with-temporary = { status = "planned", issue = "#681" }
 tabs-in-doc-comments = { status = "planned", issue = "#682" }
 temporary-assignment = { status = "planned", issue = "#681" }
-test-attr-in-doctest = { status = "planned", issue = "#682" }
+test-attr-in-doctest = "implemented"
 tests-outside-test-module = { status = "planned", issue = "#681" }
 to-digit-is-some = { status = "planned", issue = "#681" }
 to-string-in-format-args = { status = "planned", issue = "#681" }

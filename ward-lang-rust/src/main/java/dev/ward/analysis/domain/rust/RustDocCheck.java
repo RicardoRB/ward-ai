@@ -1,0 +1,73 @@
+package dev.ward.analysis.domain.rust;
+
+import dev.ward.analysis.domain.ir.SourceUnit;
+import dev.ward.analysis.domain.ir.Span;
+import dev.ward.analysis.domain.ir.SyntaxNode;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+/**
+ * The lints that read the text of documentation comments as Markdown, as Clippy's {@code doc}
+ * lints do. The {@code lint} option names which one runs; a block of {@code #[doc(hidden)]}
+ * documentation, and one that begins with {@code !}, which is a mistyped inner comment, are left
+ * alone, as Clippy leaves them.
+ */
+public final class RustDocCheck extends RustSyntaxCheck {
+  /** The lints, by their name in the {@code lint} option. */
+  private static final Map<String, Function<List<RustDocMarkdown.Row>, List<Span>>> LINTS =
+      Map.ofEntries(
+          Map.entry("doc-broken-link", RustDocLinks::brokenLinks),
+          Map.entry("doc-lazy-continuation", RustDocLists::lazy),
+          Map.entry("doc-link-with-quotes", RustDocLinks::quotedLinks),
+          Map.entry("doc-markdown", RustDocWords::words),
+          Map.entry("doc-nested-refdefs", RustDocLinks::nestedDefinitions),
+          Map.entry("doc-overindented-list-items", RustDocLists::overindented),
+          Map.entry("doc-paragraphs-missing-punctuation", RustDocParagraphs::missingPunctuation),
+          Map.entry("doc-suspicious-footnotes", RustDocLinks::footnotes),
+          Map.entry("needless-doctest-main", RustDocTests::neededMain),
+          Map.entry("test-attr-in-doctest", RustDocTests::testAttributes)
+      );
+  private static final String EMPTY = "empty-docs";
+
+  private final String lint;
+
+  /**
+   * Creates the check.
+   *
+   * @param message the message of each finding
+   * @param lint the lint to run, one of the names this class knows
+   * @throws IllegalArgumentException if the lint is not known
+   */
+  public RustDocCheck(final String message, final String lint) {
+    super(message);
+    if (!LINTS.containsKey(lint) && !EMPTY.equals(lint)) {
+      throw new IllegalArgumentException("unknown doc lint: " + lint);
+    }
+    this.lint = lint;
+  }
+
+  @Override
+  List<Span> spans(final SyntaxNode root, final SourceUnit unit) {
+    final List<Span> found = new ArrayList<>();
+    for (final RustDocBlocks.Block block : RustDocBlocks.of(root)) {
+      if (!block.hidden()) {
+        found.addAll(spans(block));
+      }
+    }
+    return found;
+  }
+
+  private List<Span> spans(final RustDocBlocks.Block block) {
+    final boolean empty = block.lines().stream().allMatch(line -> line.text().isBlank());
+    if (EMPTY.equals(lint)) {
+      return empty ? List.of(block.node().span()) : List.of();
+    }
+    final boolean mistyped = !block.inner() && block.lines().get(0).text().startsWith("!");
+    if (empty || mistyped) {
+      return List.of();
+    }
+    return LINTS.get(lint).apply(RustDocMarkdown.rows(block));
+  }
+}

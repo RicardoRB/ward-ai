@@ -1,0 +1,181 @@
+[[rules]]
+id = "ward:rust/doc-broken-link"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-doc"
+lint = "doc-broken-link"
+message = "this link has a destination with a broken form, so rustdoc cannot resolve it"
+'''
+
+[[rules]]
+id = "ward:rust/doc-lazy-continuation"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-doc"
+lint = "doc-lazy-continuation"
+message = "this line continues a list item or quote without the indent that keeps it inside"
+'''
+
+[[rules]]
+id = "ward:rust/doc-link-with-quotes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-doc"
+lint = "doc-link-with-quotes"
+message = "write this intra-doc link without quotes around the path"
+'''
+
+[[rules]]
+id = "ward:rust/doc-markdown"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-doc"
+lint = "doc-markdown"
+message = "put this item name in backticks so rustdoc does not read it as plain text"
+'''
+
+[[rules]]
+id = "ward:rust/doc-nested-refdefs"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-doc"
+lint = "doc-nested-refdefs"
+message = "this link reference definition sits inside a list item or quote, where it is not a definition"
+'''
+
+[[rules]]
+id = "ward:rust/doc-overindented-list-items"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-doc"
+lint = "doc-overindented-list-items"
+message = "this list item continuation is indented more than the item text"
+'''
+
+[[rules]]
+id = "ward:rust/doc-paragraphs-missing-punctuation"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-doc"
+lint = "doc-paragraphs-missing-punctuation"
+message = "end this documentation paragraph with punctuation"
+'''
+
+[[rules]]
+id = "ward:rust/doc-suspicious-footnotes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-doc"
+lint = "doc-suspicious-footnotes"
+message = "this looks like a footnote reference without a footnote definition"
+'''
+
+[[rules]]
+id = "ward:rust/empty-docs"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-doc"
+lint = "empty-docs"
+message = "this documentation comment is empty"
+'''
+
+[[rules]]
+id = "ward:rust/needless-doctest-main"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-doc"
+lint = "needless-doctest-main"
+message = "this doctest wraps its whole code in a main function that rustdoc adds itself"
+'''
+
+[[rules]]
+id = "ward:rust/test-attr-in-doctest"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-doc"
+lint = "test-attr-in-doctest"
+message = "a #[test] function in a doctest is never run, so remove the attribute"
+'''
+
+[[rules]]
+id = "ward:rust/empty-line-after-doc-comments"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-attached"
+lint = "empty-line-after-doc-comments"
+message = "remove the empty line after this documentation comment so it stays attached to the item"
+'''
+
+[[rules]]
+id = "ward:rust/empty-line-after-outer-attr"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-attached"
+lint = "empty-line-after-outer-attr"
+message = "remove the empty line after this outer attribute so it stays attached to the item"
+'''
+
+[[rules]]
+id = "ward:rust/four-forward-slashes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-attached"
+lint = "four-forward-slashes"
+message = "this comment starts with four slashes, so it is not documentation; use three"
+'''

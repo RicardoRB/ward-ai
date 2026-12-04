@@ -4,6 +4,8 @@ import dev.ward.analysis.application.rule.CheckFactory;
 import dev.ward.analysis.application.rule.CheckProvider;
 import dev.ward.analysis.application.rule.TomlValues;
 import dev.ward.analysis.domain.rust.RustAlmostSwappedCheck;
+import dev.ward.analysis.domain.rust.RustAttachedCheck;
+import dev.ward.analysis.domain.rust.RustDocCheck;
 import dev.ward.analysis.domain.rust.RustGetFirstCheck;
 import dev.ward.analysis.domain.rust.RustIfsSameCondCheck;
 import dev.ward.analysis.domain.rust.RustInvalidRegexCheck;
@@ -23,6 +25,20 @@ public final class RustCheckProvider implements CheckProvider {
   @Override
   public Map<String, CheckFactory> checks() {
     return Map.ofEntries(
+        Map.entry(
+            "rust-doc",
+            toml -> new RustDocCheck(
+                TomlValues.required(toml, MESSAGE),
+                TomlValues.required(toml, "lint")
+            )
+        ),
+        Map.entry(
+            "rust-attached",
+            toml -> new RustAttachedCheck(
+                TomlValues.required(toml, MESSAGE),
+                TomlValues.required(toml, "lint")
+            )
+        ),
         Map.entry(
             "rust-almost-swapped",
             toml -> new RustAlmostSwappedCheck(TomlValues.required(toml, MESSAGE))
