@@ -163,6 +163,16 @@ record PinnedCorpus(
           AnalysisLanguage.RUST
       );
 
+  /** Atuin, a shell-history tool with an axum HTTP sync server and a client library (MIT). */
+  static final PinnedCorpus ATUIN =
+      new PinnedCorpus(
+          "atuin",
+          "v18.26.0",
+          "bf178c386fe6283488578faa8a5c1d30589e781a320577b64cc78c0775156a29",
+          "atuin-18.26.0",
+          AnalysisLanguage.RUST
+      );
+
   /** The full-stack FastAPI template, a FastAPI service with SQLModel and JWT login (MIT). */
   static final PinnedCorpus FASTAPI_TEMPLATE =
       new PinnedCorpus(
@@ -252,7 +262,7 @@ record PinnedCorpus(
 
   /** Returns the Rust corpora, in report order. */
   static List<PinnedCorpus> rust() {
-    return List.of(RIPGREP, TOKIO);
+    return List.of(RIPGREP, TOKIO, ATUIN);
   }
 
   /** Returns the extension of the sources of this corpus's language. */

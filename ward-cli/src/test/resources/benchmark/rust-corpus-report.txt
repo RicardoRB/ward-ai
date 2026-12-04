@@ -1,33 +1,35 @@
-# Ward's Rust rules of the strict preset and every Rust security rule, with default options, over every .rs file of 2 pinned projects (ripgrep MIT or Unlicense, tokio MIT).
+# Ward's Rust rules of the strict preset and every Rust security rule, with default options, over every .rs file of 3 pinned projects (ripgrep MIT or Unlicense, tokio MIT, atuin MIT).
 # ripgrep 15.2.0, archive sha-256 7605249d3eb0d5f170e3414498e3344e26b1e7a147aec518b57090b80036a562.
 # tokio tokio-1.54.1, archive sha-256 3d84bf16b8fdbb19b6455dfa5971cead60e0ddbd9ee1aa368a4b4206998f9bdd.
+# atuin v18.26.0, archive sha-256 bf178c386fe6283488578faa8a5c1d30589e781a320577b64cc78c0775156a29.
 # A labelled finding is true (tp), false (fp) or undetermined (un), as read from the code at its line; the labels are in rust-corpus-labels.txt. A rule with more than 3 findings has a sample of at least 3 labelled, so its tp, fp and un describe the sample.
 # The cost of the run is in rust-corpus-cost.txt.
 # Regenerate: ./mvnw -pl ward-cli -am -Dtest=RustCorpusSmokeTest -Dward.corpus.rust=<dir> -Djacoco.skip=true -Dward.benchmark.write=true -Dsurefire.failIfNoSpecifiedTests=false test
 ripgrep | files 100 | not analysed 0
 tokio | files 811 | not analysed 0
-rules 98 | not run (need type facts) 0 | findings 2685
-ward:rust/allow-attributes | findings 173 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/allow-attributes-without-reason | findings 208 | labelled 4 | tp 4 | fp 0 | un 0
+atuin | files 686 | not analysed 5
+rules 97 | not run (need type facts) 0 | findings 3895
+ward:rust/allow-attributes | findings 361 | labelled 4 | tp 4 | fp 0 | un 0
+ward:rust/allow-attributes-without-reason | findings 359 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/approx-constant | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/bool-comparison | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/box-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/bytes-nth | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/char-lit-as-u8 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/chars-next-cmp | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/command-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/command-injection | findings 8 | labelled 8 | tp 1 | fp 5 | un 2
 ward:rust/dbg-macro | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/deref-addrof | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/double-negations | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/double-parens | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/empty-loop | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:rust/empty-structs-with-brackets | findings 8 | labelled 4 | tp 4 | fp 0 | un 0
+ward:rust/empty-structs-with-brackets | findings 16 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/eq-op | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/erasing-op | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/err-expect | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/exit | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
+ward:rust/err-expect | findings 1 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/exit | findings 21 | labelled 2 | tp 2 | fp 0 | un 0
 ward:rust/expect-fun-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/expect-used | findings 93 | labelled 3 | tp 3 | fp 0 | un 0
+ward:rust/expect-used | findings 280 | labelled 3 | tp 3 | fp 0 | un 0
 ward:rust/filter-next | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/get-first | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/identity-op | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
@@ -38,7 +40,7 @@ ward:rust/iter-nth-zero | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/iter-skip-zero | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/len-zero | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/manual-range-contains | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/manual-string-new | findings 5 | labelled 4 | tp 4 | fp 0 | un 0
+ward:rust/manual-string-new | findings 9 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/map-clone | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/map-flatten | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/mem-forget | findings 13 | labelled 4 | tp 4 | fp 0 | un 0
@@ -47,7 +49,7 @@ ward:rust/mem-replace-with-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 
 ward:rust/mixed-case-hex-literals | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/modulo-one | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/needless-bool | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/needless-else | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/needless-else | findings 2 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/needless-if | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/needless-pub-self | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/needless-return | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
@@ -59,13 +61,13 @@ ward:rust/non-snake-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/non-upper-case-globals | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/ok-expect | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
 ward:rust/option-map-or-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/panic | findings 77 | labelled 3 | tp 3 | fp 0 | un 0
+ward:rust/panic | findings 93 | labelled 3 | tp 3 | fp 0 | un 0
 ward:rust/partialeq-to-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/path-injection | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
+ward:rust/path-injection | findings 9 | labelled 9 | tp 3 | fp 6 | un 0
 ward:rust/path-statements | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/print-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/print-stderr | findings 10 | labelled 3 | tp 3 | fp 0 | un 0
-ward:rust/print-stdout | findings 58 | labelled 3 | tp 3 | fp 0 | un 0
+ward:rust/print-stderr | findings 40 | labelled 3 | tp 3 | fp 0 | un 0
+ward:rust/print-stdout | findings 243 | labelled 3 | tp 3 | fp 0 | un 0
 ward:rust/print-with-newline | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/println-empty-string | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/redundant-closure | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -73,34 +75,33 @@ ward:rust/redundant-field-names | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/redundant-pattern-matching | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
 ward:rust/redundant-semicolons | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/redundant-static-lifetimes | findings 39 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/search-is-some | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
+ward:rust/search-is-some | findings 7 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/self-assignment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/server-side-request-forgery | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/single-char-add-str | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
-ward:rust/single-component-path-imports | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/single-component-path-imports | findings 2 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/sql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/text-direction-codepoint-in-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/tls-verification-disabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/todo | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/too-many-arguments | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:rust/too-many-lines | findings 11 | labelled 4 | tp 4 | fp 0 | un 0
+ward:rust/too-many-arguments | findings 3 | labelled 1 | tp 1 | fp 0 | un 0
+ward:rust/too-many-lines | findings 47 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/unimplemented | findings 7 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/unreachable | findings 76 | labelled 4 | tp 4 | fp 0 | un 0
+ward:rust/unreachable | findings 117 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/unreachable-code | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:rust/unreadable-literal | findings 7 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/unsafe-code | findings 1201 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/unsafe-public-function | findings 7 | labelled 3 | tp 3 | fp 0 | un 0
-ward:rust/unseparated-literal-suffix | findings 258 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/unused-assignments | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/unused-import-braces | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/unreadable-literal | findings 8 | labelled 4 | tp 4 | fp 0 | un 0
+ward:rust/unsafe-code | findings 1212 | labelled 4 | tp 4 | fp 0 | un 0
+ward:rust/unsafe-public-function | findings 11 | labelled 7 | tp 7 | fp 0 | un 0
+ward:rust/unseparated-literal-suffix | findings 478 | labelled 4 | tp 4 | fp 0 | un 0
+ward:rust/unused-assignments | findings 2 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/unused-import-braces | findings 5 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/unused-parens | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/unused-unit | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/unused-variables | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
+ward:rust/unused-variables | findings 5 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/unwrap-or-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/unwrap-used | findings 355 | labelled 3 | tp 3 | fp 0 | un 0
+ward:rust/unwrap-used | findings 419 | labelled 3 | tp 3 | fp 0 | un 0
 ward:rust/useless-format | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/while-true | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/wildcard-imports | findings 4 | labelled 4 | tp 3 | fp 0 | un 1
+ward:rust/wildcard-imports | findings 9 | labelled 4 | tp 3 | fp 0 | un 1
 ward:rust/write-with-newline | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/writeln-empty-string | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/zero-prefixed-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
