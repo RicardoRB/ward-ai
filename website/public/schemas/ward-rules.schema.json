@@ -45062,6 +45062,44 @@
         }
       }
     },
+    "ward:rust/invalid-regex": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/invisible-characters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/iter-cloned-collect": {
       "type": "object",
       "additionalProperties": false,
@@ -45253,6 +45291,25 @@
       }
     },
     "ward:rust/mem-replace-with-default": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/mistyped-literal-suffixes": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -45530,6 +45587,25 @@
         }
       }
     },
+    "ward:rust/nonsensical-open-options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/ok-expect": {
       "type": "object",
       "additionalProperties": false,
@@ -45550,6 +45626,25 @@
       }
     },
     "ward:rust/option-map-or-none": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/out-of-bounds-indexing": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -65349,6 +65444,8 @@
               "rust.identity-op",
               "rust.inline-always",
               "rust.int-plus-one",
+              "rust.invalid-regex",
+              "rust.invisible-characters",
               "rust.iter-cloned-collect",
               "rust.iter-nth-zero",
               "rust.iter-skip-zero",
@@ -65360,6 +65457,7 @@
               "rust.mem-forget",
               "rust.mem-replace-option-with-none",
               "rust.mem-replace-with-default",
+              "rust.mistyped-literal-suffixes",
               "rust.mixed-case-hex-literals",
               "rust.modulo-one",
               "rust.needless-bool",
@@ -65373,8 +65471,10 @@
               "rust.non-shorthand-field-patterns",
               "rust.non-snake-case",
               "rust.non-upper-case-globals",
+              "rust.nonsensical-open-options",
               "rust.ok-expect",
               "rust.option-map-or-none",
+              "rust.out-of-bounds-indexing",
               "rust.panic",
               "rust.partialeq-to-none",
               "rust.path-injection",
@@ -68504,6 +68604,8 @@
               "rust.identity-op",
               "rust.inline-always",
               "rust.int-plus-one",
+              "rust.invalid-regex",
+              "rust.invisible-characters",
               "rust.iter-cloned-collect",
               "rust.iter-nth-zero",
               "rust.iter-skip-zero",
@@ -68515,6 +68617,7 @@
               "rust.mem-forget",
               "rust.mem-replace-option-with-none",
               "rust.mem-replace-with-default",
+              "rust.mistyped-literal-suffixes",
               "rust.mixed-case-hex-literals",
               "rust.modulo-one",
               "rust.needless-bool",
@@ -68528,8 +68631,10 @@
               "rust.non-shorthand-field-patterns",
               "rust.non-snake-case",
               "rust.non-upper-case-globals",
+              "rust.nonsensical-open-options",
               "rust.ok-expect",
               "rust.option-map-or-none",
+              "rust.out-of-bounds-indexing",
               "rust.panic",
               "rust.partialeq-to-none",
               "rust.path-injection",
@@ -76252,6 +76357,12 @@
             "int-plus-one": {
               "$ref": "#/$defs/ward:rust~1int-plus-one"
             },
+            "invalid-regex": {
+              "$ref": "#/$defs/ward:rust~1invalid-regex"
+            },
+            "invisible-characters": {
+              "$ref": "#/$defs/ward:rust~1invisible-characters"
+            },
             "iter-cloned-collect": {
               "$ref": "#/$defs/ward:rust~1iter-cloned-collect"
             },
@@ -76284,6 +76395,9 @@
             },
             "mem-replace-with-default": {
               "$ref": "#/$defs/ward:rust~1mem-replace-with-default"
+            },
+            "mistyped-literal-suffixes": {
+              "$ref": "#/$defs/ward:rust~1mistyped-literal-suffixes"
             },
             "mixed-case-hex-literals": {
               "$ref": "#/$defs/ward:rust~1mixed-case-hex-literals"
@@ -76324,11 +76438,17 @@
             "non-upper-case-globals": {
               "$ref": "#/$defs/ward:rust~1non-upper-case-globals"
             },
+            "nonsensical-open-options": {
+              "$ref": "#/$defs/ward:rust~1nonsensical-open-options"
+            },
             "ok-expect": {
               "$ref": "#/$defs/ward:rust~1ok-expect"
             },
             "option-map-or-none": {
               "$ref": "#/$defs/ward:rust~1option-map-or-none"
+            },
+            "out-of-bounds-indexing": {
+              "$ref": "#/$defs/ward:rust~1out-of-bounds-indexing"
             },
             "panic": {
               "$ref": "#/$defs/ward:rust~1panic"

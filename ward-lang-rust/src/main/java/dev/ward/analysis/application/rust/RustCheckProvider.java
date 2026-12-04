@@ -6,10 +6,12 @@ import dev.ward.analysis.application.rule.TomlValues;
 import dev.ward.analysis.domain.rust.RustAlmostSwappedCheck;
 import dev.ward.analysis.domain.rust.RustGetFirstCheck;
 import dev.ward.analysis.domain.rust.RustIfsSameCondCheck;
+import dev.ward.analysis.domain.rust.RustInvalidRegexCheck;
 import dev.ward.analysis.domain.rust.RustLenZeroCheck;
 import dev.ward.analysis.domain.rust.RustMapCloneCheck;
 import dev.ward.analysis.domain.rust.RustMissingCommaCheck;
 import dev.ward.analysis.domain.rust.RustNeverLoopCheck;
+import dev.ward.analysis.domain.rust.RustOutOfBoundsIndexingCheck;
 import dev.ward.analysis.domain.rust.RustRedundantClosureCheck;
 import dev.ward.analysis.domain.rust.RustUndocumentedUnsafeCheck;
 import java.util.Map;
@@ -20,25 +22,36 @@ public final class RustCheckProvider implements CheckProvider {
 
   @Override
   public Map<String, CheckFactory> checks() {
-    return Map.of(
-        "rust-almost-swapped",
-        toml -> new RustAlmostSwappedCheck(TomlValues.required(toml, MESSAGE)),
-        "rust-ifs-same-cond",
-        toml -> new RustIfsSameCondCheck(TomlValues.required(toml, MESSAGE)),
-        "rust-missing-comma",
-        toml -> new RustMissingCommaCheck(TomlValues.required(toml, MESSAGE)),
-        "rust-never-loop",
-        toml -> new RustNeverLoopCheck(TomlValues.required(toml, MESSAGE)),
-        "rust-undocumented-unsafe",
-        toml -> new RustUndocumentedUnsafeCheck(TomlValues.required(toml, MESSAGE)),
-        "rust-get-first",
-        toml -> new RustGetFirstCheck(TomlValues.required(toml, MESSAGE)),
-        "rust-len-zero",
-        toml -> new RustLenZeroCheck(TomlValues.required(toml, MESSAGE)),
-        "rust-map-clone",
-        toml -> new RustMapCloneCheck(TomlValues.required(toml, MESSAGE)),
-        "rust-redundant-closure",
-        toml -> new RustRedundantClosureCheck(TomlValues.required(toml, MESSAGE))
+    return Map.ofEntries(
+        Map.entry(
+            "rust-almost-swapped",
+            toml -> new RustAlmostSwappedCheck(TomlValues.required(toml, MESSAGE))),
+        Map.entry(
+            "rust-ifs-same-cond",
+            toml -> new RustIfsSameCondCheck(TomlValues.required(toml, MESSAGE))),
+        Map.entry(
+            "rust-missing-comma",
+            toml -> new RustMissingCommaCheck(TomlValues.required(toml, MESSAGE))),
+        Map.entry(
+            "rust-never-loop", toml -> new RustNeverLoopCheck(TomlValues.required(toml, MESSAGE))),
+        Map.entry(
+            "rust-undocumented-unsafe",
+            toml -> new RustUndocumentedUnsafeCheck(TomlValues.required(toml, MESSAGE))),
+        Map.entry(
+            "rust-get-first", toml -> new RustGetFirstCheck(TomlValues.required(toml, MESSAGE))),
+        Map.entry(
+            "rust-invalid-regex",
+            toml -> new RustInvalidRegexCheck(TomlValues.required(toml, MESSAGE))),
+        Map.entry(
+            "rust-len-zero", toml -> new RustLenZeroCheck(TomlValues.required(toml, MESSAGE))),
+        Map.entry(
+            "rust-map-clone", toml -> new RustMapCloneCheck(TomlValues.required(toml, MESSAGE))),
+        Map.entry(
+            "rust-out-of-bounds-indexing",
+            toml -> new RustOutOfBoundsIndexingCheck(TomlValues.required(toml, MESSAGE))),
+        Map.entry(
+            "rust-redundant-closure",
+            toml -> new RustRedundantClosureCheck(TomlValues.required(toml, MESSAGE)))
     );
   }
 }

@@ -238,10 +238,10 @@ integer-division = { status = "planned", issue = "#681" }
 integer-division-remainder-used = { status = "planned", issue = "#681" }
 into-iter-on-ref = { status = "planned", issue = "#681" }
 into-iter-without-iter = { status = "planned", issue = "#681" }
-invalid-regex = { status = "planned", issue = "#681" }
+invalid-regex = "implemented"
 invalid-upcast-comparisons = { status = "planned", issue = "#681" }
 inverted-saturating-sub = { status = "planned", issue = "#681" }
-invisible-characters = { status = "planned", issue = "#681" }
+invisible-characters = "implemented"
 io-other-error = { status = "planned", issue = "#681" }
 ip-constant = { status = "planned", issue = "#681" }
 is-digit-ascii-radix = { status = "planned", issue = "#681" }
@@ -405,7 +405,7 @@ missing-safety-doc = { status = "planned", issue = "#682" }
 missing-spin-loop = { status = "planned", issue = "#681" }
 missing-trait-methods = { status = "planned", issue = "#682" }
 missing-transmute-annotations = { status = "planned", issue = "#681" }
-mistyped-literal-suffixes = { status = "planned", issue = "#681" }
+mistyped-literal-suffixes = "implemented"
 mixed-attributes-style = { status = "planned", issue = "#682" }
 mixed-case-hex-literals = "implemented"
 mixed-read-write-in-expression = { status = "planned", issue = "#681" }
@@ -483,7 +483,7 @@ non-std-lazy-statics = { status = "planned", issue = "#681" }
 non-zero-suggestions = { status = "planned", issue = "#681" }
 nonminimal-bool = { status = "planned", issue = "#682" }
 nonnull-unchecked-on-box-ptr = { status = "planned", issue = "#681" }
-nonsensical-open-options = { status = "planned", issue = "#681" }
+nonsensical-open-options = "implemented"
 nonstandard-macro-braces = { status = "planned", issue = "#681" }
 not-unsafe-ptr-arg-deref = { status = "planned", issue = "#681" }
 obfuscated-if-else = { status = "planned", issue = "#681" }
@@ -502,7 +502,7 @@ option-option = { status = "planned", issue = "#681" }
 option-zip-none = { status = "planned", issue = "#682" }
 or-fun-call = { status = "planned", issue = "#681" }
 or-then-unwrap = { status = "planned", issue = "#681" }
-out-of-bounds-indexing = { status = "planned", issue = "#681" }
+out-of-bounds-indexing = "implemented"
 overly-complex-bool-expr = { status = "planned", issue = "#681" }
 owned-cow = { status = "planned", issue = "#681" }
 panic = "implemented"
