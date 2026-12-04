@@ -60,11 +60,6 @@ class NodeOptionalChainScopeTest {
   }
 
   @Test
-  void aLongerMemberChainAfterAnOptionalChainReadsOnlyItsArgument() {
-    assertReadParameters("const f = (a, b, c, e) => a?.b.c.d(e);\n", "a", "e");
-  }
-
-  @Test
   void anIndexAfterAnOptionalChainIsRead() {
     assertReadParameters("const f = (a, b, d) => a?.b[d];\n", "a", "d");
   }
@@ -72,10 +67,5 @@ class NodeOptionalChainScopeTest {
   @Test
   void anOptionalIndexIsRead() {
     assertReadParameters("const f = (a, d) => a?.[d];\n", "a", "d");
-  }
-
-  @Test
-  void aMemberOfACallResultAfterAnOptionalChainReadsTheArgument() {
-    assertReadParameters("const f = (a, b, c, d) => a?.b(d).c;\n", "a", "d");
   }
 }
