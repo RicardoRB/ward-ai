@@ -59,7 +59,10 @@ public final class RustSameItemPushCheck extends RustTypedCheck {
             .isPresent();
   }
 
-  private static boolean declaredBefore(final RustLoopBindings.Binding binding, final SyntaxNode loop) {
+  private static boolean declaredBefore(
+      final RustLoopBindings.Binding binding,
+      final SyntaxNode loop
+  ) {
     return binding.init() == null
         || binding.init().span().startOffset() < loop.span().startOffset();
   }
