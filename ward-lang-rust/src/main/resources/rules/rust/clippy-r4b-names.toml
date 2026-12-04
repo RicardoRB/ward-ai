@@ -1,0 +1,650 @@
+[[rules]]
+id = "ward:rust/doc-include-without-cfg"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-attribute"
+lint = "doc-include-without-cfg"
+message = "include the file with cfg_attr(doc, doc = include_str!(...)) so that it is read only for documentation"
+'''
+
+[[rules]]
+id = "ward:rust/duplicated-attributes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-attribute"
+lint = "duplicated-attributes"
+message = "this lint level attribute repeats an earlier one"
+'''
+
+[[rules]]
+id = "ward:rust/mixed-attributes-style"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-attribute"
+lint = "mixed-attributes-style"
+message = "this item has both inner and outer attributes of one kind"
+'''
+
+[[rules]]
+id = "ward:rust/non-minimal-cfg"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-attribute"
+lint = "non-minimal-cfg"
+message = "this cfg wraps a single condition in any or all, or has no condition"
+'''
+
+[[rules]]
+id = "ward:rust/deprecated-semver"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-attribute"
+lint = "deprecated-semver"
+message = "the since field of deprecated must hold a semantic version"
+'''
+
+[[rules]]
+id = "ward:rust/useless-attribute"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-attribute"
+lint = "useless-attribute"
+message = "this lint attribute on a use or extern crate item has no effect; did you mean #![...]?"
+'''
+
+[[rules]]
+id = "ward:rust/inconsistent-digit-grouping"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-literal"
+lint = "inconsistent-digit-grouping"
+message = "the digits of this literal are grouped inconsistently by underscores"
+'''
+
+[[rules]]
+id = "ward:rust/large-digit-groups"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-literal"
+lint = "large-digit-groups"
+message = "the digit groups of this literal should be smaller"
+'''
+
+[[rules]]
+id = "ward:rust/unusual-byte-groupings"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-literal"
+lint = "unusual-byte-groupings"
+message = "the digits of this hexadecimal or octal literal are not in groups of equal size"
+'''
+
+[[rules]]
+id = "ward:rust/decimal-literal-representation"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.threshold = { type = "integer", min = 1 }
+body = '''
+check = "rust-literal"
+lint = "decimal-literal-representation"
+threshold = 16384
+message = "this integer literal has a better hexadecimal representation"
+'''
+
+[[rules]]
+id = "ward:rust/separated-literal-suffix"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "rust-literal"
+lint = "separated-literal-suffix"
+message = "write the type suffix right after the number, without an underscore"
+'''
+
+[[rules]]
+id = "ward:rust/lossy-float-literal"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-literal"
+lint = "lossy-float-literal"
+message = "this float literal cannot be held by its type without loss of precision"
+'''
+
+[[rules]]
+id = "ward:rust/empty-enum-variants-with-brackets"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enumItemStruct"]
+text = '^\{\}$'
+message = "remove the empty braces of this enum variant"
+'''
+
+[[rules]]
+id = "ward:rust/pub-without-shorthand"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["visibility"]
+parent = ["visItem"]
+text = '^pub\(in(?:crate|self|super)\)$'
+message = "write this visibility in the shorthand form, such as pub(crate)"
+'''
+
+[[rules]]
+id = "ward:rust/pub-with-shorthand"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["visibility"]
+parent = ["visItem"]
+text = '^pub\((?:crate|self|super)\)$'
+message = "write this visibility with in, such as pub(in crate)"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-self-imports"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["useTree"]
+text = '^[A-Za-z_][\w:]*::\{self(?:as\w+)?\}$'
+message = "import the module without wrapping self in braces"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-doc-comments"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-doc"
+lint = "suspicious-doc-comments"
+message = "this outer documentation comment starts with !; use //! for an inner one"
+'''
+
+[[rules]]
+id = "ward:rust/just-underscores-and-digits"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["identifier"]
+parent = ["identifierPattern"]
+text = '^(?!_$)_[0-9_]*$'
+message = "this name has only underscores and digits; give it a meaning"
+'''
+
+[[rules]]
+id = "ward:rust/single-char-lifetime-names"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["LIFETIME_OR_LABEL"]
+parent = ["lifetimeParam"]
+text = "^'[A-Za-z]$"
+message = "give this lifetime a descriptive name"
+'''
+
+[[rules]]
+id = "ward:rust/builtin-type-shadow"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["identifier"]
+parent = ["typeParam"]
+text = '^(?:u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64|bool|char|str)$'
+message = "this generic parameter shadows a builtin type"
+'''
+
+[[rules]]
+id = "ward:rust/default-union-representation"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-item"
+lint = "default-union-representation"
+message = "this union has no #[repr(C)] and so no defined layout"
+'''
+
+[[rules]]
+id = "ward:rust/module-inception"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-item"
+lint = "module-inception"
+message = "this module has the same name as the module that holds it"
+'''
+
+[[rules]]
+id = "ward:rust/inline-modules"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-item"
+lint = "inline-modules"
+message = "move the contents of this inline module to its own file"
+'''
+
+[[rules]]
+id = "ward:rust/items-after-test-module"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-item"
+lint = "items-after-test-module"
+message = "move the items that follow this test module to before it"
+'''
+
+[[rules]]
+id = "ward:rust/multiple-inherent-impl"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-item"
+lint = "multiple-inherent-impl"
+message = "this inherent impl could be merged with an earlier one for the same type"
+'''
+
+[[rules]]
+id = "ward:rust/std-instead-of-core"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["useDeclaration", "pathInExpression", "typePath"]
+text = '^(?:use)?(?:::)?std::(?:cmp|ops|marker|cell|mem|ptr|any|convert|default|hint|iter|num|option|pin|result|future|array|char)(?:::|;|<|$)'
+message = "this item is also in core; import it from core"
+'''
+
+[[rules]]
+id = "ward:rust/std-instead-of-alloc"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["useDeclaration", "pathInExpression", "typePath"]
+text = '^(?:use)?(?:::)?std::(?:(?:boxed|vec|rc|string)::|sync::(?:Arc|Weak)\b|borrow::(?:Cow|ToOwned)\b|collections::(?:BTreeMap|BTreeSet|BinaryHeap|VecDeque|LinkedList)\b)'
+message = "this item is also in alloc; import it from alloc"
+'''
+
+[[rules]]
+id = "ward:rust/alloc-instead-of-core"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["useDeclaration", "pathInExpression", "typePath"]
+text = '^(?:use)?(?:::)?alloc::(?:fmt::(?:Debug|Display|Write|Error|Formatter|Arguments|Result)\b|borrow::Borrow(?:Mut)?\b)'
+message = "this item is also in core; import it from core"
+'''
+
+[[rules]]
+id = "ward:rust/absolute-paths"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pathInExpression", "typePath"]
+text = '^(?!(?:std|core|alloc)::(?:mem::(?:drop|size_of|size_of_val|align_of|align_of_val)|boxed::Box|string::(?:String|ToString)|vec::Vec|option::Option(?:::(?:Some|None))?|result::Result(?:::(?:Ok|Err))?|borrow::ToOwned|clone::Clone|cmp::(?:Eq|Ord|PartialEq|PartialOrd)|convert::(?:AsMut|AsRef|From|Into|TryFrom|TryInto)|default::Default|iter::(?:DoubleEndedIterator|ExactSizeIterator|Extend|FromIterator|IntoIterator|Iterator)|marker::(?:Copy|Send|Sized|Sync|Unpin)|ops::(?:Drop|Fn|FnMut|FnOnce)|future::(?:Future|IntoFuture))(?:::)?(?:<.*)?$)(?:::)?(?:std|core|alloc)::\w+::\w+'
+message = "this absolute path has more than two segments; import the item instead"
+'''
+
+[[rules]]
+id = "ward:rust/upper-case-acronyms"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-name"
+lint = "upper-case-acronyms"
+message = "write this name with only its first letter in capitals, such as Http"
+'''
+
+[[rules]]
+id = "ward:rust/duplicate-underscore-argument"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-name"
+lint = "duplicate-underscore-argument"
+message = "this parameter has a twin with a leading underscore"
+'''
+
+[[rules]]
+id = "ward:rust/items-after-statements"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-name"
+lint = "items-after-statements"
+message = "move this item before the statements of the block"
+'''
+
+[[rules]]
+id = "ward:rust/struct-excessive-bools"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "rust-name"
+lint = "struct-excessive-bools"
+max = 3
+message = "this struct has too many bool fields; use an enum or a state machine"
+'''
+
+[[rules]]
+id = "ward:rust/fn-params-excessive-bools"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "rust-name"
+lint = "fn-params-excessive-bools"
+max = 3
+message = "this function has too many bool parameters; use an enum"
+'''
+
+[[rules]]
+id = "ward:rust/enum-variant-names"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-name"
+lint = "enum-variant-names"
+message = "the variant names of this enum repeat the enum name or share an affix"
+'''
+
+[[rules]]
+id = "ward:rust/struct-field-names"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-name"
+lint = "struct-field-names"
+message = "the field names of this struct repeat the struct name or share an affix"
+'''
+
+[[rules]]
+id = "ward:rust/inline-trait-bounds"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeParam"]
+with-child = ["typeParamBounds"]
+parent-path = "genericParam>genericParams>function_"
+text = '^\w+:'
+message = "move this trait bound of a function to a where clause"
+'''
+
+[[rules]]
+id = "ward:rust/min-ident-chars"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["identifier"]
+parent = ["function_", "structStruct", "tupleStruct", "union_", "enumeration", "enumItem", "structField", "constantItem", "staticItem", "module", "typeAlias", "trait_", "identifierPattern", "useTree"]
+not-inside = ["traitImpl"]
+text = '^(?![ijxyzwn]$)\p{L}$'
+message = "this name is a single character; give it a descriptive name"
+'''
+
+[[rules]]
+id = "ward:rust/decimal-bitwise-operands"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-bitwise-operand"
+message = "write this bitwise operand in hexadecimal or binary"
+'''
+
+[[rules]]
+id = "ward:rust/missing-assert-message"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-assert-message"
+message = "add a message to this assertion"
+'''
+
+[[rules]]
+id = "ward:rust/missing-docs-in-private-items"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-missing-docs"
+message = "document this item, which the crate does not export"
+'''
+
+[[rules]]
+id = "ward:rust/missing-errors-doc"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-exported"
+lint = "missing-errors-doc"
+message = "document the errors that this public function returns in an # Errors section"
+'''
+
+[[rules]]
+id = "ward:rust/missing-safety-doc"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-exported"
+lint = "missing-safety-doc"
+message = "document what the caller must uphold for this public unsafe item in a # Safety section"
+'''
+
+[[rules]]
+id = "ward:rust/missing-inline-in-public-items"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-exported"
+lint = "missing-inline-in-public-items"
+message = "add #[inline] to this public function"
+'''
+
+[[rules]]
+id = "ward:rust/too-long-first-doc-paragraph"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-exported"
+lint = "too-long-first-doc-paragraph"
+message = "shorten the first paragraph of this documentation to a summary"
+'''
+
+[[rules]]
+id = "ward:rust/mod-module-files"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-item"
+lint = "mod-module-files"
+message = "name the file after its module instead of using mod.rs"
+'''
+
+[[rules]]
+id = "ward:rust/type-complexity"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+options.threshold = { type = "integer", min = 1 }
+body = '''
+check = "rust-type-complexity"
+threshold = 250
+message = "this type is very complex; name parts of it with type aliases"
+'''
+
+[[rules]]
+id = "ward:rust/cognitive-complexity"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.threshold = { type = "integer", min = 1 }
+body = '''
+check = "rust-cognitive-complexity"
+threshold = 25
+message = "this function is too complex; split it into smaller functions"
+'''
