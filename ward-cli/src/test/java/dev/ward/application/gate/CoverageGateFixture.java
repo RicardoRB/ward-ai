@@ -161,7 +161,8 @@ final class CoverageGateFixture {
         null,
         null,
         null,
-        true
+        true,
+        false
     );
   }
 }

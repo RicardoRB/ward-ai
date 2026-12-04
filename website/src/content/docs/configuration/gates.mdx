@@ -1003,13 +1003,38 @@ rules = [
 A file with a syntax error is not checked by these rules. It is reported as an execution error, and
 the gate does not pass. Limits are not keys of the check: a `ward` check accepts only `uses`,
 `enabled`, `profiles`, `rules`, `rules-file`, `architecture-file`, `java-classpath`, `layers`,
-`cycles`, `independence` and `honor-suppressions`. Tune a limit in
+`cycles`, `independence`, `honor-suppressions` and `production-only`. Tune a limit in
 [`ward-rules.toml`](/configuration/ward-rules/).
 
 `honor-suppressions` (default `true`) makes the check honor the `eslint-disable` comments that a
 JavaScript or TypeScript project already carries: a finding that a comment suppresses for the rule it
 names does not fail the gate, and is listed apart with its reason. Set it to `false` to report those
 findings like any other. See [suppressions](/configuration/suppressions/).
+
+### Vendored code and test findings
+
+The `ward` gate does not analyze vendored or minified sources: a file under a `vendor`, `vendors`,
+`third_party`, `third-party`, `thirdparty` or `bower_components` folder at any depth, and a `*.min.js`,
+`*.min.mjs` or `*.min.cjs` script. They are copies of other projects, which the project does not edit.
+The summary counts them (`3 vendored file(s) skipped`), and `check --format json` carries the count as
+`vendoredSkipped`. The `crap` and `coverage` gates leave them out too.
+
+Each finding has a scope. A finding in a test path (a `test`, `tests`, `__tests__` or `spec` folder,
+`*Test.java`, `test_*.py`, `*.test.ts` and similar, the same recognition the rules use to exempt
+tests, so fixtures under those folders are test code) is `test`; every other finding is `production`.
+The text report gives both counts (`Findings: 12 production · 40 test`), and the JSON report has
+`scope` on each finding and `findingsByScope` on the check. Test findings fail the gate as before.
+
+`production-only` (default `false`) keeps production findings only: a finding in a test path is left
+out, the summary names how many (`40 test finding(s) left out (production-only)`), and a gate whose
+only findings are in tests passes. A syntax error is still reported in a test file, because the file
+was not analyzed.
+
+```toml
+[checks.ward]
+uses = "ward"
+production-only = true
+```
 
 ## Which rule goes in which file
 

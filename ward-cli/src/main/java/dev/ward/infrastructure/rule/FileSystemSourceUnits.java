@@ -51,9 +51,6 @@ public final class FileSystemSourceUnits implements AnalysisSourceUnits {
   private static final Set<AnalysisLanguage> JVM_LANGUAGES =
       Set.of(AnalysisLanguage.JAVA, AnalysisLanguage.KOTLIN);
 
-  /** A minified script is a vendored library or build output, never code the project edits. */
-  private static final Pattern MINIFIED = Pattern.compile("\\.min\\.[cm]?js$");
-
   private static final Pattern RESOURCE_FOLDER = Pattern.compile("(^|/)src/[^/]+/resources/");
 
   /** The manifest, and the XML files of the resource folders whose rules read them. */
@@ -145,7 +142,6 @@ public final class FileSystemSourceUnits implements AnalysisSourceUnits {
           && languages.contains(language)
           && attributes.isRegularFile()
           && !ignored.contains(path)
-          && !isMinified(nameOf(file))
           && !isJvmResource(language, path)) {
         TextReads.readOrSkip(file, path, LOGGER)
             .filter(text -> !isGeneratedCSharp(language, nameOf(file), text))
@@ -162,10 +158,6 @@ public final class FileSystemSourceUnits implements AnalysisSourceUnits {
   /** Returns the language of a file by its name, and by its path for Android XML. */
   private static AnalysisLanguage language(final String fileName, final String path) {
     return ANDROID_FILE.matcher(path).find() ? AnalysisLanguage.ANDROID : language(fileName);
-  }
-
-  private static boolean isMinified(final String name) {
-    return MINIFIED.matcher(name).find();
   }
 
   private static boolean isGeneratedCSharp(

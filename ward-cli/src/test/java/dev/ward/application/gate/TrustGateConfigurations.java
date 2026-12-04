@@ -34,7 +34,8 @@ final class TrustGateConfigurations {
         null,
         null,
         null,
-        true
+        true,
+        false
     );
   }
 }

@@ -80,7 +80,8 @@ class SwiftGatesTest {
         null,
         null,
         null,
-        true
+        true,
+        false
     );
   }
 

@@ -27,10 +27,13 @@ diagnostics go to stderr.
     "findings": [{
       "tool": "string", "rule": "string", "severity": "error|warning|note", "message": "string",
       "file": "string", "line": "number", "column": "number", "helpUri": "string",
+      "scope": "production|test",
       "path": [{ "file": "string", "line": "number", "column": "number", "message": "string" }],
       "confidence": "proven|possible", "assumptions": ["string"]
     }],
     "findingsTotal": "number", "findingsHidden": "number", "findingsTruncated": "boolean",
+    "findingsByScope": { "production": "number", "test": "number" },
+    "vendoredSkipped": "number?",
     "suppressed": [{
       "tool": "string", "rule": "string", "severity": "error|warning|note", "message": "string",
       "file": "string?", "line": "number?", "column": "number?",
@@ -76,6 +79,17 @@ is omitted when there are none, and when `honor-suppressions = false`. These fin
 `findings`, `findingsTotal`, `errors` or `warnings`, and they do not change the status. `suppressedBy`
 says where the project suppressed the finding, and `reason` is the reason that suppression gives,
 omitted when it gives none. See [suppressions](/configuration/suppressions/).
+
+### Scope and vendored files
+
+`findings[].scope` is `test` for a finding in a test path or fixture, by the recognition the rules use
+to exempt tests, and `production` otherwise (also for a finding without a file). Do not confuse it
+with `checks[].scope`, the partial-check scope below. `findingsByScope` counts every extracted
+finding of the check by scope, not only the listed ones, and is omitted when the check has no
+finding. `vendoredSkipped` is the number of vendored or minified files the `ward` gate left out; it is
+omitted when there are none. With `production-only = true` the `test` count is `0`, and the summary
+names the findings left out. See
+[Vendored code and test findings](/configuration/gates/#vendored-code-and-test-findings).
 
 ### Partial checks
 

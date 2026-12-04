@@ -47,6 +47,8 @@ import java.util.Set;
  * @param honorSuppressions whether a {@code ward} or {@code vulnerabilities} check honors the
  *     reviewed suppressions the project already carries; {@code true} unless {@code
  *     honor-suppressions = false}
+ * @param productionOnly whether a {@code ward} check leaves the findings in test paths out of its
+ *     result; {@code false} unless {@code production-only = true}
  */
 public record GateConfiguration(
     String name,
@@ -72,7 +74,8 @@ public record GateConfiguration(
     LicenseSettings license,
     ApiCompatOptions apiCompat,
     String architectureFile,
-    boolean honorSuppressions
+    boolean honorSuppressions,
+    boolean productionOnly
 ) {
   /** Copies the command, profiles and rule ids, keeping their order. */
   public GateConfiguration {
@@ -120,7 +123,8 @@ public record GateConfiguration(
         null,
         null,
         null,
-        true
+        true,
+        false
     );
   }
 
@@ -150,7 +154,8 @@ public record GateConfiguration(
         license,
         apiCompat,
         architectureFile,
-        honorSuppressions
+        honorSuppressions,
+        productionOnly
     );
   }
 }

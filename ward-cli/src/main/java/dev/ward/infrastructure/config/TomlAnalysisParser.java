@@ -35,6 +35,7 @@ final class TomlAnalysisParser {
           LAYERS,
           PATHS,
           TomlSuppressionsParser.KEY,
+          TomlProductionOnlyParser.KEY,
           TomlArchitectureParser.CYCLES,
           TomlArchitectureParser.INDEPENDENCE
       );
