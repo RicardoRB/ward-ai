@@ -143,7 +143,8 @@ final class RustDocBlocks {
     return new Block(lines, inner, comments.get(0), hidden);
   }
 
-  private static List<Line> lines(final SyntaxNode comment) {
+  /** The lines of one documentation comment. */
+  static List<Line> lines(final SyntaxNode comment) {
     final String text = comment.fields().getOrDefault(TEXT, "");
     final Span span = comment.span();
     if (text.startsWith(LINE_DOC) || text.startsWith(LINE_INNER)) {

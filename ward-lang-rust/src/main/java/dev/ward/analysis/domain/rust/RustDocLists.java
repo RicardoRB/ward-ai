@@ -57,17 +57,24 @@ final class RustDocLists {
       if (row.blank()) {
         paragraph = false;
         table = false;
+        stack.removeIf(Container::quote);
         continue;
       }
-      final String text = row.text();
+      // the raw text: a code span after a marker or at the start of a line still shapes the item
+      final String text = row.line().text();
       final int indent = indent(text) - min;
       final String body = text.substring(Math.min(text.length(), min));
-      final Boolean tabbed = text.substring(0, indent(text)).indexOf('\t') >= 0 ? Boolean.TRUE : null;
+      final Boolean tabbed = text.substring(0, indent(text)).indexOf(
+          '\t'
+      ) >= 0 ? Boolean.TRUE : null;
       final Matcher quote = QUOTE.matcher(body);
       if (quote.find()) {
         table = false;
-        paragraph = quoted(stack, quote.group().replaceAll("[^>]", "").length(),
-            body.substring(quote.end()));
+        paragraph = quoted(
+            stack,
+            quote.group().replaceAll("[^>]", "").length(),
+            body.substring(quote.end())
+        );
         continue;
       }
       if (paragraph && hasQuote(stack) && textual(body, table)) {
@@ -76,12 +83,17 @@ final class RustDocLists {
         }
         continue;
       }
-      final Matcher marker = MARKER.matcher(body);
-      final boolean interrupts = marker.find() && (!paragraph || canInterrupt(marker));
+      final int base = base(stack, indent);
+      final String rest = body.substring(Math.min(base, body.length()));
+      final Matcher marker = MARKER.matcher(rest);
+      final boolean interrupts = marker.find()
+          && (!paragraph || canInterrupt(marker) || leavesItem(stack, indent));
       if (interrupts) {
+        stack.removeIf(Container::quote);
         popTo(stack, indent);
-        stack.add(item(marker, body));
-        paragraph = textual(body.substring(marker.end()), false) && !body.substring(marker.end()).isBlank();
+        stack.add(nested(stack, item(marker, rest, base)));
+        final String after = rest.substring(marker.end());
+        paragraph = textual(after, false) && !after.isBlank();
         table = false;
       } else if (paragraph && textual(body, table)) {
         final Issue issue = continuation(row, stack, indent, tabbed, min);
@@ -89,6 +101,7 @@ final class RustDocLists {
           issues.add(issue);
         }
       } else {
+        stack.removeIf(Container::quote);
         popTo(stack, indent);
         table = startsTable(rows, at);
         paragraph = !table && textual(body, false);
@@ -105,8 +118,7 @@ final class RustDocLists {
     while (have > level) {
       stack.remove(stack.size() - 1);
       have--;
-    }
-    while (have < level) {
+    } while (have < level) {
       stack.add(new Container(true, 0, 0));
       have++;
     }
@@ -131,18 +143,41 @@ final class RustDocLists {
     return stack.stream().anyMatch(Container::quote);
   }
 
+  /** A marker left of the text of the innermost item cannot continue it, so it starts a sibling. */
+  private static boolean leavesItem(final List<Container> stack, final int indent) {
+    return !stack.isEmpty() && !stack.get(stack.size() - 1).quote()
+        && indent < stack.get(stack.size() - 1).contentColumn();
+  }
+
   private static boolean canInterrupt(final Matcher marker) {
     final String number = marker.group(3);
     final boolean empty = marker.group(4).isEmpty() || marker.end() == marker.regionEnd();
     return !empty && (number == null || "1".equals(number));
   }
 
-  private static Container item(final Matcher marker, final String body) {
-    final int start = marker.group(1).length();
+  /** The text column of the innermost item that the line is indented enough to sit inside. */
+  private static int base(final List<Container> stack, final int indent) {
+    for (int at = stack.size() - 1; at >= 0; at--) {
+      final Container container = stack.get(at);
+      if (!container.quote() && container.contentColumn() <= indent) {
+        return container.contentColumn();
+      }
+    }
+    return 0;
+  }
+
+  private static Container item(final Matcher marker, final String body, final int base) {
+    final int start = base + marker.group(1).length();
     final int marked = marker.group(2).length();
     final boolean spaced = marker.end() < body.length() && marker.group(4).length() < CODE_INDENT;
     final int spaces = spaced ? marker.group(4).length() : 1;
     return new Container(false, start + marked + spaces, marked + spaces);
+  }
+
+  /** The item with its indent counted from the text of the item it sits in. */
+  private static Container nested(final List<Container> stack, final Container item) {
+    final int parent = stack.stream().mapToInt(Container::indent).sum();
+    return new Container(false, item.contentColumn(), item.contentColumn() - parent);
   }
 
   private static void popTo(final List<Container> stack, final int indent) {

@@ -86,7 +86,7 @@ create-dir = { status = "planned", issue = "#681" }
 crosspointer-transmute = { status = "planned", issue = "#681" }
 dbg-macro = "implemented"
 debug-assert-with-mut-call = { status = "planned", issue = "#681" }
-decimal-bitwise-operands = { status = "planned", issue = "#682" }
+decimal-bitwise-operands = "implemented"
 decimal-literal-representation = "implemented"
 declare-interior-mutable-const = { status = "planned", issue = "#681" }
 default-constructed-unit-structs = { status = "planned", issue = "#681" }
@@ -122,7 +122,7 @@ double-parens = "implemented"
 drain-collect = { status = "planned", issue = "#681" }
 drop-non-drop = { status = "planned", issue = "#681" }
 duplicate-mod = { status = "planned", issue = "#681" }
-duplicate-underscore-argument = { status = "planned", issue = "#682" }
+duplicate-underscore-argument = "implemented"
 duplicated-attributes = "implemented"
 duration-suboptimal-units = { status = "planned", issue = "#681" }
 duration-subsec = { status = "planned", issue = "#681" }
@@ -139,7 +139,7 @@ empty-loop = "implemented"
 empty-structs-with-brackets = "implemented"
 enum-clike-unportable-variant = { status = "planned", issue = "#681" }
 enum-glob-use = { status = "planned", issue = "#681" }
-enum-variant-names = { status = "planned", issue = "#682" }
+enum-variant-names = "implemented"
 eq-op = "implemented"
 equatable-if-let = { status = "planned", issue = "#681" }
 erasing-op = "implemented"
@@ -176,7 +176,7 @@ float-arithmetic = { status = "planned", issue = "#681" }
 float-cmp = { status = "planned", issue = "#681" }
 float-cmp-const = { status = "planned", issue = "#681" }
 float-equality-without-abs = { status = "planned", issue = "#681" }
-fn-params-excessive-bools = { status = "planned", issue = "#682" }
+fn-params-excessive-bools = "implemented"
 fn-to-numeric-cast = { status = "planned", issue = "#681" }
 fn-to-numeric-cast-any = { status = "planned", issue = "#681" }
 fn-to-numeric-cast-with-truncation = { status = "planned", issue = "#681" }
@@ -231,7 +231,7 @@ inline-asm-x86-att-syntax = { status = "planned", issue = "#681" }
 inline-asm-x86-intel-syntax = { status = "planned", issue = "#681" }
 inline-fn-without-body = { status = "planned", issue = "#681" }
 inline-modules = "implemented"
-inline-trait-bounds = { status = "planned", issue = "#682" }
+inline-trait-bounds = "implemented"
 inspect-for-each = { status = "planned", issue = "#681" }
 int-plus-one = "implemented"
 integer-division = { status = "planned", issue = "#681" }
@@ -245,7 +245,7 @@ invisible-characters = "implemented"
 io-other-error = { status = "planned", issue = "#681" }
 ip-constant = { status = "planned", issue = "#681" }
 is-digit-ascii-radix = { status = "planned", issue = "#681" }
-items-after-statements = { status = "planned", issue = "#682" }
+items-after-statements = "implemented"
 items-after-test-module = "implemented"
 iter-cloned-collect = "implemented"
 iter-count = { status = "planned", issue = "#681" }
@@ -358,7 +358,7 @@ manual-try-fold = { status = "planned", issue = "#681" }
 manual-unwrap-or = { status = "planned", issue = "#682" }
 manual-unwrap-or-default = { status = "planned", issue = "#682" }
 manual-while-let-some = { status = "planned", issue = "#682" }
-many-single-char-names = { status = "planned", issue = "#682" }
+many-single-char-names = { status = "planned", issue = "#681" }
 map-all-any-identity = { status = "planned", issue = "#681" }
 map-clone = "implemented"
 map-collect-result-unit = { status = "planned", issue = "#681" }
@@ -386,22 +386,22 @@ mem-replace-option-with-none = "implemented"
 mem-replace-option-with-some = { status = "planned", issue = "#681" }
 mem-replace-with-default = "implemented"
 mem-replace-with-uninit = { status = "planned", issue = "#681" }
-min-ident-chars = { status = "planned", issue = "#682" }
+min-ident-chars = "implemented"
 min-max = { status = "planned", issue = "#681" }
 mismatched-bit-width-type = { status = "planned", issue = "#681" }
 mismatching-type-param-order = { status = "planned", issue = "#681" }
 misnamed-getters = { status = "planned", issue = "#681" }
 misrefactored-assign-op = { status = "planned", issue = "#681" }
-missing-assert-message = { status = "planned", issue = "#682" }
+missing-assert-message = "implemented"
 missing-asserts-for-indexing = { status = "planned", issue = "#681" }
 missing-const-for-fn = { status = "planned", issue = "#681" }
 missing-const-for-thread-local = { status = "planned", issue = "#681" }
-missing-docs-in-private-items = { status = "planned", issue = "#682" }
-missing-errors-doc = { status = "planned", issue = "#682" }
+missing-docs-in-private-items = "implemented"
+missing-errors-doc = "implemented"
 missing-fields-in-debug = { status = "planned", issue = "#681" }
-missing-inline-in-public-items = { status = "planned", issue = "#682" }
-missing-panics-doc = { status = "planned", issue = "#682" }
-missing-safety-doc = { status = "planned", issue = "#682" }
+missing-inline-in-public-items = "implemented"
+missing-panics-doc = { status = "planned", issue = "#681" }
+missing-safety-doc = "implemented"
 missing-spin-loop = { status = "planned", issue = "#681" }
 missing-trait-methods = { status = "planned", issue = "#681" }
 missing-transmute-annotations = { status = "planned", issue = "#681" }
@@ -409,7 +409,7 @@ mistyped-literal-suffixes = "implemented"
 mixed-attributes-style = "implemented"
 mixed-case-hex-literals = "implemented"
 mixed-read-write-in-expression = { status = "planned", issue = "#681" }
-mod-module-files = { status = "planned", issue = "#682" }
+mod-module-files = "implemented"
 module-inception = "implemented"
 module-name-repetitions = { status = "planned", issue = "#681" }
 modulo-arithmetic = { status = "planned", issue = "#681" }
@@ -595,7 +595,7 @@ result-unit-err = { status = "planned", issue = "#681" }
 return-and-then = { status = "planned", issue = "#681" }
 return-self-not-must-use = { status = "planned", issue = "#681" }
 reversed-empty-ranges = { status = "planned", issue = "#681" }
-rust-cognitive-complexity = { status = "planned", issue = "#682" }
+rust-cognitive-complexity = "implemented"
 rust-collapsible-else-if = { status = "planned", issue = "#682" }
 rust-collapsible-if = { status = "planned", issue = "#682" }
 rust-implicit-return = { status = "planned", issue = "#681" }
@@ -659,8 +659,8 @@ string-lit-as-bytes = { status = "planned", issue = "#682" }
 string-lit-chars-any = { status = "planned", issue = "#681" }
 string-slice = { status = "planned", issue = "#682" }
 strlen-on-c-strings = { status = "planned", issue = "#681" }
-struct-excessive-bools = { status = "planned", issue = "#682" }
-struct-field-names = { status = "planned", issue = "#682" }
+struct-excessive-bools = "implemented"
+struct-field-names = "implemented"
 suboptimal-flops = { status = "planned", issue = "#681" }
 suspicious-arithmetic-impl = { status = "planned", issue = "#681" }
 suspicious-assignment-formatting = { status = "planned", issue = "#682" }
@@ -685,7 +685,7 @@ to-digit-is-some = { status = "planned", issue = "#681" }
 to-string-in-format-args = { status = "planned", issue = "#681" }
 to-string-trait-impl = { status = "planned", issue = "#681" }
 todo = "implemented"
-too-long-first-doc-paragraph = { status = "planned", issue = "#682" }
+too-long-first-doc-paragraph = "implemented"
 too-many-arguments = "implemented"
 too-many-lines = "implemented"
 toplevel-ref-arg = { status = "planned", issue = "#681" }
@@ -705,7 +705,7 @@ trivial-regex = { status = "planned", issue = "#681" }
 trivially-copy-pass-by-ref = { status = "planned", issue = "#681" }
 try-err = { status = "planned", issue = "#681" }
 tuple-array-conversions = { status = "planned", issue = "#682" }
-type-complexity = { status = "planned", issue = "#682" }
+type-complexity = "implemented"
 type-id-on-box = { status = "planned", issue = "#681" }
 type-repetition-in-bounds = { status = "planned", issue = "#681" }
 unbuffered-bytes = { status = "planned", issue = "#681" }
@@ -776,7 +776,7 @@ unusual-byte-groupings = "implemented"
 unwrap-in-result = { status = "planned", issue = "#681" }
 unwrap-or-default = "implemented"
 unwrap-used = "implemented"
-upper-case-acronyms = { status = "planned", issue = "#682" }
+upper-case-acronyms = "implemented"
 use-debug = { status = "planned", issue = "#681" }
 use-self = { status = "planned", issue = "#681" }
 used-underscore-binding = { status = "planned", issue = "#681" }

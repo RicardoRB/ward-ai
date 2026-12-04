@@ -11,7 +11,9 @@ import java.util.regex.Pattern;
  * fn main} that wraps the whole example, and a {@code #[test]} function that rustdoc does not run.
  */
 final class RustDocTests {
-  private static final Pattern MAIN = Pattern.compile("^\\s*(fn)\\s+main\\s*\\(\\s*\\)\\s*(->\\s*\\(\\s*\\)\\s*)?\\{");
+  private static final Pattern MAIN = Pattern.compile(
+      "^\\s*(fn)\\s+main\\s*\\(\\s*\\)\\s*(->\\s*\\(\\s*\\)\\s*)?\\{"
+  );
   private static final Pattern TEST = Pattern.compile("#\\s*\\[\\s*test\\s*\\]");
   private static final Pattern COMMENTS = Pattern.compile("//[^\\n]*|/\\*.*?\\*/", Pattern.DOTALL);
   private static final Pattern TAG_SEPARATOR = Pattern.compile("[,\\s]+");
@@ -21,7 +23,13 @@ final class RustDocTests {
   private RustDocTests() {}
 
   /** The flags of a code block's info string that tell whether rustdoc compiles or runs it. */
-  private record Tags(boolean rust, boolean ignore, boolean noRun, boolean compileFail, boolean harness) {}
+  private record Tags(
+      boolean rust,
+      boolean ignore,
+      boolean noRun,
+      boolean compileFail,
+      boolean harness
+  ) {}
 
   /** A code block: its tags and the place of each line of its text. */
   private record Block(Tags tags, List<RustDocMarkdown.Row> rows) {}
@@ -128,9 +136,11 @@ final class RustDocTests {
       return java.util.Optional.empty();
     }
     final int offset = matcher.start(1);
-    final int line = (int) text.substring(0, offset).chars().filter(c -> c == '\n').count();
+    final int line = (int)text.substring(0, offset).chars().filter(c -> c == '\n').count();
     final RustDocMarkdown.Row row = block.rows().get(line);
-    return java.util.Optional.of(row.line().span(offset - text.lastIndexOf("\n", offset - 1) - 1, 2));
+    return java.util.Optional.of(
+        row.line().span(offset - text.lastIndexOf("\n", offset - 1) - 1, 2)
+    );
   }
 
   private static boolean wholeBlock(final CharSequence text, final int open) {

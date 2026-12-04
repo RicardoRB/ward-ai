@@ -20,6 +20,8 @@ public final class RustItemCheck extends RustSyntaxCheck {
   private static final String UNION = "default-union-representation";
   private static final String AFTER_TESTS = "items-after-test-module";
   private static final String MULTIPLE = "multiple-inherent-impl";
+  private static final String MOD_FILES = "mod-module-files";
+  private static final String MOD_FILE_NAME = "mod.rs";
   private static final String ITEM = "item";
   private static final String VIS_ITEM = "visItem";
   private static final String MODULE = "module";
@@ -38,7 +40,7 @@ public final class RustItemCheck extends RustSyntaxCheck {
    */
   public RustItemCheck(final String message, final String lint) {
     super(message);
-    if (!List.of(INLINE, INCEPTION, UNION, AFTER_TESTS, MULTIPLE).contains(lint)) {
+    if (!List.of(INLINE, INCEPTION, UNION, AFTER_TESTS, MULTIPLE, MOD_FILES).contains(lint)) {
       throw new IllegalArgumentException("unknown item lint: " + lint);
     }
     this.lint = lint;
@@ -46,9 +48,35 @@ public final class RustItemCheck extends RustSyntaxCheck {
 
   @Override
   List<Span> spans(final SyntaxNode root, final SourceUnit unit) {
+    if (MOD_FILES.equals(lint)) {
+      return modFile(root, unit);
+    }
     final List<Span> found = new ArrayList<>();
     container(root, "", false, found);
     return found;
+  }
+
+  /** The start of a file named {@code mod.rs}, which holds a module in the old layout. */
+  private static List<Span> modFile(final SyntaxNode root, final SourceUnit unit) {
+    if (unit == null) {
+      return List.of();
+    }
+    final String path = unit.path();
+    final boolean named = path.equals(MOD_FILE_NAME) || path.endsWith("/" + MOD_FILE_NAME);
+    return named && !integrationTests(path) ? List.of(root.span()) : List.of();
+  }
+
+  /** Whether a {@code tests} directory sits before any {@code src} one: the shared-module pattern. */
+  private static boolean integrationTests(final String path) {
+    for (final String part : path.split("/")) {
+      if ("src".equals(part)) {
+        return false;
+      }
+      if ("tests".equals(part)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Visits the items of a module body, or of the crate. */
@@ -136,11 +164,13 @@ public final class RustItemCheck extends RustSyntaxCheck {
         .map(RustTrees::text)
         .anyMatch(RustItemCheck::reprC);
     if (fields >= 2 && !stable) {
-      found.add(item.children().stream()
-          .filter(child -> VIS_ITEM.equals(child.kind()))
-          .findFirst()
-          .map(SyntaxNode::span)
-          .orElse(item.span()));
+      found.add(
+          item.children().stream()
+              .filter(child -> VIS_ITEM.equals(child.kind()))
+              .findFirst()
+              .map(SyntaxNode::span)
+              .orElse(item.span())
+      );
     }
   }
 
@@ -182,9 +212,11 @@ public final class RustItemCheck extends RustSyntaxCheck {
     for (final SyntaxNode item : items) {
       final Optional<SyntaxNode> inherent = definition(item)
           .filter(d -> "implementation".equals(d.kind()))
-          .flatMap(d -> d.children().stream()
-              .filter(child -> "inherentImpl".equals(child.kind()))
-              .findFirst());
+          .flatMap(
+              d -> d.children().stream()
+                  .filter(child -> "inherentImpl".equals(child.kind()))
+                  .findFirst()
+          );
       if (inherent.isPresent() && !seen.add(signature(inherent.get(), inTests || cfgTest(item)))) {
         found.add(definition(item).orElse(item).span());
       }

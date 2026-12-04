@@ -64,7 +64,12 @@ public final class RustLiteralCheck extends RustSyntaxCheck {
   }
 
   /** What the digit-group scan can find wrong with a literal. */
-  private enum Warning { INCONSISTENT, LARGE, UNUSUAL, UNREADABLE }
+  private enum Warning {
+    INCONSISTENT,
+    LARGE,
+    UNUSUAL,
+    UNREADABLE
+  }
 
   /** The groups of digits of one part, or the warning the scan raised. */
   private record Groups(Warning warning, int size) {

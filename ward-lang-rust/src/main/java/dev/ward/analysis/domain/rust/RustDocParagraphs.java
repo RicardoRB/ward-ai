@@ -27,13 +27,21 @@ final class RustDocParagraphs {
   private static final Pattern SYMBOLS =
       Pattern.compile("[\\u2600-\\u27BF\\uFE00-\\uFE0F\\s]+$|[\\x{1F300}-\\x{1FAFF}]+$");
   private static final String PIPE = "|";
+  private static final int CODE_INDENT = 4;
 
   private RustDocParagraphs() {}
 
   /** What a block is made of, in order. */
-  private enum Part { PARAGRAPH, LIST, CODE, OTHER }
+  private enum Part {
+    PARAGRAPH,
+    LIST,
+    CODE,
+    OTHER
+  }
 
   /** A part of the block and, for a paragraph, the place its text ends. */
+  private static final Pattern REFDEF = Pattern.compile("^ {0,3}\\[[^\\]]+\\]:\\s*\\S");
+
   private record Element(Part part, Span end) {}
 
   /** The end of each paragraph that stops without a full stop or another terminal mark. */
@@ -56,6 +64,7 @@ final class RustDocParagraphs {
     final List<RustDocMarkdown.Row> paragraph = new ArrayList<>();
     int listColumn = -1;
     boolean afterBlank = false;
+    final int min = minimumIndent(rows);
     for (int at = 0; at < rows.size(); at++) {
       final RustDocMarkdown.Row row = rows.get(at);
       if (row.code() || row.blank()) {
@@ -80,7 +89,11 @@ final class RustDocParagraphs {
         listColumn = indent + 1;
         continue;
       }
-      if (!plain(rows, at)) {
+      if (paragraph.isEmpty() && indent - min >= CODE_INDENT) {
+        add(elements, Part.CODE);
+        continue;
+      }
+      if (!plain(rows, at) || paragraph.isEmpty() && REFDEF.matcher(text).find()) {
         close(paragraph, elements);
         add(elements, Part.OTHER);
         continue;
@@ -91,8 +104,19 @@ final class RustDocParagraphs {
     return elements;
   }
 
+  /** The indent that the block's text shares, which rustdoc removes before reading Markdown. */
+  private static int minimumIndent(final List<RustDocMarkdown.Row> rows) {
+    return rows.stream()
+        .filter(row -> !row.code() && !row.blank())
+        .mapToInt(row -> indent(row.line().text()))
+        .min()
+        .orElse(0);
+  }
+
   private static void add(final List<Element> elements, final Part part) {
-    final boolean repeated = !elements.isEmpty() && elements.get(elements.size() - 1).part() == part;
+    final boolean repeated = !elements.isEmpty() && elements.get(
+        elements.size() - 1
+    ).part() == part;
     if (part != null && !repeated) {
       elements.add(new Element(part, null));
     }

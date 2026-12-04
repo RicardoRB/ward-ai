@@ -120,8 +120,15 @@ public final class RustAttachedCheck extends RustSyntaxCheck {
         && Boolean.FALSE.equals(RustDocBlocks.docStyle(node.fields().getOrDefault("text", "")));
   }
 
-  private Optional<Span> firstGap(final List<Stop> stops, final Span head, final List<String> lines) {
-    final List<Stop> chain = Stream.concat(stops.stream(), Stream.of(new Stop(false, head))).toList();
+  private Optional<Span> firstGap(
+      final List<Stop> stops,
+      final Span head,
+      final List<String> lines
+  ) {
+    final List<Stop> chain = Stream.concat(
+        stops.stream(),
+        Stream.of(new Stop(false, head))
+    ).toList();
     for (int at = 0; at + 1 < chain.size(); at++) {
       final Span before = chain.get(at).span();
       final Span after = chain.get(at + 1).span();

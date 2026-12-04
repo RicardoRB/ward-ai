@@ -29,7 +29,7 @@ id = "ward:rust/mixed-attributes-style"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "rust-attribute"
@@ -148,7 +148,7 @@ id = "ward:rust/lossy-float-literal"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "rust-literal"
@@ -180,6 +180,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["visibility"]
+parent = ["visItem"]
 text = '^pub\(in(?:crate|self|super)\)$'
 message = "write this visibility in the shorthand form, such as pub(crate)"
 '''
@@ -194,6 +195,7 @@ presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["visibility"]
+parent = ["visItem"]
 text = '^pub\((?:crate|self|super)\)$'
 message = "write this visibility with in, such as pub(in crate)"
 '''
@@ -217,7 +219,7 @@ id = "ward:rust/suspicious-doc-comments"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
-category = "style"
+category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "rust-doc"
@@ -260,7 +262,7 @@ id = "ward:rust/builtin-type-shadow"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
@@ -275,7 +277,7 @@ id = "ward:rust/default-union-representation"
 language = "rust"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "rust-item"
@@ -389,4 +391,260 @@ check = "forbidden-node"
 kinds = ["pathInExpression", "typePath"]
 text = '^(?!(?:std|core|alloc)::(?:mem::(?:drop|size_of|size_of_val|align_of|align_of_val)|boxed::Box|string::(?:String|ToString)|vec::Vec|option::Option(?:::(?:Some|None))?|result::Result(?:::(?:Ok|Err))?|borrow::ToOwned|clone::Clone|cmp::(?:Eq|Ord|PartialEq|PartialOrd)|convert::(?:AsMut|AsRef|From|Into|TryFrom|TryInto)|default::Default|iter::(?:DoubleEndedIterator|ExactSizeIterator|Extend|FromIterator|IntoIterator|Iterator)|marker::(?:Copy|Send|Sized|Sync|Unpin)|ops::(?:Drop|Fn|FnMut|FnOnce)|future::(?:Future|IntoFuture))(?:::)?(?:<.*)?$)(?:::)?(?:std|core|alloc)::\w+::\w+'
 message = "this absolute path has more than two segments; import the item instead"
+'''
+
+[[rules]]
+id = "ward:rust/upper-case-acronyms"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-name"
+lint = "upper-case-acronyms"
+message = "write this name with only its first letter in capitals, such as Http"
+'''
+
+[[rules]]
+id = "ward:rust/duplicate-underscore-argument"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-name"
+lint = "duplicate-underscore-argument"
+message = "this parameter has a twin with a leading underscore"
+'''
+
+[[rules]]
+id = "ward:rust/items-after-statements"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-name"
+lint = "items-after-statements"
+message = "move this item before the statements of the block"
+'''
+
+[[rules]]
+id = "ward:rust/struct-excessive-bools"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "rust-name"
+lint = "struct-excessive-bools"
+max = 3
+message = "this struct has too many bool fields; use an enum or a state machine"
+'''
+
+[[rules]]
+id = "ward:rust/fn-params-excessive-bools"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "rust-name"
+lint = "fn-params-excessive-bools"
+max = 3
+message = "this function has too many bool parameters; use an enum"
+'''
+
+[[rules]]
+id = "ward:rust/enum-variant-names"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-name"
+lint = "enum-variant-names"
+message = "the variant names of this enum repeat the enum name or share an affix"
+'''
+
+[[rules]]
+id = "ward:rust/struct-field-names"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-name"
+lint = "struct-field-names"
+message = "the field names of this struct repeat the struct name or share an affix"
+'''
+
+[[rules]]
+id = "ward:rust/inline-trait-bounds"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeParam"]
+with-child = ["typeParamBounds"]
+parent-path = "genericParam>genericParams>function_"
+text = '^\w+:'
+message = "move this trait bound of a function to a where clause"
+'''
+
+[[rules]]
+id = "ward:rust/min-ident-chars"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["identifier"]
+parent = ["function_", "structStruct", "tupleStruct", "union_", "enumeration", "enumItem", "structField", "constantItem", "staticItem", "module", "typeAlias", "trait_", "identifierPattern", "useTree"]
+not-inside = ["traitImpl"]
+text = '^(?![ijxyzwn]$)\p{L}$'
+message = "this name is a single character; give it a descriptive name"
+'''
+
+[[rules]]
+id = "ward:rust/decimal-bitwise-operands"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-bitwise-operand"
+message = "write this bitwise operand in hexadecimal or binary"
+'''
+
+[[rules]]
+id = "ward:rust/missing-assert-message"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-assert-message"
+message = "add a message to this assertion"
+'''
+
+[[rules]]
+id = "ward:rust/missing-docs-in-private-items"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-missing-docs"
+message = "document this item, which the crate does not export"
+'''
+
+[[rules]]
+id = "ward:rust/missing-errors-doc"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-exported"
+lint = "missing-errors-doc"
+message = "document the errors that this public function returns in an # Errors section"
+'''
+
+[[rules]]
+id = "ward:rust/missing-safety-doc"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-exported"
+lint = "missing-safety-doc"
+message = "document what the caller must uphold for this public unsafe item in a # Safety section"
+'''
+
+[[rules]]
+id = "ward:rust/missing-inline-in-public-items"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-exported"
+lint = "missing-inline-in-public-items"
+message = "add #[inline] to this public function"
+'''
+
+[[rules]]
+id = "ward:rust/too-long-first-doc-paragraph"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-exported"
+lint = "too-long-first-doc-paragraph"
+message = "shorten the first paragraph of this documentation to a summary"
+'''
+
+[[rules]]
+id = "ward:rust/mod-module-files"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-item"
+lint = "mod-module-files"
+message = "name the file after its module instead of using mod.rs"
+'''
+
+[[rules]]
+id = "ward:rust/type-complexity"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+options.threshold = { type = "integer", min = 1 }
+body = '''
+check = "rust-type-complexity"
+threshold = 250
+message = "this type is very complex; name parts of it with type aliases"
+'''
+
+[[rules]]
+id = "ward:rust/cognitive-complexity"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.threshold = { type = "integer", min = 1 }
+body = '''
+check = "rust-cognitive-complexity"
+threshold = 25
+message = "this function is too complex; split it into smaller functions"
 '''

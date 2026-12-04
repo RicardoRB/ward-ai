@@ -61,8 +61,11 @@ final class RustTrees {
     return null;
   }
 
-  /** The source text of the leaves under {@code node}, joined. */
+  /** The source text of the leaves under {@code node}, joined; empty for no node. */
   static String text(final SyntaxNode node) {
+    if (node == null) {
+      return "";
+    }
     final StringBuilder out = new StringBuilder();
     append(node, out);
     return out.toString();

@@ -1,2 +1,4 @@
 # rule	clippy lint	reason. A reviewed difference between Clippy and the Ward rule; clippy-report.txt lists it.
 needless-else	clippy::needless-else	Clippy reports the empty else block, Ward the if statement that owns it
+items-after-test-module	clippy::items-after-test-module	Clippy compiles the fixture as a library without cfg(test), so it never sees the test module; Ward reads the attribute from the source
+mod-module-files	clippy::mod-module-files	Clippy decides from the path of the compiled crate root, which is always one file here; Ward reads the file name given by the fixture (filename-violating.txt)

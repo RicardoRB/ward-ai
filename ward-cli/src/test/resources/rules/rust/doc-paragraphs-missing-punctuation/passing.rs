@@ -11,3 +11,17 @@ pub fn second() {}
 /// - one
 /// - two
 pub fn third() {}
+
+/// Linked.
+///
+/// [`Target`]: crate::Target
+///
+/// [other]: https://example.com
+pub struct Target;
+
+/// Run this
+///
+///     cargo run --example thing
+///
+/// Done.
+pub fn indented_code() {}

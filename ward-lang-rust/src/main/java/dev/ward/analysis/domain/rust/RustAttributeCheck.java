@@ -33,14 +33,30 @@ public final class RustAttributeCheck extends RustSyntaxCheck {
   );
   private static final Pattern NAME = Pattern.compile("^#!?\\[([A-Za-z_][\\w:]*)");
   private static final Set<String> USE_RUSTC_EXCEPTIONS = Set.of(
-      "ambiguous_glob_reexports", "dead_code", "deprecated", "deprecated_in_future",
-      "exported_private_dependencies", "hidden_glob_reexports", "unreachable_pub", "unused",
-      "unused_braces", "unused_import_braces", "unused_imports", "redundant_imports"
+      "ambiguous_glob_reexports",
+      "dead_code",
+      "deprecated",
+      "deprecated_in_future",
+      "exported_private_dependencies",
+      "hidden_glob_reexports",
+      "unreachable_pub",
+      "unused",
+      "unused_braces",
+      "unused_import_braces",
+      "unused_imports",
+      "redundant_imports"
   );
   private static final Set<String> USE_CLIPPY_EXCEPTIONS = Set.of(
-      "wildcard_imports", "enum_glob_use", "redundant_pub_crate", "macro_use_imports",
-      "unsafe_removed_from_name", "module_name_repetitions", "single_component_path_imports",
-      "disallowed_types", "unused_trait_names", "allow_attributes"
+      "wildcard_imports",
+      "enum_glob_use",
+      "redundant_pub_crate",
+      "macro_use_imports",
+      "unsafe_removed_from_name",
+      "module_name_repetitions",
+      "single_component_path_imports",
+      "disallowed_types",
+      "unused_trait_names",
+      "allow_attributes"
   );
 
   private final String lint;
@@ -94,7 +110,7 @@ public final class RustAttributeCheck extends RustSyntaxCheck {
           found.add(node.span());
         }
       }
-      default -> { }
+      default -> {}
     }
   }
 
@@ -236,25 +252,36 @@ public final class RustAttributeCheck extends RustSyntaxCheck {
     final SyntaxNode target = item.children().stream()
         .filter(child -> "visItem".equals(child.kind()))
         .flatMap(child -> child.children().stream())
-        .filter(child -> "useDeclaration".equals(child.kind()) || "externCrate".equals(child.kind()))
+        .filter(
+            child -> "useDeclaration".equals(child.kind()) || "externCrate".equals(child.kind())
+        )
         .findFirst()
         .orElse(null);
     if (target == null) {
       return;
     }
     final boolean macroUse = item.children().stream()
-        .anyMatch(child -> OUTER.equals(child.kind())
-            && "macro_use".equals(name(RustTrees.text(child))));
+        .anyMatch(
+            child -> OUTER.equals(child.kind())
+                && "macro_use".equals(name(RustTrees.text(child)))
+        );
     for (final SyntaxNode attribute : item.children()) {
       if (OUTER.equals(attribute.kind())
-          && uselessLevel(RustTrees.text(attribute), "useDeclaration".equals(target.kind()),
-              macroUse)) {
+          && uselessLevel(
+              RustTrees.text(attribute),
+              "useDeclaration".equals(target.kind()),
+              macroUse
+          )) {
         found.add(attribute.span());
       }
     }
   }
 
-  private static boolean uselessLevel(final String text, final boolean use, final boolean macroUse) {
+  private static boolean uselessLevel(
+      final String text,
+      final boolean use,
+      final boolean macroUse
+  ) {
     if (!LEVELS.contains(name(text))) {
       return false;
     }

@@ -1,3 +1,5 @@
 # rule, clippy lint, difference: tool-silent (Clippy reports nothing on the violating fixture), anchor-differs (same number of findings on other lines), count-differs, tool-extra (Clippy reports the passing fixture).
 # Regenerate with -Dward.parity.write=true; reasons are in clippy-approximations.txt.
+items-after-test-module	clippy::items-after-test-module	tool-silent
+mod-module-files	clippy::mod-module-files	tool-silent
 needless-else	clippy::needless-else	anchor-differs

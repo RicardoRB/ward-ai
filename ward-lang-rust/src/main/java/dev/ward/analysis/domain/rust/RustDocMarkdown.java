@@ -112,14 +112,23 @@ final class RustDocMarkdown {
         at = run;
         continue;
       }
-      java.util.Arrays.fill(chars, at, close, MASK);
+      mask(chars, at, close);
       at = close;
     }
     final Matcher html = HTML.matcher(new String(chars));
     while (html.find()) {
-      java.util.Arrays.fill(chars, html.start(), html.end(), MASK);
+      mask(chars, html.start(), html.end());
     }
     return new String(chars);
+  }
+
+  /** Masks the range but keeps the line breaks, so a span over several lines keeps its rows. */
+  private static void mask(final char[] chars, final int from, final int to) {
+    for (int at = from; at < to; at++) {
+      if (chars[at] != '\n') {
+        chars[at] = MASK;
+      }
+    }
   }
 
   private static int closing(final char[] chars, final int from, final int width) {

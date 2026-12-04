@@ -5,8 +5,12 @@ import dev.ward.analysis.application.rule.CheckProvider;
 import dev.ward.analysis.application.rule.TomlValues;
 import dev.ward.analysis.domain.rust.RustAlmostSwappedCheck;
 import dev.ward.analysis.domain.rust.RustAttachedCheck;
+import dev.ward.analysis.domain.rust.RustAssertCheck;
 import dev.ward.analysis.domain.rust.RustAttributeCheck;
+import dev.ward.analysis.domain.rust.RustBitwiseOperandCheck;
+import dev.ward.analysis.domain.rust.RustCognitiveComplexityCheck;
 import dev.ward.analysis.domain.rust.RustDocCheck;
+import dev.ward.analysis.domain.rust.RustExportedCheck;
 import dev.ward.analysis.domain.rust.RustGetFirstCheck;
 import dev.ward.analysis.domain.rust.RustIfsSameCondCheck;
 import dev.ward.analysis.domain.rust.RustInvalidRegexCheck;
@@ -15,9 +19,12 @@ import dev.ward.analysis.domain.rust.RustLenZeroCheck;
 import dev.ward.analysis.domain.rust.RustLiteralCheck;
 import dev.ward.analysis.domain.rust.RustMapCloneCheck;
 import dev.ward.analysis.domain.rust.RustMissingCommaCheck;
+import dev.ward.analysis.domain.rust.RustMissingDocsCheck;
+import dev.ward.analysis.domain.rust.RustNameCheck;
 import dev.ward.analysis.domain.rust.RustNeverLoopCheck;
 import dev.ward.analysis.domain.rust.RustOutOfBoundsIndexingCheck;
 import dev.ward.analysis.domain.rust.RustRedundantClosureCheck;
+import dev.ward.analysis.domain.rust.RustTypeComplexityCheck;
 import dev.ward.analysis.domain.rust.RustUndocumentedUnsafeCheck;
 import java.util.Map;
 
@@ -58,10 +65,51 @@ public final class RustCheckProvider implements CheckProvider {
             )
         ),
         Map.entry(
+            "rust-name",
+            toml -> new RustNameCheck(
+                TomlValues.required(toml, MESSAGE),
+                TomlValues.required(toml, "lint"),
+                TomlValues.optionalInteger(toml, "max", 0)
+            )
+        ),
+        Map.entry(
             "rust-attached",
             toml -> new RustAttachedCheck(
                 TomlValues.required(toml, MESSAGE),
                 TomlValues.required(toml, "lint")
+            )
+        ),
+        Map.entry(
+            "rust-exported",
+            toml -> new RustExportedCheck(
+                TomlValues.required(toml, MESSAGE),
+                TomlValues.required(toml, "lint")
+            )
+        ),
+        Map.entry(
+            "rust-missing-docs",
+            toml -> new RustMissingDocsCheck(TomlValues.required(toml, MESSAGE))
+        ),
+        Map.entry(
+            "rust-bitwise-operand",
+            toml -> new RustBitwiseOperandCheck(TomlValues.required(toml, MESSAGE))
+        ),
+        Map.entry(
+            "rust-assert-message",
+            toml -> new RustAssertCheck(TomlValues.required(toml, MESSAGE))
+        ),
+        Map.entry(
+            "rust-type-complexity",
+            toml -> new RustTypeComplexityCheck(
+                TomlValues.required(toml, MESSAGE),
+                TomlValues.optionalInteger(toml, "threshold", 0)
+            )
+        ),
+        Map.entry(
+            "rust-cognitive-complexity",
+            toml -> new RustCognitiveComplexityCheck(
+                TomlValues.required(toml, MESSAGE),
+                TomlValues.optionalInteger(toml, "threshold", 0)
             )
         ),
         Map.entry(
