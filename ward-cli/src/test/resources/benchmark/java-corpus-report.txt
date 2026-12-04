@@ -14,7 +14,7 @@ spring-data-examples | files 6692 | not analysed 0
 ruoyi | files 283 | not analysed 0
 mall | files 526 | not analysed 0
 eladmin | files 277 | not analysed 0
-rules 1060 | not run (need type facts) 291 | findings 133515
+rules 1061 | not run (need type facts) 291 | findings 133515
 ward:java/aa-assertion-of-arguments | findings 9 | labelled 1 | tp 1 | fp 0 | un 0
 ward:java/abbreviation-as-word-in-name | findings 396 | labelled 3 | tp 3 | fp 0 | un 0
 ward:java/abstract-class-name | findings 97 | labelled 3 | tp 3 | fp 0 | un 0
@@ -481,6 +481,7 @@ ward:java/invalid-log-message-format | not run
 ward:java/invalid-pattern-syntax | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/invalid-time-zone-id | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/invalid-zone-id | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:java/inverted-length-guard | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/io-appending-to-object-output-stream | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/ip-parameter-is-dead-but-overwritten | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/is-instance-incompatible-type | not run

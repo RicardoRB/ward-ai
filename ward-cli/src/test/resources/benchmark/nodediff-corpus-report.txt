@@ -4,7 +4,7 @@
 # The cost of the run is in nodediff-corpus-cost.txt.
 # Regenerate: ./mvnw -pl ward-cli -am -Dtest=NodeDiffCorpusSmokeTest -Dward.corpus.nodediff=<dir> -Djacoco.skip=true -Dward.benchmark.write=true -Dsurefire.failIfNoSpecifiedTests=false test
 nest | files 2366 | not analysed 0
-rules 671 | not run (need type facts) 19 | findings 23353
+rules 671 | not run (need type facts) 19 | findings 22893
 ward:javascript/array-callback-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:javascript/catch-parameter-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:javascript/cleartext-transport | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -320,7 +320,7 @@ ward:typescript/command-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/complexity | findings 13 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/consistent-type-exports | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/consistent-type-imports | findings 1853 | labelled 0 | tp 0 | fp 0 | un 0
-ward:typescript/constructor-super | findings 21 | labelled 0 | tp 0 | fp 0 | un 0
+ward:typescript/constructor-super | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/constructors-declaration-grouping | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/contextual-lifecycle | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/cookie-broad-scope | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -328,7 +328,7 @@ ward:typescript/cookie-missing-http-only | findings 5 | labelled 5 | tp 0 | fp 0
 ward:typescript/cookie-missing-same-site | findings 5 | labelled 5 | tp 0 | fp 0 | un 5
 ward:typescript/cookie-missing-secure | findings 5 | labelled 5 | tp 0 | fp 0 | un 5
 ward:typescript/dom-xss | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:typescript/dot-notation | findings 709 | labelled 0 | tp 0 | fp 0 | un 0
+ward:typescript/dot-notation | findings 715 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/duplicate-code | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/ecb-mode | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/empty-catch-block | findings 23 | labelled 0 | tp 0 | fp 0 | un 0
@@ -419,7 +419,7 @@ ward:typescript/no-document-cookie | findings 0 | labelled 0 | tp 0 | fp 0 | un 
 ward:typescript/no-dupe-args | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-dupe-class-members | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-dupe-else-if | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:typescript/no-dupe-keys | findings 1 | labelled 0 | tp 0 | fp 0 | un 0
+ward:typescript/no-dupe-keys | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-duplicate-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-duplicate-enum-values | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-duplicate-jsx-props | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -452,7 +452,7 @@ ward:typescript/no-global-dirname-filename | findings 3 | labelled 0 | tp 0 | fp
 ward:typescript/no-global-is-finite | findings 1 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-global-is-nan | findings 22 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-header-scope | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:typescript/no-implicit-any-let | findings 84 | labelled 0 | tp 0 | fp 0 | un 0
+ward:typescript/no-implicit-any-let | findings 83 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-implied-eval | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-import-assign | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-inner-declarations | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -523,7 +523,7 @@ ward:typescript/no-this-before-super | findings 0 | labelled 0 | tp 0 | fp 0 | u
 ward:typescript/no-this-in-static | findings 20 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-throw-literal | findings 3 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-unassigned-vars | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:typescript/no-undef | findings 407 | labelled 0 | tp 0 | fp 0 | un 0
+ward:typescript/no-undef | findings 403 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-undef-init | findings 15 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-unexpected-multiline | findings 3 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-unnecessary-type-assertion | not run
@@ -544,8 +544,8 @@ ward:typescript/no-unsafe-negation | findings 0 | labelled 0 | tp 0 | fp 0 | un 
 ward:typescript/no-unsafe-optional-chaining | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-unsafe-return | not run
 ward:typescript/no-unsafe-unary-minus | not run
-ward:typescript/no-unused-expressions | findings 82 | labelled 0 | tp 0 | fp 0 | un 0
-ward:typescript/no-unused-function-parameters | findings 993 | labelled 0 | tp 0 | fp 0 | un 0
+ward:typescript/no-unused-expressions | findings 77 | labelled 0 | tp 0 | fp 0 | un 0
+ward:typescript/no-unused-function-parameters | findings 560 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-unused-instantiation | findings 21 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-unused-labels | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-unused-private-class-members | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -569,7 +569,7 @@ ward:typescript/no-void-type-return | findings 4 | labelled 0 | tp 0 | fp 0 | un
 ward:typescript/no-with | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/no-xor-as-exponentiation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/nosql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:typescript/one-statement-per-line | findings 1 | labelled 0 | tp 0 | fp 0 | un 0
+ward:typescript/one-statement-per-line | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/only-throw-error | not run
 ward:typescript/parameter-count | findings 243 | labelled 0 | tp 0 | fp 0 | un 0
 ward:typescript/parameter-name | findings 255 | labelled 0 | tp 0 | fp 0 | un 0
