@@ -1,8 +1,3 @@
 # Valid files that the Rust parser rejects, and so no rule runs on: path | reason | #issue (#990).
 # A file listed here is not counted as a file left without analysis; remove the line when the issue is fixed.
 # Cause of all five: an associated type bound in a generic argument list (`Trait<Assoc: Bound>`, stable since Rust 1.79).
-atuin/crates/atuin-common/src/fs/tree_watcher/stat.rs | associated type bound `IntoIterator<IntoIter: Send>` | #1073
-atuin/crates/atuin-common/src/rmp/encode.rs | associated type bound `IntoIterator<IntoIter: ExactSizeIterator>` | #1073
-atuin/crates/atuin-daemon/src/search/index/core.rs | associated type bound `IntoIterator<Item: Borrow<History>>` | #1073
-atuin/crates/atuin-daemon/src/search/index/shared.rs | associated type bound in a generic argument list | #1073
-atuin/crates/atuin-daemon/tests/saboteur.rs | associated type bound in a generic argument list | #1073

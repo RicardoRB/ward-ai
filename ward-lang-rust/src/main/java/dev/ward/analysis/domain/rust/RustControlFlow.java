@@ -39,7 +39,13 @@ public final class RustControlFlow implements ControlFlowLowering {
   @Override
   public ControlFlowResult lower(final SourceUnit unit, final SyntaxNode tree) {
     final UnitScopes scopes = new RustScopeAnalysis(environments -> Set.of()).analyze(unit, tree);
-    final Collector collector = new Collector(scopes, RustWriteEnds.of(tree), neverFunctions(tree));
+    final Collector collector =
+        new Collector(
+            scopes,
+            RustWriteEnds.of(tree),
+            neverFunctions(tree),
+            RustBuildScripts.isBuildScript(unit.path())
+        );
     collector.visit(tree, "");
     return new ControlFlowResult(collector.graphs, List.of());
   }
@@ -62,14 +68,17 @@ public final class RustControlFlow implements ControlFlowLowering {
     private final UnitScopes scopes;
     private final Map<Integer, Integer> writeEnds;
     private final Set<String> neverFunctions;
+    private final boolean buildScript;
     private final List<ControlFlowGraph> graphs = new ArrayList<>();
 
     Collector(
         final UnitScopes scopes,
         final Map<Integer,
         Integer> writeEnds,
-        final Set<String> neverFunctions
+        final Set<String> neverFunctions,
+        final boolean buildScript
     ) {
+      this.buildScript = buildScript;
       this.scopes = scopes;
       this.writeEnds = writeEnds;
       this.neverFunctions = neverFunctions;
@@ -108,7 +117,7 @@ public final class RustControlFlow implements ControlFlowLowering {
       graphs.add(
           new RustBodyLowering(
               accesses,
-              new RustFlowSites(RustReceivers.locals(parameters, body)),
+              new RustFlowSites(RustReceivers.locals(parameters, body), buildScript),
               neverFunctions
           )
               .lower(
@@ -144,7 +153,7 @@ public final class RustControlFlow implements ControlFlowLowering {
       graphs.add(
           new RustBodyLowering(
               accesses,
-              new RustFlowSites(RustReceivers.locals(parameters, body)),
+              new RustFlowSites(RustReceivers.locals(parameters, body), buildScript),
               neverFunctions
           )
               .lowerDeferred(

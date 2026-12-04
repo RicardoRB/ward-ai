@@ -7,8 +7,8 @@
 # Regenerate: ./mvnw -pl ward-cli -am -Dtest=RustCorpusSmokeTest -Dward.corpus.rust=<dir> -Djacoco.skip=true -Dward.benchmark.write=true -Dsurefire.failIfNoSpecifiedTests=false test
 ripgrep | files 100 | not analysed 0
 tokio | files 811 | not analysed 0
-atuin | files 686 | not analysed 5
-rules 109 | not run (need type facts) 0 | findings 4189
+atuin | files 686 | not analysed 0
+rules 109 | not run (need type facts) 0 | findings 4176
 ward:rust/allow-attributes | findings 361 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/allow-attributes-without-reason | findings 359 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/almost-swapped | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -18,7 +18,7 @@ ward:rust/box-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/bytes-nth | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/char-lit-as-u8 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/chars-next-cmp | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/command-injection | findings 8 | labelled 8 | tp 1 | fp 5 | un 2
+ward:rust/command-injection | findings 4 | labelled 4 | tp 1 | fp 1 | un 2
 ward:rust/dbg-macro | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/deref-addrof | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/double-negations | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -30,7 +30,7 @@ ward:rust/erasing-op | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/err-expect | findings 1 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/exit | findings 21 | labelled 2 | tp 2 | fp 0 | un 0
 ward:rust/expect-fun-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/expect-used | findings 280 | labelled 3 | tp 3 | fp 0 | un 0
+ward:rust/expect-used | findings 281 | labelled 3 | tp 3 | fp 0 | un 0
 ward:rust/filter-next | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/get-first | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/identity-op | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
@@ -72,7 +72,7 @@ ward:rust/option-map-or-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/out-of-bounds-indexing | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/panic | findings 93 | labelled 3 | tp 3 | fp 0 | un 0
 ward:rust/partialeq-to-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/path-injection | findings 9 | labelled 9 | tp 3 | fp 6 | un 0
+ward:rust/path-injection | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
 ward:rust/path-statements | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/possible-missing-comma | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/print-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -103,7 +103,7 @@ ward:rust/unreachable-code | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/unreadable-literal | findings 8 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/unsafe-code | findings 1051 | labelled 3 | tp 3 | fp 0 | un 0
 ward:rust/unsafe-public-function | findings 10 | labelled 7 | tp 7 | fp 0 | un 0
-ward:rust/unseparated-literal-suffix | findings 478 | labelled 4 | tp 4 | fp 0 | un 0
+ward:rust/unseparated-literal-suffix | findings 479 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/unused-assignments | findings 2 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/unused-import-braces | findings 5 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/unused-parens | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
