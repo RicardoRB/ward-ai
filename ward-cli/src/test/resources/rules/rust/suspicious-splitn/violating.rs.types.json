@@ -1,0 +1,19 @@
+{
+  "10:18-10:20": {"type": {"name": "char", "primitive": true}},
+  "10:5-10:21": {"type": {"name": "Iterator", "args": [{"name": "&", "args": [{"name": "str", "primitive": true}]}]}},
+  "10:5-10:28": {"type": {"name": "Option", "args": [{"name": "&", "args": [{"name": "str", "primitive": true}]}]}},
+  "10:5-10:5": {"type": {"name": "&", "args": [{"name": "str", "primitive": true}]}},
+  "14:25-14:27": {"type": {"name": "char", "primitive": true}},
+  "14:5-14:13": {"type": {"name": "String"}},
+  "14:5-14:28": {"type": {"name": "Iterator", "args": [{"name": "&", "args": [{"name": "str", "primitive": true}]}]}},
+  "14:5-14:36": {"type": {"name": "usize", "primitive": true}},
+  "14:5-14:8": {"type": {"name": "Line"}},
+  "2:17-2:19": {"type": {"name": "char", "primitive": true}},
+  "2:5-2:20": {"type": {"name": "Iterator", "args": [{"name": "&", "args": [{"name": "str", "primitive": true}]}]}},
+  "2:5-2:28": {"type": {"name": "usize", "primitive": true}},
+  "2:5-2:5": {"type": {"name": "&", "args": [{"name": "str", "primitive": true}]}},
+  "6:17-6:19": {"type": {"name": "char", "primitive": true}},
+  "6:5-6:20": {"type": {"name": "Iterator", "args": [{"name": "&", "args": [{"name": "str", "primitive": true}]}]}},
+  "6:5-6:28": {"type": {"name": "usize", "primitive": true}},
+  "6:5-6:5": {"type": {"name": "String"}}
+}

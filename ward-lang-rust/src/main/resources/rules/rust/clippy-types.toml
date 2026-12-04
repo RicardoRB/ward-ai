@@ -1,0 +1,123 @@
+# Rust rules mapped to Clippy lints that Clippy decides with the type of an expression. Each rule reads the types that
+# the Rust type facts state (a literal, a declared type, a field or a std method with a known result) and reports
+# nothing when a type is not stated by the source.
+
+[[rules]]
+id = "ward:rust/bytes-count-to-len"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-bytes-count-to-len"
+message = "use len() instead of counting the bytes"
+'''
+
+[[rules]]
+id = "ward:rust/iter-count"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-iter-count"
+message = "the collection has len; use it instead of counting an iterator"
+'''
+
+[[rules]]
+id = "ward:rust/iter-next-loop"
+language = "rust"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-iter-next-loop"
+message = "next returns an Option, so this loop runs at most once; loop over the iterator or use if let"
+'''
+
+[[rules]]
+id = "ward:rust/iter-next-slice"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-iter-next-slice"
+message = "use first() on the slice instead of iter().next()"
+'''
+
+[[rules]]
+id = "ward:rust/iter-skip-next"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-iter-skip-next"
+message = "use nth(n) instead of skip(n).next()"
+'''
+
+[[rules]]
+id = "ward:rust/let-underscore-lock"
+language = "rust"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-let-underscore-lock"
+message = "binding a lock guard to _ drops it at once, so the lock protects nothing; bind it to a named variable"
+'''
+
+[[rules]]
+id = "ward:rust/map-unwrap-or"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-map-unwrap-or"
+message = "use map_or or map_or_else instead of map followed by unwrap_or"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-open-options"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-suspicious-open-options"
+message = "create(true) without truncate or append keeps the tail of a longer existing file; say which one is meant"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-splitn"
+language = "rust"
+capability = "TYPES"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-suspicious-splitn"
+message = "a count of 0 or 1 splits nothing"
+'''
+
+[[rules]]
+id = "ward:rust/unit-cmp"
+language = "rust"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unit-cmp"
+message = "the operands are the unit value (), so the comparison has a fixed result"
+'''

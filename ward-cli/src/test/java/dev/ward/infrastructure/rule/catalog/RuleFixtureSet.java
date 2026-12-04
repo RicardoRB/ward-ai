@@ -159,6 +159,26 @@ record RuleFixtureSet(AnalysisLanguage language, String name, Path directory) {
     return Files.isRegularFile(file) ? Optional.of(file) : Optional.empty();
   }
 
+  /**
+   * Returns the type facts of one fixture file: a {@code <file name>.types.json} beside it (for
+   * example {@code violating.rs.types.json}), whose spans are those of that file alone, else the
+   * shared {@code types.json}. Rust fixtures use the per-file form, since a violating and a passing
+   * file place their expressions at the same positions.
+   */
+  Optional<Path> typeFacts(final Path source) {
+    final Path own = source.resolveSibling(source.getFileName() + ".types.json");
+    return Files.isRegularFile(own) ? Optional.of(own) : typeFacts();
+  }
+
+  /** Returns whether the rule has a shared or a per-file type facts file. */
+  boolean hasTypeFacts() {
+    try (Stream<Path> files = Files.list(directory)) {
+      return files.anyMatch(file -> file.getFileName().toString().endsWith("types.json"));
+    } catch (final IOException exception) {
+      throw new UncheckedIOException("cannot list " + directory, exception);
+    }
+  }
+
   /** Returns whether the directory holds the default violating and passing fixtures. */
   boolean complete() {
     return Files.isRegularFile(violating(""))

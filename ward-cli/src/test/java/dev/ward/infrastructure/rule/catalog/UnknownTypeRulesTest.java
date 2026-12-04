@@ -54,10 +54,38 @@ class UnknownTypeRulesTest {
           "ward:java/rcn-redundant-nullcheck-would-have-been-a-npe",
           "ward:java/tq-comparing-values-with-incompatible-type-qualifiers"
       );
+  private static final int MIN_RUST_TYPES_RULES = 10;
   private static final TypeFacts UNKNOWN = FixtureTypeFacts.of(Optional.empty());
 
   @Test
   void aJavaTypesRuleReportsNothingWhenTheTypeIsUnknown() throws IOException {
+    assertThat(reportedWithUnknownTypes(AnalysisLanguage.JAVA, SYNTACTIC)).isEmpty();
+  }
+
+  /**
+   * The Rust variant (#681): the violating fixture of every Rust rule with capability {@code TYPES}
+   * reports no finding when the facts are unknown, so a rule never guesses a type.
+   */
+  @Test
+  void aRustTypesRuleReportsNothingWhenTheTypeIsUnknown() throws IOException {
+    assertThat(reportedWithUnknownTypes(AnalysisLanguage.RUST, Set.of())).isEmpty();
+  }
+
+  @Test
+  void rustHasRulesThatNeedTypes() {
+    final long typed =
+        CatalogRuleDefinitions.all().stream().filter(
+            rule -> rule.languages().contains(AnalysisLanguage.RUST)
+                && rule.capability() == RuleCapability.TYPES
+        ).count();
+
+    assertThat(typed).isGreaterThanOrEqualTo(MIN_RUST_TYPES_RULES);
+  }
+
+  private static List<String> reportedWithUnknownTypes(
+      final AnalysisLanguage language,
+      final Set<String> exempt
+  ) throws IOException {
     final Map<String, RuleDefinition> rules =
         CatalogRuleDefinitions.all().stream()
             .collect(Collectors.toMap(RuleDefinition::id, rule -> rule));
@@ -67,10 +95,10 @@ class UnknownTypeRulesTest {
       final RuleDefinition rule = rules.get(pair.toString());
       final RuleFixtureSet fixtures =
           RuleFixtureSet.of(RuleFixtureSet.root(), pair.row(), pair.language());
-      if (pair.language() == AnalysisLanguage.JAVA
+      if (pair.language() == language
           && rule.capability() == RuleCapability.TYPES
-          && !SYNTACTIC.contains(rule.id())
-          && fixtures.typeFacts().isPresent()) {
+          && !exempt.contains(rule.id())
+          && fixtures.hasTypeFacts()) {
         for (final String name : fixtures.cases()) {
           final Path file = fixtures.violating(name);
           final RuleDefinition configured = RuleOptions.apply(rule, fixtures.options(name));
@@ -87,7 +115,6 @@ class UnknownTypeRulesTest {
         }
       }
     }
-
-    assertThat(reported).isEmpty();
+    return reported;
   }
 }

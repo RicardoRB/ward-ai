@@ -25,3 +25,10 @@
 # atuin v18.26.0 added for #990 (2026-12-04, Apple M4, other sessions building): 686 files (28 in the axum server crate), 3 projects and 1,597
 # files in all, 97 rules, one JVM, JaCoCo off (time not measured separately). Five atuin files are listed in rust-corpus-parser-gaps.txt (associated
 # type bounds, `Trait<Assoc: Bound>`). Every finding of a security rule on atuin is labelled; the false positives are in the approximations file.
+#
+# Rust type facts (#681, 2026-12-04, Apple M4 with another session running the same build, load average 8 to 10, so the times are
+# upper bounds and vary by run). Test time of RustCorpusSmokeTest over 1,597 files with 119 rules, one JVM, JaCoCo off, `mvnw -o`:
+#   without the resolver (-Dward.corpus.types=off, the 10 TYPES rules are not run): 83 s
+#   with the resolver (RustTypeFacts, the 10 TYPES rules run): 94 s in the quietest run; 127, 158 and 248 s in runs with a heavier load
+# The resolver alone (the parse is shared through the frontend cache; the types of every expression of every file, TYPE and CALL): 1.5 s
+# for the 1,597 files; the rest of the difference is the ten rules walking each tree. The parse of the 1,597 files alone is 22 s.

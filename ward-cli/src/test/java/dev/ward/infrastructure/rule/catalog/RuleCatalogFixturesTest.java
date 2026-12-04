@@ -57,7 +57,6 @@ class RuleCatalogFixturesTest {
     final RuleFixtureSet fixtures =
         RuleFixtureSet.of(RuleFixtureSet.root(), pair.row(), pair.language());
     assertThat(fixtures.complete()).as("fixtures of %s in %s", id, fixtures.directory()).isTrue();
-    final TypeFacts typeFacts = FixtureTypeFacts.of(fixtures.typeFacts());
     final RuleFixtureRunner runner = new RuleFixtureRunner();
     final List<String> problems = new ArrayList<>();
     for (final String caseName : fixtures.cases()) {
@@ -68,12 +67,18 @@ class RuleCatalogFixturesTest {
               configured,
               fixtures.violating(caseName),
               fixtures.expected(caseName),
-              typeFacts
+              FixtureTypeFacts.of(fixtures.typeFacts(fixtures.violating(caseName)))
           )
       );
       if (Files.isRegularFile(fixtures.passing(caseName))) {
         problems.addAll(
-            check(runner, configured, fixtures.passing(caseName), List.of(), typeFacts)
+            check(
+                runner,
+                configured,
+                fixtures.passing(caseName),
+                List.of(),
+                FixtureTypeFacts.of(fixtures.typeFacts(fixtures.passing(caseName)))
+            )
         );
       }
     }

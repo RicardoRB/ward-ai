@@ -42,7 +42,7 @@ branches-sharing-code = { status = "planned", issue = "#681" }
 builtin-type-shadow = { status = "planned", issue = "#682" }
 by-ref-peekable-peek = { status = "planned", issue = "#681" }
 byte-char-slices = { status = "planned", issue = "#681" }
-bytes-count-to-len = { status = "planned", issue = "#681" }
+bytes-count-to-len = "implemented"
 bytes-nth = "implemented"
 cargo-common-metadata = { status = "planned", issue = "#683" }
 case-sensitive-file-extension-comparisons = { status = "planned", issue = "#681" }
@@ -248,12 +248,12 @@ is-digit-ascii-radix = { status = "planned", issue = "#681" }
 items-after-statements = { status = "planned", issue = "#682" }
 items-after-test-module = { status = "planned", issue = "#682" }
 iter-cloned-collect = "implemented"
-iter-count = { status = "planned", issue = "#681" }
+iter-count = "implemented"
 iter-filter-is-ok = { status = "planned", issue = "#681" }
 iter-filter-is-some = { status = "planned", issue = "#681" }
 iter-kv-map = { status = "planned", issue = "#681" }
-iter-next-loop = { status = "planned", issue = "#681" }
-iter-next-slice = { status = "planned", issue = "#681" }
+iter-next-loop = "implemented"
+iter-next-slice = "implemented"
 iter-not-returning-iterator = { status = "planned", issue = "#681" }
 iter-nth = { status = "planned", issue = "#681" }
 iter-nth-zero = "implemented"
@@ -262,7 +262,7 @@ iter-on-single-items = { status = "planned", issue = "#681" }
 iter-out-of-bounds = { status = "planned", issue = "#681" }
 iter-over-hash-type = { status = "planned", issue = "#681" }
 iter-overeager-cloned = { status = "planned", issue = "#681" }
-iter-skip-next = { status = "planned", issue = "#681" }
+iter-skip-next = "implemented"
 iter-skip-zero = "implemented"
 iter-with-drain = { status = "planned", issue = "#681" }
 iter-without-into-iter = { status = "planned", issue = "#681" }
@@ -282,7 +282,7 @@ len-without-is-empty = { status = "planned", issue = "#681" }
 len-zero = "implemented"
 let-and-return = { status = "planned", issue = "#682" }
 let-underscore-future = { status = "planned", issue = "#681" }
-let-underscore-lock = { status = "planned", issue = "#681" }
+let-underscore-lock = "implemented"
 let-underscore-must-use = { status = "planned", issue = "#681" }
 let-underscore-untyped = { status = "planned", issue = "#681" }
 let-unit-value = { status = "planned", issue = "#681" }
@@ -367,7 +367,7 @@ map-err-ignore = { status = "planned", issue = "#681" }
 map-flatten = "implemented"
 map-identity = { status = "planned", issue = "#681" }
 map-or-identity = { status = "planned", issue = "#681" }
-map-unwrap-or = { status = "planned", issue = "#681" }
+map-unwrap-or = "implemented"
 map-with-unused-argument-over-ranges = { status = "planned", issue = "#681" }
 match-as-ref = { status = "planned", issue = "#681" }
 match-bool = { status = "planned", issue = "#681" }
@@ -669,9 +669,9 @@ suspicious-doc-comments = { status = "planned", issue = "#682" }
 suspicious-else-formatting = { status = "planned", issue = "#682" }
 suspicious-map = { status = "planned", issue = "#681" }
 suspicious-op-assign-impl = { status = "planned", issue = "#681" }
-suspicious-open-options = { status = "planned", issue = "#681" }
+suspicious-open-options = "implemented"
 suspicious-operation-groupings = { status = "planned", issue = "#681" }
-suspicious-splitn = { status = "planned", issue = "#681" }
+suspicious-splitn = "implemented"
 suspicious-to-owned = { status = "planned", issue = "#681" }
 suspicious-unary-op-formatting = { status = "planned", issue = "#682" }
 suspicious-xor-used-as-pow = { status = "planned", issue = "#681" }
@@ -719,7 +719,7 @@ uninit-assumed-init = { status = "planned", issue = "#681" }
 uninit-vec = { status = "planned", issue = "#681" }
 uninlined-format-args = { status = "planned", issue = "#681" }
 unit-arg = { status = "planned", issue = "#681" }
-unit-cmp = { status = "planned", issue = "#681" }
+unit-cmp = "implemented"
 unit-hash = { status = "planned", issue = "#681" }
 unit-return-expecting-ord = { status = "planned", issue = "#681" }
 unnecessary-box-returns = { status = "planned", issue = "#681" }

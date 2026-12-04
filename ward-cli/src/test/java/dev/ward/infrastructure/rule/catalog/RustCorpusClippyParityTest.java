@@ -180,7 +180,7 @@ final class RustCorpusClippyParityTest {
     ).toList();
     final Map<String, Set<String>> lines = new TreeMap<>();
     new RuleEngine(BundledRuleMatchers.create())
-        .run(compared, new RuleFixtureRunner().frontends(), rules).findings()
+        .run(compared, CorpusFrontends.of(AnalysisLanguage.RUST), rules).findings()
         .forEach(
             finding ->
                 lines

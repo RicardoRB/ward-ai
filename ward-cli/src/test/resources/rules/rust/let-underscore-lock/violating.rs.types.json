@@ -1,0 +1,12 @@
+{
+  "12:13-12:13": {"type": {"name": "&", "args": [{"name": "RwLock", "args": [{"name": "String"}]}]}},
+  "12:13-12:20": {"type": {"name": "Result", "args": [{"name": "RwLockReadGuard", "args": [{"name": "String"}]}, {"name": "_"}]}},
+  "16:13-16:13": {"type": {"name": "&", "args": [{"name": "RwLock", "args": [{"name": "String"}]}]}},
+  "16:13-16:21": {"type": {"name": "Result", "args": [{"name": "RwLockWriteGuard", "args": [{"name": "String"}]}, {"name": "_"}]}},
+  "16:13-16:30": {"type": {"name": "RwLockWriteGuard", "args": [{"name": "String"}]}},
+  "4:13-4:13": {"type": {"name": "&", "args": [{"name": "Mutex", "args": [{"name": "i32", "primitive": true}]}]}},
+  "4:13-4:20": {"type": {"name": "Result", "args": [{"name": "MutexGuard", "args": [{"name": "i32", "primitive": true}]}, {"name": "_"}]}},
+  "8:13-8:13": {"type": {"name": "&", "args": [{"name": "Mutex", "args": [{"name": "i32", "primitive": true}]}]}},
+  "8:13-8:20": {"type": {"name": "Result", "args": [{"name": "MutexGuard", "args": [{"name": "i32", "primitive": true}]}, {"name": "_"}]}},
+  "8:13-8:29": {"type": {"name": "MutexGuard", "args": [{"name": "i32", "primitive": true}]}}
+}

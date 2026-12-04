@@ -1,0 +1,19 @@
+{
+  "10:16-10:23": {"type": {"name": "()"}},
+  "10:5-10:11": {"type": {"name": "()"}},
+  "10:5-10:23": {"type": {"name": "bool", "primitive": true}},
+  "14:19-14:20": {"type": {"name": "()"}},
+  "15:16-15:17": {"type": {"name": "()"}},
+  "15:5-15:11": {"type": {"name": "()"}},
+  "15:5-15:17": {"type": {"name": "bool", "primitive": true}},
+  "24:9-24:12": {"type": {"name": "&mut", "args": [{"name": "Counter"}]}},
+  "24:9-24:18": {"type": {"name": "u32", "primitive": true}},
+  "24:9-24:22": {"type": {"name": "()"}},
+  "28:25-28:26": {"type": {"name": "()"}},
+  "28:9-28:12": {"type": {"name": "&mut", "args": [{"name": "Counter"}]}},
+  "28:9-28:20": {"type": {"name": "()"}},
+  "28:9-28:26": {"type": {"name": "bool", "primitive": true}},
+  "6:16-6:23": {"type": {"name": "()"}},
+  "6:5-6:11": {"type": {"name": "()"}},
+  "6:5-6:23": {"type": {"name": "bool", "primitive": true}}
+}

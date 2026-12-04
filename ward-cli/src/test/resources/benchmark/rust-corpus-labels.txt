@@ -33,6 +33,17 @@ ward:rust/manual-string-new | ripgrep/crates/core/flags/complete/fish.rs:19 | tp
 ward:rust/manual-string-new | ripgrep/crates/core/flags/complete/fish.rs:62 | tp | the code at the line is what the rule describes
 ward:rust/manual-string-new | ripgrep/crates/core/flags/doc/help.rs:241 | tp | the code at the line is what the rule describes
 ward:rust/manual-string-new | ripgrep/tests/util.rs:411 | tp | the code at the line is what the rule describes
+ward:rust/map-unwrap-or | atuin/crates/atuin-client/src/import/zsh_histdb.rs:156 | tp | String::from_utf8 returns a Result; map(CmdHost::from).unwrap_or_else(..) is map_or_else
+ward:rust/map-unwrap-or | atuin/crates/atuin/tests/common/agents.rs:922 | tp | fs::metadata returns a Result; map(..).unwrap_or(true) is map_or(true, ..)
+ward:rust/map-unwrap-or | ripgrep/crates/core/flags/lowargs.rs:454 | tp | self.both is an Option; map(..).unwrap_or((0, 0)) is map_or((0, 0), ..)
+ward:rust/map-unwrap-or | ripgrep/crates/globset/src/glob.rs:919 | tp | prev is an Option<char>; map(is_separator).unwrap_or(false) is map_or(false, is_separator)
+ward:rust/map-unwrap-or | ripgrep/crates/globset/src/glob.rs:935 | tp | bump() returns an Option<char>; map(is_separator).unwrap_or(false) is map_or(false, ..)
+ward:rust/map-unwrap-or | ripgrep/crates/ignore/src/walk.rs:1704 | tp | min_depth is an Option; map(..) followed by unwrap_or says map_or
+ward:rust/map-unwrap-or | ripgrep/crates/ignore/src/walk.rs:230 | tp | file_type() returns an Option; map(|ft| ft.is_dir()).unwrap_or(false) is map_or(false, ..)
+ward:rust/map-unwrap-or | ripgrep/crates/ignore/src/walk.rs:632 | tp | get_or_set_current_dir() returns an Option; map(..) then unwrap_or_else is map_or_else
+ward:rust/map-unwrap-or | ripgrep/crates/ignore/src/walk.rs:653 | tp | get_or_set_current_dir() returns an Option; map(..) then unwrap_or_else is map_or_else
+ward:rust/map-unwrap-or | ripgrep/crates/printer/src/hyperlink/mod.rs:544 | tp | env.host is an Option<String>; map(..).unwrap_or(b"") is map_or(b"", ..)
+ward:rust/map-unwrap-or | ripgrep/crates/printer/src/hyperlink/mod.rs:547 | tp | env.wsl_prefix is an Option<String>; map(..).unwrap_or(b"") is map_or(b"", ..)
 ward:rust/mem-forget | tokio/tokio-test/src/task.rs:305 | tp | the code at the line is what the rule describes
 ward:rust/mem-forget | tokio/tokio/src/runtime/task/harness.rs:538 | tp | the code at the line is what the rule describes
 ward:rust/mem-forget | tokio/tokio/src/runtime/task/mod.rs:541 | tp | the code at the line is what the rule describes
