@@ -9,6 +9,11 @@ import org.junit.jupiter.api.Test;
 
 /** The syntax-only checks of the Clippy correctness lints and of undocumented unsafe code. */
 class RustSyntaxChecksTest {
+  private static final int IMPL_LINE = 11;
+  private static final int THIRD_FUNCTION = 3;
+  private static final int SECOND_PAIR = 6;
+  private static final int LAST_ARRAY = 8;
+
   private static List<Integer> lines(final RuleCheck check, final String source) {
     final List<RuleMatch> found =
         check.matches(RustScopeFixtures.tree(source), null, RustScopeFixtures.unit(source));
@@ -24,7 +29,7 @@ class RustSyntaxChecksTest {
         + "unsafe impl Send for T {}\n"
         + "/* x\n * SAFETY: ok\n */\n#[a]\nunsafe impl Sync for T {}\n";
 
-    assertThat(lines(check, source)).containsExactly(2, 11);
+    assertThat(lines(check, source)).containsExactly(2, IMPL_LINE);
   }
 
   @Test
@@ -46,7 +51,7 @@ class RustSyntaxChecksTest {
         + "fn g() { loop { panic!() } }\n"
         + "fn h() { loop { match 1 {} } }\n";
 
-    assertThat(lines(check, source)).containsExactly(1, 2, 3);
+    assertThat(lines(check, source)).containsExactly(1, 2, THIRD_FUNCTION);
   }
 
   @Test
@@ -71,7 +76,7 @@ class RustSyntaxChecksTest {
         + "fn e() {\n  x = x;\n  x = x;\n}\n"
         + "fn f() {\n  v[0] = v[1];\n  v[1] = v[0];\n}\n";
 
-    assertThat(lines(check, source)).containsExactly(2, 6);
+    assertThat(lines(check, source)).containsExactly(2, SECOND_PAIR);
   }
 
   @Test
@@ -83,6 +88,6 @@ class RustSyntaxChecksTest {
         + "fn d() { [1 +\n 3]; }\n"
         + "fn e() { [1, 2\n *3]; }\n";
 
-    assertThat(lines(check, source)).containsExactly(1, 8);
+    assertThat(lines(check, source)).containsExactly(1, LAST_ARRAY);
   }
 }

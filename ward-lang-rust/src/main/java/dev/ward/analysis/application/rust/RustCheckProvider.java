@@ -16,27 +16,29 @@ import java.util.Map;
 
 /** The declarative checks that only Rust rules use. */
 public final class RustCheckProvider implements CheckProvider {
+  private static final String MESSAGE = "message";
+
   @Override
   public Map<String, CheckFactory> checks() {
     return Map.of(
         "rust-almost-swapped",
-        toml -> new RustAlmostSwappedCheck(TomlValues.required(toml, "message")),
+        toml -> new RustAlmostSwappedCheck(TomlValues.required(toml, MESSAGE)),
         "rust-ifs-same-cond",
-        toml -> new RustIfsSameCondCheck(TomlValues.required(toml, "message")),
+        toml -> new RustIfsSameCondCheck(TomlValues.required(toml, MESSAGE)),
         "rust-missing-comma",
-        toml -> new RustMissingCommaCheck(TomlValues.required(toml, "message")),
+        toml -> new RustMissingCommaCheck(TomlValues.required(toml, MESSAGE)),
         "rust-never-loop",
-        toml -> new RustNeverLoopCheck(TomlValues.required(toml, "message")),
+        toml -> new RustNeverLoopCheck(TomlValues.required(toml, MESSAGE)),
         "rust-undocumented-unsafe",
-        toml -> new RustUndocumentedUnsafeCheck(TomlValues.required(toml, "message")),
+        toml -> new RustUndocumentedUnsafeCheck(TomlValues.required(toml, MESSAGE)),
         "rust-get-first",
-        toml -> new RustGetFirstCheck(TomlValues.required(toml, "message")),
+        toml -> new RustGetFirstCheck(TomlValues.required(toml, MESSAGE)),
         "rust-len-zero",
-        toml -> new RustLenZeroCheck(TomlValues.required(toml, "message")),
+        toml -> new RustLenZeroCheck(TomlValues.required(toml, MESSAGE)),
         "rust-map-clone",
-        toml -> new RustMapCloneCheck(TomlValues.required(toml, "message")),
+        toml -> new RustMapCloneCheck(TomlValues.required(toml, MESSAGE)),
         "rust-redundant-closure",
-        toml -> new RustRedundantClosureCheck(TomlValues.required(toml, "message"))
+        toml -> new RustRedundantClosureCheck(TomlValues.required(toml, MESSAGE))
     );
   }
 }
