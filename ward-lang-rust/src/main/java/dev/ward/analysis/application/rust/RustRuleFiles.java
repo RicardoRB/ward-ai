@@ -9,6 +9,7 @@ import java.util.List;
  */
 public final class RustRuleFiles implements RuleFileProvider {
   private static final List<String> FILES = List.of(
+      "rules/rust/clippy-r4b-manual.toml",
       "rules/rust/clippy-standard.toml",
       "rules/rust/clippy-strict.toml",
       "rules/rust/rustc.toml",

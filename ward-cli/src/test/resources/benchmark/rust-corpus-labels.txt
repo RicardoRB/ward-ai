@@ -8,6 +8,14 @@ ward:rust/allow-attributes-without-reason | tokio/tokio/src/loom/std/rwlock.rs:8
 ward:rust/allow-attributes-without-reason | tokio/tokio/src/util/blocking_check.rs:5 | tp | the code at the line is what the rule describes
 ward:rust/allow-attributes-without-reason | tokio/tokio/tests/uds_socket.rs:34 | tp | the code at the line is what the rule describes
 ward:rust/bool-comparison | ripgrep/crates/globset/src/glob.rs:996 | tp | the code at the line is what the rule describes
+ward:rust/command-injection | atuin/crates/atuin-common/build.rs:24 | fp | the program is the RUSTC variable that Cargo sets for a build script and the argument is a constant
+ward:rust/command-injection | atuin/crates/atuin-common/src/atuin_exe.rs:139 | un | runs the atuin found first on the user PATH with a fixed argument and a cleared environment; the PATH is the user own
+ward:rust/command-injection | atuin/crates/atuin-common/src/atuin_exe.rs:166 | un | runs an atuin found on the user PATH with a fixed argument and a cleared environment; the PATH is the user own
+ward:rust/command-injection | atuin/crates/atuin-common/src/shell.rs:105 | fp | the program is a constant (dscl) started with an argument vector and no shell; USER only names a path argument
+ward:rust/command-injection | atuin/crates/atuin/src/command/client/scripts.rs:141 | tp | the EDITOR variable is split and run as a command; by design for a local command-line tool, not reachable from a request
+ward:rust/command-injection | atuin/crates/atuin/src/command/client/search/interactive.rs:3240 | fp | test code; the program is a shell name that a test table gives, with an optional test override variable
+ward:rust/command-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:202 | fp | test code; the shell is found by the test itself and no external input reaches it
+ward:rust/command-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:209 | fp | test code; the shell is found by the test itself and no external input reaches it
 ward:rust/empty-loop | tokio/tests-build/tests/pass/impl_trait.rs:5 | tp | the code at the line is what the rule describes
 ward:rust/empty-structs-with-brackets | tokio/tokio-util/tests/reusable_box.rs:61 | tp | the code at the line is what the rule describes
 ward:rust/empty-structs-with-brackets | tokio/tokio/src/runtime/metrics/mock.rs:3 | tp | the code at the line is what the rule describes
@@ -28,15 +36,39 @@ ward:rust/inline-always | ripgrep/crates/printer/src/standard.rs:1705 | tp | the
 ward:rust/inline-always | tokio/tokio/src/loom/std/unsafe_cell.rs:14 | tp | the code at the line is what the rule describes
 ward:rust/inline-always | tokio/tokio/src/util/typeid.rs:32 | tp | the code at the line is what the rule describes
 ward:rust/int-plus-one | tokio/tokio/src/sync/tests/loom_semaphore_batch.rs:25 | tp | a <= b - 1 that is a < b
+ward:rust/int-plus-one | tokio/tokio/src/sync/tests/loom_semaphore_batch.rs:25 | tp | a <= b - 1 that is a < b
 ward:rust/iter-nth-zero | ripgrep/crates/ignore/src/gitignore.rs:484 | tp | the code at the line is what the rule describes
+ward:rust/let-and-return | ripgrep/crates/regex/src/config.rs:180 | tp | the block binds the value to a name and returns the name; the value can be the tail
+ward:rust/let-and-return | ripgrep/crates/searcher/src/searcher/core.rs:205 | tp | the block binds the value to a name and returns the name; the value can be the tail
+ward:rust/manual-let-else | ripgrep/crates/cli/src/process.rs:222 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | ripgrep/crates/core/haystack.rs:144 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | ripgrep/crates/core/main.rs:184 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | ripgrep/crates/core/main.rs:301 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | ripgrep/crates/globset/src/pathutil.rs:46 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | ripgrep/crates/ignore/src/walk.rs:1764 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | ripgrep/crates/matcher/src/lib.rs:708 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | ripgrep/crates/searcher/examples/search-stdin.rs:18 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | ripgrep/crates/searcher/src/searcher/mod.rs:810 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | tokio/examples/tinydb.rs:193 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | tokio/examples/tinydb.rs:197 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | tokio/tokio-stream/src/stream_ext/collect.rs:72 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | tokio/tokio-util/src/compat.rs:366 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | tokio/tokio-util/src/io/reader_stream.rs:98 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | tokio/tokio-util/src/io/write_all_vectored.rs:116 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | tokio/tokio-util/src/task/join_queue.rs:324 | tp | a match on an option or result that returns in the other arm; let-else says it
+ward:rust/manual-let-else | tokio/tokio-util/src/task/join_queue.rs:365 | tp | a match on an option or result that returns in the other arm; let-else says it
 ward:rust/manual-string-new | ripgrep/crates/core/flags/complete/fish.rs:19 | tp | the code at the line is what the rule describes
 ward:rust/manual-string-new | ripgrep/crates/core/flags/complete/fish.rs:62 | tp | the code at the line is what the rule describes
 ward:rust/manual-string-new | ripgrep/crates/core/flags/doc/help.rs:241 | tp | the code at the line is what the rule describes
 ward:rust/manual-string-new | ripgrep/tests/util.rs:411 | tp | the code at the line is what the rule describes
+ward:rust/manual-strip | ripgrep/crates/ignore/src/gitignore.rs:488 | tp | starts_with of a one-byte literal followed by a slice that cuts that byte; strip_prefix does both
+ward:rust/manual-strip | ripgrep/crates/ignore/src/gitignore.rs:495 | tp | starts_with of a one-byte literal followed by a slice that cuts that byte; strip_prefix does both
+ward:rust/manual-unwrap-or | atuin/crates/atuin-common/src/docs.rs:40 | tp | a match that returns the value of Ok and a literal for Err; unwrap_or says it
 ward:rust/mem-forget | tokio/tokio-test/src/task.rs:305 | tp | the code at the line is what the rule describes
 ward:rust/mem-forget | tokio/tokio/src/runtime/task/harness.rs:538 | tp | the code at the line is what the rule describes
 ward:rust/mem-forget | tokio/tokio/src/runtime/task/mod.rs:541 | tp | the code at the line is what the rule describes
 ward:rust/needless-if | tokio/tests-build/tests/pass/use_builder_outer.rs:8 | tp | the code at the line is what the rule describes
+ward:rust/needless-late-init | tokio/tokio/src/runtime/task/trace/tree.rs:62 | tp | the variable is declared and then assigned as the last statement of both branches of the next if
 ward:rust/needless-pub-self | tokio/tokio/src/runtime/time/mod.rs:290 | tp | the code at the line is what the rule describes
 ward:rust/needless-pub-self | tokio/tokio/src/runtime/time/mod.rs:296 | tp | the code at the line is what the rule describes
 ward:rust/needless-pub-self | tokio/tokio/src/runtime/time/mod.rs:380 | tp | the code at the line is what the rule describes
@@ -52,12 +84,20 @@ ward:rust/panic | tokio/tokio/src/runtime/driver/op.rs:260 | tp | the code at th
 ward:rust/path-injection | ripgrep/crates/ignore/src/gitignore.rs:609 | tp | the code at the line is what the rule describes
 ward:rust/path-injection | ripgrep/crates/ignore/src/gitignore.rs:622 | tp | the code at the line is what the rule describes
 ward:rust/path-injection | ripgrep/crates/ignore/src/gitignore.rs:644 | tp | the code at the line is what the rule describes
+ward:rust/path-injection | atuin/crates/atuin-daemon/build.rs:54 | fp | build script; the path is below OUT_DIR, which Cargo sets
+ward:rust/path-injection | atuin/crates/atuin-octavo/build.rs:18 | fp | build script; the path is below OUT_DIR, which Cargo sets
+ward:rust/path-injection | atuin/crates/atuin/build.rs:80 | fp | build script; the path is below OUT_DIR, which Cargo sets
+ward:rust/path-injection | atuin/crates/atuin/build.rs:87 | fp | build script; paths are below OUT_DIR and the plugin build folder
+ward:rust/path-injection | atuin/crates/atuin/build.rs:106 | fp | build script; the file is below OUT_DIR, which Cargo sets
+ward:rust/path-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:202 | fp | test code; the path is a shell found by the test itself
 ward:rust/print-stderr | ripgrep/crates/grep/examples/simplegrep.rs:16 | tp | the code at the line is what the rule describes
 ward:rust/print-stderr | ripgrep/crates/grep/examples/simplegrep.rs:51 | tp | the code at the line is what the rule describes
 ward:rust/print-stderr | tokio/examples/connect-tcp.rs:61 | tp | the code at the line is what the rule describes
 ward:rust/print-stdout | ripgrep/build.rs:25 | tp | the code at the line is what the rule describes
 ward:rust/print-stdout | tokio/examples/graceful-shutdown.rs:37 | tp | the code at the line is what the rule describes
 ward:rust/print-stdout | tokio/examples/udp-codec.rs:74 | tp | the code at the line is what the rule describes
+ward:rust/question-mark | atuin/crates/atuin-ai/src/tools/output/search.rs:87 | tp | a match that returns the error or None unchanged in the other arm; the ? operator says it
+ward:rust/question-mark | ripgrep/crates/globset/src/pathutil.rs:46 | tp | a match that returns the error or None unchanged in the other arm; the ? operator says it
 ward:rust/redundant-pattern-matching | tokio/examples/dump.rs:42 | tp | the code at the line is what the rule describes
 ward:rust/redundant-pattern-matching | tokio/tokio/src/sync/tests/loom_broadcast.rs:201 | tp | the code at the line is what the rule describes
 ward:rust/redundant-static-lifetimes | ripgrep/crates/core/flags/complete/bash.rs:45 | tp | the code at the line is what the rule describes
@@ -71,6 +111,15 @@ ward:rust/search-is-some | ripgrep/crates/regex/src/strip.rs:64 | tp | the code 
 ward:rust/single-char-add-str | ripgrep/crates/core/flags/complete/fish.rs:44 | tp | the code at the line is what the rule describes
 ward:rust/single-char-add-str | ripgrep/crates/core/flags/complete/fish.rs:49 | tp | the code at the line is what the rule describes
 ward:rust/single-char-add-str | ripgrep/crates/globset/src/glob.rs:707 | tp | the code at the line is what the rule describes
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/json.rs:1025 | tp | an ASCII string literal converted with as_bytes; a byte string literal is the same bytes
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:2258 | tp | an ASCII string literal converted with as_bytes; a byte string literal is the same bytes
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:2283 | tp | an ASCII string literal converted with as_bytes; a byte string literal is the same bytes
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:2307 | tp | an ASCII string literal converted with as_bytes; a byte string literal is the same bytes
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:2963 | tp | an ASCII string literal converted with as_bytes; a byte string literal is the same bytes
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:2988 | tp | an ASCII string literal converted with as_bytes; a byte string literal is the same bytes
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:3534 | tp | an ASCII string literal converted with as_bytes; a byte string literal is the same bytes
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:3560 | tp | an ASCII string literal converted with as_bytes; a byte string literal is the same bytes
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:3582 | tp | an ASCII string literal converted with as_bytes; a byte string literal is the same bytes
 ward:rust/too-many-arguments | tokio/tokio/src/runtime/task/core.rs:234 | tp | the code at the line is what the rule describes
 ward:rust/too-many-lines | ripgrep/crates/core/flags/hiargs.rs:113 | tp | the code at the line is what the rule describes
 ward:rust/too-many-lines | ripgrep/crates/searcher/src/testutil.rs:516 | tp | the code at the line is what the rule describes
@@ -98,6 +147,10 @@ ward:rust/unsafe-code | tokio/tokio/src/sync/mpsc/chan.rs:299 | tp | the code at
 ward:rust/unsafe-public-function | tokio/benches/signal.rs:36 | tp | the code at the line is what the rule describes
 ward:rust/unsafe-public-function | tokio/tokio-util/src/io/read_arc.rs:27 | tp | the code at the line is what the rule describes
 ward:rust/unsafe-public-function | tokio/tokio-util/src/util/poll_buf.rs:47 | tp | the code at the line is what the rule describes
+ward:rust/unsafe-public-function | atuin/crates/atuin-common/src/os/unix/process/close_fds.rs:17 | tp | a public safe function whose body holds unsafe code, as the rule describes
+ward:rust/unsafe-public-function | atuin/crates/atuin-common/src/os/windows/disk.rs:13 | tp | a public safe function whose body holds unsafe code, as the rule describes
+ward:rust/unsafe-public-function | atuin/crates/atuin-common/src/os/windows/mod.rs:14 | tp | a public safe function whose body holds unsafe code, as the rule describes
+ward:rust/unsafe-public-function | atuin/crates/atuin-pty-proxy/src/foreground.rs:29 | tp | a public safe function whose body holds unsafe code (with a SAFETY comment), as the rule describes
 ward:rust/unseparated-literal-suffix | tokio/benches/fs.rs:53 | tp | the code at the line is what the rule describes
 ward:rust/unseparated-literal-suffix | tokio/tokio/tests/io_mem_stream.rs:164 | tp | the code at the line is what the rule describes
 ward:rust/unseparated-literal-suffix | tokio/tokio/tests/support/leaked_buffers.rs:21 | tp | the code at the line is what the rule describes
@@ -111,27 +164,9 @@ ward:rust/wildcard-imports | tokio/tokio/src/net/windows/named_pipe.rs:43 | tp |
 ward:rust/wildcard-imports | tokio/tokio/src/process/mod.rs:1664 | tp | a glob import of super in a module that is not test code
 ward:rust/wildcard-imports | tokio/tokio/src/sync/oneshot.rs:384 | tp | a glob import of a child module in a module that is not test code
 ward:rust/wildcard-imports | tokio/tokio/src/util/linked_list.rs:468 | un | use super::* in a module under cfg(any(test, fuzzing)), which is test code that fuzzing builds also compile
+ward:rust/with-capacity-zero | tokio/tokio/tests/time_interval.rs:482 | tp | Vec::with_capacity(0) allocates nothing; Vec::new says it
 ward:rust/write-with-newline | ripgrep/crates/core/flags/doc/help.rs:148 | tp | the code at the line is what the rule describes
 ward:rust/write-with-newline | ripgrep/crates/core/flags/doc/help.rs:98 | tp | the code at the line is what the rule describes
 ward:rust/write-with-newline | ripgrep/crates/core/flags/doc/man.rs:61 | tp | the code at the line is what the rule describes
 ward:rust/write-with-newline | ripgrep/crates/core/main.rs:459 | tp | the code at the line is what the rule describes
 ward:rust/writeln-empty-string | ripgrep/crates/searcher/src/testutil.rs:183 | tp | the code at the line is what the rule describes
-ward:rust/int-plus-one | tokio/tokio/src/sync/tests/loom_semaphore_batch.rs:25 | tp | a <= b - 1 that is a < b
-ward:rust/command-injection | atuin/crates/atuin-common/build.rs:24 | fp | the program is the RUSTC variable that Cargo sets for a build script and the argument is a constant
-ward:rust/command-injection | atuin/crates/atuin-common/src/atuin_exe.rs:139 | un | runs the atuin found first on the user PATH with a fixed argument and a cleared environment; the PATH is the user own
-ward:rust/command-injection | atuin/crates/atuin-common/src/atuin_exe.rs:166 | un | runs an atuin found on the user PATH with a fixed argument and a cleared environment; the PATH is the user own
-ward:rust/command-injection | atuin/crates/atuin-common/src/shell.rs:105 | fp | the program is a constant (dscl) started with an argument vector and no shell; USER only names a path argument
-ward:rust/command-injection | atuin/crates/atuin/src/command/client/scripts.rs:141 | tp | the EDITOR variable is split and run as a command; by design for a local command-line tool, not reachable from a request
-ward:rust/command-injection | atuin/crates/atuin/src/command/client/search/interactive.rs:3240 | fp | test code; the program is a shell name that a test table gives, with an optional test override variable
-ward:rust/command-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:202 | fp | test code; the shell is found by the test itself and no external input reaches it
-ward:rust/command-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:209 | fp | test code; the shell is found by the test itself and no external input reaches it
-ward:rust/path-injection | atuin/crates/atuin-daemon/build.rs:54 | fp | build script; the path is below OUT_DIR, which Cargo sets
-ward:rust/path-injection | atuin/crates/atuin-octavo/build.rs:18 | fp | build script; the path is below OUT_DIR, which Cargo sets
-ward:rust/path-injection | atuin/crates/atuin/build.rs:80 | fp | build script; the path is below OUT_DIR, which Cargo sets
-ward:rust/path-injection | atuin/crates/atuin/build.rs:87 | fp | build script; paths are below OUT_DIR and the plugin build folder
-ward:rust/path-injection | atuin/crates/atuin/build.rs:106 | fp | build script; the file is below OUT_DIR, which Cargo sets
-ward:rust/path-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:202 | fp | test code; the path is a shell found by the test itself
-ward:rust/unsafe-public-function | atuin/crates/atuin-common/src/os/unix/process/close_fds.rs:17 | tp | a public safe function whose body holds unsafe code, as the rule describes
-ward:rust/unsafe-public-function | atuin/crates/atuin-common/src/os/windows/disk.rs:13 | tp | a public safe function whose body holds unsafe code, as the rule describes
-ward:rust/unsafe-public-function | atuin/crates/atuin-common/src/os/windows/mod.rs:14 | tp | a public safe function whose body holds unsafe code, as the rule describes
-ward:rust/unsafe-public-function | atuin/crates/atuin-pty-proxy/src/foreground.rs:29 | tp | a public safe function whose body holds unsafe code (with a SAFETY comment), as the rule describes

@@ -8,7 +8,7 @@
 ripgrep | files 100 | not analysed 0
 tokio | files 811 | not analysed 0
 atuin | files 686 | not analysed 5
-rules 109 | not run (need type facts) 0 | findings 4189
+rules 151 | not run (need type facts) 0 | findings 4237
 ward:rust/allow-attributes | findings 361 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/allow-attributes-without-reason | findings 359 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/almost-swapped | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -31,10 +31,14 @@ ward:rust/err-expect | findings 1 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/exit | findings 21 | labelled 2 | tp 2 | fp 0 | un 0
 ward:rust/expect-fun-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/expect-used | findings 280 | labelled 3 | tp 3 | fp 0 | un 0
+ward:rust/explicit-counter-loop | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/filter-next | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/for-kv-map | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/get-first | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
+ward:rust/get-unwrap | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/identity-op | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/ifs-same-cond | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/implicit-saturating-add | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/inline-always | findings 33 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/int-plus-one | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/invalid-regex | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -44,8 +48,36 @@ ward:rust/iter-nth-zero | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/iter-skip-zero | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/iterator-step-by-zero | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/len-zero | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/let-and-return | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
+ward:rust/manual-bits | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-c-str-literals | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-clamp | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-filter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-find | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-find-map | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-flatten | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-hash-one | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-inspect | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-is-ascii-check | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-isolate-lowest-one | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-let-else | findings 30 | labelled 17 | tp 17 | fp 0 | un 0
+ward:rust/manual-map | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-next-back | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-ok-err | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-pattern-char-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/manual-range-contains | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-range-patterns | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-rem-euclid | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-repeat-n | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-saturating-arithmetic | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-split-once | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/manual-string-new | findings 9 | labelled 4 | tp 4 | fp 0 | un 0
+ward:rust/manual-strip | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
+ward:rust/manual-swap | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-take | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-unwrap-or | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
+ward:rust/manual-unwrap-or-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/manual-while-let-some | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/map-clone | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/map-flatten | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/mem-forget | findings 11 | labelled 3 | tp 3 | fp 0 | un 0
@@ -57,7 +89,9 @@ ward:rust/modulo-one | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/needless-bool | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/needless-else | findings 2 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/needless-if | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
+ward:rust/needless-late-init | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/needless-pub-self | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
+ward:rust/needless-range-loop | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/needless-return | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
 ward:rust/neg-multiply | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/never-loop | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -80,17 +114,21 @@ ward:rust/print-stderr | findings 40 | labelled 3 | tp 3 | fp 0 | un 0
 ward:rust/print-stdout | findings 243 | labelled 3 | tp 3 | fp 0 | un 0
 ward:rust/print-with-newline | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/println-empty-string | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/question-mark | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
 ward:rust/redundant-closure | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/redundant-field-names | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/redundant-pattern-matching | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
 ward:rust/redundant-semicolons | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/redundant-static-lifetimes | findings 39 | labelled 4 | tp 4 | fp 0 | un 0
+ward:rust/same-item-push | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/search-is-some | findings 7 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/self-assignment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/server-side-request-forgery | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/single-char-add-str | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
 ward:rust/single-component-path-imports | findings 2 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/single-element-loop | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/sql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/string-lit-as-bytes | findings 9 | labelled 9 | tp 9 | fp 0 | un 0
 ward:rust/text-direction-codepoint-in-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/tls-verification-disabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/todo | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -111,9 +149,13 @@ ward:rust/unused-unit | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/unused-variables | findings 5 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/unwrap-or-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/unwrap-used | findings 419 | labelled 3 | tp 3 | fp 0 | un 0
+ward:rust/useless-concat | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/useless-format | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
+ward:rust/while-let-loop | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/while-let-on-iterator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/while-true | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/wildcard-imports | findings 9 | labelled 4 | tp 3 | fp 0 | un 1
+ward:rust/with-capacity-zero | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/write-with-newline | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/writeln-empty-string | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/zero-prefixed-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0

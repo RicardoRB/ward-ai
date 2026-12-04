@@ -1,0 +1,556 @@
+# Rust rules for the manual-* patterns, the loop lints and a few related simplifications of Clippy (#682). Each rule
+# reports a shape that the syntax proves: a literal, a std path or a method that only one type has. A rule that
+# needs the type of a value reads only the type that the file states (see RustReceiverTypes).
+# A regular expression matches the compact text of a node (its tokens without spaces).
+
+[[rules]]
+id = "ward:rust/explicit-counter-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-counter-loop"
+message = "use enumerate instead of counting by hand"
+'''
+
+[[rules]]
+id = "ward:rust/for-kv-map"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-for-kv-map"
+message = "use keys or values instead of iterating over the pairs of a map and ignoring one half"
+'''
+
+[[rules]]
+id = "ward:rust/get-unwrap"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-get-unwrap"
+message = "index the collection instead of calling get and unwrap"
+'''
+
+[[rules]]
+id = "ward:rust/implicit-saturating-add"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+text = '^if(\w+(?:\.\w+)*)(?:!=|<)(?:[iu](?:8|16|32|64|128|size))::MAX\{\1\+=1;?\}$'
+message = "use saturating_add instead of checking against the maximum before adding one"
+'''
+
+[[rules]]
+id = "ward:rust/let-and-return"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-let-and-return"
+message = "return the value directly instead of binding it and returning the binding"
+'''
+
+[[rules]]
+id = "ward:rust/manual-bits"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '^(?:size_of::<(?:[iu](?:8|16|32|64|128|size))>\(\)\*8|8\*size_of::<(?:[iu](?:8|16|32|64|128|size))>\(\))$'
+message = "use the BITS constant of the integer type instead of multiplying its size by 8"
+'''
+
+[[rules]]
+id = "ward:rust/manual-c-str-literals"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '^(?:(?:std|core)::ffi::|ffi::)?CStr::from_bytes_with_nul(?:_unchecked)?\(b"(?:[ !#-\[\]-~]|\\[nrt\\\x27\x22])*\\0"\)(?:\.unwrap\(\)|\.expect\((?:[^()]++|\([^()]*+\))*+\))?$'
+message = "use a C string literal, c\"...\", instead of building the CStr from a byte string"
+'''
+
+[[rules]]
+id = "ward:rust/manual-clamp"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-clamp"
+message = "use clamp instead of max followed by min"
+'''
+
+[[rules]]
+id = "ward:rust/manual-filter"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression", "ifExpression", "expression"]
+text = '^match[^{}]+\{Some\((\w+)\)=>(?:\{)?if[^{};?]+\{Some\(\1\)\}else\{None\}(?:;?\})?,?(?:None|_)=>(?:\{)?None(?:;?\})?,?\}$|^ifletSome\((\w+)\)=[^{}]+\{if[^{};?]+\{Some\(\2\)\}else\{None\}\}else\{None\}$|\.and_then\(\|(\w+)\|if[^{};?]+\{Some\(\3\)\}else\{None\}\)$'
+message = "use Option::filter instead of rebuilding the option when a condition holds"
+'''
+
+[[rules]]
+id = "ward:rust/manual-find"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-find-loop"
+message = "use Iterator::find instead of looping and returning the first match"
+'''
+
+[[rules]]
+id = "ward:rust/manual-find-map"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '\.find\(\|&?(\w+)\|\1\.is_(?:some|ok)\(\)\)\.map\(\|(\w+)\|\2\.unwrap\(\)\)$'
+message = "use find_map instead of finding the first Some or Ok and unwrapping it"
+'''
+
+[[rules]]
+id = "ward:rust/manual-flatten"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-manual-flatten"
+message = "use flatten on the iterator instead of matching Some or Ok in the loop"
+'''
+
+[[rules]]
+id = "ward:rust/manual-hash-one"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-manual-hash-one"
+message = "use BuildHasher::hash_one instead of building, feeding and finishing a hasher"
+'''
+
+[[rules]]
+id = "ward:rust/manual-inspect"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '\.map\(\|(\w+)\|\{(?!.*(?:return|\?|break|continue|await|let(?:mut)?\1\b|\|\1\|))(?:[^{}\x22]|\x22[^\x22]*\x22)*;\1\}\)$'
+message = "use inspect instead of a map whose closure returns its argument after a side effect"
+'''
+
+[[rules]]
+id = "ward:rust/manual-is-ascii-check"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "macroInvocation"]
+text = '^(?:\((?:\x27a\x27\.\.=\x27z\x27|b\x27a\x27\.\.=b\x27z\x27|\x27A\x27\.\.=\x27Z\x27|b\x27A\x27\.\.=b\x27Z\x27|\x270\x27\.\.=\x279\x27|b\x270\x27\.\.=b\x279\x27)\)\.contains\(&(?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)|matches!\([^,]*,(?:\x27a\x27\.\.=\x27z\x27|b\x27a\x27\.\.=b\x27z\x27|\x27A\x27\.\.=\x27Z\x27|b\x27A\x27\.\.=b\x27Z\x27|\x270\x27\.\.=\x279\x27|b\x270\x27\.\.=b\x279\x27|\x27a\x27\.\.=\x27z\x27\|\x27A\x27\.\.=\x27Z\x27|\x27A\x27\.\.=\x27Z\x27\|\x27a\x27\.\.=\x27z\x27|\x270\x27\.\.=\x279\x27\|\x27a\x27\.\.=\x27f\x27\|\x27A\x27\.\.=\x27F\x27|\x27a\x27\.\.=\x27f\x27\|\x27A\x27\.\.=\x27F\x27\|\x270\x27\.\.=\x279\x27)\))$'
+message = "use the is_ascii_* method of the character instead of comparing it with a range"
+'''
+
+[[rules]]
+id = "ward:rust/manual-isolate-lowest-one"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '^([A-Za-z_][\w.]*)&\1\.wrapping_neg\(\)$'
+message = "use isolate_lowest_one instead of and-ing the value with its negation"
+'''
+
+[[rules]]
+id = "ward:rust/manual-let-else"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement"]
+text = '^let\w+=match[^{}]+\{Some\((\w+)\)=>(?:\{)?\1(?:\})?,?(?:None|_)=>(?:\{)?(?:return[^;{}]*|continue|break|panic!\([^{}]*\));?(?:\})?,?\};$|^let\w+=match[^{}]+\{(?:None|_)=>(?:\{)?(?:return[^;{}]*|continue|break|panic!\([^{}]*\));?(?:\})?,?Some\((\w+)\)=>(?:\{)?\2(?:\})?,?\};$|^let\w+=ifletSome\((\w+)\)=[^{}]+\{\3\}else\{(?:return[^;{}]*|continue|break);?\};$|^let\w+=match[^{}]+\{Ok\((\w+)\)=>(?:\{)?\4(?:\})?,?(?:Err\(_\)|_)=>(?:\{)?(?:return[^;{}]*|continue|break|panic!\([^{}]*\));?(?:\})?,?\};$'
+message = "use let-else instead of matching and diverging in the other arm"
+'''
+
+[[rules]]
+id = "ward:rust/manual-map"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression", "ifExpression"]
+text = '^match&?(?:mut)?(\w+)(?:\.\w+|\([^(){}]*\))*\{Some\((\w+)\)=>(?:\{)?Some\(((?!.*\b\1\b)(?!.*(?:return|break|continue|await))[^{};?]*)\)(?:;?\})?,?(?:None|_)=>(?:\{)?None(?:;?\})?,?\}$|^match&?(?:mut)?(\w+)(?:\.\w+|\([^(){}]*\))*\{(?:None|_)=>(?:\{)?None(?:;?\})?,?Some\((\w+)\)=>(?:\{)?Some\(((?!.*\b\4\b)(?!.*(?:return|break|continue|await))[^{};?]*)\)(?:;?\})?,?\}$|^ifletSome\((\w+)\)=&?(?:mut)?(\w+)(?:\.\w+|\([^(){}]*\))*\{Some\(((?!.*\b\8\b)(?!.*(?:return|break|continue|await))[^{};?]*)\)\}else\{None\}$'
+message = "use Option::map instead of matching Some to Some and None to None"
+'''
+
+[[rules]]
+id = "ward:rust/manual-next-back"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '\.rev\(\)\.next\(\)$'
+message = "use next_back instead of reversing the iterator to take its first item"
+'''
+
+[[rules]]
+id = "ward:rust/manual-ok-err"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression", "ifExpression"]
+text = '^match[^{}]+\{Ok\((\w+)\)=>(?:\{)?Some\(\1\)(?:;?\})?,?(?:Err\(_\)|_)=>(?:\{)?None(?:;?\})?,?\}$|^match[^{}]+\{(?:Err\(_\)|_)=>(?:\{)?None(?:;?\})?,?Ok\((\w+)\)=>(?:\{)?Some\(\2\)(?:;?\})?,?\}$|^ifletOk\((\w+)\)=[^{}]+\{Some\(\3\)\}else\{None\}$|^match[^{}]+\{Err\((\w+)\)=>(?:\{)?Some\(\4\)(?:;?\})?,?(?:Ok\(_\)|_)=>(?:\{)?None(?:;?\})?,?\}$|^ifletErr\((\w+)\)=[^{}]+\{Some\(\5\)\}else\{None\}$'
+message = "use Result::ok or Result::err instead of matching the result into an option"
+'''
+
+[[rules]]
+id = "ward:rust/manual-pattern-char-comparison"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '\.(?:split|split_terminator|find|rfind|contains|starts_with|ends_with|trim_start_matches)\(\|(\w+)(?::char)?\|\1==\x27(?:\\.|[^\x27\\])+\x27(?:\|\|\1==\x27(?:\\.|[^\x27\\])+\x27)*\)$'
+message = "pass an array of the characters as the pattern instead of a closure that compares each one"
+'''
+
+[[rules]]
+id = "ward:rust/manual-range-patterns"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-range-patterns"
+message = "use a range pattern instead of listing consecutive integers"
+'''
+
+[[rules]]
+id = "ward:rust/manual-rem-euclid"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '^\(\(([A-Za-z_][\w.]*)%(\d+)\)\+\2\)%\2$'
+message = "use rem_euclid instead of adding the modulus and taking the remainder again"
+'''
+
+[[rules]]
+id = "ward:rust/manual-repeat-n"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '^(?:(?:std|core)::)?iter::repeat\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)\.take\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)$'
+message = "use std::iter::repeat_n instead of repeat followed by take"
+'''
+
+[[rules]]
+id = "ward:rust/manual-saturating-arithmetic"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '\.checked_add\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)\.unwrap_or\(u(?:8|16|32|64|128|size)::MAX\)$|\.checked_sub\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)\.unwrap_or\(u(?:8|16|32|64|128|size)::MIN\)$'
+message = "use saturating_add or saturating_sub instead of unwrapping the checked result to the limit"
+'''
+
+[[rules]]
+id = "ward:rust/manual-split-once"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '\.r?splitn\(2,(?:\x27(?:\\.|[^\x27\\])+\x27|"(?:[^"\\]|\\.)*")\)\.nth\(1\)$'
+message = "use split_once or rsplit_once instead of splitting into two parts and taking the second"
+'''
+
+[[rules]]
+id = "ward:rust/manual-strip"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-strip"
+message = "use strip_prefix or strip_suffix instead of testing and slicing"
+'''
+
+[[rules]]
+id = "ward:rust/manual-swap"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-manual-swap"
+message = "use std::mem::swap instead of swapping through a temporary"
+'''
+
+[[rules]]
+id = "ward:rust/manual-take"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+text = '^if(\w+)\{\1=false;true\}else\{false\}$'
+message = "use std::mem::take to read the flag and reset it"
+'''
+
+[[rules]]
+id = "ward:rust/manual-unwrap-or"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression", "ifExpression"]
+text = '^match[^{}]+\{Some\((\w+)\)=>(?:\{)?\1(?:;?\})?,?(?:None|_)=>(?:\{)?(?:[1-9][\d_]*(?:[iu](?:8|16|32|64|128|size))?|\d+\.\d*[1-9]\d*(?:f32|f64)?|\"[^\"\\]+\"|true|(?:[iu](?:8|16|32|64|128|size))::(?:MAX|MIN))(?:;?\})?,?\}$|^match[^{}]+\{(?:None|_)=>(?:\{)?(?:[1-9][\d_]*(?:[iu](?:8|16|32|64|128|size))?|\d+\.\d*[1-9]\d*(?:f32|f64)?|\"[^\"\\]+\"|true|(?:[iu](?:8|16|32|64|128|size))::(?:MAX|MIN))(?:;?\})?,?Some\((\w+)\)=>(?:\{)?\2(?:;?\})?,?\}$|^ifletSome\((\w+)\)=[^{}]+\{\3\}else\{(?:[1-9][\d_]*(?:[iu](?:8|16|32|64|128|size))?|\d+\.\d*[1-9]\d*(?:f32|f64)?|\"[^\"\\]+\"|true|(?:[iu](?:8|16|32|64|128|size))::(?:MAX|MIN))\}$|^match[^{}]+\{Ok\((\w+)\)=>(?:\{)?\4(?:;?\})?,?(?:Err\(_\)|_)=>(?:\{)?(?:[1-9][\d_]*(?:[iu](?:8|16|32|64|128|size))?|\d+\.\d*[1-9]\d*(?:f32|f64)?|\"[^\"\\]+\"|true|(?:[iu](?:8|16|32|64|128|size))::(?:MAX|MIN))(?:;?\})?,?\}$|^match[^{}]+\{(?:Err\(_\)|_)=>(?:\{)?(?:[1-9][\d_]*(?:[iu](?:8|16|32|64|128|size))?|\d+\.\d*[1-9]\d*(?:f32|f64)?|\"[^\"\\]+\"|true|(?:[iu](?:8|16|32|64|128|size))::(?:MAX|MIN))(?:;?\})?,?Ok\((\w+)\)=>(?:\{)?\5(?:;?\})?,?\}$|^ifletOk\((\w+)\)=[^{}]+\{\6\}else\{(?:[1-9][\d_]*(?:[iu](?:8|16|32|64|128|size))?|\d+\.\d*[1-9]\d*(?:f32|f64)?|\"[^\"\\]+\"|true|(?:[iu](?:8|16|32|64|128|size))::(?:MAX|MIN))\}$'
+message = "use unwrap_or with the default value instead of matching"
+'''
+
+[[rules]]
+id = "ward:rust/manual-unwrap-or-default"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression", "ifExpression"]
+text = '^match[^{}]+\{Some\((\w+)\)=>(?:\{)?\1(?:;?\})?,?(?:None|_)=>(?:\{)?(?:0(?:[iu](?:8|16|32|64|128|size))?|false|\"\"|String::new\(\)|Vec::new\(\)|Default::default\(\))(?:;?\})?,?\}$|^match[^{}]+\{(?:None|_)=>(?:\{)?(?:0(?:[iu](?:8|16|32|64|128|size))?|false|\"\"|String::new\(\)|Vec::new\(\)|Default::default\(\))(?:;?\})?,?Some\((\w+)\)=>(?:\{)?\2(?:;?\})?,?\}$|^ifletSome\((\w+)\)=[^{}]+\{\3\}else\{(?:0(?:[iu](?:8|16|32|64|128|size))?|false|\"\"|String::new\(\)|Vec::new\(\)|Default::default\(\))\}$|^match[^{}]+\{Ok\((\w+)\)=>(?:\{)?\4(?:;?\})?,?(?:Err\(_\)|_)=>(?:\{)?(?:0(?:[iu](?:8|16|32|64|128|size))?|false|\"\"|String::new\(\)|Vec::new\(\)|Default::default\(\))(?:;?\})?,?\}$|^match[^{}]+\{(?:Err\(_\)|_)=>(?:\{)?(?:0(?:[iu](?:8|16|32|64|128|size))?|false|\"\"|String::new\(\)|Vec::new\(\)|Default::default\(\))(?:;?\})?,?Ok\((\w+)\)=>(?:\{)?\5(?:;?\})?,?\}$|^ifletOk\((\w+)\)=[^{}]+\{\6\}else\{(?:0(?:[iu](?:8|16|32|64|128|size))?|false|\"\"|String::new\(\)|Vec::new\(\)|Default::default\(\))\}$'
+message = "use unwrap_or_default instead of matching with the default value"
+'''
+
+[[rules]]
+id = "ward:rust/manual-while-let-some"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-manual-while-let-some"
+message = "use while let Some(x) = v.pop() instead of testing is_empty and popping"
+'''
+
+[[rules]]
+id = "ward:rust/needless-late-init"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-late-init"
+message = "give the value in the let instead of declaring the variable first"
+'''
+
+[[rules]]
+id = "ward:rust/needless-range-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-range-loop"
+message = "iterate over the collection instead of indexing it with a range"
+'''
+
+[[rules]]
+id = "ward:rust/question-mark"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression", "ifExpression"]
+text = '^if\w+(?:\.\w+)*\.is_none\(\)\{returnNone;?\}$|^match[^{}]+\{Some\((\w+)\)=>(?:\{)?\1(?:\})?,?None=>(?:\{)?returnNone;?(?:\})?,?\}$|^match[^{}]+\{None=>(?:\{)?returnNone;?(?:\})?,?Some\((\w+)\)=>(?:\{)?\2(?:\})?,?\}$|^ifletSome\((\w+)\)=[^{}]+\{\3\}else\{returnNone;?\}$|^match[^{}]+\{Ok\((\w+)\)=>(?:\{)?\4(?:\})?,?Err\((\w+)\)=>(?:\{)?returnErr\(\5\);?(?:\})?,?\}$'
+message = "use the ? operator instead of returning early by hand"
+'''
+
+[[rules]]
+id = "ward:rust/same-item-push"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-same-item-push"
+message = "build the vector with vec![item; n], resize or extend instead of pushing the same value in a loop"
+'''
+
+[[rules]]
+id = "ward:rust/single-element-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-single-element-loop"
+message = "the loop runs once; bind the element with let"
+'''
+
+[[rules]]
+id = "ward:rust/string-lit-as-bytes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '^(?:"(?:[ !#-\[\]-~]|\\[nrt0\\\x27\x22])*+"|r(#*)"[ !#-~]*+"\1)\.as_bytes\(\)$'
+message = "use a byte string literal, b\"...\", instead of converting an ASCII string literal"
+'''
+
+[[rules]]
+id = "ward:rust/useless-concat"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation"]
+text = '^concat!\((?:"(?:[^"\\]|\\.)*"|\x27(?:[^\x27\\]|\\.)+\x27|-?\d[\w.]*)\)$'
+message = "concat! with a single literal does nothing; write the literal"
+'''
+
+[[rules]]
+id = "ward:rust/while-let-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-while-let-loop"
+message = "use while let instead of matching at the start of a loop and breaking"
+'''
+
+[[rules]]
+id = "ward:rust/while-let-on-iterator"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-while-let-iterator"
+message = "use a for loop instead of calling next in while let"
+'''
+
+[[rules]]
+id = "ward:rust/with-capacity-zero"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '^(?:(?:std|alloc)::(?:\w+::)*)?(?:Vec|String|VecDeque|HashMap|HashSet|BinaryHeap|OsString)(?:::<[^()]*>)?::with_capacity\(0(?:usize)?\)$'
+message = "a capacity of zero allocates nothing; use new"
+'''
