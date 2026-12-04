@@ -1,0 +1,237 @@
+//! The ports' default behaviour, the caches and the work limit.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use ward_analysis_api::application::{CachedScopes, CachedTypeFacts, sha256};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::port::{
+    AnalysisFailed, FilePhase, FileWork, LanguageFrontend, NoScopes, ParseResult, ProjectContext,
+    ScopeAnalysis, TypeFacts, UntimedFileWork, WorkLimit, time,
+};
+use ward_analysis_api::domain::scope::UnitScopes;
+use ward_analysis_api::domain::types::{FactKind, SpanFacts, TypeRef, UnitTypeFacts};
+
+fn span() -> Span {
+    Span::new(1, 1, 1, 2, 0, 1).unwrap()
+}
+
+fn unit(text: &str) -> SourceUnit {
+    SourceUnit::new("a.py", AnalysisLanguage::Python, text).unwrap()
+}
+
+fn tree() -> SyntaxNode {
+    SyntaxNode::leaf("module", span())
+}
+
+#[derive(Default)]
+struct Counting {
+    calls: AtomicUsize,
+}
+
+impl ScopeAnalysis for Counting {
+    fn analyze(&self, _unit: &SourceUnit, _tree: &SyntaxNode) -> Arc<UnitScopes> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        Arc::new(UnitScopes::empty())
+    }
+
+    fn builtins(&self, _environments: &BTreeSet<String>) -> BTreeSet<String> {
+        BTreeSet::from(["len".to_owned()])
+    }
+
+    fn project_digest(&self) -> String {
+        "digest".to_owned()
+    }
+
+    fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
+        BTreeMap::from([("A".to_owned(), vec!["B".to_owned()])])
+    }
+}
+
+struct Frontend;
+
+impl LanguageFrontend for Frontend {
+    fn parse(&self, _unit: &SourceUnit) -> ParseResult {
+        ParseResult { tree: tree(), diagnostics: Vec::new() }
+    }
+}
+
+#[test]
+fn scopes_are_built_once_for_the_same_language_path_and_text() {
+    let inner = Arc::new(Counting::default());
+    let cached = CachedScopes::new(inner.clone());
+    let first = cached.analyze(&unit("x = 1"), &tree());
+    let again = cached.analyze(&unit("x = 1"), &tree());
+    assert!(Arc::ptr_eq(&first, &again));
+    cached.analyze(&unit("x = 2"), &tree());
+    assert_eq!(inner.calls.load(Ordering::SeqCst), 2);
+    assert_eq!(cached.builtins(&BTreeSet::new()).len(), 1);
+    assert_eq!(cached.project_digest(), "digest");
+    assert_eq!(cached.project_class_bases()["A"], ["B"]);
+}
+
+#[test]
+fn a_cache_over_a_project_free_analysis_stays_as_it_is() {
+    let project = ProjectContext {
+        units: vec![unit("x")],
+        files: BTreeMap::new(),
+        frontend: Arc::new(Frontend),
+    };
+    assert!(CachedScopes::new(Arc::new(Counting::default())).for_project(&project).is_none());
+    assert!(NoScopes.for_project(&project).is_none());
+    assert_eq!(NoScopes.project_digest(), "");
+    assert!(NoScopes.project_class_bases().is_empty());
+    assert!(NoScopes.builtins(&BTreeSet::new()).is_empty());
+    assert_eq!(NoScopes.analyze(&unit("x"), &tree()).scopes().len(), 2);
+    assert_eq!(project.frontend.parse(&project.units[0]).tree.kind, "module");
+}
+
+struct Projected;
+
+impl ScopeAnalysis for Projected {
+    fn analyze(&self, _unit: &SourceUnit, _tree: &SyntaxNode) -> Arc<UnitScopes> {
+        Arc::new(UnitScopes::empty())
+    }
+
+    fn builtins(&self, _environments: &BTreeSet<String>) -> BTreeSet<String> {
+        BTreeSet::new()
+    }
+
+    fn for_project(&self, _project: &ProjectContext) -> Option<Arc<dyn ScopeAnalysis>> {
+        Some(Arc::new(Counting::default()))
+    }
+}
+
+#[test]
+fn a_cache_over_a_project_analysis_caches_the_project_one() {
+    let project = ProjectContext {
+        units: Vec::new(),
+        files: BTreeMap::new(),
+        frontend: Arc::new(Frontend),
+    };
+    let scoped = CachedScopes::new(Arc::new(Projected)).for_project(&project).unwrap();
+    assert_eq!(scoped.project_digest(), "digest");
+}
+
+struct Facts {
+    calls: AtomicUsize,
+}
+
+impl TypeFacts for Facts {
+    fn facts_of(
+        &self,
+        _unit: &SourceUnit,
+        spans: &[Span],
+        _kinds: &BTreeSet<FactKind>,
+    ) -> Arc<UnitTypeFacts> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        let known = SpanFacts { ty: Some(TypeRef::of("int").unwrap()), ..SpanFacts::default() };
+        Arc::new(UnitTypeFacts::new(BTreeMap::from([(UnitTypeFacts::key(&spans[0]), known)])))
+    }
+}
+
+#[test]
+fn type_facts_are_asked_once_and_the_default_types_of_uses_the_facts() {
+    let inner = Arc::new(Facts { calls: AtomicUsize::new(0) });
+    let cached = CachedTypeFacts::new(inner.clone(), "classpath");
+    let kinds = BTreeSet::from([FactKind::Type]);
+    cached.facts_of(&unit("a"), &[span()], &kinds);
+    cached.facts_of(&unit("a"), &[span()], &kinds);
+    assert_eq!(inner.calls.load(Ordering::SeqCst), 1);
+    cached.facts_of(&unit("a"), &[span()], &BTreeSet::from([FactKind::Call]));
+    assert_eq!(inner.calls.load(Ordering::SeqCst), 2);
+    let other = Span::new(2, 2, 2, 3, 5, 6).unwrap();
+    let types = cached.types_of(&unit("a"), &[span(), other]);
+    assert_eq!(types.types.len(), 1);
+    assert_eq!(types.types[&span()], "int");
+}
+
+#[test]
+fn sha256_is_lowercase_hex() {
+    assert_eq!(
+        sha256("abc"),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
+    assert_eq!(sha256("").len(), 64);
+}
+
+#[test]
+fn a_failure_keeps_its_cause() {
+    use std::error::Error;
+    let plain = AnalysisFailed::new("boom");
+    assert!(plain.source().is_none());
+    let caused = AnalysisFailed::caused_by("outer", plain);
+    assert_eq!(caused.to_string(), "outer");
+    assert_eq!(caused.source().map(ToString::to_string), Some("boom".to_owned()));
+}
+
+struct Recording(Mutex<Vec<String>>);
+
+impl FileWork for Recording {
+    fn run(&self, path: &str, phase: FilePhase, label: &str, work: &mut dyn FnMut()) {
+        self.0.lock().unwrap().push(format!("{path} {phase:?} {label}"));
+        work();
+    }
+}
+
+struct Skipping;
+
+impl FileWork for Skipping {
+    fn run(&self, _path: &str, _phase: FilePhase, _label: &str, _work: &mut dyn FnMut()) {}
+}
+
+#[test]
+fn timed_work_returns_its_value_through_the_file_work() {
+    let recording = Recording(Mutex::new(Vec::new()));
+    assert_eq!(time(&recording, "a.py", FilePhase::Parse, "parse", || 7), Some(7));
+    assert_eq!(recording.0.lock().unwrap().as_slice(), ["a.py Parse parse"]);
+    assert_eq!(time(&UntimedFileWork, "a", FilePhase::Analysis, "x", || "v"), Some("v"));
+    assert_eq!(time(&Skipping, "a", FilePhase::Analysis, "x", || 1), None);
+    let mut waited = false;
+    UntimedFileWork.waiting(&mut || waited = true);
+    assert!(waited);
+}
+
+#[test]
+fn a_work_limit_needs_a_thread() {
+    assert!(WorkLimit::new(0).is_none());
+    assert_eq!(WorkLimit::new(3).unwrap().threads(), 3);
+    assert_eq!(WorkLimit::serial().threads(), 1);
+}
+
+#[test]
+fn map_keeps_the_order_of_the_items_and_never_exceeds_the_permits() {
+    let limit = WorkLimit::new(3).unwrap();
+    let running = AtomicUsize::new(0);
+    let peak = AtomicUsize::new(0);
+    let items: Vec<usize> = (0..20).collect();
+    let doubled = limit.map(&items, |item| {
+        let now = running.fetch_add(1, Ordering::SeqCst) + 1;
+        peak.fetch_max(now, Ordering::SeqCst);
+        std::thread::sleep(std::time::Duration::from_millis(2));
+        running.fetch_sub(1, Ordering::SeqCst);
+        item * 2
+    });
+    assert_eq!(doubled, items.iter().map(|i| i * 2).collect::<Vec<_>>());
+    assert!(peak.load(Ordering::SeqCst) <= 3);
+    assert!(limit.map(&Vec::<usize>::new(), |item| *item).is_empty());
+}
+
+#[test]
+fn a_thread_that_holds_a_permit_lends_it_while_it_maps() {
+    let limit = WorkLimit::serial();
+    let inner = limit.holding(|| limit.map(&[1, 2, 3], |item| item + 1));
+    assert_eq!(inner, [2, 3, 4]);
+    assert_eq!(limit.holding(|| 5), 5);
+}
+
+#[test]
+#[should_panic(expected = "item failed")]
+fn a_failed_item_ends_the_call() {
+    let limit = WorkLimit::new(2).unwrap();
+    let items: Vec<usize> = (0..50).collect();
+    limit.map(&items, |item| {
+        assert!(*item != 3, "item failed");
+        *item
+    });
+}

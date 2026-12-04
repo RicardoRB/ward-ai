@@ -1,0 +1,113 @@
+//! Finds the binding a name refers to.
+
+use super::model::{Binding, BindingFlag, BindingKind, ClassScopes, Scope, ScopeKind};
+
+pub(super) struct Found<'a> {
+    pub(super) binding: &'a Binding,
+    pub(super) before: bool,
+}
+
+pub(super) struct ScopeResolver<'a> {
+    scopes: &'a [Scope],
+    class_scopes: ClassScopes,
+}
+
+impl<'a> ScopeResolver<'a> {
+    pub(super) const fn new(scopes: &'a [Scope], class_scopes: ClassScopes) -> Self {
+        Self {
+            scopes,
+            class_scopes,
+        }
+    }
+
+    pub(super) fn resolve(&self, name: &str, from: usize, offset: usize) -> Option<Found<'a>> {
+        self.search(name, from, Some(from), offset)
+    }
+
+    fn search(
+        &self,
+        name: &str,
+        start: usize,
+        first: Option<usize>,
+        offset: usize,
+    ) -> Option<Found<'a>> {
+        let mut current = first;
+        while let Some(id) = current {
+            let scope = &self.scopes[id];
+            let candidates = self.candidates(scope, name, id == start);
+            if !candidates.is_empty() {
+                let found = self.choose(&candidates, start, offset);
+                if !is_alias(found.binding, scope) {
+                    return Some(found);
+                }
+                let next = if found.binding.has(BindingFlag::Global) {
+                    Some(self.module_of(id))
+                } else {
+                    scope.parent
+                };
+                return self.search(name, start, next, offset);
+            }
+            current = scope.parent;
+        }
+        None
+    }
+
+    fn module_of(&self, id: usize) -> usize {
+        let mut current = id;
+        while self.scopes[current].kind != ScopeKind::Module {
+            match self.scopes[current].parent {
+                Some(parent) => current = parent,
+                None => break,
+            }
+        }
+        current
+    }
+
+    fn candidates(&self, scope: &'a Scope, name: &str, own: bool) -> Vec<&'a Binding> {
+        if scope.kind == ScopeKind::Class && self.class_scopes == ClassScopes::Skipped && !own {
+            return Vec::new();
+        }
+        scope.bindings.iter().filter(|binding| binding.name == name).collect()
+    }
+
+    fn choose(&self, candidates: &[&'a Binding], start: usize, offset: usize) -> Found<'a> {
+        let latest = candidates
+            .iter()
+            .rev()
+            .find(|candidate| candidate.declaration.start_offset() <= offset);
+        match latest {
+            Some(binding) => Found {
+                binding,
+                before: false,
+            },
+            None => Found {
+                binding: candidates[0],
+                before: self.is_before(candidates[0], start),
+            },
+        }
+    }
+
+    fn is_before(&self, binding: &Binding, start: usize) -> bool {
+        let hoisted_function =
+            binding.kind == BindingKind::Function && binding.has(BindingFlag::Hoisted);
+        let comprehension = self.scopes[binding.scope].kind == ScopeKind::Comprehension;
+        !hoisted_function && !comprehension && self.body(start) == self.body(binding.scope)
+    }
+
+    fn body(&self, id: usize) -> Option<usize> {
+        let mut current = Some(id);
+        while let Some(scope) = current {
+            let kind = self.scopes[scope].kind;
+            if matches!(kind, ScopeKind::Function | ScopeKind::Lambda | ScopeKind::Module) {
+                return Some(scope);
+            }
+            current = self.scopes[scope].parent;
+        }
+        None
+    }
+}
+
+fn is_alias(binding: &Binding, scope: &Scope) -> bool {
+    scope.kind != ScopeKind::Module
+        && (binding.has(BindingFlag::Global) || binding.has(BindingFlag::Nonlocal))
+}
