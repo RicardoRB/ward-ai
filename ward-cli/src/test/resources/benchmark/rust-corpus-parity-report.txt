@@ -25,6 +25,8 @@ ward:rust/get-first | clippy clippy::get-first | both 0 | ward-extra 0 | clippy-
 ward:rust/identity-op | clippy clippy::identity-op | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/inline-always | clippy clippy::inline-always | both 3 | ward-extra 0 | clippy-only 0
 ward:rust/int-plus-one | clippy clippy::int-plus-one | both 0 | ward-extra 0 | clippy-only 0
+ward:rust/invalid-regex | clippy clippy::invalid-regex | both 0 | ward-extra 0 | clippy-only 0
+ward:rust/invisible-characters | clippy clippy::invisible-characters | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/iter-cloned-collect | clippy clippy::iter-cloned-collect | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/iter-nth-zero | clippy clippy::iter-nth-zero | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/iter-skip-zero | clippy clippy::iter-skip-zero | both 0 | ward-extra 0 | clippy-only 0
@@ -36,6 +38,7 @@ ward:rust/map-flatten | clippy clippy::map-flatten | both 0 | ward-extra 0 | cli
 ward:rust/mem-forget | clippy clippy::mem-forget | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/mem-replace-option-with-none | clippy clippy::mem-replace-option-with-none | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/mem-replace-with-default | clippy clippy::mem-replace-with-default | both 0 | ward-extra 0 | clippy-only 0
+ward:rust/mistyped-literal-suffixes | clippy clippy::mistyped-literal-suffixes | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/mixed-case-hex-literals | clippy clippy::mixed-case-hex-literals | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/modulo-one | clippy clippy::modulo-one | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/needless-bool | clippy clippy::needless-bool | both 0 | ward-extra 0 | clippy-only 0
@@ -44,8 +47,10 @@ ward:rust/needless-if | clippy clippy::needless-if | both 0 | ward-extra 0 | cli
 ward:rust/needless-pub-self | clippy clippy::needless-pub-self | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/needless-return | clippy clippy::needless-return | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/neg-multiply | clippy clippy::neg-multiply | both 0 | ward-extra 0 | clippy-only 0
+ward:rust/nonsensical-open-options | clippy clippy::nonsensical-open-options | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/ok-expect | clippy clippy::ok-expect | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/option-map-or-none | clippy clippy::option-map-or-none | both 0 | ward-extra 0 | clippy-only 0
+ward:rust/out-of-bounds-indexing | clippy clippy::out-of-bounds-indexing | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/panic | clippy clippy::panic | both 2 | ward-extra 0 | clippy-only 0
 ward:rust/partialeq-to-none | clippy clippy::partialeq-to-none | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/print-literal | clippy clippy::print-literal | both 0 | ward-extra 0 | clippy-only 0

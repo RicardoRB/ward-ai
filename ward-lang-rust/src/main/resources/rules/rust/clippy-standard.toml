@@ -239,6 +239,32 @@ message = "compare with a strict inequality instead of adding one"
 '''
 
 [[rules]]
+id = "ward:rust/invalid-regex"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-invalid-regex"
+message = "the pattern is not valid regex syntax and Regex::new fails on it at run time"
+'''
+
+[[rules]]
+id = "ward:rust/invisible-characters"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["STRING_LITERAL", "RAW_STRING_LITERAL", "CHAR_LITERAL"]
+text = '[\u00AD\u200B\u2060]'
+message = "the literal holds an invisible character (zero-width space, soft hyphen or word joiner); write it as an escape"
+'''
+
+[[rules]]
 id = "ward:rust/iter-cloned-collect"
 language = "rust"
 capability = "SYNTAX"
@@ -361,6 +387,21 @@ message = "use mem::take instead of replacing with a default value"
 '''
 
 [[rules]]
+id = "ward:rust/mistyped-literal-suffixes"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["INTEGER_LITERAL"]
+# a decimal literal whose last digit group is a bit width; hexadecimal literals read `_32` as digits and are left alone
+text = '^[0-9](?:[0-9_]*[0-9])?_(?:8|16|32|64)$'
+message = "the literal ends in a number that looks like a type suffix; write the suffix with its letter, such as _i32 or _u64"
+'''
+
+[[rules]]
 id = "ward:rust/mixed-case-hex-literals"
 language = "rust"
 capability = "SYNTAX"
@@ -475,6 +516,21 @@ message = "multiplying by minus one; negate the value"
 '''
 
 [[rules]]
+id = "ward:rust/nonsensical-open-options"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+# an OpenOptions chain that ends in open and turns truncate on together with append, or with read and no write
+text = '^(?:(?:\w+::)*OpenOptions::new|(?:\w+::)*File::options)\(\)(?=(?:\.\w+\([^()]*\))*?\.truncate\(true\))(?:(?=(?:\.\w+\([^()]*\))*?\.append\(true\))|(?=(?:\.\w+\([^()]*\))*?\.read\(true\))(?!(?:\.\w+\([^()]*\))*?\.write\(true\)))(?:\.\w+\([^()]*\))*\.open\(.*\)$'
+message = "truncate needs write access and cannot be combined with append; open fails with these options"
+'''
+
+[[rules]]
 id = "ward:rust/ok-expect"
 language = "rust"
 capability = "SYNTAX"
@@ -500,6 +556,18 @@ check = "forbidden-node"
 kinds = ["expression"]
 text = '\.map_or\(None,(?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)$'
 message = "use and_then instead of map_or with None"
+'''
+
+[[rules]]
+id = "ward:rust/out-of-bounds-indexing"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-out-of-bounds-indexing"
+message = "the index or range lies outside the array, whose length the function states; this panics at run time"
 '''
 
 [[rules]]

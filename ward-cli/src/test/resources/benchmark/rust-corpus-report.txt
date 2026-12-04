@@ -6,7 +6,7 @@
 # Regenerate: ./mvnw -pl ward-cli -am -Dtest=RustCorpusSmokeTest -Dward.corpus.rust=<dir> -Djacoco.skip=true -Dward.benchmark.write=true -Dsurefire.failIfNoSpecifiedTests=false test
 ripgrep | files 100 | not analysed 0
 tokio | files 811 | not analysed 0
-rules 97 | not run (need type facts) 0 | findings 2685
+rules 102 | not run (need type facts) 0 | findings 2685
 ward:rust/allow-attributes | findings 173 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/allow-attributes-without-reason | findings 208 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/approx-constant | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -33,6 +33,8 @@ ward:rust/get-first | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/identity-op | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/inline-always | findings 33 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/int-plus-one | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
+ward:rust/invalid-regex | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/invisible-characters | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/iter-cloned-collect | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/iter-nth-zero | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:rust/iter-skip-zero | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -44,6 +46,7 @@ ward:rust/map-flatten | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/mem-forget | findings 13 | labelled 4 | tp 4 | fp 0 | un 0
 ward:rust/mem-replace-option-with-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/mem-replace-with-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/mistyped-literal-suffixes | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/mixed-case-hex-literals | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/modulo-one | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/needless-bool | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -57,8 +60,10 @@ ward:rust/non-camel-case-types | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/non-shorthand-field-patterns | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/non-snake-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/non-upper-case-globals | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/nonsensical-open-options | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/ok-expect | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
 ward:rust/option-map-or-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:rust/out-of-bounds-indexing | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/panic | findings 77 | labelled 3 | tp 3 | fp 0 | un 0
 ward:rust/partialeq-to-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:rust/path-injection | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
