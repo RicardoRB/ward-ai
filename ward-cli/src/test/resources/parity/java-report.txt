@@ -952,7 +952,7 @@ rv-negating-result-of-compareto	spotbugs	RV_NEGATING_RESULT_OF_COMPARETO	not-com
 rv-rem-of-hashcode	spotbugs	RV_REM_OF_HASHCODE	tool-silent	the tool reports nothing on the fixture, which may need its configuration, resolved types or a bytecode shape
 rv-rem-of-random-int	spotbugs	RV_REM_OF_RANDOM_INT	tool-silent	the tool reports nothing on the fixture, which may need its configuration, resolved types or a bytecode shape
 rv-return-value-ignored	spotbugs	RV_RETURN_VALUE_IGNORED	agree-lines	
-rv-return-value-ignored-bad-practice	spotbugs	RV_RETURN_VALUE_IGNORED_BAD_PRACTICE	agree-lines	
+rv-return-value-ignored-bad-practice	spotbugs	RV_RETURN_VALUE_IGNORED_BAD_PRACTICE	approximation	SpotBugs reports the ignored File.delete (line 5) but not the ignored Lock.tryLock results (lines 6 to 9), which Ward adds to this rule (#1002)
 rv-return-value-ignored-inferred	spotbugs	RV_RETURN_VALUE_IGNORED_INFERRED	tool-silent	the tool reports nothing on the fixture, which may need its configuration, resolved types or a bytecode shape
 rv-return-value-ignored-no-side-effect	spotbugs	RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT	agree-lines	
 rv-return-value-of-putifabsent-ignored	spotbugs	RV_RETURN_VALUE_OF_PUTIFABSENT_IGNORED	tool-silent	the tool reports nothing on the fixture, which may need its configuration, resolved types or a bytecode shape

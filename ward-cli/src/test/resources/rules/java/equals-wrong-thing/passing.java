@@ -31,8 +31,8 @@ class Sample {
 }
 
 class Named {
-  private final String name;
-  private final java.util.List<String> paths;
+  private String name;
+  private java.util.List<String> paths;
 
   public String value() {
     return name;

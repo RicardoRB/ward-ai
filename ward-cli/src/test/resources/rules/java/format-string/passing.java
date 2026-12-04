@@ -1,4 +1,4 @@
-
+import java.util.Locale;
 
 
 
@@ -101,4 +101,12 @@ class Constants {
   String otherClass(int a) {
     return String.format(Other.FMT, a, a);
   }
+
+  static String prefix() {
+    return "";
+  }
+}
+
+class Other {
+  static final String FMT = "%s %s";
 }

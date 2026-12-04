@@ -15,8 +15,8 @@ class Sample {
 }
 
 class Literal {
-  private final String name;
-  private final String label;
+  private String name;
+  private String label;
 
   public String value() {
     return label;

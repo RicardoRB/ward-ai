@@ -102,6 +102,11 @@ final class NodeScopeExpressions {
       return;
     }
     optionalTail(parts.get(0));
+    optionalRest(parts);
+  }
+
+  /** Reads what follows the leftmost expression of an optional tail. */
+  private void optionalRest(final List<SyntaxNode> parts) {
     final boolean member =
         parts.size() == TRIPLE && MEMBER_OPERATORS.contains(NodeFlowSyntax.text(parts.get(1)));
     if (!member) {
