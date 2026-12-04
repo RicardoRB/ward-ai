@@ -25,7 +25,9 @@ pub struct Node {
 fn token_text(chars: &[char], t: &python::Tok) -> String {
     let n = chars.len() as i64;
     if t.start < n && t.stop < n {
-        chars[t.start.max(0) as usize..=(t.stop.max(t.start - 1)) as usize].iter().collect()
+        chars[t.start.max(0) as usize..=(t.stop.max(t.start - 1)) as usize]
+            .iter()
+            .collect()
     } else {
         "<EOF>".into()
     }
@@ -45,7 +47,14 @@ fn from_python(n: &python::N, chars: &[char]) -> Node {
             let span = python::rule_span(n);
             let start = python::first(n).map_or(0, |t| t.start);
             let children = children.iter().map(|c| from_python(c, chars)).collect();
-            Node { kind: kind.clone(), line: span.0, col: span.1, start, text: None, children }
+            Node {
+                kind: kind.clone(),
+                line: span.0,
+                col: span.1,
+                start,
+                text: None,
+                children,
+            }
         }
     }
 }
@@ -68,14 +77,26 @@ fn from_java(n: &java::J, chars: &[char]) -> Node {
             text: Some(String::new()),
             children: vec![],
         },
-        java::J::E(kind, t) => {
-            Node { kind: (*kind).into(), line: t.line, col: t.col + 1, start: t.start, text: None, children: vec![] }
-        }
+        java::J::E(kind, t) => Node {
+            kind: (*kind).into(),
+            line: t.line,
+            col: t.col + 1,
+            start: t.start,
+            text: None,
+            children: vec![],
+        },
         java::J::R(kind, children) => {
             let span = java::span_of(n);
             let start = java::first_index(n).unwrap_or(0);
             let children = children.iter().map(|c| from_java(c, chars)).collect();
-            Node { kind: (*kind).into(), line: span.0, col: span.1, start, text: None, children }
+            Node {
+                kind: (*kind).into(),
+                line: span.0,
+                col: span.1,
+                start,
+                text: None,
+                children,
+            }
         }
     }
 }
@@ -84,10 +105,17 @@ fn from_java(n: &java::J, chars: &[char]) -> Node {
 pub fn tree(path: &Path, text: &str) -> (Node, bool) {
     let python = path.extension().is_some_and(|e| e == "py");
     let mut parser = tree_sitter::Parser::new();
-    let language: tree_sitter::Language =
-        if python { tree_sitter_python::LANGUAGE.into() } else { tree_sitter_java::LANGUAGE.into() };
+    let language: tree_sitter::Language = if python {
+        tree_sitter_python::LANGUAGE.into()
+    } else {
+        tree_sitter_java::LANGUAGE.into()
+    };
     parser.set_language(&language).expect("grammar version");
-    let parsed = if text.contains('\0') { text.replace('\0', "\u{1}") } else { text.to_string() };
+    let parsed = if text.contains('\0') {
+        text.replace('\0', "\u{1}")
+    } else {
+        text.to_string()
+    };
     let ts = parser.parse(&parsed, None).expect("parse");
     let src = python::Src::new(text);
     let chars: Vec<char> = text.chars().collect();
@@ -188,8 +216,20 @@ fn find(re: &Regex, s: &str) -> bool {
 // The check.
 
 const KEYWORDS: &[&str] = &[
-    "assert", "new", "if", "for", "while", "do", "return", "throw", "try", "switch", "synchronized",
-    "catch", "else", "super",
+    "assert",
+    "new",
+    "if",
+    "for",
+    "while",
+    "do",
+    "return",
+    "throw",
+    "try",
+    "switch",
+    "synchronized",
+    "catch",
+    "else",
+    "super",
 ];
 const FUNCTIONS: &[&str] = &["funcdef", "methodDeclaration", "constructorDeclaration"];
 
@@ -220,15 +260,36 @@ struct Rule {
 }
 
 const KNOWN: &[&str] = &[
-    "check", "message", "kinds", "modifiers", "not-modifiers", "inside", "not-inside", "sources", "text",
-    "with-child", "parent", "parent-path", "not-parent-path", "parent-text", "not-parent-text",
-    "not-root-text", "scope-text", "not-scope-text", "ancestor-kinds", "not-ancestor-text",
+    "check",
+    "message",
+    "kinds",
+    "modifiers",
+    "not-modifiers",
+    "inside",
+    "not-inside",
+    "sources",
+    "text",
+    "with-child",
+    "parent",
+    "parent-path",
+    "not-parent-path",
+    "parent-text",
+    "not-parent-text",
+    "not-root-text",
+    "scope-text",
+    "not-scope-text",
+    "ancestor-kinds",
+    "not-ancestor-text",
 ];
 
 fn strings(t: &toml::Table, k: &str) -> Vec<String> {
-    t.get(k).and_then(|v| v.as_array()).map_or_else(Vec::new, |a| {
-        a.iter().filter_map(|x| x.as_str().map(String::from)).collect()
-    })
+    t.get(k)
+        .and_then(|v| v.as_array())
+        .map_or_else(Vec::new, |a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
 }
 
 fn string(t: &toml::Table, k: &str) -> String {
@@ -254,7 +315,11 @@ impl Rule {
             not_modifiers: strings(body, "not-modifiers"),
             inside: strings(body, "inside"),
             not_inside: strings(body, "not-inside"),
-            sources: body.get("sources").and_then(|v| v.as_str()).unwrap_or("all").to_string(),
+            sources: body
+                .get("sources")
+                .and_then(|v| v.as_str())
+                .unwrap_or("all")
+                .to_string(),
             text,
             with_child: strings(body, "with-child"),
             parent: strings(body, "parent"),
@@ -314,7 +379,10 @@ impl Rule {
         }
         let present = declaration_modifiers(n, up, &table.kinds);
         let has = |name: &String| {
-            table.texts.get(name).map_or_else(|| present.contains(name), |t| t.iter().any(|x| present.contains(x)))
+            table.texts.get(name).map_or_else(
+                || present.contains(name),
+                |t| t.iter().any(|x| present.contains(x)),
+            )
         };
         self.modifiers.iter().all(has) && !self.not_modifiers.iter().any(has)
     }
@@ -325,15 +393,30 @@ impl Rule {
             && (self.parent.is_empty() || parent.is_some_and(|p| self.parent.contains(&p.kind)))
             && (self.parent_path.is_empty() || follows(&self.parent_path, up))
             && (self.not_parent_path.is_empty() || !follows(&self.not_parent_path, up))
-            && self.parent_text.as_ref().is_none_or(|re| parent.is_some_and(|p| find(re, &text(p))))
-            && self.not_root_text.as_ref().is_none_or(|re| up.is_empty() || !find(re, &text(up[0])))
-            && self.not_parent_text.as_ref().is_none_or(|re| parent.is_none_or(|p| !find(re, &text(p))))
+            && self
+                .parent_text
+                .as_ref()
+                .is_none_or(|re| parent.is_some_and(|p| find(re, &text(p))))
+            && self
+                .not_root_text
+                .as_ref()
+                .is_none_or(|re| up.is_empty() || !find(re, &text(up[0])))
+            && self
+                .not_parent_text
+                .as_ref()
+                .is_none_or(|re| parent.is_none_or(|p| !find(re, &text(p))))
             && (self.not_scope_text.is_empty() || !scope_matches(n, up, &self.not_scope_text))
             && (self.scope_text.is_empty() || scope_matches(n, up, &self.scope_text))
             && self.not_ancestor_text.as_ref().is_none_or(|re| {
-                up.iter().rev().find(|a| self.ancestor_kinds.contains(&a.kind)).is_none_or(|a| !find(re, &text(a)))
+                up.iter()
+                    .rev()
+                    .find(|a| self.ancestor_kinds.contains(&a.kind))
+                    .is_none_or(|a| !find(re, &text(a)))
             })
-            && self.text.as_ref().is_none_or(|(p, re)| keyword_starts(p, n) && find(re, &text(n)))
+            && self
+                .text
+                .as_ref()
+                .is_none_or(|(p, re)| keyword_starts(p, n) && find(re, &text(n)))
     }
 }
 
@@ -378,7 +461,10 @@ fn follows(path: &str, up: &[&Node]) -> bool {
     if up.len() < steps.len() {
         return false;
     }
-    steps.iter().enumerate().all(|(i, step)| step.split('|').any(|k| k == up[up.len() - 1 - i].kind))
+    steps
+        .iter()
+        .enumerate()
+        .all(|(i, step)| step.split('|').any(|k| k == up[up.len() - 1 - i].kind))
 }
 
 fn alternatives(re: &str) -> Vec<&str> {
@@ -407,25 +493,45 @@ fn alternatives(re: &str) -> Vec<&str> {
 fn keyword_starts(pattern: &str, n: &Node) -> bool {
     let mut keywords = Vec::new();
     for alt in alternatives(pattern) {
-        let Some(rest) = alt.strip_prefix('^') else { return true };
-        let word: String = rest.chars().take_while(|c| c.is_ascii_lowercase()).collect();
+        let Some(rest) = alt.strip_prefix('^') else {
+            return true;
+        };
+        let word: String = rest
+            .chars()
+            .take_while(|c| c.is_ascii_lowercase())
+            .collect();
         let after = rest[word.len()..].chars().next();
-        if word.is_empty() || after.is_some_and(|c| c.is_ascii_alphabetic()) || !KEYWORDS.contains(&word.as_str()) {
+        if word.is_empty()
+            || after.is_some_and(|c| c.is_ascii_alphabetic())
+            || !KEYWORDS.contains(&word.as_str())
+        {
             return true;
         }
         keywords.push(word);
     }
-    first_leaf(n).is_none_or(|l| keywords.iter().any(|k| Some(k.as_str()) == l.text.as_deref()))
+    first_leaf(n).is_none_or(|l| {
+        keywords
+            .iter()
+            .any(|k| Some(k.as_str()) == l.text.as_deref())
+    })
 }
 
 fn scope_matches(n: &Node, up: &[&Node], re: &str) -> bool {
     let t = text(n);
-    let first: String = t.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '.').collect();
+    let first: String = t
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '.')
+        .collect();
     if up.is_empty() || first.is_empty() {
         return false;
     }
-    let scope = up.iter().rev().find(|a| FUNCTIONS.contains(&a.kind.as_str())).unwrap_or(&up[0]);
-    compile(&re.replace("%name%", &fancy_regex::escape(&first))).is_ok_and(|r| find(&r, &text(scope)))
+    let scope = up
+        .iter()
+        .rev()
+        .find(|a| FUNCTIONS.contains(&a.kind.as_str()))
+        .unwrap_or(&up[0]);
+    compile(&re.replace("%name%", &fancy_regex::escape(&first)))
+        .is_ok_and(|r| find(&r, &text(scope)))
 }
 
 /// `Declaration.of(...).modifiers()`.
@@ -459,7 +565,10 @@ fn declaration_modifiers(n: &Node, up: &[&Node], kinds: &HashSet<String>) -> Vec
 fn only_modifiers_before(c: &Node, n: &Node, in_modifier: bool, kinds: &HashSet<String>) -> bool {
     let inside = in_modifier || kinds.contains(&c.kind);
     if !c.children.is_empty() {
-        return c.children.iter().all(|x| only_modifiers_before(x, n, inside, kinds));
+        return c
+            .children
+            .iter()
+            .all(|x| only_modifiers_before(x, n, inside, kinds));
     }
     if c.text.is_none() || c.kind == "comment" {
         return true;
@@ -471,14 +580,31 @@ fn only_modifiers_before(c: &Node, n: &Node, in_modifier: bool, kinds: &HashSet<
 // The fixture run.
 
 fn table(repo: &Path, module: &str, lang: &str) -> Table {
-    let path = repo.join(format!("{module}/src/main/resources/rules/modifiers/{lang}.toml"));
+    let path = repo.join(format!(
+        "{module}/src/main/resources/rules/modifiers/{lang}.toml"
+    ));
     let t: toml::Table = fs::read_to_string(path).unwrap().parse().unwrap();
     let texts = t
         .get("texts")
         .and_then(|v| v.as_table())
-        .map(|m| m.iter().map(|(k, v)| (k.clone(), strings(m, k).into_iter().chain(v.as_str().map(String::from)).collect())).collect())
+        .map(|m| {
+            m.iter()
+                .map(|(k, v)| {
+                    (
+                        k.clone(),
+                        strings(m, k)
+                            .into_iter()
+                            .chain(v.as_str().map(String::from))
+                            .collect(),
+                    )
+                })
+                .collect()
+        })
         .unwrap_or_default();
-    Table { kinds: strings(&t, "kinds").into_iter().collect(), texts }
+    Table {
+        kinds: strings(&t, "kinds").into_iter().collect(),
+        texts,
+    }
 }
 
 fn rule_files(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -499,10 +625,15 @@ fn rule_files(dir: &Path, out: &mut Vec<PathBuf>) {
 fn unit_name(file: &Path) -> String {
     let stem = file.file_stem().unwrap().to_string_lossy();
     let own = file.with_file_name(format!("filename-{stem}.txt"));
-    let named = if own.is_file() { own } else { file.with_file_name("filename.txt") };
-    fs::read_to_string(&named).map_or_else(|_| file.file_name().unwrap().to_string_lossy().into(), |s| {
-        s.lines().next().unwrap_or("").trim().to_string()
-    })
+    let named = if own.is_file() {
+        own
+    } else {
+        file.with_file_name("filename.txt")
+    };
+    fs::read_to_string(&named).map_or_else(
+        |_| file.file_name().unwrap().to_string_lossy().into(),
+        |s| s.lines().next().unwrap_or("").trim().to_string(),
+    )
 }
 
 fn positions(found: &[(usize, usize)]) -> Vec<String> {
@@ -514,23 +645,35 @@ fn positions(found: &[(usize, usize)]) -> Vec<String> {
 
 pub fn run(repo: &Path) -> std::process::ExitCode {
     let mut failed_any = false;
-    for (lang, module, ext) in [("java", "ward-lang-jvm", "java"), ("python", "ward-lang-python", "py")] {
+    for (lang, module, ext) in [
+        ("java", "ward-lang-jvm", "java"),
+        ("python", "ward-lang-python", "py"),
+    ] {
         let table = table(repo, module, lang);
         let mut files = Vec::new();
-        rule_files(&repo.join(format!("{module}/src/main/resources/rules")), &mut files);
+        rule_files(
+            &repo.join(format!("{module}/src/main/resources/rules")),
+            &mut files,
+        );
         files.sort();
         let (mut rules, mut passed, mut skipped) = (0, 0, 0);
         let mut failures: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for f in files {
             let doc: toml::Table = fs::read_to_string(&f).unwrap().parse().unwrap();
-            let Some(list) = doc.get("rules").and_then(|v| v.as_array()) else { continue };
+            let Some(list) = doc.get("rules").and_then(|v| v.as_array()) else {
+                continue;
+            };
             for r in list {
                 let r = r.as_table().unwrap();
                 if r.get("language").and_then(|v| v.as_str()) != Some(lang) {
                     continue;
                 }
-                let Some(body) = r.get("body").and_then(|v| v.as_str()) else { continue };
-                let Ok(body) = body.parse::<toml::Table>() else { continue };
+                let Some(body) = r.get("body").and_then(|v| v.as_str()) else {
+                    continue;
+                };
+                let Ok(body) = body.parse::<toml::Table>() else {
+                    continue;
+                };
                 if body.get("check").and_then(|v| v.as_str()) != Some("forbidden-node") {
                     continue;
                 }
@@ -541,7 +684,10 @@ pub fn run(repo: &Path) -> std::process::ExitCode {
                 let rule = match Rule::parse(&body) {
                     Ok(rule) => rule,
                     Err(e) => {
-                        failures.entry(format!("not ported: {e}")).or_default().push(id.into());
+                        failures
+                            .entry(format!("not ported: {e}"))
+                            .or_default()
+                            .push(id.into());
                         continue;
                     }
                 };
@@ -549,15 +695,23 @@ pub fn run(repo: &Path) -> std::process::ExitCode {
                     Outcome::Pass => passed += 1,
                     Outcome::Skip(why) => {
                         skipped += 1;
-                        failures.entry(format!("skipped: {why}")).or_default().push(id.into());
+                        failures
+                            .entry(format!("skipped: {why}"))
+                            .or_default()
+                            .push(id.into());
                     }
-                    Outcome::Fail(why, detail) => failures.entry(why).or_default().push(format!("{id} [{detail}]")),
+                    Outcome::Fail(why, detail) => failures
+                        .entry(why)
+                        .or_default()
+                        .push(format!("{id} [{detail}]")),
                 }
             }
         }
         let failed = rules - passed - skipped;
         failed_any |= failed > 0;
-        println!("{lang}: {rules} forbidden-node rules, {passed} pass, {failed} fail, {skipped} skipped");
+        println!(
+            "{lang}: {rules} forbidden-node rules, {passed} pass, {failed} fail, {skipped} skipped"
+        );
         for (why, ids) in &failures {
             println!("  {} × {why}:", ids.len());
             for id in ids {
@@ -565,7 +719,11 @@ pub fn run(repo: &Path) -> std::process::ExitCode {
             }
         }
     }
-    if failed_any { std::process::ExitCode::FAILURE } else { std::process::ExitCode::SUCCESS }
+    if failed_any {
+        std::process::ExitCode::FAILURE
+    } else {
+        std::process::ExitCode::SUCCESS
+    }
 }
 
 enum Outcome {
@@ -580,7 +738,9 @@ fn check_rule(rule: &Rule, dir: &Path, ext: &str, table: &Table) -> Outcome {
         .flatten()
         .filter_map(|e| {
             let n = e.file_name().to_string_lossy().to_string();
-            n.strip_prefix("violating").and_then(|r| r.strip_suffix(&format!(".{ext}"))).map(String::from)
+            n.strip_prefix("violating")
+                .and_then(|r| r.strip_suffix(&format!(".{ext}")))
+                .map(String::from)
         })
         .collect();
     cases.sort();
@@ -598,16 +758,32 @@ fn check_rule(rule: &Rule, dir: &Path, ext: &str, table: &Table) -> Outcome {
             .filter(|l| !l.is_empty())
             .map(String::from)
             .collect();
-        for (file, want) in [(format!("violating{case}.{ext}"), expected), (format!("passing{case}.{ext}"), vec![])] {
+        for (file, want) in [
+            (format!("violating{case}.{ext}"), expected),
+            (format!("passing{case}.{ext}"), vec![]),
+        ] {
             let path = dir.join(&file);
-            let Ok(source) = fs::read_to_string(&path) else { continue };
+            let Ok(source) = fs::read_to_string(&path) else {
+                continue;
+            };
             let (root, error) = tree(&path, &source);
             let got = positions(&rule.run(&root, &unit_name(&path), table));
             let mut sorted_want = want.clone();
-            sorted_want.sort_by_key(|p| p.split(':').map(|x| x.parse::<usize>().unwrap_or(0)).collect::<Vec<_>>());
+            sorted_want.sort_by_key(|p| {
+                p.split(':')
+                    .map(|x| x.parse::<usize>().unwrap_or(0))
+                    .collect::<Vec<_>>()
+            });
             if got != sorted_want {
-                let why = if error { "fixture has a syntax error for tree-sitter" } else { "positions differ" };
-                return Outcome::Fail(why.into(), format!("{file}: expected {sorted_want:?}, got {got:?}"));
+                let why = if error {
+                    "fixture has a syntax error for tree-sitter"
+                } else {
+                    "positions differ"
+                };
+                return Outcome::Fail(
+                    why.into(),
+                    format!("{file}: expected {sorted_want:?}, got {got:?}"),
+                );
             }
         }
     }

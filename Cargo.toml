@@ -1,0 +1,26 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/ward-analysis-api",
+  "crates/ward-analysis-engine",
+  "crates/ward-architecture",
+  "crates/ward-cli",
+  "crates/ward-frontend",
+  "crates/ward-lang-android",
+  "crates/ward-lang-csharp",
+  "crates/ward-lang-jvm",
+  "crates/ward-lang-node",
+  "crates/ward-lang-openapi",
+  "crates/ward-lang-python",
+  "crates/ward-lang-rust",
+  "crates/ward-lang-swift",
+  "crates/ward-spike-trees",
+]
+# The fixtures are crates the layer test must reject; they are inputs, not part of the build.
+exclude = ["crates/ward-architecture/fixtures"]
+
+[workspace.package]
+version = "0.13.0-SNAPSHOT"
+edition = "2024"
+rust-version = "1.100"
+license = "Apache-2.0"

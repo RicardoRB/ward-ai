@@ -3,7 +3,7 @@
 //! `SyntaxTreeMapper.commentsBefore` places them: before the outermost node that starts at the
 //! token after them.
 
-use crate::python::{token_span, Src, Tok};
+use crate::python::{Src, Tok, token_span};
 use tree_sitter::Node;
 
 pub enum J {
@@ -21,20 +21,47 @@ fn r(kind: &'static str, children: Vec<J>) -> J {
 
 /// Identifiers the Java lexer reads as keyword tokens.
 const CONTEXTUAL: &[&str] = &[
-    "module", "open", "requires", "exports", "opens", "to", "uses", "provides", "when", "with",
-    "transitive", "yield", "sealed", "permits", "record", "var",
+    "module",
+    "open",
+    "requires",
+    "exports",
+    "opens",
+    "to",
+    "uses",
+    "provides",
+    "when",
+    "with",
+    "transitive",
+    "yield",
+    "sealed",
+    "permits",
+    "record",
+    "var",
 ];
 
 const MODIFIER_ONLY: &[&str] = &["native", "synchronized", "transient", "volatile"];
 
 const CLASS_MODIFIERS: &[&str] = &[
-    "public", "protected", "private", "static", "abstract", "final", "strictfp", "sealed",
-    "non-sealed", "native", "synchronized", "transient", "volatile",
+    "public",
+    "protected",
+    "private",
+    "static",
+    "abstract",
+    "final",
+    "strictfp",
+    "sealed",
+    "non-sealed",
+    "native",
+    "synchronized",
+    "transient",
+    "volatile",
 ];
 
 fn ch(n: Node) -> Vec<Node> {
     let mut cursor = n.walk();
-    n.children(&mut cursor).filter(|c| !matches!(c.kind(), "line_comment" | "block_comment")).collect()
+    n.children(&mut cursor)
+        .filter(|c| !matches!(c.kind(), "line_comment" | "block_comment"))
+        .collect()
 }
 
 fn is_annotation(n: Node) -> bool {
@@ -154,7 +181,15 @@ fn append(n: &J, depth: usize, out: &mut String) {
         J::E(kind, t) => (*kind, (t.line, t.col + 1, t.line, t.col + 1)),
         J::R(kind, _) => (*kind, span_of(n)),
     };
-    out.push_str(&format!("{}{} {}:{}-{}:{}\n", "  ".repeat(depth), kind, span.0, span.1, span.2, span.3));
+    out.push_str(&format!(
+        "{}{} {}:{}-{}:{}\n",
+        "  ".repeat(depth),
+        kind,
+        span.0,
+        span.1,
+        span.2,
+        span.3
+    ));
     if let J::R(_, children) = n {
         for c in children {
             append(c, depth + 1, out);
@@ -194,9 +229,16 @@ pub(crate) fn span_of(n: &J) -> (usize, usize, usize, usize) {
     if stop.stop < start.start {
         return zero;
     }
-    let end_line =
-        if stop.eof && stop.col == 0 && stop.line > start.line { stop.line - 1 } else { stop.line };
-    let end_col = if end_line == stop.line { stop.col + crate::python::width(stop) } else { 1 };
+    let end_line = if stop.eof && stop.col == 0 && stop.line > start.line {
+        stop.line - 1
+    } else {
+        stop.line
+    };
+    let end_col = if end_line == stop.line {
+        stop.col + crate::python::width(stop)
+    } else {
+        1
+    };
     if end_line < start.line || (end_line == start.line && end_col < start.col + 1) {
         return zero;
     }
@@ -230,7 +272,14 @@ impl B<'_, '_> {
     fn eof(&self) -> Tok {
         let len = self.src.text.len();
         let (line, col) = self.src.pos(len);
-        Tok { kind: "EOF".into(), line, col, start: self.src.u16[len], stop: self.src.u16[len] - 1, eof: true }
+        Tok {
+            kind: "EOF".into(),
+            line,
+            col,
+            start: self.src.u16[len],
+            stop: self.src.u16[len] - 1,
+            eof: true,
+        }
     }
 
     /// An empty rule whose start token is the first token at or after `byte`.
@@ -258,15 +307,20 @@ impl B<'_, '_> {
                 }
             }
             "underscore_pattern" => "IDENTIFIER".into(),
-            "decimal_integer_literal" | "hex_integer_literal" | "octal_integer_literal"
+            "decimal_integer_literal"
+            | "hex_integer_literal"
+            | "octal_integer_literal"
             | "binary_integer_literal" => int_kind(text).into(),
             "decimal_floating_point_literal" => "FLOAT_LITERAL".into(),
             "hex_floating_point_literal" => "HEX_FLOAT_LITERAL".into(),
             "true" | "false" => "BOOL_LITERAL".into(),
             "character_literal" => "CHAR_LITERAL".into(),
-            "string_literal" => {
-                if text.starts_with("\"\"\"") { "TEXT_BLOCK" } else { "STRING_LITERAL" }.into()
+            "string_literal" => if text.starts_with("\"\"\"") {
+                "TEXT_BLOCK"
+            } else {
+                "STRING_LITERAL"
             }
+            .into(),
             "null_literal" => "'null'".into(),
             "asterisk" => "'*'".into(),
             _ => format!("'{text}'"),
@@ -278,7 +332,9 @@ impl B<'_, '_> {
     fn op(&self, n: Node) -> Vec<J> {
         let (s, e) = (n.start_byte(), n.end_byte());
         match self.src.text(n) {
-            "<<" | ">>" | ">>>" => (s..e).map(|i| self.tk(&format!("'{}'", &self.src.text[i..i + 1]), i, i + 1)).collect(),
+            "<<" | ">>" | ">>>" => (s..e)
+                .map(|i| self.tk(&format!("'{}'", &self.src.text[i..i + 1]), i, i + 1))
+                .collect(),
             "@interface" => vec![self.tk("'@'", s, s + 1), self.tk("'interface'", s + 1, e)],
             _ => vec![self.t(n)],
         }
@@ -299,14 +355,24 @@ impl B<'_, '_> {
                 let mut dot = None;
                 for &c in &k[1..k.len() - 1] {
                     if c.kind() == "ERROR" {
-                        out.push(Seg { dot: dot.take(), annos: Vec::new(), id: ch(c)[0], targs: None });
+                        out.push(Seg {
+                            dot: dot.take(),
+                            annos: Vec::new(),
+                            id: ch(c)[0],
+                            targs: None,
+                        });
                     } else if c.kind() == "." {
                         dot = Some(c);
                     } else if is_annotation(c) {
                         annos.push(c);
                     }
                 }
-                out.push(Seg { dot, annos, id: k[k.len() - 1], targs: None });
+                out.push(Seg {
+                    dot,
+                    annos,
+                    id: k[k.len() - 1],
+                    targs: None,
+                });
             }
             "generic_type" => {
                 let k = ch(n);
@@ -315,7 +381,12 @@ impl B<'_, '_> {
             }
             // tree-sitter-java 0.23.5 has no `import module`: `module java.base` is an ERROR inside.
             "ERROR" => self.segs(ch(n)[0], out),
-            _ => out.push(Seg { dot: None, annos: Vec::new(), id: n, targs: None }),
+            _ => out.push(Seg {
+                dot: None,
+                annos: Vec::new(),
+                id: n,
+                targs: None,
+            }),
         }
     }
 
@@ -339,7 +410,11 @@ impl B<'_, '_> {
         self.segs(n, &mut segs);
         let k = segs.len() - 1;
         let g = segs.iter().position(|s| s.targs.is_some()).unwrap_or(k);
-        let a = segs.iter().skip(1).position(|s| !s.annos.is_empty()).map_or(k, |i| i + 1);
+        let a = segs
+            .iter()
+            .skip(1)
+            .position(|s| !s.annos.is_empty())
+            .map_or(k, |i| i + 1);
         let m = g.min(a).min(k);
         let mut c = Vec::new();
         if m > 0 {
@@ -354,9 +429,10 @@ impl B<'_, '_> {
         }
         for (i, s) in segs.iter().enumerate().skip(m) {
             if i > 0
-                && let Some(d) = s.dot {
-                    c.push(self.t(d));
-                }
+                && let Some(d) = s.dot
+            {
+                c.push(self.t(d));
+            }
             for &an in &s.annos {
                 c.push(self.annotation(an));
             }
@@ -399,7 +475,11 @@ impl B<'_, '_> {
 
     fn dims(&self, n: Node, c: &mut Vec<J>) {
         for k in ch(n) {
-            c.push(if is_annotation(k) { self.annotation(k) } else { self.t(k) });
+            c.push(if is_annotation(k) {
+                self.annotation(k)
+            } else {
+                self.t(k)
+            });
         }
     }
 
@@ -435,22 +515,49 @@ impl B<'_, '_> {
     }
 
     fn type_list(&self, n: Node) -> J {
-        r("typeList", ch(n).into_iter().map(|k| if k.kind() == "," { self.t(k) } else { self.type_type(k) }).collect())
+        r(
+            "typeList",
+            ch(n)
+                .into_iter()
+                .map(|k| {
+                    if k.kind() == "," {
+                        self.t(k)
+                    } else {
+                        self.type_type(k)
+                    }
+                })
+                .collect(),
+        )
     }
 
     fn non_wildcard(&self, ta: Node) -> J {
         let k = ch(ta);
         let inner: Vec<J> = k[1..k.len() - 1]
             .iter()
-            .map(|&x| if x.kind() == "," { self.t(x) } else { self.type_type(x) })
+            .map(|&x| {
+                if x.kind() == "," {
+                    self.t(x)
+                } else {
+                    self.type_type(x)
+                }
+            })
             .collect();
-        r("nonWildcardTypeArguments", vec![self.t(k[0]), r("typeList", inner), self.t(k[k.len() - 1])])
+        r(
+            "nonWildcardTypeArguments",
+            vec![self.t(k[0]), r("typeList", inner), self.t(k[k.len() - 1])],
+        )
     }
 
     fn type_parameters(&self, n: Node) -> J {
         let c = ch(n)
             .into_iter()
-            .map(|k| if k.kind() == "type_parameter" { self.type_parameter(k) } else { self.t(k) })
+            .map(|k| {
+                if k.kind() == "type_parameter" {
+                    self.type_parameter(k)
+                } else {
+                    self.t(k)
+                }
+            })
             .collect();
         r("typeParameters", c)
     }
@@ -496,7 +603,10 @@ impl B<'_, '_> {
                     "(" | ")" | "," => self.t(a),
                     "element_value_pair" => {
                         let p = ch(a);
-                        r("annotationFieldValue", vec![self.ident(p[0]), self.t(p[1]), self.annotation_value(p[2])])
+                        r(
+                            "annotationFieldValue",
+                            vec![self.ident(p[0]), self.t(p[1]), self.annotation_value(p[2])],
+                        )
                     }
                     _ => r("annotationFieldValue", vec![self.annotation_value(a)]),
                 })
@@ -510,7 +620,16 @@ impl B<'_, '_> {
         match n.kind() {
             "element_value_array_initializer" => r(
                 "annotationValue",
-                ch(n).into_iter().map(|k| if matches!(k.kind(), "{" | "}" | ",") { self.t(k) } else { self.annotation_value(k) }).collect(),
+                ch(n)
+                    .into_iter()
+                    .map(|k| {
+                        if matches!(k.kind(), "{" | "}" | ",") {
+                            self.t(k)
+                        } else {
+                            self.annotation_value(k)
+                        }
+                    })
+                    .collect(),
             ),
             _ if is_annotation(n) => r("annotationValue", vec![self.annotation(n)]),
             _ => r("annotationValue", vec![self.ex(n)]),
@@ -523,7 +642,16 @@ impl B<'_, '_> {
                 "elementValue",
                 vec![r(
                     "elementValueArrayInitializer",
-                    ch(n).into_iter().map(|k| if matches!(k.kind(), "{" | "}" | ",") { self.t(k) } else { self.element_value(k) }).collect(),
+                    ch(n)
+                        .into_iter()
+                        .map(|k| {
+                            if matches!(k.kind(), "{" | "}" | ",") {
+                                self.t(k)
+                            } else {
+                                self.element_value(k)
+                            }
+                        })
+                        .collect(),
                 )],
             ),
             _ if is_annotation(n) => r("elementValue", vec![self.annotation(n)]),
@@ -532,11 +660,22 @@ impl B<'_, '_> {
     }
 
     fn mods<'t>(&self, n: Node<'t>) -> Vec<Node<'t>> {
-        ch(n).into_iter().find(|k| k.kind() == "modifiers").map(ch).unwrap_or_default()
+        ch(n)
+            .into_iter()
+            .find(|k| k.kind() == "modifiers")
+            .map(ch)
+            .unwrap_or_default()
     }
 
     fn coim(&self, m: Node) -> J {
-        r("classOrInterfaceModifier", vec![if is_annotation(m) { self.annotation(m) } else { self.t(m) }])
+        r(
+            "classOrInterfaceModifier",
+            vec![if is_annotation(m) {
+                self.annotation(m)
+            } else {
+                self.t(m)
+            }],
+        )
     }
 
     fn modifier(&self, m: Node) -> J {
@@ -548,11 +687,27 @@ impl B<'_, '_> {
     }
 
     fn varmod(&self, m: Node) -> J {
-        r("variableModifier", vec![if is_annotation(m) { self.annotation(m) } else { self.t(m) }])
+        r(
+            "variableModifier",
+            vec![if is_annotation(m) {
+                self.annotation(m)
+            } else {
+                self.t(m)
+            }],
+        )
     }
 
     fn annos(&self, n: Node) -> Vec<J> {
-        self.mods(n).into_iter().map(|m| if is_annotation(m) { self.annotation(m) } else { self.t(m) }).collect()
+        self.mods(n)
+            .into_iter()
+            .map(|m| {
+                if is_annotation(m) {
+                    self.annotation(m)
+                } else {
+                    self.t(m)
+                }
+            })
+            .collect()
     }
 
     // --- compilation unit ------------------------------------------------------------------
@@ -563,7 +718,11 @@ impl B<'_, '_> {
         if k.iter().any(|n| n.kind() == "module_declaration") {
             let mut c: Vec<J> = Vec::new();
             for n in &k {
-                c.push(if n.kind() == "import_declaration" { self.import(*n) } else { self.module(*n) });
+                c.push(if n.kind() == "import_declaration" {
+                    self.import(*n)
+                } else {
+                    self.module(*n)
+                });
             }
             return r("compilationunit", vec![r("modularCompulationUnit", c), eof]);
         }
@@ -589,9 +748,17 @@ impl B<'_, '_> {
                 _ if is_decl(n) => self.type_declaration(n),
                 "local_variable_declaration" => {
                     let k = ch(n);
-                    let mut c: Vec<J> = self.mods(n).into_iter().map(|m| self.modifier(m)).collect();
+                    let mut c: Vec<J> =
+                        self.mods(n).into_iter().map(|m| self.modifier(m)).collect();
                     let ty = n.child_by_field_name("type").unwrap();
-                    let field = r("fieldDeclaration", vec![self.type_type(ty), self.declarators(&k), self.t(k[k.len() - 1])]);
+                    let field = r(
+                        "fieldDeclaration",
+                        vec![
+                            self.type_type(ty),
+                            self.declarators(&k),
+                            self.t(k[k.len() - 1]),
+                        ],
+                    );
                     c.push(r("memberDeclaration", vec![field]));
                     r("classBodyDeclaration", c)
                 }
@@ -599,7 +766,14 @@ impl B<'_, '_> {
             });
         }
         c.push(eof);
-        r(if compact { "compactCompilationUnit" } else { "compilationunit" }, c)
+        r(
+            if compact {
+                "compactCompilationUnit"
+            } else {
+                "compilationunit"
+            },
+            c,
+        )
     }
 
     fn import(&self, n: Node) -> J {
@@ -608,7 +782,10 @@ impl B<'_, '_> {
             let mut segs = Vec::new();
             self.segs(name, &mut segs);
             if segs.len() > 1 && segs[1].dot.is_none() && self.src.text(segs[0].id) == "module" {
-                let mut c = vec![self.t(k[0]), self.tk("'module'", segs[0].id.start_byte(), segs[0].id.end_byte())];
+                let mut c = vec![
+                    self.t(k[0]),
+                    self.tk("'module'", segs[0].id.start_byte(), segs[0].id.end_byte()),
+                ];
                 let mut q = Vec::new();
                 for s in &segs[1..] {
                     if let Some(d) = s.dot {
@@ -707,7 +884,13 @@ impl B<'_, '_> {
     fn class_body(&self, n: Node) -> J {
         let c = ch(n)
             .into_iter()
-            .map(|k| if matches!(k.kind(), "{" | "}") { self.t(k) } else { self.class_body_decl(k) })
+            .map(|k| {
+                if matches!(k.kind(), "{" | "}") {
+                    self.t(k)
+                } else {
+                    self.class_body_decl(k)
+                }
+            })
             .collect();
         r("classBody", c)
     }
@@ -733,7 +916,14 @@ impl B<'_, '_> {
             "field_declaration" => {
                 let k = ch(m);
                 let ty = m.child_by_field_name("type").unwrap();
-                r("fieldDeclaration", vec![self.type_type(ty), self.declarators(&k), self.t(k[k.len() - 1])])
+                r(
+                    "fieldDeclaration",
+                    vec![
+                        self.type_type(ty),
+                        self.declarators(&k),
+                        self.t(k[k.len() - 1]),
+                    ],
+                )
             }
             "method_declaration" => self.method(m),
             "constructor_declaration" => self.constructor(m),
@@ -787,7 +977,16 @@ impl B<'_, '_> {
     fn throws(&self, n: Node, c: &mut Vec<J>) {
         let k = ch(n);
         c.push(self.t(k[0]));
-        let list = k[1..].iter().map(|&x| if x.kind() == "," { self.t(x) } else { self.qualified_name(x) }).collect();
+        let list = k[1..]
+            .iter()
+            .map(|&x| {
+                if x.kind() == "," {
+                    self.t(x)
+                } else {
+                    self.qualified_name(x)
+                }
+            })
+            .collect();
         c.push(r("qualifiedNameList", list));
     }
 
@@ -847,12 +1046,23 @@ impl B<'_, '_> {
             "method_declaration" => {
                 let split = mods
                     .iter()
-                    .position(|&m| !(is_annotation(m) || CLASS_MODIFIERS.contains(&self.src.text(m))))
+                    .position(|&m| {
+                        !(is_annotation(m) || CLASS_MODIFIERS.contains(&self.src.text(m)))
+                    })
                     .unwrap_or(mods.len());
                 c.extend(mods[..split].iter().map(|&m| self.modifier(m)));
                 let mut own: Vec<J> = mods[split..]
                     .iter()
-                    .map(|&m| r("interfaceMethodModifier", vec![if is_annotation(m) { self.annotation(m) } else { self.t(m) }]))
+                    .map(|&m| {
+                        r(
+                            "interfaceMethodModifier",
+                            vec![if is_annotation(m) {
+                                self.annotation(m)
+                            } else {
+                                self.t(m)
+                            }],
+                        )
+                    })
                     .collect();
                 let (tparams, rest) = self.method_header(x, true);
                 let common = r("interfaceCommonBodyDeclaration", rest);
@@ -880,7 +1090,9 @@ impl B<'_, '_> {
                                 match v.kind() {
                                     "dimensions" => self.dims(v, &mut cd),
                                     "=" => cd.push(self.t(v)),
-                                    "identifier" | "underscore_pattern" if cd.is_empty() => cd.push(self.ident(v)),
+                                    "identifier" | "underscore_pattern" if cd.is_empty() => {
+                                        cd.push(self.ident(v))
+                                    }
                                     _ => cd.push(self.var_init(v)),
                                 }
                             }
@@ -928,7 +1140,16 @@ impl B<'_, '_> {
                                 if b.kind() == "enum_body_declarations" {
                                     let d = ch(b)
                                         .into_iter()
-                                        .map(|x| if x.kind() == ";" && x.parent() == Some(b) && x.start_byte() == b.start_byte() { self.t(x) } else { self.class_body_decl(x) })
+                                        .map(|x| {
+                                            if x.kind() == ";"
+                                                && x.parent() == Some(b)
+                                                && x.start_byte() == b.start_byte()
+                                            {
+                                                self.t(x)
+                                            } else {
+                                                self.class_body_decl(x)
+                                            }
+                                        })
                                         .collect();
                                     c.push(r("enumBodyDeclarations", d));
                                 } else {
@@ -977,7 +1198,8 @@ impl B<'_, '_> {
                         .map(|x| match x.kind() {
                             "{" | "}" => self.t(x),
                             "compact_constructor_declaration" => {
-                                let mut cc: Vec<J> = self.mods(x).into_iter().map(|m| self.modifier(m)).collect();
+                                let mut cc: Vec<J> =
+                                    self.mods(x).into_iter().map(|m| self.modifier(m)).collect();
                                 for y in ch(x) {
                                     match y.kind() {
                                         "modifiers" => {}
@@ -1067,7 +1289,10 @@ impl B<'_, '_> {
                         ";" => semi = Some(self.t(y)),
                         "dimensions" => self.dims(y, &mut m),
                         "default" => {
-                            m.push(r("defaultValue", vec![self.t(y), self.element_value(k[i + 1])]));
+                            m.push(r(
+                                "defaultValue",
+                                vec![self.t(y), self.element_value(k[i + 1])],
+                            ));
                             i += 1;
                         }
                         _ if ty.is_none() => ty = Some(self.type_type(y)),
@@ -1076,7 +1301,10 @@ impl B<'_, '_> {
                     i += 1;
                 }
                 let mut rest = vec![ty.unwrap()];
-                rest.push(r("annotationMethodOrConstantRest", vec![r("annotationMethodRest", m)]));
+                rest.push(r(
+                    "annotationMethodOrConstantRest",
+                    vec![r("annotationMethodRest", m)],
+                ));
                 rest.extend(semi);
                 rest
             }
@@ -1084,7 +1312,10 @@ impl B<'_, '_> {
                 let ty = x.child_by_field_name("type").unwrap();
                 vec![
                     self.type_type(ty),
-                    r("annotationMethodOrConstantRest", vec![r("annotationConstantRest", vec![self.declarators(&k)])]),
+                    r(
+                        "annotationMethodOrConstantRest",
+                        vec![r("annotationConstantRest", vec![self.declarators(&k)])],
+                    ),
                     self.t(k[k.len() - 1]),
                 ]
             }
@@ -1112,7 +1343,19 @@ impl B<'_, '_> {
     }
 
     fn formal_parameter_list(&self, items: &[Node]) -> J {
-        r("formalParameterList", items.iter().map(|&p| if p.kind() == "," { self.t(p) } else { self.formal_parameter(p) }).collect())
+        r(
+            "formalParameterList",
+            items
+                .iter()
+                .map(|&p| {
+                    if p.kind() == "," {
+                        self.t(p)
+                    } else {
+                        self.formal_parameter(p)
+                    }
+                })
+                .collect(),
+        )
     }
 
     fn formal_parameter(&self, p: Node) -> J {
@@ -1143,7 +1386,14 @@ impl B<'_, '_> {
                 "modifiers" => {}
                 "..." => c.push(self.t(y)),
                 _ if is_annotation(y) => c.push(self.annotation(y)),
-                "identifier" | "underscore_pattern" if !c.is_empty() || p.kind() == "formal_parameter" && id.is_empty() && self.has_type_before(p, y) => id.push(self.ident(y)),
+                "identifier" | "underscore_pattern"
+                    if !c.is_empty()
+                        || p.kind() == "formal_parameter"
+                            && id.is_empty()
+                            && self.has_type_before(p, y) =>
+                {
+                    id.push(self.ident(y))
+                }
                 "dimensions" => self.dims(y, &mut id),
                 "variable_declarator" => {
                     for v in ch(y) {
@@ -1162,7 +1412,8 @@ impl B<'_, '_> {
     }
 
     fn has_type_before(&self, p: Node, y: Node) -> bool {
-        p.child_by_field_name("type").is_some_and(|t| t.end_byte() <= y.start_byte())
+        p.child_by_field_name("type")
+            .is_some_and(|t| t.end_byte() <= y.start_byte())
     }
 
     fn declarators(&self, k: &[Node]) -> J {
@@ -1207,7 +1458,16 @@ impl B<'_, '_> {
     fn array_initializer(&self, n: Node) -> J {
         r(
             "arrayInitializer",
-            ch(n).into_iter().map(|k| if matches!(k.kind(), "{" | "}" | ",") { self.t(k) } else { self.var_init(k) }).collect(),
+            ch(n)
+                .into_iter()
+                .map(|k| {
+                    if matches!(k.kind(), "{" | "}" | ",") {
+                        self.t(k)
+                    } else {
+                        self.var_init(k)
+                    }
+                })
+                .collect(),
         )
     }
 
@@ -1216,13 +1476,19 @@ impl B<'_, '_> {
         let k = ch(n);
         let mut c: Vec<J> = self.mods(n).into_iter().map(|m| self.varmod(m)).collect();
         let ty = n.child_by_field_name("type").unwrap();
-        let decls: Vec<Node> = k.iter().copied().filter(|x| x.kind() == "variable_declarator").collect();
+        let decls: Vec<Node> = k
+            .iter()
+            .copied()
+            .filter(|x| x.kind() == "variable_declarator")
+            .collect();
         if self.src.text(ty) == "var" && decls.len() == 1 {
             c.push(self.t(ty));
             for v in ch(decls[0]) {
                 match v.kind() {
                     "=" => c.push(self.t(v)),
-                    "identifier" | "underscore_pattern" if c.len() == 1 + self.mods(n).len() => c.push(self.ident(v)),
+                    "identifier" | "underscore_pattern" if c.len() == 1 + self.mods(n).len() => {
+                        c.push(self.ident(v))
+                    }
                     _ => c.push(self.ex(v)),
                 }
             }
@@ -1250,14 +1516,33 @@ impl B<'_, '_> {
             let s = k[i];
             // tree-sitter-java 0.23.5 reads `super(x);` after other statements (JEP 513) as an ERROR
             // holding `super` and a parenthesized expression statement.
-            if s.kind() == "ERROR" && k.get(i + 1).is_some_and(|n| n.kind() == "expression_statement") {
+            if s.kind() == "ERROR"
+                && k.get(i + 1)
+                    .is_some_and(|n| n.kind() == "expression_statement")
+            {
                 let ctor = ch(s);
                 let next = ch(k[i + 1]);
-                if ctor.len() == 1 && matches!(ctor[0].kind(), "super" | "this") && next[0].kind() == "parenthesized_expression" {
+                if ctor.len() == 1
+                    && matches!(ctor[0].kind(), "super" | "this")
+                    && next[0].kind() == "parenthesized_expression"
+                {
                     let p = ch(next[0]);
-                    let args = r("arguments", vec![self.t(p[0]), r("expressionList", vec![self.ex(p[1])]), self.t(p[2])]);
-                    let call = r("expression", vec![r("methodCall", vec![self.t(ctor[0]), args])]);
-                    out.push(r("blockStatement", vec![r("statement", vec![call, self.t(next[1])])]));
+                    let args = r(
+                        "arguments",
+                        vec![
+                            self.t(p[0]),
+                            r("expressionList", vec![self.ex(p[1])]),
+                            self.t(p[2]),
+                        ],
+                    );
+                    let call = r(
+                        "expression",
+                        vec![r("methodCall", vec![self.t(ctor[0]), args])],
+                    );
+                    out.push(r(
+                        "blockStatement",
+                        vec![r("statement", vec![call, self.t(next[1])])],
+                    ));
                     i += 2;
                     continue;
                 }
@@ -1289,7 +1574,9 @@ impl B<'_, '_> {
                 c.push(self.decl(s));
                 r("blockStatement", vec![r("localTypeDeclaration", c)])
             }
-            "explicit_constructor_invocation" => r("blockStatement", vec![self.constructor_call(s)]),
+            "explicit_constructor_invocation" => {
+                r("blockStatement", vec![self.constructor_call(s)])
+            }
             _ => r("blockStatement", vec![self.statement(s)]),
         }
     }
@@ -1303,11 +1590,21 @@ impl B<'_, '_> {
                 let ctor = s.child_by_field_name("constructor").unwrap();
                 let dot = k.iter().find(|x| x.kind() == ".").copied().unwrap();
                 // `methodCall` comes before `SUPER superSuffix` among the member alternatives.
-                r("expression", vec![self.ex(obj), self.t(dot), r("methodCall", vec![self.t(ctor), self.arguments(args)])])
+                r(
+                    "expression",
+                    vec![
+                        self.ex(obj),
+                        self.t(dot),
+                        r("methodCall", vec![self.t(ctor), self.arguments(args)]),
+                    ],
+                )
             }
             None => {
                 let ctor = s.child_by_field_name("constructor").unwrap();
-                r("expression", vec![r("methodCall", vec![self.t(ctor), self.arguments(args)])])
+                r(
+                    "expression",
+                    vec![r("methodCall", vec![self.t(ctor), self.arguments(args)])],
+                )
             }
         };
         r("statement", vec![e, semi])
@@ -1352,10 +1649,11 @@ impl B<'_, '_> {
             | "yield_statement" | "throw_statement" => {
                 for x in k {
                     match x.kind() {
-                        "assert" | "break" | "continue" | "return" | "yield" | "throw" | ";" | ":" => {
-                            c.push(self.t(x))
-                        }
-                        "identifier" if matches!(s.kind(), "break_statement" | "continue_statement") => {
+                        "assert" | "break" | "continue" | "return" | "yield" | "throw" | ";"
+                        | ":" => c.push(self.t(x)),
+                        "identifier"
+                            if matches!(s.kind(), "break_statement" | "continue_statement") =>
+                        {
                             c.push(self.ident(x))
                         }
                         _ => c.push(self.ex(x)),
@@ -1408,7 +1706,11 @@ impl B<'_, '_> {
         } else {
             let mut list = Vec::new();
             while k[i].kind() != ";" {
-                list.push(if k[i].kind() == "," { self.t(k[i]) } else { self.ex(k[i]) });
+                list.push(if k[i].kind() == "," {
+                    self.t(k[i])
+                } else {
+                    self.ex(k[i])
+                });
                 i += 1;
             }
             if !list.is_empty() {
@@ -1425,7 +1727,11 @@ impl B<'_, '_> {
         i += 1;
         let mut list = Vec::new();
         while k[i].kind() != ")" {
-            list.push(if k[i].kind() == "," { self.t(k[i]) } else { self.ex(k[i]) });
+            list.push(if k[i].kind() == "," {
+                self.t(k[i])
+            } else {
+                self.ex(k[i])
+            });
             i += 1;
         }
         if !list.is_empty() {
@@ -1444,7 +1750,11 @@ impl B<'_, '_> {
         c.push(self.t(k[0]));
         c.push(self.t(k[1]));
         let mut e: Vec<J> = self.mods(s).into_iter().map(|m| self.varmod(m)).collect();
-        e.push(if self.src.text(ty) == "var" { self.t(ty) } else { self.type_type(ty) });
+        e.push(if self.src.text(ty) == "var" {
+            self.t(ty)
+        } else {
+            self.type_type(ty)
+        });
         let mut id = Vec::new();
         for x in &k {
             if x.start_byte() >= ty.end_byte() && x.end_byte() <= value.start_byte() {
@@ -1477,7 +1787,13 @@ impl B<'_, '_> {
                             "catch_type" => {
                                 let types = ch(z)
                                     .into_iter()
-                                    .map(|t| if t.kind() == "|" { self.t(t) } else { self.qualified_name(t) })
+                                    .map(|t| {
+                                        if t.kind() == "|" {
+                                            self.t(t)
+                                        } else {
+                                            self.qualified_name(t)
+                                        }
+                                    })
                                     .collect();
                                 c.push(r("catchType", types));
                             }
@@ -1526,9 +1842,11 @@ impl B<'_, '_> {
         for z in ch(y) {
             match z.kind() {
                 "modifiers" => {}
-                _ if z.id() == ty.id() => {
-                    c.push(if var { self.t(z) } else { r("classOrInterfaceType", vec![self.class_type(z)]) })
-                }
+                _ if z.id() == ty.id() => c.push(if var {
+                    self.t(z)
+                } else {
+                    r("classOrInterfaceType", vec![self.class_type(z)])
+                }),
                 "dimensions" => self.dims(z, &mut id),
                 "=" => {
                     if var {
@@ -1551,20 +1869,31 @@ impl B<'_, '_> {
     /// colon labels the old `switchLabel` cannot read, or trailing labels without statements).
     fn switch_as_expression(&self, s: Node) -> bool {
         let body = s.child_by_field_name("body").unwrap();
-        let groups: Vec<Node> = ch(body).into_iter().filter(|g| g.kind() != "{" && g.kind() != "}").collect();
+        let groups: Vec<Node> = ch(body)
+            .into_iter()
+            .filter(|g| g.kind() != "{" && g.kind() != "}")
+            .collect();
         if groups.iter().any(|g| g.kind() == "switch_rule") {
             return true;
         }
-        if groups.last().is_some_and(|g| ch(*g).last().is_some_and(|l| l.kind() == ":")) {
+        if groups
+            .last()
+            .is_some_and(|g| ch(*g).last().is_some_and(|l| l.kind() == ":"))
+        {
             return true;
         }
         groups.iter().any(|g| {
-            ch(*g).into_iter().filter(|l| l.kind() == "switch_label").any(|l| {
-                let lk = ch(l);
-                lk.iter().any(|x| x.kind() == "guard")
-                    || lk.iter().filter(|x| x.kind() == ",").count() > 0
-                    || lk.iter().any(|x| x.kind() == "pattern" && ch(*x)[0].kind() == "record_pattern")
-            })
+            ch(*g)
+                .into_iter()
+                .filter(|l| l.kind() == "switch_label")
+                .any(|l| {
+                    let lk = ch(l);
+                    lk.iter().any(|x| x.kind() == "guard")
+                        || lk.iter().filter(|x| x.kind() == ",").count() > 0
+                        || lk
+                            .iter()
+                            .any(|x| x.kind() == "pattern" && ch(*x)[0].kind() == "record_pattern")
+                })
         })
     }
 
@@ -1627,14 +1956,25 @@ impl B<'_, '_> {
                 rc.push(if out.kind() == "block" {
                     r("switchRuleOutcome", vec![self.block(out)])
                 } else {
-                    r("switchRuleOutcome", vec![r("blockStatement", vec![self.statement(out)])])
+                    r(
+                        "switchRuleOutcome",
+                        vec![r("blockStatement", vec![self.statement(out)])],
+                    )
                 });
                 c.push(r("switchLabeledRule", rc));
                 continue;
             }
             // Colon labels: each label is a rule; the statements go to the last one.
-            let labels: Vec<usize> = gk.iter().enumerate().filter(|(_, x)| x.kind() == "switch_label").map(|(i, _)| i).collect();
-            let stmts_from = gk.iter().rposition(|x| x.kind() == ":").map_or(gk.len(), |i| i + 1);
+            let labels: Vec<usize> = gk
+                .iter()
+                .enumerate()
+                .filter(|(_, x)| x.kind() == "switch_label")
+                .map(|(i, _)| i)
+                .collect();
+            let stmts_from = gk
+                .iter()
+                .rposition(|x| x.kind() == ":")
+                .map_or(gk.len(), |i| i + 1);
             for (n, &li) in labels.iter().enumerate() {
                 let mut rc = self.new_label(gk[li]);
                 rc.push(self.t(gk[li + 1]));
@@ -1670,7 +2010,13 @@ impl B<'_, '_> {
             let list = k[1..]
                 .iter()
                 .take_while(|x| x.kind() != "guard")
-                .map(|&x| if x.kind() == "," { self.t(x) } else { self.ex(x) })
+                .map(|&x| {
+                    if x.kind() == "," {
+                        self.t(x)
+                    } else {
+                        self.ex(x)
+                    }
+                })
                 .collect();
             c.push(r("expressionList", list));
         }
@@ -1728,7 +2074,10 @@ impl B<'_, '_> {
             c.push(self.type_type(ty));
         }
         let id = r("variableDeclaratorId", vec![self.ident(name)]);
-        c.push(r("variableDeclarators", vec![r("variableDeclarator", vec![id])]));
+        c.push(r(
+            "variableDeclarators",
+            vec![r("variableDeclarator", vec![id])],
+        ));
         r("pattern", c)
     }
 
@@ -1740,7 +2089,9 @@ impl B<'_, '_> {
 
     fn literal(&self, n: Node) -> J {
         let inner = match n.kind() {
-            "decimal_integer_literal" | "hex_integer_literal" | "octal_integer_literal"
+            "decimal_integer_literal"
+            | "hex_integer_literal"
+            | "octal_integer_literal"
             | "binary_integer_literal" => r("integerLiteral", vec![self.t(n)]),
             "decimal_floating_point_literal" | "hex_floating_point_literal" => {
                 r("floatLiteral", vec![self.t(n)])
@@ -1761,24 +2112,40 @@ impl B<'_, '_> {
     }
 
     fn expression_list(&self, k: &[Node]) -> J {
-        r("expressionList", k.iter().map(|&x| if x.kind() == "," { self.t(x) } else { self.ex(x) }).collect())
+        r(
+            "expressionList",
+            k.iter()
+                .map(|&x| {
+                    if x.kind() == "," {
+                        self.t(x)
+                    } else {
+                        self.ex(x)
+                    }
+                })
+                .collect(),
+        )
     }
 
     fn ex(&self, n: Node) -> J {
         let k = ch(n);
         match n.kind() {
             "identifier" | "type_identifier" => self.prim(vec![self.ident(n)]),
-            "decimal_integer_literal" | "hex_integer_literal" | "octal_integer_literal"
-            | "binary_integer_literal" | "decimal_floating_point_literal"
-            | "hex_floating_point_literal" | "true" | "false" | "character_literal"
-            | "string_literal" | "null_literal" => self.prim(vec![self.literal(n)]),
+            "decimal_integer_literal"
+            | "hex_integer_literal"
+            | "octal_integer_literal"
+            | "binary_integer_literal"
+            | "decimal_floating_point_literal"
+            | "hex_floating_point_literal"
+            | "true"
+            | "false"
+            | "character_literal"
+            | "string_literal"
+            | "null_literal" => self.prim(vec![self.literal(n)]),
             "this" | "super" => self.prim(vec![self.t(n)]),
             "parenthesized_expression" => {
                 self.prim(vec![self.t(k[0]), self.ex(k[1]), self.t(k[2])])
             }
-            "class_literal" => {
-                self.prim(vec![self.type_or_void(k[0]), self.t(k[1]), self.t(k[2])])
-            }
+            "class_literal" => self.prim(vec![self.type_or_void(k[0]), self.t(k[1]), self.t(k[2])]),
             "binary_expression" => {
                 let mut c = vec![self.ex(k[0])];
                 c.extend(self.op(k[1]));
@@ -1786,11 +2153,17 @@ impl B<'_, '_> {
                 r("expression", c)
             }
             "assignment_expression" | "ternary_expression" => {
-                let c = k.iter().map(|&x| if x.is_named() { self.ex(x) } else { self.t(x) }).collect();
+                let c = k
+                    .iter()
+                    .map(|&x| if x.is_named() { self.ex(x) } else { self.t(x) })
+                    .collect();
                 r("expression", c)
             }
             "unary_expression" | "update_expression" => {
-                let c = k.iter().map(|&x| if x.is_named() { self.ex(x) } else { self.t(x) }).collect();
+                let c = k
+                    .iter()
+                    .map(|&x| if x.is_named() { self.ex(x) } else { self.t(x) })
+                    .collect();
                 r("expression", c)
             }
             "cast_expression" => {
@@ -1821,14 +2194,23 @@ impl B<'_, '_> {
                         // as one more typeIdentifier, so ANTLR never reaches `pattern` here.
                         Some(name)
                             if fin.is_none()
-                            && matches!(ty.kind(), "type_identifier" | "scoped_type_identifier" | "generic_type")
-                            && !matches!(self.src.text(name), "var" | "yield" | "record" | "permits" | "when") =>
+                                && matches!(
+                                    ty.kind(),
+                                    "type_identifier" | "scoped_type_identifier" | "generic_type"
+                                )
+                                && !matches!(
+                                    self.src.text(name),
+                                    "var" | "yield" | "record" | "permits" | "when"
+                                ) =>
                         {
-                            let J::R(_, mut tt) = self.type_type(ty) else { unreachable!() };
+                            let J::R(_, mut tt) = self.type_type(ty) else {
+                                unreachable!()
+                            };
                             if let Some(J::R(_, coit)) = tt.last_mut()
-                                && let Some(J::R(_, ct)) = coit.last_mut() {
-                                    ct.push(r("typeIdentifier", vec![self.t(name)]));
-                                }
+                                && let Some(J::R(_, ct)) = coit.last_mut()
+                            {
+                                ct.push(r("typeIdentifier", vec![self.t(name)]));
+                            }
                             c.push(r("typeType", tt));
                         }
                         Some(name) => c.push(self.type_pattern(fin, ty, name)),
@@ -1838,16 +2220,26 @@ impl B<'_, '_> {
                 r("expression", c)
             }
             "lambda_expression" => r("expression", vec![self.lambda(n)]),
-            "switch_expression" => r("expression", vec![r("switchExpression", self.switch_expression(n))]),
+            "switch_expression" => r(
+                "expression",
+                vec![r("switchExpression", self.switch_expression(n))],
+            ),
             "field_access" => self.field_access(n),
-            "array_access" => r("expression", vec![self.ex(k[0]), self.t(k[1]), self.ex(k[2]), self.t(k[3])]),
+            "array_access" => r(
+                "expression",
+                vec![self.ex(k[0]), self.t(k[1]), self.ex(k[2]), self.t(k[3])],
+            ),
             "method_invocation" => self.method_invocation(n),
             "method_reference" => self.method_reference(n),
             "object_creation_expression" => self.object_creation(n),
             "array_creation_expression" => self.array_creation(n),
             "scoped_type_identifier" | "scoped_identifier" => {
                 let last = k[k.len() - 1];
-                let name = if matches!(self.src.text(last), "super" | "this") { self.t(last) } else { self.ident(last) };
+                let name = if matches!(self.src.text(last), "super" | "this") {
+                    self.t(last)
+                } else {
+                    self.ident(last)
+                };
                 r("expression", vec![self.ex(k[0]), self.t(k[1]), name])
             }
             _ => r("expression", vec![self.raw(n)]),
@@ -1855,7 +2247,11 @@ impl B<'_, '_> {
     }
 
     fn left(&self, obj: Node) -> J {
-        if obj.kind() == "super" { self.prim(vec![self.t(obj)]) } else { self.ex(obj) }
+        if obj.kind() == "super" {
+            self.prim(vec![self.t(obj)])
+        } else {
+            self.ex(obj)
+        }
     }
 
     fn field_access(&self, n: Node) -> J {
@@ -1870,7 +2266,11 @@ impl B<'_, '_> {
             c.push(r("superSuffix", vec![self.t(k[3]), self.ident(field)]));
         } else {
             c.push(self.t(k[1]));
-            c.push(if matches!(field.kind(), "this" | "super") { self.t(field) } else { self.ident(field) });
+            c.push(if matches!(field.kind(), "this" | "super") {
+                self.t(field)
+            } else {
+                self.ident(field)
+            });
         }
         r("expression", c)
     }
@@ -1880,7 +2280,10 @@ impl B<'_, '_> {
         let name = n.child_by_field_name("name").unwrap();
         let args = self.arguments(n.child_by_field_name("arguments").unwrap());
         let Some(obj) = n.child_by_field_name("object") else {
-            return r("expression", vec![r("methodCall", vec![self.ident(name), args])]);
+            return r(
+                "expression",
+                vec![r("methodCall", vec![self.ident(name), args])],
+            );
         };
         let targs = n.child_by_field_name("type_arguments");
         let mut c = vec![self.left(obj), self.t(k[1])];
@@ -1898,7 +2301,13 @@ impl B<'_, '_> {
         } else if let Some(ta) = targs {
             c.push(r(
                 "explicitGenericInvocation",
-                vec![self.non_wildcard(ta), r("explicitGenericInvocationSuffix", vec![self.ident(name), args])],
+                vec![
+                    self.non_wildcard(ta),
+                    r(
+                        "explicitGenericInvocationSuffix",
+                        vec![self.ident(name), args],
+                    ),
+                ],
             ));
         } else {
             c.push(r("methodCall", vec![self.ident(name), args]));
@@ -1914,7 +2323,12 @@ impl B<'_, '_> {
         let type_form = is_new
             || matches!(
                 target.kind(),
-                "generic_type" | "array_type" | "integral_type" | "floating_point_type" | "boolean_type" | "annotated_type"
+                "generic_type"
+                    | "array_type"
+                    | "integral_type"
+                    | "floating_point_type"
+                    | "boolean_type"
+                    | "annotated_type"
             );
         if type_form {
             c.push(self.type_type(target));
@@ -1936,7 +2350,10 @@ impl B<'_, '_> {
         let new_at = k.iter().position(|x| x.kind() == "new").unwrap();
         let ty = n.child_by_field_name("type").unwrap();
         let args = self.arguments(n.child_by_field_name("arguments").unwrap());
-        let body = k.iter().find(|x| x.kind() == "class_body").map(|&b| self.class_body(b));
+        let body = k
+            .iter()
+            .find(|x| x.kind() == "class_body")
+            .map(|&b| self.class_body(b));
         let mut rest = vec![args];
         rest.extend(body);
         let class_rest = r("classCreatorRest", rest);
@@ -1945,7 +2362,11 @@ impl B<'_, '_> {
             if x.id() == ty.id() {
                 break;
             }
-            pre.push(if x.kind() == "type_arguments" { self.non_wildcard(x) } else { self.annotation(x) });
+            pre.push(if x.kind() == "type_arguments" {
+                self.non_wildcard(x)
+            } else {
+                self.annotation(x)
+            });
         }
         if new_at == 0 {
             let mut c = pre;
@@ -1961,9 +2382,15 @@ impl B<'_, '_> {
             inner.push(self.ident(tk[0]));
             let ta = ch(tk[1]);
             inner.push(if ta.len() == 2 {
-                r("nonWildcardTypeArgumentsOrDiamond", vec![self.t(ta[0]), self.t(ta[1])])
+                r(
+                    "nonWildcardTypeArgumentsOrDiamond",
+                    vec![self.t(ta[0]), self.t(ta[1])],
+                )
             } else {
-                r("nonWildcardTypeArgumentsOrDiamond", vec![self.non_wildcard(tk[1])])
+                r(
+                    "nonWildcardTypeArgumentsOrDiamond",
+                    vec![self.non_wildcard(tk[1])],
+                )
             });
         } else {
             inner.push(self.ident(ty));
@@ -1974,7 +2401,10 @@ impl B<'_, '_> {
     }
 
     fn created_name(&self, ty: Node) -> J {
-        if matches!(ty.kind(), "integral_type" | "floating_point_type" | "boolean_type") {
+        if matches!(
+            ty.kind(),
+            "integral_type" | "floating_point_type" | "boolean_type"
+        ) {
             return r("createdName", vec![r("primitiveType", vec![self.t(ty)])]);
         }
         let mut segs = Vec::new();
@@ -2032,18 +2462,25 @@ impl B<'_, '_> {
         let k = ch(n);
         let p = k[0];
         let params = match p.kind() {
-            "inferred_parameters" => {
-                ch(p).into_iter().map(|x| if x.is_named() { self.ident(x) } else { self.t(x) }).collect()
-            }
+            "inferred_parameters" => ch(p)
+                .into_iter()
+                .map(|x| {
+                    if x.is_named() {
+                        self.ident(x)
+                    } else {
+                        self.t(x)
+                    }
+                })
+                .collect(),
             "formal_parameters" => {
                 let pk = ch(p);
                 let items = &pk[1..pk.len() - 1];
                 let mut c = vec![self.t(pk[0])];
                 if !items.is_empty() {
-                    let all_var = items
-                        .iter()
-                        .filter(|x| x.kind() != ",")
-                        .all(|x| x.child_by_field_name("type").is_some_and(|t| self.src.text(t) == "var"));
+                    let all_var = items.iter().filter(|x| x.kind() != ",").all(|x| {
+                        x.child_by_field_name("type")
+                            .is_some_and(|t| self.src.text(t) == "var")
+                    });
                     if all_var {
                         let list = items
                             .iter()
@@ -2051,7 +2488,8 @@ impl B<'_, '_> {
                                 if x.kind() == "," {
                                     return self.t(x);
                                 }
-                                let mut lc: Vec<J> = self.mods(x).into_iter().map(|m| self.varmod(m)).collect();
+                                let mut lc: Vec<J> =
+                                    self.mods(x).into_iter().map(|m| self.varmod(m)).collect();
                                 for y in ch(x) {
                                     match y.kind() {
                                         "modifiers" => {}
@@ -2073,8 +2511,19 @@ impl B<'_, '_> {
             _ => vec![self.ident(p)],
         };
         let body = k[2];
-        let body = if body.kind() == "block" { self.block(body) } else { self.ex(body) };
-        r("lambdaExpression", vec![r("lambdaParameters", params), self.t(k[1]), r("lambdaBody", vec![body])])
+        let body = if body.kind() == "block" {
+            self.block(body)
+        } else {
+            self.ex(body)
+        };
+        r(
+            "lambdaExpression",
+            vec![
+                r("lambdaParameters", params),
+                self.t(k[1]),
+                r("lambdaBody", vec![body]),
+            ],
+        )
     }
 
     /// A node the pass does not know: its leaves under a node of its tree-sitter kind.

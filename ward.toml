@@ -149,6 +149,76 @@ match = [
 ]
 full = ["ward.toml"]
 
+# ---- Rust workspace (epic #1060). Same bar as the Java gates; see crates/ward-architecture for the layer test. ----
+
+# `ward format` has no Rust formatter, so rustfmt (default settings, width 100) does the formatting.
+[checks.cargo-fmt]
+enabled = true
+uses = "command"
+profiles = ["default", "pre-commit", "pre-push", "ci"]
+command = ["cargo", "fmt", "--all", "--check"]
+
+[checks.cargo-fmt.paths]
+match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
+
+[checks.ward-rust]
+enabled = true
+uses = "command"
+profiles = ["default", "pre-commit", "pre-push", "ci"]
+# crates/ward.toml selects the strict `ward:rust/*` rules (crates/ward-rules.toml) for the crates only.
+command = ["ward", "check", "-C", "crates"]
+
+[checks.ward-rust.paths]
+match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
+
+[checks.cargo-clippy]
+enabled = true
+uses = "cargo-clippy"
+profiles = ["pre-push", "ci"]
+command = ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
+
+[checks.cargo-clippy.paths]
+match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
+
+[checks.cargo-test]
+enabled = true
+uses = "cargo-test"
+profiles = ["pre-push", "ci"]
+command = ["cargo", "test", "--workspace"]
+
+[checks.cargo-test.paths]
+match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
+
+# Branch coverage needs nightly rustc (`--branch`); the spike tool is a throwaway measured on its own
+# and stays out of the totals until the crates it informs replace it.
+[checks.rust-coverage]
+enabled = true
+uses = "coverage"
+profiles = ["pre-push", "ci"]
+command = ["cargo", "+nightly", "llvm-cov", "--workspace", "--exclude", "ward-spike-trees", "--branch", "--lcov", "--output-path", ".ward/reports/coverage.lcov"]
+report = ".ward/reports/coverage.lcov"
+minimum = 85
+minimum-branches = 75
+
+[checks.rust-coverage.paths]
+match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
+
+[checks.cargo-mutants]
+enabled = true
+uses = "cargo-mutants"
+profiles = ["ci"]
+command = ["cargo", "mutants", "--workspace", "--exclude", "ward-spike-trees"]
+minimum = 60
+
+[checks.cargo-mutants.paths]
+match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
+
 [checks.archunit]
 enabled = true
 # Not in pre-push: the tests gate already runs these classes.

@@ -1,0 +1,5 @@
+[package]
+name = "ward-lang-jvm"
+
+[dependencies]
+ward-lang-python = { path = "../ward-lang-python" }

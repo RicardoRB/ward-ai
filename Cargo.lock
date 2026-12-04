@@ -301,8 +301,63 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
+name = "ward-analysis-api"
+version = "0.13.0-SNAPSHOT"
+
+[[package]]
+name = "ward-analysis-engine"
+version = "0.13.0-SNAPSHOT"
+
+[[package]]
+name = "ward-architecture"
+version = "0.13.0-SNAPSHOT"
+dependencies = [
+ "toml",
+]
+
+[[package]]
+name = "ward-cli"
+version = "0.13.0-SNAPSHOT"
+
+[[package]]
+name = "ward-frontend"
+version = "0.13.0-SNAPSHOT"
+
+[[package]]
+name = "ward-lang-android"
+version = "0.13.0-SNAPSHOT"
+
+[[package]]
+name = "ward-lang-csharp"
+version = "0.13.0-SNAPSHOT"
+
+[[package]]
+name = "ward-lang-jvm"
+version = "0.13.0-SNAPSHOT"
+
+[[package]]
+name = "ward-lang-node"
+version = "0.13.0-SNAPSHOT"
+
+[[package]]
+name = "ward-lang-openapi"
+version = "0.13.0-SNAPSHOT"
+
+[[package]]
+name = "ward-lang-python"
+version = "0.13.0-SNAPSHOT"
+
+[[package]]
+name = "ward-lang-rust"
+version = "0.13.0-SNAPSHOT"
+
+[[package]]
+name = "ward-lang-swift"
+version = "0.13.0-SNAPSHOT"
+
+[[package]]
 name = "ward-spike-trees"
-version = "0.1.0"
+version = "0.13.0-SNAPSHOT"
 dependencies = [
  "fancy-regex",
  "toml",
