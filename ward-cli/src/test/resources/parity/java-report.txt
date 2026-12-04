@@ -375,7 +375,7 @@ equals-null	errorprone	EqualsNull	agree-lines
 equals-null	pmd	EqualsNull	agree	
 equals-on-unrelated-types	spotbugs	EC_UNRELATED_TYPES	agree-lines	
 equals-reference	errorprone	EqualsReference	agree-lines	
-equals-wrong-thing	errorprone	EqualsWrongThing	agree-lines	
+equals-wrong-thing	errorprone	EqualsWrongThing	approximation	Error Prone compares fields only (line 13); Ward also follows an accessor that returns another field, as in name.equals(that.value()) where value() returns label (line 31, #1027)
 es-comparing-parameter-string-with-eq	spotbugs	ES_COMPARING_PARAMETER_STRING_WITH_EQ	approximation	SpotBugs also reports == on a local String and on a field of the passing fixture (lines 5, 6); Ward reports only parameters
 example-add-needs-fix	-	-	no-counterpart	
 example-constant-name	-	-	no-counterpart	
