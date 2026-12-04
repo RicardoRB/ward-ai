@@ -76,16 +76,23 @@ public final class RustControlFlow implements ControlFlowLowering {
     }
 
     void visit(final SyntaxNode node, final String owner) {
+      visit(node, owner, List.of());
+    }
+
+    private void visit(final SyntaxNode node, final String owner, final List<String> routes) {
       if (RustKinds.FUNCTION.equals(node.kind())) {
-        lower(node, owner);
+        lower(node, owner, routes);
       } else if (RustAccesses.DEFERRED.contains(node.kind())) {
         lowerDeferred(node, owner);
       }
       final String inner = ownerOf(node, owner);
-      node.children().forEach(child -> visit(child, inner));
+      final List<String> marks = RustParameterSites.marks(node);
+      final List<String> next = marks.isEmpty() ? routes : marks;
+      final List<String> below = RustKinds.FUNCTION.equals(node.kind()) ? List.of() : next;
+      node.children().forEach(child -> visit(child, inner, below));
     }
 
-    private void lower(final SyntaxNode node, final String owner) {
+    private void lower(final SyntaxNode node, final String owner, final List<String> routes) {
       final SyntaxNode body = RustTrees.child(node, RustKinds.BLOCK);
       final SyntaxNode name = RustTrees.child(node, RustKinds.IDENTIFIER);
       if (body == null || name == null) {
@@ -109,6 +116,9 @@ public final class RustControlFlow implements ControlFlowLowering {
                   parameters == null
                       ? List.of()
                       : RustAccesses.parameters(scopes, parameters.span()),
+                  parameters == null
+                      ? List.of()
+                      : RustParameterSites.of(node, parameters, routes, scopes),
                   body,
                   node.span()
               )

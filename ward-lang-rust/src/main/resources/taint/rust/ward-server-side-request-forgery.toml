@@ -1,0 +1,65 @@
+# Outbound requests of Rust programs, written for Ward from the reqwest documentation: the URL decides which host the
+# server calls, so a URL that the client of the request chose lets that client reach services that only the server
+# can reach. A client is found by the type its receiver states, or by a variable called client when the type is not
+# written.
+
+[[sinks]]
+kind = "call"
+name = "get"
+qualifier = "*reqwest"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "get"
+qualifier = "*blocking"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "get"
+receiver = "Client"
+qualifier = "*client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "post"
+receiver = "Client"
+qualifier = "*client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "put"
+receiver = "Client"
+qualifier = "*client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "patch"
+receiver = "Client"
+qualifier = "*client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "delete"
+receiver = "Client"
+qualifier = "*client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "head"
+receiver = "Client"
+qualifier = "*client"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "request"
+receiver = "Client"
+qualifier = "*client"
+arguments = [1]

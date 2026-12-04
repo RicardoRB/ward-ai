@@ -45879,6 +45879,32 @@
         }
       }
     },
+    "ward:rust/server-side-request-forgery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:rust/single-char-add-str": {
       "type": "object",
       "additionalProperties": false,
@@ -65365,6 +65391,7 @@
               "rust.redundant-static-lifetimes",
               "rust.search-is-some",
               "rust.self-assignment",
+              "rust.server-side-request-forgery",
               "rust.single-char-add-str",
               "rust.single-component-path-imports",
               "rust.sql-injection",
@@ -68519,6 +68546,7 @@
               "rust.redundant-static-lifetimes",
               "rust.search-is-some",
               "rust.self-assignment",
+              "rust.server-side-request-forgery",
               "rust.single-char-add-str",
               "rust.single-component-path-imports",
               "rust.sql-injection",
@@ -76349,6 +76377,9 @@
             },
             "self-assignment": {
               "$ref": "#/$defs/ward:rust~1self-assignment"
+            },
+            "server-side-request-forgery": {
+              "$ref": "#/$defs/ward:rust~1server-side-request-forgery"
             },
             "single-char-add-str": {
               "$ref": "#/$defs/ward:rust~1single-char-add-str"

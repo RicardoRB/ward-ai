@@ -57,6 +57,11 @@ kind = "call"
 name = "sql_query"
 arguments = [0]
 
+[[sinks]]
+kind = "call"
+name = "raw_sql"
+arguments = [0]
+
 [[sanitizers]]
 kind = "member"
 name = "parse"

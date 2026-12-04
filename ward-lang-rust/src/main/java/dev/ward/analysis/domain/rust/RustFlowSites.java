@@ -94,7 +94,7 @@ final class RustFlowSites implements FlowSites {
   }
 
   private FlowSite functionCall(final SyntaxNode node, final List<SyntaxNode> parts) {
-    final String callee = RustTrees.text(parts.get(0)).replaceAll("<[^<>]*>", "");
+    final String callee = withoutGenerics(RustTrees.text(parts.get(0)));
     final int cut = callee.lastIndexOf(PATH_SEPARATOR);
     return new FlowSite(
         FlowSiteKind.CALL,
@@ -105,6 +105,19 @@ final class RustFlowSites implements FlowSites {
         RustCallArguments.spans(RustTrees.child(node, PARAMS)),
         node.span()
     );
+  }
+
+  /** The path without generic arguments, so {@code sqlx::query_as::<_, T>} is {@code sqlx::query_as}. */
+  private static String withoutGenerics(final String path) {
+    String text = path;
+    String shorter = text.replaceAll("<[^<>]*>", "");
+    while (!shorter.equals(text)) {
+      text = shorter;
+      shorter = text.replaceAll("<[^<>]*>", "");
+    }
+    return text.endsWith(PATH_SEPARATOR)
+        ? text.substring(0, text.length() - PATH_SEPARATOR.length())
+        : text;
   }
 
   /**

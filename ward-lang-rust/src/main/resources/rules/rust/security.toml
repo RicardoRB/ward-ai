@@ -1,7 +1,7 @@
 # Security rules for Rust, written for Ward from the std::process, std::fs, std::env and std::path documentation, the
-# documentation of the rusqlite, postgres, sqlx, reqwest, native-tls and rustls crates, and the MITRE CWE entries named
-# in the catalog rows. The injection rules follow the taint specifications taint/rust/ward-<weakness>.toml and
-# taint/rust/sources.toml within one body and through the functions of one file.
+# documentation of the axum, actix-web, rocket, rusqlite, postgres, sqlx, diesel, reqwest, native-tls and rustls
+# crates, and the MITRE CWE entries named in the catalog rows. The injection rules follow the taint specifications
+# taint/rust/ward-<weakness>.toml and taint/rust/sources.toml within one body and through the functions of one file.
 
 [[rules]]
 id = "ward:rust/command-injection"
@@ -46,6 +46,21 @@ check = "taint"
 min-confidence = "proven"
 specs = ["taint/rust/sources.toml", "taint/rust/ward-path-injection.toml"]
 message = "untrusted data from {source} is part of the file path that {sink} opens; keep the last path component only and join it to a fixed directory"
+'''
+
+[[rules]]
+id = "ward:rust/server-side-request-forgery"
+language = "rust"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/rust/sources.toml", "taint/rust/ward-server-side-request-forgery.toml"]
+message = "untrusted data from {source} is the URL that {sink} requests, so whoever sends it chooses which host the server calls; build the URL from a fixed host and check the rest against a list"
 '''
 
 [[rules]]

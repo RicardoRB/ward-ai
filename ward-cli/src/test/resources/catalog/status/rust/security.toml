@@ -1,5 +1,6 @@
 # Status of the security rows in rust: "implemented" or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
 path-injection = "implemented"
+server-side-request-forgery = "implemented"
 tls-verification-disabled = "implemented"
 unsafe-public-function = "implemented"
