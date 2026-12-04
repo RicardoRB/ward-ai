@@ -3,6 +3,7 @@
 files compared 69
 ward:rust/allow-attributes | clippy clippy::allow-attributes | both 4 | ward-extra 0 | clippy-only 0
 ward:rust/allow-attributes-without-reason | clippy clippy::allow-attributes-without-reason | both 6 | ward-extra 0 | clippy-only 3
+ward:rust/almost-swapped | clippy clippy::almost-swapped | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/approx-constant | clippy clippy::approx-constant | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/bool-comparison | clippy clippy::bool-comparison | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/box-default | clippy clippy::box-default | both 0 | ward-extra 0 | clippy-only 0
@@ -23,11 +24,13 @@ ward:rust/expect-used | clippy clippy::expect-used | both 1 | ward-extra 0 | cli
 ward:rust/filter-next | clippy clippy::filter-next | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/get-first | clippy clippy::get-first | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/identity-op | clippy clippy::identity-op | both 0 | ward-extra 0 | clippy-only 0
+ward:rust/ifs-same-cond | clippy clippy::ifs-same-cond | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/inline-always | clippy clippy::inline-always | both 3 | ward-extra 0 | clippy-only 0
 ward:rust/int-plus-one | clippy clippy::int-plus-one | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/iter-cloned-collect | clippy clippy::iter-cloned-collect | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/iter-nth-zero | clippy clippy::iter-nth-zero | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/iter-skip-zero | clippy clippy::iter-skip-zero | both 0 | ward-extra 0 | clippy-only 0
+ward:rust/iterator-step-by-zero | clippy clippy::iterator-step-by-zero | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/len-zero | clippy clippy::len-zero | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/manual-range-contains | clippy clippy::manual-range-contains | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/manual-string-new | clippy clippy::manual-string-new | both 0 | ward-extra 0 | clippy-only 0
@@ -44,10 +47,12 @@ ward:rust/needless-if | clippy clippy::needless-if | both 0 | ward-extra 0 | cli
 ward:rust/needless-pub-self | clippy clippy::needless-pub-self | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/needless-return | clippy clippy::needless-return | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/neg-multiply | clippy clippy::neg-multiply | both 0 | ward-extra 0 | clippy-only 0
+ward:rust/never-loop | clippy clippy::never-loop | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/ok-expect | clippy clippy::ok-expect | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/option-map-or-none | clippy clippy::option-map-or-none | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/panic | clippy clippy::panic | both 2 | ward-extra 0 | clippy-only 0
 ward:rust/partialeq-to-none | clippy clippy::partialeq-to-none | both 0 | ward-extra 0 | clippy-only 0
+ward:rust/possible-missing-comma | clippy clippy::possible-missing-comma | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/print-literal | clippy clippy::print-literal | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/print-stderr | clippy clippy::print-stderr | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/print-stdout | clippy clippy::print-stdout | both 8 | ward-extra 9 | clippy-only 0
@@ -64,6 +69,7 @@ ward:rust/single-component-path-imports | clippy clippy::single-component-path-i
 ward:rust/todo | clippy clippy::todo | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/too-many-arguments | clippy clippy::too-many-arguments | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/too-many-lines | clippy clippy::too-many-lines | both 0 | ward-extra 0 | clippy-only 0
+ward:rust/undocumented-unsafe-blocks | clippy clippy::undocumented-unsafe-blocks | both 16 | ward-extra 2 | clippy-only 0
 ward:rust/unimplemented | clippy clippy::unimplemented | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/unreachable | clippy clippy::unreachable | both 0 | ward-extra 0 | clippy-only 0
 ward:rust/unreadable-literal | clippy clippy::unreadable-literal | both 0 | ward-extra 0 | clippy-only 2

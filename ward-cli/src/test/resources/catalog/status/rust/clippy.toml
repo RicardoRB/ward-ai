@@ -6,7 +6,7 @@ alloc-instead-of-core = { status = "planned", issue = "#682" }
 allow-attributes = "implemented"
 allow-attributes-without-reason = "implemented"
 almost-complete-range = { status = "planned", issue = "#681" }
-almost-swapped = { status = "planned", issue = "#681" }
+almost-swapped = "implemented"
 approx-constant = "implemented"
 arc-with-non-send-sync = { status = "planned", issue = "#681" }
 arithmetic-side-effects = { status = "planned", issue = "#681" }
@@ -200,7 +200,7 @@ if-let-mutex = { status = "planned", issue = "#681" }
 if-not-else = { status = "planned", issue = "#681" }
 if-same-then-else = { status = "planned", issue = "#681" }
 if-then-some-else-none = { status = "planned", issue = "#681" }
-ifs-same-cond = { status = "planned", issue = "#681" }
+ifs-same-cond = "implemented"
 ignore-without-reason = { status = "planned", issue = "#681" }
 ignored-unit-patterns = { status = "planned", issue = "#681" }
 impl-hash-borrow-with-str-and-bytes = { status = "planned", issue = "#681" }
@@ -266,7 +266,7 @@ iter-skip-next = { status = "planned", issue = "#681" }
 iter-skip-zero = "implemented"
 iter-with-drain = { status = "planned", issue = "#681" }
 iter-without-into-iter = { status = "planned", issue = "#681" }
-iterator-step-by-zero = { status = "planned", issue = "#681" }
+iterator-step-by-zero = "implemented"
 join-absolute-paths = { status = "planned", issue = "#681" }
 just-underscores-and-digits = { status = "planned", issue = "#682" }
 large-const-arrays = { status = "planned", issue = "#681" }
@@ -466,7 +466,7 @@ needless-update = { status = "planned", issue = "#682" }
 neg-cmp-op-on-partial-ord = { status = "planned", issue = "#681" }
 neg-multiply = "implemented"
 negative-feature-names = { status = "planned", issue = "#683" }
-never-loop = { status = "planned", issue = "#682" }
+never-loop = "implemented"
 new-ret-no-self = { status = "planned", issue = "#681" }
 new-without-default = { status = "planned", issue = "#681" }
 no-effect = { status = "planned", issue = "#681" }
@@ -519,7 +519,7 @@ pattern-type-mismatch = { status = "planned", issue = "#681" }
 permissions-set-readonly-false = { status = "planned", issue = "#681" }
 pointer-format = { status = "planned", issue = "#682" }
 pointers-in-nomem-asm-block = { status = "planned", issue = "#681" }
-possible-missing-comma = { status = "planned", issue = "#681" }
+possible-missing-comma = "implemented"
 possible-missing-else = { status = "planned", issue = "#682" }
 precedence = { status = "planned", issue = "#682" }
 precedence-bits = { status = "planned", issue = "#681" }
@@ -711,7 +711,7 @@ type-repetition-in-bounds = { status = "planned", issue = "#681" }
 unbuffered-bytes = { status = "planned", issue = "#681" }
 unchecked-time-subtraction = { status = "planned", issue = "#681" }
 unconditional-recursion = { status = "planned", issue = "#681" }
-undocumented-unsafe-blocks = { status = "planned", issue = "#682" }
+undocumented-unsafe-blocks = "implemented"
 unicode-not-nfc = { status = "planned", issue = "#681" }
 unimplemented = "implemented"
 uninhabited-references = { status = "planned", issue = "#681" }

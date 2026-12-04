@@ -27,6 +27,7 @@ ward:rust/inline-always | ripgrep/crates/ignore/src/walk.rs:1135 | tp | the code
 ward:rust/inline-always | ripgrep/crates/printer/src/standard.rs:1705 | tp | the code at the line is what the rule describes
 ward:rust/inline-always | tokio/tokio/src/loom/std/unsafe_cell.rs:14 | tp | the code at the line is what the rule describes
 ward:rust/inline-always | tokio/tokio/src/util/typeid.rs:32 | tp | the code at the line is what the rule describes
+ward:rust/int-plus-one | tokio/tokio/src/sync/tests/loom_semaphore_batch.rs:25 | tp | a <= b - 1 that is a < b
 ward:rust/iter-nth-zero | ripgrep/crates/ignore/src/gitignore.rs:484 | tp | the code at the line is what the rule describes
 ward:rust/manual-string-new | ripgrep/crates/core/flags/complete/fish.rs:19 | tp | the code at the line is what the rule describes
 ward:rust/manual-string-new | ripgrep/crates/core/flags/complete/fish.rs:62 | tp | the code at the line is what the rule describes
@@ -35,7 +36,6 @@ ward:rust/manual-string-new | ripgrep/tests/util.rs:411 | tp | the code at the l
 ward:rust/mem-forget | tokio/tokio-test/src/task.rs:305 | tp | the code at the line is what the rule describes
 ward:rust/mem-forget | tokio/tokio/src/runtime/task/harness.rs:538 | tp | the code at the line is what the rule describes
 ward:rust/mem-forget | tokio/tokio/src/runtime/task/mod.rs:541 | tp | the code at the line is what the rule describes
-ward:rust/mem-forget | tokio/tokio/src/sync/tests/loom_oneshot.rs:178 | tp | the code at the line is what the rule describes
 ward:rust/needless-if | tokio/tests-build/tests/pass/use_builder_outer.rs:8 | tp | the code at the line is what the rule describes
 ward:rust/needless-pub-self | tokio/tokio/src/runtime/time/mod.rs:290 | tp | the code at the line is what the rule describes
 ward:rust/needless-pub-self | tokio/tokio/src/runtime/time/mod.rs:296 | tp | the code at the line is what the rule describes
@@ -76,6 +76,9 @@ ward:rust/too-many-lines | ripgrep/crates/core/flags/hiargs.rs:113 | tp | the co
 ward:rust/too-many-lines | ripgrep/crates/searcher/src/testutil.rs:516 | tp | the code at the line is what the rule describes
 ward:rust/too-many-lines | tokio/tokio/src/runtime/tests/task_combinations.rs:157 | tp | the code at the line is what the rule describes
 ward:rust/too-many-lines | tokio/tokio/tests/net_named_pipe.rs:148 | tp | the code at the line is what the rule describes
+ward:rust/undocumented-unsafe-blocks | tokio/benches/signal.rs:39 | tp | the code at the line is what the rule describes
+ward:rust/undocumented-unsafe-blocks | tokio/examples/tinyhttp.rs:197 | tp | the code at the line is what the rule describes
+ward:rust/undocumented-unsafe-blocks | tokio/tokio-stream/src/empty.rs:14 | tp | the code at the line is what the rule describes
 ward:rust/unimplemented | tokio/tokio-util/tests/framed_write.rs:210 | tp | the code at the line is what the rule describes
 ward:rust/unimplemented | tokio/tokio/src/sync/tests/atomic_waker.rs:84 | tp | the code at the line is what the rule describes
 ward:rust/unimplemented | tokio/tokio/src/sync/tests/atomic_waker.rs:91 | tp | the code at the line is what the rule describes
@@ -92,10 +95,9 @@ ward:rust/unreadable-literal | ripgrep/tests/misc.rs:561 | tp | the code at the 
 ward:rust/unsafe-code | ripgrep/crates/cli/src/hostname.rs:41 | tp | the code at the line is what the rule describes
 ward:rust/unsafe-code | tokio/tokio/src/runtime/scheduler/inject.rs:59 | tp | the code at the line is what the rule describes
 ward:rust/unsafe-code | tokio/tokio/src/sync/mpsc/chan.rs:299 | tp | the code at the line is what the rule describes
-ward:rust/unsafe-code | tokio/tokio/tests/uds_cred.rs:71 | tp | the code at the line is what the rule describes
 ward:rust/unsafe-public-function | tokio/benches/signal.rs:36 | tp | the code at the line is what the rule describes
 ward:rust/unsafe-public-function | tokio/tokio-util/src/io/read_arc.rs:27 | tp | the code at the line is what the rule describes
-ward:rust/unsafe-public-function | tokio/tokio/tests/support/signal.rs:1 | tp | the code at the line is what the rule describes
+ward:rust/unsafe-public-function | tokio/tokio-util/src/util/poll_buf.rs:47 | tp | the code at the line is what the rule describes
 ward:rust/unseparated-literal-suffix | tokio/benches/fs.rs:53 | tp | the code at the line is what the rule describes
 ward:rust/unseparated-literal-suffix | tokio/tokio/tests/io_mem_stream.rs:164 | tp | the code at the line is what the rule describes
 ward:rust/unseparated-literal-suffix | tokio/tokio/tests/support/leaked_buffers.rs:21 | tp | the code at the line is what the rule describes
@@ -114,4 +116,3 @@ ward:rust/write-with-newline | ripgrep/crates/core/flags/doc/help.rs:98 | tp | t
 ward:rust/write-with-newline | ripgrep/crates/core/flags/doc/man.rs:61 | tp | the code at the line is what the rule describes
 ward:rust/write-with-newline | ripgrep/crates/core/main.rs:459 | tp | the code at the line is what the rule describes
 ward:rust/writeln-empty-string | ripgrep/crates/searcher/src/testutil.rs:183 | tp | the code at the line is what the rule describes
-ward:rust/int-plus-one | tokio/tokio/src/sync/tests/loom_semaphore_batch.rs:25 | tp | a <= b - 1 that is a < b

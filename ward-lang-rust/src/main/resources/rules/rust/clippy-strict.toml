@@ -200,6 +200,18 @@ message = "the function has {value} lines; at most {max} are allowed"
 '''
 
 [[rules]]
+id = "ward:rust/undocumented-unsafe-blocks"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-undocumented-unsafe"
+message = "add a // SAFETY: comment that says why this unsafe code is sound"
+'''
+
+[[rules]]
 id = "ward:rust/unimplemented"
 language = "rust"
 capability = "SYNTAX"

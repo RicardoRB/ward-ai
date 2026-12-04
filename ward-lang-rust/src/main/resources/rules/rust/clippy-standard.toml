@@ -3,6 +3,18 @@
 # shortcut: a rule that Clippy decides with types matches the shape of the code only; upgrade it when Rust has type facts.
 
 [[rules]]
+id = "ward:rust/almost-swapped"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-almost-swapped"
+message = "these two assignments leave both places holding the same value; use std::mem::swap"
+'''
+
+[[rules]]
 id = "ward:rust/approx-constant"
 language = "rust"
 capability = "SYNTAX"
@@ -225,6 +237,18 @@ message = "the operation has no effect"
 '''
 
 [[rules]]
+id = "ward:rust/ifs-same-cond"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-ifs-same-cond"
+message = "this condition repeats an earlier one of the chain, so the branch never runs"
+'''
+
+[[rules]]
 id = "ward:rust/int-plus-one"
 language = "rust"
 capability = "SYNTAX"
@@ -278,6 +302,20 @@ check = "forbidden-node"
 kinds = ["expression"]
 text = '\.skip\(0\)$'
 message = "skip(0) skips nothing; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/iterator-step-by-zero"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '\.step_by\(0(_?[iu](8|16|32|64|128|size))?\)$'
+message = "step_by(0) panics"
 '''
 
 [[rules]]
@@ -475,6 +513,18 @@ message = "multiplying by minus one; negate the value"
 '''
 
 [[rules]]
+id = "ward:rust/never-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-never-loop"
+message = "this loop leaves on its first pass and never repeats"
+'''
+
+[[rules]]
 id = "ward:rust/ok-expect"
 language = "rust"
 capability = "SYNTAX"
@@ -514,6 +564,18 @@ check = "forbidden-node"
 kinds = ["expression"]
 text = '^([A-Za-z_][\w.]*(==|!=)None|None(==|!=)[A-Za-z_][\w.]*)$'
 message = "compare with is_none or is_some instead of None"
+'''
+
+[[rules]]
+id = "ward:rust/possible-missing-comma"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-missing-comma"
+message = "a comma is probably missing between these two array elements"
 '''
 
 [[rules]]
