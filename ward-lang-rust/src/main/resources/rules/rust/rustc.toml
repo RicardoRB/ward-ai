@@ -1,6 +1,35 @@
 # Rust rules mapped to rustc lints that the syntax tree, the scopes or the control flow decide.
 
 [[rules]]
+id = "ward:rust/anonymous-parameters"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionParam"]
+ancestor-kinds = ["trait_"]
+text = '^[^:]*$'
+message = "name this parameter of the trait method; a parameter with only a type is removed in newer editions"
+'''
+
+[[rules]]
+id = "ward:rust/break-with-label-and-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+spaced-text = "^break '\\S+ (?:loop|while|for|\\{)( |$)"
+message = "an unlabeled loop after a labeled break is easy to mistake for the loop's label target; put the value in parentheses or a block"
+'''
+
+[[rules]]
 id = "ward:rust/double-negations"
 language = "rust"
 capability = "SYNTAX"
@@ -12,6 +41,95 @@ check = "forbidden-node"
 kinds = ["expression"]
 text = '^--[A-Za-z_][\w.]*$'
 message = "two minus signs in a row negate twice; write the value or add a space"
+'''
+
+[[rules]]
+id = "ward:rust/duplicate-macro-attributes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-duplicate-macro-attributes"
+message = "the attribute is repeated; the repeat has no effect"
+'''
+
+[[rules]]
+id = "ward:rust/ellipsis-inclusive-range-patterns"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["rangePattern"]
+text = '\.\.\.'
+message = "write the inclusive range pattern with ..= instead of ..."
+'''
+
+[[rules]]
+id = "ward:rust/explicit-outlives-requirements"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-explicit-outlives"
+message = "the compiler infers this lifetime bound from the references in the fields; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/irrefutable-let-patterns"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-irrefutable-let"
+message = "the pattern matches every value, so the if let or while let always succeeds; use a plain let"
+'''
+
+[[rules]]
+id = "ward:rust/macro-use-extern-crate"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["outerAttribute"]
+text = '^#\[macro_use\]$'
+parent-text = '^(?:#\[[^\]]*\])+externcrate'
+message = "import the macros with use items instead of #[macro_use] on extern crate"
+'''
+
+[[rules]]
+id = "ward:rust/named-arguments-used-positionally"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-named-arguments"
+message = "the format string reads this named argument by position; use its name in the string"
+'''
+
+[[rules]]
+id = "ward:rust/no-mangle-const-items"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-no-mangle-const"
+message = "a const has no address to export; use a static for a no_mangle item"
 '''
 
 [[rules]]
@@ -112,6 +230,18 @@ message = "the statement is a bare name and does nothing"
 '''
 
 [[rules]]
+id = "ward:rust/redundant-lifetimes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-redundant-lifetimes"
+message = "a lifetime bounded by 'static can only be 'static; use 'static instead of the parameter"
+'''
+
+[[rules]]
 id = "ward:rust/redundant-semicolons"
 language = "rust"
 capability = "SYNTAX"
@@ -128,6 +258,71 @@ message = "the semicolon is redundant"
 '''
 
 [[rules]]
+id = "ward:rust/repeated-reprs"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-repeated-reprs"
+message = "this representation hint is given more than once"
+'''
+
+[[rules]]
+id = "ward:rust/single-use-lifetimes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-single-use-lifetimes"
+message = "the lifetime parameter is named only once; use '_ or elide it"
+'''
+
+[[rules]]
+id = "ward:rust/special-module-name"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["module"]
+text = '^mod(?:lib|main);$'
+message = "a module named lib or main is confused with the crate root files lib.rs and main.rs"
+'''
+
+[[rules]]
+id = "ward:rust/static-mut-refs"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-static-mut-refs"
+message = "a reference to a static mut is undefined behavior when it aliases; use a raw borrow or a lock"
+'''
+
+[[rules]]
+id = "ward:rust/text-direction-codepoint-in-comment"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = '[‪-‮⁦-⁩]'
+message = "the comment holds a text direction control character that can hide the real code"
+'''
+
+[[rules]]
 id = "ward:rust/text-direction-codepoint-in-literal"
 language = "rust"
 capability = "SYNTAX"
@@ -139,6 +334,18 @@ check = "forbidden-node"
 kinds = ["STRING_LITERAL"]
 text = '[‪-‮⁦-⁩]'
 message = "the literal holds a text direction control character that can hide the real code"
+'''
+
+[[rules]]
+id = "ward:rust/type-alias-bounds"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-type-alias-bounds"
+message = "bounds on the generic parameters of a type alias are not enforced where the alias is used; remove them"
 '''
 
 [[rules]]
@@ -180,6 +387,42 @@ message = "the value assigned to '{value}' is never read"
 '''
 
 [[rules]]
+id = "ward:rust/unused-attributes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unused-attributes"
+message = "the attribute is repeated; the compiler ignores the repeat"
+'''
+
+[[rules]]
+id = "ward:rust/unused-braces"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unused-braces"
+message = "the braces around this single expression are not needed"
+'''
+
+[[rules]]
+id = "ward:rust/unused-doc-comments"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unused-doc-comments"
+message = "rustdoc ignores a doc comment on a statement; use a normal // comment"
+'''
+
+[[rules]]
 id = "ward:rust/unused-import-braces"
 language = "rust"
 capability = "SYNTAX"
@@ -191,6 +434,30 @@ check = "forbidden-node"
 kinds = ["useDeclaration"]
 spaced-text = '^use (\w+ :: )*\{ \w+ \} ;$'
 message = "the braces around a single import are not needed"
+'''
+
+[[rules]]
+id = "ward:rust/unused-labels"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unused-labels"
+message = "no break or continue names this label"
+'''
+
+[[rules]]
+id = "ward:rust/unused-lifetimes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "rust-unused-lifetimes"
+message = "the lifetime parameter is never used"
 '''
 
 [[rules]]
@@ -208,6 +475,18 @@ message = "the parentheses around the condition are not needed"
 '''
 
 [[rules]]
+id = "ward:rust/unused-unsafe"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-unused-unsafe"
+message = "nothing in this unsafe block needs unsafe; remove the block"
+'''
+
+[[rules]]
 id = "ward:rust/unused-variables"
 language = "rust"
 capability = "SCOPES"
@@ -217,6 +496,20 @@ presets = ["standard", "strict"]
 body = '''
 check = "unused-binding"
 message = "local variable '{value}' is never read"
+'''
+
+[[rules]]
+id = "ward:rust/unused-visibilities"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["visItem"]
+text = '^pub(?:\([^)]*\))?const_:'
+message = "a visibility on const _ has no effect; remove it"
 '''
 
 [[rules]]

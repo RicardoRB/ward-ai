@@ -125,3 +125,11 @@ ward:rust/unsafe-public-function | atuin/crates/atuin-common/src/os/unix/process
 ward:rust/unsafe-public-function | atuin/crates/atuin-common/src/os/windows/disk.rs:13 | tp | a public safe function whose body holds unsafe code, as the rule describes
 ward:rust/unsafe-public-function | atuin/crates/atuin-common/src/os/windows/mod.rs:14 | tp | a public safe function whose body holds unsafe code, as the rule describes
 ward:rust/unsafe-public-function | atuin/crates/atuin-pty-proxy/src/foreground.rs:29 | tp | a public safe function whose body holds unsafe code (with a SAFETY comment), as the rule describes
+ward:rust/macro-use-extern-crate | atuin/crates/atuin-client/src/lib.rs:3 | tp | #[macro_use] on extern crate tracing, whose macros the crate uses, as the rule describes
+ward:rust/macro-use-extern-crate | tokio/examples/tinyhttp.rs:19 | tp | #[macro_use] on extern crate serde_derive, as the rule describes
+ward:rust/single-use-lifetimes | ripgrep/crates/globset/src/glob.rs:818 | tp | impl<'a> Parser<'a> names the lifetime only in the header; rustc reports the same shape
+ward:rust/single-use-lifetimes | ripgrep/crates/globset/src/lib.rs:605 | tp | impl<'a> Debug for Candidate<'a> names the lifetime once; rustc reports the same shape
+ward:rust/single-use-lifetimes | ripgrep/crates/globset/src/serde_impl.rs:19 | tp | impl<'de> Visitor<'de> names the lifetime once in the header; rustc reports the same shape
+ward:rust/single-use-lifetimes | ripgrep/crates/ignore/src/walk.rs:1338 | tp | impl<'s> ParallelVisitor for FnVisitorImp<'s> names the lifetime once in the header
+ward:rust/single-use-lifetimes | ripgrep/crates/matcher/src/lib.rs:1133 | tp | impl<'a, M> Matcher for &'a M names the lifetime once in the header
+ward:rust/unused-lifetimes | atuin/vendor/axoasset/src/source.rs:136 | tp | the lifetime 'a of the method is named nowhere else; rustc reports the same shape

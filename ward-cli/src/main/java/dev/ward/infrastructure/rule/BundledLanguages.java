@@ -16,6 +16,7 @@ import dev.ward.analysis.application.rule.CheckRegistry;
 import dev.ward.analysis.application.rule.RuleFileProvider;
 import dev.ward.analysis.application.rust.RustCheckProvider;
 import dev.ward.analysis.application.rust.RustRuleFiles;
+import dev.ward.analysis.application.rust.RustcCheckProvider;
 import dev.ward.analysis.application.swift.SwiftCheckProvider;
 import dev.ward.analysis.application.swift.SwiftLintCheckProvider;
 import dev.ward.analysis.application.swift.SwiftRuleFiles;
@@ -59,6 +60,7 @@ public final class BundledLanguages {
         new SwiftCheckProvider(),
         new SwiftLintCheckProvider(),
         new RustCheckProvider(),
+        new RustcCheckProvider(),
         new OpenApiCheckProvider(),
         new AndroidCheckProvider()
     );
