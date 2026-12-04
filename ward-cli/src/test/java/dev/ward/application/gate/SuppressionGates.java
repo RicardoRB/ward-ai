@@ -52,7 +52,8 @@ final class SuppressionGates {
             null,
             null,
             null,
-            honor
+            honor,
+            false
         );
     return AnalysisGates.create(check, ports());
   }
@@ -73,7 +74,7 @@ final class SuppressionGates {
     );
   }
 
-  private static AnalysisPorts ports() {
+  static AnalysisPorts ports() {
     final Set<RuleCapability> syntax = Set.of(RuleCapability.SYNTAX);
     final AntlrLanguageFrontend frontend = new AntlrLanguageFrontend();
     return new AnalysisPorts(

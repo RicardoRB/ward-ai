@@ -68,7 +68,9 @@ public final class CrapGate implements QualityGate {
     final List<LineHits> hits = reports.read(project, options.reports(), name);
     final ComplexityRules complexity = ComplexityRules.load(analysis);
     final List<SourceUnit> units =
-        analysis.sources().read(project.root(), complexity.frontends().keySet());
+        VendoredSources.own(
+            analysis.sources().read(project.root(), complexity.frontends().keySet())
+        );
     final CoverageMatching matching =
         CoverageMatching.of(
             project.root(),

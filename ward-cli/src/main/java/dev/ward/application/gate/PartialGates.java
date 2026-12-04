@@ -146,7 +146,8 @@ final class PartialGates {
         gate.license(),
         gate.apiCompat(),
         null,
-        gate.honorSuppressions()
+        gate.honorSuppressions(),
+        gate.productionOnly()
     );
   }
 

@@ -58,7 +58,9 @@ final class AnalysisGates {
         );
     final AnalysisGate gate =
         new AnalysisGate(check.name(), setup, analysis, check.javaClasspath(), focus);
-    return check.honorSuppressions() ? gate.honoring(SuppressionReaders.bundled()) : gate;
+    final AnalysisGate honoring =
+        check.honorSuppressions() ? gate.honoring(SuppressionReaders.bundled()) : gate;
+    return check.productionOnly() ? honoring.productionOnly() : honoring;
   }
 
   /**

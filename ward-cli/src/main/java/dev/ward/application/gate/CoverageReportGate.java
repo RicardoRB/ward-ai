@@ -118,7 +118,9 @@ final class CoverageReportGate implements QualityGate {
 
   private void requireNewerThanSources(final Project project, final List<LineHits> hits) {
     final List<SourceUnit> units =
-        analysis.sources().read(project.root(), EnumSet.allOf(AnalysisLanguage.class));
+        VendoredSources.own(
+            analysis.sources().read(project.root(), EnumSet.allOf(AnalysisLanguage.class))
+        );
     final CoverageMatching matching =
         CoverageMatching.of(
             project.root(),

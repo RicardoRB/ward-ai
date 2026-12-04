@@ -57,12 +57,13 @@ class FileSystemSourceUnitsTest {
   }
 
   @Test
-  void skipsMinifiedScripts() throws IOException {
+  void leavesMinifiedScriptsToTheGatesThatSkipVendoredCode() throws IOException {
     tree().write(APP_JS);
     tree().write("assets/private/dat.gui.min.js");
     tree().write("assets/lib.min.mjs");
 
-    assertThat(tree().paths(Set.of(AnalysisLanguage.JAVASCRIPT))).containsExactly(APP_JS);
+    assertThat(tree().paths(Set.of(AnalysisLanguage.JAVASCRIPT)))
+        .containsExactly("assets/lib.min.mjs", "assets/private/dat.gui.min.js", APP_JS);
   }
 
   @Test

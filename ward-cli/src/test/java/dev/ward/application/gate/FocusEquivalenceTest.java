@@ -105,7 +105,8 @@ class FocusEquivalenceTest {
             null,
             null,
             null,
-            true
+            true,
+            false
         );
     return AnalysisGates.create(check, ports(), focus);
   }

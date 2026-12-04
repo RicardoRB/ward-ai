@@ -76,7 +76,8 @@ final class MutationGateFixtures {
         null,
         null,
         null,
-        true
+        true,
+        false
     );
   }
 

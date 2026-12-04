@@ -82,7 +82,8 @@ class WardPartialPlanTest {
             null,
             null,
             null,
-            true
+            true,
+            false
         );
     return PartialCheckPlan.create(
         PartialPlans.ROOT,

@@ -228,6 +228,14 @@ report ends the gate with `(N below --severity <level>; --severity info shows th
 `findingsHidden` holds N. A passed gate hides findings below the threshold, which `--severity info`
 shows.
 
+### Scope: production and test findings
+
+The text report gives the findings of the run by scope (`Findings: 12 production · 40 test`), and the
+JSON report has a `scope` on each finding. The `ward` gate skips vendored and minified files and
+counts them in its summary. Set `production-only = true` on the `ward` check to leave test findings
+out of the result; see [Vendored code and test findings](/configuration/gates/#vendored-code-and-test-findings).
+By default test findings fail the gate like production ones.
+
 ### Writing the report to a file
 
 `--output <path>` writes the JSON or SARIF report to a file instead of stdout, and stdout shows the

@@ -74,7 +74,8 @@ final class SecretGateCacheTest extends SecretGateTestSupport {
             null,
             null,
             null,
-            true
+            true,
+            false
         );
 
     final GateResult wardResult =
