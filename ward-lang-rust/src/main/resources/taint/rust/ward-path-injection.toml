@@ -86,6 +86,27 @@ name = "create"
 receiver = "File"
 arguments = [0]
 
+# OpenOptions::open opens the path that was given to the builder chain; actix-files and rocket NamedFile serve the
+# file at a path.
+
+[[sinks]]
+kind = "call"
+name = "open"
+receiver = "OpenOptions"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "open"
+receiver = "NamedFile"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "open_async"
+receiver = "NamedFile"
+arguments = [0]
+
 [[sanitizers]]
 kind = "member"
 name = "file_name"
