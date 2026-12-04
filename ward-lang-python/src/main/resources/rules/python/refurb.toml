@@ -11,7 +11,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^print\\((\"\"|'')(,end=(\"\"|''))?\\)(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
+text = "^print\\((\"\"|'')(,end=(\"\"|''))?\\)$"
 message = "print of an empty string; call print() or print(end='') instead"
 '''
 
@@ -25,7 +25,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^isinstance\\(.*,type\\(None\\)\\)(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
+text = "^isinstance\\(.*,type\\(None\\)\\)$"
 message = "isinstance check against type(None); compare with is None"
 '''
 
@@ -39,7 +39,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^re\\.(A|I|L|M|S|U|X)(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
+text = "^re\\.(A|I|L|M|S|U|X)$"
 message = "regex flag alias; use the full flag name such as re.IGNORECASE"
 '''
 
@@ -53,7 +53,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^Path\\(\\)\\.resolve\\(\\)(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
+text = "^Path\\(\\)\\.resolve\\(\\)$"
 message = "Path().resolve() is the current directory; use Path.cwd()"
 '''
 
@@ -81,7 +81,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "\\.digest\\(\\)\\.hex\\(\\)(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
+text = "\\.digest\\(\\)\\.hex\\(\\)$"
 message = "digest().hex() is hexdigest(); call hexdigest() instead"
 '''
 

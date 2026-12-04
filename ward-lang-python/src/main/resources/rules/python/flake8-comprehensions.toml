@@ -11,7 +11,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^list\((?![\[{])[^\[\]]*?for[^\[\]]*?in[^\[\]]*\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^list\((?![\[{])[^\[\]]*?for[^\[\]]*?in[^\[\]]*\)$'
 message = "list() around a generator; use a list comprehension"
 '''
 
@@ -25,7 +25,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^set\((?![\[{])[^\[\]]*?for[^\[\]]*?in[^\[\]]*\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^set\((?![\[{])[^\[\]]*?for[^\[\]]*?in[^\[\]]*\)$'
 message = "set() around a generator; use a set comprehension"
 '''
 
@@ -39,7 +39,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^dict\((?![\[{])[^\[\]]*?for[^\[\]]*?in[^\[\]]*\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^dict\((?![\[{])[^\[\]]*?for[^\[\]]*?in[^\[\]]*\)$'
 message = "dict() around a generator; use a dict comprehension"
 '''
 
@@ -53,7 +53,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^set\(\[[^\]]*for[^\]]*\]\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^set\(\[[^\]]*for[^\]]*\]\)$'
 message = "set() around a list comprehension; use a set comprehension"
 '''
 
@@ -67,7 +67,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^dict\(\[[^\]]*for[^\]]*\]\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^dict\(\[[^\]]*for[^\]]*\]\)$'
 message = "dict() around a list comprehension; use a dict comprehension"
 '''
 
@@ -81,7 +81,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^set\((?![^\])]*for)(\[[^\]]+\]|\([^)]+\))\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^set\((?![^\])]*for)(\[[^\]]+\]|\([^)]+\))\)$'
 message = "set() around a list or tuple literal; use a set literal"
 '''
 
@@ -95,7 +95,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^dict\(\s*\[\s*\([^\]]*\)\s*(,\s*\([^\]]*\)\s*)*\]\s*\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^dict\(\s*\[\s*\([^\]]*\)\s*(,\s*\([^\]]*\)\s*)*\]\s*\)$'
 message = "dict() around a list of pairs; use a dict literal"
 '''
 
@@ -109,7 +109,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^(dict|list|tuple)\(\s*\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)|^dict\(\s*\w+\s*=|^dict\(\s*\*\*'
+text = '^(dict|list|tuple)\(\s*\)$|^dict\(\s*\w+\s*=|^dict\(\s*\*\*'
 message = "empty or keyword collection call; use a literal"
 '''
 
@@ -123,7 +123,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^tuple\((?![^\])]*for)(\[[^\]]*\]|\([^)]*\))\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^tuple\((?![^\])]*for)(\[[^\]]*\]|\([^)]*\))\)$'
 message = "tuple() around a list or tuple literal; use a tuple literal"
 '''
 
@@ -137,7 +137,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^list\((?![^\])]*for)(\[[^\]]*\]|\([^)]*\))\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^list\((?![^\])]*for)(\[[^\]]*\]|\([^)]*\))\)$'
 message = "list() around a list or tuple literal; use a list literal"
 '''
 
@@ -151,7 +151,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^list\(\[[^\]]*for[^\]]*\]\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^list\(\[[^\]]*for[^\]]*\]\)$'
 message = "list() around a list comprehension; drop the call"
 '''
 
@@ -193,7 +193,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^(reversed|set|sorted)\(\s*[\w.]+\[::-1\]\s*\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^(reversed|set|sorted)\(\s*[\w.]+\[::-1\]\s*\)$'
 message = "reversing a sequence before reversed(), set() or sorted() is redundant"
 '''
 
@@ -207,7 +207,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom"]
-text = '^(?:\[(\w+)for\1in(?![^\]]*if)[^\]]+\]|\{(\w+)for\2in(?![^}]*if)[^}]+\}|\{(\w+):(\w+)for\3,\4in(?![^}]*if)[^}]+\})(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^(?:\[(\w+)for\1in(?![^\]]*if)[^\]]+\]|\{(\w+)for\2in(?![^}]*if)[^}]+\}|\{(\w+):(\w+)for\3,\4in(?![^}]*if)[^}]+\})$'
 message = "comprehension copies its iterable unchanged; use list(), set() or dict() instead"
 '''
 
@@ -235,7 +235,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^dict\(\s*\{[^}]*\}\s*\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^dict\(\s*\{[^}]*\}\s*\)$'
 message = "dict() around a dict literal; drop the call"
 '''
 
@@ -249,7 +249,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^(any|all|sum|max|min|list|tuple)\(\[[^\]]*for[^\]]*\]\)(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^(any|all|sum|max|min|list|tuple)\(\[[^\]]*for[^\]]*\]\)$'
 message = "builtin call around a list comprehension; pass a generator"
 '''
 
@@ -263,6 +263,6 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom"]
-text = '^\{\w+:(None|True|False|\d+)for\w+in[^}]+\}(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^\{\w+:(None|True|False|\d+)for\w+in[^}]+\}$'
 message = "dict comprehension with a constant value; use dict.fromkeys()"
 '''

@@ -1,12 +1,18 @@
 //! Replays the regex dump of `RegexParityDumpTest` (Java) with `fancy-regex` and compares the
 //! match positions (#1038).
 
+mod java_compat;
+
+pub use java_compat::java_compat;
+
 use fancy_regex::Regex;
 use serde::Deserialize;
-use std::fmt::Write as _;
 
 /// How many matches per text the Java side records.
 const MAX_MATCHES: usize = 100;
+
+/// How many text sets the dump holds.
+const SETS: usize = 5;
 
 /// One dumped text with the spans `java.util.regex` found, in code point indices.
 #[derive(Deserialize)]
@@ -14,6 +20,9 @@ struct Text {
     t: String,
     find: Vec<[usize; 2]>,
     full: bool,
+    /// 0 fixture text, 1 newline appended, 2 non-ASCII letter, 3 non-ASCII digit, 4 `\r` inserted.
+    #[serde(default)]
+    set: usize,
 }
 
 /// One dumped pattern with every text it sees on its rule's fixtures.
@@ -35,6 +44,8 @@ pub struct Report {
     pub compile_errors: Vec<String>,
     /// Patterns that match differently: `rule key: pattern` and the first differing text.
     pub mismatches: Vec<String>,
+    /// Patterns with a mismatch, per text set (see the `set` field of the dump).
+    pub mismatches_by_set: [usize; SETS],
 }
 
 impl Report {
@@ -50,22 +61,24 @@ pub fn replay(dump: &str) -> Report {
     for line in dump.lines().filter(|line| !line.trim().is_empty()) {
         let entry: Entry = serde_json::from_str(line).expect("dump line is valid JSON");
         report.patterns += 1;
-        match Regex::new(&entry.pattern) {
+        let pattern = java_compat(&entry.pattern);
+        match Regex::new(&pattern) {
             Err(error) => report
                 .compile_errors
                 .push(format!("{} {}: {error}", entry.rule, entry.key)),
             Ok(regex) => {
                 report.compiled += 1;
                 report.texts += entry.texts.len();
-                let anchored = Regex::new(&format!(r"\A(?:{})\z", entry.pattern)).ok();
-                if let Some(problem) = first_difference(&regex, anchored.as_ref(), &entry.texts) {
-                    let mut message = String::new();
-                    let _ = write!(
-                        message,
-                        "{} {}: {}\n    {problem}",
-                        entry.rule, entry.key, entry.pattern
-                    );
-                    report.mismatches.push(message);
+                let anchored = Regex::new(&format!(r"\A(?:{pattern})\z")).ok();
+                for set in 0..SETS {
+                    let texts: Vec<&Text> = entry.texts.iter().filter(|t| t.set == set).collect();
+                    if let Some(problem) = first_difference(&regex, anchored.as_ref(), &texts) {
+                        report.mismatches_by_set[set] += 1;
+                        report.mismatches.push(format!(
+                            "[set {set}] {} {}: {}\n    {problem}",
+                            entry.rule, entry.key, entry.pattern
+                        ));
+                    }
                 }
             }
         }
@@ -73,7 +86,7 @@ pub fn replay(dump: &str) -> Report {
     report
 }
 
-fn first_difference(regex: &Regex, anchored: Option<&Regex>, texts: &[Text]) -> Option<String> {
+fn first_difference(regex: &Regex, anchored: Option<&Regex>, texts: &[&Text]) -> Option<String> {
     for text in texts {
         let (spans, full) = rust_matches(regex, anchored, &text.t);
         let expected: Vec<(usize, usize)> = text.find.iter().map(|s| (s[0], s[1])).collect();

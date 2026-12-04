@@ -38,6 +38,10 @@ class RegexParityDumpTest {
   private static final String PROPERTY = "ward.regex.dump";
   private static final String NAME_PLACEHOLDER = "%name%";
   private static final String NAME_SAMPLE = "foo";
+  private static final int SETS = 5;
+  private static final int FLUSH_AT = 4_000_000;
+  private static final int MID = 2;
+  private static final String[] INSERTS = {"\u00e9", "\u0663", "\r"};
   private static final int MAX_TEXT = 6_000;
   private static final int MAX_MATCHES = 100;
   private static final Set<String> REGEX_KEYS =
@@ -93,6 +97,7 @@ class RegexParityDumpTest {
       }
     }
     final RuleFixtureRunner frontends = new RuleFixtureRunner();
+    Files.deleteIfExists(Path.of(target));
     final StringBuilder out = new StringBuilder();
     int patterns = 0;
     int notJava = 0;
@@ -129,15 +134,33 @@ class RegexParityDumpTest {
               .append(quote(entry.getKey())).append(",\"pattern\":").append(quote(pattern))
               .append(",\"texts\":[");
           boolean first = true;
-          for (final String text : texts) {
-            out.append(first ? "" : ",").append(positions(compiled, text));
-            first = false;
+          for (int set = 0; set < SETS; set++) {
+            for (final String text : texts) {
+              out.append(first ? "" : ",").append(positions(compiled, variant(text, set), set));
+              first = false;
+            }
           }
           out.append("]}\n");
+          if (out.length() > FLUSH_AT) {
+            Files.writeString(
+                Path.of(target),
+                out,
+                StandardCharsets.UTF_8,
+                java.nio.file.StandardOpenOption.CREATE,
+                java.nio.file.StandardOpenOption.APPEND
+            );
+            out.setLength(0);
+          }
         }
       }
     }
-    Files.writeString(Path.of(target), out.toString(), StandardCharsets.UTF_8);
+    Files.writeString(
+        Path.of(target),
+        out,
+        StandardCharsets.UTF_8,
+        java.nio.file.StandardOpenOption.CREATE,
+        java.nio.file.StandardOpenOption.APPEND
+    );
     System.out.println(
         "regex dump: files=" + files.size() + " patterns=" + patterns + " not-java-regex="
             + notJava + " skipped-semgrep-files=" + skipped
@@ -267,7 +290,7 @@ class RegexParityDumpTest {
   }
 
   /** One text with its find() spans and full-match flag, in code point indices. */
-  private static String positions(final Pattern pattern, final String text) {
+  private static String positions(final Pattern pattern, final String text, final int set) {
     final StringBuilder spans = new StringBuilder();
     final Matcher matcher = pattern.matcher(text);
     int count = 0;
@@ -278,7 +301,22 @@ class RegexParityDumpTest {
       count++;
     }
     return "{\"t\":" + quote(text) + ",\"find\":[" + spans + "],\"full\":"
-        + pattern.matcher(text).matches() + "}";
+        + pattern.matcher(text).matches() + ",\"set\":" + set + "}";
+  }
+
+  /**
+   * Set 0 is the fixture text, set 1 appends a newline, and sets 2, 3 and 4 insert a non-ASCII
+   * letter, a non-ASCII digit and a carriage return in the middle of the text.
+   */
+  private static String variant(final String text, final int set) {
+    if (set == 0) {
+      return text;
+    }
+    if (set == 1) {
+      return text + "\n";
+    }
+    final int at = text.offsetByCodePoints(0, text.codePointCount(0, text.length()) / MID);
+    return text.substring(0, at) + INSERTS[set - 2] + text.substring(at);
   }
 
   private static String quote(final String text) {

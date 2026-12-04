@@ -25,7 +25,29 @@ cargo run --release -- /tmp/regex-dump.jsonl                # report and exit co
 WARD_REGEX_DUMP=/tmp/regex-dump.jsonl cargo test            # the same, as a test
 ```
 
-## Result (0.12.4 tree, after the rewrites)
+## Java compatibility layer
+
+`java_compat(pattern)` (`src/java_compat.rs`) translates a Java pattern into a fancy-regex pattern
+with Java semantics, token by token (escapes, character classes with nesting, groups with the
+`(?s)` flag, `\Q..\E`). The replay applies it before compiling; the rule engine (#1042) will move it
+into the engine. It covers:
+
+- `$` and `\Z`: the end, or just before a final line terminator (`\n`, `\r\n`, `\r`, `\x{85}`,
+  `\x{2028}`, `\x{2029}`).
+- `.` without `(?s)`: does not match any of those terminators.
+- `\w \W \d \D \s \S`: ASCII, also inside character classes (negations become a nested class).
+- `\b \B`: ASCII, as two look-arounds because fancy-regex rejects `(?-u:\b)`. Patterns that use
+  `\b` therefore run in the backtracking VM instead of the regex crate: measure before the engine
+  relies on them for large inputs.
+- `\Q..\E`: escaped literally.
+
+## Text sets
+
+`RegexParityDumpTest` writes every text five times, so Java's matches are the reference:
+set 0 the fixture text, set 1 with `\n` appended, set 2 with a non-ASCII letter (`\u00e9`), set 3
+with a non-ASCII digit (`\u0663`) and set 4 with a `\r` inserted, in the middle of the text.
+
+## Result
 
 | | count |
 |---|---|
@@ -34,25 +56,25 @@ WARD_REGEX_DUMP=/tmp/regex-dump.jsonl cargo test            # the same, as a tes
 | Regex fields found | 1901 (1 is not a Java regex and is ignored) |
 | Patterns compared | 1900 |
 | Compiled by fancy-regex | 1900 (7 did not before the rewrites) |
-| Texts compared (pattern x text) | 132,776 |
-| Mismatches | 0 (62 patterns before the rewrites) |
-| Rules rewritten in the TOML | 69 |
+| Texts compared (pattern x text, 5 sets) | 663,880 |
+| Mismatches per set (0..4) | 0, 0, 0, 0, 0 |
+| Rules rewritten in the TOML | 6 |
 
-## What was rewritten
+## What was rewritten in the TOML
 
-- `$` (Java: end of input or before a final line terminator; Rust: end of input only) became
-  `(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)`, which is what Java's `$` means without `(?m)`.
-  60 rules whose patterns saw a text that ends in a newline (Python statement nodes, secret lines).
 - Variable-length look-behind, which fancy-regex rejects, became alternations of constant-size
   look-behinds (`swift/hard-coded-credential`, `csharp/untrusted-deserialization`) or a
-  lookbehind-free equivalent (`python/true-false-comparison`, `python/simplify-boolean-expression`).
-  Each was checked against the old pattern on 300,000 to 400,000 random strings.
-- `\p{Alnum}` (Java only) became `[A-Za-z0-9]`; `[\w-]{50,1000}` and `[\w-]{138,300}` became
-  `[A-Za-z0-9_-]{...}`, which is what Java's ASCII `\w` matches and builds a small automaton.
+  lookbehind-free equivalent (`python/true-false-comparison`,
+  `python/simplify-boolean-expression`). Each was checked against the old pattern on 300,000 to
+  400,000 random strings.
+- `\p{Alnum}` (Java only) became `[A-Za-z0-9]` (`secrets/airtable-personnal-access-token`).
+- `[\w-]{50,1000}` and `[\w-]{138,300}` became `[A-Za-z0-9_-]{...}`: Rust's Unicode `\w` builds an
+  automaton over the size limit (`secrets/pypi-upload-token`, `secrets/vault-batch-token`).
 
 ## Not covered
 
-- The comparison only sees fixture texts. Two classes of difference stay possible on other input:
-  `\w`, `\d`, `\s`, `\b` are ASCII in Java and Unicode in Rust (940 of the 1896 rule/pattern pairs
-  use one), and `.` skips `\r`, `\x{85}`, `\x{2028}` and `\x{2029}` in Java but only `\n` in Rust.
-- 815 patterns still hold a bare `$`; none of them sees a text ending in a newline on its fixtures.
+- Only fixture texts and their three variants are compared. Other input can still differ where
+  the compatibility layer does not reach.
+- `(?i)`: Java folds ASCII only; Rust folds Unicode (for example `\x{212A}` matches `k`).
+- Java flags other than `s` (such as `(?m)`, `(?x)`, `(?u)`) pass through untranslated; no rule
+  pattern uses `(?m)` today.

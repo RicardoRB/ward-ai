@@ -37,7 +37,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["import_name"]
-text = "^import[\\w.]*\\.(\\w+)as\\1(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
+text = "^import[\\w.]*\\.(\\w+)as\\1$"
 message = "import the name with from ... import instead of an aliased module import"
 '''
 
@@ -207,7 +207,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["raise_stmt"]
-text = "from(\\d+|'[^']*'|\"[^\"]*\"|True|False)(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
+text = "from(\\d+|'[^']*'|\"[^\"]*\"|True|False)$"
 message = "exception cause is set to something that is not an exception, nor None"
 '''
 

@@ -10,6 +10,6 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr", "import_name"]
-text = "^(breakpoint\\(|(i|pu)?pdb\\.set_trace\\()|^import(pdb|ipdb|pudb)(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
+text = "^(breakpoint\\(|(i|pu)?pdb\\.set_trace\\()|^import(pdb|ipdb|pudb)$"
 message = "debugger call or import left in the code"
 '''

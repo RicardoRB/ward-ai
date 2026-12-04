@@ -138,7 +138,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "lines"
-pattern = '[ \t]+(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+pattern = '[ \t]+$'
 message = "line has trailing whitespace"
 '''
 

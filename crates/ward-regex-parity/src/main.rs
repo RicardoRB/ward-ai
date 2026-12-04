@@ -7,12 +7,13 @@ fn main() -> ExitCode {
     let dump = std::fs::read_to_string(&path).expect("dump is readable");
     let report = ward_regex_parity::replay(&dump);
     println!(
-        "patterns={} compiled={} texts={} compile-errors={} mismatches={}",
+        "patterns={} compiled={} texts={} compile-errors={} mismatches={} by-set={:?}",
         report.patterns,
         report.compiled,
         report.texts,
         report.compile_errors.len(),
-        report.mismatches.len()
+        report.mismatches.len(),
+        report.mismatches_by_set
     );
     report
         .compile_errors

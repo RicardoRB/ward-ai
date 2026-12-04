@@ -67,7 +67,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["raise_stmt"]
-text = '^raiseNotImplemented(\(\))?(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^raiseNotImplemented(\(\))?$'
 message = "NotImplemented is not an exception; raise NotImplementedError"
 '''
 
@@ -493,7 +493,7 @@ kinds = ["import_from"]
 allowed = ["funcdef", "classdef"]
 stop = []
 mode = "inside"
-text = '^from.*import\*(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '^from.*import\*$'
 message = "from ... import * is only allowed at module level"
 '''
 

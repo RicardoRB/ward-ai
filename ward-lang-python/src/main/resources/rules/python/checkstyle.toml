@@ -13,7 +13,7 @@ body = '''
 check = "identifier-pattern"
 kinds = ["classdef", "funcdef", "tfpdef"]
 name = "NAME"
-pattern = "^(?!.*[A-Z]{2}).*(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
+pattern = "^(?!.*[A-Z]{2}).*$"
 message = "name '{value}' has more than one consecutive capital letter"
 '''
 
@@ -43,7 +43,7 @@ body = '''
 check = "identifier-pattern"
 kinds = ["funcdef"]
 name = "NAME"
-pattern = "^(?:_*[a-z][a-z0-9_]*_*|setUp|tearDown|setUpClass|tearDownClass|setUpModule|tearDownModule|asyncSetUp|asyncTearDown|setUpTestData)(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
+pattern = "^(?:_*[a-z][a-z0-9_]*_*|setUp|tearDown|setUpClass|tearDownClass|setUpModule|tearDownModule|asyncSetUp|asyncTearDown|setUpTestData)$"
 message = "function name '{value}' must be snake_case"
 '''
 
@@ -58,7 +58,7 @@ body = '''
 check = "identifier-pattern"
 kinds = ["tfpdef"]
 name = "NAME"
-pattern = "^_*[a-z][a-z0-9_]*(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
+pattern = "^_*[a-z][a-z0-9_]*$"
 message = "parameter name '{value}' must be snake_case"
 '''
 
@@ -72,7 +72,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["import_from"]
-text = '\*(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)'
+text = '\*$'
 message = "star import hides the names it binds; import them by name"
 '''
 
@@ -86,7 +86,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "lines"
-pattern = "^.{101,}(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
+pattern = "^.{101,}$"
 message = "line is longer than 100 characters"
 '''
 
@@ -157,7 +157,7 @@ check = "identifier-pattern"
 kinds = ["expr_stmt>'='", "expr_stmt>annassign"]
 inside = ["funcdef"]
 name = "NAME"
-pattern = "^_*[a-z][a-z0-9_]*(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
+pattern = "^_*[a-z][a-z0-9_]*$"
 message = "local variable name '{value}' must be snake_case"
 '''
 
@@ -297,7 +297,7 @@ body = '''
 check = "identifier-pattern"
 kinds = ["lambdef"]
 name = "NAME"
-pattern = "^_*[a-z][a-z0-9_]*(?=(?:\\r\\n|[\\n\\r\\x{85}\\x{2028}\\x{2029}])?\\z)"
+pattern = "^_*[a-z][a-z0-9_]*$"
 message = "lambda parameter name '{value}' must be snake_case"
 '''
 
