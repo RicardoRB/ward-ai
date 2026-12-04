@@ -117,20 +117,10 @@ ward:rust/write-with-newline | ripgrep/crates/core/flags/doc/man.rs:61 | tp | th
 ward:rust/write-with-newline | ripgrep/crates/core/main.rs:459 | tp | the code at the line is what the rule describes
 ward:rust/writeln-empty-string | ripgrep/crates/searcher/src/testutil.rs:183 | tp | the code at the line is what the rule describes
 ward:rust/int-plus-one | tokio/tokio/src/sync/tests/loom_semaphore_batch.rs:25 | tp | a <= b - 1 that is a < b
-ward:rust/command-injection | atuin/crates/atuin-common/build.rs:24 | fp | the program is the RUSTC variable that Cargo sets for a build script and the argument is a constant
 ward:rust/command-injection | atuin/crates/atuin-common/src/atuin_exe.rs:139 | un | runs the atuin found first on the user PATH with a fixed argument and a cleared environment; the PATH is the user own
 ward:rust/command-injection | atuin/crates/atuin-common/src/atuin_exe.rs:166 | un | runs an atuin found on the user PATH with a fixed argument and a cleared environment; the PATH is the user own
 ward:rust/command-injection | atuin/crates/atuin-common/src/shell.rs:105 | fp | the program is a constant (dscl) started with an argument vector and no shell; USER only names a path argument
 ward:rust/command-injection | atuin/crates/atuin/src/command/client/scripts.rs:141 | tp | the EDITOR variable is split and run as a command; by design for a local command-line tool, not reachable from a request
-ward:rust/command-injection | atuin/crates/atuin/src/command/client/search/interactive.rs:3240 | fp | test code; the program is a shell name that a test table gives, with an optional test override variable
-ward:rust/command-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:202 | fp | test code; the shell is found by the test itself and no external input reaches it
-ward:rust/command-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:209 | fp | test code; the shell is found by the test itself and no external input reaches it
-ward:rust/path-injection | atuin/crates/atuin-daemon/build.rs:54 | fp | build script; the path is below OUT_DIR, which Cargo sets
-ward:rust/path-injection | atuin/crates/atuin-octavo/build.rs:18 | fp | build script; the path is below OUT_DIR, which Cargo sets
-ward:rust/path-injection | atuin/crates/atuin/build.rs:80 | fp | build script; the path is below OUT_DIR, which Cargo sets
-ward:rust/path-injection | atuin/crates/atuin/build.rs:87 | fp | build script; paths are below OUT_DIR and the plugin build folder
-ward:rust/path-injection | atuin/crates/atuin/build.rs:106 | fp | build script; the file is below OUT_DIR, which Cargo sets
-ward:rust/path-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:202 | fp | test code; the path is a shell found by the test itself
 ward:rust/unsafe-public-function | atuin/crates/atuin-common/src/os/unix/process/close_fds.rs:17 | tp | a public safe function whose body holds unsafe code, as the rule describes
 ward:rust/unsafe-public-function | atuin/crates/atuin-common/src/os/windows/disk.rs:13 | tp | a public safe function whose body holds unsafe code, as the rule describes
 ward:rust/unsafe-public-function | atuin/crates/atuin-common/src/os/windows/mod.rs:14 | tp | a public safe function whose body holds unsafe code, as the rule describes

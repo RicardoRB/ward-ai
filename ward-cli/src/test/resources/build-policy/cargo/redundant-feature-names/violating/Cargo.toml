@@ -1,0 +1,12 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+with-serde = []
+use_json = []
+tls-support = []
+serde = []
+support = []
+with = []

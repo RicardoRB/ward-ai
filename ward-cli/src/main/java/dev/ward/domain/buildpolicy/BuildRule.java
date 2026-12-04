@@ -40,6 +40,37 @@ public enum BuildRule {
       "No transitive dependency asks for a higher version than the one resolved.",
       false,
       List.of()
+  ),
+  CARGO_COMMON_METADATA(
+      "cargo-common-metadata",
+      "A publishable Cargo package names its description, license, repository, keywords and"
+          + " categories.",
+      true,
+      List.of()
+  ),
+  MULTIPLE_CRATE_VERSIONS(
+      "multiple-crate-versions",
+      "Cargo.lock resolves each crate to one version.",
+      true,
+      List.of()
+  ),
+  NEGATIVE_FEATURE_NAMES(
+      "negative-feature-names",
+      "No Cargo feature name starts with no or not.",
+      true,
+      List.of()
+  ),
+  REDUNDANT_FEATURE_NAMES(
+      "redundant-feature-names",
+      "No Cargo feature name starts with use or with, or ends with support.",
+      true,
+      List.of()
+  ),
+  WILDCARD_DEPENDENCIES(
+      "wildcard-dependencies",
+      "No Cargo dependency from a registry asks for any version.",
+      true,
+      List.of()
   );
 
   /** The prefix of every build rule id. */

@@ -10,10 +10,12 @@ class PresetRuleFileContentTest {
   private static final String HIDDEN_FIELD =
       "[rules.java.hidden-field]\nignore-constructor-parameter";
 
-  private static final String FOUR =
+  private static final String STATIC_RULES =
       "\"build.plugin-version-pinned\", \"build.no-dynamic-version\","
           + " \"build.minimum-build-tool-version\","
-          + " \"build.duplicate-dependency-declaration\"";
+          + " \"build.duplicate-dependency-declaration\", \"build.cargo-common-metadata\","
+          + " \"build.multiple-crate-versions\", \"build.negative-feature-names\","
+          + " \"build.redundant-feature-names\", \"build.wildcard-dependencies\"";
 
   @Test
   void javaStrictSetsTheHiddenFieldOptions() {
@@ -42,20 +44,20 @@ class PresetRuleFileContentTest {
     assertThat(PresetRuleFileContent.wardRules(QualityPreset.STRICT, List.of("java"), true, true))
         .contains(
             "include = ["
-                + FOUR
+                + STATIC_RULES
                 + ", \"build.dependency-convergence\", \"build.require-upper-bound\"]"
         );
   }
 
   @Test
-  void strictGradleAndNodeSelectTheFourStaticRulesOnly() {
+  void strictGradleAndNodeSelectTheStaticRulesOnly() {
     assertThat(PresetRuleFileContent.wardRules(QualityPreset.STRICT, List.of("java"), true, false))
-        .contains("include = [" + FOUR + "]")
+        .contains("include = [" + STATIC_RULES + "]")
         .doesNotContain("dependency-convergence");
     assertThat(
         PresetRuleFileContent.wardRules(QualityPreset.STRICT, List.of("typescript"), true, true)
     )
-        .contains("include = [" + FOUR + "]")
+        .contains("include = [" + STATIC_RULES + "]")
         .doesNotContain("require-upper-bound");
   }
 
