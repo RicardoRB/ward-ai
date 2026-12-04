@@ -22,7 +22,11 @@ final class RustExported {
   private static final String ASSOCIATED = "associatedItem";
   private static final String FUNCTION = "function_";
   private static final String MODULE = "module";
-  private static final Set<String> NAMED = Set.of("struct_", "enumeration", "union_", "trait_");
+  private static final String VIS_ITEM = "visItem";
+  private static final String OUTER_ATTRIBUTE = "outerAttribute";
+  private static final String IMPLEMENTATION = "implementation";
+  private static final String TRAIT = "trait_";
+  private static final Set<String> NAMED = Set.of("struct_", "enumeration", "union_", TRAIT);
 
   private RustExported() {}
 
@@ -98,15 +102,15 @@ final class RustExported {
       Boolean> named,
       final List<Entry> out
   ) {
-    if ("implementation".equals(definition.kind())) {
-      implementation(parent, item, definition, named, out);
+    if (IMPLEMENTATION.equals(definition.kind())) {
+      implementation(item, definition, named, out);
       return;
     }
     if (!exported(item) || !plain(item)) {
       return;
     }
-    out.add(new Entry(parent, item, definition, start(item), Origin.ITEM));
-    if ("trait_".equals(definition.kind())) {
+    out.add(new Entry(parent, item, definition, RustTrees.child(item, VIS_ITEM), Origin.ITEM));
+    if (TRAIT.equals(definition.kind())) {
       for (final SyntaxNode associated : RustTrees.children(definition, ASSOCIATED)) {
         member(definition, associated, Origin.TRAIT_ITEM, out);
       }
@@ -116,7 +120,6 @@ final class RustExported {
   }
 
   private static void implementation(
-      final SyntaxNode parent,
       final SyntaxNode item,
       final SyntaxNode definition,
       final Map<String,
@@ -134,7 +137,7 @@ final class RustExported {
     }
     if (inherent != null) {
       for (final SyntaxNode associated : RustTrees.children(body, ASSOCIATED)) {
-        if (publicMember(associated)) {
+        if (PUBLIC.equals(visibility(associated))) {
           member(body, associated, Origin.INHERENT, out);
         }
       }
@@ -158,15 +161,11 @@ final class RustExported {
     final SyntaxNode function = RustTrees.child(associated, FUNCTION);
     if (function != null && plain(associated)) {
       final SyntaxNode first = associated.children().stream()
-          .filter(child -> !"outerAttribute".equals(child.kind()))
+          .filter(child -> !OUTER_ATTRIBUTE.equals(child.kind()))
           .findFirst()
           .orElse(associated);
       out.add(new Entry(parent, associated, function, first, origin));
     }
-  }
-
-  private static boolean publicMember(final SyntaxNode associated) {
-    return PUBLIC.equals(visibility(associated));
   }
 
   private static String visibility(final SyntaxNode holder) {
@@ -176,7 +175,7 @@ final class RustExported {
 
   /** The definition of an {@code item}: what follows the visibility. */
   private static SyntaxNode definition(final SyntaxNode item) {
-    final SyntaxNode vis = RustTrees.child(item, "visItem");
+    final SyntaxNode vis = RustTrees.child(item, VIS_ITEM);
     if (vis == null) {
       return null;
     }
@@ -187,19 +186,15 @@ final class RustExported {
   }
 
   private static boolean exported(final SyntaxNode item) {
-    return PUBLIC.equals(visibility(RustTrees.child(item, "visItem")));
+    return PUBLIC.equals(visibility(RustTrees.child(item, VIS_ITEM)));
   }
 
   /** Whether the item has no attribute that makes its exposure uncertain. */
   private static boolean plain(final SyntaxNode holder) {
     return holder.children().stream()
-        .filter(child -> "outerAttribute".equals(child.kind()))
+        .filter(child -> OUTER_ATTRIBUTE.equals(child.kind()))
         .map(RustTrees::text)
-        .noneMatch(text -> text.startsWith("#[cfg") || text.equals("#[doc(hidden)]"));
-  }
-
-  private static SyntaxNode start(final SyntaxNode item) {
-    return RustTrees.child(item, "visItem");
+        .noneMatch(text -> text.startsWith("#[cfg") || "#[doc(hidden)]".equals(text));
   }
 
   /** The name that a one-segment type or trait path spells, or null. */

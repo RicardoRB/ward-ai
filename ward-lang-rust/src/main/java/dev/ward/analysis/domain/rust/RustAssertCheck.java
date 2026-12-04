@@ -32,6 +32,7 @@ public final class RustAssertCheck extends RustSyntaxCheck {
   private static final Set<String> TEST_ATTRIBUTES = Set.of("#[test]", "#[cfg(test)]");
   private static final Set<String> INVOCATIONS = Set.of("macroInvocationSemi", "macroInvocation");
   private static final String EXPRESSION = "expression";
+  private static final String TOKEN_TREE = "tokenTree";
 
   /**
    * Creates the check.
@@ -88,7 +89,7 @@ public final class RustAssertCheck extends RustSyntaxCheck {
     for (final SyntaxNode child : code(body)) {
       if (EXPRESSION.equals(child.kind())) {
         count++;
-      } else if ("tokenTree".equals(child.kind())) {
+      } else if (TOKEN_TREE.equals(child.kind())) {
         return -1;
       }
     }

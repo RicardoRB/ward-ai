@@ -4,10 +4,8 @@ import dev.ward.analysis.domain.ir.SourceUnit;
 import dev.ward.analysis.domain.ir.Span;
 import dev.ward.analysis.domain.ir.SyntaxNode;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * The lints about how the items of one module are laid out: inline modules, a module named like
@@ -22,12 +20,13 @@ public final class RustItemCheck extends RustSyntaxCheck {
   private static final String MULTIPLE = "multiple-inherent-impl";
   private static final String MOD_FILES = "mod-module-files";
   private static final String MOD_FILE_NAME = "mod.rs";
+  private static final String SRC = "src";
+  private static final String TESTS = "tests";
   private static final String ITEM = "item";
   private static final String VIS_ITEM = "visItem";
   private static final String MODULE = "module";
   private static final String OUTER = "outerAttribute";
   private static final String OPEN = "'{'";
-  private static final String CFG_TEST = "#[cfg(test)]";
 
   private final String lint;
 
@@ -69,10 +68,10 @@ public final class RustItemCheck extends RustSyntaxCheck {
   /** Whether a {@code tests} directory sits before any {@code src} one: the shared-module pattern. */
   private static boolean integrationTests(final String path) {
     for (final String part : path.split("/")) {
-      if ("src".equals(part)) {
+      if (SRC.equals(part)) {
         return false;
       }
-      if ("tests".equals(part)) {
+      if (TESTS.equals(part)) {
         return true;
       }
     }
@@ -90,9 +89,9 @@ public final class RustItemCheck extends RustSyntaxCheck {
         .filter(child -> ITEM.equals(child.kind()))
         .toList();
     if (AFTER_TESTS.equals(lint)) {
-      afterTests(items, found);
+      RustItemScans.afterTests(items, found);
     } else if (MULTIPLE.equals(lint)) {
-      multiple(items, inTests, found);
+      RustItemScans.multiple(items, inTests, found);
     }
     for (final SyntaxNode item : items) {
       single(item, name, inTests, found);
@@ -105,12 +104,12 @@ public final class RustItemCheck extends RustSyntaxCheck {
       final boolean inTests,
       final List<Span> found
   ) {
-    final Optional<SyntaxNode> body = definition(item);
+    final Optional<SyntaxNode> body = RustItemScans.definition(item);
     if (body.isEmpty()) {
       return;
     }
     final SyntaxNode definition = body.get();
-    final boolean tests = inTests || cfgTest(item);
+    final boolean tests = inTests || RustItemScans.cfgTest(item);
     if (UNION.equals(lint) && "union_".equals(definition.kind())) {
       union(item, definition, found);
     }
@@ -144,19 +143,6 @@ public final class RustItemCheck extends RustSyntaxCheck {
     }
   }
 
-  private static Optional<SyntaxNode> definition(final SyntaxNode item) {
-    return item.children().stream()
-        .filter(child -> VIS_ITEM.equals(child.kind()))
-        .flatMap(child -> child.children().stream())
-        .filter(child -> !"visibility".equals(child.kind()) && !"comment".equals(child.kind()))
-        .findFirst();
-  }
-
-  private static boolean cfgTest(final SyntaxNode item) {
-    return item.children().stream()
-        .anyMatch(child -> OUTER.equals(child.kind()) && CFG_TEST.equals(RustTrees.text(child)));
-  }
-
   private static void union(final SyntaxNode item, final SyntaxNode union, final List<Span> found) {
     final long fields = RustTrees.all(union, "structField").size();
     final boolean stable = item.children().stream()
@@ -180,56 +166,5 @@ public final class RustItemCheck extends RustSyntaxCheck {
     }
     final String arguments = attribute.substring("#[repr(".length(), attribute.length() - 2);
     return List.of(arguments.split(",")).contains("C");
-  }
-
-  private static void afterTests(final List<SyntaxNode> items, final List<Span> found) {
-    for (int at = 0; at < items.size(); at++) {
-      if (isTestModule(items.get(at))) {
-        final List<SyntaxNode> after = items.subList(at + 1, items.size());
-        final boolean modules = after.stream()
-            .anyMatch(item -> definition(item).filter(d -> MODULE.equals(d.kind())).isPresent());
-        if (!after.isEmpty() && !modules) {
-          found.add(definition(items.get(at)).orElse(items.get(at)).span());
-        }
-        return;
-      }
-    }
-  }
-
-  private static boolean isTestModule(final SyntaxNode item) {
-    return cfgTest(item) && definition(item)
-        .filter(d -> MODULE.equals(d.kind()))
-        .filter(d -> d.children().stream().anyMatch(child -> OPEN.equals(child.kind())))
-        .isPresent();
-  }
-
-  private static void multiple(
-      final List<SyntaxNode> items,
-      final boolean inTests,
-      final List<Span> found
-  ) {
-    final Set<String> seen = new HashSet<>();
-    for (final SyntaxNode item : items) {
-      final Optional<SyntaxNode> inherent = definition(item)
-          .filter(d -> "implementation".equals(d.kind()))
-          .flatMap(
-              d -> d.children().stream()
-                  .filter(child -> "inherentImpl".equals(child.kind()))
-                  .findFirst()
-          );
-      if (inherent.isPresent() && !seen.add(signature(inherent.get(), inTests || cfgTest(item)))) {
-        found.add(definition(item).orElse(item).span());
-      }
-    }
-  }
-
-  private static String signature(final SyntaxNode impl, final boolean tests) {
-    final StringBuilder out = new StringBuilder().append(tests);
-    for (final SyntaxNode child : impl.children()) {
-      if (List.of("genericParams", "type_", "whereClause").contains(child.kind())) {
-        out.append('|').append(RustTrees.text(child));
-      }
-    }
-    return out.toString();
   }
 }

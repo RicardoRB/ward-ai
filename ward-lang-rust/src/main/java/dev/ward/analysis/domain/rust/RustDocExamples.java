@@ -2,7 +2,9 @@ package dev.ward.analysis.domain.rust;
 
 import dev.ward.analysis.domain.ir.Span;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -10,7 +12,7 @@ import java.util.regex.Pattern;
  * The lints about the Rust code blocks of documentation, which rustdoc compiles as tests: a {@code
  * fn main} that wraps the whole example, and a {@code #[test]} function that rustdoc does not run.
  */
-final class RustDocTests {
+final class RustDocExamples {
   private static final Pattern MAIN = Pattern.compile(
       "^\\s*(fn)\\s+main\\s*\\(\\s*\\)\\s*(->\\s*\\(\\s*\\)\\s*)?\\{"
   );
@@ -20,7 +22,7 @@ final class RustDocTests {
   private static final char OPEN = '{';
   private static final char CLOSE = '}';
 
-  private RustDocTests() {}
+  private RustDocExamples() {}
 
   /** The flags of a code block's info string that tell whether rustdoc compiles or runs it. */
   private record Tags(
@@ -64,20 +66,26 @@ final class RustDocTests {
 
   private static List<Block> blocks(final List<RustDocMarkdown.Row> rows) {
     final List<Block> blocks = new ArrayList<>();
-    Tags tags = null;
-    List<RustDocMarkdown.Row> body = new ArrayList<>();
+    final List<RustDocMarkdown.Row> body = new ArrayList<>();
+    Optional<Tags> tags = Optional.empty();
     for (final RustDocMarkdown.Row row : rows) {
       if (row.info() != null) {
-        tags = tags(row.info());
-        body = new ArrayList<>();
-      } else if (row.code() && tags != null && !closing(row)) {
-        body.add(row);
-      } else if (row.code() && tags != null) {
-        blocks.add(new Block(tags, body));
-        tags = null;
+        tags = Optional.of(tags(row.info()));
+        body.clear();
+      } else if (row.code() && tags.isPresent()) {
+        if (closing(row)) {
+          blocks.add(block(tags.get(), body));
+          tags = Optional.empty();
+        } else {
+          body.add(row);
+        }
       }
     }
     return blocks;
+  }
+
+  private static Block block(final Tags tags, final List<RustDocMarkdown.Row> body) {
+    return new Block(tags, List.copyOf(body));
   }
 
   private static boolean closing(final RustDocMarkdown.Row row) {
@@ -86,14 +94,29 @@ final class RustDocTests {
   }
 
   private static Tags tags(final String info) {
-    boolean rust = true;
-    boolean ignore = false;
-    boolean noRun = false;
-    boolean compileFail = false;
-    boolean harness = false;
-    boolean seenRust = false;
-    boolean seenOther = false;
+    final TagScan scan = new TagScan();
     for (final String item : TAG_SEPARATOR.split(info)) {
+      scan.apply(item);
+    }
+    return new Tags(
+        scan.seenRust || !scan.seenOther,
+        scan.ignore,
+        scan.noRun,
+        scan.compileFail,
+        scan.harness
+    );
+  }
+
+  /** The tags read so far from one info string. */
+  private static final class TagScan {
+    private boolean ignore;
+    private boolean noRun;
+    private boolean compileFail;
+    private boolean harness;
+    private boolean seenRust;
+    private boolean seenOther;
+
+    private void apply(final String item) {
       switch (item) {
         case "", "should_panic", "standalone_crate" -> seenRust |= !seenOther && !item.isEmpty();
         case "rust" -> seenRust = true;
@@ -113,34 +136,32 @@ final class RustDocTests {
           harness = true;
           seenRust = !seenOther || seenRust;
         }
-        default -> {
-          if (item.startsWith("ignore-")) {
-            seenRust = true;
-          } else if (!item.startsWith("edition")) {
-            seenOther = true;
-          }
-        }
+        default -> unknown(item);
       }
     }
-    rust &= seenRust || !seenOther;
-    return new Tags(rust, ignore, noRun, compileFail, harness);
+
+    private void unknown(final String item) {
+      if (item.startsWith("ignore-")) {
+        seenRust = true;
+      } else if (!item.startsWith("edition")) {
+        seenOther = true;
+      }
+    }
   }
 
-  private static java.util.Optional<Span> mainSpan(final Block block) {
+  private static Optional<Span> mainSpan(final Block block) {
     final StringBuilder text = new StringBuilder();
     for (final RustDocMarkdown.Row row : block.rows()) {
       text.append(code(row.line().text())).append('\n');
     }
     final Matcher matcher = MAIN.matcher(text);
     if (!matcher.find() || !wholeBlock(text, matcher.end() - 1)) {
-      return java.util.Optional.empty();
+      return Optional.empty();
     }
     final int offset = matcher.start(1);
     final int line = (int)text.substring(0, offset).chars().filter(c -> c == '\n').count();
     final RustDocMarkdown.Row row = block.rows().get(line);
-    return java.util.Optional.of(
-        row.line().span(offset - text.lastIndexOf("\n", offset - 1) - 1, 2)
-    );
+    return Optional.of(row.line().span(offset - text.lastIndexOf("\n", offset - 1) - 1, 2));
   }
 
   private static boolean wholeBlock(final CharSequence text, final int open) {
@@ -160,7 +181,7 @@ final class RustDocTests {
     final Matcher matcher = COMMENTS.matcher(text);
     final char[] chars = text.toCharArray();
     while (matcher.find()) {
-      java.util.Arrays.fill(chars, matcher.start(), matcher.end(), ' ');
+      Arrays.fill(chars, matcher.start(), matcher.end(), ' ');
     }
     return new String(chars);
   }

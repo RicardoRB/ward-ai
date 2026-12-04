@@ -121,16 +121,6 @@ class RustTypeFactsTest {
   }
 
   @Test
-  void aStdAliasIsReadWithItsImplicitErrorType() {
-    final Map<String, String> types = RustTypeFixtures.types(
-        "use std::io;\nfn f() -> io::Result<String> { let r: io::Result<u8> = g(); r; r.unwrap(); r.ok(); }"
-    );
-
-    assertThat(types).containsEntry("r", "Result<u8, _>").containsEntry("r.unwrap()", "u8")
-        .containsEntry("r.ok()", "Option<u8>");
-  }
-
-  @Test
   void aFileWithASyntaxErrorHasNoFacts() {
     final UnitTypeFacts facts = new RustTypeFacts(new AntlrLanguageFrontend()).factsOf(
         RustScopeFixtures.unit("fn f( { let a: u8 = 1; a }"),

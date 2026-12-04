@@ -22,6 +22,8 @@ import java.util.stream.Stream;
 public final class RustCognitiveComplexityCheck extends RustSyntaxCheck {
   private static final int DEFAULT_THRESHOLD = 25;
   private static final String RESULT = "Result";
+  private static final String MATCH_EXPRESSION = "matchExpression";
+  private static final String RETURN = "'return'";
   private static final String OTHER_TYPE = "-";
   private static final Set<String> BRANCHES =
       Set.of("ifExpression", "predicateLoopExpression", "iteratorLoopExpression");
@@ -144,9 +146,9 @@ public final class RustCognitiveComplexityCheck extends RustSyntaxCheck {
     final String kind = node.kind();
     if (BRANCHES.contains(kind)) {
       tally.branches++;
-    } else if ("matchExpression".equals(kind)) {
+    } else if (MATCH_EXPRESSION.equals(kind)) {
       tally.branches += arms(node);
-    } else if ("'return'".equals(kind)) {
+    } else if (RETURN.equals(kind)) {
       tally.exits++;
     } else if ("'?'".equals(kind) && "expression".equals(parent.kind())) {
       tally.branches++;
