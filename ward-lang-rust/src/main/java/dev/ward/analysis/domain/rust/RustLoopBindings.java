@@ -10,7 +10,7 @@ import java.util.Optional;
  * bound once by a simple {@code let} or a parameter, whether it is {@code mut}, its stated type and
  * its initial value.
  */
-final class RustBindings {
+final class RustLoopBindings {
   private static final String LET_STATEMENT = "letStatement";
   private static final String PARAM = "functionParamPattern";
 
@@ -21,7 +21,7 @@ final class RustBindings {
   record Binding(boolean mutable, String type, SyntaxNode init) {}
 
   /** Reads the bindings at and below {@code function}, closures and nested blocks included. */
-  RustBindings(final SyntaxNode function) {
+  RustLoopBindings(final SyntaxNode function) {
     collect(function);
   }
 

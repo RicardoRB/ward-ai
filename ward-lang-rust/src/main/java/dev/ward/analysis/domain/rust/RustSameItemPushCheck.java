@@ -54,12 +54,12 @@ public final class RustSameItemPushCheck extends RustTypedCheck {
     final SyntaxNode function = RustLoops.enclosingFunction(scope.root(), loop);
     return RustNames.isPlainName(item)
         && function != null
-        && new RustBindings(function).only(item)
+        && new RustLoopBindings(function).only(item)
             .filter(binding -> !binding.mutable() && declaredBefore(binding, loop))
             .isPresent();
   }
 
-  private static boolean declaredBefore(final RustBindings.Binding binding, final SyntaxNode loop) {
+  private static boolean declaredBefore(final RustLoopBindings.Binding binding, final SyntaxNode loop) {
     return binding.init() == null
         || binding.init().span().startOffset() < loop.span().startOffset();
   }

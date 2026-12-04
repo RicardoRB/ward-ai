@@ -64,12 +64,12 @@ public final class RustWhileLetIteratorCheck extends RustSyntaxCheck {
     final SyntaxNode function = RustLoops.enclosingFunction(root, loop);
     return function != null
         && RustNames.mentions(body, name) == 0
-        && new RustBindings(function).only(name).filter(
+        && new RustLoopBindings(function).only(name).filter(
             RustWhileLetIteratorCheck::iterator
         ).isPresent();
   }
 
-  private static boolean iterator(final RustBindings.Binding binding) {
+  private static boolean iterator(final RustLoopBindings.Binding binding) {
     if (binding.init() != null) {
       return ITERATOR_CALL.matcher(RustTrees.text(binding.init())).find();
     }
