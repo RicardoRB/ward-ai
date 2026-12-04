@@ -45,7 +45,7 @@ final class ControlFlowScript {
 
   private final ControlFlowBuilder builder = new ControlFlowBuilder();
   private final Map<String, Integer> blocks = new HashMap<>();
-  private final Map<String, Consumer<String[]>> commands = new HashMap<>();
+  private final Map<String, Consumer<Words>> commands = new HashMap<>();
   private String dump = "";
 
   private ControlFlowScript() {
@@ -57,26 +57,23 @@ final class ControlFlowScript {
   static String run(final List<String> lines) {
     final ControlFlowScript script = new ControlFlowScript();
     for (final String line : lines) {
-      final String[] words = line.split(" ");
-      script.commands.get(words[0]).accept(words);
+      final Words words = Words.of(line);
+      script.commands.get(words.next()).accept(words);
     }
     return script.dump;
   }
 
   private void flow() {
-    commands.put("new", w -> blocks.put(w[1], builder.newBlock()));
-    commands.put("move", w -> builder.moveTo(block(w[1])));
-    commands.put("edge", w -> builder.edge(block(w[1]), block(w[2]), kind(w[3])));
-    commands.put("branch", w -> builder.branch(block(w[1]), block(w[2])));
-    commands.put(
-        "add",
-        w -> builder.add(node(w[1], Integer.parseInt(w[2])), Boolean.parseBoolean(w[3]))
-    );
-    commands.put("build", w -> dump = ControlFlowDump.render(builder.build(w[1], SPAN)));
+    commands.put("new", w -> blocks.put(w.next(), builder.newBlock()));
+    commands.put("move", w -> builder.moveTo(block(w.next())));
+    commands.put("edge", w -> builder.edge(block(w.next()), block(w.next()), kind(w.next())));
+    commands.put("branch", w -> builder.branch(block(w.next()), block(w.next())));
+    commands.put("add", w -> builder.add(node(w.next(), w.nextInt()), w.nextBoolean()));
+    commands.put("build", w -> dump = ControlFlowDump.render(builder.build(w.next(), SPAN)));
   }
 
   private void frames() {
-    commands.put("push-try", w -> builder.tries().pushTry(flag(w[1]), flag(w[2])));
+    commands.put("push-try", w -> builder.tries().pushTry(w.nextBoolean(), w.nextBoolean()));
     commands.put("end-try-body", w -> builder.tries().endTryBody());
     commands.put("begin-catch", w -> builder.tries().beginCatch());
     commands.put("end-catch", w -> builder.tries().endCatch());
@@ -84,47 +81,44 @@ final class ControlFlowScript {
     commands.put("pop-try", w -> builder.tries().popTry());
     commands.put("return", w -> builder.tries().returnFrom());
     commands.put("throw", w -> builder.tries().throwOut());
-    commands.put("push-loop", w -> builder.jumps().pushLoop(label(w[1]), block(w[2]), block(w[3])));
-    commands.put("push-switch", w -> builder.jumps().pushSwitch(block(w[1])));
-    commands.put("push-label", w -> builder.jumps().pushLabel(w[1], block(w[2])));
+    commands.put(
+        "push-loop",
+        w -> builder.jumps().pushLoop(label(w.next()), block(w.next()), block(w.next()))
+    );
+    commands.put("push-switch", w -> builder.jumps().pushSwitch(block(w.next())));
+    commands.put("push-label", w -> builder.jumps().pushLabel(w.next(), block(w.next())));
     commands.put("pop-frame", w -> builder.jumps().popFrame());
-    commands.put("break", w -> builder.jumps().breakTo(label(w[1])));
-    commands.put("continue", w -> builder.jumps().continueTo(label(w[1])));
+    commands.put("break", w -> builder.jumps().breakTo(label(w.next())));
+    commands.put("continue", w -> builder.jumps().continueTo(label(w.next())));
     commands.put("yield", w -> builder.jumps().yieldTo());
   }
 
   private void records() {
-    commands.put(
-        "access",
-        w -> builder.record(
-            List.of(
-                new VariableAccess(
-                    w[2],
-                    AccessKind.valueOf(w[1].toUpperCase(Locale.ROOT)),
-                    SPAN,
-                    SPAN
-                )
-            ),
-            List.of()
-        )
-    );
+    commands.put("access", this::access);
     commands.put("site", w -> builder.record(List.of(), List.of(site(w))));
   }
 
-  private static FlowSite site(final String... w) {
-    final int argc = Integer.parseInt(w[5]);
+  private void access(final Words w) {
+    final AccessKind kind = AccessKind.valueOf(w.next().toUpperCase(Locale.ROOT));
+    builder.record(List.of(new VariableAccess(w.next(), kind, SPAN, SPAN)), List.of());
+  }
+
+  private static FlowSite site(final Words w) {
+    final FlowSiteKind kind = SITES.get(w.next());
+    final String name = w.next();
+    final String qualifier = w.next();
+    final String receiver = w.next();
     final List<Span> arguments = new ArrayList<>();
-    for (int index = 0; index < argc; index++) {
+    for (int index = w.nextInt(); index > 0; index--) {
       arguments.add(SPAN);
     }
-    final List<String> annotations =
-        NONE.equals(w[6]) ? List.of() : List.of(w[6].split(","));
+    final String annotations = w.next();
     return new FlowSite(
-        SITES.get(w[1]),
-        w[2],
-        NONE.equals(w[3]) ? "" : w[3],
-        NONE.equals(w[4]) ? Optional.empty() : Optional.of(w[4]),
-        annotations,
+        kind,
+        name,
+        NONE.equals(qualifier) ? "" : qualifier,
+        NONE.equals(receiver) ? Optional.empty() : Optional.of(receiver),
+        NONE.equals(annotations) ? List.of() : List.of(annotations.split(",")),
         arguments,
         SPAN
     );
@@ -136,10 +130,6 @@ final class ControlFlowScript {
 
   private static String label(final String word) {
     return NONE.equals(word) ? null : word;
-  }
-
-  private static boolean flag(final String word) {
-    return Boolean.parseBoolean(word);
   }
 
   private static FlowEdgeKind kind(final String word) {

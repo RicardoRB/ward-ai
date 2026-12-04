@@ -21,13 +21,18 @@ final class GoldenScenarios {
     List<String> current = null;
     for (final String line : Files.readAllLines(file)) {
       if (line.startsWith(HEADER)) {
-        current = new ArrayList<>();
-        scenarios.put(line.substring(HEADER.length()), current);
+        current = open(scenarios, line.substring(HEADER.length()));
       } else if (current != null && !line.isBlank() && !line.startsWith(COMMENT)) {
         current.add(line);
       }
     }
     return scenarios;
+  }
+
+  private static List<String> open(final Map<String, List<String>> scenarios, final String name) {
+    final List<String> lines = new ArrayList<>();
+    scenarios.put(name, lines);
+    return lines;
   }
 
   /** Writes `== name` and the dump of every scenario, in file order. */

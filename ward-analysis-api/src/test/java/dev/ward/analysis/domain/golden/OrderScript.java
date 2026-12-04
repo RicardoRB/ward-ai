@@ -13,7 +13,6 @@ import java.util.stream.Collectors;
 final class OrderScript {
   private static final String NONE = "-";
   private static final int WORDS = 6;
-  private static final int MESSAGE_AT = 5;
 
   private OrderScript() {}
 
@@ -21,15 +20,17 @@ final class OrderScript {
     final List<AnalysisFinding> findings = new ArrayList<>();
     final Map<AnalysisFinding, Integer> index = new IdentityHashMap<>();
     for (final String line : lines) {
-      final AnalysisFinding finding = finding(line.split(" ", WORDS));
+      final AnalysisFinding finding = finding(Words.limited(line, WORDS));
       index.put(finding, findings.size());
       findings.add(finding);
     }
-    final List<AnalysisFinding> sorted = findings.stream().sorted(
-        AnalysisFindingOrder.ORDER
-    ).toList();
-    return "sorted " + indices(sorted, index) + "\n" + "distinct "
-        + indices(AnalysisFindingOrder.sortedDistinct(findings), index) + "\n";
+    final List<AnalysisFinding> sorted =
+        findings.stream().sorted(AnalysisFindingOrder.ORDER).toList();
+    return "sorted "
+        + indices(sorted, index)
+        + "\ndistinct "
+        + indices(AnalysisFindingOrder.sortedDistinct(findings), index)
+        + "\n";
   }
 
   private static String indices(
@@ -37,22 +38,36 @@ final class OrderScript {
       final Map<AnalysisFinding,
       Integer> index
   ) {
-    return found.stream().map(finding -> String.valueOf(index.get(finding)))
+    return found.stream()
+        .map(finding -> String.valueOf(index.get(finding)))
         .collect(Collectors.joining(" "));
   }
 
-  private static AnalysisFinding finding(final String... w) {
+  private static AnalysisFinding finding(final Words w) {
+    w.next();
+    final String file = optional(w.next());
+    final Integer line = number(w.next());
+    final Integer column = number(w.next());
+    final String rule = w.next();
     return new AnalysisFinding(
-        w[4],
+        rule,
         AnalysisSeverity.ERROR,
-        w[MESSAGE_AT],
-        NONE.equals(w[1]) ? null : w[1],
-        NONE.equals(w[2]) ? null : Integer.valueOf(w[2]),
-        NONE.equals(w[3]) ? null : Integer.valueOf(w[3]),
+        w.next(),
+        file,
+        line,
+        column,
         null,
         List.of(),
         null,
         List.of()
     );
+  }
+
+  private static String optional(final String word) {
+    return NONE.equals(word) ? null : word;
+  }
+
+  private static Integer number(final String word) {
+    return NONE.equals(word) ? null : Integer.valueOf(word);
   }
 }

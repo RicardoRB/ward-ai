@@ -23,62 +23,62 @@ import java.util.stream.Collectors;
 /** Runs one scope scenario on the real builder and returns the dump text. */
 final class ScopeScript {
   private static final String NONE = "-";
-  private static final String UNIT = "unit";
 
-  private final Map<String, Consumer<String[]>> commands = new HashMap<>();
+  private final Map<String, Consumer<Words>> commands = new HashMap<>();
   private ScopeBuilder builder;
   private Set<String> builtins = Set.of();
 
   private ScopeScript() {
-    commands.put(UNIT, w -> builder = unit(w));
-    commands.put("open", w -> builder.open(kind(w[1]), at(w[2])));
+    commands.put("unit", w -> builder = unit(w));
+    commands.put("open", w -> builder.open(kind(w.next()), at(w.next())));
     commands.put("close", w -> builder.close());
-    commands.put("mark-open", w -> builder.markOpen(Integer.parseInt(w[1])));
-    commands.put("builtins", w -> builtins = Set.of(w[1].split(",")));
-    commands.put(
-        "declare",
-        w -> builder.declare(
-            w[1],
-            BindingKind.valueOf(w[2].toUpperCase(Locale.ROOT)),
-            at(w[3]),
-            flags(w[4])
-        )
-    );
-    commands.put(
-        "import",
-        w -> builder.declareImport(
-            w[1],
-            at(w[2]),
-            new ImportOrigin(w[3], NONE.equals(w[4]) ? "" : w[4], at(w[2])),
-            flags(w[5])
-        )
-    );
-    commands.put(
-        "reference",
-        w -> builder.reference(
-            w[1],
-            at(w[2]),
-            ReferenceAccess.valueOf(w[3].toUpperCase(Locale.ROOT))
-        )
-    );
+    commands.put("mark-open", w -> builder.markOpen(w.nextInt()));
+    commands.put("builtins", w -> builtins = Set.of(w.next().split(",")));
+    commands.put("declare", this::declare);
+    commands.put("import", this::declareImport);
+    commands.put("reference", this::reference);
   }
 
   static String run(final List<String> lines) {
     final ScopeScript script = new ScopeScript();
     for (final String line : lines) {
-      final String[] words = line.split(" ");
-      script.commands.get(words[0]).accept(words);
+      final Words words = Words.of(line);
+      script.commands.get(words.next()).accept(words);
     }
     final UnitScopes built = script.builder.build();
     return ScopeDump.of(script.builtins.isEmpty() ? built : built.withBuiltins(script.builtins));
   }
 
-  private static ScopeBuilder unit(final String... w) {
-    final ClassScopes classes = ClassScopes.valueOf(w[3].toUpperCase(Locale.ROOT));
-    return new ScopeBuilder(
-        new Span(1, 1, Integer.parseInt(w[1]), 1, 0, Integer.parseInt(w[2])),
-        classes
+  private void declare(final Words w) {
+    final String name = w.next();
+    final BindingKind kind = BindingKind.valueOf(w.next().toUpperCase(Locale.ROOT));
+    builder.declare(name, kind, at(w.next()), flags(w.next()));
+  }
+
+  private void declareImport(final Words w) {
+    final String name = w.next();
+    final Span site = at(w.next());
+    final String specifier = w.next();
+    final String member = w.next();
+    final ImportOrigin origin = new ImportOrigin(
+        specifier,
+        NONE.equals(member) ? "" : member,
+        site
     );
+    builder.declareImport(name, site, origin, flags(w.next()));
+  }
+
+  private void reference(final Words w) {
+    final String name = w.next();
+    final Span span = at(w.next());
+    builder.reference(name, span, ReferenceAccess.valueOf(w.next().toUpperCase(Locale.ROOT)));
+  }
+
+  private static ScopeBuilder unit(final Words w) {
+    final int endLine = w.nextInt();
+    final int endOffset = w.nextInt();
+    final ClassScopes classes = ClassScopes.valueOf(w.next().toUpperCase(Locale.ROOT));
+    return new ScopeBuilder(new Span(1, 1, endLine, 1, 0, endOffset), classes);
   }
 
   private static ScopeKind kind(final String word) {
@@ -88,7 +88,7 @@ final class ScopeScript {
   private static Span at(final String position) {
     final String[] parts = position.split(":");
     final int offset = Integer.parseInt(parts[parts.length - 1]);
-    final int line = parts.length == 2 ? Integer.parseInt(parts[0]) : 1;
+    final int line = parts.length > 1 ? Integer.parseInt(parts[0]) : 1;
     return new Span(line, offset + 1, line, offset + 2, offset, offset + 1);
   }
 
