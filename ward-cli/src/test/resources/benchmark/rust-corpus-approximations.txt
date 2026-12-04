@@ -1,12 +1,12 @@
 # rule | file:line | reason | open issue. A finding labelled fp fails RustCorpusSmokeTest unless it is listed here.
-ward:rust/command-injection | atuin/crates/atuin-common/build.rs:24 | the program is the RUSTC variable that Cargo sets for a build script and the argument is a constant | #9999
-ward:rust/command-injection | atuin/crates/atuin-common/src/shell.rs:105 | the program is a constant (dscl) started with an argument vector and no shell; USER only names a path argument | #9999
-ward:rust/command-injection | atuin/crates/atuin/src/command/client/search/interactive.rs:3240 | test code; the program is a shell name that a test table gives, with an optional test override variable | #9999
-ward:rust/command-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:202 | test code; the shell is found by the test itself and no external input reaches it | #9999
-ward:rust/command-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:209 | test code; the shell is found by the test itself and no external input reaches it | #9999
-ward:rust/path-injection | atuin/crates/atuin-daemon/build.rs:54 | build script; the path is below OUT_DIR, which Cargo sets | #9999
-ward:rust/path-injection | atuin/crates/atuin-octavo/build.rs:18 | build script; the path is below OUT_DIR, which Cargo sets | #9999
-ward:rust/path-injection | atuin/crates/atuin/build.rs:80 | build script; the path is below OUT_DIR, which Cargo sets | #9999
-ward:rust/path-injection | atuin/crates/atuin/build.rs:87 | build script; paths are below OUT_DIR and the plugin build folder | #9999
-ward:rust/path-injection | atuin/crates/atuin/build.rs:106 | build script; the file is below OUT_DIR, which Cargo sets | #9999
-ward:rust/path-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:202 | test code; the path is a shell found by the test itself | #9999
+ward:rust/command-injection | atuin/crates/atuin-common/build.rs:24 | the program is the RUSTC variable that Cargo sets for a build script and the argument is a constant | #1072
+ward:rust/command-injection | atuin/crates/atuin-common/src/shell.rs:105 | the program is a constant (dscl) started with an argument vector and no shell; USER only names a path argument | #1072
+ward:rust/command-injection | atuin/crates/atuin/src/command/client/search/interactive.rs:3240 | test code; the program is a shell name that a test table gives, with an optional test override variable | #1072
+ward:rust/command-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:202 | test code; the shell is found by the test itself and no external input reaches it | #1072
+ward:rust/command-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:209 | test code; the shell is found by the test itself and no external input reaches it | #1072
+ward:rust/path-injection | atuin/crates/atuin-daemon/build.rs:54 | build script; the path is below OUT_DIR, which Cargo sets | #1072
+ward:rust/path-injection | atuin/crates/atuin-octavo/build.rs:18 | build script; the path is below OUT_DIR, which Cargo sets | #1072
+ward:rust/path-injection | atuin/crates/atuin/build.rs:80 | build script; the path is below OUT_DIR, which Cargo sets | #1072
+ward:rust/path-injection | atuin/crates/atuin/build.rs:87 | build script; paths are below OUT_DIR and the plugin build folder | #1072
+ward:rust/path-injection | atuin/crates/atuin/build.rs:106 | build script; the file is below OUT_DIR, which Cargo sets | #1072
+ward:rust/path-injection | atuin/crates/atuin/tests/e2e_pty_proxy_init.rs:202 | test code; the path is a shell found by the test itself | #1072
