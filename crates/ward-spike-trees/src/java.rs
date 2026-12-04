@@ -1388,9 +1388,9 @@ impl B<'_, '_> {
                 _ if is_annotation(y) => c.push(self.annotation(y)),
                 "identifier" | "underscore_pattern"
                     if !c.is_empty()
-                        || p.kind() == "formal_parameter"
-                            && id.is_empty()
-                            && self.has_type_before(p, y) =>
+                    || p.kind() == "formal_parameter"
+                    && id.is_empty()
+                    && self.has_type_before(p, y) =>
                 {
                     id.push(self.ident(y))
                 }
@@ -2194,14 +2194,14 @@ impl B<'_, '_> {
                         // as one more typeIdentifier, so ANTLR never reaches `pattern` here.
                         Some(name)
                             if fin.is_none()
-                                && matches!(
-                                    ty.kind(),
-                                    "type_identifier" | "scoped_type_identifier" | "generic_type"
-                                )
-                                && !matches!(
-                                    self.src.text(name),
-                                    "var" | "yield" | "record" | "permits" | "when"
-                                ) =>
+                            && matches!(
+                                ty.kind(),
+                                "type_identifier" | "scoped_type_identifier" | "generic_type"
+                            )
+                            && !matches!(
+                                self.src.text(name),
+                                "var" | "yield" | "record" | "permits" | "when"
+                            ) =>
                         {
                             let J::R(_, mut tt) = self.type_type(ty) else {
                                 unreachable!()

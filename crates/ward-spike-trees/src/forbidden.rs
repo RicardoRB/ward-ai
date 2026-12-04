@@ -397,23 +397,23 @@ impl Rule {
                 .parent_text
                 .as_ref()
                 .is_none_or(|re| parent.is_some_and(|p| find(re, &text(p))))
-            && self
+                && self
                 .not_root_text
                 .as_ref()
                 .is_none_or(|re| up.is_empty() || !find(re, &text(up[0])))
-            && self
+                && self
                 .not_parent_text
                 .as_ref()
                 .is_none_or(|re| parent.is_none_or(|p| !find(re, &text(p))))
-            && (self.not_scope_text.is_empty() || !scope_matches(n, up, &self.not_scope_text))
-            && (self.scope_text.is_empty() || scope_matches(n, up, &self.scope_text))
-            && self.not_ancestor_text.as_ref().is_none_or(|re| {
-                up.iter()
-                    .rev()
-                    .find(|a| self.ancestor_kinds.contains(&a.kind))
-                    .is_none_or(|a| !find(re, &text(a)))
-            })
-            && self
+                && (self.not_scope_text.is_empty() || !scope_matches(n, up, &self.not_scope_text))
+                && (self.scope_text.is_empty() || scope_matches(n, up, &self.scope_text))
+                && self.not_ancestor_text.as_ref().is_none_or(|re| {
+                    up.iter()
+                        .rev()
+                        .find(|a| self.ancestor_kinds.contains(&a.kind))
+                        .is_none_or(|a| !find(re, &text(a)))
+                })
+                && self
                 .text
                 .as_ref()
                 .is_none_or(|(p, re)| keyword_starts(p, n) && find(re, &text(n)))

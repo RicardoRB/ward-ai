@@ -7,7 +7,7 @@ uses = "ward-format"
 profiles = ["default", "pre-commit", "pre-push", "ci"]
 
 [checks.format.paths]
-match = ["**/*.{java,kt,kts,ts,tsx,js,jsx,mjs,cjs,py,swift}"]
+match = ["**/*.{java,kt,kts,ts,tsx,js,jsx,mjs,cjs,py,swift,rs}"]
 full = [".editorconfig", "ward.toml"]
 
 # Ward's own rules replace the Checkstyle, PMD and SpotBugs gates (#347). ward-rules.toml lists the
@@ -150,17 +150,6 @@ match = [
 full = ["ward.toml"]
 
 # ---- Rust workspace (epic #1060). Same bar as the Java gates; see crates/ward-architecture for the layer test. ----
-
-# `ward format` has no Rust formatter, so rustfmt (default settings, width 100) does the formatting.
-[checks.cargo-fmt]
-enabled = true
-uses = "command"
-profiles = ["default", "pre-commit", "pre-push", "ci"]
-command = ["cargo", "fmt", "--all", "--check"]
-
-[checks.cargo-fmt.paths]
-match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
-full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 
 [checks.ward-rust]
 enabled = true
