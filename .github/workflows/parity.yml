@@ -1,0 +1,121 @@
+name: Parity
+
+# The acceptance test of the Rust rewrite (epic #1060, issue #1039): does a Ward program behave
+# like the 0.12.x jar? crates/ward-parity runs three checks: every rule and build-policy fixture,
+# the per-rule counts of the corpus reports, and `ward check --format json` byte for byte.
+#
+# The self-check runs the harness against the jar itself, so a harness that stops detecting a
+# difference fails here. The candidate job runs only once a Rust binary exists: set the repository
+# variable PARITY_CANDIDATE_BUILD (a shell command that builds it) and PARITY_CANDIDATE (the
+# command that runs it, relative to the repository root).
+on:
+  push:
+    branches: ['0.13.0']
+    paths: ['crates/ward-parity/**', '.github/workflows/parity.yml', 'ward-cli/src/test/resources/**']
+  pull_request:
+    branches: ['0.13.0']
+    paths: ['crates/ward-parity/**', '.github/workflows/parity.yml', 'ward-cli/src/test/resources/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MAVEN_ARGS: -ntp -Daether.connector.http.retryHandler.count=10
+  PARITY: crates/ward-parity/target/release/ward-parity
+  RESOURCES: ward-cli/src/test/resources
+
+jobs:
+  self-check:
+    name: Harness self-check (jar against jar)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Build the 0.12.x jar
+        run: ./mvnw -q -DskipTests package
+
+      - name: Build and test the harness
+        working-directory: crates/ward-parity
+        run: |
+          cargo test
+          cargo build --release
+
+      - name: JSON, jar against jar
+        run: >-
+          "$PARITY" json
+          --reference "java -jar $PWD/ward-cli/target/ward.jar"
+          --candidate "java -jar $PWD/ward-cli/target/ward.jar"
+          --projects crates/ward-parity/projects.txt
+          --intended crates/ward-parity/intended-differences.txt
+
+      - name: JSON, an altered candidate must be caught
+        run: sh crates/ward-parity/tests/altered-candidate.sh "$PWD/ward-cli/target/ward.jar"
+
+      - name: Fixtures, jar against expected.txt
+        run: >-
+          "$PARITY" fixtures
+          --candidate "java -jar $PWD/ward-cli/target/ward.jar"
+          --resources "$RESOURCES" --jobs 4
+
+      - name: Corpus archives
+        run: >-
+          sh $RESOURCES/corpus/fetch-corpora.sh
+          $RESOURCES/corpus/archives.txt "$RUNNER_TEMP/corpus-cache" "$RUNNER_TEMP/corpus"
+
+      - name: Corpus counts, jar against the committed reports (got)
+        run: >-
+          "$PARITY" corpora
+          --candidate "java -jar $PWD/ward-cli/target/ward.jar"
+          --archives "$RUNNER_TEMP/corpus" --reports $RESOURCES/benchmark --filter got
+
+  candidate:
+    name: Candidate against the jar
+    if: vars.PARITY_CANDIDATE != ''
+    needs: self-check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Build the 0.12.x jar and the harness
+        run: |
+          ./mvnw -q -DskipTests package
+          cargo build --release --manifest-path crates/ward-parity/Cargo.toml
+
+      - name: Build the candidate
+        run: ${{ vars.PARITY_CANDIDATE_BUILD }}
+
+      - name: Fixtures
+        run: >-
+          "$PARITY" fixtures --candidate "$PWD/${{ vars.PARITY_CANDIDATE }}"
+          --resources "$RESOURCES" --jobs 4
+
+      - name: JSON
+        run: >-
+          "$PARITY" json
+          --reference "java -jar $PWD/ward-cli/target/ward.jar"
+          --candidate "$PWD/${{ vars.PARITY_CANDIDATE }}"
+          --projects crates/ward-parity/projects.txt
+          --intended crates/ward-parity/intended-differences.txt
+
+      - name: Corpus archives
+        run: >-
+          sh $RESOURCES/corpus/fetch-corpora.sh
+          $RESOURCES/corpus/archives.txt "$RUNNER_TEMP/corpus-cache" "$RUNNER_TEMP/corpus"
+
+      - name: Corpus counts
+        run: >-
+          "$PARITY" corpora --candidate "$PWD/${{ vars.PARITY_CANDIDATE }}"
+          --archives "$RUNNER_TEMP/corpus" --reports $RESOURCES/benchmark

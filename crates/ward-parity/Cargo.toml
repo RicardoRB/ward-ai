@@ -1,0 +1,9 @@
+[package]
+name = "ward-parity"
+version = "0.1.0"
+edition = "2024"
+description = "Parity harness: says whether a Ward binary behaves like the 0.12.x jar (#1039)"
+publish = false
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }

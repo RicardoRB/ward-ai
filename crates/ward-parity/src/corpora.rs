@@ -1,0 +1,230 @@
+//! Check 2: per-rule finding counts over the pinned corpora, against the committed reports.
+//!
+//! The archives come from `corpus/fetch-corpora.sh <archives.txt> <cache> <out>`, which checks
+//! their hashes. The harness unpacks each project named in a report into `<work>/<name>`, runs
+//! the `ward` gate with exactly the rules the report lists, and counts distinct `file:line`
+//! places per rule, as `CorpusLabels.places` does.
+
+use crate::run::{Scratch, Ward, ward_toml};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
+/// A corpus report: `(key, report file, archive group)`.
+pub const CORPORA: [(&str, &str, &str); 7] = [
+    ("java", "java-corpus-report.txt", "java"),
+    ("kotlin", "kotlin-corpus-report.txt", "kotlin"),
+    ("swift", "swift-corpus-report.txt", "swift"),
+    ("python", "python-corpus-report.txt", "python"),
+    ("flask", "flask-corpus-report.txt", "flask"),
+    ("got", "got-report.txt", "got"),
+    ("juice", "juice-shop-report.txt", "juice"),
+];
+
+/// What a committed report says: the projects and the finding count of each rule that ran.
+#[derive(Debug, PartialEq, Default)]
+pub struct Report {
+    pub projects: Vec<String>,
+    pub counts: BTreeMap<String, u64>,
+}
+
+pub fn parse_report(text: &str) -> Report {
+    let mut report = Report::default();
+    for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("# ") {
+            if let Some(name) = rest
+                .split_once(", archive sha-256 ")
+                .and_then(|(head, _)| head.split_whitespace().next())
+            {
+                report.projects.push(name.to_owned());
+            }
+        } else if line.starts_with("ward:") {
+            let parts: Vec<&str> = line.split(" | ").collect();
+            let count = parts
+                .get(1)
+                .and_then(|p| p.strip_prefix("findings "))
+                .and_then(|c| c.parse().ok());
+            if let (Some(count), Some(rule)) = (count, parts.first()) {
+                report.counts.insert((*rule).to_owned(), count);
+            }
+        }
+    }
+    report
+}
+
+/// `ward:java/method-length` as `java.method-length`, the name `ward-rules.toml` uses.
+pub fn config_id(rule: &str) -> Option<String> {
+    rule.strip_prefix("ward:")
+        .map(|rest| rest.replacen('/', ".", 1))
+}
+
+/// Distinct `file:line` places per rule in a `ward check --format json` document.
+pub fn counts(json: &str) -> Result<BTreeMap<String, u64>, String> {
+    let value: Value = serde_json::from_str(json).map_err(|e| {
+        format!(
+            "not JSON ({e}): {}",
+            json.chars().take(120).collect::<String>()
+        )
+    })?;
+    let checks = value["checks"]
+        .as_array()
+        .ok_or_else(|| value["error"].to_string())?;
+    let mut places: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for check in checks {
+        if check["status"] == "EXECUTION_ERROR" {
+            return Err(format!("execution error: {}", check["summary"]));
+        }
+        for finding in check["findings"].as_array().into_iter().flatten() {
+            let rule = finding["rule"].as_str().unwrap_or("").to_owned();
+            let place = format!(
+                "{}:{}",
+                finding["file"].as_str().unwrap_or(""),
+                finding["line"]
+            );
+            places.entry(rule).or_default().insert(place);
+        }
+    }
+    Ok(places
+        .into_iter()
+        .map(|(rule, set)| (rule, set.len() as u64))
+        .collect())
+}
+
+/// One line per rule whose count differs; empty when the counts are identical.
+pub fn differences(expected: &BTreeMap<String, u64>, found: &BTreeMap<String, u64>) -> Vec<String> {
+    let mut lines = Vec::new();
+    for (rule, want) in expected {
+        let got = found.get(rule).copied().unwrap_or(0);
+        if got != *want {
+            lines.push(format!("{rule} | findings {want} | candidate {got}"));
+        }
+    }
+    for (rule, got) in found
+        .iter()
+        .filter(|(rule, _)| !expected.contains_key(*rule))
+    {
+        lines.push(format!("{rule} | not in the report | candidate {got}"));
+    }
+    lines
+}
+
+fn unpack(archives: &Path, group: &str, name: &str, to: &Path) -> Result<(), String> {
+    let archive = archives
+        .join("archives")
+        .join(group)
+        .join(format!("{name}.tar.gz"));
+    fs::create_dir_all(to).map_err(|e| e.to_string())?;
+    let status = Command::new("tar")
+        .arg("-xzf")
+        .arg(&archive)
+        .args(["--strip-components=1", "-C"])
+        .arg(to)
+        .status()
+        .map_err(|e| format!("tar: {e}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("cannot unpack {}", archive.display()))
+    }
+}
+
+fn one(
+    ward: &Ward,
+    archives: &Path,
+    reports: &Path,
+    key: &str,
+    file: &str,
+    group: &str,
+) -> Result<Vec<String>, String> {
+    let report =
+        parse_report(&fs::read_to_string(reports.join(file)).map_err(|e| format!("{file}: {e}"))?);
+    let scratch = Scratch::new(key).map_err(|e| e.to_string())?;
+    for name in &report.projects {
+        unpack(archives, group, name, &scratch.path().join(name))?;
+    }
+    let include: Vec<String> = report
+        .counts
+        .keys()
+        .filter_map(|rule| config_id(rule))
+        .map(|id| format!("\"{id}\""))
+        .collect();
+    fs::write(
+        scratch.path().join("ward.toml"),
+        ward_toml(&[("ward", "ward")]),
+    )
+    .map_err(|e| e.to_string())?;
+    fs::write(
+        scratch.path().join("ward-rules.toml"),
+        format!(
+            "version = 1\n[select]\npreset = \"none\"\ninclude = [{}]\n",
+            include.join(", ")
+        ),
+    )
+    .map_err(|e| e.to_string())?;
+    let json = ward.check_json(scratch.path(), &["--gate", "ward", "--jobs", "auto"])?;
+    Ok(differences(&report.counts, &counts(&json)?))
+}
+
+/// Runs the corpora (`only` limits to one key) and prints the rules whose counts differ.
+pub fn run(ward: &Ward, archives: &Path, reports: &Path, only: Option<&str>) -> bool {
+    let mut ok = true;
+    for (key, file, group) in CORPORA
+        .iter()
+        .filter(|(key, _, _)| only.is_none_or(|o| o == *key))
+    {
+        match one(ward, archives, reports, key, file, group) {
+            Ok(lines) if lines.is_empty() => println!("OK        {key}: per-rule counts identical"),
+            Ok(lines) => {
+                ok = false;
+                println!("DIFFERENT {key}: {} rule(s)", lines.len());
+                lines.iter().for_each(|line| println!("  {line}"));
+            }
+            Err(error) => {
+                ok = false;
+                println!("FAILED    {key}: {error}");
+            }
+        }
+    }
+    ok
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const REPORT: &str = "# got v16 (MIT) against rules.\n# got v16.2.0, archive sha-256 e562.\nfiles 96 | not analysed 0\nward:javascript/line-length | findings 3 | labelled 3 | tp 3 | fp 0 | un 0\nward:java/x | not run\n";
+
+    #[test]
+    fn reads_projects_and_counts() {
+        let report = parse_report(REPORT);
+        assert_eq!(report.projects, vec!["got"]);
+        assert_eq!(report.counts.get("ward:javascript/line-length"), Some(&3));
+        assert_eq!(report.counts.len(), 1);
+    }
+
+    #[test]
+    fn config_ids_use_a_dot() {
+        assert_eq!(config_id("ward:java/a-b").as_deref(), Some("java.a-b"));
+    }
+
+    #[test]
+    fn counts_distinct_places() {
+        let json = r#"{"checks":[{"status":"FAILED","findings":[{"rule":"r","file":"a","line":1,"column":1},{"rule":"r","file":"a","line":1,"column":9},{"rule":"r","file":"a","line":2}]}]}"#;
+        assert_eq!(counts(json).unwrap().get("r"), Some(&2));
+    }
+
+    #[test]
+    fn names_each_rule_with_another_count() {
+        let want = BTreeMap::from([("a".to_owned(), 2), ("b".to_owned(), 1)]);
+        let got = BTreeMap::from([("a".to_owned(), 2), ("c".to_owned(), 4)]);
+        assert_eq!(
+            differences(&want, &got),
+            vec![
+                "b | findings 1 | candidate 0",
+                "c | not in the report | candidate 4"
+            ]
+        );
+    }
+}
