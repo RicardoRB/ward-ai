@@ -72,7 +72,7 @@ final class RustTypePaths {
     if (imported != null) {
       return fromPath(imported.split("::"), args);
     }
-    return PRELUDE.contains(name) ? std(name, args, new String[] {name}) : RustTypes.unknown();
+    return PRELUDE.contains(name) ? std(name, args, name) : RustTypes.unknown();
   }
 
   private TypeRef local(final String name, final List<TypeRef> args, final int depth) {
@@ -104,7 +104,11 @@ final class RustTypePaths {
   }
 
   /** A std type; {@code io::Result<T>} and {@code fmt::Result} have an error type of their own. */
-  private static TypeRef std(final String name, final List<TypeRef> args, final String[] segments) {
+  private static TypeRef std(
+      final String name,
+      final List<TypeRef> args,
+      final String... segments
+  ) {
     if (RustTypes.isPrimitiveName(name)) {
       return RustTypes.named(name);
     }

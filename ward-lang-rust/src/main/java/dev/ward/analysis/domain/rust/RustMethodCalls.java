@@ -54,7 +54,7 @@ public final class RustMethodCalls {
             kids.get(0),
             RustPaths.name(segment),
             segment.span(),
-            RustCalls.arguments(kids),
+            RustArguments.of(kids),
             RustTrees.child(segment, RustKinds.GENERIC_ARGS) != null
         )
     );

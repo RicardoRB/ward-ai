@@ -66,15 +66,6 @@ final class RustInference {
     return type;
   }
 
-  /** The type of the items that iterating a value of type {@code iterable} yields, or null. */
-  TypeRef itemOf(final TypeRef iterable) {
-    if (iterable == null) {
-      return null;
-    }
-    final Optional<TypeRef> iterator = RustStdTable.method(iterable, "into_iter", List.of());
-    return iterator.flatMap(type -> RustTypes.argument(type, 0)).orElse(null);
-  }
-
   /** Whether {@code name} is bound by a local of the function at the expression {@code at}. */
   boolean isBound(final String name, final SyntaxNode at, final Site site) {
     return bindings(site).lookup(name, at.span().startOffset()) != null;
