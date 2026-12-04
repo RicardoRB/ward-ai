@@ -60,10 +60,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup show active-toolchain || rustup toolchain install
-      - run: cargo install --locked cargo-mutants
+      - run: cargo install --locked cargo-mutants@27.1.0
       - name: Mutate and require a 60 % score
         run: |
-          cargo mutants --workspace --locked || test $? -eq 2
+          cargo mutants --workspace --cargo-arg=--locked || test $? -eq 2
           caught=$(wc -l < mutants.out/caught.txt); missed=$(wc -l < mutants.out/missed.txt)
           timeout=$(wc -l < mutants.out/timeout.txt)
           total=$((caught + missed + timeout))
