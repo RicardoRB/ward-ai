@@ -34,6 +34,9 @@ final class CargoPackageFacts {
 
   private CargoPackageFacts() {}
 
+  /** The build file and the 1-based line that a declaration comes from. */
+  private record Place(String file, int line) {}
+
   /** The missing metadata fields of a package that can be published, one declaration each. */
   static List<Declaration> metadata(final TomlParseResult toml, final String file) {
     final TomlTable table = toml.getTable(PACKAGE);
@@ -41,7 +44,7 @@ final class CargoPackageFacts {
       return List.of();
     }
     final String name = table.isString("name") ? table.getString("name") : "";
-    final int line = TomlLines.of(toml, List.of(PACKAGE));
+    final Place place = new Place(file, TomlLines.of(toml, List.of(PACKAGE)));
     final List<String> missing = new ArrayList<>();
     REQUIRED.stream().filter(field -> !present(table, field)).forEach(missing::add);
     if (!present(table, LICENSE) && !present(table, LICENSE_FILE)) {
@@ -55,8 +58,7 @@ final class CargoPackageFacts {
                     name,
                     "",
                     PACKAGE + "." + field,
-                    file,
-                    line
+                    place
                 )
         )
         .toList();
@@ -76,8 +78,7 @@ final class CargoPackageFacts {
                     key,
                     "",
                     "features",
-                    file,
-                    TomlLines.of(table, List.of(key))
+                    new Place(file, TomlLines.of(table, List.of(key)))
                 )
         )
         .toList();
@@ -112,8 +113,7 @@ final class CargoPackageFacts {
                 entry.getString("name"),
                 entry.getString("version"),
                 PACKAGE,
-                shown,
-                TomlLines.of(packages, index)
+                new Place(shown, TomlLines.of(packages, index))
             )
         );
       }
@@ -128,7 +128,13 @@ final class CargoPackageFacts {
       final String file,
       final int line
   ) {
-    return declaration(DeclarationKind.REGISTRY_WILDCARD, name, "*", section, file, line);
+    return declaration(
+        DeclarationKind.REGISTRY_WILDCARD,
+        name,
+        "*",
+        section,
+        new Place(file, line)
+    );
   }
 
   private static Declaration declaration(
@@ -136,8 +142,7 @@ final class CargoPackageFacts {
       final String name,
       final String version,
       final String section,
-      final String file,
-      final int line
+      final Place place
   ) {
     return new Declaration(
         BuildEcosystem.CARGO,
@@ -146,8 +151,8 @@ final class CargoPackageFacts {
         version.isEmpty() ? null : version,
         section,
         name,
-        file,
-        line,
+        place.file(),
+        place.line(),
         Declaration.Flag.NONE
     );
   }

@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Test;
 /** The bundled Rust taint rules, on the scenarios of story R9. */
 class RustSecurityRulesTest {
   private static final int UNSAFE_LINE = 6;
+  private static final int RUSTC_LINE = 6;
+  private static final int OUT_DIR_LINE = 8;
+  private static final int TOOL_LINE = 10;
   private static final String PROGRAM = """
       use std::process::Command;
 
@@ -101,9 +104,9 @@ class RustSecurityRulesTest {
 
     assertThat(RustSecurityRules.run("crates/app/build.rs", script))
         .extracting(AnalysisFinding::line)
-        .containsExactly(10);
+        .containsExactly(TOOL_LINE);
     assertThat(RustSecurityRules.run("src/main.rs", script))
         .extracting(AnalysisFinding::line)
-        .containsExactly(6, 8, 10);
+        .containsExactly(RUSTC_LINE, OUT_DIR_LINE, TOOL_LINE);
   }
 }

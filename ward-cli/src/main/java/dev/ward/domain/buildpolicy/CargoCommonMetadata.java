@@ -1,9 +1,9 @@
 package dev.ward.domain.buildpolicy;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * {@code ward:build/cargo-common-metadata}: a Cargo package that can be published names its
@@ -13,17 +13,16 @@ import java.util.Map;
 final class CargoCommonMetadata implements BuildPolicyRule {
   @Override
   public List<BuildPolicyFinding> check(final BuildPolicyInput input) {
-    final Map<String, List<Declaration>> byPackage = new LinkedHashMap<>();
-    for (final Declaration declaration : input.model().declarations()) {
-      if (declaration.kind() == DeclarationKind.PACKAGE_METADATA) {
-        byPackage
-            .computeIfAbsent(
-                declaration.file() + "\n" + declaration.name(),
-                key -> new ArrayList<>()
-            )
-            .add(declaration);
-      }
-    }
+    final Map<String, List<Declaration>> byPackage =
+        input.model().declarations().stream()
+            .filter(declaration -> declaration.kind() == DeclarationKind.PACKAGE_METADATA)
+            .collect(
+                Collectors.groupingBy(
+                    declaration -> declaration.file() + "\n" + declaration.name(),
+                    LinkedHashMap::new,
+                    Collectors.toList()
+                )
+            );
     return byPackage.values().stream().map(CargoCommonMetadata::finding).toList();
   }
 
