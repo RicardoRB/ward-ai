@@ -21,3 +21,7 @@
 # Clippy parity (RustCorpusClippyParityTest, local only: it needs clippy-driver): the corpus is never built, so Clippy reads
 # each file as a library crate of its own and only the files it compiles without an error are compared; see
 # rust-corpus-parity-report.txt for their number.
+#
+# atuin v18.26.0 added for #990 (2026-12-04, Apple M4, other sessions building): 686 files (28 in the axum server crate), 3 projects and 1,597
+# files in all, 97 rules, one JVM, JaCoCo off (time not measured separately). Five atuin files are listed in rust-corpus-parser-gaps.txt (associated
+# type bounds, `Trait<Assoc: Bound>`). Every finding of a security rule on atuin is labelled; the false positives are in the approximations file.
