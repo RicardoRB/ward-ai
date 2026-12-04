@@ -1,0 +1,18 @@
+{
+  "10:26-10:35": {"type": {"name": "bool", "primitive": true}},
+  "10:32-10:35": {"type": {"name": "u8", "primitive": true}},
+  "10:5-10:5": {"type": {"name": "&", "args": [{"name": "str", "primitive": true}]}},
+  "14:5-14:12": {"type": {"name": "Iterator", "args": [{"name": "&", "args": [{"name": "u8", "primitive": true}]}]}},
+  "14:5-14:20": {"type": {"name": "usize", "primitive": true}},
+  "14:5-14:5": {"type": {"name": "&", "args": [{"name": "[]", "args": [{"name": "u8", "primitive": true}]}]}},
+  "23:9-23:12": {"type": {"name": "&", "args": [{"name": "Buffer"}]}},
+  "23:9-23:17": {"type": {"name": "Vec", "args": [{"name": "u8", "primitive": true}]}},
+  "23:9-23:24": {"type": {"name": "Iterator", "args": [{"name": "&", "args": [{"name": "u8", "primitive": true}]}]}},
+  "27:9-27:12": {"type": {"name": "&", "args": [{"name": "Buffer"}]}},
+  "27:9-27:20": {"type": {"name": "Iter", "args": [{"name": "u8", "primitive": true}]}},
+  "2:5-2:11": {"type": {"name": "usize", "primitive": true}},
+  "2:5-2:5": {"type": {"name": "&", "args": [{"name": "str", "primitive": true}]}},
+  "6:5-6:13": {"type": {"name": "Iterator", "args": [{"name": "char", "primitive": true}]}},
+  "6:5-6:21": {"type": {"name": "usize", "primitive": true}},
+  "6:5-6:5": {"type": {"name": "&", "args": [{"name": "str", "primitive": true}]}}
+}

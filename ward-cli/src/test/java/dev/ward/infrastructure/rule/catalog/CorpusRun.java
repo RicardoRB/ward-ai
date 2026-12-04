@@ -116,7 +116,7 @@ final class CorpusRun {
     final List<RuleDefinition> rules = rules();
     final RuleRunResult result =
         new RuleEngine(BundledRuleMatchers.create())
-            .run(units, new RuleFixtureRunner().frontends(), rules);
+            .run(units, CorpusFrontends.of(language), rules);
     final Map<Place, String> labels =
         CorpusLabels.read(RESOURCES.resolve(key + "-corpus-labels.txt"));
     final List<Place> found = CorpusLabels.places(result.findings());

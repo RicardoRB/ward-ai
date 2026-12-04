@@ -101,11 +101,12 @@ class RustRuleScenariosTest {
       final RuleDefinition rule,
       final Path file
   ) throws IOException {
+    final Path facts = file.resolveSibling(file.getFileName() + ".types.json");
     return runner.run(
         rule,
         file.getFileName().toString(),
         Files.readString(file),
-        FixtureTypeFacts.of(Optional.empty())
+        FixtureTypeFacts.of(Files.isRegularFile(facts) ? Optional.of(facts) : Optional.empty())
     );
   }
 
