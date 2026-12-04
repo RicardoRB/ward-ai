@@ -17,3 +17,13 @@ rules = [
   "clippy::missing-enforced-import-renames",
   "clippy::unnecessary-clippy-cfg",
 ]
+
+[[group]]
+reason = "reads Cargo.toml or Cargo.lock, so it is a build policy rule (ward:build/cargo-common-metadata, multiple-crate-versions, negative-feature-names, redundant-feature-names, wildcard-dependencies) run by the build-policy gate, with fixtures under build-policy/cargo/"
+rules = [
+  "clippy::cargo-common-metadata",
+  "clippy::multiple-crate-versions",
+  "clippy::negative-feature-names",
+  "clippy::redundant-feature-names",
+  "clippy::wildcard-dependencies",
+]

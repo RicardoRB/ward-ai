@@ -44,7 +44,6 @@ by-ref-peekable-peek = { status = "planned", issue = "#681" }
 byte-char-slices = { status = "planned", issue = "#681" }
 bytes-count-to-len = { status = "planned", issue = "#681" }
 bytes-nth = "implemented"
-cargo-common-metadata = { status = "planned", issue = "#683" }
 case-sensitive-file-extension-comparisons = { status = "planned", issue = "#681" }
 cast-abs-to-unsigned = { status = "planned", issue = "#681" }
 cast-enum-constructor = { status = "planned", issue = "#681" }
@@ -416,7 +415,6 @@ modulo-arithmetic = { status = "planned", issue = "#681" }
 modulo-one = "implemented"
 multi-assignments = { status = "planned", issue = "#681" }
 multiple-bound-locations = { status = "planned", issue = "#681" }
-multiple-crate-versions = { status = "planned", issue = "#683" }
 multiple-inherent-impl = { status = "planned", issue = "#682" }
 multiple-unsafe-ops-per-block = { status = "planned", issue = "#682" }
 must-use-candidate = { status = "planned", issue = "#681" }
@@ -465,7 +463,6 @@ needless-type-cast = { status = "planned", issue = "#681" }
 needless-update = { status = "planned", issue = "#682" }
 neg-cmp-op-on-partial-ord = { status = "planned", issue = "#681" }
 neg-multiply = "implemented"
-negative-feature-names = { status = "planned", issue = "#683" }
 never-loop = "implemented"
 new-ret-no-self = { status = "planned", issue = "#681" }
 new-without-default = { status = "planned", issue = "#681" }
@@ -561,7 +558,6 @@ redundant-closure-call = { status = "planned", issue = "#682" }
 redundant-closure-for-method-calls = { status = "planned", issue = "#681" }
 redundant-comparisons = { status = "planned", issue = "#681" }
 redundant-else = { status = "planned", issue = "#682" }
-redundant-feature-names = { status = "planned", issue = "#683" }
 redundant-field-names = "implemented"
 redundant-guards = { status = "planned", issue = "#682" }
 redundant-iter-cloned = { status = "planned", issue = "#681" }
@@ -802,7 +798,6 @@ while-float = { status = "planned", issue = "#681" }
 while-immutable-condition = { status = "planned", issue = "#681" }
 while-let-loop = { status = "planned", issue = "#682" }
 while-let-on-iterator = { status = "planned", issue = "#682" }
-wildcard-dependencies = { status = "planned", issue = "#683" }
 wildcard-enum-match-arm = { status = "planned", issue = "#682" }
 wildcard-imports = "implemented"
 wildcard-in-or-patterns = { status = "planned", issue = "#682" }

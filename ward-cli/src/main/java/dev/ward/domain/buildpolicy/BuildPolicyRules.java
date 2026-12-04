@@ -12,6 +12,11 @@ public final class BuildPolicyRules {
       case MINIMUM_BUILD_TOOL_VERSION -> new MinimumBuildToolVersion();
       case DUPLICATE_DEPENDENCY_DECLARATION -> new DuplicateDependencyDeclaration();
       case REQUIRE_UPPER_BOUND -> new RequireUpperBound();
+      case CARGO_COMMON_METADATA -> new CargoCommonMetadata();
+      case MULTIPLE_CRATE_VERSIONS -> new MultipleCrateVersions();
+      case NEGATIVE_FEATURE_NAMES -> new NegativeFeatureNames();
+      case REDUNDANT_FEATURE_NAMES -> new RedundantFeatureNames();
+      case WILDCARD_DEPENDENCIES -> new WildcardDependencies();
       default -> new DependencyConvergence();
     };
   }

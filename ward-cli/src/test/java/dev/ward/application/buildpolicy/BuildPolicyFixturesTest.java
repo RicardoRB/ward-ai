@@ -58,7 +58,17 @@ class BuildPolicyFixturesTest {
             BuildRule.MINIMUM_BUILD_TOOL_VERSION,
             List.of("maven", "gradle", "node", "python"),
             BuildRule.DUPLICATE_DEPENDENCY_DECLARATION,
-            List.of("maven", "cargo", "dotnet")
+            List.of("maven", "cargo", "dotnet"),
+            BuildRule.CARGO_COMMON_METADATA,
+            List.of("cargo"),
+            BuildRule.MULTIPLE_CRATE_VERSIONS,
+            List.of("cargo"),
+            BuildRule.NEGATIVE_FEATURE_NAMES,
+            List.of("cargo"),
+            BuildRule.REDUNDANT_FEATURE_NAMES,
+            List.of("cargo"),
+            BuildRule.WILDCARD_DEPENDENCIES,
+            List.of("cargo")
         );
     supported.forEach(
         (rule, tools) ->

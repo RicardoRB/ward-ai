@@ -8,6 +8,7 @@ final class NoDynamicVersion implements BuildPolicyRule {
   @Override
   public List<BuildPolicyFinding> check(final BuildPolicyInput input) {
     return input.model().declarations().stream()
+        .filter(declaration -> declaration.kind().requestsVersion())
         .filter(Declaration::versioned)
         .filter(declaration -> declaration.flag() != Declaration.Flag.UNDETERMINABLE)
         .map(NoDynamicVersion::violation)
