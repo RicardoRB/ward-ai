@@ -44713,6 +44713,25 @@
         }
       }
     },
+    "ward:rust/bytes-count-to-len": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/bytes-nth": {
       "type": "object",
       "additionalProperties": false,
@@ -45271,7 +45290,83 @@
         }
       }
     },
+    "ward:rust/iter-count": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/iter-next-loop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/iter-next-slice": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/iter-nth-zero": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/iter-skip-next": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -45329,6 +45424,25 @@
       }
     },
     "ward:rust/len-zero": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/let-underscore-lock": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -45424,6 +45538,25 @@
       }
     },
     "ward:rust/map-flatten": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/map-unwrap-or": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -46425,6 +46558,44 @@
         }
       }
     },
+    "ward:rust/suspicious-open-options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/suspicious-splitn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/text-direction-codepoint-in-comment": {
       "type": "object",
       "additionalProperties": false,
@@ -46590,6 +46761,25 @@
       }
     },
     "ward:rust/unimplemented": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/unit-cmp": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -65981,6 +66171,7 @@
               "rust.bool-comparison",
               "rust.box-default",
               "rust.break-with-label-and-loop",
+              "rust.bytes-count-to-len",
               "rust.bytes-nth",
               "rust.char-lit-as-u8",
               "rust.chars-next-cmp",
@@ -66010,15 +66201,21 @@
               "rust.invisible-characters",
               "rust.irrefutable-let-patterns",
               "rust.iter-cloned-collect",
+              "rust.iter-count",
+              "rust.iter-next-loop",
+              "rust.iter-next-slice",
               "rust.iter-nth-zero",
+              "rust.iter-skip-next",
               "rust.iter-skip-zero",
               "rust.iterator-step-by-zero",
               "rust.len-zero",
+              "rust.let-underscore-lock",
               "rust.macro-use-extern-crate",
               "rust.manual-range-contains",
               "rust.manual-string-new",
               "rust.map-clone",
               "rust.map-flatten",
+              "rust.map-unwrap-or",
               "rust.mem-forget",
               "rust.mem-replace-option-with-none",
               "rust.mem-replace-with-default",
@@ -66069,6 +66266,8 @@
               "rust.special-module-name",
               "rust.sql-injection",
               "rust.static-mut-refs",
+              "rust.suspicious-open-options",
+              "rust.suspicious-splitn",
               "rust.text-direction-codepoint-in-comment",
               "rust.text-direction-codepoint-in-literal",
               "rust.tls-verification-disabled",
@@ -66078,6 +66277,7 @@
               "rust.type-alias-bounds",
               "rust.undocumented-unsafe-blocks",
               "rust.unimplemented",
+              "rust.unit-cmp",
               "rust.unreachable",
               "rust.unreachable-code",
               "rust.unreadable-literal",
@@ -69170,6 +69370,7 @@
               "rust.bool-comparison",
               "rust.box-default",
               "rust.break-with-label-and-loop",
+              "rust.bytes-count-to-len",
               "rust.bytes-nth",
               "rust.char-lit-as-u8",
               "rust.chars-next-cmp",
@@ -69199,15 +69400,21 @@
               "rust.invisible-characters",
               "rust.irrefutable-let-patterns",
               "rust.iter-cloned-collect",
+              "rust.iter-count",
+              "rust.iter-next-loop",
+              "rust.iter-next-slice",
               "rust.iter-nth-zero",
+              "rust.iter-skip-next",
               "rust.iter-skip-zero",
               "rust.iterator-step-by-zero",
               "rust.len-zero",
+              "rust.let-underscore-lock",
               "rust.macro-use-extern-crate",
               "rust.manual-range-contains",
               "rust.manual-string-new",
               "rust.map-clone",
               "rust.map-flatten",
+              "rust.map-unwrap-or",
               "rust.mem-forget",
               "rust.mem-replace-option-with-none",
               "rust.mem-replace-with-default",
@@ -69258,6 +69465,8 @@
               "rust.special-module-name",
               "rust.sql-injection",
               "rust.static-mut-refs",
+              "rust.suspicious-open-options",
+              "rust.suspicious-splitn",
               "rust.text-direction-codepoint-in-comment",
               "rust.text-direction-codepoint-in-literal",
               "rust.tls-verification-disabled",
@@ -69267,6 +69476,7 @@
               "rust.type-alias-bounds",
               "rust.undocumented-unsafe-blocks",
               "rust.unimplemented",
+              "rust.unit-cmp",
               "rust.unreachable",
               "rust.unreachable-code",
               "rust.unreadable-literal",
@@ -76916,6 +77126,9 @@
             "break-with-label-and-loop": {
               "$ref": "#/$defs/ward:rust~1break-with-label-and-loop"
             },
+            "bytes-count-to-len": {
+              "$ref": "#/$defs/ward:rust~1bytes-count-to-len"
+            },
             "bytes-nth": {
               "$ref": "#/$defs/ward:rust~1bytes-nth"
             },
@@ -77003,8 +77216,20 @@
             "iter-cloned-collect": {
               "$ref": "#/$defs/ward:rust~1iter-cloned-collect"
             },
+            "iter-count": {
+              "$ref": "#/$defs/ward:rust~1iter-count"
+            },
+            "iter-next-loop": {
+              "$ref": "#/$defs/ward:rust~1iter-next-loop"
+            },
+            "iter-next-slice": {
+              "$ref": "#/$defs/ward:rust~1iter-next-slice"
+            },
             "iter-nth-zero": {
               "$ref": "#/$defs/ward:rust~1iter-nth-zero"
+            },
+            "iter-skip-next": {
+              "$ref": "#/$defs/ward:rust~1iter-skip-next"
             },
             "iter-skip-zero": {
               "$ref": "#/$defs/ward:rust~1iter-skip-zero"
@@ -77014,6 +77239,9 @@
             },
             "len-zero": {
               "$ref": "#/$defs/ward:rust~1len-zero"
+            },
+            "let-underscore-lock": {
+              "$ref": "#/$defs/ward:rust~1let-underscore-lock"
             },
             "macro-use-extern-crate": {
               "$ref": "#/$defs/ward:rust~1macro-use-extern-crate"
@@ -77029,6 +77257,9 @@
             },
             "map-flatten": {
               "$ref": "#/$defs/ward:rust~1map-flatten"
+            },
+            "map-unwrap-or": {
+              "$ref": "#/$defs/ward:rust~1map-unwrap-or"
             },
             "mem-forget": {
               "$ref": "#/$defs/ward:rust~1mem-forget"
@@ -77180,6 +77411,12 @@
             "static-mut-refs": {
               "$ref": "#/$defs/ward:rust~1static-mut-refs"
             },
+            "suspicious-open-options": {
+              "$ref": "#/$defs/ward:rust~1suspicious-open-options"
+            },
+            "suspicious-splitn": {
+              "$ref": "#/$defs/ward:rust~1suspicious-splitn"
+            },
             "text-direction-codepoint-in-comment": {
               "$ref": "#/$defs/ward:rust~1text-direction-codepoint-in-comment"
             },
@@ -77206,6 +77443,9 @@
             },
             "unimplemented": {
               "$ref": "#/$defs/ward:rust~1unimplemented"
+            },
+            "unit-cmp": {
+              "$ref": "#/$defs/ward:rust~1unit-cmp"
             },
             "unreachable": {
               "$ref": "#/$defs/ward:rust~1unreachable"
