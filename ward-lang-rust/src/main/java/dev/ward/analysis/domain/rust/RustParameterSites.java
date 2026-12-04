@@ -35,8 +35,17 @@ final class RustParameterSites {
   private static final Set<String> CONTEXT =
       Set.of("State", "Extension", "HeaderMap", "Request", "Method", "Uri", "Data", "HttpRequest");
   private static final Set<String> NOT_INPUT =
-      Set.of("State", "Extension", "Data", "HttpRequest", "CookieJar", "Shutdown", "Config",
-          "Connection", "Pool");
+      Set.of(
+          "State",
+          "Extension",
+          "Data",
+          "HttpRequest",
+          "CookieJar",
+          "Shutdown",
+          "Config",
+          "Connection",
+          "Pool"
+      );
   private static final Pattern ROUTE =
       Pattern.compile("^#\\[(?:\\w+::)*(get|post|put|delete|patch|head|options|route)\\(");
   private static final Pattern PLAIN_VALUE =

@@ -25,33 +25,48 @@ public final class RustCheckProvider implements CheckProvider {
     return Map.ofEntries(
         Map.entry(
             "rust-almost-swapped",
-            toml -> new RustAlmostSwappedCheck(TomlValues.required(toml, MESSAGE))),
+            toml -> new RustAlmostSwappedCheck(TomlValues.required(toml, MESSAGE))
+        ),
         Map.entry(
             "rust-ifs-same-cond",
-            toml -> new RustIfsSameCondCheck(TomlValues.required(toml, MESSAGE))),
+            toml -> new RustIfsSameCondCheck(TomlValues.required(toml, MESSAGE))
+        ),
         Map.entry(
             "rust-missing-comma",
-            toml -> new RustMissingCommaCheck(TomlValues.required(toml, MESSAGE))),
+            toml -> new RustMissingCommaCheck(TomlValues.required(toml, MESSAGE))
+        ),
         Map.entry(
-            "rust-never-loop", toml -> new RustNeverLoopCheck(TomlValues.required(toml, MESSAGE))),
+            "rust-never-loop",
+            toml -> new RustNeverLoopCheck(TomlValues.required(toml, MESSAGE))
+        ),
         Map.entry(
             "rust-undocumented-unsafe",
-            toml -> new RustUndocumentedUnsafeCheck(TomlValues.required(toml, MESSAGE))),
+            toml -> new RustUndocumentedUnsafeCheck(TomlValues.required(toml, MESSAGE))
+        ),
         Map.entry(
-            "rust-get-first", toml -> new RustGetFirstCheck(TomlValues.required(toml, MESSAGE))),
+            "rust-get-first",
+            toml -> new RustGetFirstCheck(TomlValues.required(toml, MESSAGE))
+        ),
         Map.entry(
             "rust-invalid-regex",
-            toml -> new RustInvalidRegexCheck(TomlValues.required(toml, MESSAGE))),
+            toml -> new RustInvalidRegexCheck(TomlValues.required(toml, MESSAGE))
+        ),
         Map.entry(
-            "rust-len-zero", toml -> new RustLenZeroCheck(TomlValues.required(toml, MESSAGE))),
+            "rust-len-zero",
+            toml -> new RustLenZeroCheck(TomlValues.required(toml, MESSAGE))
+        ),
         Map.entry(
-            "rust-map-clone", toml -> new RustMapCloneCheck(TomlValues.required(toml, MESSAGE))),
+            "rust-map-clone",
+            toml -> new RustMapCloneCheck(TomlValues.required(toml, MESSAGE))
+        ),
         Map.entry(
             "rust-out-of-bounds-indexing",
-            toml -> new RustOutOfBoundsIndexingCheck(TomlValues.required(toml, MESSAGE))),
+            toml -> new RustOutOfBoundsIndexingCheck(TomlValues.required(toml, MESSAGE))
+        ),
         Map.entry(
             "rust-redundant-closure",
-            toml -> new RustRedundantClosureCheck(TomlValues.required(toml, MESSAGE)))
+            toml -> new RustRedundantClosureCheck(TomlValues.required(toml, MESSAGE))
+        )
     );
   }
 }

@@ -44599,6 +44599,25 @@
         }
       }
     },
+    "ward:rust/almost-swapped": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/approx-constant": {
       "type": "object",
       "additionalProperties": false,
@@ -45024,6 +45043,25 @@
         }
       }
     },
+    "ward:rust/ifs-same-cond": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/inline-always": {
       "type": "object",
       "additionalProperties": false,
@@ -45139,6 +45177,25 @@
       }
     },
     "ward:rust/iter-skip-zero": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/iterator-step-by-zero": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -45480,6 +45537,25 @@
         }
       }
     },
+    "ward:rust/never-loop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/non-ascii-idents": {
       "type": "object",
       "additionalProperties": false,
@@ -45728,6 +45804,25 @@
       }
     },
     "ward:rust/path-statements": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/possible-missing-comma": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -46164,6 +46259,25 @@
         "max": {
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "ward:rust/undocumented-unsafe-blocks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -65420,6 +65534,7 @@
               "python.zip-without-explicit-strict",
               "rust.allow-attributes",
               "rust.allow-attributes-without-reason",
+              "rust.almost-swapped",
               "rust.approx-constant",
               "rust.bool-comparison",
               "rust.box-default",
@@ -65442,6 +65557,7 @@
               "rust.filter-next",
               "rust.get-first",
               "rust.identity-op",
+              "rust.ifs-same-cond",
               "rust.inline-always",
               "rust.int-plus-one",
               "rust.invalid-regex",
@@ -65449,6 +65565,7 @@
               "rust.iter-cloned-collect",
               "rust.iter-nth-zero",
               "rust.iter-skip-zero",
+              "rust.iterator-step-by-zero",
               "rust.len-zero",
               "rust.manual-range-contains",
               "rust.manual-string-new",
@@ -65466,6 +65583,7 @@
               "rust.needless-pub-self",
               "rust.needless-return",
               "rust.neg-multiply",
+              "rust.never-loop",
               "rust.non-ascii-idents",
               "rust.non-camel-case-types",
               "rust.non-shorthand-field-patterns",
@@ -65479,6 +65597,7 @@
               "rust.partialeq-to-none",
               "rust.path-injection",
               "rust.path-statements",
+              "rust.possible-missing-comma",
               "rust.print-literal",
               "rust.print-stderr",
               "rust.print-stdout",
@@ -65500,6 +65619,7 @@
               "rust.todo",
               "rust.too-many-arguments",
               "rust.too-many-lines",
+              "rust.undocumented-unsafe-blocks",
               "rust.unimplemented",
               "rust.unreachable",
               "rust.unreachable-code",
@@ -68580,6 +68700,7 @@
               "python.zip-without-explicit-strict",
               "rust.allow-attributes",
               "rust.allow-attributes-without-reason",
+              "rust.almost-swapped",
               "rust.approx-constant",
               "rust.bool-comparison",
               "rust.box-default",
@@ -68602,6 +68723,7 @@
               "rust.filter-next",
               "rust.get-first",
               "rust.identity-op",
+              "rust.ifs-same-cond",
               "rust.inline-always",
               "rust.int-plus-one",
               "rust.invalid-regex",
@@ -68609,6 +68731,7 @@
               "rust.iter-cloned-collect",
               "rust.iter-nth-zero",
               "rust.iter-skip-zero",
+              "rust.iterator-step-by-zero",
               "rust.len-zero",
               "rust.manual-range-contains",
               "rust.manual-string-new",
@@ -68626,6 +68749,7 @@
               "rust.needless-pub-self",
               "rust.needless-return",
               "rust.neg-multiply",
+              "rust.never-loop",
               "rust.non-ascii-idents",
               "rust.non-camel-case-types",
               "rust.non-shorthand-field-patterns",
@@ -68639,6 +68763,7 @@
               "rust.partialeq-to-none",
               "rust.path-injection",
               "rust.path-statements",
+              "rust.possible-missing-comma",
               "rust.print-literal",
               "rust.print-stderr",
               "rust.print-stdout",
@@ -68660,6 +68785,7 @@
               "rust.todo",
               "rust.too-many-arguments",
               "rust.too-many-lines",
+              "rust.undocumented-unsafe-blocks",
               "rust.unimplemented",
               "rust.unreachable",
               "rust.unreachable-code",
@@ -76285,6 +76411,9 @@
             "allow-attributes-without-reason": {
               "$ref": "#/$defs/ward:rust~1allow-attributes-without-reason"
             },
+            "almost-swapped": {
+              "$ref": "#/$defs/ward:rust~1almost-swapped"
+            },
             "approx-constant": {
               "$ref": "#/$defs/ward:rust~1approx-constant"
             },
@@ -76351,6 +76480,9 @@
             "identity-op": {
               "$ref": "#/$defs/ward:rust~1identity-op"
             },
+            "ifs-same-cond": {
+              "$ref": "#/$defs/ward:rust~1ifs-same-cond"
+            },
             "inline-always": {
               "$ref": "#/$defs/ward:rust~1inline-always"
             },
@@ -76371,6 +76503,9 @@
             },
             "iter-skip-zero": {
               "$ref": "#/$defs/ward:rust~1iter-skip-zero"
+            },
+            "iterator-step-by-zero": {
+              "$ref": "#/$defs/ward:rust~1iterator-step-by-zero"
             },
             "len-zero": {
               "$ref": "#/$defs/ward:rust~1len-zero"
@@ -76423,6 +76558,9 @@
             "neg-multiply": {
               "$ref": "#/$defs/ward:rust~1neg-multiply"
             },
+            "never-loop": {
+              "$ref": "#/$defs/ward:rust~1never-loop"
+            },
             "non-ascii-idents": {
               "$ref": "#/$defs/ward:rust~1non-ascii-idents"
             },
@@ -76461,6 +76599,9 @@
             },
             "path-statements": {
               "$ref": "#/$defs/ward:rust~1path-statements"
+            },
+            "possible-missing-comma": {
+              "$ref": "#/$defs/ward:rust~1possible-missing-comma"
             },
             "print-literal": {
               "$ref": "#/$defs/ward:rust~1print-literal"
@@ -76524,6 +76665,9 @@
             },
             "too-many-lines": {
               "$ref": "#/$defs/ward:rust~1too-many-lines"
+            },
+            "undocumented-unsafe-blocks": {
+              "$ref": "#/$defs/ward:rust~1undocumented-unsafe-blocks"
             },
             "unimplemented": {
               "$ref": "#/$defs/ward:rust~1unimplemented"

@@ -68,7 +68,7 @@ final class RustStringLiterals {
   private static int numeric(final String rest, final StringBuilder out) {
     final Matcher hex = HEX.matcher(rest);
     if (hex.find()) {
-      out.append((char) Integer.parseInt(hex.group(1), HEX_RADIX));
+      out.append((char)Integer.parseInt(hex.group(1), HEX_RADIX));
       return hex.end();
     }
     final Matcher unicode = UNICODE.matcher(rest);
