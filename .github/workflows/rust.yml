@@ -47,7 +47,7 @@ jobs:
       - run: cargo install --locked cargo-llvm-cov
       - run: mkdir -p .ward/reports
       - run: >
-          cargo +nightly llvm-cov --workspace --exclude ward-spike-trees --branch --locked
+          cargo +nightly llvm-cov --workspace --branch --locked
           --fail-under-lines 85 --lcov --output-path .ward/reports/coverage.lcov
       - name: Branch minimum
         run: |
@@ -63,7 +63,7 @@ jobs:
       - run: cargo install --locked cargo-mutants
       - name: Mutate and require a 60 % score
         run: |
-          cargo mutants --workspace --exclude ward-spike-trees --locked || test $? -eq 2
+          cargo mutants --workspace --locked || test $? -eq 2
           caught=$(wc -l < mutants.out/caught.txt); missed=$(wc -l < mutants.out/missed.txt)
           timeout=$(wc -l < mutants.out/timeout.txt)
           total=$((caught + missed + timeout))

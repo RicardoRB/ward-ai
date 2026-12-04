@@ -11,14 +11,14 @@ One week, Python and Java. Go if all three hold, otherwise rule kinds get rewrit
 - `ward-frontend-antlr/.../SpikeTreeDumpTest.java` writes the golden: the `SyntaxNode` tree rules see,
   one node per line (`kind line:column-line:column`, 1-based, end inclusive). Columns count code
   points, not UTF-16 units: ANTLR's `CodePointCharStream` makes an emoji one column.
-- `crates/ward-spike-trees` writes the same format from tree-sitter (`dump`) and compares two dumps (`diff`).
+- `spike/ward-spike-trees` writes the same format from tree-sitter (`dump`) and compares two dumps (`diff`).
 
 ```bash
 S=$PWD/ward-frontend-antlr/src/test/resources/syntax
 ./mvnw -q -pl ward-frontend-antlr -am -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false -Dtest=SpikeTreeDumpTest "-Dward.spike.dump.in=$S/python:$S/java" "-Dward.spike.dump.out=$PWD/spike/golden" test
-cargo build --release --manifest-path crates/ward-spike-trees/Cargo.toml
-crates/ward-spike-trees/target/release/ward-spike-trees dump spike/ours $S/python $S/java
-crates/ward-spike-trees/target/release/ward-spike-trees diff spike/golden spike/ours
+cargo build --release --manifest-path spike/ward-spike-trees/Cargo.toml
+spike/ward-spike-trees/target/release/ward-spike-trees dump spike/ours $S/python $S/java
+spike/ward-spike-trees/target/release/ward-spike-trees diff spike/golden spike/ours
 ```
 
 For the corpora, pass the extracted Healthchecks, CTFd, Commons Lang and PetClinic folders as extra
@@ -54,7 +54,7 @@ Measure for each: matched nodes after one day, kinds still missing, and parse ti
 
 ## Python result (2026-12-03, option A)
 
-`crates/ward-spike-trees/src/python.rs` is the shape pass: about 1,400 lines that rebuild every
+`spike/ward-spike-trees/src/python.rs` is the shape pass: about 1,400 lines that rebuild every
 `Python3Parser.g4` level from the tree-sitter-python 0.25.0 tree and emulate the NEWLINE, INDENT,
 DEDENT and EOF tokens of `Python3LexerBase` from the gaps between the real tokens.
 
@@ -95,7 +95,7 @@ After criterion 2 (below), the pass also handles `class_pattern`, literal patter
 
 ## Java result (2026-12-04, option A)
 
-`crates/ward-spike-trees/src/java.rs` is the shape pass for tree-sitter-java 0.23.5: about 2,100 lines
+`spike/ward-spike-trees/src/java.rs` is the shape pass for tree-sitter-java 0.23.5: about 2,100 lines
 that rebuild every `JavaParser.g4` level and place comments as `SyntaxTreeMapper.commentsBefore`
 places them. Java uses no `ChildRewriter`, and `SkippedSections` applies only to C#. From
 `JavaSession`, only `compilationunit` matters: `compactCompilationUnit` is used only when the unit has
@@ -148,7 +148,7 @@ classOrInterfaceType > classType`, and so on):
 
 ## Criterion 2: forbidden-node fixtures (2026-12-04)
 
-`crates/ward-spike-trees/src/forbidden.rs` is a minimal Rust `forbidden-node` over the rebuilt
+`spike/ward-spike-trees/src/forbidden.rs` is a minimal Rust `forbidden-node` over the rebuilt
 tree, about 600 lines. It covers kinds, text regexes (fancy-regex 0.16, with Java's `\w`, `\d` and
 `\s` rewritten to ASCII classes), keyword starts, `scope-text` with `%name%`, `follows` paths,
 parent and ancestor filters, and modifiers through the `java.toml` modifier table.

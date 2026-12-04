@@ -76,11 +76,15 @@ fn crate_without_forbid_unsafe_is_named() {
 
 #[test]
 fn unsafe_code_fails_the_build() {
+    // The fixture is stored as .txt so that no Rust gate reads its deliberate `unsafe`.
     let out = std::env::temp_dir().join("ward-architecture-unsafe");
+    std::fs::create_dir_all(&out).expect("temp dir");
+    let source = out.join("unsafe_code.rs");
+    std::fs::copy(fixture("unsafe_code.rs.txt"), &source).expect("copy fixture");
     let result = Command::new("rustc")
         .args(["--edition", "2024", "--crate-type", "lib", "--out-dir"])
         .arg(&out)
-        .arg(fixture("unsafe_code.rs"))
+        .arg(&source)
         .output()
         .expect("rustc runs");
     assert!(!result.status.success());

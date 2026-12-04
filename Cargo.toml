@@ -1,23 +1,12 @@
 [workspace]
 resolver = "3"
-members = [
-  "crates/ward-analysis-api",
-  "crates/ward-analysis-engine",
-  "crates/ward-architecture",
-  "crates/ward-cli",
-  "crates/ward-frontend",
-  "crates/ward-lang-android",
-  "crates/ward-lang-csharp",
-  "crates/ward-lang-jvm",
-  "crates/ward-lang-node",
-  "crates/ward-lang-openapi",
-  "crates/ward-lang-python",
-  "crates/ward-lang-rust",
-  "crates/ward-lang-swift",
-  "crates/ward-spike-trees",
-]
-# The fixtures are crates the layer test must reject; they are inputs, not part of the build.
-exclude = ["crates/ward-architecture/fixtures"]
+# Every crate under crates/ is a member, so a crate merged later (ward-regex-parity, #1038) joins
+# without editing this file.
+# `[!.]*` skips crates/.ward, the cache of the nested ward-rust check.
+members = ["crates/[!.]*"]
+# The spike tool keeps its own lockfile: its code moves into the frontend crate in wave 1 and the spike
+# is then deleted.
+exclude = ["spike/ward-spike-trees", "crates/ward-architecture/fixtures"]
 
 [workspace.package]
 version = "0.13.0-SNAPSHOT"

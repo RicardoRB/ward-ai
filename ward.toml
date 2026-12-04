@@ -182,13 +182,12 @@ command = ["cargo", "test", "--workspace"]
 match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
 full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 
-# Branch coverage needs nightly rustc (`--branch`); the spike tool is a throwaway measured on its own
-# and stays out of the totals until the crates it informs replace it.
+# Branch coverage needs nightly rustc (`--branch`).
 [checks.rust-coverage]
 enabled = true
 uses = "coverage"
 profiles = ["pre-push", "ci"]
-command = ["cargo", "+nightly", "llvm-cov", "--workspace", "--exclude", "ward-spike-trees", "--branch", "--lcov", "--output-path", ".ward/reports/coverage.lcov"]
+command = ["cargo", "+nightly", "llvm-cov", "--workspace", "--branch", "--lcov", "--output-path", ".ward/reports/coverage.lcov"]
 report = ".ward/reports/coverage.lcov"
 minimum = 85
 minimum-branches = 75
@@ -201,7 +200,7 @@ full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 enabled = true
 uses = "cargo-mutants"
 profiles = ["ci"]
-command = ["cargo", "mutants", "--workspace", "--exclude", "ward-spike-trees"]
+command = ["cargo", "mutants", "--workspace"]
 minimum = 60
 
 [checks.cargo-mutants.paths]

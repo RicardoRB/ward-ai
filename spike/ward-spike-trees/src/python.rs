@@ -50,32 +50,18 @@ impl<'a> Src<'a> {
             }
             i += 1;
         }
-        Src {
-            text,
-            u16,
-            line_starts,
-        }
+        Src { text, u16, line_starts }
     }
 
     /// 1-based line and 0-based code-point column of a byte offset.
     pub(crate) fn pos(&self, byte: usize) -> (usize, usize) {
         let line = self.line_starts.partition_point(|&start| start <= byte) - 1;
-        (
-            line + 1,
-            (self.u16[byte] - self.u16[self.line_starts[line]]) as usize,
-        )
+        (line + 1, (self.u16[byte] - self.u16[self.line_starts[line]]) as usize)
     }
 
     pub(crate) fn tok(&self, kind: String, start: usize, end: usize) -> Tok {
         let (line, col) = self.pos(start);
-        Tok {
-            kind,
-            line,
-            col,
-            start: self.u16[start],
-            stop: self.u16[end] - 1,
-            eof: false,
-        }
+        Tok { kind, line, col, start: self.u16[start], stop: self.u16[end] - 1, eof: false }
     }
 
     pub(crate) fn text(&self, node: Node) -> &'a str {
@@ -142,23 +128,14 @@ fn last(node: &N) -> Option<&Tok> {
 }
 
 pub(crate) fn rule_span(node: &N) -> (usize, usize, usize, usize) {
-    let (Some(start), Some(stop)) = (first(node), last(node)) else {
-        return (0, 0, 0, 0);
-    };
+    let (Some(start), Some(stop)) = (first(node), last(node)) else { return (0, 0, 0, 0) };
     let zero = (start.line, start.col + 1, start.line, start.col + 1);
     if stop.stop < start.start {
         return zero;
     }
-    let end_line = if stop.eof && stop.col == 0 && stop.line > start.line {
-        stop.line - 1
-    } else {
-        stop.line
-    };
-    let end_col = if end_line == stop.line {
-        stop.col + width(stop)
-    } else {
-        1
-    };
+    let end_line =
+        if stop.eof && stop.col == 0 && stop.line > start.line { stop.line - 1 } else { stop.line };
+    let end_col = if end_line == stop.line { stop.col + width(stop) } else { 1 };
     if end_line < start.line || (end_line == start.line && end_col < start.col + 1) {
         return zero;
     }
@@ -192,24 +169,12 @@ fn collect(node: Node, out: &mut Vec<(usize, usize)>) {
 }
 
 fn indentation(spaces: &[u8]) -> usize {
-    spaces.iter().fold(0, |count, &c| {
-        if c == b'\t' {
-            count + 8 - count % 8
-        } else {
-            count + 1
-        }
-    })
+    spaces.iter().fold(0, |count, &c| if c == b'\t' { count + 8 - count % 8 } else { count + 1 })
 }
 
 fn layout(src: &Src, leaves: &[(usize, usize)]) -> VecDeque<Tok> {
     let bytes = src.text.as_bytes();
-    let mut lexer = Lexer {
-        src,
-        out: VecDeque::new(),
-        indents: Vec::new(),
-        opened: 0,
-        last_line: 1,
-    };
+    let mut lexer = Lexer { src, out: VecDeque::new(), indents: Vec::new(), opened: 0, last_line: 1 };
     let mut at = 0;
     for &(start, end) in leaves {
         lexer.gap(bytes, at, start);
@@ -265,11 +230,7 @@ impl Lexer<'_, '_> {
 
     /// One NEWLINE match (a line break and the spaces after it) and `onNewLine`.
     fn newline(&mut self, bytes: &[u8], i: usize) -> usize {
-        let j = if bytes[i] == b'\r' && i + 1 < bytes.len() && bytes[i + 1] == b'\n' {
-            i + 2
-        } else {
-            i + 1
-        };
+        let j = if bytes[i] == b'\r' && i + 1 < bytes.len() && bytes[i + 1] == b'\n' { i + 2 } else { i + 1 };
         let mut k = j;
         while k < bytes.len() && matches!(bytes[k], b' ' | b'\t') {
             k += 1;
@@ -301,39 +262,18 @@ impl Lexer<'_, '_> {
         let (line, col) = self.src.pos(len);
         let stop = self.src.u16[len] - 1;
         if self.indents.is_empty() {
-            self.out.push_back(Tok {
-                kind: "EOF".into(),
-                line,
-                col,
-                start: stop + 1,
-                stop,
-                eof: true,
-            });
+            self.out.push_back(Tok { kind: "EOF".into(), line, col, start: stop + 1, stop, eof: true });
             return;
         }
         self.push("NEWLINE", line, col, stop, stop);
         while self.indents.pop().is_some() {
             self.push("DEDENT", self.last_line, col, stop, stop);
         }
-        self.out.push_back(Tok {
-            kind: "EOF".into(),
-            line,
-            col,
-            start: stop - 4,
-            stop,
-            eof: true,
-        });
+        self.out.push_back(Tok { kind: "EOF".into(), line, col, start: stop - 4, stop, eof: true });
     }
 
     fn push(&mut self, kind: &str, line: usize, col: usize, start: i64, stop: i64) {
-        self.out.push_back(Tok {
-            kind: kind.into(),
-            line,
-            col,
-            start,
-            stop,
-            eof: false,
-        });
+        self.out.push_back(Tok { kind: kind.into(), line, col, start, stop, eof: false });
     }
 }
 
@@ -411,19 +351,12 @@ impl B<'_, '_> {
         let base = node.start_byte();
         let mut out = Vec::new();
         let mut start = None;
-        for (i, ch) in text
-            .char_indices()
-            .chain(std::iter::once((text.len(), ' ')))
-        {
+        for (i, ch) in text.char_indices().chain(std::iter::once((text.len(), ' '))) {
             match (ch.is_whitespace(), start) {
                 (false, None) => start = Some(i),
                 (true, Some(s)) => {
                     let word = &text[s..i];
-                    out.push(N::Tok(self.src.tok(
-                        format!("'{word}'"),
-                        base + s,
-                        base + i,
-                    )));
+                    out.push(N::Tok(self.src.tok(format!("'{word}'"), base + s, base + i)));
                     start = None;
                 }
                 _ => {}
@@ -437,14 +370,7 @@ impl B<'_, '_> {
             return N::Tok(tok);
         }
         let at = self.layout.front().cloned();
-        let mut missing = at.unwrap_or(Tok {
-            kind: String::new(),
-            line: 0,
-            col: 0,
-            start: 0,
-            stop: -1,
-            eof: false,
-        });
+        let mut missing = at.unwrap_or(Tok { kind: String::new(), line: 0, col: 0, start: 0, stop: -1, eof: false });
         missing.kind = format!("<missing {kind}>");
         N::Tok(missing)
     }
@@ -459,11 +385,7 @@ impl B<'_, '_> {
         let mut children = Vec::new();
         for group in statements(&kids(module)) {
             let start = self.src.u16[group[0].start_byte()];
-            while self
-                .layout
-                .front()
-                .is_some_and(|t| t.kind == "NEWLINE" && t.start < start)
-            {
+            while self.layout.front().is_some_and(|t| t.kind == "NEWLINE" && t.start < start) {
                 children.push(self.take("NEWLINE"));
             }
             children.push(self.stmt(&group));
@@ -479,22 +401,13 @@ impl B<'_, '_> {
         if SIMPLE.contains(&group[0].kind()) {
             return r("stmt", vec![self.simple_stmts(group)]);
         }
-        r(
-            "stmt",
-            vec![r("compound_stmt", vec![self.compound(group[0])])],
-        )
+        r("stmt", vec![r("compound_stmt", vec![self.compound(group[0])])])
     }
 
     fn simple_stmts(&mut self, group: &[Node]) -> N {
         let mut children: Vec<N> = group
             .iter()
-            .map(|n| {
-                if n.kind() == ";" {
-                    self.t(*n)
-                } else {
-                    self.simple_stmt(*n)
-                }
-            })
+            .map(|n| if n.kind() == ";" { self.t(*n) } else { self.simple_stmt(*n) })
             .collect();
         children.push(self.take("NEWLINE"));
         r("simple_stmts", children)
@@ -503,10 +416,9 @@ impl B<'_, '_> {
     fn simple_stmt(&mut self, n: Node) -> N {
         let k = kids(n);
         let inner = match n.kind() {
-            "expression_statement" if k.len() == 1 && k[0].kind() == "yield" => r(
-                "flow_stmt",
-                vec![r("yield_stmt", vec![self.yield_expr(k[0])])],
-            ),
+            "expression_statement" if k.len() == 1 && k[0].kind() == "yield" => {
+                r("flow_stmt", vec![r("yield_stmt", vec![self.yield_expr(k[0])])])
+            }
             "expression_statement" => self.expr_stmt(&k),
             "return_statement" => {
                 let mut c = vec![self.t(k[0])];
@@ -519,16 +431,7 @@ impl B<'_, '_> {
             "break_statement" => r("flow_stmt", vec![r("break_stmt", vec![self.t(k[0])])]),
             "continue_statement" => r("flow_stmt", vec![r("continue_stmt", vec![self.t(k[0])])]),
             "raise_statement" => {
-                let c = k
-                    .iter()
-                    .map(|x| {
-                        if x.is_named() {
-                            self.test(*x)
-                        } else {
-                            self.t(*x)
-                        }
-                    })
-                    .collect();
+                let c = k.iter().map(|x| if x.is_named() { self.test(*x) } else { self.t(*x) }).collect();
                 r("flow_stmt", vec![r("raise_stmt", c)])
             }
             "import_statement" => r("import_stmt", vec![self.import_name(&k)]),
@@ -538,16 +441,7 @@ impl B<'_, '_> {
             "global_statement" => r("global_stmt", self.names(&k)),
             "nonlocal_statement" => r("nonlocal_stmt", self.names(&k)),
             "assert_statement" => {
-                let c = k
-                    .iter()
-                    .map(|x| {
-                        if x.is_named() {
-                            self.test(*x)
-                        } else {
-                            self.t(*x)
-                        }
-                    })
-                    .collect();
+                let c = k.iter().map(|x| if x.is_named() { self.test(*x) } else { self.t(*x) }).collect();
                 r("assert_stmt", c)
             }
             "delete_statement" => r("del_stmt", vec![self.t(k[0]), self.exprlist(&k[1..])]),
@@ -556,36 +450,12 @@ impl B<'_, '_> {
             // whose first item shifts the name `print`.
             "print_statement" if k.get(1).is_some_and(|x| x.kind() == "chevron") => {
                 let chevron = kids(k[1]);
-                let word = N::Tok(
-                    self.src
-                        .tok("NAME".into(), k[0].start_byte(), k[0].end_byte()),
-                );
-                let print = r(
-                    "expr",
-                    vec![r("atom_expr", vec![r("atom", vec![r("name", vec![word])])])],
-                );
-                let first = r(
-                    "expr",
-                    vec![print, self.t(chevron[0]), self.expr(chevron[1])],
-                );
-                let first = r(
-                    "test",
-                    vec![r(
-                        "or_test",
-                        vec![r(
-                            "and_test",
-                            vec![r("not_test", vec![r("comparison", vec![first])])],
-                        )],
-                    )],
-                );
+                let word = N::Tok(self.src.tok("NAME".into(), k[0].start_byte(), k[0].end_byte()));
+                let print = r("expr", vec![r("atom_expr", vec![r("atom", vec![r("name", vec![word])])])]);
+                let first = r("expr", vec![print, self.t(chevron[0]), self.expr(chevron[1])]);
+                let first = r("test", vec![r("or_test", vec![r("and_test", vec![r("not_test", vec![r("comparison", vec![first])])])])]);
                 let mut c = vec![first];
-                c.extend(k[2..].iter().map(|x| {
-                    if x.kind() == "," {
-                        self.t(*x)
-                    } else {
-                        self.test(*x)
-                    }
-                }));
+                c.extend(k[2..].iter().map(|x| if x.kind() == "," { self.t(*x) } else { self.test(*x) }));
                 r("expr_stmt", vec![r("testlist_star_expr", c)])
             }
             other => r(&format!("?{other}"), vec![]),
@@ -594,15 +464,7 @@ impl B<'_, '_> {
     }
 
     fn names(&self, k: &[Node]) -> Vec<N> {
-        k.iter()
-            .map(|x| {
-                if x.kind() == "identifier" {
-                    self.name(*x)
-                } else {
-                    self.t(*x)
-                }
-            })
-            .collect()
+        k.iter().map(|x| if x.kind() == "identifier" { self.name(*x) } else { self.t(*x) }).collect()
     }
 
     fn expr_stmt(&mut self, k: &[Node]) -> N {
@@ -611,15 +473,8 @@ impl B<'_, '_> {
         }
         if k.len() == 1 && k[0].kind() == "augmented_assignment" {
             let a = kids(k[0]);
-            let right = if a[2].kind() == "yield" {
-                self.yield_expr(a[2])
-            } else {
-                self.testlist(&a[2..])
-            };
-            return r(
-                "expr_stmt",
-                vec![self.tse(&a[..1]), r("augassign", vec![self.t(a[1])]), right],
-            );
+            let right = if a[2].kind() == "yield" { self.yield_expr(a[2]) } else { self.testlist(&a[2..]) };
+            return r("expr_stmt", vec![self.tse(&a[..1]), r("augassign", vec![self.t(a[1])]), right]);
         }
         r("expr_stmt", vec![self.tse(k)])
     }
@@ -645,11 +500,7 @@ impl B<'_, '_> {
                 current = right;
                 continue;
             }
-            children.push(if right.kind() == "yield" {
-                self.yield_expr(right)
-            } else {
-                self.tse(&[right])
-            });
+            children.push(if right.kind() == "yield" { self.yield_expr(right) } else { self.tse(&[right]) });
             break;
         }
         r("expr_stmt", children)
@@ -658,27 +509,15 @@ impl B<'_, '_> {
     fn import_name(&self, k: &[Node]) -> N {
         let items = k[1..]
             .iter()
-            .map(|x| {
-                if x.kind() == "," {
-                    self.t(*x)
-                } else {
-                    self.dotted_as_name(*x)
-                }
-            })
+            .map(|x| if x.kind() == "," { self.t(*x) } else { self.dotted_as_name(*x) })
             .collect();
-        r(
-            "import_name",
-            vec![self.t(k[0]), r("dotted_as_names", items)],
-        )
+        r("import_name", vec![self.t(k[0]), r("dotted_as_names", items)])
     }
 
     fn dotted_as_name(&self, n: Node) -> N {
         if n.kind() == "aliased_import" {
             let a = kids(n);
-            return r(
-                "dotted_as_name",
-                vec![self.dotted_name(a[0]), self.t(a[1]), self.name(a[2])],
-            );
+            return r("dotted_as_name", vec![self.dotted_name(a[0]), self.t(a[1]), self.name(a[2])]);
         }
         r("dotted_as_name", vec![self.dotted_name(n)])
     }
@@ -713,11 +552,7 @@ impl B<'_, '_> {
             return r("import_from", c);
         }
         let (open, items, close) = match rest.first().map(|x| x.kind()) {
-            Some("(") => (
-                Some(rest[0]),
-                &rest[1..rest.len() - 1],
-                Some(rest[rest.len() - 1]),
-            ),
+            Some("(") => (Some(rest[0]), &rest[1..rest.len() - 1], Some(rest[rest.len() - 1])),
             _ => (None, rest, None),
         };
         let names = items
@@ -726,10 +561,7 @@ impl B<'_, '_> {
                 "," => self.t(*x),
                 "aliased_import" => {
                     let a = kids(*x);
-                    r(
-                        "import_as_name",
-                        vec![self.name(kids(a[0])[0]), self.t(a[1]), self.name(a[2])],
-                    )
+                    r("import_as_name", vec![self.name(kids(a[0])[0]), self.t(a[1]), self.name(a[2])])
                 }
                 _ => r("import_as_name", vec![self.name(kids(*x)[0])]),
             })
@@ -748,11 +580,7 @@ impl B<'_, '_> {
         let mut i = 0;
         while i < text.len() {
             if text[i..].starts_with("...") {
-                out.push(N::Tok(self.src.tok(
-                    "'...'".into(),
-                    start + i,
-                    start + i + 3,
-                )));
+                out.push(N::Tok(self.src.tok("'...'".into(), start + i, start + i + 3)));
                 i += 3;
             } else if text[i..].starts_with('.') {
                 out.push(N::Tok(self.src.tok("'.'".into(), start + i, start + i + 1)));
@@ -784,12 +612,7 @@ impl B<'_, '_> {
         match n.kind() {
             "if_statement" => self.if_stmt(&k),
             "while_statement" => {
-                let mut c = vec![
-                    self.t(k[0]),
-                    self.namedexpr_test(k[1]),
-                    self.t(k[2]),
-                    self.block(k[3], k[2]),
-                ];
+                let mut c = vec![self.t(k[0]), self.namedexpr_test(k[1]), self.t(k[2]), self.block(k[3], k[2])];
                 c.extend(k[4..].iter().flat_map(|e| self.clause(*e)));
                 r("while_stmt", c)
             }
@@ -820,20 +643,10 @@ impl B<'_, '_> {
     fn clause(&mut self, n: Node) -> Vec<N> {
         let k = kids(n);
         match n.kind() {
-            "elif_clause" => vec![
-                self.t(k[0]),
-                self.namedexpr_test(k[1]),
-                self.t(k[2]),
-                self.block(k[3], k[2]),
-            ],
-            "else_clause" | "finally_clause" => {
-                vec![self.t(k[0]), self.t(k[1]), self.block(k[2], k[1])]
-            }
+            "elif_clause" => vec![self.t(k[0]), self.namedexpr_test(k[1]), self.t(k[2]), self.block(k[3], k[2])],
+            "else_clause" | "finally_clause" => vec![self.t(k[0]), self.t(k[1]), self.block(k[2], k[1])],
             "except_clause" | "except_group_clause" => {
-                let colon = k
-                    .iter()
-                    .position(|x| x.kind() == ":")
-                    .expect("except colon");
+                let colon = k.iter().position(|x| x.kind() == ":").expect("except colon");
                 let mut head = Vec::new();
                 for x in &k[..colon] {
                     match x.kind() {
@@ -844,45 +657,27 @@ impl B<'_, '_> {
                             head.push(self.t(a[1]));
                             head.push(self.name(unwrap(a[2])));
                         }
-                        "identifier"
-                            if head
-                                .last()
-                                .is_some_and(|h| matches!(h, N::Tok(t) if t.kind == "'as'")) =>
-                        {
+                        "identifier" if head.last().is_some_and(|h| matches!(h, N::Tok(t) if t.kind == "'as'")) => {
                             head.push(self.name(*x))
                         }
                         _ => head.push(self.test(*x)),
                     }
                 }
-                vec![
-                    r("except_clause", head),
-                    self.t(k[colon]),
-                    self.block(k[colon + 1], k[colon]),
-                ]
+                vec![r("except_clause", head), self.t(k[colon]), self.block(k[colon + 1], k[colon])]
             }
             other => vec![r(&format!("?{other}"), vec![])],
         }
     }
 
     fn if_stmt(&mut self, k: &[Node]) -> N {
-        let mut c = vec![
-            self.t(k[0]),
-            self.namedexpr_test(k[1]),
-            self.t(k[2]),
-            self.block(k[3], k[2]),
-        ];
+        let mut c = vec![self.t(k[0]), self.namedexpr_test(k[1]), self.t(k[2]), self.block(k[3], k[2])];
         c.extend(k[4..].iter().flat_map(|e| self.clause(*e)));
         r("if_stmt", c)
     }
 
     fn for_stmt(&mut self, k: &[Node]) -> N {
         let colon = k.iter().position(|x| x.kind() == ":").expect("for colon");
-        let mut c = vec![
-            self.t(k[0]),
-            self.exprlist(&k[1..2]),
-            self.t(k[2]),
-            self.tse(&k[3..colon]),
-        ];
+        let mut c = vec![self.t(k[0]), self.exprlist(&k[1..2]), self.t(k[2]), self.tse(&k[3..colon])];
         c.push(self.t(k[colon]));
         c.push(self.block(k[colon + 1], k[colon]));
         c.extend(k[colon + 2..].iter().flat_map(|e| self.clause(*e)));
@@ -898,11 +693,7 @@ impl B<'_, '_> {
     fn with_stmt(&mut self, k: &[Node]) -> N {
         let mut c = vec![self.t(k[0])];
         for x in kids(k[1]) {
-            c.push(if x.kind() == "with_item" {
-                self.with_item(x)
-            } else {
-                self.t(x)
-            });
+            c.push(if x.kind() == "with_item" { self.with_item(x) } else { self.t(x) });
         }
         c.push(self.t(k[2]));
         c.push(self.block(k[3], k[2]));
@@ -913,10 +704,7 @@ impl B<'_, '_> {
         let value = kids(n)[0];
         if value.kind() == "as_pattern" {
             let a = kids(value);
-            return r(
-                "with_item",
-                vec![self.test(a[0]), self.t(a[1]), self.expr(unwrap(a[2]))],
-            );
+            return r("with_item", vec![self.test(a[0]), self.t(a[1]), self.expr(unwrap(a[2]))]);
         }
         r("with_item", vec![self.test(value)])
     }
@@ -986,10 +774,7 @@ impl B<'_, '_> {
     fn block(&mut self, block: Node, colon: Node) -> N {
         let body = kids(block);
         let groups = statements(&body);
-        if body
-            .first()
-            .is_some_and(|s| s.start_position().row == colon.start_position().row)
-        {
+        if body.first().is_some_and(|s| s.start_position().row == colon.start_position().row) {
             return r("block", vec![self.simple_stmts(&groups[0])]);
         }
         let mut c = vec![self.take("NEWLINE"), self.take("INDENT")];
@@ -1017,16 +802,7 @@ impl B<'_, '_> {
             return r("subject_expr", vec![self.namedexpr_test(k[0])]);
         }
         let first = self.star_named(k[0]);
-        let rest: Vec<N> = k[1..]
-            .iter()
-            .map(|x| {
-                if x.kind() == "," {
-                    self.t(*x)
-                } else {
-                    self.star_named(*x)
-                }
-            })
-            .collect();
+        let rest: Vec<N> = k[1..].iter().map(|x| if x.kind() == "," { self.t(*x) } else { self.star_named(*x) }).collect();
         let mut c = vec![first];
         let mut it = rest.into_iter();
         if let Some(comma) = it.next() {
@@ -1076,11 +852,7 @@ impl B<'_, '_> {
         }
         let mut items = Vec::new();
         for x in k {
-            items.push(if x.kind() == "," {
-                self.t(*x)
-            } else {
-                self.maybe_star(*x)
-            });
+            items.push(if x.kind() == "," { self.t(*x) } else { self.maybe_star(*x) });
         }
         let first = items.remove(0);
         let comma = items.remove(0);
@@ -1092,41 +864,21 @@ impl B<'_, '_> {
     }
 
     fn pattern(&self, n: Node) -> N {
-        let inner = if n.kind() == "case_pattern" {
-            kids(n)
-        } else {
-            vec![n]
-        };
+        let inner = if n.kind() == "case_pattern" { kids(n) } else { vec![n] };
         if inner.len() == 1 && inner[0].kind() == "as_pattern" {
             let a = kids(inner[0]);
             let target = r("pattern_capture_target", vec![self.name(unwrap(a[2]))]);
-            return r(
-                "pattern",
-                vec![r(
-                    "as_pattern",
-                    vec![self.or_pattern(a[0]), self.t(a[1]), target],
-                )],
-            );
+            return r("pattern", vec![r("as_pattern", vec![self.or_pattern(a[0]), self.t(a[1]), target])]);
         }
         r("pattern", vec![self.or_pattern(n)])
     }
 
     fn or_pattern(&self, n: Node) -> N {
-        let inner = if n.kind() == "case_pattern" {
-            kids(n)
-        } else {
-            vec![n]
-        };
+        let inner = if n.kind() == "case_pattern" { kids(n) } else { vec![n] };
         if inner.len() == 1 && inner[0].kind() == "union_pattern" {
             let parts = kids(inner[0])
                 .into_iter()
-                .map(|x| {
-                    if x.kind() == "|" {
-                        self.t(x)
-                    } else {
-                        self.closed(x)
-                    }
-                })
+                .map(|x| if x.kind() == "|" { self.t(x) } else { self.closed(x) })
                 .collect();
             return r("or_pattern", parts);
         }
@@ -1134,22 +886,14 @@ impl B<'_, '_> {
     }
 
     fn closed(&self, n: Node) -> N {
-        let inner = if n.kind() == "case_pattern" {
-            kids(n)
-        } else {
-            vec![n]
-        };
+        let inner = if n.kind() == "case_pattern" { kids(n) } else { vec![n] };
         let x = inner[0];
         let body = match x.kind() {
             // ANTLR tries capture_pattern before wildcard_pattern, and `name` accepts '_'.
-            "_" => r(
-                "capture_pattern",
-                vec![r("pattern_capture_target", vec![self.name(x)])],
-            ),
-            "dotted_name" if kids(x).len() == 1 => r(
-                "capture_pattern",
-                vec![r("pattern_capture_target", vec![self.name(kids(x)[0])])],
-            ),
+            "_" => r("capture_pattern", vec![r("pattern_capture_target", vec![self.name(x)])]),
+            "dotted_name" if kids(x).len() == 1 => {
+                r("capture_pattern", vec![r("pattern_capture_target", vec![self.name(kids(x)[0])])])
+            }
             "dotted_name" => r("value_pattern", vec![r("attr", self.names(&kids(x)))]),
             "list_pattern" | "tuple_pattern" => {
                 let a = kids(x);
@@ -1157,13 +901,7 @@ impl B<'_, '_> {
                 if a.len() > 2 {
                     let items = a[1..a.len() - 1]
                         .iter()
-                        .map(|y| {
-                            if y.kind() == "," {
-                                self.t(*y)
-                            } else {
-                                self.maybe_star(*y)
-                            }
-                        })
+                        .map(|y| if y.kind() == "," { self.t(*y) } else { self.maybe_star(*y) })
                         .collect();
                     c.push(r("maybe_sequence_pattern", items));
                 }
@@ -1173,16 +911,9 @@ impl B<'_, '_> {
             "class_pattern" => self.class_pattern(x),
             "integer" | "float" => r("literal_pattern", vec![r("signed_number", vec![self.t(x)])]),
             "string" | "concatenated_string" => {
-                let parts = if x.kind() == "string" {
-                    vec![x]
-                } else {
-                    kids(x)
-                };
-                r(
-                    "literal_pattern",
-                    vec![r("strings", parts.iter().map(|p| self.t(*p)).collect())],
-                )
-            }
+                let parts = if x.kind() == "string" { vec![x] } else { kids(x) };
+                r("literal_pattern", vec![r("strings", parts.iter().map(|p| self.t(*p)).collect())])
+            },
             "none" | "true" | "false" => r("literal_pattern", vec![self.t(x)]),
             other => r(&format!("?{other}"), vec![]),
         };
@@ -1199,11 +930,7 @@ impl B<'_, '_> {
         };
         let mut c = vec![head, self.t(a[1])];
         let items = &a[2..a.len() - 1];
-        let keyword = |x: &Node| {
-            kids(*x)
-                .first()
-                .is_some_and(|y| y.kind() == "keyword_pattern")
-        };
+        let keyword = |x: &Node| kids(*x).first().is_some_and(|y| y.kind() == "keyword_pattern");
         let (mut pos, mut kw) = (Vec::new(), Vec::new());
         for (i, x) in items.iter().enumerate() {
             if x.kind() == "," {
@@ -1224,10 +951,7 @@ impl B<'_, '_> {
                 }
             } else if keyword(x) {
                 let p = kids(kids(*x)[0]);
-                kw.push(r(
-                    "keyword_pattern",
-                    vec![self.name(p[0]), self.t(p[1]), self.pattern(p[2])],
-                ));
+                kw.push(r("keyword_pattern", vec![self.name(p[0]), self.t(p[1]), self.pattern(p[2])]));
             } else {
                 pos.push(self.pattern(*x));
             }
@@ -1243,18 +967,11 @@ impl B<'_, '_> {
     }
 
     fn maybe_star(&self, n: Node) -> N {
-        let inner = if n.kind() == "case_pattern" {
-            kids(n)
-        } else {
-            vec![n]
-        };
+        let inner = if n.kind() == "case_pattern" { kids(n) } else { vec![n] };
         if inner[0].kind() == "splat_pattern" {
             let a = kids(inner[0]);
             let target = r("pattern_capture_target", vec![self.name(a[1])]);
-            return r(
-                "maybe_star_pattern",
-                vec![r("star_pattern", vec![self.t(a[0]), target])],
-            );
+            return r("maybe_star_pattern", vec![r("star_pattern", vec![self.t(a[0]), target])]);
         }
         r("maybe_star_pattern", vec![self.pattern(n)])
     }
@@ -1279,20 +996,12 @@ impl B<'_, '_> {
                 "," => out.push(self.t(*p)),
                 "identifier" => out.push(r(def, vec![self.name(*p)])),
                 "typed_parameter" => {
-                    if a[0].kind() == "list_splat_pattern"
-                        || a[0].kind() == "dictionary_splat_pattern"
-                    {
+                    if a[0].kind() == "list_splat_pattern" || a[0].kind() == "dictionary_splat_pattern" {
                         let s = kids(a[0]);
                         out.push(self.t(s[0]));
-                        out.push(r(
-                            def,
-                            vec![self.name(s[1]), self.t(a[1]), self.annotation(a[2])],
-                        ));
+                        out.push(r(def, vec![self.name(s[1]), self.t(a[1]), self.annotation(a[2])]));
                     } else {
-                        out.push(r(
-                            def,
-                            vec![self.name(a[0]), self.t(a[1]), self.annotation(a[2])],
-                        ));
+                        out.push(r(def, vec![self.name(a[0]), self.t(a[1]), self.annotation(a[2])]));
                     }
                 }
                 "default_parameter" => {
@@ -1301,10 +1010,7 @@ impl B<'_, '_> {
                     out.push(self.test(a[2]));
                 }
                 "typed_default_parameter" => {
-                    out.push(r(
-                        def,
-                        vec![self.name(a[0]), self.t(a[1]), self.annotation(a[2])],
-                    ));
+                    out.push(r(def, vec![self.name(a[0]), self.t(a[1]), self.annotation(a[2])]));
                     out.push(self.t(a[3]));
                     out.push(self.test(a[4]));
                 }
@@ -1344,10 +1050,7 @@ impl B<'_, '_> {
         }
         let star = kids(base);
         let atom_expr = self.atom_expr_from(n, Some(star[1]));
-        Some(r(
-            "star_expr",
-            vec![self.t(star[0]), r("expr", vec![atom_expr])],
-        ))
+        Some(r("star_expr", vec![self.t(star[0]), r("expr", vec![atom_expr])]))
     }
 
     fn typeparams(&self, n: Node) -> N {
@@ -1362,10 +1065,7 @@ impl B<'_, '_> {
             c.push(match inner.kind() {
                 "constrained_type" => {
                     let p = kids(inner);
-                    r(
-                        "typeparam",
-                        vec![self.name(unwrap(p[0])), self.t(p[1]), self.test(p[2])],
-                    )
+                    r("typeparam", vec![self.name(unwrap(p[0])), self.t(p[1]), self.test(p[2])])
                 }
                 "splat_type" => {
                     let p = kids(inner);
@@ -1414,16 +1114,7 @@ impl B<'_, '_> {
     }
 
     fn testlist(&self, k: &[Node]) -> N {
-        let items = Self::flat(k)
-            .into_iter()
-            .map(|x| {
-                if x.kind() == "," {
-                    self.t(x)
-                } else {
-                    self.test(x)
-                }
-            })
-            .collect();
+        let items = Self::flat(k).into_iter().map(|x| if x.kind() == "," { self.t(x) } else { self.test(x) }).collect();
         r("testlist", items)
     }
 
@@ -1448,10 +1139,7 @@ impl B<'_, '_> {
         let n = unwrap(n);
         if n.kind() == "named_expression" {
             let a = kids(n);
-            return r(
-                "namedexpr_test",
-                vec![self.test(a[0]), self.t(a[1]), self.test(a[2])],
-            );
+            return r("namedexpr_test", vec![self.test(a[0]), self.t(a[1]), self.test(a[2])]);
         }
         r("namedexpr_test", vec![self.test(n)])
     }
@@ -1472,16 +1160,7 @@ impl B<'_, '_> {
         match n.kind() {
             "conditional_expression" => {
                 let a = kids(n);
-                r(
-                    "test",
-                    vec![
-                        self.or_test(a[0]),
-                        self.t(a[1]),
-                        self.or_test(a[2]),
-                        self.t(a[3]),
-                        self.test(a[4]),
-                    ],
-                )
+                r("test", vec![self.or_test(a[0]), self.t(a[1]), self.or_test(a[2]), self.t(a[3]), self.test(a[4])])
             }
             "lambda" => r("test", vec![self.lambdef(n, "lambdef", false)]),
             _ => r("test", vec![self.or_test(n)]),
@@ -1497,11 +1176,7 @@ impl B<'_, '_> {
             i += 1;
         }
         c.push(self.t(a[i]));
-        c.push(if nocond {
-            self.test_nocond(a[i + 1])
-        } else {
-            self.test(a[i + 1])
-        });
+        c.push(if nocond { self.test_nocond(a[i + 1]) } else { self.test(a[i + 1]) });
         r(kind, c)
     }
 
@@ -1527,32 +1202,14 @@ impl B<'_, '_> {
     fn or_test(&self, n: Node) -> N {
         let mut parts = Vec::new();
         self.chain(n, "or", &mut parts);
-        let c = parts
-            .into_iter()
-            .map(|x| {
-                if x.kind() == "or" {
-                    self.t(x)
-                } else {
-                    self.and_test(x)
-                }
-            })
-            .collect();
+        let c = parts.into_iter().map(|x| if x.kind() == "or" { self.t(x) } else { self.and_test(x) }).collect();
         r("or_test", c)
     }
 
     fn and_test(&self, n: Node) -> N {
         let mut parts = Vec::new();
         self.chain(n, "and", &mut parts);
-        let c = parts
-            .into_iter()
-            .map(|x| {
-                if x.kind() == "and" {
-                    self.t(x)
-                } else {
-                    self.not_test(x)
-                }
-            })
-            .collect();
+        let c = parts.into_iter().map(|x| if x.kind() == "and" { self.t(x) } else { self.not_test(x) }).collect();
         r("and_test", c)
     }
 
@@ -1570,13 +1227,7 @@ impl B<'_, '_> {
         }
         let c = kids(n)
             .into_iter()
-            .map(|x| {
-                if x.is_named() {
-                    self.expr(x)
-                } else {
-                    r("comp_op", self.words(x))
-                }
-            })
+            .map(|x| if x.is_named() { self.expr(x) } else { r("comp_op", self.words(x)) })
             .collect();
         r("comparison", c)
     }
@@ -1653,14 +1304,7 @@ impl B<'_, '_> {
             let body = self.element(a[1]);
             let comp = self.comp_for(&a[2..a.len() - 1]);
             let arg = r("argument", vec![body, comp]);
-            return r(
-                "trailer",
-                vec![
-                    self.t(a[0]),
-                    r("arglist", vec![arg]),
-                    self.t(a[a.len() - 1]),
-                ],
-            );
+            return r("trailer", vec![self.t(a[0]), r("arglist", vec![arg]), self.t(a[a.len() - 1])]);
         }
         let mut c = vec![self.t(a[0])];
         if a.len() > 2 {
@@ -1680,14 +1324,7 @@ impl B<'_, '_> {
                 _ => r("subscript_", vec![self.element(unwrap(*x))]),
             })
             .collect();
-        r(
-            "trailer",
-            vec![
-                self.t(a[0]),
-                r("subscriptlist", items),
-                self.t(a[a.len() - 1]),
-            ],
-        )
+        r("trailer", vec![self.t(a[0]), r("subscriptlist", items), self.t(a[a.len() - 1])])
     }
 
     fn slice(&self, n: Node) -> Vec<N> {
@@ -1699,11 +1336,7 @@ impl B<'_, '_> {
             if x.kind() == ":" {
                 colons += 1;
             }
-            let item = if x.is_named() {
-                self.test(x)
-            } else {
-                self.t(x)
-            };
+            let item = if x.is_named() { self.test(x) } else { self.t(x) };
             if colons >= 2 {
                 sliceop.push(item);
             } else {
@@ -1723,13 +1356,8 @@ impl B<'_, '_> {
                 let a = kids(*x);
                 match x.kind() {
                     "," => self.t(*x),
-                    "keyword_argument" => r(
-                        "argument",
-                        vec![self.test(a[0]), self.t(a[1]), self.test(a[2])],
-                    ),
-                    "list_splat" | "dictionary_splat" => {
-                        r("argument", vec![self.t(a[0]), self.test(a[1])])
-                    }
+                    "keyword_argument" => r("argument", vec![self.test(a[0]), self.t(a[1]), self.test(a[2])]),
+                    "list_splat" | "dictionary_splat" => r("argument", vec![self.t(a[0]), self.test(a[1])]),
                     _ => r("argument", vec![self.namedexpr_test(*x)]),
                 }
             })
@@ -1745,10 +1373,7 @@ impl B<'_, '_> {
             c.push(self.t(a[0]));
             i = 1;
         }
-        let in_at = a
-            .iter()
-            .position(|x| x.kind() == "in")
-            .expect("comprehension in");
+        let in_at = a.iter().position(|x| x.kind() == "in").expect("comprehension in");
         c.push(self.t(a[i]));
         c.push(self.exprlist(&a[i + 1..in_at]));
         c.push(self.t(a[in_at]));
@@ -1776,30 +1401,18 @@ impl B<'_, '_> {
         match n.kind() {
             "identifier" => r("atom", vec![self.name(n)]),
             "concatenated_string" => r("atom", a.iter().map(|s| self.t(*s)).collect()),
-            "parenthesized_expression" if a[1].kind() == "yield" => r(
-                "atom",
-                vec![self.t(a[0]), self.yield_expr(a[1]), self.t(a[2])],
-            ),
-            "parenthesized_expression" => r(
-                "atom",
-                vec![
-                    self.t(a[0]),
-                    r("testlist_comp", vec![self.element(a[1])]),
-                    self.t(a[2]),
-                ],
-            ),
+            "parenthesized_expression" if a[1].kind() == "yield" => {
+                r("atom", vec![self.t(a[0]), self.yield_expr(a[1]), self.t(a[2])])
+            }
+            "parenthesized_expression" => {
+                r("atom", vec![self.t(a[0]), r("testlist_comp", vec![self.element(a[1])]), self.t(a[2])])
+            }
             "tuple" | "list" | "tuple_pattern" | "list_pattern" => {
                 let mut c = vec![self.t(a[0])];
                 if a.len() > 2 {
                     let items = a[1..a.len() - 1]
                         .iter()
-                        .map(|x| {
-                            if x.kind() == "," {
-                                self.t(*x)
-                            } else {
-                                self.element(*x)
-                            }
-                        })
+                        .map(|x| if x.kind() == "," { self.t(*x) } else { self.element(*x) })
                         .collect();
                     c.push(r("testlist_comp", items));
                 }
@@ -1807,19 +1420,13 @@ impl B<'_, '_> {
                 r("atom", c)
             }
             "generator_expression" | "list_comprehension" => {
-                let tc = r(
-                    "testlist_comp",
-                    vec![self.element(a[1]), self.comp_for(&a[2..a.len() - 1])],
-                );
+                let tc = r("testlist_comp", vec![self.element(a[1]), self.comp_for(&a[2..a.len() - 1])]);
                 r("atom", vec![self.t(a[0]), tc, self.t(a[a.len() - 1])])
             }
             "set" | "dictionary" => {
                 let mut c = vec![self.t(a[0])];
                 if a.len() > 2 {
-                    let items = a[1..a.len() - 1]
-                        .iter()
-                        .flat_map(|x| self.maker_item(*x))
-                        .collect();
+                    let items = a[1..a.len() - 1].iter().flat_map(|x| self.maker_item(*x)).collect();
                     c.push(r("dictorsetmaker", items));
                 }
                 c.push(self.t(a[a.len() - 1]));
@@ -1828,14 +1435,7 @@ impl B<'_, '_> {
             "set_comprehension" | "dictionary_comprehension" => {
                 let mut items = self.maker_item(a[1]);
                 items.push(self.comp_for(&a[2..a.len() - 1]));
-                r(
-                    "atom",
-                    vec![
-                        self.t(a[0]),
-                        r("dictorsetmaker", items),
-                        self.t(a[a.len() - 1]),
-                    ],
-                )
+                r("atom", vec![self.t(a[0]), r("dictorsetmaker", items), self.t(a[a.len() - 1])])
             }
             _ => r("atom", vec![self.t(n)]),
         }

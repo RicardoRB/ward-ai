@@ -4,7 +4,6 @@
 //! format of `SpikeTreeDumpTest` (kind and `line:column-line:column`, columns in UTF-16 units,
 //! end inclusive). `diff <golden> <ours>` compares two dump folders and reports how many files are
 //! identical, how many golden nodes (kind and span) the other side has, and the kinds it misses.
-#![forbid(unsafe_code)]
 
 use std::collections::HashMap;
 use std::fs;
@@ -26,19 +25,12 @@ fn main() -> ExitCode {
             let file = Path::new(&args[1]);
             let text = fs::read_to_string(file).expect("read source");
             let mut parser = tree_sitter::Parser::new();
-            parser
-                .set_language(&language(file).expect("a .py or .java file"))
-                .expect("grammar version");
-            print!(
-                "{}",
-                render(parser.parse(&text, None).expect("parse").root_node(), &text)
-            );
+            parser.set_language(&language(file).expect("a .py or .java file")).expect("grammar version");
+            print!("{}", render(parser.parse(&text, None).expect("parse").root_node(), &text));
             ExitCode::SUCCESS
         }
         _ => {
-            eprintln!(
-                "usage: ward-spike-trees dump <out> <dir>... | diff <golden> <ours> | raw <file> | forbidden <repo>"
-            );
+            eprintln!("usage: ward-spike-trees dump <out> <dir>... | diff <golden> <ours> | raw <file> | forbidden <repo>");
             ExitCode::from(2)
         }
     }
@@ -52,19 +44,13 @@ fn dump(out: &Path, dirs: &[String]) -> ExitCode {
         let root = Path::new(dir);
         let name = root.file_name().expect("folder name");
         for file in sources(root) {
-            let Some(language) = language(&file) else {
-                continue;
-            };
+            let Some(language) = language(&file) else { continue };
             let text = fs::read_to_string(&file).expect("read source");
             let mut parser = tree_sitter::Parser::new();
             parser.set_language(&language).expect("grammar version");
             let start = Instant::now();
             // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
-            let parsed = if text.contains('\0') {
-                text.replace('\0', "\u{1}")
-            } else {
-                text.clone()
-            };
+            let parsed = if text.contains('\0') { text.replace('\0', "\u{1}") } else { text.clone() };
             let tree = parser.parse(&parsed, None).expect("parse");
             parse += start.elapsed();
             files += 1;
@@ -87,11 +73,7 @@ fn dump(out: &Path, dirs: &[String]) -> ExitCode {
             fs::write(&target, dump).expect("write dump");
         }
     }
-    eprintln!(
-        "spike dump: {files} files, parse {} ms, shape {} ms",
-        parse.as_millis(),
-        shape.as_millis()
-    );
+    eprintln!("spike dump: {files} files, parse {} ms, shape {} ms", parse.as_millis(), shape.as_millis());
     ExitCode::SUCCESS
 }
 
@@ -127,11 +109,7 @@ fn render(root: tree_sitter::Node, text: &str) -> String {
     let mut depth = 0usize;
     loop {
         let node = cursor.node();
-        let kind = if node.is_named() {
-            node.kind().to_string()
-        } else {
-            format!("'{}'", node.kind())
-        };
+        let kind = if node.is_named() { node.kind().to_string() } else { format!("'{}'", node.kind()) };
         let (start, end) = (node.start_position(), node.end_position());
         out.push_str(&format!(
             "{}{} {}:{}-{}:{}\n",
@@ -158,8 +136,7 @@ fn render(root: tree_sitter::Node, text: &str) -> String {
 /// Number of UTF-16 units before byte `column` of line `row`.
 fn utf16_column(lines: &[&str], row: usize, column: usize) -> usize {
     let line = lines.get(row).copied().unwrap_or("");
-    line.get(..column.min(line.len()))
-        .map_or(column, |prefix| prefix.encode_utf16().count())
+    line.get(..column.min(line.len())).map_or(column, |prefix| prefix.encode_utf16().count())
 }
 
 fn diff(golden: &Path, ours: &Path) -> ExitCode {
@@ -168,9 +145,8 @@ fn diff(golden: &Path, ours: &Path) -> ExitCode {
     for file in sources(golden) {
         files += 1;
         let expected = fs::read_to_string(&file).expect("read golden");
-        let actual =
-            fs::read_to_string(ours.join(file.strip_prefix(golden).expect("under golden")))
-                .unwrap_or_default();
+        let actual = fs::read_to_string(ours.join(file.strip_prefix(golden).expect("under golden")))
+            .unwrap_or_default();
         if expected == actual {
             identical += 1;
         }
@@ -185,36 +161,21 @@ fn diff(golden: &Path, ours: &Path) -> ExitCode {
                     *count -= 1;
                     matched += 1;
                 }
-                _ => {
-                    *missing
-                        .entry(line.split(' ').next().unwrap_or("").to_string())
-                        .or_default() += 1
-                }
+                _ => *missing.entry(line.split(' ').next().unwrap_or("").to_string()).or_default() += 1,
             }
         }
     }
     println!("files identical: {identical}/{files}");
-    println!(
-        "golden nodes matched: {matched}/{nodes} ({:.1} %)",
-        percent(matched, nodes)
-    );
+    println!("golden nodes matched: {matched}/{nodes} ({:.1} %)", percent(matched, nodes));
     let mut kinds: Vec<_> = missing.into_iter().collect();
     kinds.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     println!("missing kinds (top 25):");
     for (kind, count) in kinds.iter().take(25) {
         println!("  {count:6} {kind}");
     }
-    if identical == files {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
-    }
+    if identical == files { ExitCode::SUCCESS } else { ExitCode::FAILURE }
 }
 
 fn percent(part: usize, whole: usize) -> f64 {
-    if whole == 0 {
-        100.0
-    } else {
-        part as f64 * 100.0 / whole as f64
-    }
+    if whole == 0 { 100.0 } else { part as f64 * 100.0 / whole as f64 }
 }
