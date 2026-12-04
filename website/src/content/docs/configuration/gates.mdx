@@ -1016,6 +1016,8 @@ findings like any other. See [suppressions](/configuration/suppressions/).
 The `ward` gate does not analyze vendored or minified sources: a file under a `vendor`, `vendors`,
 `third_party`, `third-party`, `thirdparty` or `bower_components` folder at any depth, and a `*.min.js`,
 `*.min.mjs` or `*.min.cjs` script. They are copies of other projects, which the project does not edit.
+The folder rule applies to JavaScript, TypeScript and Python files only: in Java, Kotlin, C# and Swift a
+`vendor` folder is a package of the project's own and is analyzed.
 The summary counts them (`3 vendored file(s) skipped`), and `check --format json` carries the count as
 `vendoredSkipped`. The `crap` and `coverage` gates leave them out too.
 

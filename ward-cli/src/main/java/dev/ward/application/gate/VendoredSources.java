@@ -14,9 +14,14 @@ import java.util.regex.Pattern;
 final class VendoredSources {
   private static final Logger LOGGER = Logger.getLogger(VendoredSources.class.getName());
 
+  /**
+   * A copied-in folder holding a script or Python file. Only those languages vendor sources this
+   * way; in Java, Kotlin, C# or Swift a {@code vendor} folder is a package of the project's own.
+   */
   private static final Pattern VENDORED =
       Pattern.compile(
           "(^|/)(vendor|vendors|third_party|third-party|thirdparty|bower_components)/"
+              + ".*\\.(?:[cm]?[jt]sx?|py)$"
               + "|\\.min\\.[cm]?js$"
       );
 

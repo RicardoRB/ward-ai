@@ -36,6 +36,14 @@ class VendoredSourcesTest {
   }
 
   @Test
+  void keepsAPackageNamedVendorInLanguagesThatDoNotCopySources() {
+    assertThat(VendoredSources.isVendored("src/main/java/com/acme/vendor/Invoice.java")).isFalse();
+    assertThat(VendoredSources.isVendored("app/src/main/kotlin/shop/vendor/Order.kt")).isFalse();
+    assertThat(VendoredSources.isVendored("Sources/Shop/Vendor/third_party/Cart.swift")).isFalse();
+    assertThat(VendoredSources.isVendored("pkg/_vendor/third_party/lib.py")).isTrue();
+  }
+
+  @Test
   void splitsTheUnitsAndCountsTheSkippedOnes() {
     final VendoredSources.Split split =
         VendoredSources.split(
