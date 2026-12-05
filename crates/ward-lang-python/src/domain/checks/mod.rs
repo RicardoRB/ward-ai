@@ -2,6 +2,7 @@
 //! message is reported at each. Registration by name is in `application::checks`.
 mod ancestor;
 mod batch1;
+mod batch10;
 mod batch2;
 mod batch3;
 mod batch5;
@@ -14,6 +15,7 @@ mod class_protocol;
 mod class_rules;
 mod docstring;
 mod dunder;
+mod exceptions;
 mod formats;
 mod handlers;
 pub mod helpers;
@@ -30,6 +32,7 @@ pub use batch5::{call_signature, class_hierarchy, class_limit, method_body};
 pub use batch7::{consecutive_statements, metaclass_argument, unpacking_count, unused_name};
 pub use batch8::*;
 pub use batch9::*;
+pub use batch10::*;
 pub use class_protocol::class_protocol;
 pub use class_rules::{class_override, same_module_call};
 pub use docstring::docstring_check;

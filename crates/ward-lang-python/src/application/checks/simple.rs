@@ -55,6 +55,8 @@ const CHECKS: &[(&str, Find)] = &[
     ("swap-variables", c::swap_variables),
     ("concat-join", c::concat_join),
     ("open-without-with", c::open_without_with),
+    ("except-subclass-order", c::except_subclass_order),
+    ("contextmanager-cleanup", c::contextmanager_cleanup),
     ("slots-conflict", c::slots_conflict),
     ("slots-declare", c::slots_declare),
     ("slots-assign", c::slots_assign),
