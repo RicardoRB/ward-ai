@@ -13,7 +13,9 @@ use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
 use ward_lang_python::application::checks::python_providers;
 use ward_lang_rust::application::checks::RustCheckProvider;
+use ward_lang_rust::domain::scopes::RustScopes;
 use ward_lang_rust::domain::suppression::RustSuppression;
+use ward_lang_rust::infrastructure::builtins::RustBuiltins;
 
 use super::rule_catalog;
 use super::rule_files_bundled::{OPENAPI_RULE_FILES, PYTHON_RULE_FILES, RUST_RULE_FILES};
@@ -43,7 +45,9 @@ fn toolkit(registry: CheckRegistry, catalog: Vec<RuleDefinition>, catalog_errors
         frontends: vec![
             FrontendSupport::new(AnalysisLanguage::Python, frontend),
             FrontendSupport::new(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),
-            FrontendSupport::new(AnalysisLanguage::Rust, Arc::new(RustFrontend)).with_suppression(Arc::new(RustSuppression)),
+            FrontendSupport::new(AnalysisLanguage::Rust, Arc::new(RustFrontend))
+                .with_suppression(Arc::new(RustSuppression))
+                .with_scopes(Arc::new(RustScopes::new(Arc::new(RustBuiltins)))),
         ],
         catalog,
         catalog_errors,

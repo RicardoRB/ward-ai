@@ -10,7 +10,9 @@ use ward_analysis_engine::application::rule::{
 };
 use ward_analysis_engine::domain::rule::RuleDefinition;
 use ward_frontend::infrastructure::rust::RustFrontend;
+use ward_lang_rust::domain::scopes::RustScopes;
 use ward_lang_rust::domain::suppression::RustSuppression;
+use ward_lang_rust::infrastructure::builtins::RustBuiltins;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -54,6 +56,7 @@ pub fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
     let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry)));
     let frontend = Arc::new(RustFrontend) as Arc<dyn LanguageFrontend>;
     let support = FrontendSupport::new(AnalysisLanguage::Rust, frontend)
-        .with_suppression(Arc::new(RustSuppression));
+        .with_suppression(Arc::new(RustSuppression))
+        .with_scopes(Arc::new(RustScopes::new(Arc::new(RustBuiltins))));
     (engine, vec![support])
 }
