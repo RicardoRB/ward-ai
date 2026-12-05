@@ -50,8 +50,8 @@ fn nullness_of(
     match postfix.children.as_slice() {
         [name, applied]
             if name.kind == ATOMIC
-                && applied.kind == OPERATION
-                && operation.matches(&text(applied)) =>
+            && applied.kind == OPERATION
+            && operation.matches(&text(applied)) =>
         {
             Some(types.nullness(&name.span))
         }

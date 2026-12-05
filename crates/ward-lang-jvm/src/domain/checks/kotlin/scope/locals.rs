@@ -138,7 +138,7 @@ fn inner_of_internal_top_level(declaring: &Scope, scopes: &UnitScopes, source: &
         && scopes
             .parent(declaring)
             .is_some_and(|outer| outer.kind == ScopeKind::Module)
-        && has_word(&source.header(declaring.span.start_offset()), "internal")
+            && has_word(&source.header(declaring.span.start_offset()), "internal")
 }
 
 /// The scopes the name-shadowing walk goes through.

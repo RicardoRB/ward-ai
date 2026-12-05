@@ -1,7 +1,8 @@
 //! Every Kotlin format and syntax fixture, formatted with three option sets, equals what the Java
 //! formatter wrote (`KotlinFormatDumpTest`); a source it refuses is refused with the same reason
-//! and line; a second run changes nothing. `WARD_KOTLIN_FORMAT_GOLDEN=<sources>:<goldens>` runs the
-//! same comparison over a dump of another folder.
+//! and line; a second run changes nothing. `WARD_KOTLIN_FORMAT_GOLDEN=1` runs the same comparison
+//! over the fixed folders `target/corpus/out/kotlin` (sources) and `target/corpus/kotlin-format`
+//! (the dump `KotlinFormatDumpTest` wrote for them).
 //!
 //! ```text
 //! ./mvnw -pl ward-frontend-antlr -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false \
@@ -162,11 +163,11 @@ fn every_fixture_formats_as_the_java_formatter_does() {
 
 #[test]
 fn every_kotlin_file_of_a_dump_folder_formats_as_its_golden() {
-    let Ok(spec) = std::env::var("WARD_KOTLIN_FORMAT_GOLDEN") else {
+    if std::env::var_os("WARD_KOTLIN_FORMAT_GOLDEN").is_none() {
         return;
-    };
-    let (sources_root, golden_root) = spec.split_once(':').expect("<sources>:<goldens>");
-    let (matched, different) = compare(&[(sources_root.into(), golden_root.into())]);
+    }
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/corpus");
+    let (matched, different) = compare(&[(base.join("out/kotlin"), base.join("kotlin-format"))]);
     assert!(
         different.is_empty(),
         "{matched} match, {} differ:\n{}",

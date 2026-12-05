@@ -144,7 +144,7 @@ fn is_java_reference(target: &CallTarget) -> bool {
             .return_type
             .as_ref()
             .is_some_and(|returned| !returned.primitive)
-        && nullness_of(&target.annotations, &target.declaring_annotations) == Nullness::Unknown
+            && nullness_of(&target.annotations, &target.declaring_annotations) == Nullness::Unknown
 }
 
 /// Whether a file at `path` may use Java types. In a multiplatform project the source sets are the

@@ -1,6 +1,6 @@
 //! The Kotlin syntax fixtures give the tree of the Java `SpikeTreeDumpTest`, and a broken file
-//! gives one syntax finding. `WARD_KOTLIN_GOLDEN=<sources>:<goldens>` compares every `.kt` under the
-//! first folder with the dump of the same relative path under the second.
+//! gives one syntax finding. `WARD_KOTLIN_GOLDEN=1` compares every `.kt` under the fixed folder
+//! `target/corpus/out/kotlin` with the dump of the same relative path under `target/corpus/golden`.
 
 mod common;
 
@@ -91,17 +91,18 @@ fn sources(folder: &Path, out: &mut Vec<PathBuf>) {
 
 #[test]
 fn every_kotlin_file_of_a_dump_folder_gives_its_tree() {
-    let Ok(folders) = std::env::var("WARD_KOTLIN_GOLDEN") else {
+    if std::env::var_os("WARD_KOTLIN_GOLDEN").is_none() {
         return;
-    };
-    let (input, goldens) = folders.split_once(':').unwrap();
+    }
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/corpus");
+    let (input, goldens) = (base.join("out/kotlin"), base.join("golden"));
     let mut files = Vec::new();
-    sources(Path::new(input), &mut files);
+    sources(&input, &mut files);
     files.sort();
     let mut failures = Vec::new();
     for file in &files {
-        let relative = file.strip_prefix(input).unwrap().display().to_string();
-        let golden_path = Path::new(goldens).join(format!("{relative}.tree"));
+        let relative = file.strip_prefix(&input).unwrap().display().to_string();
+        let golden_path = goldens.join(format!("{relative}.tree"));
         let golden = fs::read_to_string(&golden_path).unwrap();
         let text = fs::read_to_string(file).unwrap();
         match tree_of(&text) {

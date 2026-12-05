@@ -1,5 +1,7 @@
 //! The generic checks a declarative rule body selects with `check = "<kind>"`.
 
+mod cognitive;
+mod counted;
 mod declaration;
 mod forbidden_node;
 mod identifier_pattern;
@@ -17,10 +19,13 @@ mod scoped;
 mod sources;
 mod taint;
 mod text_match;
+mod unreferenced_name;
 mod unused_assignment;
 mod views;
 mod walk;
 
+pub use cognitive::CognitiveComplexityCheck;
+pub use counted::CountedKinds;
 pub use forbidden_node::{Condition, ForbiddenNodeCheck, Implicit, Position};
 pub use identifier_pattern::{IdentifierPatternCheck, NameSite, first_descendant};
 pub use line_length::LineLengthCheck;
@@ -37,6 +42,7 @@ pub use scoped::{UndefinedNameCheck, UnusedBindingCheck, UnusedBindings};
 pub use sources::Sources;
 pub use taint::TaintCheck;
 pub use text_match::{Target, TextMatchCheck, TextRule};
+pub use unreferenced_name::UnreferencedNameCheck;
 pub use unused_assignment::UnusedAssignmentCheck;
 pub use views::{FlowView, ScopeView, UnitViews};
 pub use walk::{COMMENT_KIND, Visit, first_leaf, leaf_text, leaves, spaced_text, text, visits};

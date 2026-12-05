@@ -66,9 +66,9 @@ fn declared_at_constant_level(ancestors: &[&SyntaxNode]) -> bool {
     let size = ancestors.len();
     size >= 1 && kind(1) == "topLevelObject"
         || size >= 3
-            && kind(1) == MEMBER
-            && kind(2) == CLASS_BODY
-            && matches!(kind(3), "objectDeclaration" | "companionObject")
+        && kind(1) == MEMBER
+        && kind(2) == CLASS_BODY
+        && matches!(kind(3), "objectDeclaration" | "companionObject")
 }
 
 /// Reports an `apply` call that is a whole statement, with a body of one member access, as

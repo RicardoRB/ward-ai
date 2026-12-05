@@ -165,8 +165,8 @@ fn is_public_member(visit: &Visit) -> bool {
         && is_public(visit.node)
         && has_no_modifier(visit.node, &["override"])
         && visit
-            .ancestors
-            .iter()
-            .filter(|ancestor| TYPES.contains(&ancestor.kind.as_str()))
-            .all(|ancestor| is_public(ancestor))
+        .ancestors
+        .iter()
+        .filter(|ancestor| TYPES.contains(&ancestor.kind.as_str()))
+        .all(|ancestor| is_public(ancestor))
 }

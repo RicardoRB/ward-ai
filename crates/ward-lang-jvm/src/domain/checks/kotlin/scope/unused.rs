@@ -39,7 +39,7 @@ fn unused_parameter(binding: &Binding, scopes: &UnitScopes, source: &Source) -> 
             .uses_of(binding)
             .iter()
             .all(|used| used.access == ReferenceAccess::Write)
-        && !source.used_elsewhere(&binding.name, binding.declaration)
+            && !source.used_elsewhere(&binding.name, binding.declaration)
 }
 
 fn signature(scope: &Scope, source: &Source) -> bool {

@@ -108,17 +108,17 @@ fn is_nested_get(parts: &[SyntaxNode]) -> bool {
     let call = &access.children[1].children;
     matches!(call.as_slice(), [receiver, operation, assertion]
         if receiver.kind == ATOMIC
-            && text(receiver) == "get"
-            && operation.kind == OPERATION
-            && text(operation).starts_with('(')
-            && is_assertion(assertion))
+        && text(receiver) == "get"
+        && operation.kind == OPERATION
+        && text(operation).starts_with('(')
+        && is_assertion(assertion))
 }
 
 fn is_member_access(access: &SyntaxNode) -> bool {
     matches!(access.children.as_slice(), [operator, rest]
         if access.kind == OPERATION
-            && operator.kind == "memberAccessOperator"
-            && rest.kind == POSTFIX)
+        && operator.kind == "memberAccessOperator"
+        && rest.kind == POSTFIX)
 }
 
 fn is_index(access: &SyntaxNode) -> bool {

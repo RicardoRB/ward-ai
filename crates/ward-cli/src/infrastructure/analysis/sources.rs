@@ -96,12 +96,13 @@ fn add(path: &Path, relative: &str, language: AnalysisLanguage, ignored: &BTreeS
     }
 }
 
-/// Python, Java and Swift have a frontend in the Rust build so far; each caller picks its languages.
+/// Python, Java, Kotlin and Swift have a frontend in the Rust build so far; each caller picks its languages.
 fn language_of(file_name: &str) -> Option<AnalysisLanguage> {
     let (_, extension) = file_name.rsplit_once('.')?;
     match extension.to_lowercase().as_str() {
         "py" => Some(AnalysisLanguage::Python),
         "java" => Some(AnalysisLanguage::Java),
+        "kt" => Some(AnalysisLanguage::Kotlin),
         "swift" => Some(AnalysisLanguage::Swift),
         _ => None,
     }

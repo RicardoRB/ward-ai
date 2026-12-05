@@ -2,17 +2,12 @@
 
 mod fixtures;
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_lang_jvm::application::checks::kotlin_providers;
 use ward_lang_jvm::domain::kotlin_scopes::KotlinScopes;
-
-/// No builtin names: the scope checks of the Kotlin rules do not read them.
-fn no_builtins(_environments: &BTreeSet<String>) -> BTreeSet<String> {
-    BTreeSet::new()
-}
+use ward_lang_jvm::infrastructure::builtins::KotlinBuiltins;
 
 #[test]
 fn every_implemented_kotlin_rule_matches_its_fixtures() {
@@ -23,6 +18,6 @@ fn every_implemented_kotlin_rule_matches_its_fixtures() {
         frontend: Arc::new(KotlinFrontend),
         files: |name| name.contains("/kotlin/"),
         providers: kotlin_providers,
-        scopes: Some(Arc::new(KotlinScopes::new(Arc::new(no_builtins)))),
+        scopes: Some(Arc::new(KotlinScopes::new(Arc::new(KotlinBuiltins)))),
     });
 }
