@@ -1,0 +1,115 @@
+//! Reads the shapes of the C# syntax tree that the scope analysis and the lowering share.
+
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+
+/// The kind of the rule that names a declaration or a use.
+pub const IDENTIFIER: &str = "identifier";
+
+/// Declarations that are bodies of their own, so a statement does not enter them.
+pub const OTHER_BODIES: &[&str] = &[
+    "local_function_declaration",
+    "class_declaration",
+    "struct_declaration",
+    "record_declaration",
+    "interface_declaration",
+    "enum_declaration",
+];
+
+/// The text of the tokens under `node`, joined without a separator.
+#[must_use]
+pub fn text(node: &SyntaxNode) -> String {
+    let mut out = String::new();
+    append(node, &mut out);
+    out
+}
+
+fn append(node: &SyntaxNode, out: &mut String) {
+    if node.children.is_empty() {
+        out.push_str(node.fields.get("text").map_or("", String::as_str));
+    }
+    for child in &node.children {
+        append(child, out);
+    }
+}
+
+/// The first child of `kind`.
+#[must_use]
+pub fn child<'n>(node: &'n SyntaxNode, kind: &str) -> Option<&'n SyntaxNode> {
+    node.children.iter().find(|c| c.kind == kind)
+}
+
+/// The children of `kind`, in source order.
+pub fn children<'n>(node: &'n SyntaxNode, kind: &'n str) -> impl Iterator<Item = &'n SyntaxNode> {
+    node.children.iter().filter(move |c| c.kind == kind)
+}
+
+/// Whether `node` has a token child spelled `token`.
+#[must_use]
+pub fn has_token(node: &SyntaxNode, token: &str) -> bool {
+    node.children
+        .iter()
+        .any(|c| c.children.is_empty() && c.fields.get("text").is_some_and(|t| t == token))
+}
+
+/// The direct `identifier` child that names a declaration.
+#[must_use]
+pub fn name(node: &SyntaxNode) -> Option<&SyntaxNode> {
+    child(node, IDENTIFIER)
+}
+
+/// The text of the identifier a node names, or empty.
+#[must_use]
+pub fn name_text(node: &SyntaxNode) -> String {
+    name(node).map(text).unwrap_or_default()
+}
+
+/// Follows single-child chains from `node` down to a node of `kind`.
+#[must_use]
+pub fn sole_descendant<'n>(node: &'n SyntaxNode, kind: &str) -> Option<&'n SyntaxNode> {
+    let mut current = node;
+    while current.kind != kind {
+        let [only] = current.children.as_slice() else {
+            return None;
+        };
+        current = only;
+    }
+    Some(current)
+}
+
+/// Whether `node` is an assignment: a target, an assignment operator and a value.
+#[must_use]
+pub fn is_assignment(node: &SyntaxNode) -> bool {
+    node.kind == "expression"
+        && node.children.len() == 3
+        && node.children[1].kind == "assignment_operator"
+}
+
+/// The arguments of the first argument list among `parts`, in order.
+#[must_use]
+pub fn arguments_of(parts: &[SyntaxNode]) -> Vec<&SyntaxNode> {
+    parts
+        .iter()
+        .find(|p| p.kind == "argument_list")
+        .map(|list| children(list, "argument").collect())
+        .unwrap_or_default()
+}
+
+/// Whether `inner` lies within `outer`.
+#[must_use]
+pub fn contains(outer: &Span, inner: &Span) -> bool {
+    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
+}
+
+/// The span from the start of `from` to the end of `to`.
+#[must_use]
+pub fn between(from: &Span, to: &Span) -> Span {
+    Span::new(
+        from.start_line(),
+        from.start_column(),
+        to.end_line(),
+        to.end_column(),
+        from.start_offset(),
+        to.end_offset(),
+    )
+    .unwrap_or(*from)
+}

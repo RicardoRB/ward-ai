@@ -1,0 +1,47 @@
+module
+  class Lists @6:14
+  class @6:8
+    variable Numbers @8:35
+    variable Empty @9:42
+    function Combine @11:25 [hoisted]
+    function Use @13:24 [hoisted]
+    function @11:19
+      parameter first @11:39
+      parameter second @11:52
+    function @13:19
+      block @14:5
+        variable span @15:19
+        variable items @16:26
+        variable grid @17:17
+        variable count @18:13
+references
+  8:35 Numbers write -> class variable Numbers @8:35
+  9:42 Empty write -> class variable Empty @9:42
+  11:67 first read -> function parameter first @11:39
+  11:80 second read -> function parameter second @11:52
+  15:19 span write -> block variable span @15:19
+  16:26 items write -> block variable items @16:26
+  16:41 Numbers read -> class variable Numbers @8:35
+  17:17 grid write -> block variable grid @17:17
+  18:13 count write -> block variable count @18:13
+  18:21 Numbers read -> class variable Numbers @8:35
+  19:9 Console read -> unresolved
+  19:27 span read -> block variable span @15:19
+  19:41 items read -> block variable items @16:26
+  19:57 grid read -> block variable grid @17:17
+  19:71 count read -> block variable count @18:13
+== Lists#Combine(2)
+graph Lists#Combine(2)
+B0 [expression@11] -> B1
+  p:first p:second r:first r:second
+B1 [exit]
+== Lists#Use(0)
+graph Lists#Use(0)
+B0 [declaration_statement@15, declaration_statement@16, declaration_statement@17, declaration_statement@18, expression_statement@19] -> B1
+  w:span w:items w:grid w:count r:span r:items r:grid r:count
+  s:member Length@Numbers:Numbers(1)
+  s:member Length@span:Span(1)
+  s:call Count@items:IEnumerable(0)
+  s:member Length@grid(1)
+  s:call WriteLine@Console:Console(1)
+B1 [exit]
