@@ -10,6 +10,8 @@ use crate::domain::checks::field_design;
 use crate::domain::checks::concurrency;
 use crate::domain::checks::fields_misc;
 use crate::domain::checks::guarded_by;
+use crate::domain::checks::javadoc;
+use crate::domain::checks::lock_scope;
 use crate::domain::checks::quick_checks;
 use crate::domain::checks::shared_variable;
 use crate::domain::checks::small_syntax;
@@ -32,7 +34,7 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 61] = [
+    let table: [Plain; 66] = [
         ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
@@ -44,6 +46,11 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("sync-set-unsync-get", sync_accessor::sync_set_unsync_get),
         ("put-if-absent-ignored", small_syntax::put_if_absent_ignored),
         ("concurrent-sequence", quick_checks::concurrent_sequence),
+        ("invalid-param", javadoc::invalid_param),
+        ("javadoc-method", javadoc::javadoc_method),
+        ("summary-javadoc", javadoc::summary_javadoc),
+        ("invalid-inline-tag", javadoc::invalid_inline_tag),
+        ("invalid-javadoc-position", javadoc::invalid_javadoc_position),
         ("thread-resource", shared_variable::thread_resource),
         ("auto-value-order", quick_checks::auto_value_order),
         ("overridable-security-check", small_syntax::overridable_security_check),
@@ -227,6 +234,25 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     all.push(("guarded-by".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, guarded_by::guarded_by(body.boolean_or("skip-private", false)?))
     })));
+    all.push(("javadoc-tag-continuation-indentation".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, javadoc::tag_continuation_indentation(body.integer("offset")?))
+    })));
+    all.push(("non-empty-atclause-description".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, javadoc::non_empty_atclause_description(body.strings("javadoc-tokens")?.into_iter().collect()))
+    })));
+    all.push(("atclause-order".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let kinds = body.optional_strings("target")?.into_iter().map(|token| javadoc_kind(&token)).collect();
+        let modifiers = body.strings("modifiers")?.into_iter().collect();
+        built(body, javadoc::atclause_order(kinds, modifiers, body.optional_strings("tag-order")?.into_iter().collect()))
+    })));
+    all.push(("lock-scope-call".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let call = JavaRegex::new(&body.required("call")?).map_err(|error| BodyError::Invalid(error.to_string()))?;
+        let presence = |key: &str| -> Result<lock_scope::Presence, BodyError> {
+            let name = body.string_or(key, "any")?;
+            lock_scope::Presence::named(&name).ok_or_else(|| BodyError::Invalid(format!("unknown {key} presence {name}")))
+        };
+        built(body, lock_scope::lock_scope_call(call, presence("lock")?, presence("loop")?))
+    })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))
     })));
@@ -285,4 +311,19 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         built(body, more3::overload_methods_declaration_order(body.boolean_or("order-by-increasing-parameter-count", false)?))
     })));
     all
+}
+
+fn javadoc_kind(token: &str) -> String {
+    match token {
+        "CLASS_DEF" => "classDeclaration",
+        "INTERFACE_DEF" => "interfaceDeclaration",
+        "ENUM_DEF" => "enumDeclaration",
+        "RECORD_DEF" => "recordDeclaration",
+        "METHOD_DEF" => "methodDeclaration",
+        "CTOR_DEF" => "constructorDeclaration",
+        "COMPACT_CTOR_DEF" => "compactConstructorDeclaration",
+        "VARIABLE_DEF" => "fieldDeclaration",
+        other => other,
+    }
+    .to_owned()
 }
