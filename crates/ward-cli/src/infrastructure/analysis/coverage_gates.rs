@@ -8,6 +8,7 @@ use crate::domain::gate::{GateResult, GateStatus, QualityGate};
 use crate::domain::process::CommandExecutor;
 use crate::domain::project::{BuildTool, Project};
 use crate::infrastructure::analysis::core_gates::into_result;
+use crate::infrastructure::analysis::minimum_gates::{self, CoverageMinimumGate};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, SystemTime};
@@ -121,6 +122,9 @@ impl NativeGates for CoverageNativeGates {
     fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
         if TYPES.contains(&check.gate_type.as_str()) && check.minimum.is_some() == (check.gate_type == "coverage") {
             return Box::new(ReportGate { check: check.clone(), sources: Rc::clone(&self.sources), executor: Rc::clone(&self.executor) });
+        }
+        if minimum_gates::TYPES.contains(&check.gate_type.as_str()) && check.minimum.is_some() {
+            return Box::new(CoverageMinimumGate::new(check.clone(), Rc::clone(&self.executor)));
         }
         self.others.create(check, focus)
     }
