@@ -292,6 +292,28 @@ pub fn class_bases(tree: &SyntaxNode) -> HashMap<String, Vec<String>> {
     bases
 }
 
+/// The bases of the classes defined directly in the module `tree`, by class name.
+#[must_use]
+pub fn top_level_class_bases(tree: &SyntaxNode) -> HashMap<String, Vec<String>> {
+    let mut bases = HashMap::new();
+    for statement in crate::domain::exports::top_level_statements(tree) {
+        let definition = if statement.kind == "decorated" {
+            first_of_kind(statement, "classdef").unwrap_or(statement)
+        } else {
+            statement
+        };
+        if definition.kind == "classdef"
+            && let Some(name) = first_of_kind(definition, "name")
+        {
+            let word = tokens(name)
+                .first()
+                .map_or_else(String::new, |t| text(t).to_owned());
+            bases.insert(word, base_texts(definition));
+        }
+    }
+    bases
+}
+
 fn collect_classes(node: &SyntaxNode, bases: &mut HashMap<String, Vec<String>>) {
     if node.kind == "classdef"
         && let Some(name) = first_of_kind(node, "name")

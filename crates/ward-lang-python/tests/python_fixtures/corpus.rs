@@ -4,7 +4,7 @@
 //! `target/corpus/out` of the repository, like the other corpus tests. A rule whose check is not registered yet is listed as not run and left out
 //! of the comparison; every other rule must report the committed count.
 
-use super::common::{check_of, engine, repository, rules};
+use super::common::{check_of, dependencies, engine, repository, rules};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
@@ -22,6 +22,12 @@ fn selected() -> Vec<RuleDefinition> {
         .filter(|rule| rule.id().starts_with(PREFIX))
         .filter(|rule| rule.category() == SECURITY || RulePreset::Strict.selects(rule))
         .collect();
+    if let Ok(only) = std::env::var("WARD_CORPUS_RULES") {
+        chosen.retain(|rule| {
+            only.split(',')
+                .any(|name| rule.id() == format!("{PREFIX}{name}"))
+        });
+    }
     chosen.sort_by(|left, right| left.id().cmp(right.id()));
     chosen
 }
@@ -41,12 +47,36 @@ fn sources(root: &Path) -> Vec<SourceUnit> {
         .collect()
 }
 
+/// The template files of the corpus, which name members of the objects they render.
+fn templates(root: &Path) -> BTreeMap<String, String> {
+    let mut files = Vec::new();
+    collect_with(root, &mut files, &["html", "jinja", "txt"]);
+    files
+        .iter()
+        .filter_map(|file| {
+            let name = file
+                .strip_prefix(root)
+                .ok()?
+                .to_string_lossy()
+                .replace('\\', "/");
+            Some((name, fs::read_to_string(file).ok()?))
+        })
+        .collect()
+}
+
 fn collect(dir: &Path, files: &mut Vec<std::path::PathBuf>) {
+    collect_with(dir, files, &["py"]);
+}
+
+fn collect_with(dir: &Path, files: &mut Vec<std::path::PathBuf>, extensions: &[&str]) {
     for entry in fs::read_dir(dir).expect("directory").flatten() {
         let path = entry.path();
         if path.is_dir() {
-            collect(&path, files);
-        } else if path.extension().is_some_and(|ext| ext == "py") {
+            collect_with(&path, files, extensions);
+        } else if path
+            .extension()
+            .is_some_and(|ext| extensions.iter().any(|wanted| ext == *wanted))
+        {
             files.push(path);
         }
     }
@@ -96,7 +126,33 @@ fn verify(folder: &str, report: &str) {
     let result = runner.run(&units, &frontends, &rules);
     let mut found: BTreeMap<String, std::collections::BTreeSet<(String, usize)>> = BTreeMap::new();
     let project = runner.run_project(&units, &frontends, &rules);
-    for finding in result.findings().iter().chain(&project) {
+    // Graph rules (`cyclic-import`) run only in the gate, not in the corpus run that the committed
+    // reports come from, so they are left out here; their fixtures and gate tests cover them.
+    let symbol_rules: Vec<RuleDefinition> = rules
+        .iter()
+        .filter(|rule| rule.id() != "ward:python/cyclic-import")
+        .cloned()
+        .collect();
+    let symbols = runner.run_symbols(
+        &units,
+        &frontends,
+        &dependencies(),
+        &symbol_rules,
+        &templates(&root),
+    );
+    let duplicates = runner.run_duplicates(&units, &frontends, &rules);
+    if std::env::var_os("WARD_CORPUS_MESSAGES").is_some() {
+        for finding in &symbols {
+            eprintln!("  message {}: {}", finding.rule_id(), finding.message());
+        }
+    }
+    for finding in result
+        .findings()
+        .iter()
+        .chain(&project)
+        .chain(&symbols)
+        .chain(&duplicates)
+    {
         found
             .entry(finding.rule_id().to_owned())
             .or_default()
@@ -156,6 +212,7 @@ fn verify(folder: &str, report: &str) {
             matching += 1;
         } else {
             differing.push(format!("{} ours {ours} committed {theirs}", rule.id()));
+            eprintln!("  at {}: {:?}", rule.id(), found.get(rule.id()));
         }
     }
     eprintln!(
@@ -170,6 +227,11 @@ fn verify(folder: &str, report: &str) {
         .iter()
         .for_each(|line| eprintln!("  differs: {line}"));
     pending.iter().for_each(|id| eprintln!("  pending: {id}"));
+    result
+        .execution_errors()
+        .iter()
+        .filter(|error| error.path.is_none())
+        .for_each(|error| eprintln!("  not compiled: {error:?}"));
     assert_eq!(units.len(), files, "files analysed");
     assert!(
         result
