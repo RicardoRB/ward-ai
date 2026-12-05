@@ -63,6 +63,18 @@ impl Repository {
     fn init_with_path(&self, args: &[&str], path: &str) -> (String, String, Option<i32>) {
         let path = format!("{}:{path}", self.0.join("bin").display());
         let out: Output = Command::new(env!("CARGO_BIN_EXE_ward")).arg("init").args(args).current_dir(&self.0).env("PATH", path).stdin(Stdio::null()).output().expect("run");
+        self.texts(out)
+    }
+
+    /// `ward init` answering the wizard with the lines of `input`.
+    fn init_answering(&self, args: &[&str], input: &str) -> (String, String, Option<i32>) {
+        let path = format!("{}:{}", self.0.join("bin").display(), std::env::var("PATH").unwrap_or_default());
+        let mut child = Command::new(env!("CARGO_BIN_EXE_ward")).arg("init").args(args).current_dir(&self.0).env("PATH", path).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().expect("run");
+        std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), input.as_bytes()).expect("answers");
+        self.texts(child.wait_with_output().expect("wait"))
+    }
+
+    fn texts(&self, out: Output) -> (String, String, Option<i32>) {
         let root = self.0.display().to_string();
         let text = |bytes: Vec<u8>| String::from_utf8(bytes).expect("utf-8").replace(&root, "ROOT");
         (text(out.stdout), text(out.stderr), out.status.code())
@@ -182,6 +194,23 @@ fn without_a_selection_the_wizard_ends_at_once() {
     assert_eq!(out, "Step 1 of 4\nSelect quality preset: 1) standard  2) strict  3) custom\nChoose a preset [1-3, Enter=1]: ");
     assert_eq!((err.as_str(), code), ("ward: Input ended before the gate selection. In non-interactive mode pass --preset or --gate, or --yes to accept defaults.\n", Some(2)));
     assert_eq!(repository.init(&["--integration", "claude-code"]).1, "ward: No gate selection given. In non-interactive mode pass --preset or --gate, or --yes to accept defaults.\n");
+}
+
+#[test]
+fn the_wizard_reads_its_answers_line_by_line() {
+    let repository = Repository::uv(SUCCEEDS);
+    let (out, err, code) = repository.init_answering(&[], "3\n3\n1 5\nn\n");
+    assert_eq!((err.as_str(), code), ("", Some(0)), "{out}");
+    assert!(out.contains("> [ ] 5) secrets - Detects committed secrets with Ward's native secret rules (no install needed).\n"), "{out}");
+    assert!(out.contains("Step 4 of 4\nInstall Ward pre-commit and pre-push quality hooks? [y/N]: Selected quality gate 'mypy': AVAILABLE\n"), "{out}");
+    let toml = repository.read("ward.toml").expect("ward.toml");
+    assert!(toml.contains("[checks.mypy]") && toml.contains("[checks.secrets]") && !toml.contains("[checks.pytest]"), "{toml}");
+    assert!(repository.read(".claude/settings.json").is_some());
+    let (kept, _, _) = repository.init_answering(&[], "n\n");
+    assert_eq!(kept, "ROOT/ward.toml already exists. Overwrite it? [y/N]: Kept existing ward.toml. No changes were made.\n");
+    let (prefilled, _, _) = repository.init_answering(&["--dry-run"], "y\n3\n1\n");
+    assert!(prefilled.contains("> [x] 1) mypy") && prefilled.contains("> [ ] 2) pytest"), "{prefilled}");
+    assert_eq!(Repository::uv(SUCCEEDS).init_answering(&[], "9\n").1, "ward: Invalid preset selection. Choose 1, 2, or 3.\n");
 }
 
 #[test]

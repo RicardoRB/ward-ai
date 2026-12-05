@@ -12,9 +12,10 @@ use super::turbo::{self, Member};
 use super::templates::{architecture_file, configuration, editorconfig, ward_rules, ARCHITECTURE_BEGIN, ARCHITECTURE_END, ARCHITECTURE_FILE, EDITORCONFIG, WARD_FORMAT};
 use crate::application::agent::AgentIntegration;
 use crate::domain::agent::{agent_ids, FileAction, IntegrationRequest, IntegrationResult, IntegrationStatus, PlannedFileChange};
+use crate::domain::config::ConfigurationReader;
 use crate::domain::gate_definitions;
 use crate::domain::init::hooks::{HookChange, HookPlacement, QualityHooks};
-use crate::domain::init::{layers, Approval, BuildFileChange, ConfigTarget, GateOption, InitEnvironment, InitFiles, InitSelection, OwnedSection, OwnedSectionChange, OwnedSectionGeneration, Preset, ToolchainSetup, WardArchitecture, ARCHITECTURES};
+use crate::domain::init::{layers, Approval, BuildFileChange, ConfigTarget, GateOmission, GateOption, InitEnvironment, InitFiles, InitSelection, OwnedSection, OwnedSectionChange, OwnedSectionGeneration, Preset, ToolchainSetup, WardArchitecture, ARCHITECTURES};
 use crate::domain::project::{BuildTool, DiscoveredProject, Framework, Project, ProjectDiscovery, TaskRunner, Toolchain};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -58,6 +59,8 @@ pub struct InitService {
     version: String,
     hooks: Box<dyn QualityHooks>,
     discovery: Rc<dyn ProjectDiscovery>,
+    /// Reads an existing ward.toml, whose checks a reconfiguring wizard starts from.
+    configurations: Option<Box<dyn ConfigurationReader>>,
 }
 
 /// The changes a run made so far, undone in reverse order when a later step fails.
@@ -74,7 +77,7 @@ struct Applied {
 
 impl InitService {
     pub fn new(setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)>, environment: Box<dyn InitEnvironment>, files: Box<dyn InitFiles>, sections: Box<dyn OwnedSectionGeneration>, integrations: Rc<Vec<Box<dyn AgentIntegration>>>, hooks: Box<dyn QualityHooks>, discovery: Rc<dyn ProjectDiscovery>) -> InitService {
-        InitService { setups, environment, files, sections, integrations, version: "dev".to_owned(), hooks, discovery }
+        InitService { setups, environment, files, sections, integrations, version: "dev".to_owned(), hooks, discovery, configurations: None }
     }
 
     /// The note for a Node project whose directory also holds a Python project, which one ward.toml
@@ -115,6 +118,11 @@ impl InitService {
     /// The service with the Ward release a CI workflow installs.
     pub fn with_version(self, version: &str) -> InitService {
         InitService { version: version.to_owned(), ..self }
+    }
+
+    /// The service reading an existing ward.toml to prefill the wizard's gates.
+    pub fn with_configurations(self, configurations: Box<dyn ConfigurationReader>) -> InitService {
+        InitService { configurations: Some(configurations), ..self }
     }
 
     /// Whether this build configures the project's toolchain.
@@ -158,7 +166,9 @@ impl InitService {
             }
             .gates(),
         };
-        gates.push(GateOption::native("secrets", RUNS_INSIDE));
+        // secrets goes between a toolchain's analysis gates and its build policy gates.
+        let policy = gates.iter().position(|gate| ["build-policy", "api-compat", "command"].contains(&gate.id.as_str())).unwrap_or(gates.len());
+        gates.insert(policy, GateOption::native("secrets", RUNS_INSIDE));
         if let Some(spec) = self.environment.openapi_spec(&project.root) {
             let setting = |key: &str, value: &str| (key.to_owned(), value.to_owned());
             gates.push(GateOption { settings: vec![setting("spec", &spec)], ..GateOption::native("openapi-lint", "Ward's own rules; no executable is needed.") });
@@ -172,6 +182,27 @@ impl InitService {
         gates.push(GateOption::native("license", "Reads installed dependency metadata, so install dependencies before it runs; a license it cannot find is a finding."));
         gates.push(GateOption::native("dependency-trust", "Sends package names to the public registry; list private names in `internal`."));
         Ok(gates)
+    }
+
+    /// The gates the wizard lists, without those the project's JDK cannot run, and a note for each of those.
+    pub fn wizard_gates(&self, project: &Project) -> Result<(Vec<GateOption>, Vec<String>), String> {
+        let offered = self.catalog(project, None)?;
+        let ids: Vec<String> = offered.iter().map(|gate| gate.id.clone()).collect();
+        let omissions = self.setup(project)?.omissions(project, &ids);
+        let listed = offered.into_iter().filter(|gate| omissions.iter().all(|omission| omission.gate != gate.id)).collect();
+        Ok((listed, omissions.iter().map(GateOmission::note).collect()))
+    }
+
+    /// The enabled checks of the existing ward.toml that init offers, in declaration order, so a
+    /// reconfiguring wizard starts from them.
+    pub fn previous_gates(&self, project: &Project) -> Vec<String> {
+        let read = self.configurations.as_ref().map(|reader| reader.read(&project.root.join(CONFIGURATION)));
+        let Some(Ok(configuration)) = read else {
+            log::info!("event=init-reconfigure-prefill status=unreadable");
+            return Vec::new();
+        };
+        let offered: Vec<String> = self.catalog(project, None).unwrap_or_default().into_iter().map(|gate| gate.id).collect();
+        configuration.checks.into_iter().filter(|check| check.enabled && offered.contains(&check.name)).map(|check| check.name).collect()
     }
 
     /// Where the `crap` gate goes, for a toolchain whose coverage report init configures: not

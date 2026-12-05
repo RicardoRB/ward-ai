@@ -4,6 +4,7 @@ use crate::domain::agent::PlannedFileChange;
 use crate::domain::project::Project;
 
 pub mod compatibility;
+pub mod descriptions;
 pub mod hooks;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

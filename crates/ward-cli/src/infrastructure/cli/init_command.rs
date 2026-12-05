@@ -1,10 +1,10 @@
-//! `ward init` without the wizard: resolves the selection from the options, prints the gates and,
-//! with `--dry-run` or a conflict, the plan, then writes the files as 0.12.x does. This build
-//! configures Python projects; other toolchains and the options that write other files say so.
+//! `ward init`: resolves the selection from the options or the setup wizard, prints the gates and,
+//! with `--dry-run`, a conflict or a review, the plan, then writes the files as 0.12.x does.
 
 use super::args::InitArgs;
 use super::check_command::{Environment, Services};
 use super::emit;
+use super::init_wizard::{Wizard, NO_GATES};
 use super::integrate_command::directory;
 use crate::application::init::service::{relative, InitResult, InitService, NO_INTEGRATION};
 use crate::application::init::targets::{self, Finder, Unresolved};
@@ -12,24 +12,25 @@ use crate::domain::agent::{agent_ids, FileAction, PlannedFileChange, PROMPT_HOOK
 use crate::application::agent::Console;
 use crate::domain::init::compatibility::Finding;
 use crate::domain::init::hooks::HookPlacement;
+use crate::domain::init::descriptions::description;
 use crate::domain::init::{InitSelection, Preset};
 use crate::domain::paths;
-use crate::domain::project::{BuildTool, Project};
+use crate::domain::project::{BuildTool, DiscoveredProject, Project};
 use std::io::Write;
 use std::path::Path;
 
 const OK: i32 = 0;
 const ERROR: i32 = 2;
 const DEFAULT_ARCHITECTURE: &str = "layered";
-const NO_GATES: &str = "In non-interactive mode pass --preset or --gate, or --yes to accept defaults.";
-const WIZARD_START: &str = "Step 1 of 4\nSelect quality preset: 1) standard  2) strict  3) custom\nChoose a preset [1-3, Enter=1]: ";
 const ROLLBACK: &str = "[WARNING] dev.ward.application.init.InitService: event=initialization-rollback status=applied\n";
 const DETAIL_INDENT: &str = "               ";
 
 pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     let base = directory(env, args.directory.as_deref());
     let service = &services.init;
-    let mut projects = match targets(args, &base, services, out) {
+    let console = services.agents.console.as_ref();
+    let wizard = &mut Wizard::new(console);
+    let mut projects = match targets(args, &base, services, wizard, out) {
         Ok(projects) => projects,
         Err(message) => return fail(err, &message),
     };
@@ -37,37 +38,38 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
     if args.remove_quality_hooks {
         return remove_hooks(service, &projects, args.dry_run, out, err);
     }
-    let console = services.agents.console.as_ref();
     let setup_given = args.preset.is_some() || !args.gates.is_empty() || !args.integrations.is_empty() || args.ci.is_some() || args.agent_rules || args.architecture.is_some();
     let hooks_asked = args.quality_hooks || args.shared_hooks.is_some();
     if hooks_asked && !setup_given && !args.overwrite && projects.iter().all(|project| service.configuration_exists(project)) {
         return finish_hooks(run_hooks(service, &projects.iter().collect::<Vec<_>>(), args, console, out), err);
     }
     let several = projects.len() > 1;
-    let mut chosen: Vec<(Project, InitSelection)> = Vec::new();
+    let mut chosen: Vec<Target> = Vec::new();
     for project in projects {
         if several {
             emit(out, &format!("Project {}:\n", project.root.display()));
         }
-        if service.configuration_exists(&project) && !args.overwrite {
+        let exists = service.configuration_exists(&project);
+        if exists && !args.overwrite && (use_defaults(args, wizard) || !wizard.confirm(&format!("{} already exists. Overwrite it? [y/N]: ", project.root.join("ward.toml").display()), "overwrite", out)) {
             emit(out, "Kept existing ward.toml. No changes were made.\n");
             continue;
         }
-        let earlier = chosen.iter().find(|(known, _)| known.build_tool.toolchain() == project.build_tool.toolchain()).map(|(_, selection)| selection.clone());
-        let selection = match earlier.map_or_else(|| selection(args, &project, service, console.interactive(), out), Ok) {
+        let earlier = chosen.iter().find(|known| known.project.build_tool.toolchain() == project.build_tool.toolchain()).map(|known| known.selection.clone());
+        let previous = if exists && earlier.is_none() { service.previous_gates(&project) } else { Vec::new() };
+        let selection = match earlier.map_or_else(|| selection(args, &project, service, wizard, &previous, out), Ok) {
             Ok(selection) => selection,
             Err(message) => return fail(err, &message),
         };
         if let Err(message) = report_gates(service, &project, &selection, out) {
             return fail(err, &message);
         }
-        chosen.push((project, selection));
+        chosen.push(Target { project, selection, overwrite: args.overwrite || exists });
     }
-    let Some((_, selection)) = chosen.first() else { return OK };
+    let Some(Target { selection, .. }) = chosen.first() else { return OK };
     report_prompt_hook(selection, out);
     let exit = match chosen.as_slice() {
-        [(project, selection)] => run_one(project, selection.clone(), args, service, console, out, err),
-        _ => run_all(&chosen, &base, args, service, console, out, err),
+        [target] => run_one(target, args, service, wizard, out, err),
+        _ => run_all(&chosen, &base, args, service, wizard, out, err),
     };
     if exit != OK || args.shared_hooks.is_none() {
         return exit;
@@ -76,7 +78,7 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
 }
 
 /// The projects to configure, or why there are none.
-fn targets(args: &InitArgs, base: &Path, services: &Services, out: &mut dyn Write) -> Result<Vec<Project>, String> {
+fn targets(args: &InitArgs, base: &Path, services: &Services, wizard: &Wizard, out: &mut dyn Write) -> Result<Vec<Project>, String> {
     let service = &services.init;
     let not_found = || format!("No supported project detected in {}.", args.directory.as_deref().unwrap_or_else(|| Path::new(".")).display());
     let supported = |project: &Project| unsupported(service, project).is_none() && service.handles(project);
@@ -89,6 +91,11 @@ fn targets(args: &InitArgs, base: &Path, services: &Services, out: &mut dyn Writ
         Err(Unresolved::NotFound { containing }) => return Err(containing.filter(|project| project.build_tool != BuildTool::None).and_then(|project| unsupported(service, &project)).unwrap_or_else(not_found)),
     };
     let ids: Vec<String> = found.projects.iter().map(|candidate| targets::display(base, &candidate.project.root)).collect();
+    if found.choice_required && wizard.terminal() && !args.yes {
+        let labels: Vec<String> = found.projects.iter().zip(&ids).map(|(candidate, id)| project_label(id, candidate)).collect();
+        let chosen = wizard.projects(&labels, &ids, out)?;
+        return Ok(found.projects.into_iter().zip(ids).filter(|(_, id)| chosen.contains(id)).map(|(candidate, _)| candidate.project).collect());
+    }
     if found.choice_required {
         let options: Vec<String> = ids.iter().map(|id| format!("--project {id}")).collect();
         return Err(format!("Found several Maven or Gradle projects. Choose them with --project: {}. No files were changed.", options.join(" ")));
@@ -99,6 +106,16 @@ fn targets(args: &InitArgs, base: &Path, services: &Services, out: &mut dyn Writ
     Ok(found.projects.into_iter().map(|candidate| candidate.project).collect())
 }
 
+/// A discovered project as the wizard lists it: its folder, build tool and module count.
+fn project_label(id: &str, candidate: &DiscoveredProject) -> String {
+    let modules = match candidate.module_count {
+        0 => String::new(),
+        1 => ", 1 module".to_owned(),
+        count => format!(", {count} modules"),
+    };
+    format!("{id} ({}{modules})", candidate.project.build_tool.display_name())
+}
+
 /// Why init does not configure the project's toolchain, if it does not.
 fn unsupported(service: &InitService, project: &Project) -> Option<String> {
     if matches!(project.build_tool, BuildTool::Pdm | BuildTool::Hatch | BuildTool::Tuist | BuildTool::XcodeGen | BuildTool::Go) {
@@ -107,8 +124,15 @@ fn unsupported(service: &InitService, project: &Project) -> Option<String> {
     (!service.supports(project)).then(|| format!("ward init in the Rust build configures Python, Maven, Gradle, Cargo, .NET, Swift and Node projects only so far; use Ward 0.12.x for this {} project.", project.build_tool.display_name()))
 }
 
-fn chosen_projects(chosen: &[(Project, InitSelection)]) -> Vec<&Project> {
-    chosen.iter().map(|(project, _)| project).collect()
+/// One project to configure, with its answers and whether its ward.toml is replaced.
+struct Target {
+    project: Project,
+    selection: InitSelection,
+    overwrite: bool,
+}
+
+fn chosen_projects(chosen: &[Target]) -> Vec<&Project> {
+    chosen.iter().map(|target| &target.project).collect()
 }
 
 fn remove_hooks(service: &InitService, projects: &[Project], dry_run: bool, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
@@ -125,7 +149,8 @@ fn remove_hooks(service: &InitService, projects: &[Project], dry_run: bool, out:
 }
 
 /// Plans one project, prints the plan for `--dry-run` or a conflict, then writes the files.
-fn run_one(project: &Project, mut selection: InitSelection, args: &InitArgs, service: &InitService, console: &dyn Console, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+fn run_one(target: &Target, args: &InitArgs, service: &InitService, wizard: &Wizard, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let (project, mut selection, console) = (&target.project, target.selection.clone(), wizard.console());
     let plan = match service.plan(project, &selection, args.yes || args.accept_compatibility_updates) {
         Ok(plan) => plan,
         Err(message) => return fail(err, &message),
@@ -148,8 +173,19 @@ fn run_one(project: &Project, mut selection: InitSelection, args: &InitArgs, ser
             Err(message) => return fail(err, &message),
         }
     }
+    if reviews(args, wizard) {
+        emit(out, &plan_text(&project.root, &plan));
+        match wizard.review(out) {
+            Ok(true) => {}
+            Ok(false) => {
+                emit(out, "No changes made.\n");
+                return OK;
+            }
+            Err(message) => return fail(err, &message),
+        }
+    }
     let mut approve = |finding: &Finding| args.yes || args.accept_compatibility_updates || confirm_update(finding, console, out);
-    match service.initialize(project, &selection, args.overwrite, &mut approve) {
+    match service.initialize(project, &selection, target.overwrite, &mut approve) {
         Ok(result) => {
             emit(out, &result_text(&result));
             OK
@@ -163,17 +199,18 @@ fn run_one(project: &Project, mut selection: InitSelection, args: &InitArgs, ser
 
 /// Plans every project, prints one grouped plan for `--dry-run` or a conflict, asks once about
 /// member scripts, then configures the projects in order; a failure names those already done.
-fn run_all(chosen: &[(Project, InitSelection)], base: &Path, args: &InitArgs, service: &InitService, console: &dyn Console, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+fn run_all(chosen: &[Target], base: &Path, args: &InitArgs, service: &InitService, wizard: &Wizard, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let (console, review) = (wizard.console(), reviews(args, wizard));
     let approved = args.yes || args.accept_compatibility_updates;
     let mut plans = Vec::new();
-    for (project, selection) in chosen {
+    for Target { project, selection, .. } in chosen {
         match service.plan(project, selection, approved) {
             Ok(plan) => plans.push(plan),
             Err(message) => return fail(err, &message),
         }
     }
     let conflict = plans.iter().flatten().any(|change| change.action == FileAction::Conflict);
-    if args.dry_run || conflict {
+    if args.dry_run || conflict || review {
         emit(out, &multi_plan_text(&chosen_projects(chosen), &plans, base));
     }
     if args.dry_run {
@@ -183,19 +220,27 @@ fn run_all(chosen: &[(Project, InitSelection)], base: &Path, args: &InitArgs, se
         return fail(err, "Cannot initialize: the selected changes conflict with user-owned content. No files were changed.");
     }
     let mut replacements = Vec::new();
-    for (project, selection) in chosen {
+    for Target { project, selection, .. } in chosen {
         match service.script_replacements(project, selection) {
             Ok(found) => replacements.extend(found),
             Err(message) => return fail(err, &message),
         }
     }
     let replace = args.yes || args.replace_scripts || !replacements.is_empty() && confirm_replacements(&replacements, console, out);
+    match review.then(|| wizard.review(out)) {
+        Some(Ok(false)) => {
+            emit(out, "No changes made.\n");
+            return OK;
+        }
+        Some(Err(message)) => return fail(err, &message),
+        _ => {}
+    }
     let mut configured: Vec<String> = Vec::new();
-    for (project, selection) in chosen {
+    for Target { project, selection, overwrite } in chosen {
         let name = targets::display(base, &project.root);
         let selection = InitSelection { replace_scripts: replace, ..selection.clone() };
         let mut approve = |finding: &Finding| approved || confirm_update(finding, console, out);
-        match service.initialize(project, &selection, args.overwrite, &mut approve) {
+        match service.initialize(project, &selection, *overwrite, &mut approve) {
             Ok(result) => emit(out, &result_text(&result)),
             Err(message) => {
                 emit(err, ROLLBACK);
@@ -253,36 +298,81 @@ fn merge(known: &mut PlannedFileChange, change: &PlannedFileChange) {
     }
 }
 
-/// The selection the options give, or why they give none.
-fn selection(args: &InitArgs, project: &Project, service: &InitService, interactive: bool, out: &mut dyn Write) -> Result<InitSelection, String> {
-    let mut preset = args.preset.as_deref().map(Preset::parse).transpose()?;
-    if preset.is_none() && args.gates.is_empty() {
-        if !args.yes {
-            return Err(no_selection(args, interactive, out));
-        }
-        preset = Some(Preset::Standard);
-    }
-    let gates = match preset {
-        Some(chosen) => service.preset_gates(chosen, project, &args.gates)?,
-        None => args.gates.clone(),
-    };
-    if let Some(architecture) = &args.architecture {
-        InitService::validate_architecture(architecture)?;
-    }
-    let integrations = if args.integrations.is_empty() { vec![NO_INTEGRATION.to_owned()] } else { args.integrations.clone() };
-    Ok(InitSelection { preset, gates, integrations, architecture: args.architecture.clone().unwrap_or_else(|| DEFAULT_ARCHITECTURE.to_owned()), architecture_chosen: args.architecture.is_some(), quality_hooks: args.quality_hooks && args.shared_hooks.is_none(), ci: args.ci.clone(), agent_rules: args.agent_rules, prompt_hook: args.prompt_hook, replace_scripts: args.yes || args.replace_scripts })
+/// Whether a terminal run without `--yes` shows the plan and asks before writing.
+fn reviews(args: &InitArgs, wizard: &Wizard) -> bool {
+    wizard.terminal() && !args.yes
 }
 
-/// Without a preset, a gate or `--yes`, 0.12.x starts the wizard, which ends at once without input.
-fn no_selection(args: &InitArgs, interactive: bool, out: &mut dyn Write) -> String {
-    if !args.integrations.is_empty() {
-        return format!("No gate selection given. {NO_GATES}");
+/// Whether unanswered questions take their defaults: with `--yes`, or when input that is not a
+/// terminal comes with a preset, a gate or an integration.
+fn use_defaults(args: &InitArgs, wizard: &Wizard) -> bool {
+    args.yes || !wizard.terminal() && (args.preset.is_some() || !args.gates.is_empty() || !args.integrations.is_empty())
+}
+
+/// The selection the options give, with the wizard asking for what they leave out.
+fn selection(args: &InitArgs, project: &Project, service: &InitService, wizard: &mut Wizard, previous: &[String], out: &mut dyn Write) -> Result<InitSelection, String> {
+    let defaults = use_defaults(args, wizard);
+    let gates_given = args.preset.is_some() || !args.gates.is_empty();
+    let hooks_given = args.quality_hooks || args.shared_hooks.is_some();
+    if !defaults {
+        wizard.expect(usize::from(!gates_given) * 2 + usize::from(args.integrations.is_empty()) + usize::from(!hooks_given));
     }
-    if interactive {
-        return "The interactive setup wizard is not available in the Rust build yet; pass --preset, --gate or --yes.".to_owned();
-    }
-    emit(out, WIZARD_START);
-    format!("Input ended before the gate selection. {NO_GATES}")
+    let preset = if gates_given {
+        args.preset.as_deref().map(Preset::parse).transpose()?
+    } else if args.yes {
+        Some(Preset::Standard)
+    } else if defaults {
+        return Err(format!("No gate selection given. {NO_GATES}"));
+    } else {
+        wizard.step(out);
+        wizard.preset(out)?
+    };
+    let integrations = if !args.integrations.is_empty() {
+        args.integrations.clone()
+    } else if defaults {
+        vec![NO_INTEGRATION.to_owned()]
+    } else {
+        wizard.step(out);
+        wizard.integrations(out)?
+    };
+    let gates = match preset {
+        Some(chosen) if gates_given || args.yes => service.preset_gates(chosen, project, &args.gates)?,
+        None if gates_given => args.gates.clone(),
+        _ => {
+            wizard.step(out);
+            let preselected = match preset {
+                Some(chosen) => service.preset_gates(chosen, project, &[])?,
+                None => previous.to_vec(),
+            };
+            wizard_gates(project, service, &preselected, wizard, out)?
+        }
+    };
+    let (architecture, architecture_chosen) = match &args.architecture {
+        Some(architecture) => (architecture.clone(), true),
+        None if defaults || gates_given || preset != Some(Preset::Strict) => (DEFAULT_ARCHITECTURE.to_owned(), false),
+        None => {
+            wizard.expect(1);
+            wizard.step(out);
+            (wizard.architecture(DEFAULT_ARCHITECTURE, out)?, true)
+        }
+    };
+    InitService::validate_architecture(&architecture)?;
+    let quality_hooks = if hooks_given || defaults {
+        args.quality_hooks && args.shared_hooks.is_none()
+    } else {
+        wizard.step(out);
+        wizard.confirm("Install Ward pre-commit and pre-push quality hooks? [y/N]: ", "quality-hooks", out)
+    };
+    Ok(InitSelection { preset, gates, integrations, architecture, architecture_chosen, quality_hooks, ci: args.ci.clone(), agent_rules: args.agent_rules, prompt_hook: args.prompt_hook, replace_scripts: args.yes || args.replace_scripts })
+}
+
+/// Asks for the gates, listing those the project's JDK cannot run apart.
+fn wizard_gates(project: &Project, service: &InitService, preselected: &[String], wizard: &Wizard, out: &mut dyn Write) -> Result<Vec<String>, String> {
+    let (offered, omitted) = service.wizard_gates(project)?;
+    omitted.iter().for_each(|note| emit(out, &format!("Unavailable on this JDK: {note}\n")));
+    let toolchain = project.build_tool.toolchain();
+    let choices: Vec<(String, String)> = offered.iter().map(|gate| (gate.id.clone(), format!("{} - {}{}", gate.id, description(toolchain, &gate.id), if gate.available { "" } else { " [unavailable]" }))).collect();
+    wizard.gates(&choices, preselected, out)
 }
 
 /// Asks whether a declared Maven plugin may move to the version the toolchain needs.
