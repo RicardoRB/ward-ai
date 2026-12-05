@@ -6,6 +6,7 @@ mod jvm;
 mod python;
 mod rust;
 mod sections;
+mod swift;
 
 pub use environment::GitInitEnvironment;
 pub use dotnet::DotnetSetup;
@@ -14,6 +15,7 @@ pub use rust::RustSetup;
 
 pub use python::PythonSetup;
 pub use sections::{FileConfigurationStorage, OwnedSectionWriter};
+pub use swift::SwiftSetup;
 
 /// Whether `executable` is a file the shell would run from PATH.
 fn on_path(executable: &str) -> bool {

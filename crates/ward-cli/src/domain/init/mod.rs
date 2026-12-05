@@ -197,14 +197,24 @@ impl GateOmission {
 pub enum ConfigTarget {
     Write { file: PathBuf, content: String },
     Keep { file: PathBuf, detail: Option<String> },
+    /// A file or folder an earlier init wrote and init now removes.
+    Remove { file: PathBuf, detail: String },
 }
 
 impl ConfigTarget {
     pub fn file(&self) -> &Path {
         match self {
-            ConfigTarget::Write { file, .. } | ConfigTarget::Keep { file, .. } => file,
+            ConfigTarget::Write { file, .. } | ConfigTarget::Keep { file, .. } | ConfigTarget::Remove { file, .. } => file,
         }
     }
+}
+
+/// The Xcode scheme the gates of an Xcode project run, its workspace, and the platform it tests on.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct XcodeTarget {
+    pub workspace: Option<String>,
+    pub scheme: String,
+    pub platform: String,
 }
 
 /// Whether the user accepts a version update of a tool the build already declares.
@@ -217,6 +227,10 @@ pub trait ToolchainSetup {
     /// Whether a gate's own tool, such as `cargo-llvm-cov`, is on the path.
     fn tool_available(&self, _executable: &str) -> bool {
         false
+    }
+    /// The scheme an Xcode project's gates run, and where; none for another build tool.
+    fn xcode(&self, _project: &Project) -> Result<Option<XcodeTarget>, String> {
+        Ok(None)
     }
     /// The build files the gates change: the project's own first, then its modules'. `approve`
     /// answers whether a declared tool may move to the version the toolchain needs.
@@ -259,6 +273,8 @@ pub trait InitFiles: ConfigurationStorage {
     fn write(&self, file: &Path, content: &str) -> Result<(), String>;
     /// Restores `file` to `original`, deleting it when it did not exist.
     fn restore(&self, file: &Path, original: Option<&str>) -> Result<(), String>;
+    /// Deletes a folder Ward owns and everything in it.
+    fn remove_tree(&self, directory: &Path) -> Result<(), String>;
 }
 
 #[cfg(test)]

@@ -166,6 +166,8 @@ pub struct Project {
     pub task_runner: TaskRunner,
     /// The nearest enclosing directory with a `.git` entry, else the project root.
     pub repository_root: PathBuf,
+    /// The Xcode scheme `ward init --scheme` names, instead of the one shared scheme.
+    pub xcode_scheme: Option<String>,
 }
 
 impl Project {
@@ -180,6 +182,7 @@ impl Project {
             task_runner: TaskRunner::None,
             repository_root: root.clone(),
             root,
+            xcode_scheme: None,
         }
     }
 

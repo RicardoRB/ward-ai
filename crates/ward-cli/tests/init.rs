@@ -154,7 +154,7 @@ fn what_this_build_does_not_write_yet_is_refused() {
     assert_eq!(repository.init(&["--yes", "--ci", "github"]).1, "ward: ward init --ci is not available in the Rust build yet: it would write its files. Use Ward 0.12.x for it.\n");
     let node = Repository::empty();
     node.write("package.json", "{}\n");
-    assert_eq!(node.init(&["--yes"]).1, "ward: ward init in the Rust build configures Python, Maven, Gradle, Cargo and .NET projects only so far; use Ward 0.12.x for this npm project.\n");
+    assert_eq!(node.init(&["--yes"]).1, "ward: ward init in the Rust build configures Python, Maven, Gradle, Cargo, .NET and Swift projects only so far; use Ward 0.12.x for this npm project.\n");
     assert_eq!(Repository::empty().init(&["--yes"]).1, "ward: No supported project detected in ..\n");
 }
 
@@ -248,4 +248,45 @@ fn a_tracked_openapi_spec_adds_the_openapi_gates_of_the_preset() {
     fastapi.write("pyproject.toml", &PYPROJECT.replace("requires-python", "dependencies = [\"fastapi\"]\nrequires-python"));
     fastapi.write("app/main.py", "from fastapi import FastAPI\napi = FastAPI()\n");
     assert_eq!(fastapi.init(&["--gate", "openapi-diff"]).1, "ward: openapi-diff checks a committed OpenAPI spec, so it is offered only when Git tracks openapi.yml, openapi.yaml, or openapi.json in src/main/resources or the project root. For a FastAPI app, export its document to openapi.json with: python -c \"import json; from app.main import api; print(json.dumps(api.openapi()))\" > openapi.json\n");
+}
+
+const XCODEBUILD: &str = "#!/bin/sh\nif [ \"$1\" = \"-version\" ]; then echo \"Xcode $XCODE_VERSION\"; echo 'Build version 17B1'; exit 0; fi\nexit 1\n";
+
+fn swift_package() -> Repository {
+    let repository = Repository::empty();
+    repository.write("Package.swift", "// swift-tools-version:5.9\nimport PackageDescription\nlet package = Package(name: \"App\", targets: [.target(name: \"App\"), .testTarget(name: \"AppTests\", dependencies: [\"App\"])])\n");
+    repository.write("Sources/App/A.swift", "struct A {}\n");
+    repository.write("Tests/AppTests/T.swift", "import XCTest\n");
+    repository.write(".swiftlint.yml", "# managed-by: ward\nx: 1\n");
+    repository.write(".ward/swift-tools/Package.swift", "// managed-by: ward\n");
+    repository.write(".ward/swiftlint-strict.yml", "user\n");
+    repository.write("bin/xcodebuild-version", "26.1\n");
+    repository.executable("xcodebuild", &XCODEBUILD.replace("$XCODE_VERSION", "$(cat \"$(dirname \"$0\")/xcodebuild-version\")"));
+    repository.executable("swift", SUCCEEDS);
+    repository
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_swift_package_retires_the_swiftlint_files_of_earlier_versions() {
+    let repository = swift_package();
+    let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
+    let expected = "Selected quality gate 'swift-build': AVAILABLE\nSelected quality gate 'swift-test': AVAILABLE\nSelected quality gate 'swift-coverage': AVAILABLE\nCreated ROOT/ward.toml\nPreserved user-owned rule file: ROOT/.ward/swiftlint-strict.yml\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
+    assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
+    assert!(!repository.0.join(".swiftlint.yml").exists());
+    assert!(!repository.0.join(".ward/swift-tools").exists());
+    assert_eq!(repository.read(".ward/swiftlint-strict.yml").as_deref(), Some("user\n"));
+    assert_eq!(repository.read("ward.toml"), Some(golden("init-swiftpm-strict/ward.toml.txt")));
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn an_old_xcode_stops_swift_init_before_it_writes() {
+    let repository = swift_package();
+    repository.write("bin/xcodebuild-version", "16.4\n");
+    let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
+    assert!(out.contains("  conflict   Package.swift  (user-owned, blocks initialization)\n               Xcode 16.4 is INCOMPATIBLE; Ward needs Xcode 26.0 or newer.\n"), "{out}");
+    assert_eq!((err.as_str(), code), ("ward: Cannot initialize ROOT: the selected changes conflict with user-owned content (Xcode 16.4 is INCOMPATIBLE; Ward needs Xcode 26.0 or newer.). No files were changed.\n", Some(2)));
+    assert!(repository.read("ward.toml").is_none());
+    assert!(repository.0.join(".swiftlint.yml").exists());
 }

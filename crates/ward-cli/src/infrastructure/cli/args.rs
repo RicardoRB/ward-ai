@@ -117,7 +117,7 @@ pub enum Action {
 }
 
 /// The arguments of `ward init`. `unported` names the first option this build does not run yet;
-/// `--install-tool`, `--accept-compatibility-updates`, `--replace-scripts` and `--scheme` change
+/// `--install-tool`, `--accept-compatibility-updates` and `--replace-scripts` change
 /// nothing for the projects it supports, so they are accepted and dropped.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct InitArgs {
@@ -130,6 +130,8 @@ pub struct InitArgs {
     pub overwrite: bool,
     pub yes: bool,
     pub prompt_hook: bool,
+    /// The Xcode scheme of an Xcode project, instead of the one shared scheme.
+    pub scheme: Option<String>,
     pub unported: Option<&'static str>,
 }
 
@@ -678,6 +680,7 @@ fn init_action(rest: &[String], base: usize) -> Action {
             overwrite: found.has("--overwrite"),
             yes: found.has("--yes"),
             prompt_hook: found.has("--prompt-hook"),
+            scheme: found.last("--scheme").map(str::to_owned),
             unported: INIT_UNPORTED_FLAGS.iter().find(|option| found.has(option)).or_else(|| INIT_UNPORTED_VALUES.iter().find(|option| found.last(option).is_some())).copied(),
         }),
     }

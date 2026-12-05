@@ -5,12 +5,13 @@ use super::dotnet::{self, DotnetTools};
 use super::jvm::{self, JvmTools};
 use super::python::{self, PythonTools};
 use super::rust::{self, RustTools};
+use super::swift::{self, SwiftTools};
 use super::templates::{configuration, editorconfig, ward_rules, EDITORCONFIG, WARD_FORMAT};
 use crate::application::agent::AgentIntegration;
 use crate::domain::agent::{agent_ids, FileAction, IntegrationRequest, IntegrationResult, IntegrationStatus, PlannedFileChange};
 use crate::domain::gate_definitions;
 use crate::domain::init::{layers, Approval, BuildFileChange, ConfigTarget, GateOption, InitEnvironment, InitFiles, InitSelection, OwnedSection, OwnedSectionChange, OwnedSectionGeneration, Preset, ToolchainSetup, WardArchitecture, ARCHITECTURES};
-use crate::domain::project::{Framework, Project, Toolchain};
+use crate::domain::project::{BuildTool, Framework, Project, Toolchain};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -85,6 +86,7 @@ impl InitService {
             Toolchain::Jvm => JvmTools { project, preset, available: setup.runner_available(project), release_tag: self.environment.has_release_tag(&project.root) }.gates(),
             Toolchain::Rust => RustTools { preset, cargo: setup.runner_available(project), llvm_cov: setup.tool_available("cargo-llvm-cov"), mutants: setup.tool_available("cargo-mutants") }.gates(),
             Toolchain::Dotnet => DotnetTools { preset, available: setup.runner_available(project) }.gates(),
+            Toolchain::Swift => SwiftTools { preset, available: setup.runner_available(project), xcode: setup.xcode(project)? }.gates(),
             _ => PythonTools {
                 project,
                 preset,
@@ -126,6 +128,7 @@ impl InitService {
             Toolchain::Jvm => jvm::preset_gates(preset),
             Toolchain::Rust => rust::preset_gates(preset),
             Toolchain::Dotnet => dotnet::preset_gates(preset),
+            Toolchain::Swift => swift::preset_gates(project.build_tool == BuildTool::Xcode),
             _ => python::preset_gates(preset, project.framework),
         };
         gates.iter().map(|gate| (*gate).to_owned()).collect()
@@ -270,6 +273,7 @@ impl InitService {
             .map(|target| {
                 let action = match &target {
                     ConfigTarget::Keep { .. } => FileAction::PreserveUserOwned,
+                    ConfigTarget::Remove { .. } => FileAction::Remove,
                     ConfigTarget::Write { file, content } => match self.files.read(file) {
                         None => FileAction::Create,
                         Some(existing) if !OWNED_MARKERS.iter().any(|marker| existing.starts_with(marker)) => FileAction::PreserveUserOwned,
@@ -349,10 +353,13 @@ impl InitService {
                     applied.rule_files.push((file.clone(), self.files.read(&file)));
                     self.files.write(&file, &content)?;
                 }
-                (target, FileAction::PreserveUserOwned) => {
-                    result.warnings.extend(detail(&target));
-                    result.preserved.push(target.file().to_path_buf());
+                (ConfigTarget::Remove { file, .. }, FileAction::Remove) if file.is_dir() => self.files.remove_tree(&file)?,
+                (ConfigTarget::Remove { file, .. }, FileAction::Remove) => {
+                    applied.rule_files.push((file.clone(), self.files.read(&file)));
+                    self.files.restore(&file, None)?;
                 }
+                // 0.12.x shows a kept file's detail in the plan only.
+                (target, FileAction::PreserveUserOwned) => result.preserved.push(target.file().to_path_buf()),
                 _ => {}
             }
         }
@@ -394,6 +401,7 @@ fn gitignore(project: &Project) -> &'static str {
         Toolchain::Python => ".ward/reports/\nmutants/\n.coverage\n.ward/cache/\n",
         Toolchain::Rust => ".ward/reports/\nmutants.out/\nmutants.out.old/\n.ward/cache/\n",
         Toolchain::Dotnet => ".ward/reports/\n.ward/stryker/\nbin/\nobj/\n.ward/cache/\n",
+        Toolchain::Swift => ".ward/reports/\n.ward/cache/\n",
         _ => ".ward/cache/\n",
     }
 }
@@ -405,7 +413,7 @@ fn layered(project: &Project) -> bool {
 
 fn detail(target: &ConfigTarget) -> Vec<String> {
     match target {
-        ConfigTarget::Keep { detail: Some(detail), .. } => vec![detail.clone()],
+        ConfigTarget::Keep { detail: Some(detail), .. } | ConfigTarget::Remove { detail, .. } => vec![detail.clone()],
         _ => Vec::new(),
     }
 }
