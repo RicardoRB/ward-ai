@@ -73,6 +73,7 @@ pub mod members_misc;
 pub mod method_override;
 pub mod more2;
 pub mod more3;
+pub mod module_order;
 pub mod more_small;
 pub mod names;
 pub mod non_serializable;
