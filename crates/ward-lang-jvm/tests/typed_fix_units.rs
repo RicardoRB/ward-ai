@@ -102,3 +102,19 @@ fn int_literals_with_a_radix_wrap_like_the_language_reads_them() {
     assert_typed(rule, binary_operand_type(int_comparison()));
     assert!(passing(rule, binary_operand_type(int_comparison())).is_empty());
 }
+
+#[test]
+fn signed_byte_or_skips_two_non_negative_constants() {
+    let rule = "bit-ior-of-signed-byte";
+    let bytes = || BinaryRule {
+        operators: ["|".to_owned()].into(),
+        types: BTreeMap::from([("byte".to_owned(), Range::default())]),
+        both: false,
+        skip_non_negative_constants: true,
+    };
+    assert_typed(rule, binary_operand_type(bytes()));
+    assert!(passing(rule, binary_operand_type(bytes())).is_empty());
+    let mut keeping = bytes();
+    keeping.skip_non_negative_constants = false;
+    assert!(!passing(rule, binary_operand_type(keeping)).is_empty());
+}
