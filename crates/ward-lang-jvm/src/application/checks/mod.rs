@@ -1,4 +1,5 @@
 //! The declarative checks that only Java rules use, and the providers a Java run registers.
+mod api;
 mod compat;
 mod declared_state;
 mod flowed;
@@ -38,6 +39,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(targets::checks());
         all.extend(compat::checks());
         all.extend(numeric::checks());
+        all.extend(api::checks());
         all
     }
 }

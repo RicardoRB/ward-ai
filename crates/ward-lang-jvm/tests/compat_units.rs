@@ -1,7 +1,9 @@
 //! Direct cases of the type-compatibility checks, run with the type facts of their fixtures.
-mod common_fixtures;
 
-use common_fixtures::assert_typed;
+#[path = "common/fixtures.rs"]
+mod fixtures;
+
+use fixtures::assert_typed;
 use ward_lang_jvm::domain::checks::argument_entries::{Entry, incompatible_argument};
 use ward_lang_jvm::domain::checks::cast_checks as casts;
 use ward_lang_jvm::domain::checks::comparison_contract::comparison_contract;

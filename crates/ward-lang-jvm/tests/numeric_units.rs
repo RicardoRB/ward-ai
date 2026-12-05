@@ -1,7 +1,9 @@
 //! Direct cases of the numeric checks, run with the type facts of their fixtures and inline.
-mod common_fixtures;
 
-use common_fixtures::assert_typed;
+#[path = "common/fixtures.rs"]
+mod fixtures;
+
+use fixtures::assert_typed;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;

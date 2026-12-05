@@ -7,7 +7,7 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::application::rule::parse_type_facts;
 use ward_frontend::infrastructure::java::JavaFrontend;
 
-fn fixture(rule: &str, file: &str) -> Option<String> {
+pub fn fixture(rule: &str, file: &str) -> Option<String> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../ward-cli/src/test/resources/rules/java")
         .join(rule);
