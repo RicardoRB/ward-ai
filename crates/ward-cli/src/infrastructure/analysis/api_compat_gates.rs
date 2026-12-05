@@ -2,6 +2,7 @@
 //! Every other native type goes to the gates behind this one.
 
 use super::core_gates::into_result;
+use super::jdk_image::running_jdk;
 use crate::application::gates::NativeGates;
 use crate::domain::config::GateConfiguration;
 use crate::domain::gate::{GateResult, QualityGate};
@@ -52,7 +53,7 @@ impl QualityGate for ApiCompatQualityGate {
             options: self.check.api_compat.clone(),
             revisions: &revisions,
             working: &FileSystemWorkingFiles,
-            surfaces: &JavaSurfaces { jdk: JdkClasses::bundled() },
+            surfaces: &JavaSurfaces { jdk: running_jdk(&ProcessRunner) },
         };
         into_result(gate.execute(&project.root))
     }

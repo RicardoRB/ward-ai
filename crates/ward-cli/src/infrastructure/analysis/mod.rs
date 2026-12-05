@@ -3,6 +3,7 @@
 
 mod api_compat_gates;
 mod core_gates;
+mod jdk_image;
 mod coverage_gates;
 mod dependency_gates;
 mod documents;
