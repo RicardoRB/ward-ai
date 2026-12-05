@@ -13,6 +13,7 @@ final class RustBuildScripts {
   // shortcut: a script is the file named build.rs; a custom `build = "..."` path in the manifest is
   // not read, so upgrade when a script with another name is reported.
   private static final String SCRIPT_NAME = "build.rs";
+  private static final int ONE_ARGUMENT = 1;
   private static final Pattern ENV_READ = Pattern.compile("(?:^|.*::)env::var(?:_os)?$");
   private static final Set<String> CARGO_NAMES =
       Set.of(
@@ -51,7 +52,7 @@ final class RustBuildScripts {
       return false;
     }
     final List<SyntaxNode> arguments = RustTrees.children(params, RustKinds.EXPRESSION);
-    if (arguments.size() != 1) {
+    if (arguments.size() != ONE_ARGUMENT) {
       return false;
     }
     final String name = RustStringLiterals.value(RustTrees.text(arguments.get(0)));
