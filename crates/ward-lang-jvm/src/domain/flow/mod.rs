@@ -7,6 +7,7 @@ mod calls;
 mod control_flow;
 mod fields;
 mod guards;
+mod kotlin;
 mod loops;
 mod lowering;
 mod names;
@@ -22,3 +23,4 @@ mod tries;
 mod types;
 
 pub use control_flow::{JavaControlFlow, SUPERTYPE_MARK};
+pub use kotlin::KotlinControlFlow;

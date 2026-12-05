@@ -6,6 +6,8 @@ mod expressions;
 mod types;
 mod walk;
 
+pub(crate) use expressions::plain_name;
+
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use walk::Walk;

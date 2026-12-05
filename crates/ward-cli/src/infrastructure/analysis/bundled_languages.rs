@@ -23,6 +23,7 @@ use ward_lang_csharp::infrastructure::support::csharp_support;
 use ward_lang_jvm::application::checks::taint::java_spec_source;
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_jvm::application::checks::kotlin_taint::kotlin_spec_source;
+use ward_lang_jvm::domain::flow::KotlinControlFlow;
 use ward_lang_jvm::domain::kotlin_scopes::KotlinScopes;
 use ward_lang_jvm::infrastructure::builtins::KotlinBuiltins;
 use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
@@ -136,7 +137,10 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
                 .with_manifests(PYTHON_TEMPLATES.map(str::to_owned)),
             support(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),
             support(AnalysisLanguage::Java, Arc::new(JavaFrontend)),
-            support(AnalysisLanguage::Kotlin, Arc::new(KotlinFrontend)).with_scopes(Arc::new(KotlinScopes::new(Arc::new(KotlinBuiltins)))),
+            support(AnalysisLanguage::Kotlin, Arc::new(KotlinFrontend))
+                .with_scopes(Arc::new(KotlinScopes::new(Arc::new(KotlinBuiltins))))
+                .with_flow(Arc::new(KotlinControlFlow))
+                .with_capabilities([RuleCapability::Dataflow, RuleCapability::Taint]),
             support(AnalysisLanguage::Swift, Arc::new(SwiftFrontend))
                 .with_scopes(Arc::new(SwiftScopes::new(Arc::new(SwiftBuiltins))))
                 .with_capabilities([RuleCapability::Symbols]),

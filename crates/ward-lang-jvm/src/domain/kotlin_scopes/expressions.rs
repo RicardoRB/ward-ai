@@ -27,7 +27,7 @@ const CHAIN: [&str; 15] = [
 const ASSIGNMENT_PARTS: usize = 3;
 
 /// The name an expression chain is made of alone, if it is one.
-fn plain_name(expression: &SyntaxNode) -> Option<&SyntaxNode> {
+pub(crate) fn plain_name(expression: &SyntaxNode) -> Option<&SyntaxNode> {
     let mut current = expression;
     while CHAIN.contains(&current.kind.as_str()) && current.children.len() == 1 {
         current = &current.children[0];

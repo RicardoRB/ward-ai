@@ -118,6 +118,30 @@ impl TypeNames {
         }
     }
 
+    /// The names a file of another JVM language declares.
+    pub(super) const fn from_parts(
+        imports: HashMap<String, String>,
+        wildcards: Vec<String>,
+        package: String,
+    ) -> Self {
+        Self {
+            imports,
+            wildcards,
+            package,
+        }
+    }
+
+    /// The qualified names an annotation written by `written` may have: the imported one, or the
+    /// name itself and the name in each wildcard package.
+    pub(super) fn annotation_candidates(&self, written: &str) -> Vec<String> {
+        if self.imports.contains_key(written) || written.contains('.') {
+            return vec![self.annotation(written)];
+        }
+        std::iter::once(written.to_owned())
+            .chain(self.wildcards.iter().map(|wildcard| format!("{wildcard}.{written}")))
+            .collect()
+    }
+
     pub(super) fn package_name(&self) -> &str {
         &self.package
     }

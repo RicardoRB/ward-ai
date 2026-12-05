@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::{LanguageFrontend, ScopeAnalysis};
+use ward_analysis_api::domain::port::{ControlFlowLowering, LanguageFrontend, ScopeAnalysis};
 use ward_analysis_engine::application::rule::{
     CheckProvider, CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport,
     ModifierTables, RuleEngine, RuleFile, parse_modifier_table,
@@ -40,6 +40,8 @@ pub struct Language {
     pub providers: fn() -> Vec<Box<dyn CheckProvider>>,
     /// The scope analysis of the language, if the rules read scopes.
     pub scopes: Option<Arc<dyn ScopeAnalysis>>,
+    /// The control-flow lowering of the language, if the rules read graphs.
+    pub flow: Option<Arc<dyn ControlFlowLowering>>,
 }
 
 fn rule_files(language: &Language) -> Vec<PathBuf> {
@@ -112,6 +114,11 @@ fn engine(language: &Language, registry: CheckRegistry) -> Engine {
     let mut support = FrontendSupport::new(language.language, language.frontend.clone());
     if let Some(scopes) = &language.scopes {
         support = support.with_scopes(scopes.clone());
+    }
+    if let Some(flow) = &language.flow {
+        support = support
+            .with_flow(flow.clone())
+            .with_capabilities([RuleCapability::Dataflow, RuleCapability::Taint]);
     }
     Engine {
         rules: RuleEngine::new(Arc::new(matcher)),
