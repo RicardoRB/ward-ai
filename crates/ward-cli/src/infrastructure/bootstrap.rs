@@ -1,7 +1,7 @@
 //! Wires the object graph of the process, explicitly: Rust has no runtime container and the
 //! 0.12.x Dagger component is explicit too.
 
-use super::analysis::{CoreNativeGates, EngineNativeGates, FileSystemRuleConfigurations, FileSystemSourceUnits, UnavailableNativeGates, python_toolkit};
+use super::analysis::{CoreNativeGates, EngineNativeGates, FileRuleSelection, FileSystemRuleConfigurations, FileSystemSourceUnits, bundled_catalog, UnavailableNativeGates, python_toolkit};
 use super::cli::{self, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::format::{EditorConfigFormatTargets, FileSystemSourceFiles};
@@ -13,6 +13,7 @@ use crate::application::check_service::CheckService;
 use crate::application::format::FormatService;
 use crate::application::gates::GateFactory;
 use crate::application::quality_loop::QualityLoop;
+use crate::application::rules::RulesService;
 use std::rc::Rc;
 use ward_analysis_engine::domain::format::{FormatterEntry, FormatterRegistry};
 use ward_frontend::infrastructure::format::python::{PythonFormatSyntax, PythonFormatter};
@@ -35,6 +36,7 @@ pub fn run_process() -> i32 {
     ));
     let sources: Rc<dyn SourceUnits> = Rc::new(FileSystemSourceUnits::new(executor.clone()));
     let configurations: Rc<dyn RuleConfigurationFiles> = Rc::new(FileSystemRuleConfigurations);
+    let rules = RulesService::new(bundled_catalog().0, Rc::clone(&configurations), Box::new(FileRuleSelection));
     let native = EngineNativeGates::new(
         Rc::new(python_toolkit()),
         (sources, configurations),
@@ -49,6 +51,6 @@ pub fn run_process() -> i32 {
         Box::new(FilePathExistence),
     );
     let quality_loop = QualityLoop::new(Box::new(ProcessAgentRunners), Box::new(GitWorkingTree::new(executor)));
-    let services = Services { check, quality_loop, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
+    let services = Services { check, quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
     cli::run(&args, &environment, &services, &mut std::io::stdout().lock(), &mut std::io::stderr().lock())
 }

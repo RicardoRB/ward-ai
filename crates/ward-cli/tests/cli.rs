@@ -441,3 +441,60 @@ fn loop_without_a_project_is_a_gate_error_and_its_usage_errors_exit_2() {
     assert!(String::from_utf8_lossy(&usage.stderr).starts_with("Missing required option: '--agent-command=<agentCommand>'\nUsage: ward loop"));
     assert_eq!(normalise(&stdout(&project.ward(&["loop", "--help"])), &project.0), golden("help-loop.txt"));
 }
+
+#[test]
+fn rules_list_and_show_print_the_same_reports_as_the_jar() {
+    let cases: [(&[&str], &str); 9] = [
+        (&["rules", "list", "--language", "openapi"], "rules-list-openapi.txt"),
+        (&["rules", "list", "--language", "swift", "--preset", "strict", "--format", "json"], "rules-list-swift-strict.json"),
+        (&["rules", "list", "--category", "build"], "rules-list-build.txt"),
+        (&["rules", "list", "--preset", "none", "--language", "android"], "rules-list-android-none.txt"),
+        (&["rules", "show", "ward:java/cyclomatic-complexity"], "rules-show-integer.txt"),
+        (&["rules", "show", "ward:java/cyclomatic-complexity", "--format", "json"], "rules-show-integer.json"),
+        (&["rules", "show", "ward:csharp/command-injection", "--format", "json"], "rules-show-enum.json"),
+        (&["rules", "show", "ward:build/minimum-build-tool-version"], "rules-show-build.txt"),
+        (&["rules", "show", "ward:python/bare-except"], "rules-show-plain.txt"),
+    ];
+    for (args, file) in cases {
+        assert_run(args, file, 0);
+    }
+}
+
+#[test]
+fn rules_help_and_usage_errors_exit_like_the_jar() {
+    for (sub, file) in [("list", "help-rules-list.txt"), ("show", "help-rules-show.txt"), ("enable", "help-rules-enable.txt"), ("disable", "help-rules-disable.txt")] {
+        assert_run(&["rules", sub, "--help"], file, 0);
+    }
+    let project = Project::from("commands");
+    let usage = project.ward(&["rules"]);
+    assert_eq!((usage.status.code(), stderr(&usage)), (Some(2), golden("help-rules.txt")));
+    let unknown = project.ward(&["rules", "bogus"]);
+    assert!(stderr(&unknown).starts_with("Unmatched argument at index 1: 'bogus'\nUsage: ward rules"));
+    let missing = project.ward(&["rules", "show"]);
+    assert!(stderr(&missing).starts_with("Missing required parameter: '<id>'\nUsage: ward rules show"));
+    let extra = project.ward(&["rules", "show", "a", "b"]);
+    assert!(stderr(&extra).starts_with("Unmatched argument at index 3: 'b'"));
+    let format = project.ward(&["rules", "list", "--format", "xml"]);
+    assert_eq!((format.status.code(), stderr(&format).as_str()), (Some(2), "ward rules list: --format must be text or json\n"));
+}
+
+#[test]
+fn rules_enable_and_disable_edit_ward_rules_toml_like_the_jar() {
+    let project = Project::from("commands");
+    let file = project.0.join("ward-rules.toml");
+    let run = |args: &[&str]| {
+        let out = project.ward(args);
+        (stdout(&out), stderr(&out), out.status.code().expect("exit"))
+    };
+    assert_eq!(run(&["rules", "enable", "ward:python/bare-except"]).0, "enabled ward:python/bare-except in ward-rules.toml\n");
+    assert_eq!(fs::read_to_string(&file).expect("file"), "version = 1\n\n[select]\ninclude = [\"python.bare-except\"]\n");
+    run(&["rules", "disable", "ward:java/cyclomatic-complexity", "ward:python/bare-except"]);
+    assert_eq!(
+        fs::read_to_string(&file).expect("file"),
+        "version = 1\n\n[select]\nexclude = [\"java.cyclomatic-complexity\", \"python.bare-except\"]\ninclude = []\n"
+    );
+    let unknown = run(&["rules", "disable", "ward:java/nope"]);
+    assert_eq!((unknown.1.as_str(), unknown.2), ("ward rules disable: unknown rule id \"ward:java/nope\"\n", 2));
+    let selected = run(&["rules", "list", "--selected", "--language", "python"]);
+    assert!(selected.0.contains("ward:python/") && !selected.0.contains("bare-except"));
+}

@@ -7,5 +7,6 @@ pub mod format;
 pub mod gates;
 pub mod prerequisites;
 pub mod quality_loop;
+pub mod rules;
 pub mod runner;
 pub mod selection;
