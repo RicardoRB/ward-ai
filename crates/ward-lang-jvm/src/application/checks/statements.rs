@@ -16,10 +16,11 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 38] = [
+    let table: [Plain; 39] = [
         ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
+        ("preserve-stack-trace", branches::preserve_stack_trace),
         ("array-last-parameter", find::array_last_parameter),
         ("applet-constructor", find::applet_constructor),
         ("throws-exception", find::throws_exception),

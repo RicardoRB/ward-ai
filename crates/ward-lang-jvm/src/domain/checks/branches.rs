@@ -1,6 +1,6 @@
 //! Java checks on `switch` groups and boolean expressions.
 use super::jnodes::kids;
-use super::support::{FindBoxed, Hit};
+use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -171,6 +171,62 @@ pub fn declaration_order() -> FindBoxed {
                 furthest = furthest.max(member.group);
                 if member.group <= INSTANCE_VARIABLE {
                     last_access[member.group] = Some(member.access);
+                }
+            }
+        }
+        hits
+    })
+}
+
+fn is_new_throw(node: &SyntaxNode) -> bool {
+    let parts = &node.children;
+    parts.len() > 1
+        && parts[0].kind == "'throw'"
+        && (text(&parts[1]).starts_with("new") || parts[1].children.iter().any(|c| c.kind == "creator"))
+}
+
+fn collect_throws<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
+    if node.kind == "catchClause" {
+        return;
+    }
+    if is_new_throw(node) {
+        found.push(node);
+    }
+    for child in &node.children {
+        collect_throws(child, found);
+    }
+}
+
+fn argument_texts(arguments: &SyntaxNode) -> Vec<String> {
+    let mut texts = Vec::new();
+    for child in &arguments.children {
+        match child.kind.as_str() {
+            EXPRESSION => texts.push(text(child)),
+            "expressionList" => texts.extend(kids(child, EXPRESSION).into_iter().map(text)),
+            _ => {}
+        }
+    }
+    texts
+}
+
+/// A `throw new ...` in a `catch` clause that does not pass the caught exception on.
+pub fn preserve_stack_trace() -> FindBoxed {
+    Box::new(|root, _| {
+        let mut hits = Vec::new();
+        for visit in visits(root, &|k| k == "catchClause") {
+            let caught = kids(visit.node, "identifier").first().map(|n| text(n)).unwrap_or_default();
+            let mut throws = Vec::new();
+            for child in &visit.node.children {
+                collect_throws(child, &mut throws);
+            }
+            for throwing in throws {
+                let preserves = all_descendants(throwing)
+                    .into_iter()
+                    .filter(|n| n.kind == "arguments")
+                    .flat_map(argument_texts)
+                    .any(|argument| argument == caught);
+                if !preserves {
+                    hits.push(Hit::at(throwing.span));
                 }
             }
         }
