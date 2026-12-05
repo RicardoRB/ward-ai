@@ -10,6 +10,7 @@ use crate::domain::checks::typed_misc as misc;
 use crate::domain::checks::{enum_switch, typed_scope};
 use crate::domain::checks::call_facts;
 use crate::domain::checks::operands::{self, Range};
+use crate::domain::checks::shape;
 use crate::domain::checks::simple as syntax;
 use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
 use crate::domain::checks::support::{TypedCheck, TypedFind};
@@ -335,5 +336,33 @@ fn syntax_checks() -> Vec<(String, CheckFactory)> {
     all.push(("static-import-count".to_owned(), with_limit("max", syntax::static_import_count_limit)));
     all.push(("import-count".to_owned(), with_limit("minimum", syntax::import_count)));
     all.push(("unit-test-assert-count".to_owned(), with_limit("max", syntax::unit_test_assert_count)));
+    all.extend(shape_checks());
+    all
+}
+
+fn shape_checks() -> Vec<(String, CheckFactory)> {
+    let table: [(&str, Find); 3] = [
+        ("constants-in-interface", shape::CONSTANTS_IN_INTERFACE),
+        ("transient-in-plain-class", shape::TRANSIENT_IN_PLAIN_CLASS),
+        ("terminate-vm", |root, unit| shape::terminate_vm()(root, unit)),
+    ];
+    let mut all: Vec<(String, CheckFactory)> = table
+        .into_iter()
+        .map(|(name, find)| (name.to_owned(), message_only(find)))
+        .collect();
+    all.push(("null-assignment".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let check = FindCheck::new(body.required("message")?, shape::null_assignment());
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })));
+    all.push(("anonymous-lines".to_owned(), with_limit("max", shape::anonymous_lines)));
+    all.push(("array-trailing-comma".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let demand = body.boolean_or("always-demand-trailing-comma", false)?;
+        let check = FindCheck::new(body.required("message")?, shape::array_trailing_comma(demand));
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })));
+    all.push(("illegal-catch".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let check = FindCheck::new(body.required("message")?, shape::illegal_catch(body.strings("illegal-classes")?));
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })));
     all
 }
