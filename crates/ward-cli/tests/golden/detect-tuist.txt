@@ -1,0 +1,7 @@
+Project detected
+
+Language:     Swift
+Build tool:   Tuist
+Framework:    None
+Swift:        6.2
+Project root: <ROOT>

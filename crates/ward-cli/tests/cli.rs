@@ -544,3 +544,21 @@ fn rules_enable_and_disable_edit_ward_rules_toml_like_the_jar() {
     let selected = run(&["rules", "list", "--selected", "--language", "python"]);
     assert!(selected.0.contains("ward:python/") && !selected.0.contains("bare-except"));
 }
+
+#[test]
+fn detect_names_the_project_of_every_toolchain_like_the_jar() {
+    let cases = [
+        "maven-spring", "maven-both", "maven-modules:a", "gradle-android-mod", "node-turbo", "node-turbo:packages/a", "node-pnpmws",
+        "node-pythonmember", "node-pythonmember:svc", "python-venv", "python-uvws", "python-uvws:pkgs/a", "cargo-ws", "cargo-ws:crates/a",
+        "swiftpm", "xcode", "tuist", "dotnet-sln", "dotnet-sln:src/A", "sources-mixed", "go",
+    ];
+    for case in cases {
+        let (fixture, sub) = case.split_once(':').unwrap_or((case, "."));
+        let project = Project::from(&format!("detect/{fixture}"));
+        fs::create_dir_all(project.0.join(".git")).expect("git dir");
+        let start = project.0.join(sub);
+        let out = project.ward(&["detect", "-C", start.to_str().expect("utf-8 path")]);
+        let golden_file = format!("detect-{}.txt", case.replace([':', '/'], "-"));
+        assert_eq!(normalise(&stdout(&out), &project.0), golden(&golden_file), "detect of {case}");
+    }
+}

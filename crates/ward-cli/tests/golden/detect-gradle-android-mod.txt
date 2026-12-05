@@ -1,0 +1,6 @@
+Project detected
+
+Language:     Java
+Build tool:   Gradle
+Framework:    Android
+Project root: <ROOT>

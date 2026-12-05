@@ -1,0 +1,8 @@
+Project detected
+
+Language:     JavaScript
+Languages:    Java, JavaScript, Rust
+Build tool:   sources only
+Framework:    None
+Node:         
+Project root: <ROOT>

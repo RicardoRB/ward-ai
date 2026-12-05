@@ -1,0 +1,7 @@
+Project detected
+
+Language:     Python
+Build tool:   pip
+Framework:    None
+Python:       3.14
+Project root: <ROOT>

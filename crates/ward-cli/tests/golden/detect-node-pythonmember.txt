@@ -1,0 +1,7 @@
+Project detected
+
+Language:     JavaScript
+Build tool:   npm
+Framework:    None
+Node:         24
+Project root: <ROOT>
