@@ -16,6 +16,7 @@ use ward_analysis_api::domain::port::{
 /// Runs rules only where the frontend of their language provides the capability. A unit or rule
 /// that fails is recorded as an execution error and the run goes on. Findings come back sorted, so
 /// the same input gives the same output, whatever the work limit.
+#[derive(Clone)]
 pub struct RuleEngine {
     matcher: Arc<dyn RuleMatcher>,
     limit: Arc<WorkLimit>,
@@ -98,9 +99,9 @@ impl RuleEngine {
         let mut collector = RuleRunCollector::default();
         let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
         let rules_key = cache::rules_digest(rules);
-        // shortcut: a cached run does not follow calls into other files, since the key of a unit
-        // does not cover the files it depends on; add their digest to the key to lift it.
-        let no_related = Related::default();
+        // The key of a unit covers the files it follows calls into, so a changed dependency is
+        // analysed again.
+        let related = self.related(units, frontends, rules);
         let outcomes = self.limit.map(units, |unit| {
             let analyse = || {
                 analyze_unit(
@@ -108,10 +109,11 @@ impl RuleEngine {
                     &support,
                     &prepared,
                     self.file_work.as_ref(),
-                    &no_related,
+                    &related,
                 )
             };
-            cache::through(cache, &cache::unit_key(version, &rules_key, unit), analyse)
+            let key = cache::unit_key(version, &rules_key, unit, related.digest_of(unit.path()));
+            cache::through(cache, &key, analyse)
         });
         let cached = outcomes.iter().filter(|(_, hit)| *hit).count();
         let analyzed = outcomes.len() - cached;
