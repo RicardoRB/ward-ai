@@ -10,7 +10,9 @@ use crate::domain::checks::typed_misc as misc;
 use crate::domain::checks::{enum_switch, typed_scope};
 use crate::domain::checks::call_facts;
 use crate::domain::checks::operands::{self, Range};
+use crate::domain::checks::imports::{self, IllegalImports};
 use crate::domain::checks::limits;
+use crate::domain::checks::names::{self, IllegalThrows};
 use crate::domain::checks::shape;
 use crate::domain::checks::simple as syntax;
 use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
@@ -339,6 +341,7 @@ fn syntax_checks() -> Vec<(String, CheckFactory)> {
     all.push(("unit-test-assert-count".to_owned(), with_limit("max", syntax::unit_test_assert_count)));
     all.extend(shape_checks());
     all.extend(limit_checks());
+    all.extend(name_checks());
     all
 }
 
@@ -399,4 +402,68 @@ fn shape_checks() -> Vec<(String, CheckFactory)> {
         Ok(BuiltCheck::Unit(Box::new(check)))
     })));
     all
+}
+
+const ILLEGAL_TYPES: [&str; 12] = [
+    "HashMap",
+    "HashSet",
+    "LinkedHashMap",
+    "LinkedHashSet",
+    "TreeMap",
+    "TreeSet",
+    "java.util.HashMap",
+    "java.util.HashSet",
+    "java.util.LinkedHashMap",
+    "java.util.LinkedHashSet",
+    "java.util.TreeMap",
+    "java.util.TreeSet",
+];
+
+fn built(body: &RuleBody, find: FindBoxed) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(FindCheck::new(body.required("message")?, find))))
+}
+
+fn illegal_import(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let config = IllegalImports {
+        packages: body.optional_strings("illegal-pkgs")?,
+        classes: body.optional_strings("illegal-classes")?,
+        regexp: body.boolean_or("regexp", false)?,
+    };
+    built(body, imports::illegal_import(config).map_err(BodyError::Invalid)?)
+}
+
+fn illegal_type(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let mut names = body.optional_strings("illegal-class-names")?;
+    if names.is_empty() {
+        names = ILLEGAL_TYPES.into_iter().map(str::to_owned).collect();
+    }
+    built(body, names::illegal_type(names))
+}
+
+fn illegal_throws(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let config = IllegalThrows {
+        classes: body.strings("illegal-classes")?,
+        ignored_names: body.strings("ignored-method-names")?,
+        ignore_overridden: body.boolean_or("ignore-overridden-methods", true)?,
+    };
+    built(body, names::illegal_throws(config))
+}
+
+fn name_checks() -> Vec<(String, CheckFactory)> {
+    vec![
+        ("static-import".to_owned(), CheckFactory::new(|body: &RuleBody| {
+            built(body, imports::static_import(body.optional_strings("excludes")?))
+        })),
+        ("illegal-import".to_owned(), CheckFactory::new(illegal_import)),
+        ("redundant-import".to_owned(), plain(imports::redundant_import)),
+        ("illegal-instantiation".to_owned(), CheckFactory::new(|body: &RuleBody| {
+            built(body, names::illegal_instantiation(body.optional_strings("classes")?))
+        })),
+        ("illegal-type".to_owned(), CheckFactory::new(illegal_type)),
+        ("illegal-throws".to_owned(), CheckFactory::new(illegal_throws)),
+        ("return-count".to_owned(), CheckFactory::new(|body: &RuleBody| {
+            let find = names::return_count(body.integer("max")?, body.integer("max-for-void")?);
+            built(body, find)
+        })),
+    ]
 }

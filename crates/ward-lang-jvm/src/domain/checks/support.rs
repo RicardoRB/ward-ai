@@ -85,6 +85,8 @@ pub struct Hit {
     pub span: Span,
     /// What `{value}` stands for, empty when the message has none.
     pub value: String,
+    /// What `{max}` stands for when it differs per place; empty keeps the rule's own limit.
+    pub limit: String,
 }
 
 impl Hit {
@@ -94,6 +96,7 @@ impl Hit {
         Self {
             span,
             value: String::new(),
+            limit: String::new(),
         }
     }
 
@@ -103,6 +106,17 @@ impl Hit {
         Self {
             span,
             value: value.into(),
+            limit: String::new(),
+        }
+    }
+
+    /// A place, with the text `{value}` and the text `{max}` stand for.
+    #[must_use]
+    pub fn with_limit(span: Span, value: impl Into<String>, limit: impl Into<String>) -> Self {
+        Self {
+            span,
+            value: value.into(),
+            limit: limit.into(),
         }
     }
 }
@@ -127,11 +141,18 @@ impl FindCheck {
     }
 }
 
+impl FindCheck {
+    fn fill(&self, hit: &Hit) -> String {
+        let message = self.message.replace("{value}", &hit.value);
+        if hit.limit.is_empty() { message } else { message.replace("{max}", &hit.limit) }
+    }
+}
+
 impl RuleCheck for FindCheck {
     fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
         (self.find)(root, unit)
             .into_iter()
-            .map(|hit| RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value)))
+            .map(|hit| RuleMatch::at(hit.span, self.fill(&hit)))
             .collect()
     }
 }

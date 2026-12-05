@@ -5,6 +5,8 @@ pub mod descendant_count;
 pub mod enum_switch;
 pub mod identity;
 pub mod members;
+pub mod names;
+pub mod imports;
 pub mod jsyntax;
 pub mod limits;
 pub mod lines;
