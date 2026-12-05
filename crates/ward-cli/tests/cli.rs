@@ -65,7 +65,13 @@ fn stderr(out: &Output) -> String {
 
 /// The normalisation of crates/ward-parity: `<ROOT>` for the directory, zero for every `durationMs`.
 fn normalise(text: &str, root: &Path) -> String {
-    let text = text.replace(root.to_str().expect("utf-8 path"), "<ROOT>");
+    let mut text = text.to_owned();
+    for form in root_forms(root) {
+        // JSON writes a Windows path with doubled backslashes.
+        text = text.replace(&form.replace('\\', "\\\\"), "<ROOT>").replace(&form, "<ROOT>");
+    }
+    // A path under the root uses the platform separator; the goldens were written with `/`.
+    let text = text.replace("<ROOT>\\\\", "<ROOT>/").replace("<ROOT>\\", "<ROOT>/");
     let mut result = String::new();
     let mut rest = text.as_str();
     while let Some(at) = rest.find("\"durationMs\":") {
@@ -75,6 +81,16 @@ fn normalise(text: &str, root: &Path) -> String {
         rest = tail.trim_start_matches(|c: char| c.is_ascii_digit());
     }
     result + rest
+}
+
+/// The root as the test made it and as the binary prints it: Windows runners give the
+/// temporary folder in its short 8.3 form, and the binary prints the long canonical one.
+fn root_forms(root: &Path) -> Vec<String> {
+    let given = root.to_str().expect("utf-8 path").to_owned();
+    let canonical = fs::canonicalize(root)
+        .map(|path| path.to_string_lossy().trim_start_matches(r"\\?\").to_owned())
+        .unwrap_or_else(|_| given.clone());
+    if canonical == given { vec![given] } else { vec![canonical, given] }
 }
 
 /// A golden file with the version of the jar that wrote it replaced by this binary's version.
