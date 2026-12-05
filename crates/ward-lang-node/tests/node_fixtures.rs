@@ -117,12 +117,20 @@ fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
     (
         engine,
         vec![
-            FrontendSupport::new(AnalysisLanguage::TypeScript, typescript).with_scopes(Arc::new(
-                NodeScopes::new(Arc::new(NodeBuiltins::typescript())),
-            )),
-            FrontendSupport::new(AnalysisLanguage::JavaScript, javascript).with_scopes(Arc::new(
-                NodeScopes::new(Arc::new(NodeBuiltins::javascript())),
-            )),
+            FrontendSupport::new(AnalysisLanguage::TypeScript, typescript)
+                .with_scopes(Arc::new(NodeScopes::new(Arc::new(
+                    NodeBuiltins::typescript(),
+                ))))
+                .with_flow(Arc::new(
+                    ward_lang_node::domain::flow::NodeControlFlow::new(),
+                )),
+            FrontendSupport::new(AnalysisLanguage::JavaScript, javascript)
+                .with_scopes(Arc::new(NodeScopes::new(Arc::new(
+                    NodeBuiltins::javascript(),
+                ))))
+                .with_flow(Arc::new(
+                    ward_lang_node::domain::flow::NodeControlFlow::new(),
+                )),
         ],
     )
 }

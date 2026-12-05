@@ -10,6 +10,7 @@ mod scoped;
 mod statements;
 mod style;
 
+pub use flow::unsafe_value_factory;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{CheckFactory, CheckProvider, CoreCheckProvider};
 

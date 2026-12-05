@@ -153,7 +153,7 @@ fn module_edges(krate: &str, src: &Path) -> Result<Vec<Violation>, String> {
         for file in rust_files(&src.join(from)) {
             let text = fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
             for (index, line) in text.lines().enumerate() {
-                if names_word(code_of(line), to) {
+                if names_word(&code_of(line), to) {
                     found.push(Violation::ModuleEdge {
                         krate: krate.to_owned(),
                         from: (*from).to_owned(),
@@ -189,10 +189,64 @@ fn rust_files(dir: &Path) -> Vec<PathBuf> {
     files
 }
 
-/// The code of a line without its `//` comment.
-// shortcut: a `//` inside a string literal cuts the line, upgrade to a tokenizer if that matters.
-fn code_of(line: &str) -> &str {
-    line.split("//").next().unwrap_or("")
+/// The code of a line without its `//` comment and without the text of its string literals, so a
+/// layer word inside a string (`"application/json"`) is not read as a path.
+// shortcut: a string literal that spans lines is read line by line.
+fn code_of(line: &str) -> String {
+    let chars: Vec<char> = line.chars().collect();
+    let mut code = String::new();
+    let mut at = 0;
+    while at < chars.len() {
+        if chars[at] == '/' && chars.get(at + 1) == Some(&'/') {
+            break;
+        }
+        at = match raw_string_end(&chars, at).or_else(|| string_end(&chars, at)) {
+            Some(end) => {
+                code.push_str("\"\"");
+                end
+            }
+            None => {
+                code.push(chars[at]);
+                at + 1
+            }
+        };
+    }
+    code
+}
+
+/// The index after the `"` literal that starts at `at`, or `None` if none starts there.
+fn string_end(chars: &[char], at: usize) -> Option<usize> {
+    if chars[at] != '"' {
+        return None;
+    }
+    let mut index = at + 1;
+    while index < chars.len() {
+        match chars[index] {
+            '\\' => index += 2,
+            '"' => return Some(index + 1),
+            _ => index += 1,
+        }
+    }
+    Some(chars.len())
+}
+
+/// The index after the raw literal (`r"..."`, `r#"..."#`) that starts at `at`, or `None`.
+fn raw_string_end(chars: &[char], at: usize) -> Option<usize> {
+    let ident = |c: &char| c.is_alphanumeric() || *c == '_';
+    if chars[at] != 'r' || at > 0 && chars.get(at - 1).is_some_and(ident) {
+        return None;
+    }
+    let hashes = chars[at + 1..].iter().take_while(|c| **c == '#').count();
+    let open = at + 1 + hashes;
+    if chars.get(open) != Some(&'"') {
+        return None;
+    }
+    let close: Vec<char> = std::iter::once('"')
+        .chain(std::iter::repeat_n('#', hashes))
+        .collect();
+    (open + 1..=chars.len().saturating_sub(close.len()))
+        .find(|&i| chars[i..i + close.len()] == close[..])
+        .map_or(Some(chars.len()), |i| Some(i + close.len()))
 }
 
 /// True when `word` occurs as a whole identifier, which is how a path or a `use` names a layer.
