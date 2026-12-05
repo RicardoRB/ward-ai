@@ -30,16 +30,14 @@ use ward_lang_python::infrastructure::builtins::PythonBuiltins;
 use ward_lang_python::application::checks::taint::python_spec_source;
 use ward_lang_rust::application::checks::rust_providers;
 use ward_lang_rust::application::checks::taint::rust_spec_source;
-use ward_lang_rust::domain::flow::RustControlFlow;
-use ward_lang_rust::domain::scopes::RustScopes;
-use ward_lang_rust::domain::suppression::RustSuppression;
-use ward_lang_rust::infrastructure::builtins::RustBuiltins;
+use ward_lang_rust::infrastructure::support::rust_support;
 use ward_lang_swift::application::checks::swift_providers;
 use ward_lang_swift::domain::scopes::SwiftScopes;
 use ward_lang_swift::infrastructure::builtins::SwiftBuiltins;
 
 use super::file_cache::FileAnalysisCaches;
 use super::python_dependencies::PythonDependencyAdapters;
+use super::rust_dependencies::RustDependencyAdapters;
 use super::swift::SwiftDependencyAdapters;
 use super::rule_catalog;
 use super::rule_files_bundled::{CSHARP_RULE_FILES, JVM_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, RUST_RULE_FILES, SWIFT_RULE_FILES};
@@ -142,15 +140,11 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
                 .with_scopes(Arc::new(SwiftScopes::new(Arc::new(SwiftBuiltins))))
                 .with_capabilities([RuleCapability::Symbols]),
             csharp_support(Arc::new(CSharpFrontend)),
-            support(AnalysisLanguage::Rust, Arc::new(RustFrontend))
-                .with_suppression(Arc::new(RustSuppression))
-                .with_scopes(Arc::new(RustScopes::new(Arc::new(RustBuiltins))))
-                .with_flow(Arc::new(RustControlFlow))
-                .with_capabilities([RuleCapability::Dataflow, RuleCapability::Taint]),
+            rust_support(Arc::new(RustFrontend)),
         ],
         catalog,
         catalog_errors,
-        dependencies: vec![Box::new(PythonDependencyAdapters), Box::new(SwiftDependencyAdapters)],
+        dependencies: vec![Box::new(PythonDependencyAdapters), Box::new(SwiftDependencyAdapters), Box::new(RustDependencyAdapters)],
         caches: Box::new(FileAnalysisCaches),
         version: env!("CARGO_PKG_VERSION").to_owned(),
     }

@@ -10,7 +10,7 @@ use regex::Regex;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{AnalysisFinding, SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::port::{FindingSuppression, SuppressionDeclared};
+use ward_analysis_api::domain::port::{FindingSuppression, ProjectHides, SuppressionDeclared};
 
 static STRING: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#""(?:\\.|[^"\\])*""#).expect("string pattern"));
@@ -81,10 +81,11 @@ impl FindingSuppression for RustSuppression {
         Box::new(Declared { regions, test_file })
     }
 
-    fn hides_in_project(&self, units: &[SourceUnit], finding: &AnalysisFinding) -> bool {
-        finding.file().is_some_and(|file| {
-            TEST_EXEMPT.contains(&lint(finding.rule_id()).as_str())
-                && test_modules::files(units).contains(file)
+    fn project(&self, units: &[SourceUnit]) -> ProjectHides {
+        let files = test_modules::files(units);
+        Box::new(move |finding: &AnalysisFinding| {
+            finding.file().is_some_and(|file| files.contains(file))
+                && TEST_EXEMPT.contains(&lint(finding.rule_id()).as_str())
         })
     }
 }
@@ -157,7 +158,30 @@ fn lints_of(attribute: &str) -> BTreeSet<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{lints_of, test_only_all};
+    use super::{RustSuppression, lints_of, test_only_all};
+    use ward_analysis_api::domain::ir::{
+        AnalysisFinding, AnalysisLanguage, AnalysisSeverity, FindingDetail, SourceUnit,
+    };
+    use ward_analysis_api::domain::port::FindingSuppression;
+
+    fn finding(rule: &str, file: &str) -> AnalysisFinding {
+        let detail = FindingDetail {
+            rule_id: rule.to_owned(),
+            severity: AnalysisSeverity::Error,
+            message: "m".to_owned(),
+        };
+        AnalysisFinding::new(detail, Some(file.to_owned()), Some((1, 1))).expect("finding")
+    }
+
+    #[test]
+    fn a_file_that_a_cfg_test_module_declares_is_exempt_only_from_the_test_rules() {
+        let lib = "#[cfg(test)]\nmod testutil;\nmod real;";
+        let units = [SourceUnit::new("src/lib.rs", AnalysisLanguage::Rust, lib).expect("unit")];
+        let hides = RustSuppression.project(&units);
+        assert!(hides(&finding("ward:rust/unwrap-used", "src/testutil.rs")));
+        assert!(!hides(&finding("ward:rust/unwrap-used", "src/real.rs")));
+        assert!(!hides(&finding("ward:rust/too-many-lines", "src/testutil.rs")));
+    }
 
     #[test]
     fn reads_the_lints_of_an_allow_and_the_test_term_of_cfg_all() {

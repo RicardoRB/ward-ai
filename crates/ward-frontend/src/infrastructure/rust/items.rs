@@ -60,7 +60,12 @@ impl B<'_, '_> {
     /// `macroInvocationSemi` or `macroRulesDefinition` of an item position, or `None`.
     fn macro_item(&self, k: Node) -> Option<J> {
         match k.kind() {
-            "macro_invocation" => Some(self.macro_semi(k, k.end_byte())),
+            "macro_invocation" => {
+                // In a declaration list the `;` after `m!(..)` is an `empty_statement`; ANTLR gives it to the call.
+                let semi = k.next_sibling().filter(|n| !self.curly(k) && n.kind() == "empty_statement");
+                let end = semi.map_or(k.end_byte(), |n| n.end_byte());
+                Some(self.macro_semi(k, end))
+            }
             "expression_statement" => {
                 let inner = named(k)[0];
                 (inner.kind() == "macro_invocation").then(|| self.macro_semi(inner, k.end_byte()))

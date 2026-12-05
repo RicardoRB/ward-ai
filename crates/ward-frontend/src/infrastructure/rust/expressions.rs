@@ -256,6 +256,10 @@ impl B<'_, '_> {
         let Some(f) = field(n, "function") else {
             return e(self.all(n));
         };
+        if f.kind() == "break_expression" && named(f).iter().all(|c| c.kind() == "label")
+            && let Some(args) = field(n, "arguments") {
+                return self.break_grouped(f, args);
+            }
         let mut out = match f.kind() {
             "field_expression" => self.method_head(f, None),
             "generic_function" if self.is_method_turbofish(f) => match field(f, "function") {
@@ -267,6 +271,20 @@ impl B<'_, '_> {
         if let Some(args) = field(n, "arguments") {
             out.extend(self.arguments(args, "callParams"));
         }
+        e(out)
+    }
+
+    /// `break (a, b)`, which tree-sitter reads as a call of `break`: the break of a grouped or tuple expression.
+    fn break_grouped(&self, f: Node, args: Node) -> J {
+        let mut out = self.toks(f.start_byte(), f.end_byte());
+        let values: Vec<Node> = named(args).into_iter().filter(|c| !c.kind().ends_with("comment")).collect();
+        let tuple = values.len() != 1 || ch(args).iter().any(|c| c.kind() == ",");
+        let value = if tuple {
+            e(self.arguments(args, "tupleElements"))
+        } else {
+            e(vec![self.tok_at(args.start_byte()), self.expr(values[0]), self.tok(self.idx(args.end_byte()) - 1)])
+        };
+        out.push(value);
         e(out)
     }
 
@@ -425,14 +443,16 @@ impl B<'_, '_> {
     }
 
     fn field_init(&self, c: Node) -> Vec<J> {
+        // tree-sitter puts the outer attributes of a field inside its initializer.
+        let mut out: Vec<J> = named(c).into_iter().filter(|x| x.kind() == "attribute_item").map(|x| self.outer_attr(x)).collect();
         if c.kind() == "shorthand_field_initializer" {
             let id = named(c)
                 .into_iter()
                 .find(|x| x.kind() == "identifier")
                 .map_or(c.start_byte(), |x| x.start_byte());
-            return vec![self.ident_at(id)];
+            out.push(self.ident_at(id));
+            return out;
         }
-        let mut out = Vec::new();
         if let (Some(name), Some(v)) = (field(c, "field"), field(c, "value")) {
             let i = self.idx(name.start_byte());
             out.push(if self.kind(i) == "INTEGER_LITERAL" {

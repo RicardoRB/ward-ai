@@ -54,7 +54,7 @@ fn writes_the_dumps_of_the_fixtures() {
         let name = relative.to_string_lossy().replace(['/', '.'], "_");
         let unit_scopes = scopes.analyze(&unit, &parsed.tree);
         fs::write(out.join(format!("{name}.scopes")), dump(&unit_scopes)).expect("write");
-        let graphs: String = RustControlFlow
+        let graphs: String = RustControlFlow::default()
             .lower(&unit, &parsed.tree)
             .graphs
             .iter()
