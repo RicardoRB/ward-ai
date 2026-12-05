@@ -17,6 +17,21 @@ ward check --help > "$here/help-check.txt"
 ward format --help > "$here/help-format.txt"
 ward --version > "$here/version.txt"
 ward detect --help > "$here/help-detect.txt"
+ward loop --help > "$here/help-loop.txt"
+for sub in "" list show enable disable; do
+  name=rules${sub:+-$sub}
+  if [ -z "$sub" ]; then java -jar "$jar" rules 2>&1 >/dev/null | grep -v '^WARNING' > "$here/help-$name.txt" || true
+  else ward rules "$sub" --help > "$here/help-$name.txt"; fi
+done
+ward rules list --language openapi > "$here/rules-list-openapi.txt"
+ward rules list --language swift --preset strict --format json > "$here/rules-list-swift-strict.json"
+ward rules list --category build > "$here/rules-list-build.txt"
+ward rules list --preset none --language android > "$here/rules-list-android-none.txt"
+ward rules show ward:java/cyclomatic-complexity > "$here/rules-show-integer.txt"
+ward rules show ward:java/cyclomatic-complexity --format json > "$here/rules-show-integer.json"
+ward rules show ward:csharp/command-injection --format json > "$here/rules-show-enum.json"
+ward rules show ward:build/minimum-build-tool-version > "$here/rules-show-build.txt"
+ward rules show ward:python/bare-except > "$here/rules-show-plain.txt"
 ward detect | norm > "$here/detect-commands.txt"
 mkdir "$work/empty"
 (cd "$work/empty" && ward detect > "$here/detect-none.txt")

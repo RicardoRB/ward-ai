@@ -1,0 +1,19 @@
+Usage: ward rules list [-hV] [--selected] [--verbose] [-C=<dir>]
+                       [--category=<category>] [--format=<format>]
+                       [--language=<language>] [--preset=<preset>]
+List analysis rules, with their presets and categories.
+  -C, --directory=<dir>   Run as if started in <dir> (default: current
+                            directory).
+      --category=<category>
+                          Keep the rules of this category.
+      --format=<format>   Output format: text or json (default: text).
+  -h, --help              Show this help message and exit.
+      --language=<language>
+                          Keep the rules that cover this language.
+      --preset=<preset>   Keep the rules that the preset selects: none,
+                            standard, strict or agent.
+      --selected          Keep only the rules that ward-rules.toml selects.
+  -V, --version           Print version information and exit.
+      --verbose           Enable diagnostic logs on stderr.
+
+Exit codes: 0 = listed, 2 = error (unknown filter or invalid configuration)

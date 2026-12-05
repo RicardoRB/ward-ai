@@ -1,0 +1,10 @@
+Usage: ward rules enable [-hV] [--verbose] [-C=<dir>] <id>...
+Enable analysis rules in ward-rules.toml (added to [select] include).
+      <id>...             The rule ids to enable.
+  -C, --directory=<dir>   Run as if started in <dir> (default: current
+                            directory).
+  -h, --help              Show this help message and exit.
+  -V, --version           Print version information and exit.
+      --verbose           Enable diagnostic logs on stderr.
+
+Exit codes: 0 = written, 2 = error (unknown rule id or invalid file)

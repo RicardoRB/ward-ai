@@ -1,0 +1,5 @@
+ward:python/bare-except
+  description: bare except catches every exception; name the exception
+  languages: python
+  category: style
+  presets: standard, strict
