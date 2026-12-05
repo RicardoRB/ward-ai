@@ -4,7 +4,8 @@
 use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, bundled_catalog, python_toolkit};
 use super::cli::{self, Environment, Services};
 use super::config::TomlConfigurationReader;
-use super::openapi::OpenApiNativeGates;
+use super::openapi::{GitRevisionFiles, OpenApiNativeGates};
+use crate::application::openapi::OpenApiPreflight;
 use super::format::{EditorConfigFormatTargets, FileSystemSourceFiles};
 use super::process::{GitWorkingTree, ProcessAgentRunners, ProcessCommandExecutor};
 use super::project::{FilePathExistence, FileSystemProjectDiscovery, FileSystemProjectInspection};
@@ -59,7 +60,8 @@ pub fn run_process() -> i32 {
         factory,
         Box::new(FilePathExistence),
     )
-    .with_run_mode(mode);
+    .with_run_mode(mode)
+    .with_preflight(Box::new(OpenApiPreflight::new(Rc::new(GitRevisionFiles::new(executor.clone())))));
     let quality_loop = QualityLoop::new(Box::new(ProcessAgentRunners), Box::new(GitWorkingTree::new(executor.clone())));
     let prompts = PromptGuard::new(Box::new(FileSystemProjectInspection), Box::new(TomlConfigurationReader), Box::new(FilePathExistence), Box::new(NativePromptScans::new(executor.clone(), Rc::clone(&configurations))));
     let services = Services { check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
