@@ -1,11 +1,11 @@
 //! Scenario of #1055: the inventory of each fixture equals its committed `expected.txt`.
 
-mod support;
+mod golden;
 
 use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
-use support::{expected, fixtures, render};
+use golden::{expected, fixtures, render};
 use ward_native_gates::domain::dependency::DependencySource;
 use ward_native_gates::domain::process::{CommandOutput, CommandRunner};
 use ward_native_gates::domain::project::{BuildTool, Project};

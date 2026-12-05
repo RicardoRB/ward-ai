@@ -707,6 +707,7 @@ dependencies = [
  "regex",
  "serde_json",
  "sha2",
+ "toml",
  "ureq",
  "zip",
 ]

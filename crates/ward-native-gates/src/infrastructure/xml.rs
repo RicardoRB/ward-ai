@@ -7,6 +7,8 @@ use quick_xml::Reader;
 pub struct Element {
     pub name: String,
     pub text: String,
+    /// The 1-based line where the start tag ends, as a StAX reader reports it.
+    pub line: usize,
     pub children: Vec<Element>,
 }
 
@@ -32,10 +34,13 @@ pub fn parse(content: &str) -> Result<Element, String> {
     let mut reader = Reader::from_str(content);
     let mut stack: Vec<Element> = Vec::new();
     let mut root: Option<Element> = None;
+    let mut lines = Lines { content, seen: 0, line: 1 };
     loop {
-        match reader.read_event().map_err(|error| error.to_string())? {
-            Event::Start(start) => stack.push(open(&start)),
-            Event::Empty(start) => close(open(&start), &mut stack, &mut root),
+        let event = reader.read_event().map_err(|error| error.to_string())?;
+        let line = lines.at(usize::try_from(reader.buffer_position()).unwrap_or(content.len()));
+        match event {
+            Event::Start(start) => stack.push(open(&start, line)),
+            Event::Empty(start) => close(open(&start, line), &mut stack, &mut root),
             Event::End(_) => {
                 let element = stack.pop().ok_or("unbalanced end tag")?;
                 close(element, &mut stack, &mut root);
@@ -51,10 +56,28 @@ pub fn parse(content: &str) -> Result<Element, String> {
     if stack.is_empty() { root.ok_or_else(|| "no root element".to_owned()) } else { Err("unclosed element".to_owned()) }
 }
 
-fn open(start: &quick_xml::events::BytesStart<'_>) -> Element {
+fn open(start: &quick_xml::events::BytesStart<'_>, line: usize) -> Element {
     let full = start.name().as_ref().to_owned();
     let name = full.rsplit(':').next().unwrap_or(&full).to_owned();
-    Element { name, ..Element::default() }
+    Element { name, line, ..Element::default() }
+}
+
+/// Counts the line breaks up to a byte position, moving forward only.
+struct Lines<'a> {
+    content: &'a str,
+    seen: usize,
+    line: usize,
+}
+
+impl Lines<'_> {
+    fn at(&mut self, position: usize) -> usize {
+        let end = position.min(self.content.len());
+        if end > self.seen {
+            self.line += self.content.as_bytes()[self.seen..end].iter().filter(|byte| **byte == b'\n').count();
+            self.seen = end;
+        }
+        self.line
+    }
 }
 
 fn close(element: Element, stack: &mut [Element], root: &mut Option<Element>) {
@@ -95,6 +118,13 @@ mod tests {
         let root = parse("<?xml version=\"1.0\"?><p:project xmlns:p=\"x\"><a>1 &amp; &#65;&#x42;</a><b><c/><![CDATA[<z>]]></b></p:project>").unwrap();
         assert_eq!((root.name.as_str(), root.child_text("a")), ("project", "1 & AB"));
         assert_eq!(root.child("b").map(|b| (b.children.len(), b.text.as_str())), Some((1, "<z>")));
+    }
+
+    #[test]
+    fn an_element_knows_the_line_where_its_start_tag_ends() {
+        let root = parse("<a>\n  <b>1</b>\n  <c\n   x=\"1\">2</c>\n  <d/>\n</a>").unwrap();
+        let lines: Vec<usize> = root.children.iter().map(|child| child.line).collect();
+        assert_eq!((root.line, lines), (1, vec![2, 4, 5]));
     }
 
     #[test]

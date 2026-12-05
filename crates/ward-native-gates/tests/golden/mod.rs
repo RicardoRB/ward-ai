@@ -49,3 +49,4 @@ pub fn render(inventory: &DependencyInventory) -> String {
 pub fn expected(name: &str) -> String {
     std::fs::read_to_string(fixtures().join(name).join("expected.txt")).expect("expected.txt")
 }
+

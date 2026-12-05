@@ -1,5 +1,6 @@
 //! Vocabulary of the native gates: no I/O.
 
+pub mod build_policy;
 pub mod dependency;
 pub mod gate;
 pub mod license;
