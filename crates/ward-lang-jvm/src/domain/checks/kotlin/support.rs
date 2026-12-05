@@ -128,7 +128,10 @@ pub fn has_no_modifier(declaration: &SyntaxNode, words: &[&str]) -> bool {
 /// The statement children of a `statements` node, without the separators.
 #[must_use]
 pub fn statements(list: &SyntaxNode) -> Vec<&SyntaxNode> {
-    list.children.iter().filter(|c| c.kind == STATEMENT).collect()
+    list.children
+        .iter()
+        .filter(|c| c.kind == STATEMENT)
+        .collect()
 }
 
 /// Follows the single-child chain below `statement` to the first node of `kind`, or stops at the
@@ -155,9 +158,13 @@ pub fn first_name(node: &SyntaxNode) -> Option<&SyntaxNode> {
 /// The first descendant of `node` of `kind`, in source order, `node` excluded.
 #[must_use]
 pub fn first_descendant<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
-    node.children
-        .iter()
-        .find_map(|c| if c.kind == kind { Some(c) } else { first_descendant(c, kind) })
+    node.children.iter().find_map(|c| {
+        if c.kind == kind {
+            Some(c)
+        } else {
+            first_descendant(c, kind)
+        }
+    })
 }
 
 /// The children of `node` of `kind`.
@@ -197,7 +204,9 @@ impl<'a> KotlinDocs<'a> {
         let mut index_by_offset = HashMap::new();
         for (index, leaf) in leaves.iter().enumerate() {
             if !text_of(leaf).is_empty() {
-                index_by_offset.entry(leaf.span.start_offset()).or_insert(index);
+                index_by_offset
+                    .entry(leaf.span.start_offset())
+                    .or_insert(index);
             }
         }
         let mut starts = HashSet::new();
