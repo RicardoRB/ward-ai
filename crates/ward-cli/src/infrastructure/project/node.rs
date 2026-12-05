@@ -178,3 +178,33 @@ fn walk(dir: &Path, depth: usize, found: &mut Vec<std::path::PathBuf>) {
         walk(&entry.path(), depth - 1, found);
     }
 }
+
+/// Whether a JavaScript or TypeScript source sits below `root`, outside dependencies, build output,
+/// coverage, projects of other build tools and packages that are not workspace members; a tool
+/// config at the root does not count.
+pub fn has_sources(root: &Path) -> bool {
+    let found = sources_below(root, root, 1);
+    log::info!("event=node-sources outcome={}", if found { "found" } else { "none" });
+    found
+}
+
+fn sources_below(root: &Path, dir: &Path, depth: usize) -> bool {
+    let Ok(entries) = fs::read_dir(dir) else { return false };
+    entries.flatten().any(|entry| {
+        let (path, name) = (entry.path(), entry.file_name().to_string_lossy().into_owned());
+        match entry.file_type() {
+            Ok(kind) if kind.is_file() => is_source(&name, dir == root),
+            Ok(kind) if kind.is_dir() && depth < MAX_SEARCH_DEPTH => !skipped_source_dir(root, &path, &name) && sources_below(root, &path, depth + 1),
+            _ => false,
+        }
+    })
+}
+
+fn is_source(name: &str, at_root: bool) -> bool {
+    let Some((stem, extension)) = name.rsplit_once('.') else { return false };
+    ["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts"].contains(&extension) && !(at_root && stem.ends_with(".config") && !["jsx", "tsx"].contains(&extension))
+}
+
+fn skipped_source_dir(root: &Path, dir: &Path, name: &str) -> bool {
+    super::jvm::skipped(name) || name == "coverage" || has_other_build_file(dir) || dir.join(PACKAGE_JSON).is_file() && !is_member(root, dir)
+}

@@ -1,0 +1,275 @@
+//! Init for an npm, pnpm, Yarn or Bun package: it adds the dev dependencies the gates need to
+//! `package.json` and installs them, writes Ward's Vitest and Stryker configs unless the project
+//! keeps its own, and restores `package.json` and the lock file when the install fails.
+
+mod catalog;
+mod json_edit;
+
+use super::on_path;
+use crate::domain::agent::{FileAction, PlannedFileChange};
+use crate::domain::init::{Approval, BuildFileChange, ConfigTarget, GateOption, PackageManifest, Preset, ToolchainSetup};
+use crate::domain::process::CommandExecutor;
+use crate::domain::project::{BuildTool, Framework, Language, Project};
+use crate::infrastructure::project::has_node_sources;
+use catalog::Package;
+use regex::Regex;
+use serde_json::Value;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+const PACKAGE_JSON: &str = "package.json";
+const MARKERS: [&str; 2] = ["// managed-by: ward", "# managed-by: ward"];
+const MINIMUM_NODE: u32 = 22;
+const VITEST_CONFIG: &str = "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    coverage: {\n      provider: \"v8\",\n      reporter: [\"text\", \"lcov\"],\n    },\n  },\n});\n";
+// Stryker has no Bun runner plugin; its command runner runs the whole suite per mutant.
+const BUN_RUNNER: &str = "  testRunner: \"command\",\n  commandRunner: {\n    command: \"bun test\",\n  },\n  coverageAnalysis: \"off\",";
+const ANGULAR_NO_COVERAGE: &str = "Coverage minimums are not enforced for this Angular project: angular.json sets no coverageThresholds, so ng-test checks no coverage. Set coverageThresholds under the test target's options in angular.json (or in karma.conf.js for Karma), or add a [checks.coverage] check with uses = \"coverage\", a minimum and the report path of the lcov file ng test writes, to enforce a minimum from ward.toml.";
+const ANGULAR_NO_MUTATION: &str = "Mutation testing is not offered for Angular: no Stryker runner works with Angular's test builder, so the strict preset omits stryker.";
+const STRICT_MUTATION: u32 = 60;
+
+pub struct NodeSetup {
+    executor: Rc<dyn CommandExecutor>,
+}
+
+impl NodeSetup {
+    pub fn new(executor: Rc<dyn CommandExecutor>) -> NodeSetup {
+        NodeSetup { executor }
+    }
+
+    /// The packages to add, the compatibility of the project with them, and the warnings to show.
+    fn assess(&self, project: &Project, gates: &[GateOption]) -> (Vec<Package>, catalog::Compatibility, Vec<String>) {
+        let manifest = self.package_manifest(&project.root);
+        let missing = catalog::missing(gates, &manifest, None);
+        let ids: Vec<&str> = gates.iter().map(|gate| gate.id.as_str()).collect();
+        let compatibility = catalog::check(node_major(project), &manifest, &missing, &ids);
+        (missing, compatibility, node_warning(project).into_iter().collect())
+    }
+
+    fn install(&self, project: &Project, restore: &[(PathBuf, Option<String>)]) -> Result<(), String> {
+        let command = vec![project.build_executable().to_owned(), "install".to_owned()];
+        log::info!("event=node-install-start manager={}", project.build_executable());
+        let result = self.executor.execute(&command, &project.root);
+        log::info!("event=node-install-complete exit={}", result.exit_code);
+        if result.exit_code == 0 {
+            return Ok(());
+        }
+        log::info!("event=node-rollback");
+        for (file, original) in restore {
+            match original {
+                Some(text) => fs::write(file, text).map_err(|error| format!("Could not write {}: {error}", file.display()))?,
+                None if file.exists() => fs::remove_file(file).map_err(|error| format!("Could not remove {}: {error}", file.display()))?,
+                None => {}
+            }
+        }
+        Err(format!("`{}` failed with exit code {}; package.json and {} were restored.", command.join(" "), result.exit_code, file_name(&lock_file(project))))
+    }
+}
+
+fn file_name(file: &Path) -> String {
+    file.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
+/// The Node major detection found; detection always yields digits, 24 by default.
+fn node_major(project: &Project) -> u32 {
+    project.language_version.parse().unwrap_or(u32::MAX)
+}
+
+fn node_warning(project: &Project) -> Option<String> {
+    let major = node_major(project);
+    (project.build_tool != BuildTool::Bun && major < MINIMUM_NODE).then(|| format!("Ward supports Node 22 and 24; the project uses Node {major}, and Ward may not work with it."))
+}
+
+/// The lock file the install rewrites; Bun keeps a binary `bun.lockb` it already has.
+fn lock_file(project: &Project) -> PathBuf {
+    let root = &project.root;
+    root.join(match project.build_tool {
+        BuildTool::Pnpm => "pnpm-lock.yaml",
+        BuildTool::Yarn => "yarn.lock",
+        BuildTool::Bun if root.join("bun.lockb").is_file() => "bun.lockb",
+        BuildTool::Bun => "bun.lock",
+        _ => "package-lock.json",
+    })
+}
+
+fn read(file: &Path) -> Option<String> {
+    fs::read_to_string(file).ok()
+}
+
+fn owned(text: &str) -> bool {
+    MARKERS.iter().any(|marker| text.starts_with(marker))
+}
+
+fn manifest_json(root: &Path) -> serde_json::Map<String, Value> {
+    read(&root.join(PACKAGE_JSON)).and_then(|text| serde_json::from_str::<Value>(&text).ok()).and_then(|value| value.as_object().cloned()).unwrap_or_default()
+}
+
+/// A project's own bunfig.toml keeps its threshold, which Ward does not read.
+fn bunfig_warning(project: &Project, gates: &[GateOption]) -> Vec<String> {
+    let bunfig = project.root.join("bunfig.toml");
+    let kept = gates.iter().any(|gate| gate.id == "bun-test") && read(&bunfig).is_some_and(|text| !owned(&text));
+    if kept { vec!["bunfig.toml is kept as you wrote it; a [test] coverageThreshold it sets still applies to bun-test, and Ward reads only the minimum of the coverage check in ward.toml.".to_owned()] } else { Vec::new() }
+}
+
+/// The first file at `root` whose name has one of `prefixes` and is not Ward's, by name.
+fn first_config(root: &Path, prefixes: &[&str]) -> Option<PathBuf> {
+    let mut files: Vec<PathBuf> = fs::read_dir(root).ok()?.flatten().map(|entry| entry.path()).filter(|path| path.file_name().and_then(|name| name.to_str()).is_some_and(|name| prefixes.iter().any(|prefix| name.starts_with(prefix)))).collect();
+    files.sort();
+    files.into_iter().find(|file| file.is_file() && read(file).is_some_and(|text| !owned(&text)))
+}
+
+/// The user's own config, kept as it is, with a note when it may hold a coverage threshold; a
+/// config inside package.json is already part of the plan.
+fn keep_own(targets: &mut Vec<ConfigTarget>, root: &Path, config: PathBuf, coverage_tool: bool) {
+    if config != root.join(PACKAGE_JSON) {
+        let detail = coverage_tool.then(|| format!("kept: your {}; a coverage threshold it sets still applies to the tool, and Ward reads only the minimum of the coverage check in ward.toml", file_name(&config)));
+        targets.push(ConfigTarget::Keep { file: config, detail });
+    }
+}
+
+/// A coverage config Ward wrote with a threshold in an earlier version holds nothing else.
+fn retired(targets: &mut Vec<ConfigTarget>, file: PathBuf) {
+    if read(&file).is_some_and(|text| owned(&text)) {
+        let detail = format!("removed: Ward's earlier {}; the minimum is in ward.toml", file_name(&file));
+        targets.push(ConfigTarget::Remove { file, detail });
+    }
+}
+
+/// Ward's Stryker config; it fails below a minimum score only for a preset that sets one. A Vue,
+/// Svelte or Astro project mutates script files only, since instrumenting components breaks them.
+fn stryker_config(test_gate: &str, preset: Option<Preset>, framework: Framework) -> String {
+    let runner = if test_gate == "bun-test" { BUN_RUNNER.to_owned() } else { format!("  testRunner: \"{test_gate}\",") };
+    let mutate = if matches!(framework, Framework::Vue | Framework::Svelte | Framework::Astro) { "  mutate: [\"src/**/*.{js,ts,jsx,tsx,mjs,mts,cts,cjs}\"],\n" } else { "" };
+    let threshold = if Preset::strict_gates(preset) { format!("    break: {STRICT_MUTATION},\n") } else { String::new() };
+    format!("export default {{\n{runner}\n{mutate}  reporters: [\"json\", \"clear-text\", \"progress\"],\n  thresholds: {{\n    high: 80,\n    low: 60,\n{threshold}  }},\n}};\n")
+}
+
+fn js_marker(preset: Option<Preset>) -> String {
+    preset.map_or_else(|| "// managed-by: ward\n".to_owned(), |preset| format!("// managed-by: ward preset={}\n", preset.id()))
+}
+
+impl ToolchainSetup for NodeSetup {
+    fn handles(&self, project: &Project) -> bool {
+        project.language == Language::TypeScript || has_node_sources(&project.root)
+    }
+
+    fn runner_available(&self, project: &Project) -> bool {
+        on_path(project.build_executable())
+    }
+
+    fn package_manifest(&self, root: &Path) -> PackageManifest {
+        let manifest = manifest_json(root);
+        let mut dependencies = std::collections::BTreeMap::new();
+        for section in ["dependencies", "devDependencies"] {
+            let entries = manifest.get(section).and_then(Value::as_object).into_iter().flatten();
+            dependencies.extend(entries.filter_map(|(name, version)| Some((name.clone(), version.as_str()?.to_owned()))));
+        }
+        let script = |name: &str| manifest.get("scripts").and_then(|scripts| scripts.get(name)).and_then(Value::as_str).map(str::to_owned);
+        PackageManifest { dependencies, check: script("check"), prepare: script("prepare") }
+    }
+
+    /// Vitest prefers vitest.config over vite.config, so a Ward vitest.config would hide the user's.
+    fn user_config(&self, root: &Path, tool: &str) -> Option<PathBuf> {
+        let prefixes: &[&str] = match tool {
+            "vitest" => &["vitest.config.", "vite.config."],
+            "jest" => &["jest.config."],
+            "stryker" => &["stryker.conf.", "stryker.config.", ".stryker.conf.", ".stryker.config."],
+            _ => return None,
+        };
+        let found = first_config(root, prefixes);
+        if found.is_none() && tool == "jest" && manifest_json(root).contains_key("jest") {
+            return Some(root.join(PACKAGE_JSON));
+        }
+        if let Some(file) = &found {
+            log::debug!("event=node-user-config gate={tool} file={}", file_name(file));
+        }
+        found
+    }
+
+    fn plan_build(&self, project: &Project, gates: &[GateOption], _preset: Option<Preset>, _approve: Approval) -> Result<Vec<PlannedFileChange>, String> {
+        let file = project.root.join(PACKAGE_JSON);
+        let (missing, compatibility, mut details) = self.assess(project, gates);
+        if !compatibility.findings.is_empty() {
+            details.extend(compatibility.findings.iter().map(|(tool, message)| format!("INCOMPATIBLE {tool}: {message}")));
+            return Ok(vec![PlannedFileChange { file, action: FileAction::Conflict, details }]);
+        }
+        if missing.is_empty() {
+            details.extend(bunfig_warning(project, gates));
+            return Ok(vec![PlannedFileChange { file, action: FileAction::Unchanged, details }]);
+        }
+        details.extend(missing.iter().map(|tool| format!("add devDependency {} {}", tool.name, tool.version)));
+        details.extend(compatibility.notes);
+        details.extend(bunfig_warning(project, gates));
+        details.push(format!("run {} install, which updates {}", project.build_executable(), file_name(&lock_file(project))));
+        Ok(vec![PlannedFileChange { file, action: FileAction::Modify, details }])
+    }
+
+    fn apply_build(&self, project: &Project, gates: &[GateOption], _preset: Option<Preset>, _approve: Approval) -> Result<BuildFileChange, String> {
+        let (missing, compatibility, mut warnings) = self.assess(project, gates);
+        warnings.extend(bunfig_warning(project, gates));
+        if !compatibility.findings.is_empty() {
+            return Err(compatibility.findings.iter().map(|(_, message)| message.as_str()).collect::<Vec<_>>().join(" "));
+        }
+        warnings.extend(compatibility.notes);
+        if missing.is_empty() {
+            return Ok(BuildFileChange { warnings, ..BuildFileChange::default() });
+        }
+        let file = project.root.join(PACKAGE_JSON);
+        let original = read(&file).ok_or_else(|| format!("Could not read {}", file.display()))?;
+        let entries: Vec<(String, String)> = missing.iter().map(|tool| (tool.name.clone(), json_edit::quoted(&tool.version))).collect();
+        let edited = json_edit::add_members(&original, "devDependencies", &entries)?;
+        let lock = lock_file(project);
+        let restore = vec![(file.clone(), Some(original)), (lock.clone(), read(&lock))];
+        fs::write(&file, edited).map_err(|error| format!("Could not write {}: {error}", file.display()))?;
+        log::info!("event=node-dependencies-added count={} manager={}", missing.len(), project.build_executable());
+        self.install(project, &restore)?;
+        Ok(BuildFileChange { heading: "Updated package.json with dev dependencies:".to_owned(), tools: missing.into_iter().map(|tool| tool.name).collect(), warnings, restore })
+    }
+
+    fn config_targets(&self, project: &Project, preset: Option<Preset>, gates: &[GateOption]) -> Vec<ConfigTarget> {
+        let root = &project.root;
+        let has = |id: &str| gates.iter().any(|gate| gate.id == id);
+        let mut targets = Vec::new();
+        if has("vitest") {
+            match self.user_config(root, "vitest") {
+                Some(config) => keep_own(&mut targets, root, config, true),
+                None => targets.push(ConfigTarget::Write { file: root.join("vitest.config.mjs"), content: format!("{}{VITEST_CONFIG}", js_marker(None)) }),
+            }
+        }
+        if let Some(config) = self.user_config(root, "jest").filter(|_| has("jest")) {
+            keep_own(&mut targets, root, config, true);
+        }
+        retired(&mut targets, root.join("jest.config.mjs"));
+        retired(&mut targets, root.join("bunfig.toml"));
+        if has("stryker") {
+            match self.user_config(root, "stryker") {
+                Some(config) => keep_own(&mut targets, root, config, false),
+                None => {
+                    let test_gate = ["jest", "bun-test"].into_iter().find(|id| has(id)).unwrap_or("vitest");
+                    targets.push(ConfigTarget::Write { file: root.join("stryker.config.mjs"), content: format!("{}{}", js_marker(preset), stryker_config(test_gate, preset, project.framework)) });
+                }
+            }
+        }
+        targets
+    }
+
+    fn notes(&self, project: &Project, preset: Option<Preset>) -> Vec<String> {
+        if project.language != Language::TypeScript || project.framework != Framework::Angular {
+            return Vec::new();
+        }
+        let mut notes = Vec::new();
+        let thresholds = read(&project.root.join("angular.json")).is_some_and(|text| Regex::new(r#""coverageThresholds"\s*:\s*\{[^}]*"lines"\s*:"#).is_ok_and(|pattern| pattern.is_match(&text)));
+        if !thresholds {
+            notes.push(ANGULAR_NO_COVERAGE.to_owned());
+        }
+        if Preset::strict_gates(preset) {
+            notes.push(ANGULAR_NO_MUTATION.to_owned());
+        }
+        notes
+    }
+
+    fn architecture(&self, project: &Project, _style: &str) -> Result<(Vec<String>, Vec<String>), String> {
+        let root = if project.root.join("src").is_dir() { "src" } else { "." };
+        Ok((vec![root.to_owned()], Vec::new()))
+    }
+}

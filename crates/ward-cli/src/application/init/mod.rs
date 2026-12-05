@@ -2,6 +2,7 @@
 
 pub mod dotnet;
 pub mod jvm;
+pub mod node;
 pub mod prompt_hook;
 pub mod python;
 pub mod rust;

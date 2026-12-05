@@ -24,7 +24,7 @@ use crate::application::learning::LearningService;
 use crate::domain::init::ToolchainSetup;
 use crate::domain::project::{ProjectInspection, Toolchain};
 use super::agent::integrations;
-use super::init::{FileConfigurationStorage, DotnetSetup, GitInitEnvironment, JvmSetup, OwnedSectionWriter, PythonSetup, RustSetup, SwiftSetup};
+use super::init::{FileConfigurationStorage, DotnetSetup, GitInitEnvironment, JvmSetup, OwnedSectionWriter, PythonSetup, NodeSetup, RustSetup, SwiftSetup};
 use crate::application::init::service::InitService;
 use super::learning::{system_instant, JsonLearningStore};
 use super::process::{GitProjectChanges, ProcessConsole};
@@ -87,7 +87,7 @@ pub fn run_process() -> i32 {
 
 /// The use case of `ward init`.
 fn init_service(executor: &Rc<ProcessCommandExecutor>) -> InitService {
-    let setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)> = vec![(Toolchain::Python, Box::new(PythonSetup::new(executor.clone()))), (Toolchain::Jvm, Box::new(JvmSetup::new(executor.clone()))), (Toolchain::Rust, Box::new(RustSetup)), (Toolchain::Dotnet, Box::new(DotnetSetup)), (Toolchain::Swift, Box::new(SwiftSetup::new(executor.clone())))];
+    let setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)> = vec![(Toolchain::Python, Box::new(PythonSetup::new(executor.clone()))), (Toolchain::Jvm, Box::new(JvmSetup::new(executor.clone()))), (Toolchain::Rust, Box::new(RustSetup)), (Toolchain::Dotnet, Box::new(DotnetSetup)), (Toolchain::Swift, Box::new(SwiftSetup::new(executor.clone()))), (Toolchain::Node, Box::new(NodeSetup::new(executor.clone())))];
     InitService::new(setups, Box::new(GitInitEnvironment::new(executor.clone())), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::new(integrations()))
 }
 

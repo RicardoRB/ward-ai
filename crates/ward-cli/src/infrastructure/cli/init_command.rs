@@ -11,7 +11,7 @@ use crate::domain::agent::{agent_ids, FileAction, PlannedFileChange, PROMPT_HOOK
 use crate::application::agent::Console;
 use crate::domain::init::compatibility::Finding;
 use crate::domain::init::{InitSelection, Preset};
-use crate::domain::project::{BuildTool, Project};
+use crate::domain::project::{BuildTool, Project, TaskRunner};
 use std::io::Write;
 use std::path::Path;
 
@@ -25,8 +25,9 @@ const DETAIL_INDENT: &str = "               ";
 
 pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     let start = directory(env, args.directory.as_deref());
+    let not_found = || format!("No supported project detected in {}.", args.directory.as_deref().unwrap_or_else(|| Path::new(".")).display());
     let Some(mut project) = services.check.find_project(&start) else {
-        return fail(err, &format!("No supported project detected in {}.", args.directory.as_deref().unwrap_or_else(|| Path::new(".")).display()));
+        return fail(err, &not_found());
     };
     project.xcode_scheme.clone_from(&args.scheme);
     if matches!(project.build_tool, BuildTool::Pdm | BuildTool::Hatch | BuildTool::Tuist | BuildTool::XcodeGen | BuildTool::Go) {
@@ -34,7 +35,13 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
     }
     let service = &services.init;
     if !service.supports(&project) {
-        return fail(err, &format!("ward init in the Rust build configures Python, Maven, Gradle, Cargo, .NET and Swift projects only so far; use Ward 0.12.x for this {} project.", project.build_tool.display_name()));
+        return fail(err, &format!("ward init in the Rust build configures Python, Maven, Gradle, Cargo, .NET, Swift and Node projects only so far; use Ward 0.12.x for this {} project.", project.build_tool.display_name()));
+    }
+    if project.task_runner == TaskRunner::Turbo {
+        return fail(err, "ward init in the Rust build does not configure Turborepo workspaces yet; use Ward 0.12.x for this project.");
+    }
+    if !service.handles(&project) {
+        return fail(err, &not_found());
     }
     if service.configuration_exists(&project) && !args.overwrite {
         emit(out, "Kept existing ward.toml. No changes were made.\n");

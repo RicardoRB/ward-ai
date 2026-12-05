@@ -3,6 +3,7 @@
 mod dotnet;
 mod environment;
 mod jvm;
+mod node;
 mod python;
 mod rust;
 mod sections;
@@ -11,6 +12,7 @@ mod swift;
 pub use environment::GitInitEnvironment;
 pub use dotnet::DotnetSetup;
 pub use jvm::JvmSetup;
+pub use node::NodeSetup;
 pub use rust::RustSetup;
 
 pub use python::PythonSetup;

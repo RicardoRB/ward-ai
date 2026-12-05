@@ -4,6 +4,7 @@ use crate::domain::agent::PlannedFileChange;
 use crate::domain::project::Project;
 
 pub mod compatibility;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// A block of `file` between two marker lines that Ward owns; `whole_file` sections may only be
@@ -118,6 +119,21 @@ pub fn marker(preset: Option<Preset>) -> String {
     preset.map_or_else(|| "# managed-by: ward\n".to_owned(), |preset| format!("# managed-by: ward preset={}\n", preset.id()))
 }
 
+/// What init reads from a `package.json`: the declared packages, dev dependencies last, and the
+/// scripts that decide a gate's command.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PackageManifest {
+    pub dependencies: BTreeMap<String, String>,
+    pub check: Option<String>,
+    pub prepare: Option<String>,
+}
+
+impl PackageManifest {
+    pub fn declares(&self, name: &str) -> bool {
+        self.dependencies.contains_key(name)
+    }
+}
+
 /// One quality gate init can configure: its command and the settings ward.toml gets.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GateOption {
@@ -222,6 +238,11 @@ pub type Approval<'a> = &'a mut dyn FnMut(&compatibility::Finding) -> bool;
 
 /// The files and commands a toolchain changes when init configures it.
 pub trait ToolchainSetup {
+    /// Whether init sets this project up; a JavaScript package without sources, such as a monorepo
+    /// root, is no project.
+    fn handles(&self, _project: &Project) -> bool {
+        true
+    }
     /// Whether the gates' executable runner (`uv`, `mvn` or a wrapper, ...) can run.
     fn runner_available(&self, project: &Project) -> bool;
     /// Whether a gate's own tool, such as `cargo-llvm-cov`, is on the path.
@@ -239,6 +260,14 @@ pub trait ToolchainSetup {
     /// The user's own config file of `tool` (`mypy`, `coverage`, `pytest`), if any.
     fn user_config(&self, _root: &Path, _tool: &str) -> Option<PathBuf> {
         None
+    }
+    /// The packages and scripts of the project's `package.json`; empty outside Node.
+    fn package_manifest(&self, _root: &Path) -> PackageManifest {
+        PackageManifest::default()
+    }
+    /// Notes about gates the preset leaves out or cannot enforce on this project.
+    fn notes(&self, _project: &Project, _preset: Option<Preset>) -> Vec<String> {
+        Vec::new()
     }
     /// The tool config files init writes or keeps for the gates.
     fn config_targets(&self, _project: &Project, _preset: Option<Preset>, _gates: &[GateOption]) -> Vec<ConfigTarget> {

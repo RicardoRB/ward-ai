@@ -152,9 +152,10 @@ fn wrong_options_name_the_supported_values() {
 fn what_this_build_does_not_write_yet_is_refused() {
     let repository = Repository::uv(SUCCEEDS);
     assert_eq!(repository.init(&["--yes", "--ci", "github"]).1, "ward: ward init --ci is not available in the Rust build yet: it would write its files. Use Ward 0.12.x for it.\n");
-    let node = Repository::empty();
-    node.write("package.json", "{}\n");
-    assert_eq!(node.init(&["--yes"]).1, "ward: ward init in the Rust build configures Python, Maven, Gradle, Cargo, .NET and Swift projects only so far; use Ward 0.12.x for this npm project.\n");
+    let turbo = Repository::empty();
+    turbo.write("package.json", "{}\n");
+    turbo.write("turbo.json", "{}\n");
+    assert_eq!(turbo.init(&["--yes"]).1, "ward: ward init in the Rust build does not configure Turborepo workspaces yet; use Ward 0.12.x for this project.\n");
     assert_eq!(Repository::empty().init(&["--yes"]).1, "ward: No supported project detected in ..\n");
 }
 
@@ -289,4 +290,34 @@ fn an_old_xcode_stops_swift_init_before_it_writes() {
     assert_eq!((err.as_str(), code), ("ward: Cannot initialize ROOT: the selected changes conflict with user-owned content (Xcode 16.4 is INCOMPATIBLE; Ward needs Xcode 26.0 or newer.). No files were changed.\n", Some(2)));
     assert!(repository.read("ward.toml").is_none());
     assert!(repository.0.join(".swiftlint.yml").exists());
+}
+
+#[test]
+fn a_strict_typescript_package_gets_its_dev_dependencies_and_configs() {
+    let repository = Repository::empty();
+    repository.write("package.json", "{\n  \"name\": \"app\",\n  \"devDependencies\": {\n    \"typescript\": \"^5.9.3\"\n  }\n}\n");
+    repository.write("tsconfig.json", "{}\n");
+    repository.write("src/a.ts", "export const a = 1;\n");
+    repository.executable("npm", "#!/bin/sh\necho \"$@\" >> calls.log\nexit 0\n");
+    let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
+    let expected = "Selected quality gate 'tsc': AVAILABLE\nSelected quality gate 'vitest': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'stryker': AVAILABLE\nCreated ROOT/ward.toml\nUpdated package.json with dev dependencies:\n- vitest\n- @vitest/coverage-v8\n- @stryker-mutator/core\n- @stryker-mutator/vitest-runner\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
+    assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
+    assert_eq!(repository.read("calls.log").as_deref(), Some("install\n"));
+    assert_eq!(repository.read("package.json").as_deref(), Some("{\n  \"name\": \"app\",\n  \"devDependencies\": {\n    \"typescript\": \"^5.9.3\",\n    \"vitest\": \"4.0.18\",\n    \"@vitest/coverage-v8\": \"4.0.18\",\n    \"@stryker-mutator/core\": \"10.1.1\",\n    \"@stryker-mutator/vitest-runner\": \"10.1.1\"\n  }\n}\n"));
+    for file in ["ward.toml", "stryker.config.mjs", "vitest.config.mjs"] {
+        assert_eq!(repository.read(file), Some(golden(&format!("init-npm-strict/{file}.txt"))), "{file}");
+    }
+}
+
+#[test]
+fn a_failed_npm_install_restores_package_json() {
+    let repository = Repository::empty();
+    let manifest = "{\n  \"name\": \"app\"\n}\n";
+    repository.write("package.json", manifest);
+    repository.write("src/a.js", "export const a = 1;\n");
+    repository.executable("npm", "#!/bin/sh\nexit 4\n");
+    let (_, err, code) = repository.init_with_path(&["--preset", "standard"], "/usr/bin:/bin");
+    assert_eq!((err.as_str(), code), ("[WARNING] dev.ward.application.init.InitService: event=initialization-rollback status=applied\nward: `npm install` failed with exit code 4; package.json and package-lock.json were restored.\n", Some(2)));
+    assert_eq!(repository.read("package.json").as_deref(), Some(manifest));
+    assert!(repository.read("package-lock.json").is_none() && repository.read("ward.toml").is_none());
 }

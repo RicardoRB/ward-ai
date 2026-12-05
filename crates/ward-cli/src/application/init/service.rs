@@ -3,6 +3,7 @@
 
 use super::dotnet::{self, DotnetTools};
 use super::jvm::{self, JvmTools};
+use super::node::{self, NodeTools};
 use super::python::{self, PythonTools};
 use super::rust::{self, RustTools};
 use super::swift::{self, SwiftTools};
@@ -70,6 +71,11 @@ impl InitService {
         self.setups.iter().any(|(toolchain, _)| *toolchain == project.build_tool.toolchain())
     }
 
+    /// Whether the project is one init sets up at all.
+    pub fn handles(&self, project: &Project) -> bool {
+        self.setup(project).is_ok_and(|setup| setup.handles(project))
+    }
+
     fn setup(&self, project: &Project) -> Result<&dyn ToolchainSetup, String> {
         let toolchain = project.build_tool.toolchain();
         self.setups.iter().find(|(owner, _)| *owner == toolchain).map(|(_, setup)| setup.as_ref()).ok_or_else(|| format!("ward init does not configure {} projects.", project.build_tool.display_name()))
@@ -87,6 +93,19 @@ impl InitService {
             Toolchain::Rust => RustTools { preset, cargo: setup.runner_available(project), llvm_cov: setup.tool_available("cargo-llvm-cov"), mutants: setup.tool_available("cargo-mutants") }.gates(),
             Toolchain::Dotnet => DotnetTools { preset, available: setup.runner_available(project) }.gates(),
             Toolchain::Swift => SwiftTools { preset, available: setup.runner_available(project), xcode: setup.xcode(project)? }.gates(),
+            Toolchain::Node => {
+                let manifest = setup.package_manifest(&project.root);
+                let test_gate = node::test_gate(project, &manifest);
+                NodeTools {
+                    project,
+                    preset,
+                    available: setup.runner_available(project),
+                    test_gate,
+                    own_test_config: setup.user_config(&project.root, test_gate).is_some(),
+                    check_syncs_svelte_kit: manifest.check.as_deref().is_some_and(|check| check.contains("svelte-kit sync")),
+                }
+                .gates()
+            }
             _ => PythonTools {
                 project,
                 preset,
@@ -123,8 +142,12 @@ impl InitService {
         }
     }
 
-    fn toolchain_preset_gates(project: &Project, preset: Preset) -> Vec<String> {
+    fn toolchain_preset_gates(&self, project: &Project, preset: Preset) -> Vec<String> {
         let gates = match project.build_tool.toolchain() {
+            Toolchain::Node => {
+                let manifest = self.setup(project).map(|setup| setup.package_manifest(&project.root)).unwrap_or_default();
+                node::preset_gates(project, node::test_gate(project, &manifest), preset)
+            }
             Toolchain::Jvm => jvm::preset_gates(preset),
             Toolchain::Rust => rust::preset_gates(preset),
             Toolchain::Dotnet => dotnet::preset_gates(preset),
@@ -140,7 +163,7 @@ impl InitService {
         if preset == Preset::Agent && !layered(project) {
             return Err(format!("agent is not available yet for {} projects; it supports Java, Kotlin, TypeScript, JavaScript, Python and Swift projects; use --preset standard.", project.build_tool.display_name()));
         }
-        let mut gates = Self::toolchain_preset_gates(project, preset);
+        let mut gates = self.toolchain_preset_gates(project, preset);
         let omitted: Vec<String> = self.setup(project)?.omissions(project, &gates).into_iter().map(|omission| omission.gate).collect();
         gates.retain(|gate| !omitted.contains(gate));
         if preset == Preset::Agent {
@@ -190,16 +213,17 @@ impl InitService {
         if http && !self.tracked_openapi_spec(project) {
             notes.push(format!("The {} project serves HTTP.{NO_SPEC_NOTE}", project.framework.display_name()));
         }
+        let setup = self.setup(project)?;
+        notes.extend(setup.notes(project, preset));
         if Preset::strict_gates(preset) && self.catalog(project, preset)?.iter().any(|gate| gate.id == "coverage" && !gate.settings.iter().any(|(key, _)| key == "minimum-branches")) {
             notes.push(NO_BRANCH_MINIMUM.to_owned());
         }
-        let setup = self.setup(project)?;
         let skipped = setup.skipped_modules(project);
         if !skipped.is_empty() {
             notes.push(format!("{SKIPPED_MODULES}{}.", skipped.join(", ")));
         }
         if let Some(preset) = preset {
-            notes.extend(setup.omissions(project, &Self::toolchain_preset_gates(project, preset)).iter().map(|omission| omission.note()));
+            notes.extend(setup.omissions(project, &self.toolchain_preset_gates(project, preset)).iter().map(|omission| omission.note()));
         }
         Ok(notes)
     }
@@ -287,7 +311,7 @@ impl InitService {
     }
 
     fn owned_sections(&self, project: &Project, gates: &[GateOption]) -> Vec<OwnedSection> {
-        let mut sections = vec![OwnedSection { file: project.root.join(".gitignore"), begin: GITIGNORE_BEGIN.to_owned(), end: GITIGNORE_END.to_owned(), body: gitignore(project).to_owned(), whole_file: false }];
+        let mut sections = vec![OwnedSection { file: project.root.join(".gitignore"), begin: GITIGNORE_BEGIN.to_owned(), end: GITIGNORE_END.to_owned(), body: gitignore(project, gates), whole_file: false }];
         if gates.iter().any(|gate| gate.id == WARD_FORMAT) && self.files.read(&project.root.join(EDITORCONFIG)).is_none() {
             sections.push(OwnedSection { file: project.root.join(EDITORCONFIG), begin: EDITORCONFIG_BEGIN.to_owned(), end: EDITORCONFIG_END.to_owned(), body: editorconfig(&project.languages), whole_file: true });
         }
@@ -396,13 +420,20 @@ impl InitService {
 }
 
 /// The body of the Ward-owned `.gitignore` section.
-fn gitignore(project: &Project) -> &'static str {
+fn gitignore(project: &Project, gates: &[GateOption]) -> String {
+    let has = |ids: &[&str]| gates.iter().any(|gate| ids.contains(&gate.id.as_str()));
     match project.build_tool.toolchain() {
-        Toolchain::Python => ".ward/reports/\nmutants/\n.coverage\n.ward/cache/\n",
-        Toolchain::Rust => ".ward/reports/\nmutants.out/\nmutants.out.old/\n.ward/cache/\n",
-        Toolchain::Dotnet => ".ward/reports/\n.ward/stryker/\nbin/\nobj/\n.ward/cache/\n",
-        Toolchain::Swift => ".ward/reports/\n.ward/cache/\n",
-        _ => ".ward/cache/\n",
+        Toolchain::Python => ".ward/reports/\nmutants/\n.coverage\n.ward/cache/\n".to_owned(),
+        Toolchain::Rust => ".ward/reports/\nmutants.out/\nmutants.out.old/\n.ward/cache/\n".to_owned(),
+        Toolchain::Dotnet => ".ward/reports/\n.ward/stryker/\nbin/\nobj/\n.ward/cache/\n".to_owned(),
+        Toolchain::Swift => ".ward/reports/\n.ward/cache/\n".to_owned(),
+        // Ward's formatter and analysis skip ignored files, so only the reports of these gates are listed.
+        Toolchain::Node => {
+            let coverage = if has(&[node::VITEST, node::JEST, node::BUN_TEST]) { "coverage/\n" } else { "" };
+            let stryker = if has(&["stryker"]) { ".stryker-tmp/\nreports/mutation/\n" } else { "" };
+            format!(".ward/reports/\n{coverage}{stryker}.ward/cache/\n")
+        }
+        _ => ".ward/cache/\n".to_owned(),
     }
 }
 
