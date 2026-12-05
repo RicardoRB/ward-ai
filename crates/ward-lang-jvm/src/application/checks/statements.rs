@@ -9,7 +9,16 @@ use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
 use crate::domain::checks::concurrency;
 use crate::domain::checks::fields_misc;
+use crate::domain::checks::{accessors, class_rules};
+use crate::domain::checks::guarded_by;
+use crate::domain::checks::javadoc;
+use crate::domain::checks::javadoc_layout;
+use crate::domain::checks::javadoc_more;
+use crate::domain::checks::lock_scope;
+use crate::domain::checks::more_small;
+use crate::domain::checks::npath;
 use crate::domain::checks::quick_checks;
+use crate::domain::checks::shared_variable;
 use crate::domain::checks::small_syntax;
 use crate::domain::checks::sync_accessor;
 use crate::domain::checks::hidden_field;
@@ -30,7 +39,7 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 60] = [
+    let table: [Plain; 79] = [
         ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
@@ -42,6 +51,25 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("sync-set-unsync-get", sync_accessor::sync_set_unsync_get),
         ("put-if-absent-ignored", small_syntax::put_if_absent_ignored),
         ("concurrent-sequence", quick_checks::concurrent_sequence),
+        ("invalid-param", javadoc::invalid_param),
+        ("inherit-doc", javadoc_more::inherit_doc),
+        ("inline-me", more_small::inline_me),
+        ("exception-flow", class_rules::exception_flow),
+        ("qualifier-count", class_rules::qualifier_count),
+        ("static-ejb-field", class_rules::static_ejb_field),
+        ("non-runtime-annotation-lookup", more_small::non_runtime_annotation_lookup),
+        ("single-line-javadoc", javadoc_layout::single_line_javadoc),
+        ("javadoc-content-location", javadoc_layout::javadoc_content_location),
+        ("require-empty-line-before-block-tag-group", javadoc_layout::require_empty_line_before_block_tag_group),
+        ("javadoc-leading-asterisk-align", javadoc_layout::javadoc_leading_asterisk_align),
+        ("javadoc-missing-leading-asterisk", javadoc_layout::javadoc_missing_leading_asterisk),
+        ("javadoc-missing-whitespace-after-asterisk", javadoc_layout::javadoc_missing_whitespace_after_asterisk),
+        ("multiline-comment-leading-asterisk-presence", javadoc_layout::multiline_comment_leading_asterisk_presence),
+        ("javadoc-method", javadoc::javadoc_method),
+        ("summary-javadoc", javadoc::summary_javadoc),
+        ("invalid-inline-tag", javadoc::invalid_inline_tag),
+        ("invalid-javadoc-position", javadoc::invalid_javadoc_position),
+        ("thread-resource", shared_variable::thread_resource),
         ("auto-value-order", quick_checks::auto_value_order),
         ("overridable-security-check", small_syntax::overridable_security_check),
         ("assisted-parameters", fields_misc::assisted_parameters),
@@ -215,6 +243,63 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     all.push(("static-write-from-instance".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, fields_misc::static_write_from_instance(body.required("mode")? == "locked"))
     })));
+    all.push(("shared-variable".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let mode = body.required("mode")?;
+        let mode = shared_variable::Mode::named(&mode)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown shared-variable mode {mode}")))?;
+        built(body, shared_variable::shared_variable(mode))
+    })));
+    all.push(("guarded-by".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, guarded_by::guarded_by(body.boolean_or("skip-private", false)?))
+    })));
+    all.push(("javadoc-tag-continuation-indentation".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, javadoc::tag_continuation_indentation(body.integer("offset")?))
+    })));
+    all.push(("non-empty-atclause-description".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, javadoc::non_empty_atclause_description(body.strings("javadoc-tokens")?.into_iter().collect()))
+    })));
+    all.push(("atclause-order".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let kinds = body.optional_strings("target")?.into_iter().map(|token| javadoc_kind(&token)).collect();
+        let modifiers = body.strings("modifiers")?.into_iter().collect();
+        built(body, javadoc::atclause_order(kinds, modifiers, body.optional_strings("tag-order")?.into_iter().collect()))
+    })));
+    all.push(("lock-scope-call".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let call = JavaRegex::new(&body.required("call")?).map_err(|error| BodyError::Invalid(error.to_string()))?;
+        let presence = |key: &str| -> Result<lock_scope::Presence, BodyError> {
+            let name = body.string_or(key, "any")?;
+            lock_scope::Presence::named(&name).ok_or_else(|| BodyError::Invalid(format!("unknown {key} presence {name}")))
+        };
+        built(body, lock_scope::lock_scope_call(call, presence("lock")?, presence("loop")?))
+    })));
+    all.push(("javadoc-paragraph".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, javadoc_layout::javadoc_paragraph(body.boolean_or("markdown", false)?))
+    })));
+    all.push(("missing-deprecated".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let find = javadoc_more::missing_deprecated(
+            &body.required("tag")?,
+            body.required("annotation")?,
+            body.boolean_or("methods-only", false)?,
+        );
+        built(body, find)
+    })));
+    all.push(("npath".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, npath::npath(u64::try_from(body.integer("max")?).unwrap_or(u64::MAX)))
+    })));
+    all.push(("package-coupling".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, accessors::package_coupling(body.optional_strings("packages")?))
+    })));
+    all.push(("accessor-method-generation".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, accessors::accessor_method_generation(body.integer("java-release")?))
+    })));
+    all.push(("accessor-class-generation".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, accessors::accessor_class_generation(body.integer("java-release")?))
+    })));
+    all.push(("ncss".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let limit = |key: &str| -> Result<usize, BodyError> {
+            body.integer(key)
+        };
+        built(body, class_rules::ncss(limit("method-maximum")?, limit("class-maximum")?, limit("file-maximum")?))
+    })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))
     })));
@@ -273,4 +358,19 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         built(body, more3::overload_methods_declaration_order(body.boolean_or("order-by-increasing-parameter-count", false)?))
     })));
     all
+}
+
+fn javadoc_kind(token: &str) -> String {
+    match token {
+        "CLASS_DEF" => "classDeclaration",
+        "INTERFACE_DEF" => "interfaceDeclaration",
+        "ENUM_DEF" => "enumDeclaration",
+        "RECORD_DEF" => "recordDeclaration",
+        "METHOD_DEF" => "methodDeclaration",
+        "CTOR_DEF" => "constructorDeclaration",
+        "COMPACT_CTOR_DEF" => "compactConstructorDeclaration",
+        "VARIABLE_DEF" => "fieldDeclaration",
+        other => other,
+    }
+    .to_owned()
 }
