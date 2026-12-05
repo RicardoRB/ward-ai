@@ -44,7 +44,7 @@ impl TypeScriptFrontend {
         } else {
             tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
         };
-        shape_with(text, &language, Dialect::TypeScript)
+        shape_with(text, text, &language, Dialect::TypeScript)
     }
 }
 
@@ -69,14 +69,25 @@ impl JavaScriptFrontend {
         if stripped.is_ok() { stripped } else { plain }
     }
 
+    /// The shaped tree of `text`; when it fails, `text` is parsed again with the JSX names that are
+    /// keywords masked, and that tree is kept, shaped over `text`, only if it has no syntax error.
     fn shape_plain(text: &str) -> Result<SyntaxNode, (usize, usize)> {
         let language: Language = tree_sitter_javascript::LANGUAGE.into();
-        shape_with(text, &language, Dialect::JavaScript)
+        let plain = shape_with(text, text, &language, Dialect::JavaScript);
+        if plain.is_ok() {
+            return plain;
+        }
+        let masked = flow::mask_jsx_keywords(text);
+        if masked == text {
+            return plain;
+        }
+        shape_with(text, &masked, &language, Dialect::JavaScript).or(plain)
     }
 }
 
 fn shape_with(
     text: &str,
+    parse_text: &str,
     language: &Language,
     dialect: Dialect,
 ) -> Result<SyntaxNode, (usize, usize)> {
@@ -85,7 +96,7 @@ fn shape_with(
         return Err((1, 1));
     }
     // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
-    let parsed = text.replace('\0', "\u{1}");
+    let parsed = parse_text.replace('\0', "\u{1}");
     let Some(tree) = parser.parse(&parsed, None) else {
         return Err((1, 1));
     };
@@ -203,9 +214,13 @@ fn first_error<'t>(node: Node<'t>, text: &str) -> Option<Node<'t>> {
 
 /// A `&` in JSX text that starts no character reference: tree-sitter reports an error, while the
 /// ANTLR lexer reads it as text.
+/// The same `&` inside the string of a JSX attribute, which the ANTLR lexer keeps in the string.
 fn bare_ampersand(node: Node) -> bool {
     node.is_error()
-        && node.parent().is_some_and(|p| p.kind() == "jsx_element")
+        && node.parent().is_some_and(|p| {
+            p.kind() == "jsx_element"
+                || p.kind() == "string" && p.parent().is_some_and(|a| a.kind() == "jsx_attribute")
+        })
         && node.child(0).is_some_and(|c| c.kind() == "&")
 }
 

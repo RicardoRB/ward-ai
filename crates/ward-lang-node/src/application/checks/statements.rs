@@ -1,11 +1,15 @@
 //! The factories of the statement checks.
-use crate::domain::checks::expressions::{OverloadGroupingCheck, StringConcatCheck};
+use crate::domain::checks::classes::{DupeClassMembersCheck, UnusedPrivateMembersCheck};
+use crate::domain::checks::expressions::{
+    DupeElseIfCheck, OverloadGroupingCheck, StringConcatCheck, UselessConstructorCheck,
+};
 use crate::domain::checks::modules::{
     ConstantClampCheck, ConstructorGroupCheck, GlobalDirnameFilenameCheck, UselessEmptyExportCheck,
 };
 use crate::domain::checks::statements::{
-    ConfusingLabelsCheck, ConstructorReturnCheck, ElseAfterJumpCheck, FinallyReturnCheck,
-    IllegalTokenCheck, OneStatementPerLineCheck, UnexpectedMultilineCheck, UnsafeFinallyCheck,
+    ConfusingLabelsCheck, ConstructorReturnCheck, ElseAfterJumpCheck, ExtraLabelCheck,
+    FinallyReturnCheck, IllegalTokenCheck, OneStatementPerLineCheck, UnexpectedMultilineCheck,
+    UnsafeFinallyCheck,
 };
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
@@ -53,6 +57,24 @@ fn illegal_token(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         (
+            "node-no-dupe-class-members".to_owned(),
+            message_only(DupeClassMembersCheck::new),
+        ),
+        (
+            "node-no-unused-private-class-members".to_owned(),
+            CheckFactory::new(|_: &RuleBody| {
+                Ok(BuiltCheck::Unit(Box::new(UnusedPrivateMembersCheck)))
+            }),
+        ),
+        (
+            "node-no-dupe-else-if".to_owned(),
+            message_only(DupeElseIfCheck::new),
+        ),
+        (
+            "node-useless-constructor".to_owned(),
+            message_only(UselessConstructorCheck::new),
+        ),
+        (
             "node-overload-grouping".to_owned(),
             message_only(OverloadGroupingCheck::new),
         ),
@@ -87,6 +109,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "node-illegal-token".to_owned(),
             CheckFactory::new(illegal_token),
+        ),
+        (
+            "node-no-extra-label".to_owned(),
+            message_only(ExtraLabelCheck::new),
         ),
         (
             "node-no-constructor-return".to_owned(),

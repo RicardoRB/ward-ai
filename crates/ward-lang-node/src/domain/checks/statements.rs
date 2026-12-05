@@ -477,3 +477,127 @@ impl RuleCheck for IllegalTokenCheck {
         found
     }
 }
+
+/// Reports the label of a `break` or `continue` that names the innermost loop or `switch`, where
+/// the label adds nothing; `{value}` in the message is the label.
+#[derive(Debug, Clone)]
+pub struct ExtraLabelCheck {
+    message: String,
+}
+
+/// An enclosing statement a jump may leave: a loop or `switch`, or another labelled statement.
+struct LabelFrame {
+    breakable: bool,
+    label: Option<String>,
+}
+
+const BREAKABLE: [&str; 2] = ["iterationStatement", "switchStatement"];
+
+fn label_of(node: &SyntaxNode) -> Option<&SyntaxNode> {
+    node.children
+        .iter()
+        .find(|child| child.kind == "identifier")
+}
+
+impl ExtraLabelCheck {
+    /// The check.
+    #[must_use]
+    pub const fn new(message: String) -> Self {
+        Self { message }
+    }
+
+    fn walk(
+        &self,
+        node: &SyntaxNode,
+        pending: Option<&str>,
+        stack: &mut Vec<LabelFrame>,
+        matches: &mut Vec<RuleMatch>,
+    ) {
+        let kind = node.kind.as_str();
+        if kind == "labelledStatement" {
+            self.labelled(node, stack, matches);
+        } else if BREAKABLE.contains(&kind) {
+            stack.push(LabelFrame {
+                breakable: true,
+                label: pending.map(str::to_owned),
+            });
+            self.children(node, None, stack, matches);
+            stack.pop();
+        } else if matches!(kind, "breakStatement" | "continueStatement") {
+            self.jump(node, stack, matches);
+            self.children(node, None, stack, matches);
+        } else {
+            let passed = if kind == "statement" { pending } else { None };
+            self.children(node, passed, stack, matches);
+        }
+    }
+
+    fn labelled(
+        &self,
+        node: &SyntaxNode,
+        stack: &mut Vec<LabelFrame>,
+        matches: &mut Vec<RuleMatch>,
+    ) {
+        let Some(label) = label_of(node) else {
+            self.children(node, None, stack, matches);
+            return;
+        };
+        let name = text(label);
+        let breakable_body = node
+            .children
+            .iter()
+            .filter(|child| child.kind == "statement")
+            .flat_map(|statement| statement.children.iter())
+            .any(|child| BREAKABLE.contains(&child.kind.as_str()));
+        if breakable_body {
+            self.children(node, Some(&name), stack, matches);
+            return;
+        }
+        stack.push(LabelFrame {
+            breakable: false,
+            label: Some(name),
+        });
+        self.children(node, None, stack, matches);
+        stack.pop();
+    }
+
+    fn jump(&self, node: &SyntaxNode, stack: &[LabelFrame], matches: &mut Vec<RuleMatch>) {
+        let Some(label) = label_of(node) else {
+            return;
+        };
+        let name = text(label);
+        let Some(frame) = stack
+            .iter()
+            .rev()
+            .find(|frame| frame.breakable || frame.label.as_deref() == Some(&name))
+        else {
+            return;
+        };
+        if frame.breakable && frame.label.as_deref() == Some(&name) {
+            matches.push(RuleMatch::at(
+                label.span,
+                self.message.replace("{value}", &name),
+            ));
+        }
+    }
+
+    fn children(
+        &self,
+        node: &SyntaxNode,
+        pending: Option<&str>,
+        stack: &mut Vec<LabelFrame>,
+        matches: &mut Vec<RuleMatch>,
+    ) {
+        for child in &node.children {
+            self.walk(child, pending, stack, matches);
+        }
+    }
+}
+
+impl RuleCheck for ExtraLabelCheck {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        let mut matches = Vec::new();
+        self.walk(root, None, &mut Vec::new(), &mut matches);
+        matches
+    }
+}

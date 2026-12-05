@@ -55,3 +55,22 @@ pub(super) fn strict_words(text: &str) -> HashSet<usize> {
         .filter_map(|raw| bytes.get(raw.start).copied())
         .collect()
 }
+
+/// Returns the text with every JSX attribute or tag name that is a JavaScript keyword (`for`,
+/// `default`) overwritten by as many `x` characters: tree-sitter-javascript lexes such a name as
+/// the keyword and fails, while the ANTLR JSX lexer reads it as a `JsxIdentifier`. Every byte
+/// offset stays, so the tree of the result is shaped over the original text.
+pub(super) fn mask_jsx_keywords(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = chars.clone();
+    for raw in lexer::lex(&chars, false) {
+        if raw.kind != kind::Kind::JsxIdentifier {
+            continue;
+        }
+        let word: String = chars[raw.start..raw.stop].iter().collect();
+        if kind::word_kind(&word, true) != kind::Kind::Identifier {
+            out[raw.start..raw.stop].fill('x');
+        }
+    }
+    out.into_iter().collect()
+}
