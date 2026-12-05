@@ -184,6 +184,17 @@ fn for_loop_can_be_foreach(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn array_equals(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let mismatch = body.required("mismatch")?;
+    let arrays_vs_other = match mismatch.as_str() {
+        "array-and-non-array" => true,
+        "incompatible-arrays" => false,
+        other => return Err(BodyError::Invalid(format!("unknown array-equals mismatch '{other}'"))),
+    };
+    let check = TypedCheck::new(body.required("message")?, misc::byte_need(), misc::array_equals(arrays_vs_other));
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 fn misc_checks() -> Vec<(String, CheckFactory)> {
     vec![
         ("array-receiver-call".to_owned(), CheckFactory::new(array_receiver_call)),
@@ -198,6 +209,7 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
         ("string-range".to_owned(), simple(misc::string_range_need, misc::string_range)),
         ("time-from-int".to_owned(), simple(misc::byte_need, misc::time_from_int)),
         ("floating-compare-to".to_owned(), simple(misc::byte_need, misc::floating_compare_to)),
+        ("array-equals".to_owned(), CheckFactory::new(array_equals)),
         ("byte-add".to_owned(), simple(misc::byte_need, misc::byte_add)),
         ("redundant-instanceof".to_owned(), simple(misc::instanceof_need, misc::redundant_instanceof)),
         ("format-string".to_owned(), CheckFactory::new(format_string)),
