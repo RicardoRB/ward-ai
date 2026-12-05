@@ -21,9 +21,14 @@ fn bundled(path: &str) -> Option<String> {
     Some(text.to_owned())
 }
 
+/// The specification files of the Python rules, by path.
+#[must_use]
+pub fn python_spec_source() -> SpecSource {
+    Arc::new(bundled)
+}
+
 /// The `taint` check over the specifications of the Python rules.
 #[must_use]
 pub fn python_taint_provider() -> TaintCheckProvider {
-    let source: SpecSource = Arc::new(bundled);
-    TaintCheckProvider::new(source)
+    TaintCheckProvider::new(python_spec_source())
 }
