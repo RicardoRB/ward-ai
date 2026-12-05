@@ -1,6 +1,7 @@
 //! The `secrets` gate: runs the secret rules over the text files of a project.
 
 use crate::domain::gate::{Finding, GateOutcome, Severity, Status};
+use super::secrets_history::{History, HistoryFindings};
 use crate::domain::secrets::cache::{self, ResultCache};
 use crate::domain::secrets::{exclude_glob, OVER_BUDGET, Allowlist, SecretMatch, SecretRule, TextFile};
 
@@ -19,6 +20,10 @@ pub struct SecretsGate<'a> {
     pub global: &'a [Allowlist],
     /// Results of the files already scanned, when there is a place to keep them.
     pub cache: Option<&'a dyn ResultCache>,
+    /// The history to scan too, when it is asked for.
+    pub history: Option<History<'a>>,
+    /// The root of the project, where the history is read.
+    pub root: std::path::PathBuf,
 }
 
 /// The hits of one file and the rules the regex engine gave up on.
@@ -44,9 +49,17 @@ impl SecretsGate<'_> {
             return GateOutcome::execution_error(&self.name, &input.errors.join("; "));
         }
         let (mut findings, over_budget) = self.findings(&input.files);
-        let skipped = input.too_large.len() + over_budget.len();
+        let past = match self.history.as_ref().map(|history| history.scan(&self.root, self.rules, self.global)) {
+            Some(Err(message)) => return GateOutcome::execution_error(&self.name, &message),
+            Some(Ok(found)) => found,
+            None => HistoryFindings::default(),
+        };
+        findings.extend(past.hits.iter().map(|hit| self.finding(&hit.rule, Severity::Error, &format!("{} in commit {}", hit.message, hit.commit), Some(&hit.path), (hit.line, hit.column))));
+        findings.sort_by(|left, right| (&left.file, left.line, left.column, &left.rule).cmp(&(&right.file, right.line, right.column, &right.rule)));
+        let skipped = input.too_large.len() + over_budget.len() + past.gave_up.len();
         findings.extend(input.too_large.iter().map(|path| self.finding("not-scanned", Severity::Warning, "the file is larger than 8 MiB, so it was not scanned", Some(path), (0, 0))));
         findings.extend(over_budget.iter().map(|(path, rule)| self.finding("not-scanned", Severity::Warning, &format!("{rule}: {OVER_BUDGET}"), Some(path), (0, 0))));
+        findings.extend(past.gave_up.iter().map(|gave| self.finding("not-scanned", Severity::Warning, &format!("{}: {OVER_BUDGET} in commit {}", gave.rule, gave.commit), Some(&gave.path), (0, 0))));
         log::debug!("event=secrets-run files={} rules={} findings={}", input.files.len(), self.rules.len(), findings.len());
         let mut outcome = GateOutcome::of_findings(&self.name, &format!("{} file(s) scanned", input.files.len()), findings);
         if outcome.status == Status::Passed && outcome.warnings > 0 {
@@ -129,7 +142,7 @@ mod tests {
     #[test]
     fn findings_name_file_line_and_column_in_report_order() {
         let rules = gate_rules();
-        let gate = SecretsGate { name: "secrets".to_owned(), rules: &rules, global: &[], cache: None };
+        let gate = SecretsGate { name: "secrets".to_owned(), rules: &rules, global: &[], cache: None, history: None, root: std::path::PathBuf::new() };
         let outcome = gate.execute(&input(&[("b.txt", "x\n  TOKEN-1234"), ("a.txt", "TOKEN-0000"), ("c.txt", "clean")]));
         assert_eq!((outcome.status, outcome.errors), (Status::Failed, 2));
         let places: Vec<(Option<String>, Option<u32>, Option<u32>)> = outcome.findings.iter().map(|f| (f.file.clone(), f.line, f.column)).collect();
@@ -140,7 +153,7 @@ mod tests {
     #[test]
     fn an_unreadable_file_is_an_execution_error_and_a_large_one_a_warning() {
         let rules = gate_rules();
-        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: None };
+        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: None, history: None, root: std::path::PathBuf::new() };
         let broken = ScanInput { errors: vec!["x: the file could not be read".to_owned()], ..input(&[]) };
         assert_eq!(gate.execute(&broken).status, Status::ExecutionError);
         let large = ScanInput { too_large: vec!["big.bin".to_owned()], ..input(&[("a", "")]) };
@@ -190,7 +203,7 @@ mod cache_tests {
     fn a_stored_result_is_reused_and_a_changed_file_runs_again() {
         let rules = [rule("TOKEN-[0-9]{4}")];
         let memory = Memory::default();
-        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: Some(&memory) };
+        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: Some(&memory), history: None, root: std::path::PathBuf::new() };
         let first = gate.execute(&files("TOKEN-1234"));
         assert_eq!(memory.0.borrow().len(), 1);
         // A poisoned entry shows the second run reads the store instead of scanning.
@@ -207,11 +220,62 @@ mod cache_tests {
     fn a_rule_the_engine_gives_up_on_is_not_scanned_and_nothing_is_stored() {
         let rules = [rule(r"(?:a+)+\bX")];
         let memory = Memory::default();
-        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: Some(&memory) };
+        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: Some(&memory), history: None, root: std::path::PathBuf::new() };
         let outcome = gate.execute(&files(&"a".repeat(64)));
         assert_eq!((outcome.status, outcome.warnings), (Status::Passed, 1));
         assert!(outcome.summary.ends_with("1 not scanned"));
         assert!(outcome.findings[0].message.ends_with(OVER_BUDGET));
         assert!(memory.0.borrow().is_empty());
+    }
+}
+
+#[cfg(test)]
+mod history_tests {
+    use super::*;
+    use crate::domain::secrets::history::{AddedLine, GitHistory, HistoryPatch, HistoryUnavailable};
+    use std::path::Path;
+    use ward_analysis_engine::domain::regex::JavaRegex;
+
+    struct Fake(Result<Vec<HistoryPatch>, String>);
+
+    impl GitHistory for Fake {
+        fn patches(&self, _root: &Path, since: Option<&str>, sink: &mut dyn FnMut(Vec<HistoryPatch>)) -> Result<(), HistoryUnavailable> {
+            assert_eq!(since, Some("2026-01-01"));
+            self.0.clone().map(sink).map_err(HistoryUnavailable)
+        }
+    }
+
+    fn patch(path: &str, lines: &[(u32, &str)]) -> HistoryPatch {
+        HistoryPatch { commit: "abc12345".to_owned(), path: path.to_owned(), lines: lines.iter().map(|(number, text)| AddedLine { number: *number, text: (*text).to_owned() }).collect() }
+    }
+
+    fn rules() -> Vec<SecretRule> {
+        vec![SecretRule { id: "ward:secrets/t".to_owned(), regex: JavaRegex::new("TOKEN-[0-9]{4}").ok(), path: None, keywords: Vec::new(), entropy: None, secret_group: 0, multiline: false, allowlists: Vec::new(), message: "found".to_owned() }]
+    }
+
+    fn outcome(git: &Fake, excluded: &[regex::Regex]) -> GateOutcome {
+        let rules = rules();
+        let history = History { git, since: Some("2026-01-01".to_owned()), excluded };
+        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: None, history: Some(history), root: std::path::PathBuf::new() };
+        gate.execute(&ScanInput { files: Vec::new(), errors: Vec::new(), too_large: Vec::new() })
+    }
+
+    #[test]
+    fn a_finding_in_a_commit_has_the_post_image_line_and_names_the_commit() {
+        let git = Fake(Ok(vec![patch("a.txt", &[(7, "clean"), (20, "x TOKEN-1234")]), patch("skip/b.txt", &[(1, "TOKEN-9999")])]));
+        let excluded = SecretsGate::excludes("s", &["skip/**".to_owned()]).expect("valid glob");
+        let result = outcome(&git, &excluded);
+        assert_eq!(result.status, Status::Failed);
+        assert_eq!(result.findings.len(), 1);
+        let found = &result.findings[0];
+        assert_eq!((found.file.as_deref(), found.line, found.column), (Some("a.txt"), Some(20), Some(3)));
+        assert_eq!(found.message, "found in commit abc12345");
+    }
+
+    #[test]
+    fn a_history_that_cannot_be_read_is_an_execution_error() {
+        let result = outcome(&Fake(Err("the clone is shallow".to_owned())), &[]);
+        assert_eq!(result.status, Status::ExecutionError);
+        assert!(result.summary.contains("shallow"));
     }
 }
