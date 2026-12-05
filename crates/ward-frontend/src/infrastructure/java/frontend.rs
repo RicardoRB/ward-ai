@@ -1,7 +1,7 @@
 //! The Java `LanguageFrontend`: parse with tree-sitter, shape the tree, report a broken file once.
 
 use super::builder::B;
-use super::node::{Comment, convert, place};
+use crate::infrastructure::antlr_tree::{Comment, convert, place};
 use crate::infrastructure::source::Src;
 use tree_sitter::{Node, Parser};
 use ward_analysis_api::domain::ir::{
@@ -49,7 +49,7 @@ impl JavaFrontend {
     }
 }
 
-fn shape(root: Node, src: &Src) -> super::node::J {
+fn shape(root: Node, src: &Src) -> crate::infrastructure::antlr_tree::J {
     let mut leaves = Vec::new();
     let mut comments = Vec::new();
     collect(root, &mut leaves, &mut comments);

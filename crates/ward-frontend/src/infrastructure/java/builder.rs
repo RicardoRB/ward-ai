@@ -1,6 +1,6 @@
 //! The builder: tokens and the helpers every part shares.
 
-use super::node::{Comment, J, r};
+use crate::infrastructure::antlr_tree::{Comment, J, r};
 use crate::infrastructure::source::{Src, Tok};
 use tree_sitter::Node;
 use ward_analysis_api::domain::ir::Span;

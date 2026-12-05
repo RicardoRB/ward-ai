@@ -1,18 +1,20 @@
-//! The rebuilt tree: rule nodes, tokens, comments and empty rules, and how they become the
-//! `SyntaxNode` of the analysis API.
+//! The rebuilt ANTLR tree that the Java and Kotlin shape passes share: rule nodes, tokens, comments
+//! and empty rules, and how they become the `SyntaxNode` of the analysis API.
 
 use crate::infrastructure::source::{Src, Tok, span_between, token_span};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// A comment on the hidden channel.
-pub(super) struct Comment {
+#[derive(Clone)]
+pub(crate) struct Comment {
     /// Code-point index of its first character.
-    pub(super) start: i64,
-    pub(super) span: Span,
-    pub(super) text: String,
+    pub(crate) start: i64,
+    pub(crate) span: Span,
+    pub(crate) text: String,
 }
 
-pub(super) enum J {
+#[derive(Clone)]
+pub(crate) enum J {
     R(&'static str, Vec<J>),
     T(Tok),
     C(Comment),
@@ -20,7 +22,7 @@ pub(super) enum J {
     E(&'static str, Tok),
 }
 
-pub(super) fn r(kind: &'static str, children: Vec<J>) -> J {
+pub(crate) fn r(kind: &'static str, children: Vec<J>) -> J {
     J::R(kind, children)
 }
 
@@ -34,7 +36,7 @@ fn first_index(node: &J) -> Option<i64> {
 
 /// Puts each comment before the outermost node that starts at the token after it, as
 /// `SyntaxTreeMapper.commentsBefore` does.
-pub(super) fn place(
+pub(crate) fn place(
     node: J,
     comments: &mut std::vec::IntoIter<Comment>,
     pending: &mut Option<Comment>,
@@ -103,7 +105,7 @@ fn rule_span(node: &J) -> Span {
 }
 
 /// Converts the rebuilt tree: tokens and comments carry their text, rules their children.
-pub(super) fn convert(node: &J, src: &Src) -> SyntaxNode {
+pub(crate) fn convert(node: &J, src: &Src) -> SyntaxNode {
     match node {
         J::T(token) => {
             let mut leaf = SyntaxNode::leaf(token.kind.clone(), token_span(token));

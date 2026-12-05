@@ -1,7 +1,7 @@
 //! Field access, calls, creators and lambdas.
 
 use super::builder::{B, ch, is_annotation};
-use super::node::{J, r};
+use crate::infrastructure::antlr_tree::{J, r};
 use tree_sitter::Node;
 
 impl B<'_, '_> {

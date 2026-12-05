@@ -1,7 +1,7 @@
 //! Interface, enum, record and annotation type declarations.
 
 use super::builder::{B, CLASS_MODIFIERS, ch, is_annotation};
-use super::node::{J, r};
+use crate::infrastructure::antlr_tree::{J, r};
 use tree_sitter::Node;
 
 impl B<'_, '_> {
