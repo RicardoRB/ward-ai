@@ -1,0 +1,141 @@
+//! The factories of the loop, parameter, condition and throws checks.
+use super::typed::{Plain, built, plain, with_limit};
+use crate::domain::checks::arrays;
+use crate::domain::checks::branches;
+use crate::domain::checks::classes_more;
+use crate::domain::checks::curly;
+use crate::domain::checks::members_misc;
+use crate::domain::checks::more2;
+use crate::domain::checks::numbers;
+use crate::domain::checks::more3;
+use crate::domain::checks::parameters;
+use crate::domain::checks::snippets;
+use crate::domain::checks::statements as find;
+use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
+
+pub(super) fn checks() -> Vec<(String, CheckFactory)> {
+    let table: [Plain; 37] = [
+        ("simplify-boolean-expression", branches::simplify_boolean),
+        ("declaration-order", branches::declaration_order),
+        ("array-last-parameter", find::array_last_parameter),
+        ("applet-constructor", find::applet_constructor),
+        ("throws-exception", find::throws_exception),
+        ("jumbled-incrementer", find::jumbled_incrementer),
+        ("overriding-thread-run", find::overriding_thread_run),
+        ("assert-on-parameter", find::assert_on_parameter),
+        ("outer-type-filename", find::outer_type_filename),
+        ("required-modifiers", find::required_modifiers),
+        ("control-body-braces", find::control_body_braces),
+        ("volatile-increment", find::volatile_increment),
+        ("final-parameters", parameters::final_parameters),
+        ("deduplicate-constants", more3::deduplicate_constants),
+        ("array-is-stored-directly", more3::array_is_stored_directly),
+        ("return-empty-collection", more2::return_empty_collection),
+        ("premature-declaration", more2::premature_declaration),
+        ("detached-test-case", classes_more::detached_test_case),
+        ("invalid-regex-literal", classes_more::invalid_regex_literal),
+        ("unshared-boxed-lock", classes_more::unshared_boxed_lock),
+        ("assignment-to-non-final-static", classes_more::assignment_to_non_final_static),
+        ("equals-wrong-thing", classes_more::equals_wrong_thing),
+        ("google-right-curly", curly::google_right_curly),
+        ("self-recursive-method", curly::self_recursive_method),
+        ("infinite-recursion", curly::infinite_recursion),
+        ("variable-can-be-inlined", curly::variable_can_be_inlined),
+        ("local-declaration-order", members_misc::local_declaration_order),
+        ("synchronized-null-check", members_misc::synchronized_null_check),
+        ("constructor-throw", members_misc::constructor_throw),
+        ("entry-set-reuse", members_misc::entry_set_reuse),
+        ("wrong-test-annotation", snippets::wrong_test_annotation),
+        ("annotation-reflection", snippets::annotation_reflection),
+        ("constant-clamp", snippets::constant_clamp),
+        ("bit-mask-comparison", snippets::bit_mask_comparison),
+        ("unused-class-literal", snippets::unused_class_literal),
+        ("final-local-variable", parameters::final_local_variable),
+        ("unnecessary-parentheses", parameters::unnecessary_parentheses),
+    ];
+    let mut all: Vec<(String, CheckFactory)> =
+        table.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect();
+    all.push(("avoid-reassigning-loop-variables".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let modes = (body.string_or("for-reassign", "deny")?, body.string_or("foreach-reassign", "deny")?);
+        built(body, find::avoid_reassigning_loop_variables(modes.0, modes.1))
+    })));
+    all.push(("magic-number".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let mut ignored = Vec::new();
+        for number in body.optional_strings("ignore-numbers")? {
+            let parsed = numbers::value(&number)
+                .ok_or_else(|| BodyError::Invalid(format!("'{number}' is not a number")))?;
+            ignored.push(parsed.abs());
+        }
+        let options = numbers::MagicOptions {
+            ignored,
+            fields: body.boolean_or("ignore-field-declaration", false)?,
+            annotations: body.boolean_or("ignore-annotation", false)?,
+            hash_code: body.boolean_or("ignore-hash-code-method", false)?,
+        };
+        built(body, numbers::magic_number(options))
+    })));
+    all.push(("array-range".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let name = body.required("mode")?;
+        let mode = arrays::Mode::named(&name)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown array-range mode '{name}'")))?;
+        built(body, arrays::array_range(mode))
+    })));
+    all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))
+    })));
+    all.push(("if-literal".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, find::if_literal(body.optional_strings("ignore-magic-numbers")?))
+    })));
+    all.push(("equals-avoid-null".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, find::equals_avoid_null(body.boolean_or("ignore-equals-ignore-case", false)?))
+    })));
+    all.push(("boolean-operators".to_owned(), with_limit("max", find::boolean_operators)));
+    all.push(("unused-formal-parameter".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, parameters::unused_formal_parameter(body.boolean_or("check-all", false)?))
+    })));
+    all.push(("method-count".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let limits = parameters::MethodLimits {
+            total: body.integer("max-total")?,
+            private: body.integer("max-private")?,
+            package: body.integer("max-package")?,
+            protected: body.integer("max-protected")?,
+            public: body.integer("max-public")?,
+        };
+        built(body, parameters::method_count(limits))
+    })));
+    all.push(("unit-test-lifecycle".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let find = snippets::unit_test_lifecycle(
+            body.required("method")?,
+            body.strings("annotations")?.into_iter().collect(),
+            body.boolean_or("junit4-only", false)?,
+        );
+        built(body, find)
+    })));
+    all.push(("member-named-after-class".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let fields = match body.required("member")?.as_str() {
+            "field" => true,
+            "method" => false,
+            other => return Err(BodyError::Invalid(format!("member must be field or method: {other}"))),
+        };
+        built(body, members_misc::member_named_after_class(fields))
+    })));
+    all.push(("left-curly".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, curly::left_curly(body.boolean_or("ignore-enums", false)?))
+    })));
+    all.push(("right-curly".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let alone = match body.required("option")?.as_str() {
+            "alone" => true,
+            "same" => false,
+            other => return Err(BodyError::Invalid(format!("option must be same or alone, not {other}"))),
+        };
+        built(body, curly::right_curly(alone))
+    })));
+    all.push(("equals-hash-code".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let kinds = body.optional_strings("kinds")?;
+        built(body, more2::equals_hash_code(kinds, body.boolean_or("at-type", false)?))
+    })));
+    all.push(("overload-methods-declaration-order".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, more3::overload_methods_declaration_order(body.boolean_or("order-by-increasing-parameter-count", false)?))
+    })));
+    all
+}

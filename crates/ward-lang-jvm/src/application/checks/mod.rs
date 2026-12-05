@@ -1,4 +1,5 @@
 //! The declarative checks that only Java rules use, and the providers a Java run registers.
+mod statements;
 mod typed;
 
 use std::collections::BTreeMap;
