@@ -9,7 +9,7 @@ use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
 use crate::domain::checks::concurrency;
 use crate::domain::checks::fields_misc;
-use crate::domain::checks::{accessors, class_rules};
+use crate::domain::checks::{accessors, class_rules, class_shape};
 use crate::domain::checks::guarded_by;
 use crate::domain::checks::javadoc;
 use crate::domain::checks::javadoc_layout;
@@ -248,6 +248,12 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         let mode = shared_variable::Mode::named(&mode)
             .ok_or_else(|| BodyError::Invalid(format!("unknown shared-variable mode {mode}")))?;
         built(body, shared_variable::shared_variable(mode))
+    })));
+    all.push(("class-shape".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let mode = body.required("mode")?;
+        let mode = class_shape::Mode::named(&mode)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown class-shape mode {mode}")))?;
+        built(body, class_shape::class_shape(mode))
     })));
     all.push(("guarded-by".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, guarded_by::guarded_by(body.boolean_or("skip-private", false)?))
