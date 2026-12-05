@@ -1,0 +1,209 @@
+//! The TypeScript, TSX, JavaScript, JSX and Flow syntax fixtures give the tree of the Java
+//! `SpikeTreeDumpTest`, and a broken file gives one syntax finding.
+//!
+//! `WARD_TREE_GOLDEN=<dir>` compares every source under `<dir>/in` with `<dir>/golden` instead
+//! and prints the first difference of each file (used to compare the rule fixtures while the
+//! shape pass grows).
+
+mod common;
+
+use common::dump;
+use std::fs;
+use std::path::{Path, PathBuf};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests")
+}
+
+fn fixtures(folder: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("src/test/resources")
+        .join(folder)
+}
+
+/// The dump of `text`, parsed as the unit `name` would be.
+fn tree(name: &str, text: &str) -> Result<String, String> {
+    let typescript = name.ends_with(".ts") || name.ends_with(".tsx");
+    let language = if typescript {
+        AnalysisLanguage::TypeScript
+    } else {
+        AnalysisLanguage::JavaScript
+    };
+    let unit = SourceUnit::new(name, language, text).map_err(|e| e.to_string())?;
+    let parsed = if typescript {
+        TypeScriptFrontend.parse(&unit)
+    } else {
+        JavaScriptFrontend.parse(&unit)
+    };
+    if let Some(finding) = parsed.diagnostics.first() {
+        return Err(format!("syntax error at {:?}", finding.line()));
+    }
+    let mut out = String::new();
+    dump(&parsed.tree, 0, &mut out);
+    Ok(out)
+}
+
+/// The first line where two dumps differ, with the lines before it.
+fn first_difference(actual: &str, expected: &str) -> String {
+    let a: Vec<&str> = actual.lines().collect();
+    let e: Vec<&str> = expected.lines().collect();
+    let at = a
+        .iter()
+        .zip(&e)
+        .position(|(x, y)| x != y)
+        .unwrap_or(a.len().min(e.len()));
+    let from = at.saturating_sub(4);
+    format!(
+        "line {}\n  expected:\n{}\n  actual:\n{}",
+        at + 1,
+        e[from..(at + 3).min(e.len())].join("\n"),
+        a[from..(at + 3).min(a.len())].join("\n")
+    )
+}
+
+fn compare(folder: &str) -> Vec<String> {
+    let mut names: Vec<_> = fs::read_dir(fixtures(folder))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    let mut failures = Vec::new();
+    for name in names {
+        let text = fs::read_to_string(fixtures(folder).join(&name)).unwrap();
+        let golden = fs::read_to_string(
+            root()
+                .join("golden")
+                .join(folder)
+                .join(format!("{name}.tree")),
+        )
+        .unwrap();
+        match tree(&name, &text) {
+            Ok(actual) if actual == golden => {}
+            Ok(actual) => failures.push(format!(
+                "{folder}/{name}: {}",
+                first_difference(&actual, &golden)
+            )),
+            Err(e) => failures.push(format!("{folder}/{name}: {e}")),
+        }
+    }
+    failures
+}
+
+/// Fixtures that tree-sitter-typescript 0.23.2 does not parse, so the shape pass never sees them;
+/// each needs a known-gap repair like those of the Java frontend. A fixture that starts to match
+/// fails the test until it leaves this list.
+const GRAMMAR_GAPS: &[(&str, &str)] = &[
+    ("tsx/component.tsx", "an apostrophe in JSX text"),
+    ("typescript/accessor-field.ts", "`static accessor x`"),
+    (
+        "typescript/class-members-no-semicolon.ts",
+        "an index signature after a field without `;`",
+    ),
+    (
+        "typescript/contextual-keyword-names.ts",
+        "`using` and `in`/`out` as names",
+    ),
+    ("typescript/export-type.ts", "`export type * from`"),
+    (
+        "typescript/import-attributes.ts",
+        "`export { x } from \"m\" with { ... }`",
+    ),
+    (
+        "typescript/import-equals-forms.ts",
+        "`export import x = require(...)`",
+    ),
+    (
+        "typescript/type-arguments-on-values.ts",
+        "`f<typeof import(\"m\")>()`",
+    ),
+    ("typescript/variance.ts", "`in out T` type parameters"),
+];
+
+#[test]
+fn every_typescript_syntax_fixture_gives_the_java_tree() {
+    let failures: Vec<String> = ["typescript", "tsx"]
+        .iter()
+        .flat_map(|f| compare(f))
+        .collect();
+    let open: Vec<&String> = failures
+        .iter()
+        .filter(|f| {
+            !GRAMMAR_GAPS
+                .iter()
+                .any(|(name, _)| f.starts_with(&format!("{name}: syntax error")))
+        })
+        .collect();
+    assert!(
+        open.is_empty(),
+        "{} files differ:\n{}",
+        open.len(),
+        open.iter()
+            .map(|s| s.as_str())
+            .collect::<Vec<_>>()
+            .join("\n\n")
+    );
+    for (name, gap) in GRAMMAR_GAPS {
+        assert!(
+            failures.iter().any(|f| f.starts_with(&format!("{name}:"))),
+            "{name} now matches ({gap}): remove it from GRAMMAR_GAPS"
+        );
+    }
+}
+
+#[test]
+fn a_typescript_file_with_a_syntax_error_gives_one_finding_and_no_tree() {
+    let unit = SourceUnit::new("m.ts", AnalysisLanguage::TypeScript, "const x = ;\n").unwrap();
+    let parsed = TypeScriptFrontend.parse(&unit);
+    assert_eq!(parsed.diagnostics.len(), 1);
+    assert_eq!(parsed.diagnostics[0].rule_id(), "syntax");
+    assert!(parsed.tree.children.is_empty());
+}
+
+/// Compares the sources under `WARD_TREE_GOLDEN`; a development aid, skipped when unset.
+#[test]
+fn the_sources_of_a_golden_folder_give_their_trees() {
+    let Some(dir) = std::env::var_os("WARD_TREE_GOLDEN") else {
+        return;
+    };
+    let dir = PathBuf::from(dir);
+    let (mut same, mut total, mut report) = (0, 0, Vec::new());
+    let mut pending = vec![dir.join("golden")];
+    while let Some(folder) = pending.pop() {
+        for entry in fs::read_dir(&folder).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                pending.push(path);
+                continue;
+            }
+            let relative = path.strip_prefix(dir.join("golden")).unwrap();
+            let source = dir.join("in").join(relative.with_extension(""));
+            let Ok(text) = fs::read_to_string(&source) else {
+                continue;
+            };
+            let golden = fs::read_to_string(&path).unwrap();
+            total += 1;
+            let name = source.file_name().unwrap().to_string_lossy().into_owned();
+            let result = tree(&name, &text);
+            if let Ok(actual) = &result {
+                let out = dir.join("actual").join(relative);
+                fs::create_dir_all(out.parent().unwrap()).unwrap();
+                fs::write(out, actual).unwrap();
+            }
+            match result {
+                Ok(actual) if actual == golden => same += 1,
+                Ok(actual) => report.push(format!(
+                    "{}: {}",
+                    relative.display(),
+                    first_difference(&actual, &golden)
+                )),
+                Err(e) => report.push(format!("{}: {e}", relative.display())),
+            }
+        }
+    }
+    report.sort();
+    fs::write(dir.join("report.txt"), report.join("\n\n")).unwrap();
+    eprintln!("{same}/{total} identical");
+}

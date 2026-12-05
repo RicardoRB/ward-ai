@@ -1,0 +1,514 @@
+//! Classes and their members.
+
+use super::builder::{B, ch, field};
+use super::node::{J, r};
+use tree_sitter::Node;
+
+impl B<'_, '_> {
+    /// `classDeclaration` with the decorators that stand before it.
+    pub(super) fn class_declaration(&self, n: Node, decorators: &[Node]) -> J {
+        self.class_declaration_with(n, decorators, None, None)
+    }
+
+    /// `declare class ...`.
+    pub(super) fn class_declaration_declared(&self, n: Node, declare: Node) -> J {
+        let mut c = self.class_declaration_with(n, &[], None, None);
+        if let J::R(_, children) = &mut c {
+            let at = children
+                .iter()
+                .position(|j| !matches!(j, J::R("decoratorList", _)))
+                .unwrap_or(0);
+            children.insert(at, self.lit(declare));
+        }
+        c
+    }
+
+    /// `classDeclaration`, with the `export` and `default` of a decorated export.
+    pub(super) fn class_declaration_with(
+        &self,
+        n: Node,
+        outer: &[Node],
+        export: Option<Node>,
+        default: Option<Node>,
+    ) -> J {
+        let mut decorators: Vec<J> = outer.iter().map(|d| self.decorator(*d)).collect();
+        let mut children = Vec::new();
+        let mut heritage = Vec::new();
+        let mut has_heritage = false;
+        let mut head_done = false;
+        for c in ch(n) {
+            match c.kind() {
+                "decorator" => decorators.push(self.decorator(c)),
+                "abstract" | "declare" | "class" => {
+                    if !head_done {
+                        head_done = true;
+                        if !decorators.is_empty() {
+                            children.push(r("decoratorList", std::mem::take(&mut decorators)));
+                        }
+                        children.extend(export.map(|e| self.lit(e)));
+                        children.extend(default.map(|d| self.lit(d)));
+                    }
+                    children.push(self.lit(c));
+                }
+                "type_parameters" => children.push(self.type_parameters(c)),
+                "class_heritage" => {
+                    has_heritage = true;
+                    heritage = self.class_heritage(c);
+                }
+                "class_body" => {
+                    if self.ts() {
+                        if has_heritage {
+                            children.push(r("classHeritage", std::mem::take(&mut heritage)));
+                        } else {
+                            children.push(self.empty("classHeritage", c.start_byte()));
+                        }
+                        children.push(self.class_tail(c, Vec::new()));
+                    } else {
+                        children.push(self.class_tail(c, std::mem::take(&mut heritage)));
+                    }
+                }
+                _ if field(n, "name") == Some(c) => children.push(self.identifier(c)),
+                _ => {}
+            }
+        }
+        r("classDeclaration", children)
+    }
+
+    /// The children of `ClassExpression`.
+    pub(super) fn class_expression(&self, n: Node) -> Vec<J> {
+        let decl = self.class_declaration(n, &[]);
+        match decl {
+            J::R(_, children) => children
+                .into_iter()
+                .filter(|c| !matches!(c, J::R("decoratorList", _)))
+                .collect(),
+            other => vec![other],
+        }
+    }
+
+    fn class_heritage(&self, n: Node) -> Vec<J> {
+        let mut out = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "extends_clause" => {
+                    let parts = ch(c);
+                    if self.ts() {
+                        let mut ext = vec![self.lit(parts[0])];
+                        let value = field(c, "value");
+                        let targs = field(c, "type_arguments");
+                        if let Some(v) = value {
+                            if is_type_name(v) {
+                                let mut tr = vec![r("typeName", vec![self.heritage_name(v)])];
+                                if let Some(t) = targs {
+                                    tr.push(self.heritage_generic(t));
+                                }
+                                ext.push(r("typeReference", tr));
+                            } else {
+                                ext.push(self.expr(v));
+                            }
+                        }
+                        out.push(r("classExtendsClause", ext));
+                    } else {
+                        out.push(self.lit(parts[0]));
+                        if let Some(v) = field(c, "value").or_else(|| parts.get(1).copied()) {
+                            out.push(self.expr(v));
+                        }
+                    }
+                }
+                "implements_clause" => {
+                    let mut imp = Vec::new();
+                    let mut list = Vec::new();
+                    for p in ch(c) {
+                        match p.kind() {
+                            "implements" => imp.push(self.lit(p)),
+                            "," => list.push(self.lit(p)),
+                            _ => list.push(self.type_reference(p)),
+                        }
+                    }
+                    imp.push(r("classOrInterfaceTypeList", list));
+                    out.push(r("implementsClause", imp));
+                }
+                _ if !self.ts() && c.is_named() => out.push(self.expr(c)),
+                "extends" if !self.ts() => out.push(self.lit(c)),
+                _ => {}
+            }
+        }
+        out
+    }
+
+    fn heritage_name(&self, n: Node) -> J {
+        if n.kind() == "member_expression" {
+            self.namespace_name(n)
+        } else {
+            self.identifier(n)
+        }
+    }
+
+    fn heritage_generic(&self, n: Node) -> J {
+        let reference = self.type_arguments(n);
+        match reference {
+            J::R(_, children) => {
+                let mut fixed = Vec::new();
+                for c in children {
+                    fixed.push(c);
+                }
+                r("typeGeneric", fixed)
+            }
+            other => other,
+        }
+    }
+
+    /// `classTail`: TypeScript `'{' classElement* '}'`; JavaScript puts `extends` in it.
+    fn class_tail(&self, body: Node, mut children: Vec<J>) -> J {
+        let parts = ch(body);
+        let mut decorators: Vec<J> = Vec::new();
+        let mut skip_semi = std::collections::HashSet::new();
+        for (i, c) in parts.iter().enumerate() {
+            match c.kind() {
+                "{" | "}" => children.push(self.lit(*c)),
+                "decorator" => decorators.push(self.decorator(*c)),
+                ";" => {
+                    if !skip_semi.contains(&i) {
+                        let empty = r("emptyStatement_", vec![self.lit(*c)]);
+                        if self.ts() {
+                            children.push(r("classElement", vec![r("statement", vec![empty])]));
+                        } else {
+                            children.push(r("classElement", vec![empty]));
+                        }
+                    }
+                }
+                _ => {
+                    let next_semi = parts.get(i + 1).filter(|x| x.kind() == ";").copied();
+                    let (element, used) =
+                        self.class_element(*c, std::mem::take(&mut decorators), next_semi);
+                    if used {
+                        skip_semi.insert(i + 1);
+                    }
+                    children.push(element);
+                }
+            }
+        }
+        r("classTail", children)
+    }
+
+    /// One `classElement`; reports whether it took the `;` after it.
+    fn class_element(&self, n: Node, decorators: Vec<J>, semi: Option<Node>) -> (J, bool) {
+        if !self.ts() {
+            return self.js_class_element(n, decorators);
+        }
+        let mut decorators = decorators;
+        for c in ch(n) {
+            if c.kind() == "decorator" {
+                decorators.push(self.decorator(c));
+            }
+        }
+        let mut children = Vec::new();
+        if !decorators.is_empty() {
+            children.push(r("decoratorList", decorators));
+        }
+        match n.kind() {
+            "class_static_block" => {
+                let parts = ch(n);
+                let mut v = vec![self.lit(parts[0])];
+                if let Some(b) = parts.get(1) {
+                    v.push(self.block(*b));
+                }
+                (r("classElement", v), false)
+            }
+            "index_signature" => {
+                let (eos, used) = self.member_eos(n, semi);
+                (
+                    r(
+                        "classElement",
+                        vec![r(
+                            "indexMemberDeclaration",
+                            vec![self.index_signature(n), eos],
+                        )],
+                    ),
+                    used,
+                )
+            }
+            "method_definition" | "method_signature" if self.is_constructor(n) => {
+                let mut ctor = self.constructor(n);
+                let mut used = false;
+                if n.kind() == "method_signature"
+                    && let (Some(s), J::R(_, children)) = (semi, &mut ctor)
+                {
+                    children.push(self.lit(s));
+                    used = true;
+                }
+                (r("classElement", vec![ctor]), used)
+            }
+            "method_definition" | "method_signature" | "abstract_method_signature" => {
+                let (member, used) = self.method_member(n, semi);
+                children.push(member);
+                (r("classElement", children), used)
+            }
+            "public_field_definition" | "field_definition" => {
+                let (member, used) = self.field_member(n, semi);
+                children.push(member);
+                (r("classElement", children), used)
+            }
+            _ => (r("classElement", vec![self.statement(n)]), false),
+        }
+    }
+
+    fn is_constructor(&self, n: Node) -> bool {
+        field(n, "name").is_some_and(|name| self.src.text(name) == "constructor")
+            && !ch(n).iter().any(|c| matches!(c.kind(), "get" | "set"))
+    }
+
+    /// `constructorDeclaration`.
+    fn constructor(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "accessibility_modifier" => {
+                    children.push(r("accessibilityModifier", vec![self.lit(ch(c)[0])]));
+                }
+                "formal_parameters" => children.extend(self.formal_parameters(c)),
+                "statement_block" => children.extend(self.function_body(c)),
+                _ if field(n, "name") == Some(c) => {
+                    children.push(self.tk("'constructor'", c.start_byte(), c.end_byte()));
+                }
+                _ => {}
+            }
+        }
+        r("constructorDeclaration", children)
+    }
+
+    /// The `eos` of a member: the `;` after it in the class body, or an empty or end-of-file one.
+    fn member_eos(&self, n: Node, semi: Option<Node>) -> (J, bool) {
+        if let Some(own) = ch(n).into_iter().last().filter(|c| c.kind() == ";") {
+            return (r("eos", vec![self.lit(own)]), false);
+        }
+        match semi {
+            Some(s) => (r("eos", vec![self.lit(s)]), true),
+            None => (self.eos_at(n.end_byte()), false),
+        }
+    }
+
+    /// `propertyMemberBase`: the modifiers, or an empty rule before the name.
+    fn member_base(&self, n: Node) -> J {
+        let mut tokens = Vec::new();
+        let mut first_other = n.start_byte();
+        for c in ch(n) {
+            match c.kind() {
+                "accessibility_modifier" => {
+                    tokens.push(r("accessibilityModifier", vec![self.lit(ch(c)[0])]));
+                }
+                "override_modifier" => tokens.push(r("overrideModifier", vec![self.lit(c)])),
+                "accessor" => tokens.push(r("accessorModifier", vec![self.lit(c)])),
+                "declare" | "abstract" | "static" | "async" | "readonly" => {
+                    tokens.push(self.lit(c));
+                }
+                "decorator" => {}
+                _ => {
+                    first_other = c.start_byte();
+                    break;
+                }
+            }
+        }
+        if tokens.is_empty() {
+            self.empty("propertyMemberBase", first_other)
+        } else {
+            r("propertyMemberBase", tokens)
+        }
+    }
+
+    fn method_member(&self, n: Node, semi: Option<Node>) -> (J, bool) {
+        let mut children = vec![self.member_base(n)];
+        let parts = ch(n);
+        if let Some(acc) = parts.iter().find(|c| matches!(c.kind(), "get" | "set")) {
+            let has_body = parts.iter().any(|c| c.kind() == "statement_block");
+            if has_body {
+                children.push(self.accessor(n, *acc));
+                return (r("propertyMemberDeclaration", children), false);
+            }
+            // An accessor signature: `abstract get x(): T;`.
+            let mut head = vec![self.lit(*acc)];
+            if let Some(name) = field(n, "name") {
+                head.push(self.class_element_name(name));
+            }
+            children.push(r(
+                if acc.kind() == "get" {
+                    "getter"
+                } else {
+                    "setter"
+                },
+                head,
+            ));
+            children.push(self.call_signature(n));
+            let (eos, used) = self.member_eos(n, semi);
+            if let J::R(_, e) = eos {
+                children.extend(e.into_iter().filter(|x| matches!(x, J::T(_))));
+            }
+            return (r("propertyMemberDeclaration", children), used);
+        }
+        let mut body = None;
+        for c in &parts {
+            match c.kind() {
+                "*" | "?" => children.push(self.lit(*c)),
+                "statement_block" => body = Some(*c),
+                _ if field(n, "name") == Some(*c) => {
+                    if c.kind() == "private_property_identifier" {
+                        children.push(self.private_identifier(*c));
+                    } else {
+                        children.push(self.property_name(*c));
+                    }
+                }
+                _ => {}
+            }
+        }
+        children.push(self.call_signature(n));
+        let mut used = false;
+        match body {
+            Some(b) => children.extend(self.function_body(b)),
+            None => {
+                let (eos, u) = self.member_eos(n, semi);
+                used = u;
+                children.push(eos);
+            }
+        }
+        (r("propertyMemberDeclaration", children), used)
+    }
+
+    fn field_member(&self, n: Node, semi: Option<Node>) -> (J, bool) {
+        let mut children = vec![self.member_base(n)];
+        for c in ch(n) {
+            match c.kind() {
+                "?" | "!" => children.push(self.lit(c)),
+                "type_annotation" => children.push(self.type_annotation(c)),
+                "=" => {}
+                _ if field(n, "name") == Some(c) || field(n, "property") == Some(c) => {
+                    if c.kind() == "private_property_identifier" {
+                        children.push(self.private_identifier(c));
+                    } else {
+                        children.push(self.property_name(c));
+                    }
+                }
+                _ if field(n, "value") == Some(c) => {
+                    let eq = ch(n).into_iter().find(|x| x.kind() == "=");
+                    let mut init = Vec::new();
+                    if let Some(eq) = eq {
+                        init.push(self.lit(eq));
+                    }
+                    init.push(self.expr(c));
+                    children.push(r("initializer", init));
+                }
+                _ => {}
+            }
+        }
+        let (eos, used) = self.member_eos(n, semi);
+        children.push(eos);
+        (r("propertyMemberDeclaration", children), used)
+    }
+
+    fn js_class_element(&self, n: Node, decorators: Vec<J>) -> (J, bool) {
+        let mut decorators = decorators;
+        for c in ch(n) {
+            if c.kind() == "decorator" {
+                decorators.push(self.decorator(c));
+            }
+        }
+        let mut children = Vec::new();
+        if !decorators.is_empty() {
+            children.push(r("decoratorList", decorators));
+        }
+        match n.kind() {
+            "class_static_block" => {
+                let parts = ch(n);
+                let mut v = vec![self.lit(parts[0])];
+                if let Some(b) = parts.get(1) {
+                    v.push(self.block(*b));
+                }
+                (r("classElement", v), false)
+            }
+            "method_definition" => {
+                let parts = ch(n);
+                if let Some(s) = parts.iter().find(|c| c.kind() == "static") {
+                    children.push(self.lit(*s));
+                }
+                children.push(self.method_definition(n));
+                (r("classElement", children), false)
+            }
+            "field_definition" => {
+                let parts = ch(n);
+                if let Some(s) = parts.iter().find(|c| c.kind() == "static") {
+                    children.push(self.lit(*s));
+                }
+                let mut f = Vec::new();
+                if let Some(a) = parts.iter().find(|c| c.kind() == "accessor") {
+                    f.push(r("accessorModifier", vec![self.identifier(*a)]));
+                }
+                for c in &parts {
+                    match c.kind() {
+                        _ if field(n, "property") == Some(*c) => {
+                            f.push(self.class_element_name(*c))
+                        }
+                        _ if field(n, "value") == Some(*c) => {
+                            let eq = ch(n).into_iter().find(|x| x.kind() == "=");
+                            let mut init = Vec::new();
+                            if let Some(eq) = eq {
+                                init.push(self.lit(eq));
+                            }
+                            init.push(self.expr(*c));
+                            f.push(r("initializer", init));
+                        }
+                        _ => {}
+                    }
+                }
+                children.push(r("fieldDefinition", f));
+                (r("classElement", children), false)
+            }
+            _ => (r("classElement", vec![self.statement(n)]), false),
+        }
+    }
+
+    /// `methodDefinition` of a JavaScript class.
+    fn method_definition(&self, n: Node) -> J {
+        let parts = ch(n);
+        let mut children = Vec::new();
+        if let Some(acc) = parts.iter().find(|c| matches!(c.kind(), "get" | "set")) {
+            let get = acc.kind() == "get";
+            let mut head = vec![self.identifier(*acc)];
+            if let Some(name) = field(n, "name") {
+                head.push(self.class_element_name(name));
+            }
+            if let Some(star) = parts.iter().find(|c| c.kind() == "*") {
+                children.push(self.lit(*star));
+            }
+            children.push(r(if get { "getter" } else { "setter" }, head));
+            for c in &parts {
+                match c.kind() {
+                    "formal_parameters" => children.extend(self.formal_parameters(*c)),
+                    "statement_block" => children.push(self.js_function_body(*c)),
+                    _ => {}
+                }
+            }
+            return r("methodDefinition", children);
+        }
+        for c in &parts {
+            match c.kind() {
+                "async" | "*" => children.push(self.lit(*c)),
+                "formal_parameters" => children.extend(self.formal_parameters(*c)),
+                "statement_block" => children.push(self.js_function_body(*c)),
+                _ if field(n, "name") == Some(*c) => children.push(self.class_element_name(*c)),
+                _ => {}
+            }
+        }
+        r("methodDefinition", children)
+    }
+}
+
+fn is_type_name(n: Node) -> bool {
+    match n.kind() {
+        "identifier" => true,
+        "member_expression" => {
+            field(n, "optional_chain").is_none()
+                && field(n, "object").is_some_and(is_type_name)
+                && field(n, "property").is_some_and(|p| p.kind() == "property_identifier")
+        }
+        _ => false,
+    }
+}

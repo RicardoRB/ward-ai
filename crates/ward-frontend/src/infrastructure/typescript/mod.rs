@@ -1,0 +1,16 @@
+//! TypeScript and JavaScript frontends: tree-sitter-typescript and tree-sitter-javascript parse,
+//! a shape pass rebuilds the tree that Ward 0.12.x made from `TypeScriptParser.g4` and
+//! `JavaScriptParser.g4`, so every rule sees the same nodes, tokens, comments and spans.
+
+mod builder;
+mod classes;
+mod expressions;
+mod frontend;
+mod functions;
+mod jsx;
+mod modules;
+mod node;
+mod statements;
+mod types;
+
+pub use frontend::{JavaScriptFrontend, TypeScriptFrontend};

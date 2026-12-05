@@ -1,0 +1,218 @@
+//! The TypeScript and JavaScript `LanguageFrontend`s: parse with tree-sitter, shape the tree,
+//! report a broken file once.
+
+use super::builder::{B, Dialect};
+use super::node::{Comment, convert, place};
+use crate::infrastructure::source::Src;
+use std::cell::RefCell;
+use std::collections::HashSet;
+use tree_sitter::{Language, Node, Parser};
+use ward_analysis_api::domain::ir::{
+    AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
+};
+use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
+
+/// The rule id of every syntax finding.
+const SYNTAX_RULE_ID: &str = "syntax";
+
+/// The message of the one finding a file with syntax errors gets.
+const SYNTAX_MESSAGE: &str = "syntax error";
+
+/// Parses TypeScript with tree-sitter-typescript (TSX for `.tsx` units) and rebuilds the
+/// `TypeScriptParser.g4` tree.
+///
+/// A file whose tree-sitter tree has an `ERROR` or `MISSING` node gets one syntax finding and an
+/// empty tree, so no rule runs on it.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TypeScriptFrontend;
+
+/// Parses JavaScript, JSX included, with tree-sitter-javascript and rebuilds the
+/// `JavaScriptParser.g4` tree.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct JavaScriptFrontend;
+
+impl TypeScriptFrontend {
+    /// The shaped tree of `text`, or the place of the first syntax error. `jsx` selects TSX.
+    ///
+    /// # Errors
+    /// Returns the 1-based line and column of the first `ERROR` or `MISSING` node.
+    pub fn shape_text(text: &str, jsx: bool) -> Result<SyntaxNode, (usize, usize)> {
+        let language: Language = if jsx {
+            tree_sitter_typescript::LANGUAGE_TSX.into()
+        } else {
+            tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
+        };
+        shape_with(text, &language, Dialect::TypeScript)
+    }
+}
+
+impl JavaScriptFrontend {
+    /// The shaped tree of `text`, or the place of the first syntax error.
+    ///
+    /// # Errors
+    /// Returns the 1-based line and column of the first `ERROR` or `MISSING` node.
+    pub fn shape_text(text: &str) -> Result<SyntaxNode, (usize, usize)> {
+        let language: Language = tree_sitter_javascript::LANGUAGE.into();
+        shape_with(text, &language, Dialect::JavaScript)
+    }
+}
+
+fn shape_with(
+    text: &str,
+    language: &Language,
+    dialect: Dialect,
+) -> Result<SyntaxNode, (usize, usize)> {
+    let mut parser = Parser::new();
+    if parser.set_language(language).is_err() {
+        return Err((1, 1));
+    }
+    // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
+    let parsed = text.replace('\0', "\u{1}");
+    let Some(tree) = parser.parse(&parsed, None) else {
+        return Err((1, 1));
+    };
+    let root = tree.root_node();
+    if let Some(error) = first_error(root) {
+        return Err(position(error, text));
+    }
+    let src = Src::new(text);
+    let mut leaves = Vec::new();
+    let mut comments = Vec::new();
+    collect(root, &mut leaves, &mut comments);
+    hidden_spaces(text, &leaves, &mut comments);
+    let b = B {
+        src: &src,
+        leaves,
+        dialect,
+        consumed: RefCell::new(HashSet::new()),
+    };
+    let shaped = b.program(root);
+    let comments: Vec<Comment> = comments.iter().map(|&(s, e)| b.comment(s, e)).collect();
+    let placed = place(shaped, &mut comments.into_iter(), &mut None);
+    Ok(convert(&placed, &src))
+}
+
+fn is_comment(node: Node) -> bool {
+    matches!(node.kind(), "comment" | "html_comment")
+}
+
+fn collect(node: Node, leaves: &mut Vec<(usize, usize)>, comments: &mut Vec<(usize, usize)>) {
+    if is_comment(node) {
+        comments.push((node.start_byte(), node.end_byte()));
+        return;
+    }
+    if node.is_missing() {
+        return;
+    }
+    if matches!(node.kind(), "string" | "regex" | "jsx_text" | "number") || node.child_count() == 0
+    {
+        if node.end_byte() > node.start_byte() {
+            leaves.push((node.start_byte(), node.end_byte()));
+        }
+        return;
+    }
+    let mut cursor = node.walk();
+    for child in node.children(&mut cursor) {
+        collect(child, leaves, comments);
+    }
+}
+
+/// The runs of `WhiteSpaces` the lexers put on the hidden channel that Java's `isBlank` does not
+/// call blank (a no-break space), which the tree keeps as comments.
+fn hidden_spaces(text: &str, leaves: &[(usize, usize)], comments: &mut Vec<(usize, usize)>) {
+    let mut taken: Vec<(usize, usize)> = leaves.iter().chain(comments.iter()).copied().collect();
+    taken.sort_unstable();
+    let mut gaps = Vec::new();
+    let mut pos = 0;
+    for &(s, e) in &taken {
+        if s > pos {
+            gaps.push((pos, s));
+        }
+        pos = pos.max(e);
+    }
+    gaps.push((pos, text.len()));
+    for (s, e) in gaps {
+        let mut run: Option<usize> = None;
+        let mut has_nbsp = false;
+        for (i, c) in text[s..e]
+            .char_indices()
+            .chain(std::iter::once((e - s, '\n')))
+        {
+            let space = matches!(c, '\t' | '\u{b}' | '\u{c}' | ' ' | '\u{a0}');
+            match (space, run) {
+                (true, None) => {
+                    run = Some(s + i);
+                    has_nbsp = c == '\u{a0}';
+                }
+                (true, Some(_)) => has_nbsp |= c == '\u{a0}',
+                (false, Some(start)) => {
+                    if has_nbsp {
+                        comments.push((start, s + i));
+                    }
+                    run = None;
+                }
+                (false, None) => {}
+            }
+        }
+    }
+    comments.sort_unstable();
+}
+
+/// The first `ERROR` or `MISSING` node under `node`.
+fn first_error(node: Node) -> Option<Node> {
+    if !node.has_error() {
+        return None;
+    }
+    if node.is_error() || node.is_missing() {
+        return Some(node);
+    }
+    let mut cursor = node.walk();
+    node.children(&mut cursor)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .find_map(first_error)
+}
+
+fn position(node: Node, text: &str) -> (usize, usize) {
+    let start = node.start_position();
+    let line = text.split('\n').nth(start.row).unwrap_or("");
+    let before = line.get(..start.column.min(line.len())).unwrap_or("");
+    (start.row + 1, before.chars().count() + 1)
+}
+
+fn result(unit: &SourceUnit, shaped: Result<SyntaxNode, (usize, usize)>) -> ParseResult {
+    match shaped {
+        Ok(tree) => ParseResult {
+            tree,
+            diagnostics: Vec::new(),
+        },
+        Err((line, column)) => ParseResult {
+            tree: SyntaxNode::leaf("program", Span::NOWHERE),
+            diagnostics: syntax_finding(unit.path(), line, column)
+                .into_iter()
+                .collect(),
+        },
+    }
+}
+
+impl LanguageFrontend for TypeScriptFrontend {
+    fn parse(&self, unit: &SourceUnit) -> ParseResult {
+        let jsx = unit.path().ends_with(".tsx");
+        result(unit, Self::shape_text(unit.text(), jsx))
+    }
+}
+
+impl LanguageFrontend for JavaScriptFrontend {
+    fn parse(&self, unit: &SourceUnit) -> ParseResult {
+        result(unit, Self::shape_text(unit.text()))
+    }
+}
+
+fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFinding> {
+    let detail = FindingDetail {
+        rule_id: SYNTAX_RULE_ID.to_string(),
+        severity: AnalysisSeverity::Error,
+        message: SYNTAX_MESSAGE.to_string(),
+    };
+    AnalysisFinding::new(detail, Some(path.to_string()), Some((line, column))).ok()
+}
