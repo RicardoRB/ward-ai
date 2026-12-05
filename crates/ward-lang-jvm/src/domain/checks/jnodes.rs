@@ -187,3 +187,13 @@ pub fn annotation_simple_name(annotation: &str) -> &str {
     let bare = bare.split('(').next().unwrap_or(bare);
     simple_name(bare)
 }
+
+/// The modifier and annotation texts held by a member's `classBodyDeclaration`.
+pub fn holder_modifiers(holder: &SyntaxNode) -> Vec<String> {
+    holder
+        .children
+        .iter()
+        .filter(|c| c.kind == "modifier" || c.kind == "classOrInterfaceModifier")
+        .map(text)
+        .collect()
+}

@@ -17,6 +17,7 @@ use crate::domain::checks::imports::{self, IllegalImports};
 use crate::domain::checks::limits;
 use crate::domain::checks::names::{self, IllegalThrows};
 use crate::domain::checks::shape;
+use crate::domain::checks::structure;
 use crate::domain::checks::simple as syntax;
 use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
 use crate::domain::checks::support::{TypedCheck, TypedFind};
@@ -348,6 +349,7 @@ fn syntax_checks() -> Vec<(String, CheckFactory)> {
     all.extend(block_checks());
     all.extend(class_checks());
     all.extend(declared_checks());
+    all.extend(structure_checks());
     all
 }
 
@@ -557,6 +559,32 @@ fn declared_checks() -> Vec<(String, CheckFactory)> {
         let find = declared::throws_count(max, body.boolean_or("ignore-private-methods", false)?);
         let message = body.required("message")?.replace("{max}", &max.to_string());
         Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
+    })));
+    all
+}
+
+fn structure_checks() -> Vec<(String, CheckFactory)> {
+    let table: [Plain; 7] = [
+        ("unused-label", structure::unused_label),
+        ("default-label-not-last", structure::default_label_not_last),
+        ("missing-switch-default", structure::missing_switch_default),
+        ("inner-type-last", structure::inner_type_last),
+        ("fields-at-start", structure::fields_at_start),
+        ("final-class", structure::final_class),
+        ("abstract-class-without-abstract-method", structure::abstract_class_without_abstract_method),
+    ];
+    let mut all: Vec<(String, CheckFactory)> =
+        table.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect();
+    all.push(("constructors-declaration-grouping".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let by_arity = body.boolean_or("order-by-increasing-parameter-count", false)?;
+        built(body, structure::constructors_declaration_grouping(by_arity))
+    })));
+    all.push(("mutable-exception".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let find = structure::mutable_exception(
+            pattern_or(body, "format", "^.*Exception$|^.*Error$|^.*Throwable$")?,
+            pattern_or(body, "extended-class-name-format", "^.*Exception$|^.*Error$|^.*Throwable$")?,
+        );
+        built(body, find)
     })));
     all
 }
