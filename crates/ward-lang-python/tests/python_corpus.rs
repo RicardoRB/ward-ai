@@ -9,7 +9,7 @@
 //! ```text
 //! ./mvnw -pl ward-lang-python -am -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false \
 //!   -Dtest=PythonAnalysisDumpTest \
-//!   -Dward.python.dump.in=target/corpus/out/python/healthchecks-5.0.3:target/corpus/out/flask/CTFd-3.8.9:ward-frontend-antlr/src/test/resources/syntax/python \
+//!   -Dward.python.dump.in=target/corpus/out/python/healthchecks-5.0.3:target/corpus/out/flask/CTFd-3.8.9:crates/ward-frontend/tests/fixtures/python \
 //!   -Dward.python.dump.out=target/corpus/dump test
 //! WARD_CORPUS_PYTHON=1 cargo test -p ward-lang-python --test python_corpus
 //! ```
