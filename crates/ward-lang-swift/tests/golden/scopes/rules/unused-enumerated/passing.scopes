@@ -1,0 +1,12 @@
+module
+  block @1:1
+    variable index @1:6 [destructured]
+    variable item @1:13 [destructured]
+    block @1:41
+references
+  1:6 index write -> block variable index @1:6
+  1:13 item write -> block variable item @1:13
+  1:22 items read -> unresolved
+  2:5 print read -> unresolved
+  2:11 index read -> block variable index @1:6
+  2:18 item read -> block variable item @1:13

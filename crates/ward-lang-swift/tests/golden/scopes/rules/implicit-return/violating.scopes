@@ -1,0 +1,47 @@
+module
+  constant a @1:5
+  constant b @4:5
+  constant c @7:5
+  constant d @8:5
+  function e @11:6
+  class Box @14:7
+  lambda @1:20
+    parameter value @1:22
+  lambda @4:20 open
+  lambda @7:20 open
+  lambda @8:29 open
+  function @11:1
+    block @11:17
+  class @14:1
+    function f @15:8
+    function g @16:8
+    variable h @19:7
+    variable i @20:7
+    variable j @25:14
+    function @15:3
+      block @15:19
+    function @16:3
+      block @16:12
+    block @19:15
+    block @21:9
+    block @25:21
+    function @28:3
+      block @28:10
+    function @31:3
+      parameter flag @31:9
+      block @31:21
+    function @34:3
+      parameter index @34:13
+      block @34:32
+references
+  1:5 a write -> module constant a @1:5
+  1:9 values read -> unresolved
+  2:10 value read -> lambda parameter value @1:22
+  4:5 b write -> module constant b @4:5
+  4:9 values read -> unresolved
+  5:10 $0 read -> unresolved open
+  7:5 c write -> module constant c @7:5
+  7:9 values read -> unresolved
+  7:29 $0 read -> unresolved open
+  8:5 d write -> module constant d @8:5
+  35:12 index read -> function parameter index @34:13

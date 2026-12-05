@@ -1,0 +1,9 @@
+module
+  function run @1:6
+  function @1:1
+    block @1:12
+      constant x @2:9
+      constant x @3:9
+references
+  2:9 x write -> block constant x @2:9
+  3:9 x write -> block constant x @3:9

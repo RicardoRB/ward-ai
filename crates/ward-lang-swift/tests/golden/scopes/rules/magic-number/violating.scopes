@@ -1,0 +1,10 @@
+module
+  constant width @1:5
+  constant scale @2:5
+  constant retries @3:5
+  constant offset @4:5
+references
+  1:5 width write -> module constant width @1:5
+  2:5 scale write -> module constant scale @2:5
+  3:5 retries write -> module constant retries @3:5
+  4:5 offset write -> module constant offset @4:5

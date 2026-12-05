@@ -1,0 +1,14 @@
+module
+  class Helper @1:7
+  class BarTests @2:8
+  class SharedBase @3:7
+  class LeafTests @4:13
+  class Sealed @5:13
+  class Opened @6:12
+  class @1:1
+  class @2:1
+  class @3:1 open
+  class @4:1 open
+  class @5:1 open
+  class @6:1 open
+references

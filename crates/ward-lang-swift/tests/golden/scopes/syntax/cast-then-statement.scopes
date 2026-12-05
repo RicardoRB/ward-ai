@@ -1,0 +1,12 @@
+module
+  function configure @1:6
+  function @1:1
+    parameter window @1:18
+    block @1:34
+      constant root @2:9
+references
+  2:9 root write -> block constant root @2:9
+  2:16 window read -> function parameter window @1:18
+  3:5 root read -> block constant root @2:9
+  3:43 window read -> function parameter window @1:18
+  4:5 window read -> function parameter window @1:18

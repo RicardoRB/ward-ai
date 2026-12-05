@@ -1,0 +1,4 @@
+module
+references
+  1:1 expect read -> unresolved
+  1:8 value read -> unresolved

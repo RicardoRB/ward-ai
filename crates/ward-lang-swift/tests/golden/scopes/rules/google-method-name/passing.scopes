@@ -1,0 +1,12 @@
+module
+  function loadData @1:6
+  class Sales @2:8
+  function @1:1
+    block @1:17
+  class @2:1
+    function < @3:17
+    function @3:5
+      parameter lhs @3:20
+      parameter rhs @3:35
+      block @3:58
+references

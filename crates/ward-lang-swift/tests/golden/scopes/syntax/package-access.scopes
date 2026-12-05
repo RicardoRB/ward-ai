@@ -1,0 +1,5 @@
+module
+  class Config @1:16
+  class @1:1
+    variable name @2:15
+references

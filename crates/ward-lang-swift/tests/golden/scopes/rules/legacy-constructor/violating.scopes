@@ -1,0 +1,10 @@
+module
+  constant point @1:5
+  constant size @2:5
+references
+  1:5 point write -> module constant point @1:5
+  1:13 CGPointMake read -> unresolved
+  2:5 size write -> module constant size @2:5
+  2:12 CGSizeMake read -> unresolved
+  2:23 width read -> unresolved
+  2:30 height read -> unresolved

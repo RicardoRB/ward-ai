@@ -1,0 +1,15 @@
+module
+  function add @6:6
+  function convert @13:6
+  function @6:1
+    parameter a @6:10
+    parameter b @6:18
+    block @6:33
+  function @13:1
+    parameter value @13:14
+    parameter clamped @13:29
+    block @13:54
+references
+  6:35 a read -> function parameter a @6:10
+  6:39 b read -> function parameter b @6:18
+  13:56 value read -> function parameter value @13:14

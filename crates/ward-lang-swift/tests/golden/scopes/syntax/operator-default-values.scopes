@@ -1,0 +1,19 @@
+module
+  function combine @1:6
+  function reduce @5:6
+  constant joined @9:5
+  constant picked @10:5
+  function @1:1
+    parameter c @1:16
+    block @1:63
+  function @5:1
+    parameter step @5:19
+    parameter start @5:55
+    block @5:78
+references
+  2:5 c read -> function parameter c @1:16
+  6:5 step read -> function parameter step @5:19
+  6:10 start read -> function parameter start @5:55
+  9:5 joined write -> module constant joined @9:5
+  10:5 picked write -> module constant picked @10:5
+  10:14 combine read -> module function combine @1:6

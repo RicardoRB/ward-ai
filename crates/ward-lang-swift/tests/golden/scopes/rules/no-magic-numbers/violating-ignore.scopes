@@ -1,0 +1,26 @@
+module
+  function f @1:6
+  class SpecTests @7:13
+  class Other @11:13
+  function @1:1
+    parameter b @1:10
+    block @1:31
+      constant a @2:7
+      constant c @3:7
+  class @7:1 open
+    function g @8:8
+    function @8:3
+      block @8:19
+  class @11:1 open
+    function h @12:8
+    function @12:3
+      block @12:19
+references
+  2:7 a write -> block constant a @2:7
+  2:11 b read -> function parameter b @1:10
+  3:7 c write -> block constant c @3:7
+  3:11 b read -> function parameter b @1:10
+  4:10 a read -> block constant a @2:7
+  4:14 c read -> block constant c @3:7
+  8:28 Int read -> unresolved open
+  12:28 Int read -> unresolved open

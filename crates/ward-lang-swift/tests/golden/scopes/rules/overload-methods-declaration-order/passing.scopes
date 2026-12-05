@@ -1,0 +1,21 @@
+module
+  class Math @1:8
+  class @1:1
+    function add @2:10
+    function add @3:10
+    function sub @4:10
+    function @2:5
+      parameter a @2:16
+      block @2:31
+    function @3:5
+      parameter a @3:16
+      parameter b @3:26
+      block @3:41
+    function @4:5
+      parameter a @4:16
+      block @4:31
+references
+  2:33 a read -> function parameter a @2:16
+  3:43 a read -> function parameter a @3:16
+  3:47 b read -> function parameter b @3:26
+  4:33 a read -> function parameter a @4:16

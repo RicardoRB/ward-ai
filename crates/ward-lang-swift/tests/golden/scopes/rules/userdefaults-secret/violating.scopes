@@ -1,0 +1,12 @@
+module
+  import Foundation @1:8 from Foundation
+  function remember @3:6
+  function @3:1
+    parameter password @3:17
+    parameter token @3:37
+    block @3:52
+references
+  4:5 UserDefaults read -> unresolved
+  4:31 password read -> function parameter password @3:17
+  5:5 UserDefaults read -> unresolved
+  5:31 token read -> function parameter token @3:37

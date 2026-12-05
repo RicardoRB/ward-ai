@@ -1,0 +1,9 @@
+module
+  class Drawable @1:10
+  class Canvas @4:8
+  class @1:1 open
+  class @4:1 open
+    function draw @5:10
+    function @5:5
+      block @5:17
+references

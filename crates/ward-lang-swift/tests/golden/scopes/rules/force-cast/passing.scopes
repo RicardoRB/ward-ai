@@ -1,0 +1,8 @@
+module
+  constant number @1:5
+  constant text @2:5
+references
+  1:5 number write -> module constant number @1:5
+  1:14 value read -> unresolved
+  2:5 text write -> module constant text @2:5
+  2:12 value read -> unresolved

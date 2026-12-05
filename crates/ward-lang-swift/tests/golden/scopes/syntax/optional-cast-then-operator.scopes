@@ -1,0 +1,34 @@
+module
+  function name @1:6
+  function open @7:6
+  function each @11:6
+  function @1:1
+    parameter info @1:14
+    block @1:46
+      constant bundle @2:9
+      constant failed @3:9
+  function @7:1
+    parameter parameters @7:28
+    block @7:101
+  function @11:1
+    parameter any @11:13
+    parameter some @11:25
+    block @11:43
+      block @12:5
+        variable any @12:9
+        block @12:37
+references
+  2:9 bundle write -> block constant bundle @2:9
+  2:18 info read -> function parameter info @1:14
+  3:9 failed write -> block constant failed @3:9
+  3:18 info read -> function parameter info @1:14
+  4:12 failed read -> block constant failed @3:9
+  4:26 bundle read -> block constant bundle @2:9
+  8:5 Socket read -> unresolved
+  8:12 parameters read -> function parameter parameters @7:28
+  12:9 any write -> block variable any @12:9
+  12:16 any read -> block variable any @12:9
+  12:26 any read -> block variable any @12:9
+  12:32 some read -> function parameter some @11:25
+  13:16 any read -> block variable any @12:9
+  15:12 some read -> function parameter some @11:25

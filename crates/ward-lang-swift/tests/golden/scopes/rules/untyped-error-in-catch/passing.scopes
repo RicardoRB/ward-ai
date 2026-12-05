@@ -1,0 +1,10 @@
+module
+  block @1:4
+  block @3:3
+    constant error @3:13
+    block @3:30
+references
+  2:9 run read -> unresolved
+  3:13 error write -> block constant error @3:13
+  4:5 print read -> unresolved
+  4:11 error read -> block constant error @3:13

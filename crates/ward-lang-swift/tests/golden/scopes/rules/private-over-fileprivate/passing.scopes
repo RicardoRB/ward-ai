@@ -1,0 +1,20 @@
+module
+  class MyClass @4:7
+  class Outer @7:8
+  class MyClass2 @12:7
+  class @1:1 open
+    function Something @2:20
+    function @2:3
+      block @2:31
+  class @4:1
+    constant myInt @5:19
+  class @7:1
+    class Inter @8:10
+    class @8:3
+      class Inner @9:24
+      class @9:5
+  class @12:1
+    variable myInt @13:24
+references
+  5:19 myInt write -> class constant myInt @5:19
+  13:24 myInt write -> class variable myInt @13:24

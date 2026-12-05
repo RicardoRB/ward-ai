@@ -1,0 +1,78 @@
+module
+  function compute @1:6
+  function describe @6:6
+  function report @12:6
+  function totals @19:6
+  function httpVersion @31:6
+  function tracked @40:6
+  function @1:1
+    block @1:23
+      constant used @2:9
+  function @6:1
+    block @6:27
+      constant duration @7:9
+      constant unit @8:9
+  function @12:1
+    block @12:15
+      constant result @13:9
+  function @19:1
+    parameter sales @19:16
+    block @19:37
+      variable previous @20:9
+      variable sum @21:9
+      block @22:5
+        variable sale @22:9
+        block @22:23
+          block @23:9
+            constant previous @23:16
+            block @23:36
+  function @31:1
+    block @31:30
+      constant version @33:9
+      constant version @35:9
+  function @40:1
+    parameter session @40:14
+    block @40:33
+      variable current @41:9
+      constant weakSession @43:14
+      variable weakSession @45:14
+references
+  2:9 used write -> block constant used @2:9
+  3:12 used read -> block constant used @2:9
+  7:9 duration write -> block constant duration @7:9
+  8:9 unit write -> block constant unit @8:9
+  9:12 duration read -> block constant duration @7:9
+  9:12 unit read -> block constant unit @8:9
+  13:9 result write -> block constant result @13:9
+  13:18 load read -> unresolved
+  14:5 print read -> unresolved
+  14:11 String read -> unresolved
+  14:11 result read -> block constant result @13:9
+  21:9 sum write -> block variable sum @21:9
+  22:9 sale write -> block variable sale @22:9
+  22:17 sales read -> function parameter sales @19:16
+  23:16 previous read -> block constant previous @23:16 before-declaration
+  23:16 previous read -> block variable previous @20:9
+  23:16 previous write -> block constant previous @23:16
+  23:27 previous read -> block constant previous @23:16
+  24:13 sum read -> block variable sum @21:9
+  24:13 sum write -> block variable sum @21:9
+  24:20 previous read -> block constant previous @23:16
+  26:9 previous write -> block variable previous @20:9
+  26:20 sale read -> block variable sale @22:9
+  28:12 sum read -> block variable sum @21:9
+  33:9 version write -> block constant version @33:9
+  33:9 version read -> block constant version @33:9
+  35:9 version write -> block constant version @35:9
+  35:19 String read -> unresolved
+  37:12 version read -> block constant version @35:9
+  41:9 current write -> block variable current @41:9
+  41:29 session read -> function parameter session @40:14
+  43:14 weakSession write -> block constant weakSession @43:14
+  43:14 weakSession read -> block constant weakSession @43:14
+  43:28 current read -> block variable current @41:9
+  45:14 weakSession write -> block variable weakSession @45:14
+  45:28 current read -> block variable current @41:9
+  47:5 current write -> block variable current @41:9
+  48:5 print read -> unresolved
+  48:11 weakSession read -> block variable weakSession @45:14

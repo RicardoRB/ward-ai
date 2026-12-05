@@ -1,0 +1,7 @@
+module
+  function load @5:6
+  function @5:1
+    parameter count @5:11
+    block @5:30
+references
+  5:32 count read -> function parameter count @5:11

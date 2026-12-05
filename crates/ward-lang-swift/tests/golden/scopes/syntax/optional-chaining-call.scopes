@@ -1,0 +1,28 @@
+module
+  class Runner @1:13
+  class @1:1
+    variable onFinish @2:7
+    variable onValue @3:7
+    variable configure @4:7
+    variable handler @5:7
+    function run @7:8
+    function @7:3
+      parameter value @7:12
+      block @7:37
+        constant doubled @11:9
+        constant picked @12:9
+references
+  8:5 onFinish read -> class variable onFinish @2:7
+  9:9 onValue read -> class variable onValue @3:7
+  9:18 value read -> function parameter value @7:12
+  10:15 configure read -> class variable configure @4:7
+  10:26 value read -> function parameter value @7:12
+  11:9 doubled write -> block constant doubled @11:9
+  11:19 handler read -> class variable handler @5:7
+  11:28 value read -> function parameter value @7:12
+  12:9 picked write -> block constant picked @12:9
+  12:18 value read -> function parameter value @7:12
+  12:30 doubled read -> block constant doubled @11:9
+  12:40 value read -> function parameter value @7:12
+  13:5 print read -> unresolved
+  13:11 picked read -> block constant picked @12:9

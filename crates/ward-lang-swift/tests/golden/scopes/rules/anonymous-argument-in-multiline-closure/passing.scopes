@@ -1,0 +1,27 @@
+module
+  constant single @1:5
+  constant named @3:5
+  constant nested @8:5
+  constant price @12:5
+  lambda @1:25 open
+  lambda @3:24
+    parameter value @3:26
+    constant base @4:7
+  lambda @8:25
+    parameter item @8:27
+    lambda @9:16 open
+references
+  1:5 single write -> module constant single @1:5
+  1:14 values read -> unresolved
+  1:27 $0 read -> unresolved open
+  3:5 named write -> module constant named @3:5
+  3:13 values read -> unresolved
+  4:7 base write -> lambda constant base @4:7
+  4:14 value read -> lambda parameter value @3:26
+  5:10 base read -> lambda constant base @4:7
+  8:5 nested write -> module constant nested @8:5
+  8:14 values read -> unresolved
+  9:3 items read -> unresolved
+  9:18 $0 read -> unresolved open
+  9:23 item read -> lambda parameter item @8:27
+  12:5 price write -> module constant price @12:5

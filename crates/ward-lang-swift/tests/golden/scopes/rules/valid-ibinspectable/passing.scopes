@@ -1,0 +1,16 @@
+module
+  class Foo @1:7
+  class Foo @4:7
+  class Foo @7:7
+  class Foo @10:7
+  class @1:1
+    variable x @2:30
+  class @4:1
+    variable x @5:30
+  class @7:1
+    variable count @8:30
+  class @10:1
+    variable notInspectable @11:15
+references
+  8:30 count write -> class variable count @8:30
+  11:15 notInspectable write -> class variable notInspectable @11:15

@@ -677,6 +677,24 @@ fn the_gate_reports_duplicates_unused_definitions_and_taint_that_crosses_files()
 }
 
 #[test]
+fn the_gate_reports_swift_definitions_that_no_file_or_no_other_module_reads() {
+    let out = Project::from("swift-pipeline").ward(&["check", "--format", "json"]);
+    let json = stdout(&out);
+    assert_eq!(out.status.code(), Some(0), "{json}");
+    for expected in [
+        "unused function 'helper' is not used in any file",
+        "unused function 'reset' is not used in any file",
+        "property 'count' is assigned but never read in any file",
+        "protocol 'Drawable' is only used to conform to, never as a type",
+        "public declaration 'Box' is used only within module 'Core'; it can be internal",
+    ] {
+        assert!(json.contains(expected), "{expected}: {json}");
+    }
+    // App reads Shared, so it stays public.
+    assert!(!json.contains("'Shared'"), "{json}");
+}
+
+#[test]
 fn a_second_run_reads_the_cache_and_prints_the_same_json() {
     let project = Project::from("python-pipeline");
     let first = project.normalised(&["check", "--format", "json"]);
