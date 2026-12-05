@@ -21,6 +21,7 @@ pub mod shape;
 pub mod simple;
 pub mod branches;
 pub mod format_string;
+pub mod numbers;
 pub mod typed_misc;
 pub mod typed_scope;
 pub mod classes_more;

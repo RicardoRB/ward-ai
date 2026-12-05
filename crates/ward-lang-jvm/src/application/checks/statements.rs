@@ -5,6 +5,7 @@ use crate::domain::checks::classes_more;
 use crate::domain::checks::curly;
 use crate::domain::checks::members_misc;
 use crate::domain::checks::more2;
+use crate::domain::checks::numbers;
 use crate::domain::checks::more3;
 use crate::domain::checks::parameters;
 use crate::domain::checks::snippets;
@@ -55,6 +56,21 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     all.push(("avoid-reassigning-loop-variables".to_owned(), CheckFactory::new(|body: &RuleBody| {
         let modes = (body.string_or("for-reassign", "deny")?, body.string_or("foreach-reassign", "deny")?);
         built(body, find::avoid_reassigning_loop_variables(modes.0, modes.1))
+    })));
+    all.push(("magic-number".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let mut ignored = Vec::new();
+        for number in body.optional_strings("ignore-numbers")? {
+            let parsed = numbers::value(&number)
+                .ok_or_else(|| BodyError::Invalid(format!("'{number}' is not a number")))?;
+            ignored.push(parsed.abs());
+        }
+        let options = numbers::MagicOptions {
+            ignored,
+            fields: body.boolean_or("ignore-field-declaration", false)?,
+            annotations: body.boolean_or("ignore-annotation", false)?,
+            hash_code: body.boolean_or("ignore-hash-code-method", false)?,
+        };
+        built(body, numbers::magic_number(options))
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))
