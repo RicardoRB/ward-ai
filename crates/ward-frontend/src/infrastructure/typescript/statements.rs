@@ -548,6 +548,9 @@ impl B<'_, '_> {
                 "for" | "(" | ")" | "await" | "in" | "of" => children.push(self.lit(c)),
                 _ if Some(c) == kind => {}
                 _ if Some(c) == left => match kind {
+                    Some(k) if self.ts() && names_only(c) => {
+                        children.push(self.keyword_index(k, c));
+                    }
                     Some(k) => {
                         let decl_name = match c.kind() {
                             _ if !self.ts() => self.assignable(c),
@@ -571,6 +574,26 @@ impl B<'_, '_> {
             }
         }
         r("iterationStatement", children)
+    }
+
+    /// `const [a, b]` before `of` or `in` in TypeScript: the ANTLR grammar tries the expression
+    /// first, and reads the keyword indexed by the names, `singleExpression '[' expressionSequence
+    /// ']'`.
+    fn keyword_index(&self, keyword: Node, pattern: Node) -> J {
+        let mut children = vec![r("singleExpression", vec![self.identifier_name(keyword)])];
+        let mut names = Vec::new();
+        for c in ch(pattern) {
+            match c.kind() {
+                "[" | "]" if !names.is_empty() => {
+                    children.push(r("expressionSequence", std::mem::take(&mut names)));
+                    children.push(self.lit(c));
+                }
+                "[" | "]" => children.push(self.lit(c)),
+                "," => names.push(self.lit(c)),
+                _ => names.push(r("singleExpression", vec![self.identifier_name(c)])),
+            }
+        }
+        r("singleExpression", children)
     }
 
     fn pattern_expr_or_target(&self, n: Node) -> J {
@@ -751,4 +774,20 @@ fn leading_cast(value: Node) -> Option<Node> {
         .filter(|c| !matches!(c.kind(), "<" | ">" | ","))
         .all(|c| matches!(c.kind(), "type_identifier" | "predefined_type"))
         .then_some(n)
+}
+
+/// Whether `pattern` is an array pattern of one or more plain names, with no hole and no trailing
+/// comma.
+fn names_only(pattern: Node) -> bool {
+    let parts = ch(pattern);
+    pattern.kind() == "array_pattern"
+        && parts.len() > 2
+        && parts.len() % 2 == 1
+        && parts[1..parts.len() - 1].iter().enumerate().all(|(i, c)| {
+            if i % 2 == 0 {
+                c.kind() == "identifier"
+            } else {
+                c.kind() == ","
+            }
+        })
 }

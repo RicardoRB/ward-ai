@@ -69,15 +69,16 @@ impl JavaScriptFrontend {
         if stripped.is_ok() { stripped } else { plain }
     }
 
-    /// The shaped tree of `text`; when it fails, `text` is parsed again with the JSX names that are
-    /// keywords masked, and that tree is kept, shaped over `text`, only if it has no syntax error.
+    /// The shaped tree of `text`; when it fails, `text` is parsed again with the repairs of
+    /// `flow::repair_for_tree_sitter` (JSX names that are keywords, TypeScript modifiers before a
+    /// class field), and that tree is kept, shaped over `text`, only if it has no syntax error.
     fn shape_plain(text: &str) -> Result<SyntaxNode, (usize, usize)> {
         let language: Language = tree_sitter_javascript::LANGUAGE.into();
         let plain = shape_with(text, text, &language, Dialect::JavaScript);
         if plain.is_ok() {
             return plain;
         }
-        let masked = flow::mask_jsx_keywords(text);
+        let masked = flow::repair_for_tree_sitter(text);
         if masked == text {
             return plain;
         }

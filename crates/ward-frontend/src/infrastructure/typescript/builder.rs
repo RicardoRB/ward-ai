@@ -89,6 +89,17 @@ const TS_KEYWORDS: &[&str] = &[
 ];
 
 /// The words `JavaScriptLexer.g4` reads as keyword tokens.
+/// The JavaScript words that only strict code makes keywords; `let` and `static` have rules of
+/// their own.
+const STRICT_ONLY: &[&str] = &[
+    "implements",
+    "private",
+    "public",
+    "protected",
+    "interface",
+    "package",
+];
+
 const JS_KEYWORDS: &[&str] = &[
     "break",
     "do",
@@ -213,6 +224,23 @@ impl B<'_, '_> {
         }
     }
 
+    /// Whether the JavaScript lexer reads the word `text` at byte `s` as an `Identifier`, though it
+    /// is a keyword in strict code: outside a `'use strict'` scope.
+    pub(super) fn sloppy_word(&self, text: &str, s: usize) -> bool {
+        self.dialect == Dialect::JavaScript
+            && STRICT_ONLY.contains(&text)
+            && !self.strict_words.contains(&s)
+    }
+
+    /// The display name of the word `text` at byte `s`.
+    pub(super) fn word_kind_at(&self, text: &str, s: usize) -> String {
+        if self.sloppy_word(text, s) {
+            "Identifier".into()
+        } else {
+            self.word_kind(text)
+        }
+    }
+
     /// The display name of a word: its quoted text for a keyword, else `Identifier`.
     pub(super) fn word_kind(&self, text: &str) -> String {
         if self.dialect == Dialect::JavaScript && text == "let" {
@@ -314,7 +342,7 @@ impl B<'_, '_> {
             }
             _ => {
                 if text.chars().next().is_some_and(|c| c.is_alphabetic()) {
-                    self.word_kind(text)
+                    self.word_kind_at(text, n.start_byte())
                 } else {
                     format!("'{text}'")
                 }
@@ -325,7 +353,7 @@ impl B<'_, '_> {
 
     /// The token of a word at bytes `s..e`.
     pub(super) fn word(&self, s: usize, e: usize) -> J {
-        let kind = self.word_kind(&self.src.text[s..e]);
+        let kind = self.word_kind_at(&self.src.text[s..e], s);
         self.tk(&kind, s, e)
     }
 
@@ -344,7 +372,7 @@ impl B<'_, '_> {
         let tok = self.word(s, e);
         if text == "null" || text == "true" || text == "false" {
             r("identifierName", vec![r("reservedWord", vec![tok])])
-        } else if self.in_identifier(text) {
+        } else if self.in_identifier(text) || self.sloppy_word(text, s) {
             r("identifierName", vec![r("identifier", vec![tok])])
         } else {
             r(

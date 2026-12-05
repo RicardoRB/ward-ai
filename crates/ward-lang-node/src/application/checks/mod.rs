@@ -1,8 +1,12 @@
 //! The declarative checks that only TypeScript and JavaScript rules use, and the providers a run
 //! over those files registers. Each family of checks has its own module and map.
 mod aria;
+mod eslint;
 mod lint;
+mod literals;
+mod scoped;
 mod statements;
+mod style;
 
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{CheckFactory, CheckProvider, CoreCheckProvider};
@@ -21,6 +25,10 @@ impl CheckProvider for NodeCheckProvider {
         all.extend(aria::checks());
         all.extend(lint::checks());
         all.extend(statements::checks());
+        all.extend(eslint::checks());
+        all.extend(literals::checks());
+        all.extend(scoped::checks());
+        all.extend(style::checks());
         all
     }
 }
