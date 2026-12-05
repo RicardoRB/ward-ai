@@ -82,7 +82,6 @@ fn selection(args: &InitArgs, project: &Project, service: &InitService, interact
         preset = Some(Preset::Standard);
     }
     let gates = match preset {
-        Some(_) if service.tracked_openapi_spec(project) => return Err(unported("--preset", "the OpenAPI gates of a project whose Git tracks a spec")),
         Some(chosen) => service.preset_gates(chosen, project, &args.gates)?,
         None => args.gates.clone(),
     };
@@ -123,7 +122,6 @@ fn confirm_update(finding: &Finding, console: &dyn Console, out: &mut dyn Write)
 fn refuse_gate(id: &str) -> Result<(), String> {
     match id {
         "api-compat" => Err("api-compat compares sources with the latest release tag, so it is offered only when a tag such as v1.2.3 is reachable from HEAD. Fetch tags or create one.".to_owned()),
-        "openapi-lint" | "openapi-diff" | "openapi-compat" => Err(format!("{id} checks a committed OpenAPI spec, so it is offered only when Git tracks openapi.yml, openapi.yaml, or openapi.json in src/main/resources or the project root.")),
         "crap" => Err(unported("--gate crap", "its configuration")),
         _ => Ok(()),
     }

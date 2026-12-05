@@ -59,6 +59,11 @@ fn append_gate(content: &mut String, gate: &GateOption, preset: Option<Preset>, 
             content.push_str(&format!("{key} = {}\n", if numeric { value.clone() } else { quoted(value) }));
         }
     }
+    // The OpenAPI lint and diff analyze the whole spec, so editing it runs them and other edits skip them.
+    let spec = gate.settings.iter().find(|(key, _)| key == "spec").filter(|_| id == "openapi-lint" || id == "openapi-diff");
+    if let Some((_, spec)) = spec {
+        content.push_str(&format!("\n[checks.{id}.paths]\nmatch = [{}]\n", quoted(spec)));
+    }
     if id == WARD_FORMAT {
         let globs = source_globs(&project.languages);
         if !globs.is_empty() {

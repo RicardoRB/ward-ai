@@ -22,6 +22,8 @@ const EDITORCONFIG_BEGIN: &str = "# ward-owned: editorconfig v1 begin";
 const EDITORCONFIG_END: &str = "# ward-owned: editorconfig v1 end";
 const OWNED_MARKERS: [&str; 3] = ["# managed-by: ward", "// managed-by: ward", "<!-- managed-by: ward preset="];
 const NO_SPEC_NOTE: &str = " Git tracks no OpenAPI spec, so openapi-lint and openapi-diff are not offered. Commit openapi.yml or openapi.json under src/main/resources or the project root, then run init again to add them.";
+/// The OpenAPI gates, in the order a preset adds them; only a strict preset adds the last.
+const OPENAPI_GATES: [&str; 3] = ["openapi-lint", "openapi-diff", "openapi-compat"];
 const RUNS_INSIDE: &str = "Runs inside Ward; nothing to install.";
 const NO_BRANCH_MINIMUM: &str = "The coverage tool of this project measures no branches (Bun), so the coverage check has a line minimum and no minimum-branches.";
 const SKIPPED_MODULES: &str = "These modules are left out of the gates that init places per module, because they have no Java sources or apply no Java or Kotlin JVM plugin: ";
@@ -94,6 +96,12 @@ impl InitService {
             .gates(),
         };
         gates.push(GateOption::native("secrets", RUNS_INSIDE));
+        if let Some(spec) = self.environment.openapi_spec(&project.root) {
+            let setting = |key: &str, value: &str| (key.to_owned(), value.to_owned());
+            gates.push(GateOption { settings: vec![setting("spec", &spec)], ..GateOption::native("openapi-lint", "Ward's own rules; no executable is needed.") });
+            gates.push(GateOption { settings: vec![setting("spec", &spec)], ..GateOption::native("openapi-diff", RUNS_INSIDE) });
+            gates.push(GateOption { settings: vec![setting("spec", &spec), setting("base", "origin/main")], ..GateOption::native("openapi-compat", RUNS_INSIDE) });
+        }
         gates.push(GateOption::native("vulnerabilities", "Downloads advisory data from osv.dev, and sends no project data."));
         gates.push(GateOption::native("license", "Reads installed dependency metadata, so install dependencies before it runs; a license it cannot find is a finding."));
         gates.push(GateOption::native("dependency-trust", "Sends package names to the public registry; list private names in `internal`."));
@@ -102,6 +110,10 @@ impl InitService {
 
     /// The gate `id` as the project offers it, or why it cannot be selected.
     pub fn gate(&self, project: &Project, id: &str) -> Result<GateOption, String> {
+        if OPENAPI_GATES.contains(&id) && !self.tracked_openapi_spec(project) {
+            let export = if project.framework == Framework::FastApi { self.fastapi_export(project) } else { String::new() };
+            return Err(format!("{id} checks a committed OpenAPI spec, so it is offered only when Git tracks openapi.yml, openapi.yaml, or openapi.json in src/main/resources or the project root.{export}"));
+        }
         let gate = self.catalog(project, None)?.into_iter().find(|gate| gate.id == id).ok_or_else(|| format!("Unknown quality gate '{id}'. Supported gates: [{}]", gate_definitions::ids().join(", ")))?;
         match self.setup(project)?.omissions(project, &[id.to_owned()]).first() {
             Some(omission) => Err(format!("Quality gate '{id}' cannot run on this project's JDK: {}.", omission.reason)),
@@ -131,6 +143,10 @@ impl InitService {
         if preset == Preset::Agent {
             gates.extend(["vulnerabilities", "license", "dependency-trust"].map(str::to_owned));
         }
+        if self.tracked_openapi_spec(project) {
+            let count = if Preset::strict_gates(Some(preset)) { OPENAPI_GATES.len() } else { 2 };
+            gates.extend(OPENAPI_GATES[..count].iter().map(|gate| (*gate).to_owned()).filter(|gate| !gates.contains(gate)).collect::<Vec<_>>());
+        }
         for gate in explicit {
             if !gates.contains(gate) {
                 gates.push(gate.clone());
@@ -153,7 +169,15 @@ impl InitService {
 
     /// Whether Git tracks an OpenAPI spec, for which a preset adds the OpenAPI gates.
     pub fn tracked_openapi_spec(&self, project: &Project) -> bool {
-        self.environment.tracked_openapi_spec(&project.root)
+        self.environment.openapi_spec(&project.root).is_some()
+    }
+
+    /// How to export a FastAPI app's document, which it serves at `/openapi.json`; Ward does not
+    /// run it.
+    fn fastapi_export(&self, project: &Project) -> String {
+        let target = self.environment.fastapi_app(&project.root).unwrap_or_else(|| "<module>:<app>".to_owned());
+        let (module, attribute) = target.split_once(':').unwrap_or((&target, ""));
+        format!(" For a FastAPI app, export its document to openapi.json with: python -c \"import json; from {module} import {attribute}; print(json.dumps({attribute}.openapi()))\" > openapi.json")
     }
 
     /// The notes of the plan's ward.toml line and of the result's warnings.

@@ -2,6 +2,7 @@
 
 use crate::domain::init::InitEnvironment;
 use crate::domain::process::CommandExecutor;
+use regex::Regex;
 use std::path::Path;
 use std::rc::Rc;
 use ward_native_gates::domain::api_compat::highest;
@@ -23,10 +24,21 @@ impl GitInitEnvironment {
 }
 
 impl InitEnvironment for GitInitEnvironment {
-    fn tracked_openapi_spec(&self, root: &Path) -> bool {
-        let mut arguments: Vec<String> = ["ls-files", "--"].map(str::to_owned).to_vec();
-        arguments.extend(["", "src/main/resources/"].iter().flat_map(|folder| ["yml", "yaml", "json"].map(|extension| format!("{folder}openapi.{extension}"))));
-        self.git(root, &arguments).is_some_and(|out| !out.trim().is_empty())
+    fn openapi_spec(&self, root: &Path) -> Option<String> {
+        let specs: Vec<String> = ["src/main/resources/", ""].iter().flat_map(|folder| ["yml", "yaml", "json"].map(|extension| format!("{folder}openapi.{extension}"))).collect();
+        let arguments: Vec<String> = ["ls-files", "-z", "--"].iter().map(|argument| (*argument).to_owned()).chain(specs.iter().cloned()).collect();
+        let tracked = self.git(root, &arguments)?;
+        let tracked: Vec<&str> = tracked.split('\0').collect();
+        specs.into_iter().find(|spec| tracked.contains(&spec.as_str()))
+    }
+
+    fn fastapi_app(&self, root: &Path) -> Option<String> {
+        let assignment = Regex::new(r"(?m)^(\w+)\s*=\s*FastAPI\(").ok()?;
+        ["main.py", "app.py", "app/main.py", "app/app.py"].iter().find_map(|file| {
+            let text = std::fs::read_to_string(root.join(file)).ok()?;
+            let attribute = assignment.captures(&text)?[1].to_owned();
+            Some(format!("{}:{attribute}", file.trim_end_matches(".py").replace('/', ".")))
+        })
     }
 
     fn has_release_tag(&self, root: &Path) -> bool {

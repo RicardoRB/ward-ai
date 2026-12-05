@@ -233,3 +233,19 @@ fn a_strict_dotnet_project_pins_stryker_in_a_tool_manifest() {
     assert_eq!(repository.read("ward.toml"), Some(golden("init-dotnet-strict/ward.toml.txt")));
     assert_eq!(repository.read(".config/dotnet-tools.json"), Some(golden("init-dotnet-strict/dotnet-tools.json.txt")));
 }
+
+#[test]
+fn a_tracked_openapi_spec_adds_the_openapi_gates_of_the_preset() {
+    let repository = Repository::uv(SUCCEEDS);
+    repository.write("openapi.yaml", "openapi: 3.0.3\ninfo:\n  title: x\n  version: 1.0.0\npaths: {}\n");
+    assert!(Command::new("git").args(["add", "openapi.yaml"]).current_dir(&repository.0).status().expect("git").success());
+    let (_, err, code) = repository.init(&["--preset", "strict"]);
+    assert_eq!((err.as_str(), code), ("", Some(0)));
+    let configuration = repository.read("ward.toml").expect("ward.toml");
+    assert!(configuration.contains("[checks.openapi-lint]\nenabled = true\nprofiles = [\"default\", \"pre-commit\", \"pre-push\", \"ci\", \"edit\"]\nuses = \"openapi-lint\"\nspec = \"openapi.yaml\"\n\n[checks.openapi-lint.paths]\nmatch = [\"openapi.yaml\"]\n"), "{configuration}");
+    assert!(configuration.contains("uses = \"openapi-compat\"\nspec = \"openapi.yaml\"\nbase = \"origin/main\"\n"), "{configuration}");
+    let fastapi = Repository::uv(SUCCEEDS);
+    fastapi.write("pyproject.toml", &PYPROJECT.replace("requires-python", "dependencies = [\"fastapi\"]\nrequires-python"));
+    fastapi.write("app/main.py", "from fastapi import FastAPI\napi = FastAPI()\n");
+    assert_eq!(fastapi.init(&["--gate", "openapi-diff"]).1, "ward: openapi-diff checks a committed OpenAPI spec, so it is offered only when Git tracks openapi.yml, openapi.yaml, or openapi.json in src/main/resources or the project root. For a FastAPI app, export its document to openapi.json with: python -c \"import json; from app.main import api; print(json.dumps(api.openapi()))\" > openapi.json\n");
+}

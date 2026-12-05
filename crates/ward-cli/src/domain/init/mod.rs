@@ -245,9 +245,11 @@ pub trait ToolchainSetup {
 /// What init reads from the repository besides the build: Git facts that decide which gates are
 /// offered.
 pub trait InitEnvironment {
-    /// Whether Git tracks `openapi.yml`, `openapi.yaml` or `openapi.json` at the root or in
-    /// `src/main/resources`.
-    fn tracked_openapi_spec(&self, root: &Path) -> bool;
+    /// The first of `src/main/resources/openapi.{yml,yaml,json}` and `openapi.{yml,yaml,json}` that
+    /// Git tracks.
+    fn openapi_spec(&self, root: &Path) -> Option<String>;
+    /// The FastAPI application the project defines, as `module:attribute`.
+    fn fastapi_app(&self, root: &Path) -> Option<String>;
     /// Whether a release tag such as `v1.2.3` is reachable from `HEAD`.
     fn has_release_tag(&self, root: &Path) -> bool;
 }
