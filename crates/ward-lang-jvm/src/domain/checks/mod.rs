@@ -25,6 +25,7 @@ pub mod design;
 pub mod foreach;
 pub mod initialization;
 pub mod lifecycle;
+pub mod unused;
 pub mod format_string;
 pub mod numbers;
 pub mod typed_misc;
