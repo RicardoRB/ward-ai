@@ -5,6 +5,7 @@ use crate::domain::checks::branches;
 use crate::domain::checks::classes_more;
 use crate::domain::checks::curly;
 use crate::domain::checks::design;
+use crate::domain::checks::initialization;
 use ward_analysis_engine::domain::regex::JavaRegex;
 use crate::domain::checks::members_misc;
 use crate::domain::checks::more2;
@@ -102,6 +103,15 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             immutable_types: body.optional_strings("immutable-class-canonical-names")?,
         };
         built(body, design::visibility_modifier(options))
+    })));
+    all.push(("static-initialization".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let mode = body.required("mode")?;
+        let circular = match mode.as_str() {
+            "circular" => true,
+            "superclass-uses-subclass" => false,
+            other => return Err(BodyError::Invalid(format!("unknown static-initialization mode '{other}'"))),
+        };
+        built(body, initialization::static_initialization(circular))
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))

@@ -23,6 +23,7 @@ pub mod branches;
 pub mod arrays;
 pub mod design;
 pub mod foreach;
+pub mod initialization;
 pub mod format_string;
 pub mod numbers;
 pub mod typed_misc;
