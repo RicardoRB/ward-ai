@@ -8,6 +8,7 @@ use crate::domain::checks::misc_checks as misc;
 use crate::domain::checks::pure_calls;
 use crate::domain::checks::unlock_checks;
 use crate::domain::checks::unreferenced;
+use crate::domain::checks::unwritten_public_field::UnwrittenPublicField;
 use crate::domain::checks::wildcard_checks;
 use crate::domain::checks::support::{FindCheck, TypedCheck, TypedHitCheck};
 use std::collections::BTreeMap;
@@ -53,10 +54,20 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ),
         ("unreferenced-name".to_owned(), CheckFactory::new(unreferenced_name)),
         (
+            "unwritten-public-field".to_owned(),
+            CheckFactory::new(unwritten_public_field),
+        ),
+        (
             "unit-test-missing-annotation".to_owned(),
             CheckFactory::new(missing_annotation),
         ),
     ])
+}
+
+fn unwritten_public_field(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Project(Box::new(UnwrittenPublicField::new(
+        body.required("message")?,
+    ))))
 }
 
 fn ignored_pure_call(body: &RuleBody) -> Result<BuiltCheck, BodyError> {

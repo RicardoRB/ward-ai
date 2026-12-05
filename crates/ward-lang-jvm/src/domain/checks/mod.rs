@@ -136,5 +136,6 @@ pub mod typed_scope;
 pub mod usage_distance;
 pub mod unused;
 pub mod unused_collection;
+pub mod unwritten_public_field;
 pub mod value_class;
 pub mod value_range;

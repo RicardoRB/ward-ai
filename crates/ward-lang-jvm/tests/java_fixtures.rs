@@ -169,15 +169,17 @@ fn positions(
 ) -> Result<Vec<String>, String> {
     let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
     let name = unit_name(file);
-    let unit = SourceUnit::new(&name, AnalysisLanguage::Java, &text).expect("unit");
+    let units = [SourceUnit::new(&name, AnalysisLanguage::Java, &text).expect("unit")];
     let supports = supports_for(engine, file);
-    let result = engine.0.run(&[unit], &supports, std::slice::from_ref(rule));
+    let result = engine.0.run(&units, &supports, std::slice::from_ref(rule));
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
         return Err("not run".to_owned());
     }
+    let project = engine.0.run_project(&units, &supports, std::slice::from_ref(rule));
     Ok(result
         .findings()
         .iter()
+        .chain(project.iter())
         .filter(|f| f.rule_id() == rule.id())
         .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
         .collect())
