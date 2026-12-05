@@ -1,0 +1,15 @@
+== build(0)
+graph build(0)
+B0 [entry] -> B1
+B1 [exit]
+== Sales#==(2)
+graph Sales#==(2)
+B0 [expression@3] -> B1
+  p:lhs p:rhs
+B1 [exit]
+== Options#`protocol`(1)
+graph Options#`protocol`(1)
+B0 [expression@6] -> B1
+  p:name
+  s:call Options(0)
+B1 [exit]

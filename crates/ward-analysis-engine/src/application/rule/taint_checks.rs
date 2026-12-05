@@ -77,7 +77,8 @@ fn build(body: &RuleBody, source: &SpecSource) -> Result<BuiltCheck, BodyError> 
         TaintSpec::combine(&specs),
         body.required("message")?,
         minimum,
-    ))))
+    )
+    .server_only(body.string_or("scope", "")? == "server"))))
 }
 
 fn problem(message: String) -> RuleConfigurationError {

@@ -1,0 +1,10 @@
+== check(1)
+graph check(1)
+B0 [condition@2] -> B4:true B3:false
+  p:flag r:flag
+B1 [exit]
+B2 [empty] -> B1
+B3 [expression@6] -> B2
+  s:call print(1)
+B4 [expression@3] -> B2
+  s:call print(1)

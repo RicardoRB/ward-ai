@@ -1,0 +1,18 @@
+== token(0)
+graph token(0)
+B0 [expression@4, declaration@5, declaration@6, return_statement@7] -> B1
+  w:first w:second r:first r:second
+  s:call srand(1)
+  s:call rand(0)
+  s:call random(0)
+  s:call Int(1)
+  s:call Int(1)
+B1 [exit]
+== clockSeeded(0)
+graph clockSeeded(0)
+B0 [expression@11, return_statement@12] -> B1
+  s:call time(1)
+  s:call Int(1)
+  s:call srand48(1)
+  s:call drand48(0)
+B1 [exit]

@@ -5,8 +5,8 @@ use super::modifiers::{ModifierTables, NoModifierTables};
 use super::registry::{BuiltCheck, CheckRegistry};
 use crate::domain::check::{MetricCheck, ModifierTable, UnitViews};
 use crate::domain::rule::{
-    CompiledRule, FactNeed, ProjectMatch, RuleConfigurationError, RuleDefinition, RuleMatch,
-    RuleMatcher,
+    CompiledRule, FactNeed, ProjectFiles, ProjectMatch, RuleConfigurationError, RuleDefinition,
+    RuleMatch, RuleMatcher,
 };
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -149,6 +149,17 @@ impl CompiledRule for CheckedRule {
     fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
         match &self.check {
             BuiltCheck::Project(check) => check.project(trees),
+            BuiltCheck::Unit(_) => Vec::new(),
+        }
+    }
+
+    fn project_with_files(
+        &self,
+        trees: &BTreeMap<String, SyntaxNode>,
+        files: &ProjectFiles,
+    ) -> Vec<ProjectMatch> {
+        match &self.check {
+            BuiltCheck::Project(check) => check.project_with_files(trees, files),
             BuiltCheck::Unit(_) => Vec::new(),
         }
     }

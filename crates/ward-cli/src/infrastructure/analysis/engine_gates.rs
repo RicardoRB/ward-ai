@@ -1,7 +1,7 @@
 //! The native gates that run on the rule engine and the formatter; every other native type goes to
 //! the gates behind it.
 
-use crate::application::analysis::{AnalysisGate, RuleConfigurationFiles, RuleToolkit, SourceUnits};
+use crate::application::analysis::{AnalysisGate, ProjectReads, RuleToolkit};
 use crate::application::format::{FormatGate, FormatService};
 use crate::application::gates::NativeGates;
 use crate::domain::config::GateConfiguration;
@@ -13,8 +13,7 @@ use std::rc::Rc;
 /// `UnavailableNativeGates` in `bootstrap.rs` with its own `NativeGates`; nothing else changes.
 pub struct EngineNativeGates {
     toolkit: Rc<RuleToolkit>,
-    sources: Rc<dyn SourceUnits>,
-    configurations: Rc<dyn RuleConfigurationFiles>,
+    files: ProjectReads,
     format: Rc<FormatService>,
     others: Box<dyn NativeGates>,
 }
@@ -22,11 +21,11 @@ pub struct EngineNativeGates {
 impl EngineNativeGates {
     pub fn new(
         toolkit: Rc<RuleToolkit>,
-        files: (Rc<dyn SourceUnits>, Rc<dyn RuleConfigurationFiles>),
+        files: ProjectReads,
         format: Rc<FormatService>,
         others: Box<dyn NativeGates>,
     ) -> EngineNativeGates {
-        EngineNativeGates { toolkit, sources: files.0, configurations: files.1, format, others }
+        EngineNativeGates { toolkit, files, format, others }
     }
 }
 
@@ -38,8 +37,9 @@ impl NativeGates for EngineNativeGates {
                 check.analysis.clone(),
                 focus,
                 Rc::clone(&self.toolkit),
-                (Rc::clone(&self.sources), Rc::clone(&self.configurations)),
-            )),
+                (Rc::clone(&self.files.sources), Rc::clone(&self.files.configurations)),
+            )
+            .with_manifests(Rc::clone(&self.files.manifests))),
             "ward-format" => Box::new(FormatGate::new(&check.name, Rc::clone(&self.format), focus)),
             _ => self.others.create(check, focus),
         }

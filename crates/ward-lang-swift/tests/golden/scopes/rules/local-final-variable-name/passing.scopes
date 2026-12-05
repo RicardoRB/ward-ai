@@ -1,0 +1,7 @@
+module
+  function load @1:6
+  function @1:1
+    block @1:13
+      constant total @2:9
+references
+  2:9 total write -> block constant total @2:9

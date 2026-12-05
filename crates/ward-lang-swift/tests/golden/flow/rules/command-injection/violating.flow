@@ -1,0 +1,46 @@
+== openLink(1)
+graph openLink(1)
+B0 [declaration@4, declaration@5, declaration@6, expression@7, expression@8, expression@9] -> B1
+  p:url r:url w:components r:components w:target w:process r:process r:process r:target r:process
+  s:call URLComponents(url:)(2)
+  s:member queryItems@components:URLComponents(1)
+  s:member first@components.queryItems(1)
+  s:member value@components.queryItems.first(1)
+  s:call Process(0)
+  s:call URL(fileURLWithPath:)(1)
+  s:write executableURL@process:Process(1)
+  s:write arguments@process:Process(1)
+  s:call run@process:Process(0)
+B1 [exit]
+== runFromLink(1)
+graph runFromLink(1)
+B0 [declaration@13, expression@14] -> B1
+  p:url r:url w:command r:command
+  s:member query@url:URL(1)
+  s:call system(1)
+B1 [exit]
+== runFromRequest(1)
+graph runFromRequest(1)
+B0 [declaration@18, expression@19] -> B1
+  p:req r:req w:tool r:tool
+  s:member parameters@req:Request(1)
+  s:call get@req.parameters(1)
+  s:call URL(fileURLWithPath:)(1)
+  s:call run@Process:Process(2)
+B1 [exit]
+== runWithOption(1)
+graph runWithOption(1)
+B0 [declaration@23, condition@24] -> B4:true B3:false
+  p:url w:option r:url w:given
+  s:call URLComponents(url:)(2)
+  s:member query@URLComponents():URLComponents(1)
+B1 [exit]
+B2 [declaration@27, expression@28, expression@29, expression@30] -> B1
+  w:process r:process r:process r:option r:process
+  s:call Process(0)
+  s:write launchPath@process:Process(1)
+  s:write arguments@process:Process(1)
+  s:call run@process:Process(0)
+B3 [empty] -> B2
+B4 [expression@25] -> B2
+  r:given w:option

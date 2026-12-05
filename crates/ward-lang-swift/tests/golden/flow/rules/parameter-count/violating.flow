@@ -1,0 +1,5 @@
+== Client#process(6)
+graph Client#process(6)
+B0 [return_statement@3] -> B1
+  p:first p:second p:third p:fourth p:fifth p:sixth r:first
+B1 [exit]

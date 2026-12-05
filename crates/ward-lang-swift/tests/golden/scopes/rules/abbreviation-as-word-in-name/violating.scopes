@@ -1,0 +1,4 @@
+module
+  constant URLValue @1:5
+references
+  1:5 URLValue write -> module constant URLValue @1:5

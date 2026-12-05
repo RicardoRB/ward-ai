@@ -1,0 +1,51 @@
+module
+  constant g @1:5
+  function run @2:6
+  constant isOffline @13:5
+  constant adapter @19:5
+  lambda @1:9
+    parameter x @1:11
+  function @2:1
+    block @2:18
+      lambda @3:28
+        parameter continuation @3:30
+        lambda @4:20 open
+      lambda @8:23
+        parameter response @8:25
+      lambda @11:19
+        parameter _ @11:21
+  lambda @13:36
+    parameter error @13:38
+    block @14:5
+      constant error @14:12
+      block @14:37
+  lambda @19:23
+    parameter request @19:25
+    parameter _ @19:34
+    variable request @20:9
+references
+  1:5 g write -> module constant g @1:5
+  1:16 x read -> lambda parameter x @1:11
+  3:11 withContinuation read -> unresolved
+  4:9 onResponse read -> unresolved
+  5:13 continuation read -> lambda parameter continuation @3:30
+  5:44 $0 read -> unresolved open
+  8:5 stream read -> unresolved
+  9:9 initialResponse write -> unresolved
+  9:27 response read -> lambda parameter response @8:25
+  11:5 items read -> unresolved
+  11:26 print read -> unresolved
+  13:5 isOffline write -> module constant isOffline @13:5
+  14:12 error read -> block constant error @14:12 before-declaration
+  14:12 error read -> lambda parameter error @13:38
+  14:12 error write -> block constant error @14:12
+  14:20 error read -> block constant error @14:12
+  15:16 error read -> block constant error @14:12
+  19:5 adapter write -> module constant adapter @19:5
+  19:15 Adapter read -> unresolved
+  20:9 request read -> lambda parameter request @19:25
+  20:9 request read -> unresolved
+  20:9 request write -> lambda variable request @20:9
+  20:19 request read -> lambda variable request @20:9
+  21:5 request read -> lambda variable request @20:9
+  22:12 request read -> lambda variable request @20:9

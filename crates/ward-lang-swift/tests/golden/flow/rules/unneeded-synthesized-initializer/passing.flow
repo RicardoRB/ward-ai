@@ -1,0 +1,19 @@
+== S#init(2)
+graph S#init(2)
+B0 [expression@5, expression@6] -> B1
+  p:a p:c r:a r:c
+  s:write a@this(1)
+  s:write b@this(1)
+B1 [exit]
+== T#init(1)
+graph T#init(1)
+B0 [expression@12] -> B1
+  p:a r:a
+  s:write a@this(1)
+B1 [exit]
+== U#init(1)
+graph U#init(1)
+B0 [expression@18] -> B1
+  p:a r:a
+  s:write a@this(1)
+B1 [exit]

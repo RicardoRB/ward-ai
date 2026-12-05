@@ -1,0 +1,41 @@
+module
+  constant k @1:5
+  constant closure @2:5
+  function f @5:6
+  variable lz @10:10
+  constant c2 @11:5
+  constant c3 @12:5
+  lambda @2:27
+  function @5:1
+    parameter p @5:8
+    block @5:16
+      variable local @6:9
+      constant c @7:9
+      lambda @7:25
+  lambda @11:22
+  lambda @12:22
+references
+  1:5 k write -> module constant k @1:5
+  2:5 closure write -> module constant closure @2:5
+  2:30 k read -> module constant k @1:5
+  3:5 print read -> unresolved
+  3:11 k read -> module constant k @1:5
+  6:9 local write -> block variable local @6:9
+  7:9 c write -> block constant c @7:9
+  7:28 local read -> block variable local @6:9
+  7:35 p read -> function parameter p @5:8
+  7:41 print read -> unresolved
+  7:47 local read -> block variable local @6:9
+  7:54 p read -> function parameter p @5:8
+  8:5 _ write -> unresolved
+  8:9 c read -> block constant c @7:9
+  10:10 lz write -> module variable lz @10:10
+  11:5 c2 write -> module constant c2 @11:5
+  11:25 lz read -> module variable lz @10:10
+  11:32 print read -> unresolved
+  11:38 lz read -> module variable lz @10:10
+  12:5 c3 write -> module constant c3 @12:5
+  12:25 x write -> unresolved
+  12:29 k read -> module constant k @1:5
+  12:35 print read -> unresolved
+  12:41 x read -> unresolved

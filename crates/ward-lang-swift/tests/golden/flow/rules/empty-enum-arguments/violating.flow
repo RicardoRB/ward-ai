@@ -1,0 +1,9 @@
+== run(1)
+graph run(1)
+B0 [expression@3] -> B3:true B4:true
+  p:action r:action
+B1 [exit]
+B2 [empty] -> B1
+B3 [case_label@4, expression@5] -> B2
+  s:call print(1)
+B4 [default_label@6, break_statement@7] -> B2

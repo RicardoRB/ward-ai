@@ -7,7 +7,7 @@ use crate::application::rules::RulesService;
 use crate::domain::agent::HealthStatus;
 use crate::domain::command_type;
 use crate::domain::config::{ConfigurationReader, WardConfiguration, WardError};
-use crate::domain::doctor::{EnvironmentFacts, EnvironmentInspection, Finding, ReleaseLookup, RuntimeJdk, XcodeInspection};
+use crate::domain::doctor::{EnvironmentFacts, EnvironmentInspection, Finding, PinnedTools, ReleaseLookup, RuntimeJdk, XcodeInspection};
 use crate::domain::project::{Project, ProjectInspection};
 use regex::Regex;
 use std::path::Path;
@@ -21,6 +21,7 @@ const ANALYSIS: &str = "ward";
 pub struct ToolchainPorts {
     pub runtime_jdk: Box<dyn RuntimeJdk>,
     pub xcode: Box<dyn XcodeInspection>,
+    pub pins: Box<dyn PinnedTools>,
 }
 
 pub struct DoctorService {
@@ -45,16 +46,22 @@ impl DoctorService {
         let facts = self.environment.inspect(&root);
         log::debug!("event=doctor-inspection executables={}", facts.executables.len());
         let mut findings = vec![Finding::ok("project", &root.to_string_lossy())];
-        findings.extend(toolchains::findings(&project, &facts, &self.toolchains));
         let present = facts.flag(PRESENT);
+        let read = present.then(|| self.configurations.read(&root.join("ward.toml")));
+        // The gate types ward.toml enables, or none when it cannot be read.
+        let gates: Vec<String> = match &read {
+            Some(Ok(configuration)) => configuration.checks.iter().filter(|check| check.enabled).map(|check| check.gate_type.clone()).collect(),
+            _ => Vec::new(),
+        };
+        findings.extend(toolchains::findings(&project, &facts, &self.toolchains, &gates));
         findings.push(if present { Finding::ok(CONFIGURATION, "Configuration is present.") } else { Finding::error(CONFIGURATION, "Run 'ward init'.") });
         findings.push(self.integration(&project, &facts));
         if let Some(folder) = self.environment.missing_hooks_path(&root) {
             findings.push(Finding::warning("git-hooks", &format!("Git runs no hook: core.hooksPath points to '{folder}', which does not exist. Create the folder, or run 'ward init --shared-hooks' to write the hooks there.")));
         }
         findings.push(if facts.flag("nativeExecutablePresent") { Finding::ok("native", "Native executable present.") } else { Finding::warning("native", "Build with the native profile.") });
-        if present {
-            findings.extend(configuration_findings(&self.configurations.read(&root.join("ward.toml")), &root, rules));
+        if let Some(read) = &read {
+            findings.extend(configuration_findings(read, &root, rules));
         }
         findings
     }

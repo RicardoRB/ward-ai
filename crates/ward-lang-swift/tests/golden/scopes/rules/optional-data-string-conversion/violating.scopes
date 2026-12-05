@@ -1,0 +1,16 @@
+module
+  constant a @1:5
+  constant b @2:5
+  constant c @3:5
+references
+  1:5 a write -> module constant a @1:5
+  1:9 String read -> unresolved
+  1:26 data read -> unresolved
+  1:36 UTF8 read -> unresolved
+  2:5 b write -> module constant b @2:5
+  2:9 String read -> unresolved
+  2:31 data read -> unresolved
+  2:41 UTF8 read -> unresolved
+  3:5 c write -> module constant c @3:5
+  3:9 String read -> unresolved
+  3:23 data read -> unresolved

@@ -25,7 +25,9 @@ pub fn orphaned_doc_comment(root: &SyntaxNode) -> Vec<Span> {
     found
 }
 
-fn is_doc(item: &SyntaxNode) -> bool {
+/// Whether `item` is a `///` or `/**` documentation comment.
+#[must_use]
+pub fn is_doc(item: &SyntaxNode) -> bool {
     let text = token(item).unwrap_or("");
     item.kind == "comment"
         && ((text.starts_with("///") && !text.starts_with("////"))

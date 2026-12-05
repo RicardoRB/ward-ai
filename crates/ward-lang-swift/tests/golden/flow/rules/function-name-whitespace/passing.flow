@@ -1,0 +1,28 @@
+== spaced(0)
+graph spaced(0)
+B0 [entry] -> B1
+B1 [exit]
+== other(0)
+graph other(0)
+B0 [entry] -> B1
+B1 [exit]
+== ==(2)
+graph ==(2)
+B0 [expression@3] -> B1
+  p:lhs p:rhs
+B1 [exit]
+== S#==(2)
+graph S#==(2)
+B0 [expression@4] -> B1
+  p:l p:r
+B1 [exit]
+== !(1)
+graph !(1)
+B0 [expression@5] -> B1
+  p:x r:x
+B1 [exit]
+== <=>(2)
+graph <=>(2)
+B0 [expression@6] -> B1
+  p:l p:r
+B1 [exit]

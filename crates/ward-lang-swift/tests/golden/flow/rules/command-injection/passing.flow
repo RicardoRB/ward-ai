@@ -1,0 +1,34 @@
+== listFixed(0)
+graph listFixed(0)
+B0 [declaration@4, expression@5, expression@6, expression@7] -> B1
+  w:process r:process r:process r:process
+  s:call Process(0)
+  s:call URL(fileURLWithPath:)(1)
+  s:write executableURL@process:Process(1)
+  s:write arguments@process:Process(1)
+  s:call run@process:Process(0)
+B1 [exit]
+== countLines(1)
+graph countLines(1)
+B0 [declaration@11, declaration@12, declaration@13, declaration@14, expression@15, expression@16, expression@17] -> B1
+  p:url r:url w:components r:components w:raw r:raw w:count w:process r:process r:process r:count r:process
+  s:call URLComponents(url:)(2)
+  s:member queryItems@components:URLComponents(1)
+  s:member first@components.queryItems(1)
+  s:member value@components.queryItems.first(1)
+  s:call Int(1)
+  s:call Process(0)
+  s:call URL(fileURLWithPath:)(1)
+  s:write executableURL@process:Process(1)
+  s:write arguments@process:Process(1)
+  s:call run@process:Process(0)
+B1 [exit]
+== notAProcess(1)
+graph notAProcess(1)
+B0 [declaration@21, expression@22, declaration@23, expression@24] -> B1
+  p:url r:url w:query r:query w:task r:task r:query
+  s:member query@url:URL(1)
+  s:call print(1)
+  s:call Task(0)
+  s:write arguments@task:Task(1)
+B1 [exit]

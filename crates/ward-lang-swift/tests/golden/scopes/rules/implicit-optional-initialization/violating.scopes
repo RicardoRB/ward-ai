@@ -1,0 +1,4 @@
+module
+  variable name @1:5
+references
+  1:5 name write -> module variable name @1:5

@@ -1,0 +1,14 @@
+== load(1)
+graph load(1)
+B0 [entry] -> B1
+  p:count
+B1 [exit]
+== find(1)
+graph find(1)
+B0 [entry] -> B1
+  p:name
+B1 [exit]
+== json(1)
+graph json(1)
+B0 [entry] -> B1
+B1 [exit]

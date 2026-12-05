@@ -75,8 +75,9 @@ fn tokens_by_file(
     let language: AnalysisLanguage = frontend.language();
     let own: Vec<&SourceUnit> = units.iter().filter(|unit| unit.language() == language).collect();
     let tokens = limit.map(&own, |unit| {
-        let parsed = frontend.frontend().parse(unit);
-        tokens_of(&parsed.tree, language, options)
+        frontend
+            .parse(unit)
+            .map_or_else(Vec::new, |parsed| tokens_of(&parsed.tree, language, options))
     });
     own.iter()
         .map(|unit| unit.path().to_owned())

@@ -111,7 +111,9 @@ fn lowered(
         let Some(lowering) = support.flow() else {
             continue;
         };
-        let parsed = support.frontend().parse(unit);
+        let Some(parsed) = support.parse(unit) else {
+            continue;
+        };
         if parsed.diagnostics.is_empty() {
             graphs.insert(
                 unit.path().to_owned(),

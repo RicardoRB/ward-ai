@@ -1,0 +1,33 @@
+module
+  function work @1:6
+  function @1:1
+    parameter path @1:11
+    parameter items @1:25
+    block @1:46
+      variable total @2:9
+      constant first @3:10 [destructured]
+      constant second @3:17 [destructured]
+      block @4:5
+        variable item @4:9
+        block @4:23
+      block @7:5
+        constant found @7:12
+        block @7:32
+references
+  2:9 total write -> block variable total @2:9
+  3:10 first write -> block constant first @3:10
+  3:17 second write -> block constant second @3:17
+  3:28 items read -> function parameter items @1:25
+  3:38 items read -> function parameter items @1:25
+  4:9 item write -> block variable item @4:9
+  4:17 items read -> function parameter items @1:25
+  5:9 total read -> block variable total @2:9
+  5:9 total write -> block variable total @2:9
+  5:18 item read -> block variable item @4:9
+  7:12 found write -> block constant found @7:12
+  7:20 items read -> function parameter items @1:25
+  8:9 total read -> block variable total @2:9
+  8:9 total write -> block variable total @2:9
+  8:18 found read -> block constant found @7:12
+  10:12 total read -> block variable total @2:9
+  10:20 first read -> block constant first @3:10

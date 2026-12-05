@@ -1,0 +1,8 @@
+module
+  class M @1:8
+  class @1:1
+    variable name @2:26
+    variable n @3:29
+    variable plain @4:21
+    variable table @5:33
+references

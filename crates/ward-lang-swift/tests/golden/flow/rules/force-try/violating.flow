@@ -1,0 +1,6 @@
+== load(0)
+graph load(0)
+B0 [declaration@2] -> B1
+  w:data
+  s:call read(0)
+B1 [exit]

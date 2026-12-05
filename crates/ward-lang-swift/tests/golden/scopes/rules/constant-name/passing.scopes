@@ -1,0 +1,8 @@
+module
+  class Limits @1:7
+  class @1:1
+    constant maxSize @2:16
+    constant `default` @3:16
+references
+  2:16 maxSize write -> class constant maxSize @2:16
+  3:16 `default` write -> class constant `default` @3:16

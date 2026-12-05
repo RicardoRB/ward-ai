@@ -38,7 +38,7 @@ fn every_syntax_fixture_gives_the_java_tree() {
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
     names.sort();
-    assert_eq!(names.len(), 14);
+    assert_eq!(names.len(), 15);
     for name in names {
         let text = fs::read_to_string(fixtures().join(&name)).unwrap();
         let golden =

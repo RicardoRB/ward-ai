@@ -1,0 +1,6 @@
+module
+  class Serializer @1:10
+  class @1:1 open
+    parameter data @3:20
+    parameter error @3:33
+references

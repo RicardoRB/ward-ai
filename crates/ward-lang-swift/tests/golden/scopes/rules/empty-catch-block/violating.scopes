@@ -1,0 +1,21 @@
+module
+  function run @1:6
+  function load @3:6
+  function @1:1
+    block @1:19
+  function @3:1
+    block @3:13
+      block @4:8
+      block @6:7
+        parameter error @6:7
+        block @6:13
+      block @7:8
+      block @9:7
+        constant error @9:17
+        block @9:23
+references
+  5:13 run read -> module function run @1:6
+  8:13 run read -> module function run @1:6
+  9:17 error write -> block constant error @9:17
+  10:9 print read -> unresolved
+  10:15 error read -> block constant error @9:17

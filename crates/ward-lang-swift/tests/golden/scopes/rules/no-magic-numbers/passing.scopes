@@ -1,0 +1,116 @@
+module
+  constant base @1:5
+  class Limits @3:8
+  function fine @9:6
+  class Code @29:6
+  function version @35:6
+  constant flagged @42:5
+  constant other @44:5
+  constant color @47:5
+  constant shaded @48:5
+  constant literal @49:5
+  function addsUp @53:12
+  class Cases @57:15
+  class Checks @63:7
+  class FooTests @69:7
+  class LaterTests @80:7
+  class @3:1
+    constant bar @4:14
+    variable count @5:7
+    constant ratio @6:7
+  function @9:1
+    parameter b @9:13
+    parameter array @9:23
+    parameter opacity @9:39
+    block @9:69
+      constant width @10:7
+      constant first @11:7
+      constant percent @12:7
+      constant x @13:7
+      constant y @14:7
+      constant bits @15:7
+      constant r @16:7
+      constant up @17:7
+      constant from @18:7
+      constant lo @19:8 [destructured]
+      constant hi @19:12 [destructured]
+      constant pair @20:7
+      constant notFound @21:7
+      constant negative @22:7
+      constant combo @23:7
+  class @29:1 open
+    constant positive @30:8
+    constant negative @31:8
+  function @34:1
+    block @35:16
+      block @36:3
+        block @36:39
+  lambda @51:10 open
+  function @53:1
+    block @53:21
+      constant _ @54:7
+  class @57:1
+    function helper @58:8
+    function @58:3
+      block @58:17
+        constant _ @59:9
+  class @63:1
+    function pairs @64:14
+    function @64:3
+      block @64:22
+        constant _ @65:9
+  class @69:1 open
+    constant bar @70:7
+    class Bar @71:9
+    class @71:3
+      constant inner @72:9
+  class @76:1 open
+    function a @77:8
+    function @77:3
+      block @77:19
+  class @80:1 open
+references
+  1:5 base write -> module constant base @1:5
+  4:14 bar write -> class constant bar @4:14
+  5:7 count write -> class variable count @5:7
+  6:7 ratio write -> class constant ratio @6:7
+  10:7 width write -> block constant width @10:7
+  11:7 first write -> block constant first @11:7
+  11:15 array read -> function parameter array @9:23
+  11:26 array read -> function parameter array @9:23
+  12:7 percent write -> block constant percent @12:7
+  12:17 Double read -> unresolved
+  12:24 b read -> function parameter b @9:13
+  13:7 x write -> block constant x @13:7
+  14:7 y write -> block constant y @14:7
+  15:7 bits write -> block constant bits @15:7
+  15:14 b read -> function parameter b @9:13
+  16:7 r write -> block constant r @16:7
+  17:7 up write -> block constant up @17:7
+  18:7 from write -> block constant from @18:7
+  19:8 lo write -> block constant lo @19:8
+  19:12 hi write -> block constant hi @19:12
+  20:7 pair write -> block constant pair @20:7
+  21:7 notFound write -> block constant notFound @21:7
+  22:7 negative write -> block constant negative @22:7
+  23:7 combo write -> block constant combo @23:7
+  23:16 x read -> block constant x @13:7
+  23:19 y read -> block constant y @14:7
+  24:3 print read -> unresolved
+  26:10 b read -> function parameter b @9:13
+  42:5 flagged write -> module constant flagged @42:5
+  44:5 other write -> module constant other @44:5
+  47:5 color write -> module constant color @47:5
+  47:13 UIColor read -> unresolved
+  48:5 shaded write -> module constant shaded @48:5
+  48:14 UIColor read -> unresolved
+  49:5 literal write -> module constant literal @49:5
+  51:12 ContentView read -> unresolved open
+  54:7 _ write -> block constant _ @54:7
+  59:9 _ write -> block constant _ @59:9
+  65:9 _ write -> block constant _ @65:9
+  70:7 bar write -> class constant bar @70:7
+  70:13 array read -> unresolved open
+  72:9 inner write -> class constant inner @72:9
+  72:17 array read -> unresolved open
+  77:28 Int read -> unresolved open

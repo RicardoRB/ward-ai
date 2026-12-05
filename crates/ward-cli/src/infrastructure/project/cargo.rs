@@ -16,6 +16,11 @@ fn manifest(dir: &Path) -> toml::Table {
     fs::read_to_string(dir.join(MANIFEST)).ok().and_then(|text| text.parse().ok()).unwrap_or_default()
 }
 
+/// The `package.name` of the manifest in `dir`, if it names a package.
+pub fn package_name(dir: &Path) -> Option<String> {
+    manifest(dir).get("package")?.get("name")?.as_str().filter(|name| !name.trim().is_empty()).map(str::to_owned)
+}
+
 fn globs_of(manifest: &toml::Table, key: &str) -> Vec<String> {
     manifest
         .get("workspace")
@@ -36,4 +41,15 @@ pub fn is_member(root: &Path, candidate: &Path) -> bool {
     }
     let manifest = manifest(root);
     globs::matches_any(&globs_of(&manifest, "members"), root, candidate) && !globs::matches_any(&globs_of(&manifest, "exclude"), root, candidate)
+}
+
+/// The member directories of the workspace at `root`, sorted and without `root`; empty when it is
+/// not a workspace root.
+pub fn members(root: &Path) -> Vec<std::path::PathBuf> {
+    if !manifest(root).contains_key("workspace") {
+        return Vec::new();
+    }
+    let mut members: Vec<std::path::PathBuf> = super::jvm::directories_below(root, super::jvm::MAX_SEARCH_DEPTH).into_iter().filter(|dir| dir != root && is_member(root, dir)).collect();
+    members.sort();
+    members
 }

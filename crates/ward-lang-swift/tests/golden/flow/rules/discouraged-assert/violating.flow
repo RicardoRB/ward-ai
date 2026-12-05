@@ -1,0 +1,7 @@
+== check(1)
+graph check(1)
+B0 [expression@2, expression@3] -> B1
+  p:x
+  s:call assert(1)
+  s:call assert(2)
+B1 [exit]

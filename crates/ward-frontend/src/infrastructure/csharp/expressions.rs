@@ -96,6 +96,9 @@ impl B<'_, '_> {
         if let Some(unary) = self.unary_receiver(n) {
             return unary;
         }
+        if let Some(test) = self.var_tuple_test(n) {
+            return (test, Lv::Operator);
+        }
         if (n.kind() == "is_pattern_expression" || super::primary::is_chain(n.kind()))
             && let Some(regrouped) = self.regroup(n)
         {

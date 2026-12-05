@@ -1,0 +1,6 @@
+== Collection#has(1)
+graph Collection#has(1)
+B0 [expression@14] -> B1
+  p:element r:element
+  s:call contains(1)
+B1 [exit]

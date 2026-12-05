@@ -1,0 +1,7 @@
+== Box#==(2)
+graph Box#==(2)
+B0 [expression@10] -> B1
+  p:lhs p:rhs r:lhs r:rhs
+  s:member value@lhs:Box(1)
+  s:member value@rhs:Box(1)
+B1 [exit]

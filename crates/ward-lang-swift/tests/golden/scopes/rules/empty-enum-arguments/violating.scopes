@@ -1,0 +1,14 @@
+module
+  class Action @1:6
+  function run @2:6
+  class @1:1
+    constant tap @1:20
+  function @2:1
+    parameter action @2:12
+    block @2:28
+      block @4:5
+      block @6:5
+references
+  3:12 action read -> function parameter action @2:12
+  4:15 _ read -> unresolved
+  5:9 print read -> unresolved

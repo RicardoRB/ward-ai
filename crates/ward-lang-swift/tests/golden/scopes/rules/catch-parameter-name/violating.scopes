@@ -1,0 +1,16 @@
+module
+  function load @1:6
+  function run @9:6
+  function @1:1
+    block @1:13
+      block @2:8
+      block @4:7
+        constant Failure @4:17
+        block @4:25
+  function @9:1
+    block @9:19
+references
+  3:13 run read -> module function run @9:6
+  4:17 Failure write -> block constant Failure @4:17
+  5:9 print read -> unresolved
+  5:15 Failure read -> block constant Failure @4:17

@@ -1,0 +1,12 @@
+== run(0)
+graph run(0)
+B0 [expression@2, declaration@7, declaration@12] -> B1
+  r:path r:newValue w:binding r:completion r:request r:completion w:interceptor
+  s:call print(1)
+  s:call print(1)
+  s:call observe@monitor(1)
+  s:call Binding(1)
+  s:call completion(1)
+  s:call completion(1)
+  s:call Interceptor(1)
+B1 [exit]

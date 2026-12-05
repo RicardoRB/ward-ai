@@ -1,0 +1,5 @@
+module
+  constant icon @1:5
+references
+  1:5 icon write -> module constant icon @1:5
+  1:12 UIImage read -> unresolved

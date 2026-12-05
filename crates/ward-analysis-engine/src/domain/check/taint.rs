@@ -5,18 +5,25 @@
 
 use super::rule_check::RuleCheck;
 use super::views::UnitViews;
+use super::walk::leaves;
 use crate::domain::flow::taint::{TaintSpec, run};
 use crate::domain::rule::RuleMatch;
 use ward_analysis_api::domain::ir::{Confidence, SourceUnit, SyntaxNode};
 
 const SOURCE: &str = "{source}";
 const SINK: &str = "{sink}";
+const BROWSER_GLOBALS: [&str; 2] = ["window", "document"];
+const SERVER_MODULES: [&str; 15] = [
+    "express", "fastify", "koa", "hapi", "@hapi/hapi", "restify", "http", "https", "node:http", "node:https",
+    "next/server", "@nestjs/common", "@sveltejs/kit", "h3", "hono",
+];
 
 /// The taint check of one rule.
 pub struct TaintCheck {
     spec: TaintSpec,
     message: String,
     minimum: Confidence,
+    server_only: bool,
 }
 
 impl TaintCheck {
@@ -27,8 +34,31 @@ impl TaintCheck {
             spec,
             message: message.into(),
             minimum,
+            server_only: false,
         }
     }
+
+    /// The check that leaves out a file of browser code when `server_only` holds: one that reads
+    /// `window` or `document` and names no server framework, because its requests leave the user's
+    /// page.
+    #[must_use]
+    pub const fn server_only(mut self, server_only: bool) -> Self {
+        self.server_only = server_only;
+        self
+    }
+}
+
+/// Whether `root` reads a browser global and no token names a server module.
+fn is_browser_file(root: &SyntaxNode) -> bool {
+    let mut browser = false;
+    for leaf in leaves(root) {
+        let text = leaf.fields.get("text").map_or("", String::as_str);
+        if SERVER_MODULES.contains(&text.replace(['"', '\'', '`'], "").as_str()) {
+            return false;
+        }
+        browser |= BROWSER_GLOBALS.contains(&text);
+    }
+    browser
 }
 
 impl RuleCheck for TaintCheck {
@@ -39,10 +69,13 @@ impl RuleCheck for TaintCheck {
 
     fn matches_viewed(
         &self,
-        _root: &SyntaxNode,
+        root: &SyntaxNode,
         _unit: &SourceUnit,
         views: &UnitViews,
     ) -> Vec<RuleMatch> {
+        if self.server_only && is_browser_file(root) {
+            return Vec::new();
+        }
         let Some(flow) = &views.flow else {
             return Vec::new();
         };
@@ -62,5 +95,29 @@ impl RuleCheck for TaintCheck {
             .collect();
         found.sort_by_key(|found| found.span.map_or(0, |span| span.start_offset()));
         found
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeMap;
+    use ward_analysis_api::domain::ir::Span;
+
+    fn tokens(texts: &[&str]) -> SyntaxNode {
+        let leaf = |text: &&str| SyntaxNode {
+            kind: "Identifier".to_owned(),
+            span: Span::from_byte_range("", 0..0).expect("span"),
+            fields: BTreeMap::from([("text".to_owned(), (*text).to_owned())]),
+            children: Vec::new(),
+        };
+        SyntaxNode { kind: "program".to_owned(), span: Span::from_byte_range("", 0..0).expect("span"), fields: BTreeMap::new(), children: texts.iter().map(leaf).collect() }
+    }
+
+    #[test]
+    fn a_browser_file_reads_window_or_document_and_names_no_server_module() {
+        assert!(is_browser_file(&tokens(&["fetch", "window"])));
+        assert!(!is_browser_file(&tokens(&["document", "'express'"])));
+        assert!(!is_browser_file(&tokens(&["fetch", "req"])));
     }
 }

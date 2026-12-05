@@ -25,10 +25,6 @@ const FOLDERS: [(&str, &str); 3] = [
 const VARIANTS: [(&str, &str, &str); 3] =
     [("default", "4", "space"), ("narrow", "2", "space"), ("tabs", "4", "tab")];
 
-/// Sources where the Java formatter writes `x > >= 1` for `x >>= 1`, which C# rejects; the Rust
-/// formatter keeps the operator whole.
-const SPLIT_SHIFT: [&str; 1] = ["constant-on-left-of-comparison-passing.cs"];
-
 fn resources() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("src/test/resources")
 }
@@ -54,9 +50,6 @@ fn golden(folder: &str, name: &str, variant: &str) -> FormatResult {
         };
     }
     let text = fs::read_to_string(&base).expect("golden");
-    if SPLIT_SHIFT.contains(&name) {
-        return FormatResult::Formatted(text.replace("> >=", ">>="));
-    }
     FormatResult::Formatted(text)
 }
 
@@ -103,7 +96,7 @@ fn every_source_formats_as_the_java_formatter_does() {
         }
     }
     assert!(different.is_empty(), "{matched} match, differ:\n{}", different.join("\n"));
-    assert_eq!(matched, 372, "124 sources, 3 option sets each");
+    assert_eq!(matched, 444, "148 sources, 3 option sets each");
 }
 
 #[test]

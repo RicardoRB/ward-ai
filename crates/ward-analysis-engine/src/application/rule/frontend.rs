@@ -5,8 +5,8 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{
-    ControlFlowLowering, FindingSuppression, LanguageFrontend, ProjectContext, ScopeAnalysis,
-    SuppressionDeclared, TypeFacts,
+    ControlFlowLowering, FindingSuppression, LanguageFrontend, ParseResult, ProjectContext,
+    ScopeAnalysis, SuppressionDeclared, TypeFacts,
 };
 
 /// The frontend of a language and the capabilities it provides.
@@ -20,6 +20,7 @@ pub struct FrontendSupport {
     scopes: Option<Arc<dyn ScopeAnalysis>>,
     flow: Option<Arc<dyn ControlFlowLowering>>,
     manifests: BTreeSet<String>,
+    project_languages: BTreeSet<AnalysisLanguage>,
 }
 
 /// A suppression that hides nothing.
@@ -52,6 +53,7 @@ impl FrontendSupport {
             scopes: None,
             flow: None,
             manifests: BTreeSet::new(),
+            project_languages: BTreeSet::new(),
         }
     }
 
@@ -96,21 +98,21 @@ impl FrontendSupport {
         self
     }
 
-    /// The same frontend reading the project files named `names` (an exact name, or `*` and a
-    /// suffix) as extra input, such as the templates that name members of Python objects.
+    /// The same frontend with the file names its project checks read as manifests, such as
+    /// `package.json`; a name may be a `prefix*suffix` glob.
     #[must_use]
     pub fn with_manifests(mut self, names: impl IntoIterator<Item = String>) -> Self {
         self.manifests.extend(names);
         self
     }
 
-    /// The names of the project files the frontend reads besides its sources.
+    /// The file names the project checks of the language read as manifests, in order.
     #[must_use]
     pub const fn manifests(&self) -> &BTreeSet<String> {
         &self.manifests
     }
 
-    /// The same frontend with the scope analysis and the lowering that also know the project: its
+    /// The same frontend with the scope analysis, the lowering and the type facts that also know the project: its
     /// files, and what they declare for each other.
     #[must_use]
     pub fn for_project(&self, project: &ProjectContext) -> Self {
@@ -123,6 +125,10 @@ impl FrontendSupport {
             .flow
             .as_ref()
             .map(|flow| flow.for_project(project).unwrap_or_else(|| Arc::clone(flow)));
+        projected.type_facts = self
+            .type_facts
+            .as_ref()
+            .map(|facts| facts.for_project(project).unwrap_or_else(|| Arc::clone(facts)));
         projected
     }
 
@@ -136,10 +142,35 @@ impl FrontendSupport {
         })
     }
 
+    /// The same frontend whose project checks also read the files of `languages`, as TypeScript's
+    /// read the JavaScript files.
+    #[must_use]
+    pub fn with_project_languages(mut self, languages: impl IntoIterator<Item = AnalysisLanguage>) -> Self {
+        self.project_languages.extend(languages);
+        self
+    }
+
+    /// The other languages whose files the project checks of this language read too.
+    #[must_use]
+    pub const fn project_languages(&self) -> &BTreeSet<AnalysisLanguage> {
+        &self.project_languages
+    }
+
     /// The scope analysis of the language, when the frontend has one.
     #[must_use]
     pub fn scopes(&self) -> Option<&Arc<dyn ScopeAnalysis>> {
         self.scopes.as_ref()
+    }
+
+    /// The parse of `unit`, or none when the frontend panicked on it: as 0.12.x isolates a file
+    /// whose frontend throws, the other files are still analysed.
+    #[must_use]
+    pub fn parse(&self, unit: &SourceUnit) -> Option<ParseResult> {
+        let parsed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.frontend.parse(unit)));
+        if parsed.is_err() {
+            log::warn!("event=frontend-panic language={:?}", self.language);
+        }
+        parsed.ok()
     }
 
     /// The control-flow lowering of the language, when the frontend has one.

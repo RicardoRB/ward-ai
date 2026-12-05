@@ -1,0 +1,16 @@
+== f(1)
+graph f(1)
+B0 [expression@2] -> B1
+  p:s r:s
+  s:call map@s:Seq(1)
+B1 [exit]
+== g(1)
+graph g(1)
+B0 [expression@5] -> B1
+  p:array r:array
+  s:call map@array:Int(1)
+B1 [exit]
+== Generator#next(0)
+graph Generator#next(0)
+B0 [expression@9] -> B1
+B1 [exit]

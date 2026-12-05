@@ -1,0 +1,26 @@
+module
+  import Combine @2:8 from Combine
+  constant simulated @6:5
+  constant simulated @8:5
+  class Failure @11:6
+  function describe @20:6
+  class @11:1
+    constant timeout @12:10
+    constant untrusted @14:10
+    constant revoked @15:10
+    constant cancelled @17:10
+  function @20:1
+    parameter failure @20:17
+    block @20:45
+      block @22:5
+        block @24:5
+          constant host @24:25
+        block @25:5
+      block @27:5
+references
+  6:5 simulated write -> module constant simulated @6:5
+  6:5 simulated read -> module constant simulated @6:5
+  8:5 simulated write -> module constant simulated @8:5
+  21:12 failure read -> function parameter failure @20:17
+  24:25 host write -> block constant host @24:25
+  24:39 host read -> block constant host @24:25

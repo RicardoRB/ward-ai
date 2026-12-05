@@ -1,0 +1,4 @@
+module
+  constant items @1:5
+references
+  1:5 items write -> module constant items @1:5

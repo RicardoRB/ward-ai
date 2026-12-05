@@ -1,0 +1,18 @@
+module
+  class Hasher2 @1:8
+  constant async @9:5
+  class @1:1
+    variable async @2:7
+    function async @3:8
+    function run @4:8
+    block @2:18
+    function @3:3
+      parameter work @3:16
+      block @3:34
+    function @4:3
+      block @4:14
+references
+  5:5 setup read -> unresolved
+  5:29 async read -> class function async @3:8
+  6:5 configure read -> unresolved
+  9:5 async write -> module constant async @9:5

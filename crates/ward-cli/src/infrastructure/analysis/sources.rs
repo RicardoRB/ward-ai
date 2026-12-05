@@ -75,7 +75,7 @@ fn walk(root: &Path, directory: &Path, languages: &[AnalysisLanguage], ignored: 
             if !skips_directory(&name) && !ignored.contains(&format!("{relative}/")) {
                 walk(root, &path, languages, ignored, units)?;
             }
-        } else if let Some(language) = language_of(&name).filter(|language| languages.contains(language)) {
+        } else if let Some(language) = language_of(&name).filter(|language| languages.contains(language) && !minified(&name)) {
             add(&path, &relative, language, ignored, units);
         }
     }
@@ -96,13 +96,24 @@ fn add(path: &Path, relative: &str, language: AnalysisLanguage, ignored: &BTreeS
     }
 }
 
-/// Python, Java and Swift have a frontend in the Rust build so far; each caller picks its languages.
+/// A minified script (`.min.js`, `.min.mjs`, `.min.cjs`) is a vendored library or build output,
+/// never code the project edits.
+fn minified(name: &str) -> bool {
+    [".min.js", ".min.mjs", ".min.cjs"].iter().any(|suffix| name.ends_with(suffix))
+}
+
+/// Python, Java, Swift, C#, Rust, TypeScript and JavaScript have a frontend in the Rust build so
+/// far; each caller picks its languages.
 fn language_of(file_name: &str) -> Option<AnalysisLanguage> {
     let (_, extension) = file_name.rsplit_once('.')?;
     match extension.to_lowercase().as_str() {
         "py" => Some(AnalysisLanguage::Python),
         "java" => Some(AnalysisLanguage::Java),
         "swift" => Some(AnalysisLanguage::Swift),
+        "cs" => Some(AnalysisLanguage::CSharp),
+        "rs" => Some(AnalysisLanguage::Rust),
+        "ts" | "tsx" => Some(AnalysisLanguage::TypeScript),
+        "js" | "jsx" | "mjs" | "cjs" => Some(AnalysisLanguage::JavaScript),
         _ => None,
     }
 }
@@ -118,6 +129,14 @@ mod tests {
         fn execute(&self, _: &[String], _: &Path) -> CommandResult {
             CommandResult::could_not_start("git", "no git", std::time::Duration::ZERO)
         }
+    }
+
+    #[test]
+    fn scripts_map_to_their_language_and_minified_ones_are_left_out() {
+        assert_eq!(language_of("a.tsx"), Some(AnalysisLanguage::TypeScript));
+        assert_eq!(language_of("a.cjs"), Some(AnalysisLanguage::JavaScript));
+        assert_eq!(language_of("a.md"), None);
+        assert!(minified("vendor.min.mjs") && !minified("min.js"));
     }
 
     #[test]

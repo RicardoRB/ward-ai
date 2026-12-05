@@ -1,0 +1,26 @@
+module
+  class A @1:7
+  class @1:1 open
+    function foo @2:17
+    function bar @5:17
+    function baz @9:23
+    function qux @12:17
+    function @2:3
+      parameter a @2:21
+      block @2:29
+    function @5:3
+      parameter a @5:21
+      block @5:29
+    function @9:3
+      parameter a @9:27
+      block @9:35
+    function @12:3
+      parameter a @12:21
+      block @12:33
+references
+  3:18 a read -> function parameter a @2:21
+  6:5 print read -> unresolved open
+  6:11 a read -> function parameter a @5:21
+  7:18 a read -> function parameter a @5:21
+  10:18 a read -> function parameter a @9:27
+  13:18 a read -> function parameter a @12:21

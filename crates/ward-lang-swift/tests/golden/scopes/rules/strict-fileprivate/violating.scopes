@@ -1,0 +1,11 @@
+module
+  constant secret @1:17
+  class Section @2:18
+  variable pills @3:29
+  class Box @4:20
+  class @2:13 open
+    constant a @2:38
+  class @4:1
+references
+  1:17 secret write -> module constant secret @1:17
+  3:29 pills write -> module variable pills @3:29

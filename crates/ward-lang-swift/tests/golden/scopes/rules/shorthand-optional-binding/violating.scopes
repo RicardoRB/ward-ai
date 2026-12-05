@@ -1,0 +1,15 @@
+module
+  function show @1:6
+  function @1:1
+    parameter name @1:11
+    block @1:26
+      block @2:5
+        constant name @2:12
+        block @2:24
+references
+  2:12 name read -> block constant name @2:12 before-declaration
+  2:12 name read -> function parameter name @1:11
+  2:12 name write -> block constant name @2:12
+  2:19 name read -> block constant name @2:12
+  2:26 print read -> unresolved
+  2:32 name read -> block constant name @2:12

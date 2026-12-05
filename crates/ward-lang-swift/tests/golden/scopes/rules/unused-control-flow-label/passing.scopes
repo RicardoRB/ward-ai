@@ -1,0 +1,11 @@
+module
+  function f @1:6
+  function @1:1
+    parameter xs @1:8
+    block @1:19
+      block @2:12
+        variable x @2:16
+        block @2:24
+references
+  2:16 x write -> block variable x @2:16
+  2:21 xs read -> function parameter xs @1:8

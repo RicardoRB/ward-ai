@@ -1,0 +1,15 @@
+== run(0)
+graph run(0)
+B0 [entry] -> B1
+B1 [exit]
+== load(0)
+graph load(0)
+B0 [entry] -> B2:exception B3
+B1 [exit]
+B2 [empty] -> B4 B1:exception
+B3 [expression@5] -> B2:exception B5
+  s:call run(0)
+B4 [pattern@6, expression@7] -> B5
+  w:error r:error
+  s:call print(1)
+B5 [empty] -> B1

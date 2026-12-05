@@ -1,0 +1,60 @@
+module
+  block @1:1
+    variable user @1:5
+    block @1:38
+  block @2:1
+    variable user @2:5
+    block @2:19
+      block @3:3
+        constant id @3:10
+        block @3:23
+  block @5:1
+    variable user @5:5
+    block @5:19
+      block @6:3
+        block @6:19
+      block @6:28
+  block @8:1
+    variable user @8:5
+    block @8:19
+      block @9:3
+        block @9:19
+  block @12:1
+    variable user @12:5
+    block @12:19
+      block @13:3
+        block @13:36
+  block @15:1
+    variable socket @15:5
+    block @15:23
+      lambda @16:18
+        parameter error @16:20
+        block @18:5
+          block @18:21
+references
+  1:5 user write -> block variable user @1:5
+  1:13 users read -> unresolved
+  1:25 user read -> block variable user @1:5
+  2:5 user write -> block variable user @2:5
+  2:13 users read -> unresolved
+  3:10 id write -> block constant id @3:10
+  3:15 user read -> block variable user @2:5
+  5:5 user write -> block variable user @5:5
+  5:13 users read -> unresolved
+  6:6 user read -> block variable user @5:5
+  8:5 user write -> block variable user @8:5
+  8:13 users read -> unresolved
+  9:6 user read -> block variable user @8:5
+  10:3 print read -> unresolved
+  10:9 user read -> block variable user @8:5
+  12:5 user write -> block variable user @12:5
+  12:13 users read -> unresolved
+  13:6 user read -> block variable user @12:5
+  13:22 user read -> block variable user @12:5
+  15:5 socket write -> block variable socket @15:5
+  15:15 sockets read -> unresolved
+  16:3 socket read -> block variable socket @15:5
+  17:5 print read -> unresolved
+  17:11 error read -> lambda parameter error @16:20
+  18:8 error read -> lambda parameter error @16:20
+  18:23 retry read -> unresolved

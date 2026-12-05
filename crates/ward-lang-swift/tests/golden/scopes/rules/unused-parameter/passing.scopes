@@ -1,0 +1,59 @@
+module
+  class Point @1:8
+  class Shape @10:7
+  class Form @14:8
+  class Handler @22:8
+  class @1:1
+    function move @2:10
+    function ignored @5:10
+    function @2:5
+      parameter x @2:15
+      parameter y @2:23
+      block @2:38
+    function @5:5
+      parameter _value @5:18
+      block @5:38
+  class @10:1 open
+    function draw @11:10
+    function @11:5
+      parameter size @11:15
+      block @11:26
+  class @14:1
+    function headers @15:10
+    function @15:5
+      parameter name @15:18
+      parameter fileName @15:32
+      parameter flag @15:57
+      block @15:87
+        variable text @16:13
+        block @17:9
+          constant fileName @17:16
+          block @17:25
+  class @22:1
+    function handle @23:18
+    function @23:5
+      parameter transaction @23:25
+      block @23:57
+        constant transaction @24:34
+        block @24:66
+references
+  3:16 x read -> function parameter x @2:15
+  3:20 y read -> function parameter y @2:23
+  16:13 text write -> block variable text @16:13
+  16:20 name read -> function parameter name @15:18
+  17:12 fileName read -> block constant fileName @17:16 before-declaration
+  17:12 fileName read -> function parameter fileName @15:32
+  17:16 fileName write -> block constant fileName @17:16
+  17:27 text read -> block variable text @16:13
+  17:27 text write -> block variable text @16:13
+  17:35 fileName read -> block constant fileName @17:16
+  18:16 text read -> block variable text @16:13
+  18:23 flag read -> function parameter flag @15:57
+  24:34 transaction read -> block constant transaction @24:34 before-declaration
+  24:34 transaction read -> function parameter transaction @23:25
+  24:34 transaction write -> block constant transaction @24:34
+  24:49 transaction read -> block constant transaction @24:34
+  25:13 print read -> unresolved
+  25:19 transaction read -> block constant transaction @24:34
+  28:9 print read -> unresolved
+  28:15 transaction read -> block constant transaction @24:34

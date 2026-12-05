@@ -1,0 +1,20 @@
+module
+  block @1:1
+    variable user @1:5
+    block @1:19
+      block @2:3
+        block @2:19
+  block @4:1
+    variable subview @4:5
+    block @4:25
+      block @5:3
+        block @5:32
+references
+  1:5 user write -> block variable user @1:5
+  1:13 users read -> unresolved
+  2:6 user read -> block variable user @1:5
+  4:5 subview write -> block variable subview @4:5
+  4:16 subviews read -> unresolved
+  5:8 subview read -> block variable subview @4:5
+  6:5 subview read -> block variable subview @4:5
+  6:31 subview read -> block variable subview @4:5

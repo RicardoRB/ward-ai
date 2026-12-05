@@ -1,0 +1,25 @@
+== pick(0)
+graph pick(0)
+B0 [condition@2] -> B4:true B3:false
+B1 [exit]
+B2 [condition@5] -> B7:true B6:false
+B3 [empty] -> B2
+B4 [return_statement@3] -> B1
+B5 [condition@8] -> B10:true B9:false
+B6 [empty] -> B5
+B7 [return_statement@6] -> B1
+B8 [condition@11] -> B13:true B12:false
+B9 [empty] -> B8
+B10 [return_statement@9] -> B1
+B11 [condition@14] -> B16:true B15:false
+B12 [empty] -> B11
+B13 [return_statement@12] -> B1
+B14 [condition@17] -> B18:true B17:false
+B15 [empty] -> B14
+B16 [return_statement@15] -> B1
+B17 [return_statement@18] -> B1
+B18 [return_statement@20] -> B1
+== modern(0)
+graph modern(0)
+B0 [entry] -> B1
+B1 [exit]

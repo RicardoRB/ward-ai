@@ -1,0 +1,23 @@
+== Point#init(1)
+graph Point#init(1)
+B0 [expression@4] -> B1
+  p:x r:x
+  s:write x@this(1)
+B1 [exit]
+== Point#move(1)
+graph Point#move(1)
+B0 [expression@7] -> B1
+  p:delta r:delta
+B1 [exit]
+== Box#init(1)
+graph Box#init(1)
+B0 [expression@15] -> B1
+  p:rawValue r:rawValue
+  s:write rawValue@this(1)
+B1 [exit]
+== Box#init(2)
+graph Box#init(2)
+B0 [expression@19] -> B1
+  p:rawValue p:label r:rawValue
+  s:call init@this(1)
+B1 [exit]

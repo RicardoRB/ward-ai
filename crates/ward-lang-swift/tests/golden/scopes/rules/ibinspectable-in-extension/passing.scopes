@@ -1,0 +1,6 @@
+module
+  class Thing @1:7
+  class @1:1
+    variable radius @2:24
+references
+  2:24 radius write -> class variable radius @2:24

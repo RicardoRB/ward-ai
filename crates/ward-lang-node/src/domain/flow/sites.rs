@@ -1,0 +1,263 @@
+//! The flow sites of one body, as `NodeFlowSites` finds them: calls, member reads and writes,
+//! constructors, built strings and keyed reads, with the receiver type of their qualifier. Inner
+//! sites come before the sites that contain them, and a nested function or class is not entered.
+
+use super::accesses::CAPTURERS;
+use super::content_types::content_types;
+use super::shapes::{
+    argument_values, concat_receiver, is_chain, is_member, is_new, is_parenthesized_list,
+    literal_text, operands, parenthesized_values, plain_site, spans, substitutions, template_of,
+    template_text, written_name,
+};
+use super::syntax::{SKIPPED, is_ternary};
+use super::types::NodeTypes;
+use crate::domain::syntax::{parts, text};
+use std::collections::HashSet;
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
+
+const TEST: &str = "<test>";
+
+/// The identity of a node of the tree, which the lowering skips once it lowered it apart.
+pub(super) fn identity(node: &SyntaxNode) -> usize {
+    std::ptr::from_ref(node) as usize
+}
+
+/// One walk for the sites of one statement.
+pub(super) struct SiteWalk<'a> {
+    types: &'a mut NodeTypes,
+    skipped: &'a HashSet<usize>,
+    found: Vec<FlowSite>,
+}
+
+impl<'a> SiteWalk<'a> {
+    /// The sites of `node`, whose declarations add to `types`.
+    pub(super) fn of(
+        node: &SyntaxNode,
+        types: &'a mut NodeTypes,
+        skipped: &'a HashSet<usize>,
+    ) -> Vec<FlowSite> {
+        let mut walk = Self {
+            types,
+            skipped,
+            found: Vec::new(),
+        };
+        walk.walk(node);
+        walk.found
+    }
+
+    fn walk(&mut self, node: &SyntaxNode) {
+        if self.skipped.contains(&identity(node))
+            || CAPTURERS.contains(&node.kind.as_str())
+            || SKIPPED.contains(&node.kind.as_str())
+        {
+            return;
+        }
+        if node.kind == "singleExpression" {
+            self.expression(node);
+        } else {
+            self.children(node);
+            if node.kind == "variableDeclaration" {
+                self.types.declare_variable(node);
+            }
+        }
+    }
+
+    fn children(&mut self, node: &SyntaxNode) {
+        for child in &node.children {
+            self.walk(child);
+        }
+    }
+
+    fn expression(&mut self, node: &SyntaxNode) {
+        let inner = parts(node);
+        if inner.len() == 2 && inner[1].kind == "arguments" {
+            self.call(inner[0], &argument_values(inner[1]));
+        } else if inner.len() == 2 && is_parenthesized_list(inner[1]) {
+            self.call(inner[0], &parenthesized_values(inner[1]));
+        } else if is_member(&inner) {
+            self.walk(inner[0]);
+            let site = self.site_of(FlowSiteKind::MemberRead, node, &inner, &[]);
+            self.found.push(site);
+        } else if let Some(template) = template_of(node) {
+            self.template(node, template);
+        } else if is_chain(&inner) {
+            self.concatenation(node);
+        } else if is_new(&inner) {
+            self.children(node);
+            let site = self.constructor(node, &inner);
+            self.found.push(site);
+        } else {
+            self.other(node, &inner);
+        }
+    }
+
+    fn other(&mut self, node: &SyntaxNode, inner: &[&SyntaxNode]) {
+        self.children(node);
+        if is_ternary(node) {
+            let site = plain_site(FlowSiteKind::Call, TEST, "", vec![inner[0].span], node.span);
+            self.found.push(site);
+        }
+        if let Some(site) = self.index(node, inner) {
+            self.found.push(site);
+        }
+        if let Some(site) = self.write_of(node, inner) {
+            self.found.push(site);
+        }
+    }
+
+    /// The key of `a[key]`, when `a` is not a parameter.
+    fn index(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> Option<FlowSite> {
+        if inner.len() != 4
+            || text(inner[1]) != "["
+            || text(inner[3]) != "]"
+            || self.types.is_parameter(&text(inner[0]))
+        {
+            return None;
+        }
+        Some(key_test(inner[2].span, node.span))
+    }
+
+    fn write_of(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> Option<FlowSite> {
+        if inner.len() != 3 || !matches!(text(inner[1]).as_str(), "=" | "+=") {
+            return None;
+        }
+        let target = parts(inner[0]);
+        let name = written_name(&target)?;
+        let qualifier = text(target[0]);
+        Some(FlowSite {
+            kind: FlowSiteKind::MemberWrite,
+            name,
+            receiver_type: self.types.receiver_type(&qualifier),
+            qualifier,
+            annotations: Vec::new(),
+            arguments: spans(&[inner[2]]),
+            span: node.span,
+        })
+    }
+
+    fn constructor(&self, node: &SyntaxNode, inner: &[&SyntaxNode]) -> FlowSite {
+        let qualifier = text(inner[1]);
+        FlowSite {
+            kind: FlowSiteKind::Call,
+            name: "<init>".to_owned(),
+            receiver_type: self.types.receiver_type(&qualifier),
+            qualifier,
+            annotations: Vec::new(),
+            arguments: spans(&argument_values(inner[2])),
+            span: node.span,
+        }
+    }
+
+    fn call(&mut self, callee: &SyntaxNode, values: &[&SyntaxNode]) {
+        let callee_parts = parts(callee);
+        if let Some(receiver) = concat_receiver(&callee_parts) {
+            let mut all = vec![receiver];
+            all.extend_from_slice(values);
+            self.string_build(callee.span, &all);
+            return;
+        }
+        let member = is_member(&callee_parts);
+        if member {
+            self.walk(callee_parts[0]);
+        }
+        for value in values {
+            self.walk(value);
+        }
+        if member {
+            let site = self.site_of(FlowSiteKind::Call, callee, &callee_parts, values);
+            self.found.push(site);
+            if let Some(site) = self.map_get(&callee_parts, values) {
+                self.found.push(site);
+            }
+            self.found
+                .extend(content_types(callee, &callee_parts, values));
+        } else {
+            let written = text(callee);
+            self.found.push(FlowSite {
+                kind: FlowSiteKind::Call,
+                name: self.types.callee_name(&written),
+                qualifier: String::new(),
+                receiver_type: self.types.callee_receiver(&written),
+                annotations: Vec::new(),
+                arguments: spans(values),
+                span: callee.span,
+            });
+        }
+    }
+
+    /// The key of `map.get(key)` on a name declared as a `Map`.
+    fn map_get(&self, callee: &[&SyntaxNode], values: &[&SyntaxNode]) -> Option<FlowSite> {
+        let get = text(callee[callee.len() - 1]) == "get";
+        if !get || values.len() != 1 || !self.types.is_map(&text(callee[0])) {
+            return None;
+        }
+        Some(key_test(values[0].span, values[0].span))
+    }
+
+    fn site_of(
+        &self,
+        kind: FlowSiteKind,
+        node: &SyntaxNode,
+        inner: &[&SyntaxNode],
+        values: &[&SyntaxNode],
+    ) -> FlowSite {
+        let qualifier = text(inner[0]);
+        FlowSite {
+            kind,
+            name: text(inner[inner.len() - 1]),
+            receiver_type: self.types.receiver_type(&qualifier),
+            qualifier,
+            annotations: Vec::new(),
+            arguments: spans(values),
+            span: node.span,
+        }
+    }
+
+    fn concatenation(&mut self, node: &SyntaxNode) {
+        let all = operands(node);
+        if all.iter().any(|operand| literal_text(operand).is_some()) {
+            self.string_build(node.span, &all);
+        } else {
+            self.children(node);
+        }
+    }
+
+    fn template(&mut self, node: &SyntaxNode, template: &SyntaxNode) {
+        let values = substitutions(template);
+        if values.is_empty() {
+            self.children(node);
+            return;
+        }
+        for value in &values {
+            self.walk(value);
+        }
+        let site = plain_site(
+            FlowSiteKind::StringBuild,
+            template_text(template),
+            "",
+            spans(&values),
+            node.span,
+        );
+        self.found.push(site);
+    }
+
+    fn string_build(&mut self, span: Span, all: &[&SyntaxNode]) {
+        let mut built = String::new();
+        let mut values = Vec::new();
+        for operand in all {
+            match literal_text(operand) {
+                Some(literal) => built.push_str(&literal),
+                None => values.push(*operand),
+            }
+        }
+        for value in &values {
+            self.walk(value);
+        }
+        let site = plain_site(FlowSiteKind::StringBuild, built, "", spans(&values), span);
+        self.found.push(site);
+    }
+}
+
+fn key_test(key: Span, whole: Span) -> FlowSite {
+    plain_site(FlowSiteKind::Call, TEST, "", vec![key], whole)
+}

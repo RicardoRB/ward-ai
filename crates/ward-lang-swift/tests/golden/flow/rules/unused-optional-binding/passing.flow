@@ -1,0 +1,10 @@
+== run(1)
+graph run(1)
+B0 [condition@2] -> B4:true B3:false
+  p:value r:value w:found
+B1 [exit]
+B2 [empty] -> B1
+B3 [empty] -> B2
+B4 [expression@3] -> B2
+  r:found
+  s:call print(1)

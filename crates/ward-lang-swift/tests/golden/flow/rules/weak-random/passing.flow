@@ -1,0 +1,36 @@
+== token(0)
+graph token(0)
+B0 [declaration@4, declaration@5, declaration@6, return_statement@7] -> B1
+  w:generator r:generator w:first w:second r:first r:second
+  s:call SystemRandomNumberGenerator(0)
+  s:call random@Int:Int(2)
+  s:call random@Int:Int(1)
+B1 [exit]
+== SeededRandomGenerator#init(1)
+graph SeededRandomGenerator#init(1)
+B0 [expression@12] -> B1
+  p:seed r:seed
+  s:call srand48(1)
+B1 [exit]
+== SeededRandomGenerator#next(0)
+graph SeededRandomGenerator#next(0)
+B0 [expression@16] -> B1
+  s:call drand48(0)
+  s:member max@UInt64:UInt64(1)
+  s:call Double(1)
+  s:call UInt64(1)
+B1 [exit]
+== FixedWidthInteger#random(0)
+graph FixedWidthInteger#random(0)
+B0 [return_statement@22] -> B1
+  s:call random@Self:Self(1)
+B1 [exit]
+== rand(0)
+graph rand(0)
+B0 [return_statement@27] -> B1
+B1 [exit]
+== useOwn(0)
+graph useOwn(0)
+B0 [return_statement@31] -> B1
+  s:call rand(0)
+B1 [exit]

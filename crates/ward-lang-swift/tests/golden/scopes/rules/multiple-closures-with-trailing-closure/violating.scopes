@@ -1,0 +1,10 @@
+module
+  function run @1:6
+  function @1:1
+    parameter first @1:10
+    parameter second @1:29
+    block @1:49
+  lambda @2:12 open
+  lambda @2:17 open
+references
+  2:1 run read -> module function run @1:6
