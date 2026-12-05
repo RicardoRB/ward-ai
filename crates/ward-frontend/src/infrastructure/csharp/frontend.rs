@@ -1,0 +1,181 @@
+//! The C# `LanguageFrontend`: blank the directives, parse with tree-sitter, shape the tree,
+//! report a broken file once.
+
+use super::builder::{B, is_comment, is_leaf_kind};
+use super::node::{Comment, J, convert, place, r};
+use super::preprocess::prepare;
+use crate::infrastructure::source::Src;
+use tree_sitter::{Node, Parser};
+use ward_analysis_api::domain::ir::{
+    AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
+};
+use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
+
+/// The rule id of every syntax finding.
+pub const SYNTAX_RULE_ID: &str = "syntax";
+
+/// The message of the one finding a file with syntax errors gets.
+const SYNTAX_MESSAGE: &str = "syntax error";
+
+/// Parses C# with tree-sitter-c-sharp and rebuilds the `CSharpParser.g4` tree.
+///
+/// A file whose tree-sitter tree has an `ERROR` or `MISSING` node gets one syntax finding and an
+/// empty tree, so no rule runs on it.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct CSharpFrontend;
+
+impl CSharpFrontend {
+    /// The shaped tree of `text`, or the place of the first syntax error.
+    ///
+    /// # Errors
+    /// Returns the 1-based line and column of the first `ERROR` or `MISSING` node.
+    pub fn shape_text(text: &str) -> Result<SyntaxNode, (usize, usize)> {
+        let prepared = prepare(text);
+        let mut parser = Parser::new();
+        if parser
+            .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
+            .is_err()
+        {
+            return Err((1, 1));
+        }
+        // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
+        let parsed = prepared.text.replace('\0', "\u{1}");
+        let Some(mut tree) = parser.parse(&parsed, None) else {
+            return Err((1, 1));
+        };
+        if tree.root_node().has_error()
+            && let Some(swapped) = swap_allows_ref_struct(&parsed)
+            && let Some(retry) = parser.parse(&swapped, None)
+        {
+            tree = retry;
+        }
+        let root = tree.root_node();
+        if let Some(error) = first_error(root) {
+            return Err(position(error, text));
+        }
+        let src = Src::new(text);
+        let mut leaves = Vec::new();
+        let mut comments = Vec::new();
+        collect(root, &mut leaves, &mut comments);
+        let b = B {
+            src: &src,
+            leaves,
+            split: std::cell::RefCell::default(),
+            spliced: std::cell::RefCell::default(),
+        };
+        let mut hidden: Vec<Comment> = comments
+            .iter()
+            .chain(&prepared.comments)
+            .map(|&(s, e)| b.comment(s, line_end(text, s, e), "comment"))
+            .chain(prepared.skipped.iter().map(|&(s, e)| b.comment(s, e, "skipped")))
+            .collect();
+        hidden.sort_by_key(|c| c.start);
+        let unit = b.compilation_unit(root);
+        let program = r("prog", vec![unit, J::T(b.eof())]);
+        let tree = place(program, &mut hidden.into_iter(), &mut None);
+        Ok(convert(&tree, &src))
+    }
+}
+
+fn collect(node: Node, leaves: &mut Vec<(usize, usize)>, comments: &mut Vec<(usize, usize)>) {
+    if is_comment(node) {
+        comments.push((node.start_byte(), node.end_byte()));
+        return;
+    }
+    if node.is_missing() {
+        return;
+    }
+    if is_leaf_kind(node.kind()) || node.child_count() == 0 {
+        if node.end_byte() > node.start_byte() {
+            leaves.push((node.start_byte(), node.end_byte()));
+        }
+        return;
+    }
+    let mut cursor = node.walk();
+    for child in node.children(&mut cursor) {
+        collect(child, leaves, comments);
+    }
+}
+
+/// The text with each C# 13 `allows ref struct` anti-constraint joined by `_` into one
+/// identifier of the same length, which tree-sitter-c-sharp 0.24 does not parse otherwise.
+fn swap_allows_ref_struct(text: &str) -> Option<String> {
+    let mut out = text.to_string();
+    let mut found = false;
+    let mut from = 0;
+    while let Some(at) = text[from..].find("allows") {
+        let start = from + at;
+        from = start + "allows".len();
+        let words: Vec<&str> = text[start..].split_whitespace().take(3).collect();
+        let boundary = start == 0 || !text[..start].ends_with(|c: char| c.is_alphanumeric() || c == '_');
+        if !boundary || words.len() < 3 || words[1] != "ref" || !words[2].starts_with("struct") {
+            continue;
+        }
+        let end = start + text[start..].find("struct").unwrap_or(0) + "struct".len();
+        let joined: String = text[start..end]
+            .chars()
+            .map(|c| if c.is_whitespace() { '_' } else { c })
+            .collect();
+        out.replace_range(start..end, &joined);
+        found = true;
+    }
+    found.then_some(out)
+}
+
+/// The end of a comment: the lexer's line comment stops before a carriage return.
+fn line_end(text: &str, start: usize, end: usize) -> usize {
+    let body = &text[start..end];
+    if body.starts_with("//") {
+        start + body.trim_end_matches('\r').len()
+    } else {
+        end
+    }
+}
+
+/// The first `ERROR` or `MISSING` node under `node`.
+fn first_error(node: Node) -> Option<Node> {
+    if !node.has_error() {
+        return None;
+    }
+    if node.is_error() || node.is_missing() {
+        return Some(node);
+    }
+    let mut cursor = node.walk();
+    node.children(&mut cursor)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .find_map(first_error)
+}
+
+fn position(node: Node, text: &str) -> (usize, usize) {
+    let start = node.start_position();
+    let line = text.split('\n').nth(start.row).unwrap_or("");
+    let before = line.get(..start.column.min(line.len())).unwrap_or("");
+    (start.row + 1, before.chars().count() + 1)
+}
+
+impl LanguageFrontend for CSharpFrontend {
+    fn parse(&self, unit: &SourceUnit) -> ParseResult {
+        match Self::shape_text(unit.text()) {
+            Ok(tree) => ParseResult {
+                tree,
+                diagnostics: Vec::new(),
+            },
+            Err((line, column)) => ParseResult {
+                tree: SyntaxNode::leaf("prog", Span::NOWHERE),
+                diagnostics: syntax_finding(unit.path(), line, column)
+                    .into_iter()
+                    .collect(),
+            },
+        }
+    }
+}
+
+fn syntax_finding(path: &str, line: usize, column: usize) -> Option<AnalysisFinding> {
+    let detail = FindingDetail {
+        rule_id: SYNTAX_RULE_ID.to_string(),
+        severity: AnalysisSeverity::Error,
+        message: SYNTAX_MESSAGE.to_string(),
+    };
+    AnalysisFinding::new(detail, Some(path.to_string()), Some((line, column))).ok()
+}

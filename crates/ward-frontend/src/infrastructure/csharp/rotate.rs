@@ -1,0 +1,176 @@
+//! tree-sitter lets `?.` take a whole binary expression as its receiver: `x || s?.M == Y` comes
+//! as `((x || s)?.M) == Y`. The grammar's `?.` is a primary suffix, so the access belongs to
+//! the last operand and the operators are regrouped by precedence.
+
+use super::builder::{B, field};
+use super::expressions::Lv;
+use super::node::J;
+use super::primary::{Op, is_chain, unroll};
+use super::splice::swallowing;
+use tree_sitter::Node;
+
+/// An operand and the accesses that follow it, innermost first.
+struct Operand<'t> {
+    node: Node<'t>,
+    suffix: Vec<Op<'t>>,
+    /// The `is` test whose constant lost its tail to the following operators.
+    split: Option<Node<'t>>,
+}
+
+enum Item<'t> {
+    Operand(Operand<'t>),
+    Operator(Node<'t>),
+}
+
+impl B<'_, '_> {
+    /// `n` regrouped, when an access in it took a binary receiver.
+    pub(super) fn regroup(&self, n: Node) -> Option<(J, Lv)> {
+        if !broken(n) {
+            return None;
+        }
+        let mut items = Vec::new();
+        flatten(n, &mut items);
+        let mut items = items.into_iter().peekable();
+        Some(self.climb(&mut items, 0))
+    }
+
+    /// A chain whose receiver tree-sitter took as a unary expression: `await a?.b` comes as
+    /// `(await a)?.b`. The grammar applies the unary operators to the whole chain.
+    pub(super) fn unary_receiver(&self, n: Node) -> Option<(J, Lv)> {
+        if !is_chain(n.kind()) {
+            return None;
+        }
+        let mut ops = Vec::new();
+        let base = unroll(n, &mut ops);
+        let mut operand = unary_operand(base)?;
+        while let Some(inner) = unary_operand(operand) {
+            operand = inner;
+        }
+        ops.reverse();
+        let chain = (self.chain_with(operand, ops), Lv::Primary);
+        self.spliced.borrow_mut().insert(operand.id(), chain);
+        Some(self.expr_raw(base))
+    }
+
+    fn climb<'t>(
+        &self,
+        items: &mut std::iter::Peekable<std::vec::IntoIter<Item<'t>>>,
+        min: u8,
+    ) -> (J, Lv) {
+        let mut left = match items.next() {
+            Some(Item::Operand(operand)) => self.operand(operand),
+            _ => return (J::R("primary_expression", Vec::new()), Lv::Primary),
+        };
+        while let Some(Item::Operator(op)) = items.peek() {
+            let op = *op;
+            let level = precedence(op.kind());
+            if level < min {
+                break;
+            }
+            items.next();
+            let next = if op.kind() == "??" { level } else { level + 1 };
+            let right = self.climb(items, next);
+            left = self.binary_of(left, op, right);
+        }
+        left
+    }
+
+    fn operand(&self, operand: Operand) -> (J, Lv) {
+        if let Some(test) = operand.split {
+            if let Some(constant) = swallowing(test) {
+                self.split.borrow_mut().insert(constant.id());
+            }
+            return self.expr_raw_plain(test);
+        }
+        if operand.suffix.is_empty() {
+            self.expr_raw(operand.node)
+        } else {
+            (self.chain_with(operand.node, operand.suffix), Lv::Primary)
+        }
+    }
+}
+
+/// The operand of an `await`, prefix or cast expression.
+fn unary_operand(n: Node) -> Option<Node> {
+    match n.kind() {
+        "await_expression" | "prefix_unary_expression" => n.child(1),
+        "cast_expression" => field(n, "value"),
+        _ => None,
+    }
+}
+
+/// The binding strength of a binary operator; `??` is the weakest.
+fn precedence(op: &str) -> u8 {
+    match op {
+        "*" | "/" | "%" => 10,
+        "+" | "-" => 9,
+        "<<" | ">>" | ">>>" => 8,
+        "<" | ">" | "<=" | ">=" => 7,
+        "==" | "!=" => 6,
+        "&" => 5,
+        "^" => 4,
+        "|" => 3,
+        "&&" => 2,
+        "||" => 1,
+        _ => 0,
+    }
+}
+
+/// Whether an access chain in the operands of `n` has a binary receiver.
+fn broken(n: Node) -> bool {
+    if swallowing(n).is_some() {
+        return true;
+    }
+    if n.kind() == "binary_expression" {
+        return [field(n, "left"), field(n, "right")]
+            .into_iter()
+            .flatten()
+            .any(broken);
+    }
+    if !is_chain(n.kind()) {
+        return false;
+    }
+    let mut ops = Vec::new();
+    let base = unroll(n, &mut ops);
+    base.kind() == "binary_expression"
+}
+
+fn flatten<'t>(n: Node<'t>, items: &mut Vec<Item<'t>>) {
+    if n.kind() == "binary_expression"
+        && let (Some(left), Some(op), Some(right)) =
+        (field(n, "left"), field(n, "operator"), field(n, "right"))
+    {
+        flatten(left, items);
+        items.push(Item::Operator(op));
+        flatten(right, items);
+        return;
+    }
+    if let Some(constant) = swallowing(n) {
+        let start = items.len();
+        flatten(constant, items);
+        if let Some(Item::Operand(first)) = items.get_mut(start) {
+            first.split = Some(n);
+        }
+        return;
+    }
+    let mut ops = Vec::new();
+    let base = if is_chain(n.kind()) { unroll(n, &mut ops) } else { n };
+    if base.kind() != "binary_expression" {
+        items.push(Item::Operand(Operand {
+            node: n,
+            suffix: Vec::new(),
+            split: None,
+        }));
+        return;
+    }
+    flatten(base, items);
+    ops.reverse();
+    if let Some(Item::Operand(last)) = items.last_mut() {
+        if last.suffix.is_empty() && is_chain(last.node.kind()) {
+            let node = unroll(last.node, &mut last.suffix);
+            last.suffix.reverse();
+            last.node = node;
+        }
+        last.suffix.extend(ops);
+    }
+}

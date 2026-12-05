@@ -1,0 +1,127 @@
+module
+  class Strings @6:21
+  class Person @23:22
+  class Constraints @40:14
+  class IMath @44:18
+  class @6:15
+    function IsBlank @8:24 [hoisted]
+    function @8:19
+      parameter text @8:45
+    class @10:5 open
+      parameter text @10:22
+      variable WordCount @12:20
+      function Repeat @14:23 [hoisted]
+      function @14:16
+        parameter times @14:34
+    class @17:5 open
+      type T @17:15
+      parameter source @17:33
+      variable IsEmpty @19:21
+  class @23:16 open
+    variable Name @25:27
+    variable Title @27:19
+    function Assign @33:17 [hoisted]
+    function @25:34
+      variable field @25:34
+    function @25:39
+      parameter value @25:39
+      variable field @25:39
+    function @29:9
+      variable field @29:9
+    function @30:9
+      parameter value @30:9
+      variable field @30:9
+    function @33:12
+      parameter other @33:32
+      parameter value @33:46
+      block @34:5
+  class @40:8
+    type T @40:26
+  class @44:8
+    type TSelf @44:24
+    function @46:21
+      parameter left @46:44
+      parameter right @46:56
+    function @47:20
+      parameter left @47:51
+      parameter right @47:63
+    function @48:21
+      parameter left @48:44
+      parameter right @48:56
+    function @49:21
+      parameter left @49:46
+      parameter shift @49:56
+references
+  8:80 text read -> function parameter text @8:45
+  12:33 text read -> class parameter text @10:22
+  14:58 Enumerable read -> unresolved open
+  14:76 text read -> class parameter text @10:22
+  14:82 times read -> function parameter times @14:34
+  19:33 source read -> class parameter source @17:33
+  29:16 field read -> function variable field @29:9
+  30:16 field write -> function variable field @30:9
+  30:24 value read -> function parameter value @30:9
+  35:9 other read -> function parameter other @33:32
+  35:23 value read -> function parameter value @33:46
+  36:9 other read -> function parameter other @33:32
+  36:26 value read -> function parameter value @33:46
+  47:73 left read -> function parameter left @47:51
+== Strings#IsBlank(1)
+graph Strings#IsBlank(1)
+B0 [expression@8] -> B1
+  p:text r:text
+  s:call IsNullOrWhiteSpace@string(1)
+B1 [exit]
+== Strings#Repeat(1)
+graph Strings#Repeat(1)
+B0 [expression@14] -> B1
+  p:times r:times
+  s:call Repeat@Enumerable:Enumerable(2)
+  s:call Concat@string(1)
+B1 [exit]
+== Person#.get(0)
+graph Person#.get(0)
+B0 [entry] -> B1
+B1 [exit]
+== Person#.set(0)
+graph Person#.set(0)
+B0 [entry] -> B1
+B1 [exit]
+== Person#.get(0)
+graph Person#.get(0)
+B0 [expression@29] -> B1
+  r:field
+B1 [exit]
+== Person#.set(0)
+graph Person#.set(0)
+B0 [expression@30] -> B1
+  r:value w:field
+  s:call Trim@value(0)
+B1 [exit]
+== Person#Assign(2)
+graph Person#Assign(2)
+B0 [expression_statement@35, expression_statement@36] -> B1
+  p:other p:value r:other r:value r:other r:value
+  s:write Name@other:Person(1)
+  s:write Title@other:Person(1)
+B1 [exit]
+== IMath#.operator(2)
+graph IMath#.operator(2)
+B0 [entry] -> B1
+  p:left p:right
+B1 [exit]
+== IMath#.operator(2)
+graph IMath#.operator(2)
+B0 [expression@47] -> B1
+  p:left p:right r:left
+B1 [exit]
+== IMath#.operator(2)
+graph IMath#.operator(2)
+B0 [entry] -> B1
+  p:left p:right
+B1 [exit]
+== IMath#.operator(2)
+graph IMath#.operator(2)
+B0 [entry] -> B1
+  p:left p:shift
+B1 [exit]
