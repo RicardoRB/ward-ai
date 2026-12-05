@@ -7,6 +7,7 @@ use crate::domain::checks::curly;
 use crate::domain::checks::design;
 use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
+use crate::domain::checks::concurrency;
 use crate::domain::checks::hidden_field;
 use crate::domain::checks::lazy_loops;
 use crate::domain::checks::serialization;
@@ -174,6 +175,18 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     all.push(("static-field-writes".to_owned(), CheckFactory::new(|body: &RuleBody| {
         let types = JavaRegex::new(&body.string_or("types", "")?).map_err(|error| BodyError::Invalid(error.to_string()))?;
         built(body, serialization::static_field_writes(body.required("mode")?, types))
+    })));
+    all.push(("lazy-static-init".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let name = body.required("mode")?;
+        let mode = concurrency::LazyMode::named(&name)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown lazy-static-init mode '{name}'")))?;
+        built(body, concurrency::lazy_static_init(mode))
+    })));
+    all.push(("wait-context".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let name = body.required("mode")?;
+        let mode = concurrency::WaitMode::named(&name)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown wait-context mode '{name}'")))?;
+        built(body, concurrency::wait_context(mode))
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))
