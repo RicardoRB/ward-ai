@@ -1,6 +1,7 @@
 //! The checks only Java rules use.
 pub mod accessors;
 pub mod always_throws;
+pub mod annotated_member;
 pub mod annotation_structure;
 pub mod arrays;
 pub mod blocks;

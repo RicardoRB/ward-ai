@@ -4,6 +4,8 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_frontend::infrastructure::java::JavaFrontend;
+use std::collections::BTreeSet;
+use ward_lang_jvm::domain::checks::annotated_member::{Criteria, annotated_member};
 use ward_lang_jvm::domain::checks::loop_allocation::loop_allocation;
 use ward_lang_jvm::domain::checks::partial_construction::partial_construction;
 use ward_lang_jvm::domain::checks::string_buffer_capacity::insufficient_string_buffer;
@@ -75,4 +77,25 @@ fn allocations_in_a_loop_are_reported_unless_exited_or_stored() {
     assert_eq!(allocations("class A { void m() { while (c()) { use(new B()); break; } } }"), 0);
     assert_eq!(allocations("class A { void m() { for (B b = new B(); c(); ) { } } }"), 0);
     assert_eq!(allocations("class A { void m() { use(new B()); } }"), 0);
+}
+
+fn set(names: &[&str]) -> BTreeSet<String> {
+    names.iter().map(|name| (*name).to_owned()).collect()
+}
+
+#[test]
+fn an_annotated_member_with_a_forbidden_modifier_or_missing_annotation_is_reported() {
+    let criteria = || Criteria {
+        declaration: "fieldDeclaration".to_owned(),
+        annotations: set(&["Inject"]),
+        modifiers: set(&["final"]),
+        absent_modifiers: BTreeSet::new(),
+        absent_annotations: set(&["Nullable"]),
+        text: None,
+    };
+    let bad = "class A { @Inject final B b; }";
+    assert_eq!(run(annotated_member(criteria()), bad).len(), 1);
+    assert!(run(annotated_member(criteria()), "class A { @Inject B b; }").is_empty());
+    assert!(run(annotated_member(criteria()), "class A { final B b; }").is_empty());
+    assert!(run(annotated_member(criteria()), "class A { @Inject @Nullable final B b; }").is_empty());
 }
