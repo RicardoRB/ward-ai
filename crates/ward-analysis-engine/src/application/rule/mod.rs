@@ -3,6 +3,7 @@ mod body;
 mod cache;
 mod catalog;
 mod collector;
+mod core_checks;
 mod engine;
 mod frontend;
 mod generic;
@@ -18,6 +19,7 @@ mod unit_run;
 
 pub use body::{BodyError, RuleBody};
 pub use cache::CachedRun;
+pub use core_checks::CoreCheckProvider;
 pub use catalog::{RuleLoad, RuleSource, load_rules, require_unique};
 pub use engine::RuleEngine;
 pub use frontend::FrontendSupport;
