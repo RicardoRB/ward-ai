@@ -46,7 +46,7 @@ impl RuleCheck for TaintCheck {
         let Some(flow) = &views.flow else {
             return Vec::new();
         };
-        let mut found: Vec<RuleMatch> = run(&flow.graphs, &[], &self.spec)
+        let mut found: Vec<RuleMatch> = run(&flow.graphs, &flow.related, &self.spec)
             .into_iter()
             .filter(|finding| finding.confidence() <= self.minimum)
             .map(|finding| RuleMatch {

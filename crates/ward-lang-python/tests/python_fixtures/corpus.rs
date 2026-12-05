@@ -4,7 +4,7 @@
 //! `target/corpus/out` of the repository, like the other corpus tests. A rule whose check is not registered yet is listed as not run and left out
 //! of the comparison; every other rule must report the committed count.
 
-use super::common::{check_of, engine, repository, rules};
+use super::common::{check_of, dependencies, engine, repository, rules};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
@@ -22,6 +22,12 @@ fn selected() -> Vec<RuleDefinition> {
         .filter(|rule| rule.id().starts_with(PREFIX))
         .filter(|rule| rule.category() == SECURITY || RulePreset::Strict.selects(rule))
         .collect();
+    if let Ok(only) = std::env::var("WARD_CORPUS_RULES") {
+        chosen.retain(|rule| {
+            only.split(',')
+                .any(|name| rule.id() == format!("{PREFIX}{name}"))
+        });
+    }
     chosen.sort_by(|left, right| left.id().cmp(right.id()));
     chosen
 }
@@ -41,12 +47,36 @@ fn sources(root: &Path) -> Vec<SourceUnit> {
         .collect()
 }
 
+/// The template files of the corpus, which name members of the objects they render.
+fn templates(root: &Path) -> BTreeMap<String, String> {
+    let mut files = Vec::new();
+    collect_with(root, &mut files, &["html", "jinja", "txt"]);
+    files
+        .iter()
+        .filter_map(|file| {
+            let name = file
+                .strip_prefix(root)
+                .ok()?
+                .to_string_lossy()
+                .replace('\\', "/");
+            Some((name, fs::read_to_string(file).ok()?))
+        })
+        .collect()
+}
+
 fn collect(dir: &Path, files: &mut Vec<std::path::PathBuf>) {
+    collect_with(dir, files, &["py"]);
+}
+
+fn collect_with(dir: &Path, files: &mut Vec<std::path::PathBuf>, extensions: &[&str]) {
     for entry in fs::read_dir(dir).expect("directory").flatten() {
         let path = entry.path();
         if path.is_dir() {
-            collect(&path, files);
-        } else if path.extension().is_some_and(|ext| ext == "py") {
+            collect_with(&path, files, extensions);
+        } else if path
+            .extension()
+            .is_some_and(|ext| extensions.iter().any(|wanted| ext == *wanted))
+        {
             files.push(path);
         }
     }
@@ -70,8 +100,13 @@ fn committed(report: &str) -> (usize, BTreeMap<String, usize>) {
 /// The reviewed differences: `missing-function-docstring` also reports a method that overrides a
 /// method of a base class imported from another module of the project, because the resolved-imports
 /// view that exempts it is not ported yet. The number is how many findings more than the committed
-/// report, so a fix or a regression changes it and fails the test.
-const KNOWN_EXTRA: [(&str, &str, usize); 2] = [
+/// report, so a fix or a regression changes it and fails the test. `cyclic-import` is a graph rule
+/// that the Java corpus run never evaluates (`GraphRules` run only in the gate), so its committed
+/// zero is not a result; Healthchecks has two cycles and CTFd has a real runtime cycle (`CTFd/__init__.py` imports `CTFd.admin`
+/// in `create_app`, which imports `CTFd.utils.exports`, which imports `CTFd`).
+const KNOWN_EXTRA: [(&str, &str, usize); 4] = [
+    ("python-corpus-report.txt", "ward:python/cyclic-import", 2),
+    ("flask-corpus-report.txt", "ward:python/cyclic-import", 1),
     (
         "python-corpus-report.txt",
         "ward:python/missing-function-docstring",
@@ -96,7 +131,26 @@ fn verify(folder: &str, report: &str) {
     let result = runner.run(&units, &frontends, &rules);
     let mut found: BTreeMap<String, std::collections::BTreeSet<(String, usize)>> = BTreeMap::new();
     let project = runner.run_project(&units, &frontends, &rules);
-    for finding in result.findings().iter().chain(&project) {
+    let symbols = runner.run_symbols(
+        &units,
+        &frontends,
+        &dependencies(),
+        &rules,
+        &templates(&root),
+    );
+    let duplicates = runner.run_duplicates(&units, &frontends, &rules);
+    if std::env::var_os("WARD_CORPUS_MESSAGES").is_some() {
+        for finding in &symbols {
+            eprintln!("  message {}: {}", finding.rule_id(), finding.message());
+        }
+    }
+    for finding in result
+        .findings()
+        .iter()
+        .chain(&project)
+        .chain(&symbols)
+        .chain(&duplicates)
+    {
         found
             .entry(finding.rule_id().to_owned())
             .or_default()
@@ -156,6 +210,7 @@ fn verify(folder: &str, report: &str) {
             matching += 1;
         } else {
             differing.push(format!("{} ours {ours} committed {theirs}", rule.id()));
+            eprintln!("  at {}: {:?}", rule.id(), found.get(rule.id()));
         }
     }
     eprintln!(
@@ -170,6 +225,11 @@ fn verify(folder: &str, report: &str) {
         .iter()
         .for_each(|line| eprintln!("  differs: {line}"));
     pending.iter().for_each(|id| eprintln!("  pending: {id}"));
+    result
+        .execution_errors()
+        .iter()
+        .filter(|error| error.path.is_none())
+        .for_each(|error| eprintln!("  not compiled: {error:?}"));
     assert_eq!(units.len(), files, "files analysed");
     assert!(
         result

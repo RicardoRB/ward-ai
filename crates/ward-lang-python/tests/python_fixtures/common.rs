@@ -61,7 +61,8 @@ pub fn check_of(rule: &RuleDefinition) -> String {
 }
 
 pub fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
-    let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry)));
+    let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry)))
+        .with_dependencies(dependencies());
     let frontend = Arc::new(PythonFrontend) as Arc<dyn LanguageFrontend>;
     let support = FrontendSupport::new(AnalysisLanguage::Python, frontend)
         .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins))))
@@ -75,9 +76,9 @@ pub fn dependencies() -> Vec<DependencySupport> {
     vec![DependencySupport {
         language: AnalysisLanguage::Python,
         summarizer: Arc::new(PythonFileSummarizer),
-        resolver: Arc::new(PythonDependencyResolver::new(PythonProjectLayout::new(vec![
-            String::new(),
-        ]))),
+        resolver: Arc::new(PythonDependencyResolver::new(PythonProjectLayout::new(
+            vec![String::new()],
+        ))),
     }]
 }
 
@@ -119,6 +120,28 @@ pub fn symbol_places(rule: &str, sources: &[(&str, &str)], files: &[(&str, &str)
         .collect();
     runner
         .run_symbols(&units, &frontends, &dependencies(), &chosen, &others)
+        .iter()
+        .map(|f| format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0)))
+        .collect()
+}
+
+/// The `path:line` places `ward:python/<rule>` reports over the Python `sources` (path, text) read
+/// together, so a call can follow into another file.
+pub fn project_lines(rule: &str, sources: &[(&str, &str)]) -> Vec<String> {
+    let registry = CheckRegistry::new(python_providers()).expect("registry");
+    let (runner, frontends) = engine(registry);
+    let units: Vec<SourceUnit> = sources
+        .iter()
+        .map(|(path, text)| SourceUnit::new(*path, AnalysisLanguage::Python, *text).expect("unit"))
+        .collect();
+    let chosen: Vec<_> = rules()
+        .into_iter()
+        .filter(|candidate| candidate.id() == format!("ward:python/{rule}"))
+        .collect();
+    let result = runner.run(&units, &frontends, &chosen);
+    assert!(result.execution_errors().is_empty());
+    result
+        .findings()
         .iter()
         .map(|f| format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0)))
         .collect()

@@ -155,14 +155,13 @@ fn comparison_operator(body: &RuleBody) -> Result<c::support::FindBoxed, BodyErr
 }
 
 fn handler_body(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
-    if body.boolean_or("unless-later", false)? {
-        return Err(BodyError::Invalid(
-            "unless-later needs the project class bases of the scopes view".to_owned(),
-        ));
-    }
     let pattern =
         JavaRegex::new(&body.required("body")?).map_err(|e| BodyError::Invalid(e.to_string()))?;
-    Ok(c::handler_body(pattern, body.boolean_or("sole", false)?))
+    Ok(c::handler_body(
+        pattern,
+        body.boolean_or("sole", false)?,
+        body.boolean_or("unless-later", false)?,
+    ))
 }
 
 fn aliased_text(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {

@@ -1,9 +1,10 @@
 //! Exception handlers by body, and comparison operators.
+use super::exceptions::Scope;
 use super::helpers::of_kinds;
 use super::shapes::{blocks, has_keyword, statements};
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::text;
+use ward_analysis_engine::domain::check::{spaced_text, text};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 fn single(attempt: &SyntaxNode) -> bool {
@@ -21,10 +22,12 @@ fn single(attempt: &SyntaxNode) -> bool {
 }
 
 /// An `except` clause whose body is wholly matched by `body`; with `sole`, only in a `try` that
-/// has one handler, no `else` or `finally` and one statement.
-pub fn handler_body(body: JavaRegex, sole: bool) -> FindBoxed {
+/// has one handler, no `else` or `finally` and one statement; with `unless_later`, not when a later
+/// handler of the `try` catches every type of the clause.
+pub fn handler_body(body: JavaRegex, sole: bool, unless_later: bool) -> FindBoxed {
     Box::new(move |root, _| {
         let mut found = Vec::new();
+        let scope = unless_later.then(|| Scope::of(root));
         for visit in of_kinds(root, &["try_stmt"]) {
             if sole && !single(visit.node) {
                 continue;
@@ -34,13 +37,27 @@ pub fn handler_body(body: JavaRegex, sole: bool) -> FindBoxed {
                 let matched = kids
                     .get(index + 2)
                     .is_some_and(|b| body.is_whole_match(text(b).trim()));
-                if clause.kind == "except_clause" && matched {
+                if clause.kind == "except_clause"
+                    && matched
+                    && !scope
+                        .as_ref()
+                        .is_some_and(|scope| caught_later(scope, kids, index))
+                {
                     found.push(Hit::at(clause.span));
                 }
             }
         }
         found
     })
+}
+
+fn caught_later(scope: &Scope, kids: &[SyntaxNode], index: usize) -> bool {
+    let later: Vec<String> = kids[index + 1..]
+        .iter()
+        .filter(|child| child.kind == "except_clause")
+        .map(spaced_text)
+        .collect();
+    scope.caught_by_later(&spaced_text(&kids[index]), &later)
 }
 
 fn unwrap_comparison(node: &SyntaxNode) -> &SyntaxNode {
