@@ -5,9 +5,12 @@ use super::frontend::FrontendSupport;
 use super::prepared::{Support, prepare_all};
 use super::unit_run::analyze_unit;
 use crate::domain::rule::{RuleDefinition, RuleMatcher, RuleRunResult};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisFinding, SourceUnit};
-use ward_analysis_api::domain::port::{AnalysisCache, FileWork, UntimedFileWork, WorkLimit};
+use ward_analysis_api::domain::port::{
+    AnalysisCache, DependencySupport, FileWork, UntimedFileWork, WorkLimit,
+};
 
 /// Runs rules only where the frontend of their language provides the capability. A unit or rule
 /// that fails is recorded as an execution error and the run goes on. Findings come back sorted, so
@@ -110,6 +113,33 @@ impl RuleEngine {
         rules: &[RuleDefinition],
     ) -> Vec<AnalysisFinding> {
         super::project::run_project(self.matcher.as_ref(), units, &by_language(frontends), rules)
+    }
+
+    /// The findings of the rules that read the summaries of the whole project (unused
+    /// definitions and import cycles) among `rules`; `files` are the other files of the project,
+    /// such as templates, by path.
+    #[must_use]
+    pub fn run_symbols(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        dependencies: &[DependencySupport],
+        rules: &[RuleDefinition],
+        files: &BTreeMap<String, String>,
+    ) -> Vec<AnalysisFinding> {
+        super::symbols::run(units, frontends, dependencies, rules, files)
+    }
+
+    /// The findings of the duplicate-code rules among `rules`: each is compared over the tokens of
+    /// every unit of its language, on this engine's work limit.
+    #[must_use]
+    pub fn run_duplicates(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        rules: &[RuleDefinition],
+    ) -> Vec<AnalysisFinding> {
+        super::duplicates::run(rules, units, frontends, &self.limit)
     }
 }
 

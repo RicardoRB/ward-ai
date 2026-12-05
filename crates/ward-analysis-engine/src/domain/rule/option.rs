@@ -182,6 +182,24 @@ impl RuleOption {
         &self.parameter
     }
 
+    /// The lowest allowed value, or `i64::MIN` when there is no bound.
+    #[must_use]
+    pub const fn min(&self) -> i64 {
+        self.min
+    }
+
+    /// The highest allowed value, or `i64::MAX` when there is no bound.
+    #[must_use]
+    pub const fn max(&self) -> i64 {
+        self.max
+    }
+
+    /// The allowed texts of an enum option.
+    #[must_use]
+    pub fn values(&self) -> &[String] {
+        &self.values
+    }
+
     /// Why `value` is not allowed, or `None` when it is.
     #[must_use]
     pub fn problem(&self, value: &OptionValue) -> Option<String> {

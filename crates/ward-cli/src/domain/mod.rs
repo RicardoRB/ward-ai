@@ -11,3 +11,4 @@ pub mod partial;
 pub mod paths;
 pub mod process;
 pub mod project;
+pub mod rules_edit;

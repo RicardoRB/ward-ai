@@ -1,0 +1,1 @@
+{"id":"ward:java/cyclomatic-complexity","languages":["java"],"category":"complexity","presets":["standard","strict"],"description":"cyclomatic complexity is {value}; the limit is {max}","options":[{"name":"max","type":"integer","defaultValue":"10","min":1,"values":[]}]}

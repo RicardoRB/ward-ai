@@ -8,6 +8,8 @@ mod help;
 mod detect_command;
 mod document_command;
 mod json;
+mod loop_command;
+mod rules_command;
 mod sarif;
 mod text;
 

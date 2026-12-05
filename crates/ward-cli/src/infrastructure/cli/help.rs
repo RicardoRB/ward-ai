@@ -9,6 +9,12 @@ const FORMAT: &str = include_str!("help/format.txt");
 const DETECT: &str = include_str!("help/detect.txt");
 const SBOM: &str = include_str!("help/sbom.txt");
 const LICENSES: &str = include_str!("help/licenses.txt");
+const LOOP: &str = include_str!("help/loop.txt");
+const RULES: &str = include_str!("help/rules.txt");
+const RULES_LIST: &str = include_str!("help/rules-list.txt");
+const RULES_SHOW: &str = include_str!("help/rules-show.txt");
+const RULES_ENABLE: &str = include_str!("help/rules-enable.txt");
+const RULES_DISABLE: &str = include_str!("help/rules-disable.txt");
 
 pub fn text(topic: Topic) -> &'static str {
     match topic {
@@ -18,6 +24,12 @@ pub fn text(topic: Topic) -> &'static str {
         Topic::Detect => DETECT,
         Topic::Sbom => SBOM,
         Topic::Licenses => LICENSES,
+        Topic::Loop => LOOP,
+        Topic::Rules => RULES,
+        Topic::RulesList => RULES_LIST,
+        Topic::RulesShow => RULES_SHOW,
+        Topic::RulesEnable => RULES_ENABLE,
+        Topic::RulesDisable => RULES_DISABLE,
     }
 }
 

@@ -1,11 +1,11 @@
 //! Wires the object graph of the process, explicitly: Rust has no runtime container and the
 //! 0.12.x Dagger component is explicit too.
 
-use super::analysis::{CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, Locations, NativeDocuments, FileSystemRuleConfigurations, FileSystemSourceUnits, UnavailableNativeGates, python_toolkit};
+use super::analysis::{CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, UnavailableNativeGates, bundled_catalog, python_toolkit};
 use super::cli::{self, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::format::{EditorConfigFormatTargets, FileSystemSourceFiles};
-use super::process::ProcessCommandExecutor;
+use super::process::{GitWorkingTree, ProcessAgentRunners, ProcessCommandExecutor};
 use super::project::{FilePathExistence, FileSystemProjectInspection};
 use super::report::FileReportSink;
 use crate::application::analysis::{RuleConfigurationFiles, SourceUnits};
@@ -13,6 +13,8 @@ use crate::application::check_service::CheckService;
 use crate::application::format::FormatService;
 use crate::application::run_mode::RunMode;
 use crate::application::gates::GateFactory;
+use crate::application::quality_loop::QualityLoop;
+use crate::application::rules::RulesService;
 use std::rc::Rc;
 use ward_analysis_engine::domain::format::{FormatterEntry, FormatterRegistry};
 use ward_frontend::infrastructure::format::python::{PythonFormatSyntax, PythonFormatter};
@@ -39,13 +41,14 @@ pub fn run_process() -> i32 {
     let locations = Locations { home: std::env::var_os("HOME").map(Into::into).unwrap_or_default(), gradle_home: std::env::var("GRADLE_USER_HOME").ok() };
     let documents = NativeDocuments::new(locations.clone(), env!("CARGO_PKG_VERSION"));
     let dependencies = DependencyNativeGates::new(Rc::clone(&configurations), Rc::clone(&mode), locations, env!("CARGO_PKG_VERSION"), Box::new(UnavailableNativeGates));
+    let rules = RulesService::new(bundled_catalog().0, Rc::clone(&configurations), Box::new(FileRuleSelection));
     let native = EngineNativeGates::new(
         Rc::new(python_toolkit()),
         (Rc::clone(&sources), configurations),
         Rc::clone(&format),
         Box::new(CoverageNativeGates::new(executor.clone(), Rc::clone(&sources), Box::new(CoreNativeGates::new(executor.clone(), Box::new(dependencies))))),
     );
-    let factory = GateFactory::new(executor, Box::new(native));
+    let factory = GateFactory::new(executor.clone(), Box::new(native));
     let check = CheckService::new(
         Box::new(FileSystemProjectInspection),
         Box::new(TomlConfigurationReader),
@@ -53,6 +56,7 @@ pub fn run_process() -> i32 {
         Box::new(FilePathExistence),
     )
     .with_run_mode(mode);
-    let services = Services { check, documents: Box::new(documents), format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
+    let quality_loop = QualityLoop::new(Box::new(ProcessAgentRunners), Box::new(GitWorkingTree::new(executor)));
+    let services = Services { check, documents: Box::new(documents), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
     cli::run(&args, &environment, &services, &mut std::io::stdout().lock(), &mut std::io::stderr().lock())
 }

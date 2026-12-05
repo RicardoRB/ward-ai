@@ -28,6 +28,7 @@ pub mod helpers;
 mod imports;
 mod logging;
 mod modified;
+pub mod weak_digest;
 mod overloads;
 mod overrides;
 mod returns;

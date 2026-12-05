@@ -3,6 +3,8 @@ mod configured;
 mod flowed;
 mod scoped;
 mod simple;
+mod taint;
+mod weak_digest;
 
 use crate::domain::checks::support::{
     Find, FindBoxed, FindCheck, FlowCheck, FlowFind, ScopedBoxed, ScopedCheck, UnitScopedBoxed,
@@ -103,6 +105,7 @@ impl CheckProvider for PythonCheckProvider {
         all.extend(configured::checks());
         all.extend(scoped::checks());
         all.extend(flowed::checks());
+        all.extend(weak_digest::checks());
         all
     }
 }
@@ -110,5 +113,9 @@ impl CheckProvider for PythonCheckProvider {
 /// Every provider a run over Python files registers: the shared checks, then the Python ones.
 #[must_use]
 pub fn python_providers() -> Vec<Box<dyn CheckProvider>> {
-    vec![Box::new(CoreCheckProvider), Box::new(PythonCheckProvider)]
+    vec![
+        Box::new(CoreCheckProvider),
+        Box::new(PythonCheckProvider),
+        Box::new(taint::python_taint_provider()),
+    ]
 }

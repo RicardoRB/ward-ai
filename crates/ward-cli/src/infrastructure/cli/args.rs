@@ -31,6 +31,12 @@ pub enum Topic {
     Detect,
     Sbom,
     Licenses,
+    Loop,
+    Rules,
+    RulesList,
+    RulesShow,
+    RulesEnable,
+    RulesDisable,
 }
 
 /// The arguments of `ward sbom` and `ward licenses`; the scopes are checked when the command runs.
@@ -89,7 +95,32 @@ pub enum Action {
     Detect(Option<PathBuf>),
     Sbom(DocumentArgs),
     Licenses(DocumentArgs),
+    Loop(LoopArgs),
+    Rules(RulesArgs),
     Other(String),
+}
+
+/// A `ward rules` subcommand with its options.
+#[derive(Debug, PartialEq, Eq)]
+pub enum RulesArgs {
+    List { directory: Option<PathBuf>, preset: Option<String>, language: Option<String>, category: Option<String>, selected: bool, format: String },
+    Show { id: String, format: String },
+    Enable { directory: Option<PathBuf>, ids: Vec<String> },
+    Disable { directory: Option<PathBuf>, ids: Vec<String> },
+}
+
+/// The defaults of `ward loop`.
+const DEFAULT_ITERATIONS: i32 = 3;
+const DEFAULT_TIMEOUT_SECONDS: i32 = 300;
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct LoopArgs {
+    pub directory: Option<PathBuf>,
+    pub task: String,
+    pub agent_command: String,
+    pub max_iterations: i32,
+    pub timeout_seconds: i32,
+    pub allow_dirty: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -113,6 +144,7 @@ enum Convert {
     Jobs,
     MaxFindings,
     LearnAfter,
+    Int,
 }
 
 struct Opt {
@@ -177,6 +209,33 @@ static SBOM_OPTIONS: [Opt; 7] = [
     one("--name", None, "<name>", Convert::Text),
 ];
 
+static LOOP_OPTIONS: [Opt; 8] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    flag("--allow-dirty", None),
+    one("--agent-command", None, "<agentCommand>", Convert::Text),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--max-iterations", None, "<maxIterations>", Convert::Int),
+    one("--timeout-seconds", None, "<timeoutSeconds>", Convert::Int),
+];
+
+static RULES_LIST_OPTIONS: [Opt; 9] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    flag("--selected", None),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--preset", None, "<preset>", Convert::Text),
+    one("--language", None, "<language>", Convert::Text),
+    one("--category", None, "<category>", Convert::Text),
+    one("--format", None, "<format>", Convert::Text),
+];
+
+static RULES_SHOW_OPTIONS: [Opt; 4] = [flag(HELP, Some('h')), flag(VERSION, Some('V')), flag(VERBOSE, None), one("--format", None, "<format>", Convert::Text)];
+
+static RULES_EDIT_OPTIONS: [Opt; 4] = [flag(HELP, Some('h')), flag(VERSION, Some('V')), flag(VERBOSE, None), one("--directory", Some('C'), "<dir>", Convert::Text)];
+
 static FORMAT_OPTIONS: [Opt; 6] = [
     flag(HELP, Some('h')),
     flag(VERSION, Some('V')),
@@ -192,6 +251,8 @@ struct Found {
     flags: Vec<&'static str>,
     values: Vec<(&'static str, String)>,
     positionals: Vec<String>,
+    /// The index in the argument list of each positional, for the unmatched-argument message.
+    positional_at: Vec<usize>,
 }
 
 impl Found {
@@ -249,6 +310,7 @@ impl<'a> Scanner<'a> {
     fn positional(&mut self, arg: &str) -> Result<(), String> {
         if self.allow_positionals {
             self.found.positionals.push(arg.to_owned());
+            self.found.positional_at.push(self.base + self.at - 1);
             return Ok(());
         }
         Err(format!("Unmatched argument at index {}: '{}'", self.base + self.at - 1, arg))
@@ -322,7 +384,7 @@ fn convert(option: &Opt, typed: &str, value: &str) -> Result<(), String> {
         Convert::Severity => SeverityThreshold::parse(value).map(|_| ()).map_err(|m| cannot("SeverityThreshold", &format!("java.lang.IllegalArgumentException: {m}"))),
         Convert::Jobs => parse_jobs(value).map(|_| ()).map_err(|cause| cannot("int", &cause)),
         Convert::MaxFindings => parse_max_findings(value).map(|_| ()).map_err(|cause| cannot("Integer", &cause)),
-        Convert::LearnAfter => value.parse::<i32>().map(|_| ()).map_err(|_| invalid(format!("'{value}' is not an int"))),
+        Convert::Int | Convert::LearnAfter => value.parse::<i32>().map(|_| ()).map_err(|_| invalid(format!("'{value}' is not an int"))),
     }
 }
 
@@ -416,6 +478,8 @@ fn command_action(name: &str, rest: &[String], base: usize, jobs_default: Option
         "detect" => detect_action(rest, base),
         "sbom" => document_action(rest, base, Topic::Sbom),
         "licenses" => document_action(rest, base, Topic::Licenses),
+        "loop" => loop_action(rest, base),
+        "rules" => rules_action(rest, base),
         other => Action::Other(other.to_owned()),
     }
 }
@@ -445,6 +509,100 @@ fn document_action(rest: &[String], base: usize, topic: Topic) -> Action {
                 name: found.last("--name").map(str::to_owned),
             };
             if sbom { Action::Sbom(args) } else { Action::Licenses(args) }
+        }
+    }
+}
+
+fn loop_action(rest: &[String], base: usize) -> Action {
+    let error = |message: String| Action::Error { message, topic: Topic::Loop };
+    match Scanner::new(LOOP_OPTIONS.iter().collect(), rest, base, true).scan() {
+        Err(message) => error(message),
+        Ok(found) if found.has(HELP) => Action::Help(Topic::Loop),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) => match loop_args(&found) {
+            Ok(args) => Action::Loop(args),
+            Err(message) => error(message),
+        },
+    }
+}
+
+fn loop_args(found: &Found) -> Result<LoopArgs, String> {
+    let Some(task) = found.positionals.first() else {
+        return Err("Missing required parameter: '<task>'".to_owned());
+    };
+    if let Some(at) = found.positional_at.get(1) {
+        return Err(format!("Unmatched argument at index {at}: '{}'", found.positionals[1]));
+    }
+    let agent_command = found.last("--agent-command").ok_or("Missing required option: '--agent-command=<agentCommand>'")?;
+    let number = |name: &str, default: i32| found.last(name).and_then(|value| value.parse().ok()).unwrap_or(default);
+    Ok(LoopArgs {
+        directory: found.last("--directory").map(PathBuf::from),
+        task: task.clone(),
+        agent_command: agent_command.to_owned(),
+        max_iterations: number("--max-iterations", DEFAULT_ITERATIONS),
+        timeout_seconds: number("--timeout-seconds", DEFAULT_TIMEOUT_SECONDS),
+        allow_dirty: found.has("--allow-dirty"),
+    })
+}
+
+fn rules_action(rest: &[String], base: usize) -> Action {
+    let words: Vec<(usize, &String)> = rest.iter().enumerate().filter(|(_, word)| word.as_str() != VERBOSE).collect();
+    let Some(&(at, name)) = words.first() else {
+        return Action::Usage(Topic::Rules);
+    };
+    let tail = &rest[at + 1..];
+    let after = base + at + 1;
+    match name.as_str() {
+        "list" => rules_list(tail, after),
+        "show" => rules_show(tail, after),
+        "enable" => rules_edit(tail, after, true),
+        "disable" => rules_edit(tail, after, false),
+        other if other.starts_with('-') => Action::Error { message: format!("Unknown option: '{other}'"), topic: Topic::Rules },
+        other => Action::Error { message: format!("Unmatched argument at index {}: '{other}'", base + at), topic: Topic::Rules },
+    }
+}
+
+fn rules_list(rest: &[String], base: usize) -> Action {
+    match Scanner::new(RULES_LIST_OPTIONS.iter().collect(), rest, base, false).scan() {
+        Err(message) => Action::Error { message, topic: Topic::RulesList },
+        Ok(found) if found.has(HELP) => Action::Help(Topic::RulesList),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) => Action::Rules(RulesArgs::List {
+            directory: found.last("--directory").map(PathBuf::from),
+            preset: found.last("--preset").map(str::to_owned),
+            language: found.last("--language").map(str::to_owned),
+            category: found.last("--category").map(str::to_owned),
+            selected: found.has("--selected"),
+            format: found.last("--format").unwrap_or("text").to_owned(),
+        }),
+    }
+}
+
+fn rules_show(rest: &[String], base: usize) -> Action {
+    let error = |message: String| Action::Error { message, topic: Topic::RulesShow };
+    match Scanner::new(RULES_SHOW_OPTIONS.iter().collect(), rest, base, true).scan() {
+        Err(message) => error(message),
+        Ok(found) if found.has(HELP) => Action::Help(Topic::RulesShow),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) => match (found.positionals.first(), found.positional_at.get(1)) {
+            (None, _) => error("Missing required parameter: '<id>'".to_owned()),
+            (Some(_), Some(at)) => error(format!("Unmatched argument at index {at}: '{}'", found.positionals[1])),
+            (Some(id), None) => Action::Rules(RulesArgs::Show { id: id.clone(), format: found.last("--format").unwrap_or("text").to_owned() }),
+        },
+    }
+}
+
+fn rules_edit(rest: &[String], base: usize, enable: bool) -> Action {
+    let topic = if enable { Topic::RulesEnable } else { Topic::RulesDisable };
+    match Scanner::new(RULES_EDIT_OPTIONS.iter().collect(), rest, base, true).scan() {
+        Err(message) => Action::Error { message, topic },
+        Ok(found) if found.has(HELP) => Action::Help(topic),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) if found.positionals.is_empty() => Action::Error { message: "Missing required parameter: '<id>'".to_owned(), topic },
+        Ok(found) => {
+            let directory = found.last("--directory").map(PathBuf::from);
+            let ids = found.positionals.clone();
+            Action::Rules(if enable { RulesArgs::Enable { directory, ids } } else { RulesArgs::Disable { directory, ids } })
         }
     }
 }
@@ -552,6 +710,27 @@ mod tests {
         assert!(!parse(&words("check"), None).verbose);
         assert_eq!(action("doctor --anything"), Action::Other("doctor".to_owned()));
         assert_eq!(action("detect"), Action::Detect(None));
+        assert_eq!(
+            action("loop x --agent-command a -C d --max-iterations 2 --allow-dirty"),
+            Action::Loop(LoopArgs {
+                directory: Some(PathBuf::from("d")),
+                task: "x".to_owned(),
+                agent_command: "a".to_owned(),
+                max_iterations: 2,
+                timeout_seconds: 300,
+                allow_dirty: true
+            })
+        );
+        let message = |line: &str| match action(line) {
+            Action::Error { message, topic: Topic::Loop } => message,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(message("loop"), "Missing required parameter: '<task>'");
+        assert_eq!(message("loop x"), "Missing required option: '--agent-command=<agentCommand>'");
+        assert_eq!(message("loop x y --agent-command a"), "Unmatched argument at index 2: 'y'");
+        assert_eq!(message("loop x --agent-command a --max-iterations q"), "Invalid value for option '--max-iterations': 'q' is not an int");
+        assert_eq!(action("loop --help"), Action::Help(Topic::Loop));
+        assert_eq!(action("loop -V"), Action::Version);
         assert_eq!(action("detect -C app"), Action::Detect(Some(PathBuf::from("app"))));
         assert_eq!(action("detect --help"), Action::Help(Topic::Detect));
         assert_eq!(action("detect -V"), Action::Version);

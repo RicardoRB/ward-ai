@@ -439,3 +439,108 @@ fn detect_takes_a_directory() {
     let (text, code) = project.normalised(&["detect", "-C", "."]);
     assert_eq!((text, code), (golden("detect-python.txt"), 0));
 }
+
+fn loop_run(fixture: &str, args: &[&str]) -> (String, i32) {
+    Project::from(fixture).normalised(args)
+}
+
+#[test]
+fn loop_runs_the_agent_then_the_checks_until_they_pass_like_the_jar() {
+    let fixed = ["loop", "x", "--agent-command", "sh -c 'touch fixed'"];
+    assert_eq!(loop_run("loop", &fixed), ("PASSED after 1 iteration(s): All quality gates passed.\n".to_owned(), 0));
+    let twice = ["loop", "x", "--agent-command", "sh -c '[ -f marker ] && touch fixed; touch marker'"];
+    assert_eq!(loop_run("loop", &twice).0, "PASSED after 2 iteration(s): All quality gates passed.\n");
+    let stuck = loop_run("loop", &["loop", "x", "--agent-command", "true", "--max-iterations", "2"]);
+    assert_eq!(stuck, ("MAX_ITERATIONS_REACHED after 2 iteration(s): Maximum iterations reached.\n".to_owned(), 1));
+}
+
+#[test]
+fn loop_ends_with_the_agent_error_or_the_timeout_of_the_agent() {
+    assert_eq!(loop_run("loop", &["loop", "x", "--agent-command", "false"]), ("AGENT_ERROR after 1 iteration(s): Agent failed.\n".to_owned(), 1));
+    assert_eq!(loop_run("loop", &["loop", "x", "--agent-command", "no-such-agent-xyz"]).0, "AGENT_ERROR after 1 iteration(s): Agent failed.\n");
+    let slow = ["loop", "x", "--agent-command", "sh -c 'sleep 5'", "--timeout-seconds", "1"];
+    assert_eq!(loop_run("loop", &slow), ("TIMEOUT after 1 iteration(s): Agent timeout.\n".to_owned(), 1));
+}
+
+#[test]
+fn loop_refuses_a_dirty_working_tree_unless_it_is_allowed() {
+    let project = Project::from("loop");
+    let git = Command::new("git").args(["init", "-q"]).current_dir(&project.0).status().expect("git");
+    assert!(git.success());
+    fs::write(project.0.join("untracked"), "").expect("file");
+    let (text, code) = project.normalised(&["loop", "x", "--agent-command", "true"]);
+    assert_eq!((text.as_str(), code), ("GATE_ERROR after 0 iteration(s): Refusing to start with a dirty working tree.\n", 1));
+    let allowed = project.normalised(&["loop", "x", "--agent-command", "sh -c 'touch fixed'", "--allow-dirty"]);
+    assert_eq!(allowed, ("PASSED after 1 iteration(s): All quality gates passed.\n".to_owned(), 0));
+}
+
+#[test]
+fn loop_without_a_project_is_a_gate_error_and_its_usage_errors_exit_2() {
+    let project = Project::from("loop");
+    for file in ["pyproject.toml", "ward.toml"] {
+        fs::remove_file(project.0.join(file)).expect("remove");
+    }
+    let (text, code) = project.normalised(&["loop", "x", "--agent-command", "true"]);
+    assert_eq!((text.as_str(), code), ("GATE_ERROR after 1 iteration(s): No supported project detected in <ROOT>.\n", 1));
+    let usage = project.ward(&["loop", "x"]);
+    assert_eq!(usage.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&usage.stderr).starts_with("Missing required option: '--agent-command=<agentCommand>'\nUsage: ward loop"));
+    assert_eq!(normalise(&stdout(&project.ward(&["loop", "--help"])), &project.0), golden("help-loop.txt"));
+}
+
+#[test]
+fn rules_list_and_show_print_the_same_reports_as_the_jar() {
+    let cases: [(&[&str], &str); 9] = [
+        (&["rules", "list", "--language", "openapi"], "rules-list-openapi.txt"),
+        (&["rules", "list", "--language", "swift", "--preset", "strict", "--format", "json"], "rules-list-swift-strict.json"),
+        (&["rules", "list", "--category", "build"], "rules-list-build.txt"),
+        (&["rules", "list", "--preset", "none", "--language", "android"], "rules-list-android-none.txt"),
+        (&["rules", "show", "ward:java/cyclomatic-complexity"], "rules-show-integer.txt"),
+        (&["rules", "show", "ward:java/cyclomatic-complexity", "--format", "json"], "rules-show-integer.json"),
+        (&["rules", "show", "ward:csharp/command-injection", "--format", "json"], "rules-show-enum.json"),
+        (&["rules", "show", "ward:build/minimum-build-tool-version"], "rules-show-build.txt"),
+        (&["rules", "show", "ward:python/bare-except"], "rules-show-plain.txt"),
+    ];
+    for (args, file) in cases {
+        assert_run(args, file, 0);
+    }
+}
+
+#[test]
+fn rules_help_and_usage_errors_exit_like_the_jar() {
+    for (sub, file) in [("list", "help-rules-list.txt"), ("show", "help-rules-show.txt"), ("enable", "help-rules-enable.txt"), ("disable", "help-rules-disable.txt")] {
+        assert_run(&["rules", sub, "--help"], file, 0);
+    }
+    let project = Project::from("commands");
+    let usage = project.ward(&["rules"]);
+    assert_eq!((usage.status.code(), stderr(&usage)), (Some(2), golden("help-rules.txt")));
+    let unknown = project.ward(&["rules", "bogus"]);
+    assert!(stderr(&unknown).starts_with("Unmatched argument at index 1: 'bogus'\nUsage: ward rules"));
+    let missing = project.ward(&["rules", "show"]);
+    assert!(stderr(&missing).starts_with("Missing required parameter: '<id>'\nUsage: ward rules show"));
+    let extra = project.ward(&["rules", "show", "a", "b"]);
+    assert!(stderr(&extra).starts_with("Unmatched argument at index 3: 'b'"));
+    let format = project.ward(&["rules", "list", "--format", "xml"]);
+    assert_eq!((format.status.code(), stderr(&format).as_str()), (Some(2), "ward rules list: --format must be text or json\n"));
+}
+
+#[test]
+fn rules_enable_and_disable_edit_ward_rules_toml_like_the_jar() {
+    let project = Project::from("commands");
+    let file = project.0.join("ward-rules.toml");
+    let run = |args: &[&str]| {
+        let out = project.ward(args);
+        (stdout(&out), stderr(&out), out.status.code().expect("exit"))
+    };
+    assert_eq!(run(&["rules", "enable", "ward:python/bare-except"]).0, "enabled ward:python/bare-except in ward-rules.toml\n");
+    assert_eq!(fs::read_to_string(&file).expect("file"), "version = 1\n\n[select]\ninclude = [\"python.bare-except\"]\n");
+    run(&["rules", "disable", "ward:java/cyclomatic-complexity", "ward:python/bare-except"]);
+    assert_eq!(
+        fs::read_to_string(&file).expect("file"),
+        "version = 1\n\n[select]\nexclude = [\"java.cyclomatic-complexity\", \"python.bare-except\"]\ninclude = []\n"
+    );
+    let unknown = run(&["rules", "disable", "ward:java/nope"]);
+    assert_eq!((unknown.1.as_str(), unknown.2), ("ward rules disable: unknown rule id \"ward:java/nope\"\n", 2));
+    let selected = run(&["rules", "list", "--selected", "--language", "python"]);
+    assert!(selected.0.contains("ward:python/") && !selected.0.contains("bare-except"));
+}

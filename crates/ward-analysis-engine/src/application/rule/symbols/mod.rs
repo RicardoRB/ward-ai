@@ -1,0 +1,91 @@
+//! The rules that read the summaries of the whole project: unused definitions and import cycles.
+//! Every file is summarized once, the language resolves the summaries into dependency edges, and
+//! each rule reads what it needs.
+
+mod cyclic;
+mod unused;
+
+use super::body::RuleBody;
+use super::frontend::FrontendSupport;
+use crate::domain::rule::RuleDefinition;
+use std::collections::BTreeMap;
+use ward_analysis_api::domain::ir::{AnalysisFinding, FileSummary, SourceUnit};
+use ward_analysis_api::domain::port::DependencySupport;
+
+/// Whether `rule` reads the summaries of the project: its check is `unused-definition` or
+/// `cyclic-import`.
+#[must_use]
+pub fn is_symbols_rule(rule: &RuleDefinition) -> bool {
+    unused::is_rule(rule) || cyclic::is_rule(rule)
+}
+
+/// The findings of the symbols rules among `rules`, over the summaries of `units`; `files` are the
+/// other files of the project (templates) by path.
+pub(super) fn run(
+    units: &[SourceUnit],
+    frontends: &[FrontendSupport],
+    dependencies: &[DependencySupport],
+    rules: &[RuleDefinition],
+    files: &BTreeMap<String, String>,
+) -> Vec<AnalysisFinding> {
+    let chosen: Vec<&RuleDefinition> = rules
+        .iter()
+        .filter(|rule| is_symbols_rule(rule) && has_check(rule))
+        .collect();
+    if chosen.is_empty() {
+        return Vec::new();
+    }
+    let summaries = summaries(units, frontends, dependencies);
+    let edges: Vec<_> = dependencies
+        .iter()
+        .flat_map(|support| {
+            let of_language: Vec<FileSummary> = units
+                .iter()
+                .filter(|unit| unit.language() == support.language)
+                .filter_map(|unit| summaries.get(unit.path()).cloned())
+                .collect();
+            support.resolver.resolve(&of_language)
+        })
+        .collect();
+    let unused: Vec<&RuleDefinition> = chosen.iter().copied().filter(|r| unused::is_rule(r)).collect();
+    let mut findings = unused::findings(&unused, &summaries, files);
+    for rule in chosen.iter().filter(|rule| cyclic::is_rule(rule)) {
+        findings.extend(cyclic::findings(rule, &edges));
+    }
+    findings
+}
+
+/// The rule body names a check that is one of the symbols checks.
+fn has_check(rule: &RuleDefinition) -> bool {
+    RuleBody::parse(rule.body())
+        .and_then(|body| {
+            body.required("check")
+                .map_err(|error| error.for_check(""))
+        })
+        .is_ok_and(|check| check == "unused-definition" || check == "cyclic-import")
+}
+
+/// The summary of each unit of a language that has dependency support; a unit that does not parse
+/// has none.
+fn summaries(
+    units: &[SourceUnit],
+    frontends: &[FrontendSupport],
+    dependencies: &[DependencySupport],
+) -> BTreeMap<String, FileSummary> {
+    let mut summaries = BTreeMap::new();
+    for unit in units {
+        let support = dependencies.iter().find(|d| d.language == unit.language());
+        let frontend = frontends.iter().find(|f| f.language() == unit.language());
+        let (Some(support), Some(frontend)) = (support, frontend) else {
+            continue;
+        };
+        let parsed = frontend.frontend().parse(unit);
+        if parsed.diagnostics.is_empty() {
+            summaries.insert(
+                unit.path().to_owned(),
+                support.summarizer.summarize(unit, &parsed.tree),
+            );
+        }
+    }
+    summaries
+}
