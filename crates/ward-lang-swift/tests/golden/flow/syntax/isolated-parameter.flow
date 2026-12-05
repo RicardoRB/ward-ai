@@ -1,0 +1,25 @@
+== Store#bump(1)
+graph Store#bump(1)
+B0 [expression@5] -> B1
+  p:other r:other
+  s:write count@other:Store(1)
+B1 [exit]
+== reset(2)
+graph reset(2)
+B0 [expression@10] -> B1
+  p:store p:value r:store r:value
+  s:write count@store:Store(1)
+B1 [exit]
+== run(1)
+graph run(1)
+B0 [declaration@14, expression@15] -> B1
+  p:actor w:isolated r:isolated
+  s:call print(1)
+B1 [exit]
+== compare(2)
+graph compare(2)
+B0 [expression@19] -> B1
+  p:lhs p:rhs r:lhs r:rhs
+  s:member count@lhs:Store(1)
+  s:member count@rhs:Store(1)
+B1 [exit]
