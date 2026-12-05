@@ -1,0 +1,47 @@
+N.Base`1 Class Public final=false abstract=true supers=[System.IDisposable] tparams=[T:class&new()]
+  8:9 public static final string Name | Name | 
+  9:9 public final int Count | Count | 
+  9:9 public final int Size | Size | 
+  10:9 protected void Hook(ref int, out string, in long, int = ...) | Hook(ref System.Int32,out System.String,in System.Int64,System.Int32) | ref System.Int32,out System.String,in System.Int64,System.Int32=
+  11:9 package final void Hidden() | Hidden() | 
+  12:9 package final void Inside() | Inside() | 
+  13:9 public abstract <U extends struct> T Make(U) | Make(!!0) | !!0
+  14:9 public final int get_Item(int) | get_Item(System.Int32) | System.Int32
+  14:9 private final void set_Item(int, int) | set_Item(System.Int32,System.Int32) | System.Int32,System.Int32
+  15:9 public final string get_Label() | get_Label() | 
+  15:9 public final void set_Label(string) | set_Label(System.String) | System.String
+  16:9 public final void add_Changed(System.EventHandler) | add_Changed(System.EventHandler) | System.EventHandler
+  16:9 public final void remove_Changed(System.EventHandler) | remove_Changed(System.EventHandler) | System.EventHandler
+  17:9 public final void add_Custom(System.EventHandler) | add_Custom(System.EventHandler) | System.EventHandler
+  17:9 public final void remove_Custom(System.EventHandler) | remove_Custom(System.EventHandler) | System.EventHandler
+  18:9 public static Base<T> operator +(Base<T>, Base<T>) | operator +(Base,Base) | Base<!0>,Base<!0>
+  19:9 public static string implicit operator(Base<T>) | implicit operator(Base) | Base<!0>
+  21:9 public final string ToString() | ToString() | 
+  22:9 public final void Shapes(System.Collections.Generic.List<int>[], (int _x,T y), int[]) | Shapes(System.Collections.Generic.List[],(System.Int32 _x,!0 y),System.Int32[]) | System.Collections.Generic.List<System.Int32>[],(System.Int32 _x,!0 y),System.Int32[]
+  6:5 protected <init>() | <init>() | 
+N.Base`1.Inner`1 Class Public final=false abstract=false supers=[] tparams=[V:]
+  23:33 public T Outer | Outer | 
+  23:49 public V Own | Own | 
+  23:9 public <init>() | <init>() | 
+N.Cell Class Public final=true abstract=false supers=[] tparams=[]
+  27:26 public final void Touch() | Touch() | 
+  27:5 public <init>() | <init>() | 
+N.Color Enum Public final=true abstract=false supers=[] tparams=[]
+  4:25 public static final Color Red | Red | 
+  4:30 public static final Color Green | Green | 
+N.Handler`1 Class Public final=true abstract=false supers=[] tparams=[T:]
+  3:5 public final int Invoke(T, object...) | Invoke(!0,System.Object[]) | !0,System.Object[]
+N.IShape Interface Public final=false abstract=true supers=[] tparams=[]
+  28:31 public abstract double get_Area() | get_Area() | 
+  28:52 public default void Draw() | Draw() | 
+  28:67 public static int Count() | Count() | 
+N.Pair Record Public final=true abstract=false supers=[] tparams=[]
+  26:5 public <init>(string) | <init>(System.String) | System.String
+  26:5 public final string get_A() | get_A() | 
+  26:5 public <init>() | <init>() | 
+N.Point Record Public final=false abstract=false supers=[] tparams=[]
+  25:5 public <init>(int, int) | <init>(System.Int32,System.Int32) | System.Int32,System.Int32
+  25:5 public final int get_X() | get_X() | 
+  25:5 public final int get_Y() | get_Y() | 
+N.Util Class Public final=true abstract=true supers=[] tparams=[]
+  5:32 public static void Run() | Run() | 

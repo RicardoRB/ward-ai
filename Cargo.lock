@@ -699,6 +699,7 @@ dependencies = [
  "ward-analysis-api",
  "ward-analysis-engine",
  "ward-frontend",
+ "ward-native-gates",
 ]
 
 [[package]]
