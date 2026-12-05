@@ -22,6 +22,7 @@ use std::rc::Rc;
 use ward_analysis_engine::domain::format::{FormatterEntry, FormatterRegistry};
 use ward_frontend::infrastructure::format::java::{JavaFormatSyntax, JavaFormatter};
 use ward_frontend::infrastructure::format::python::{PythonFormatSyntax, PythonFormatter};
+use ward_frontend::infrastructure::format::swift::{SwiftFormatSyntax, SwiftFormatter};
 
 /// Runs `ward` with the arguments, directory and streams of this process; returns its exit code.
 pub fn run_process() -> i32 {
@@ -33,7 +34,8 @@ pub fn run_process() -> i32 {
     let executor = Rc::new(ProcessCommandExecutor);
     let registry = FormatterRegistry::new()
         .with(FormatterEntry { formatter: Box::new(JavaFormatter), syntax: Box::new(JavaFormatSyntax) })
-        .with(FormatterEntry { formatter: Box::new(PythonFormatter), syntax: Box::new(PythonFormatSyntax) });
+        .with(FormatterEntry { formatter: Box::new(PythonFormatter), syntax: Box::new(PythonFormatSyntax) })
+        .with(FormatterEntry { formatter: Box::new(SwiftFormatter), syntax: Box::new(SwiftFormatSyntax) });
     let format = Rc::new(FormatService::new(
         registry,
         Box::new(EditorConfigFormatTargets::new(executor.clone())),
