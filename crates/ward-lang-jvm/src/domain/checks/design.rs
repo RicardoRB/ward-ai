@@ -164,3 +164,83 @@ pub fn implicit_functional_interface() -> FindBoxed {
             .collect()
     })
 }
+
+/// Which field visibilities `visibility-modifier` allows.
+pub struct FieldVisibility {
+    /// A public final field is allowed.
+    pub public_final: bool,
+    /// A public field of an immutable type is allowed.
+    pub public_immutable: bool,
+    /// A package-private field is allowed.
+    pub package_allowed: bool,
+    /// A protected field is allowed.
+    pub protected_allowed: bool,
+    /// Names that are always allowed.
+    pub public_member: JavaRegex,
+    /// Simple names of the annotations that exempt a field.
+    pub ignored_annotations: BTreeSet<String>,
+    /// Simple names of the types that count as immutable.
+    pub immutable_types: BTreeSet<String>,
+}
+
+fn declared_names(field: &SyntaxNode) -> Vec<String> {
+    all_descendants(field)
+        .into_iter()
+        .filter(|n| n.kind == "variableDeclaratorId" || n.kind == "constantDeclarator")
+        .flat_map(|n| n.children.iter())
+        .filter(|c| c.kind == "identifier")
+        .map(text)
+        .collect()
+}
+
+fn simple_type_text(field: &SyntaxNode) -> String {
+    field
+        .children
+        .iter()
+        .find(|c| c.kind == "typeType")
+        .map(|c| {
+            let written = text(c);
+            let bare = written.split('<').next().unwrap_or(&written).to_owned();
+            bare.rsplit('.').next().unwrap_or(&bare).to_owned()
+        })
+        .unwrap_or_default()
+}
+
+fn allowed(options: &FieldVisibility, member: &Member<'_>) -> bool {
+    if member.has("private") {
+        return true;
+    }
+    if member.has("public") {
+        let kind = simple_type_text(member.declaration);
+        return (options.public_final && member.has("final"))
+            || (options.public_immutable && !kind.contains('[') && options.immutable_types.contains(&kind));
+    }
+    if member.has("protected") {
+        return options.protected_allowed;
+    }
+    options.package_allowed
+}
+
+/// A field of a class whose visibility is wider than the options allow.
+pub fn visibility_modifier(options: FieldVisibility) -> FindBoxed {
+    Box::new(move |root, _| {
+        let mut hits = Vec::new();
+        for visit in types(root).into_iter().filter(|v| v.node.kind == "classDeclaration") {
+            let Some(class_body) = body(visit.node) else { continue };
+            for member in members(class_body) {
+                let field = member.declaration;
+                let constant = member.has("static") && member.has("final");
+                let exempt = !member.annotations().is_disjoint(&options.ignored_annotations);
+                if field.kind != "fieldDeclaration" || constant || exempt {
+                    continue;
+                }
+                for name in declared_names(field) {
+                    if !allowed(&options, &member) && !options.public_member.is_match(&name) {
+                        hits.push(Hit::with(field.span, name));
+                    }
+                }
+            }
+        }
+        hits
+    })
+}

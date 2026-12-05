@@ -88,6 +88,19 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         let phrase = JavaRegex::new(&phrase).map_err(|error| BodyError::Invalid(error.to_string()))?;
         built(body, design::design_for_extension(body.optional_strings("ignored-annotations")?, phrase))
     })));
+    all.push(("visibility-modifier".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let pattern = body.required("public-member-pattern")?;
+        let options = design::FieldVisibility {
+            public_final: body.boolean_or("allow-public-final-fields", false)?,
+            public_immutable: body.boolean_or("allow-public-immutable-fields", false)?,
+            package_allowed: body.boolean_or("package-allowed", false)?,
+            protected_allowed: body.boolean_or("protected-allowed", false)?,
+            public_member: JavaRegex::new(&pattern).map_err(|error| BodyError::Invalid(error.to_string()))?,
+            ignored_annotations: body.optional_strings("ignore-annotation-canonical-names")?,
+            immutable_types: body.optional_strings("immutable-class-canonical-names")?,
+        };
+        built(body, design::visibility_modifier(options))
+    })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))
     })));
