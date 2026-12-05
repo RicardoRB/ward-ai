@@ -27,20 +27,20 @@ pub(super) fn read<'a>(
     };
     let held = notes_in(entry);
     if member.kind == "fieldDeclaration" {
-        fields.extend(fields_of(member, &held, is_static(entry)));
+        fields.extend(fields_of(member, &held, has_modifier(entry, "static")));
     } else {
-        methods.push(method(member, &held));
+        methods.push(method(member, &held, has_modifier(entry, "private")));
     }
 }
 
-fn is_static(entry: &SyntaxNode) -> bool {
+fn has_modifier(entry: &SyntaxNode, wanted: &str) -> bool {
     let modifiers: BTreeSet<String> = entry
         .children
         .iter()
         .filter(|child| HOLDERS.contains(&child.kind.as_str()))
         .map(text)
         .collect();
-    modifiers.contains("static")
+    modifiers.contains(wanted)
 }
 
 fn fields_of<'a>(node: &'a SyntaxNode, held: &Notes<'a>, is_static: bool) -> Vec<Field<'a>> {
@@ -61,7 +61,7 @@ fn fields_of<'a>(node: &'a SyntaxNode, held: &Notes<'a>, is_static: bool) -> Vec
         .collect()
 }
 
-fn method<'a>(node: &'a SyntaxNode, held: &Notes<'a>) -> Method<'a> {
+fn method<'a>(node: &'a SyntaxNode, held: &Notes<'a>, is_private: bool) -> Method<'a> {
     let type_node = first(node, "typeTypeOrVoid").and_then(|kind| first(kind, TYPE_TYPE));
     let own = held.merged(annotations(node));
     let notes = type_node.map_or_else(|| own.clone(), |t| own.merged(annotations(t)));
@@ -80,6 +80,7 @@ fn method<'a>(node: &'a SyntaxNode, held: &Notes<'a>) -> Method<'a> {
         notes,
         constructor: node.kind == "constructorDeclaration",
         returns,
+        is_private,
     }
 }
 

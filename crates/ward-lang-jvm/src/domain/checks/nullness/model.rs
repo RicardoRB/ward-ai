@@ -51,6 +51,7 @@ pub(super) struct Method<'a> {
     pub notes: Notes<'a>,
     pub constructor: bool,
     pub returns: Returns,
+    pub is_private: bool,
 }
 
 /// A formal parameter.

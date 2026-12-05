@@ -2,6 +2,7 @@
 use super::flow::{Call, Known, arguments, call};
 use super::library;
 use super::model::{Method, Type};
+use super::private_guards;
 use super::syntax::{self, BINARY, first, scan};
 use super::{Unit, hit, methods, written};
 use crate::domain::checks::support::Hit;
@@ -125,6 +126,7 @@ fn non_null_reference(target: &CallTarget, index: usize) -> bool {
 pub(super) fn dereference_nullable(unit: &Unit<'_>) -> Vec<Hit> {
     methods(unit, &|ty, method, hits| {
         let known = Known::of(ty, method);
+        let before = hits.len();
         for expression in syntax::expressions(method.body) {
             let parts = &expression.children;
             if parts.len() == BINARY
@@ -135,6 +137,7 @@ pub(super) fn dereference_nullable(unit: &Unit<'_>) -> Vec<Hit> {
                 hits.push(hit(&parts[0], written(&parts[0])));
             }
         }
+        private_guards::drop_checked(ty, method, hits, before);
     })
 }
 
