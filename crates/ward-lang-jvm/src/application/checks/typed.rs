@@ -165,6 +165,7 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
     vec![
         ("array-receiver-call".to_owned(), CheckFactory::new(array_receiver_call)),
         ("unsecured-cookie".to_owned(), CheckFactory::new(unsecured_cookie)),
+        ("compare-to-zero".to_owned(), simple(misc::compare_need, misc::compare_to_zero)),
         ("check-result-set".to_owned(), simple(misc::calls_need, misc::check_result_set)),
         ("enum-comparison".to_owned(), simple(misc::calls_and_shapes_need, misc::enum_comparison)),
         ("use-enum-collections".to_owned(), simple(misc::shapes_need, misc::use_enum_collections)),
