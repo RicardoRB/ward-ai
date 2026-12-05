@@ -1,7 +1,7 @@
 //! The workspace globs of `package.json`, `pnpm-workspace.yaml` and `pyproject.toml`.
 
 use std::path::{Path, PathBuf};
-use ward_analysis_engine::domain::rule::exclude_glob;
+use crate::domain::path_glob::path_glob;
 
 /// The deepest folder looked at below the root, as the project detection does.
 const MAX_SEARCH_DEPTH: usize = 4;
@@ -29,14 +29,12 @@ fn collect(dir: &Path, depth: usize, max_depth: usize, found: &mut Vec<PathBuf>)
     }
 }
 
-/// shortcut: character classes (`[ab]`) in a glob match nothing; no workspace in the fixtures or
-/// in the 0.12.x corpora uses one, add them to `exclude_glob` when a project needs them.
 pub fn matches_any(patterns: &[String], root: &Path, candidate: &Path) -> bool {
     if root == candidate {
         return false;
     }
     let relative = candidate.strip_prefix(root).map(|rest| rest.to_string_lossy().replace('\\', "/")).unwrap_or_default();
-    patterns.iter().map(|pattern| pattern.strip_prefix("./").unwrap_or(pattern).trim_end_matches('/')).any(|glob| exclude_glob(glob).is_ok_and(|regex| regex.is_match(&relative)))
+    patterns.iter().map(|pattern| pattern.strip_prefix("./").unwrap_or(pattern).trim_end_matches('/')).any(|glob| path_glob(glob).is_ok_and(|regex| regex.is_match(&relative)))
 }
 
 #[cfg(test)]
@@ -66,6 +64,8 @@ mod tests {
         assert!(globs(&["./apps/**", "x/"], "/r/apps/a/b"));
         assert!(globs(&["x/"], "/r/x"));
         assert!(!globs(&["**"], "/r"));
-        assert!(!globs(&["[a]"], "/r/a"));
+        assert!(globs(&["[a]"], "/r/a"));
+        assert!(globs(&["pkg-[a-c]*"], "/r/pkg-bx"));
+        assert!(!globs(&["pkg-[!a]"], "/r/pkg-a"));
     }
 }
