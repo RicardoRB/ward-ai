@@ -94,6 +94,46 @@ named_enum!(
     }
 );
 
+/// The family of build tools a project belongs to; init and doctor choose their support by it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Toolchain {
+    Jvm,
+    Node,
+    Python,
+    Go,
+    Rust,
+    Dotnet,
+    Swift,
+    None,
+}
+
+impl BuildTool {
+    pub fn toolchain(self) -> Toolchain {
+        match self {
+            BuildTool::Maven | BuildTool::Gradle => Toolchain::Jvm,
+            BuildTool::Npm | BuildTool::Pnpm | BuildTool::Yarn | BuildTool::Bun => Toolchain::Node,
+            BuildTool::Uv | BuildTool::Poetry | BuildTool::Pdm | BuildTool::Hatch | BuildTool::Pip => Toolchain::Python,
+            BuildTool::Go => Toolchain::Go,
+            BuildTool::Cargo => Toolchain::Rust,
+            BuildTool::Dotnet => Toolchain::Dotnet,
+            BuildTool::SwiftPm | BuildTool::Xcode | BuildTool::Tuist | BuildTool::XcodeGen => Toolchain::Swift,
+            BuildTool::None => Toolchain::None,
+        }
+    }
+
+    /// The executable on PATH that runs this build tool; the display name when 0.12.x names none.
+    pub fn executable(self) -> &'static str {
+        match self {
+            BuildTool::Maven => "mvn",
+            BuildTool::Gradle => "gradle",
+            BuildTool::SwiftPm => "swift",
+            BuildTool::Xcode | BuildTool::Tuist | BuildTool::XcodeGen => "xcodebuild",
+            BuildTool::None => "",
+            other => other.display_name(),
+        }
+    }
+}
+
 /// The tool that runs the per-package tasks of a workspace.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TaskRunner {
@@ -140,6 +180,15 @@ impl Project {
             task_runner: TaskRunner::None,
             repository_root: root.clone(),
             root,
+        }
+    }
+
+    /// The wrapper when the project has one, else the build tool's executable on PATH.
+    pub fn build_executable(&self) -> &'static str {
+        match self.build_tool {
+            BuildTool::Maven if self.wrapper => "./mvnw",
+            BuildTool::Gradle if self.wrapper => "./gradlew",
+            tool => tool.executable(),
         }
     }
 

@@ -4,6 +4,7 @@ pub mod agent;
 pub mod command_line;
 pub mod command_type;
 pub mod config;
+pub mod doctor;
 pub mod finding;
 pub mod format;
 pub mod gate;

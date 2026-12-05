@@ -29,6 +29,7 @@ pub enum Topic {
     Check,
     Format,
     Detect,
+    Doctor,
     Sbom,
     Licenses,
     Loop,
@@ -99,6 +100,7 @@ pub enum Action {
     Check(CheckArgs),
     Format(FormatArgs),
     Detect(Option<PathBuf>),
+    Doctor(Option<PathBuf>),
     Sbom(DocumentArgs),
     Licenses(DocumentArgs),
     Loop(LoopArgs),
@@ -532,6 +534,7 @@ fn command_action(name: &str, rest: &[String], base: usize, jobs_default: Option
         "check" => check_action(rest, base, jobs_default),
         "format" => format_action(rest, base),
         "detect" => detect_action(rest, base),
+        "doctor" => doctor_action(rest, base),
         "sbom" => document_action(rest, base, Topic::Sbom),
         "licenses" => document_action(rest, base, Topic::Licenses),
         "loop" => loop_action(rest, base),
@@ -596,6 +599,16 @@ fn detect_action(rest: &[String], base: usize) -> Action {
         Ok(found) if found.has(HELP) => Action::Help(Topic::Detect),
         Ok(found) if found.has(VERSION) => Action::Version,
         Ok(found) => Action::Detect(found.last("--directory").map(PathBuf::from)),
+    }
+}
+
+fn doctor_action(rest: &[String], base: usize) -> Action {
+    match Scanner::new(DETECT_OPTIONS.iter().collect(), rest, base, false).scan() {
+        Err(message) => Action::Error { message, topic: Topic::Doctor },
+        Ok(found) if found.has(HELP) => Action::Help(Topic::Doctor),
+        // 0.12.x declares no version for the command, so `-V` prints nothing.
+        Ok(found) if found.has(VERSION) => Action::Silent(0),
+        Ok(found) => Action::Doctor(found.last("--directory").map(PathBuf::from)),
     }
 }
 
@@ -835,7 +848,9 @@ mod tests {
         assert!(parse(&words("--verbose check"), None).verbose);
         assert!(parse(&words("check --verbose"), None).verbose);
         assert!(!parse(&words("check"), None).verbose);
-        assert_eq!(action("doctor --anything"), Action::Other("doctor".to_owned()));
+        assert_eq!(action("init --anything"), Action::Other("init".to_owned()));
+        assert_eq!(action("doctor -C app"), Action::Doctor(Some(PathBuf::from("app"))));
+        assert_eq!(action("doctor -V"), Action::Silent(0));
         assert_eq!(action("detect"), Action::Detect(None));
         assert_eq!(action("vulnerabilities"), Action::Usage(Topic::Vulnerabilities));
         assert_eq!(action("vulnerabilities --verbose"), Action::Usage(Topic::Vulnerabilities));

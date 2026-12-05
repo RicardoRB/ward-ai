@@ -2,7 +2,7 @@
 //! 0.12.x Dagger component is explicit too.
 
 use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, bundled_catalog, python_toolkit};
-use super::cli::{self, AgentServices, Environment, Services};
+use super::cli::{self, AgentServices, DoctorServices, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::openapi::{GitRevisionFiles, OpenApiNativeGates};
 use crate::application::openapi::OpenApiPreflight;
@@ -26,6 +26,8 @@ use super::agent::integrations;
 use super::init::{FileConfigurationStorage, OwnedSectionWriter};
 use super::learning::{system_instant, JsonLearningStore};
 use super::process::{GitProjectChanges, ProcessConsole};
+use super::doctor::{GithubReleaseLookup, ProcessRuntimeJdk, ProcessXcodeInspection, SystemEnvironmentInspection};
+use crate::application::doctor::{DoctorService, ToolchainPorts, UpdateCheck, OPT_OUT};
 use std::rc::Rc;
 use ward_analysis_engine::domain::format::{FormatterEntry, FormatterRegistry};
 use ward_frontend::infrastructure::format::java::{JavaFormatSyntax, JavaFormatter};
@@ -73,7 +75,8 @@ pub fn run_process() -> i32 {
     let quality_loop = QualityLoop::new(Box::new(ProcessAgentRunners), Box::new(GitWorkingTree::new(executor.clone())));
     let prompts = PromptGuard::new(Box::new(FileSystemProjectInspection), Box::new(TomlConfigurationReader), Box::new(FilePathExistence), Box::new(NativePromptScans::new(executor.clone(), Rc::clone(&configurations))));
     let agents = agent_services(&executor);
-    let services = Services { agents, check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
+    let doctor = doctor_services(&executor);
+    let services = Services { agents, doctor, check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
     cli::run(&args, &environment, &services, &mut std::io::stdout().lock(), &mut std::io::stderr().lock())
 }
 
@@ -88,4 +91,12 @@ fn agent_services(executor: &Rc<ProcessCommandExecutor>) -> AgentServices {
         learning: LearningService::new(Box::new(JsonLearningStore), Box::new(system_instant)),
         console: Box::new(ProcessConsole),
     }
+}
+
+/// The use cases of `ward doctor`.
+fn doctor_services(executor: &Rc<ProcessCommandExecutor>) -> DoctorServices {
+    let toolchains = ToolchainPorts { runtime_jdk: Box::new(ProcessRuntimeJdk::new(executor.clone())), xcode: Box::new(ProcessXcodeInspection::new(executor.clone())) };
+    let service = DoctorService::new(Rc::new(FileSystemProjectInspection), Box::new(SystemEnvironmentInspection::new(executor.clone())), Box::new(TomlConfigurationReader), Rc::new(integrations()), toolchains);
+    let opted_out = std::env::var_os(OPT_OUT).is_some_and(|value| !value.is_empty());
+    DoctorServices { service, updates: UpdateCheck::new(env!("CARGO_PKG_VERSION"), Box::new(GithubReleaseLookup), opted_out, cfg!(windows)) }
 }
