@@ -1,0 +1,15 @@
+module
+  import Foundation @1:8 from Foundation
+  function endpoints @3:6
+  function @3:1
+    block @3:18
+      constant api @4:9
+      constant login @5:9
+references
+  4:9 api write -> block constant api @4:9
+  4:15 URL read -> unresolved
+  5:9 login write -> block constant login @5:9
+  5:17 URL read -> unresolved
+  6:5 _ write -> unresolved
+  6:10 api read -> block constant api @4:9
+  6:15 login read -> block constant login @5:9

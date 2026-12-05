@@ -1,0 +1,11 @@
+module
+  class Box @1:8
+  class @1:1
+    variable size @2:9
+    block @3:13
+    function @4:9
+      parameter newValue @4:9
+      block @4:13
+references
+  4:15 print read -> unresolved
+  4:21 newValue read -> function parameter newValue @4:9

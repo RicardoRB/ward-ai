@@ -1,0 +1,8 @@
+module
+  import Testing @1:8 from Testing
+  function addition @3:6
+  function @3:1
+    block @3:17
+  lambda @8:10 open
+references
+  9:3 Text read -> unresolved open

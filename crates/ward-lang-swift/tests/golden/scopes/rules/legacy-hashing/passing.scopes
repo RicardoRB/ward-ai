@@ -1,0 +1,8 @@
+module
+  class Key @1:8
+  class @1:1
+    function hash @2:10
+    function @2:5
+      parameter hasher @2:20
+      block @2:42
+references

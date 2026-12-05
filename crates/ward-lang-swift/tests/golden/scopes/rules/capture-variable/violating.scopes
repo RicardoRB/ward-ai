@@ -1,0 +1,33 @@
+module
+  variable j @1:5
+  constant closure @2:5
+  variable c @5:5
+  constant closure2 @6:5
+  class Holder @9:7
+  lambda @2:27
+  lambda @6:28
+  class @9:1
+    variable inst @10:9
+    function m @11:10
+    function @11:5
+      block @11:14
+        constant closure3 @12:13
+        lambda @12:36
+references
+  1:5 j write -> module variable j @1:5
+  2:5 closure write -> module constant closure @2:5
+  2:30 j read -> module variable j @1:5
+  3:5 print read -> unresolved
+  3:11 j read -> module variable j @1:5
+  5:5 c write -> module variable c @5:5
+  6:5 closure2 write -> module constant closure2 @6:5
+  6:31 c read -> module variable c @5:5
+  7:5 print read -> unresolved
+  7:11 c read -> module variable c @5:5
+  10:9 inst write -> class variable inst @10:9
+  12:13 closure3 write -> block constant closure3 @12:13
+  12:39 inst read -> class variable inst @10:9
+  12:48 print read -> unresolved
+  12:54 inst read -> class variable inst @10:9
+  13:9 _ write -> unresolved
+  13:13 closure3 read -> block constant closure3 @12:13

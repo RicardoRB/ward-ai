@@ -1,0 +1,10 @@
+module
+  constant w @1:5
+  constant x @2:5
+references
+  1:5 w write -> module constant w @1:5
+  1:9 CGRectGetWidth read -> unresolved
+  1:24 rect read -> unresolved
+  2:5 x write -> module constant x @2:5
+  2:9 CGRectGetMinX read -> unresolved
+  2:23 rect read -> unresolved

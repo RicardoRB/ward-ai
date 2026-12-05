@@ -1,0 +1,82 @@
+module
+  function total @1:6
+  function run @8:6
+  class Pair @12:8
+  constant sum @20:5
+  constant point @25:5
+  function start @30:6
+  class Table @46:8
+  constant words @54:5
+  class Shape @56:6
+  constant left @60:6 [destructured]
+  constant right @60:12 [destructured]
+  constant pair @61:5
+  constant size @62:5
+  constant add @63:5
+  function @1:1
+    parameter first @2:5
+    parameter second @3:5
+    block @4:10
+  function @8:1
+    parameter times @8:10
+    parameter body @8:24
+    block @8:45
+  class @12:1
+    variable left @16:9
+    variable right @17:9
+  function @30:1
+    parameter owner @30:12
+    block @30:30
+      constant action @36:9
+      constant items @40:9
+      constant join @42:9
+      lambda @33:7
+        parameter value @33:9
+      lambda @36:18
+      lambda @42:16
+        parameter a @42:19
+        parameter b @42:27
+  class @46:1
+    function @47:5
+      parameter index @48:9
+      block @49:14
+  class @56:1
+    constant box @57:10
+  lambda @63:31 open
+references
+  5:5 first read -> function parameter first @2:5
+  5:13 second read -> function parameter second @3:5
+  9:5 body read -> function parameter body @8:24
+  9:10 times read -> function parameter times @8:10
+  20:5 sum write -> module constant sum @20:5
+  20:11 total read -> module function total @1:6
+  25:5 point write -> module constant point @25:5
+  31:5 run read -> module function run @8:6
+  34:9 print read -> unresolved
+  34:15 value read -> lambda parameter value @33:9
+  36:9 action write -> block constant action @36:9
+  36:26 owner read -> function parameter owner @30:12
+  37:9 print read -> unresolved
+  37:15 owner read -> function parameter owner @30:12
+  39:5 action read -> block constant action @36:9
+  40:9 items write -> block constant items @40:9
+  41:5 print read -> unresolved
+  41:11 items read -> block constant items @40:9
+  41:18 sum read -> module constant sum @20:5
+  41:23 point read -> module constant point @25:5
+  42:9 join write -> block constant join @42:9
+  42:39 a read -> lambda parameter a @42:19
+  42:43 b read -> lambda parameter b @42:27
+  43:5 print read -> unresolved
+  43:11 join read -> block constant join @42:9
+  43:23 words read -> module constant words @54:5
+  43:34 Table read -> module class Table @46:8
+  50:9 index read -> function parameter index @48:9
+  54:5 words write -> module constant words @54:5
+  60:6 left write -> module constant left @60:6
+  60:12 right write -> module constant right @60:12
+  61:5 pair write -> module constant pair @61:5
+  62:5 size write -> module constant size @62:5
+  63:5 add write -> module constant add @63:5
+  63:33 $0 read -> unresolved open
+  63:38 $1 read -> unresolved open

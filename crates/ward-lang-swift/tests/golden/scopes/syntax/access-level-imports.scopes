@@ -1,0 +1,12 @@
+module
+  import Foundation @1:17 from Foundation
+  import Combine @2:15 from Combine
+  import Dispatch @3:16 from Dispatch
+  import os @4:16 from os
+  import Darwin @5:20 from Darwin
+  import Security @6:29 from Security
+  import CoreData @7:33 from CoreData
+  import URL @8:33 from Foundation.URL
+  constant ready @10:5
+references
+  10:5 ready write -> module constant ready @10:5

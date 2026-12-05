@@ -1,0 +1,16 @@
+module
+  class Client @1:8
+  constant user @8:5
+  constant password @8:21
+  class @1:1
+    constant apiKey @2:9
+    variable password @3:9
+    constant authToken @4:16
+    constant signingSecretKey @5:9
+references
+  2:9 apiKey write -> class constant apiKey @2:9
+  3:9 password write -> class variable password @3:9
+  4:16 authToken write -> class constant authToken @4:16
+  5:9 signingSecretKey write -> class constant signingSecretKey @5:9
+  8:5 user write -> module constant user @8:5
+  8:21 password write -> module constant password @8:21

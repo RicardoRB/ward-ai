@@ -1,0 +1,4 @@
+module
+  constant value @5:5
+references
+  5:5 value write -> module constant value @5:5

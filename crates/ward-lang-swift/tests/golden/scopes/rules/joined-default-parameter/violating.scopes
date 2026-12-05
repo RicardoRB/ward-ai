@@ -1,0 +1,5 @@
+module
+  constant text @1:5
+references
+  1:5 text write -> module constant text @1:5
+  1:12 parts read -> unresolved

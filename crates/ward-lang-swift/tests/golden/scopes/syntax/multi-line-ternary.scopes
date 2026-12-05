@@ -1,0 +1,21 @@
+module
+  class Item @1:8
+  function price @5:6
+  function label @11:6
+  class @1:1
+    variable cost @2:9
+  function @5:1
+    parameter isNil @5:12
+    parameter x @5:25
+    parameter y @5:35
+    block @5:57
+  function @11:1
+    parameter flag @11:12
+    parameter name @11:24
+    block @11:49
+references
+  6:12 isNil read -> function parameter isNil @5:12
+  7:9 x read -> function parameter x @5:25
+  8:9 y read -> function parameter y @5:35
+  12:5 flag read -> function parameter flag @11:12
+  13:11 name read -> function parameter name @11:24

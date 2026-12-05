@@ -1,0 +1,30 @@
+module
+  function spaced @1:6
+  function other @2:6
+  function == @3:13
+  class S @4:8
+  function ! @5:13
+  function <=> @6:6
+  function @1:1
+    block @1:15
+  function @2:1
+    block @2:14
+  function @3:1
+    parameter lhs @3:17
+    parameter rhs @3:25
+    block @3:41
+  class @4:1 open
+    function == @4:35
+    function @4:23
+      parameter l @4:39
+      parameter r @4:45
+      block @4:59
+  function @5:1
+    parameter x @5:16
+    block @5:27
+  function @6:1
+    parameter l @6:11
+    parameter r @6:17
+    block @6:31
+references
+  5:29 x read -> function parameter x @5:16

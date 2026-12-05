@@ -1,0 +1,57 @@
+module
+  class Mode @1:15
+  class Box @5:20
+  class Spaced @17:7
+  class Source @20:19
+  class Hidden @34:16
+  class Local @38:19
+  class @1:10
+    constant first @2:8
+    constant second @3:8
+  class @5:1
+    constant secret @6:15
+    variable count @7:27
+    function run @10:17
+    function @8:3
+      block @8:19
+    function @9:3
+      block @9:10
+    function @10:3
+      block @10:23
+        constant local @11:9
+        function inner @12:10
+        constant closure @13:9
+        function @12:5
+          block @12:18
+        lambda @13:19 open
+          constant value @13:25
+  class @16:1
+    constant bar @18:15
+  class @20:1 open
+  class @24:1 open
+  class @25:1 open
+    function total @26:17
+    function @26:3
+      block @26:25
+  class @28:1 open
+    variable hidden @29:7
+    class Nested @30:10
+    block @29:20
+    class @30:3
+      constant member @31:9
+  class @34:1
+    constant member @35:7
+    class Kind @36:8
+    class @36:3
+  class @38:1
+    variable member @39:7
+references
+  6:15 secret write -> class constant secret @6:15
+  7:27 count write -> class variable count @7:27
+  11:9 local write -> block constant local @11:9
+  13:9 closure write -> block constant closure @13:9
+  13:25 value write -> lambda constant value @13:25
+  18:15 bar write -> class constant bar @18:15
+  31:9 member write -> class constant member @31:9
+  35:7 member write -> class constant member @35:7
+  39:7 member write -> class variable member @39:7

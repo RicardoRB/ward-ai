@@ -1,0 +1,16 @@
+module
+  class C @1:7
+  class D @4:20
+  class @1:1 open
+    function == @2:15
+    function @2:3
+      parameter lhs @2:19
+      parameter rhs @2:27
+      block @2:43
+  class @4:1
+    function == @5:15
+    function @5:3
+      parameter lhs @5:19
+      parameter rhs @5:27
+      block @5:43
+references

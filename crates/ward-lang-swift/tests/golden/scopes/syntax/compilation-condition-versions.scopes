@@ -1,0 +1,13 @@
+module
+  constant modern @2:5
+  constant modern @4:5
+  import Foundation @8:8 from Foundation
+  constant hasView @12:5
+  constant simulated @16:5
+  constant latest @20:5
+references
+  2:5 modern write -> module constant modern @2:5
+  4:5 modern write -> module constant modern @4:5
+  12:5 hasView write -> module constant hasView @12:5
+  16:5 simulated write -> module constant simulated @16:5
+  20:5 latest write -> module constant latest @20:5

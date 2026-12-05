@@ -1,0 +1,24 @@
+module
+  constant doubled @1:5
+  constant pairs @6:5
+  constant outer @10:5
+  lambda @1:26 open
+    constant base @2:7
+  lambda @6:30 open
+  lambda @10:24 open
+    lambda @11:16 open
+references
+  1:5 doubled write -> module constant doubled @1:5
+  1:15 values read -> unresolved
+  2:7 base write -> lambda constant base @2:7
+  2:14 $0 read -> unresolved open
+  3:10 base read -> lambda constant base @2:7
+  6:5 pairs write -> module constant pairs @6:5
+  6:13 values read -> unresolved
+  7:3 $0 read -> unresolved open
+  7:8 $1 read -> unresolved open
+  10:5 outer write -> module constant outer @10:5
+  10:13 values read -> unresolved
+  11:3 items read -> unresolved open
+  11:18 $0 read -> unresolved open
+  12:10 $0 read -> unresolved open

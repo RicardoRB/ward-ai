@@ -1,0 +1,34 @@
+module
+  function setUp @1:6
+  function @1:1
+    parameter queue @1:12
+    block @1:34
+      constant configuration @2:9
+      constant files @3:9
+      constant name @7:9
+      constant first @8:9
+      constant total @9:9
+      lambda @4:17 open
+      lambda @9:34 open
+references
+  2:9 configuration write -> block constant configuration @2:9
+  2:25 SessionConfiguration read -> unresolved
+  3:9 files write -> block constant files @3:9
+  3:17 FileManager read -> unresolved
+  4:5 queue read -> function parameter queue @1:12
+  5:9 print read -> unresolved open
+  5:15 configuration read -> block constant configuration @2:9
+  5:30 files read -> block constant files @3:9
+  7:9 name write -> block constant name @7:9
+  7:16 value read -> unresolved
+  7:25 String read -> unresolved
+  8:9 first write -> block constant first @8:9
+  8:17 pair read -> unresolved
+  9:9 total write -> block constant total @9:9
+  9:17 counts read -> unresolved
+  9:36 $0 read -> unresolved open
+  9:41 $1 read -> unresolved open
+  10:5 print read -> unresolved
+  10:11 name read -> block constant name @7:9
+  10:23 first read -> block constant first @8:9
+  10:30 total read -> block constant total @9:9

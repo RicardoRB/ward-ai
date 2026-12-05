@@ -1,0 +1,17 @@
+module
+  class Buffer @1:8
+  function read @3:6
+  function take @5:6
+  class @1:1
+  function @3:1
+    parameter buffer @3:13
+    block @3:39
+  function @5:1
+    parameter buffer @5:13
+    block @5:39
+      constant moved @6:7
+references
+  6:7 moved write -> block constant moved @6:7
+  6:23 buffer read -> function parameter buffer @5:13
+  7:3 read read -> module function read @3:6
+  7:8 moved read -> block constant moved @6:7

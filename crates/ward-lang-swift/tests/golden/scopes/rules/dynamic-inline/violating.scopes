@@ -1,0 +1,7 @@
+module
+  class C @1:7
+  class @1:1
+    function f @2:36
+    function @2:5
+      block @2:40
+references

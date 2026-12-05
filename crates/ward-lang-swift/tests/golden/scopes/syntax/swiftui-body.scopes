@@ -1,0 +1,24 @@
+module
+  class Row @1:8
+  class @1:1 open
+    variable dismiss @2:41
+    variable text @3:24
+    variable order @4:9
+    variable body @6:9
+    block @6:25
+      lambda @7:16 open
+        constant shape @8:17
+        lambda @17:26 open
+references
+  3:24 text write -> class variable text @3:24
+  7:9 HStack read -> unresolved open
+  8:17 shape write -> lambda constant shape @8:17
+  8:25 RoundedRectangle read -> unresolved open
+  9:13 StackView read -> unresolved open
+  9:30 order read -> class variable order @4:9
+  16:33 shape read -> lambda constant shape @8:17
+  18:21 shape read -> lambda constant shape @8:17
+  21:13 Text read -> unresolved open
+  21:18 order read -> class variable order @4:9
+  22:13 TextField read -> unresolved open
+  22:37 $text read -> unresolved open

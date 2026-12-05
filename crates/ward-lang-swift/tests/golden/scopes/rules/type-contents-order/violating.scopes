@@ -1,0 +1,32 @@
+module
+  class Screen @1:7
+  class Mode @8:6
+  class Source @13:10
+  class Box @18:8
+  class @1:1
+    function refresh @2:10
+    variable title @3:9
+    constant identifier @4:16
+    function @2:5
+      block @2:20
+    function @5:5
+      block @5:12
+  class @8:1
+    function describe @9:10
+    constant fast @10:10
+    function @9:5
+      block @9:31
+  class @13:1 open
+  class @18:1
+    function make @19:24
+    variable width @20:9
+    variable label @21:27
+    constant height @22:9
+    function @19:5
+      block @19:38
+references
+  3:9 title write -> class variable title @3:9
+  4:16 identifier write -> class constant identifier @4:16
+  19:40 Box read -> module class Box @18:8
+  20:9 width write -> class variable width @20:9
+  22:9 height write -> class constant height @22:9

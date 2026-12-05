@@ -1,0 +1,35 @@
+module
+  constant x @1:5
+  class L @2:6
+  function run @3:6
+  class Box @7:8
+  class @2:1
+    constant fr @2:15
+  function @3:1
+    parameter y @3:12
+    parameter zs @3:21
+    block @3:32
+      block @4:5
+        constant x @4:12
+        block @4:18
+      lambda @5:16
+        parameter i @5:18
+  class @7:1
+    function grab @9:10
+    constant app_goToLogin @10:16
+    function @8:5
+      parameter _dataDict @8:10
+      block @8:26
+    function @9:5
+      parameter a @9:17
+      block @9:25
+references
+  1:5 x write -> module constant x @1:5
+  4:12 x write -> block constant x @4:12
+  4:16 y read -> function parameter y @3:12
+  4:20 _ write -> unresolved
+  4:24 x read -> block constant x @4:12
+  5:5 _ write -> unresolved
+  5:9 zs read -> function parameter zs @3:21
+  5:23 i read -> lambda parameter i @5:18
+  10:16 app_goToLogin write -> class constant app_goToLogin @10:16

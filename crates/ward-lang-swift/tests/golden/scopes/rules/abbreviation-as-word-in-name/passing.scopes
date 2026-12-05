@@ -1,0 +1,16 @@
+module
+  constant urlValue @1:5
+  function place @2:6
+  class Sales @3:8
+  function @2:1
+    parameter bounds @2:15
+    parameter task @2:35
+    block @2:57
+  class @3:1
+    function < @4:17
+    function @4:5
+      parameter lhs @4:20
+      parameter rhs @4:35
+      block @4:58
+references
+  1:5 urlValue write -> module constant urlValue @1:5

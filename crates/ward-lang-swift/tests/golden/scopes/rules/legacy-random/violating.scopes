@@ -1,0 +1,9 @@
+module
+  constant n @1:5
+  constant m @2:5
+references
+  1:5 n write -> module constant n @1:5
+  1:9 Int read -> unresolved
+  1:13 arc4random read -> unresolved
+  2:5 m write -> module constant m @2:5
+  2:9 arc4random_uniform read -> unresolved

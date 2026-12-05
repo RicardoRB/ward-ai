@@ -1,0 +1,20 @@
+module
+  constant a @1:5
+  constant b @2:5
+  constant c @3:5
+  constant d @4:5
+  constant headers @5:5
+  variable optional @6:5
+references
+  1:5 a write -> module constant a @1:5
+  2:5 b write -> module constant b @2:5
+  2:10 foo read -> unresolved
+  2:20 bar read -> unresolved
+  3:5 c write -> module constant c @3:5
+  3:10 UUID read -> unresolved
+  3:23 UUID read -> unresolved
+  4:5 d write -> module constant d @4:5
+  5:5 headers write -> module constant headers @5:5
+  5:29 name read -> unresolved
+  5:40 name read -> unresolved
+  6:5 optional write -> module variable optional @6:5

@@ -1,0 +1,32 @@
+module
+  constant first @1:5
+  function helper @2:6
+  class Box @4:7
+  constant limit @17:5
+  constant mac @21:5
+  function platform @22:6
+  function @2:1
+    block @2:15
+  class @4:1
+    variable count @5:7
+    function reset @6:14
+    function read @8:8
+    variable total @10:7
+    variable flag @13:7
+    function write @14:8
+    function @6:3
+      block @6:22
+    function @8:3
+      block @8:15
+    function @14:3
+      block @14:16
+  function @22:1
+    block @22:17
+references
+  1:5 first write -> module constant first @1:5
+  5:7 count write -> class variable count @5:7
+  10:7 total write -> class variable total @10:7
+  13:7 flag write -> class variable flag @13:7
+  17:5 limit write -> module constant limit @17:5
+  18:1 limit2 write -> unresolved
+  21:5 mac write -> module constant mac @21:5
