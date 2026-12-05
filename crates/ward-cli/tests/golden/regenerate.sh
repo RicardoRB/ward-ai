@@ -28,3 +28,20 @@ ward check --profile nope --format json | norm > "$here/check-unknown-profile.js
 ward check --gate nope | norm > "$here/check-unknown-gate.txt"
 ward check --severity info | norm > "$here/check-severity-info.txt"
 ward check --severity info --format json | norm > "$here/check-severity-info.json"
+
+# A Python project: the `ward` and `ward-format` gates with findings, sections and counts.
+rm -rf "$work/py"
+cp -R "$here/../fixtures/python" "$work/py"
+cd "$work/py"
+git init -q
+norm() { sed -e "s#$work/py#<ROOT>#g" -e 's/"durationMs":[0-9]*/"durationMs":0/g'; }
+ward check | norm > "$here/python-check.txt"
+ward check --format json | norm > "$here/python-check.json"
+ward check --max-findings 2 | norm > "$here/python-max-findings.txt"
+ward check --max-findings 2 --format json | norm > "$here/python-max-findings.json"
+ward check --max-findings 0 --format json | norm > "$here/python-max-findings-all.json"
+ward check --severity error --max-findings 1 | norm > "$here/python-severity-error.txt"
+ward check --severity info --format json | norm > "$here/python-severity-info.json"
+ward check --profile edit --path m2.py --format json | norm > "$here/python-edit-one-file.json"
+ward check --profile edit --path m2.py --path unformatted.py | norm > "$here/python-edit-two-files.txt"
+ward check --profile edit --path README.md --format json | norm > "$here/python-edit-other-file.json"

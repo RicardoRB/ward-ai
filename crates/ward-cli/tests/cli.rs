@@ -85,7 +85,15 @@ fn golden(name: &str) -> String {
 }
 
 fn assert_run(args: &[&str], golden_file: &str, exit: i32) {
-    let (text, code) = Project::from("commands").normalised(args);
+    assert_fixture_run("commands", args, golden_file, exit);
+}
+
+fn assert_python(args: &[&str], golden_file: &str, exit: i32) {
+    assert_fixture_run("python", args, golden_file, exit);
+}
+
+fn assert_fixture_run(fixture: &str, args: &[&str], golden_file: &str, exit: i32) {
+    let (text, code) = Project::from(fixture).normalised(args);
     assert_eq!(text, golden(golden_file), "stdout of ward {args:?}");
     assert_eq!(code, exit, "exit code of ward {args:?}");
 }
@@ -244,7 +252,9 @@ fn native_gates_are_reported_as_not_available_yet_and_never_pass() {
     }
     assert!(json.contains("\"status\":\"UNAVAILABLE\""));
     assert!(json.contains("not available in the Rust build yet"), "{json}");
-    assert!(!json.contains("\"status\":\"PASSED\""));
+    for gate in ["ward", "secrets"] {
+        assert!(!json.contains(&format!("\"name\":\"{gate}\",\"type\":\"{gate}\",\"status\":\"PASSED\"")), "{json}");
+    }
     assert_eq!(out.status.code(), Some(1));
 }
 
@@ -276,5 +286,67 @@ fn a_directory_without_a_project_is_an_error() {
 fn commands_that_the_rust_build_does_not_have_yet_say_so() {
     let out = Project::from("commands").ward(&["doctor"]);
     assert_eq!(stderr(&out), "ward doctor: not available in the Rust build yet\n");
+    assert_eq!(out.status.code(), Some(2));
+}
+
+#[test]
+fn the_ward_and_format_gates_report_findings_sections_and_counts_like_the_jar() {
+    assert_python(&["check"], "python-check.txt", 1);
+    assert_python(&["check", "--format", "json"], "python-check.json", 1);
+}
+
+#[test]
+fn max_findings_caps_the_listed_findings_and_zero_lists_all() {
+    assert_python(&["check", "--max-findings", "2"], "python-max-findings.txt", 1);
+    assert_python(&["check", "--max-findings", "2", "--format", "json"], "python-max-findings.json", 1);
+    assert_python(&["check", "--max-findings", "0", "--format", "json"], "python-max-findings-all.json", 1);
+}
+
+#[test]
+fn severity_decides_which_findings_are_listed() {
+    assert_python(&["check", "--severity", "error", "--max-findings", "1"], "python-severity-error.txt", 1);
+    assert_python(&["check", "--severity", "info", "--format", "json"], "python-severity-info.json", 1);
+}
+
+#[test]
+fn the_edit_profile_reports_only_the_findings_of_the_edited_files() {
+    assert_python(&["check", "--profile", "edit", "--path", "m2.py", "--format", "json"], "python-edit-one-file.json", 1);
+    assert_python(
+        &["check", "--profile", "edit", "--path", "m2.py", "--path", "unformatted.py"],
+        "python-edit-two-files.txt",
+        1,
+    );
+    assert_python(&["check", "--profile", "edit", "--path", "README.md", "--format", "json"], "python-edit-other-file.json", 0);
+}
+
+#[test]
+fn a_ward_check_that_sets_an_architecture_table_is_not_run_without_it() {
+    let project = Project::from("python");
+    let toml = project.0.join("ward.toml");
+    let text = fs::read_to_string(&toml).expect("ward.toml");
+    fs::write(&toml, text.replace("uses = \"ward\"\n", "uses = \"ward\"\ncycles = []\n")).expect("write");
+    let (report, code) = project.normalised(&["check", "--gate", "ward"]);
+    assert!(report.contains("✗ ward — unavailable"), "{report}");
+    assert!(report.contains("sets cycles which the Rust build does not support yet"), "{report}");
+    assert_eq!(code, 1);
+}
+
+#[test]
+fn a_rule_whose_check_is_not_ported_is_an_execution_error_never_a_pass() {
+    let project = Project::from("python");
+    fs::write(project.0.join("ward-rules.toml"), "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"python.no-such-rule\"]\n").expect("write");
+    let (report, code) = project.normalised(&["check", "--gate", "ward"]);
+    assert!(report.contains("rule configuration error(s)") || report.contains("✗ ward"), "{report}");
+    assert_eq!(code, 1);
+}
+
+#[test]
+fn an_unknown_key_of_a_ward_check_is_a_configuration_error() {
+    let project = Project::from("python");
+    let toml = project.0.join("ward.toml");
+    let text = fs::read_to_string(&toml).expect("ward.toml");
+    fs::write(&toml, text.replace("uses = \"ward\"\n", "uses = \"ward\"\ncolour = 1\n")).expect("write");
+    let out = project.ward(&["check"]);
+    assert!(stderr(&out).starts_with("ward: 'checks.ward.colour' is not a key of an analysis check. Supported keys: ["), "{}", stderr(&out));
     assert_eq!(out.status.code(), Some(2));
 }

@@ -3,9 +3,10 @@
 pub mod command_line;
 pub mod command_type;
 pub mod config;
+pub mod finding;
 pub mod format;
-pub mod gate_definitions;
 pub mod gate;
+pub mod gate_definitions;
 pub mod partial;
 pub mod paths;
 pub mod process;

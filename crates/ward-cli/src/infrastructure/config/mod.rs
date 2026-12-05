@@ -1,5 +1,6 @@
 //! Reading `ward.toml`.
 
+mod analysis_parser;
 mod gate_parser;
 mod toml_reader;
 

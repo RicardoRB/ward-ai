@@ -1,13 +1,14 @@
 //! Wires the object graph of the process, explicitly: Rust has no runtime container and the
 //! 0.12.x Dagger component is explicit too.
 
-use super::analysis::UnavailableNativeGates;
+use super::analysis::{EngineNativeGates, FileSystemRuleConfigurations, FileSystemSourceUnits, UnavailableNativeGates, python_toolkit};
 use super::cli::{self, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::format::{EditorConfigFormatTargets, FileSystemSourceFiles};
 use super::process::ProcessCommandExecutor;
 use super::project::{FilePathExistence, FileSystemProjectInspection};
 use super::report::FileReportSink;
+use crate::application::analysis::{RuleConfigurationFiles, SourceUnits};
 use crate::application::check_service::CheckService;
 use crate::application::format::FormatService;
 use crate::application::gates::GateFactory;
@@ -23,20 +24,28 @@ pub fn run_process() -> i32 {
         jobs: std::env::var("WARD_JOBS").ok(),
     };
     let executor = Rc::new(ProcessCommandExecutor);
-    let factory = GateFactory::new(executor.clone(), Box::new(UnavailableNativeGates));
+    let registry = FormatterRegistry::new()
+        .with(FormatterEntry { formatter: Box::new(PythonFormatter), syntax: Box::new(PythonFormatSyntax) });
+    let format = Rc::new(FormatService::new(
+        registry,
+        Box::new(EditorConfigFormatTargets::new(executor.clone())),
+        Box::new(FileSystemSourceFiles),
+        Box::new(FileSystemSourceFiles),
+    ));
+    let sources: Rc<dyn SourceUnits> = Rc::new(FileSystemSourceUnits::new(executor.clone()));
+    let configurations: Rc<dyn RuleConfigurationFiles> = Rc::new(FileSystemRuleConfigurations);
+    let native = EngineNativeGates::new(
+        Rc::new(python_toolkit()),
+        (sources, configurations),
+        Rc::clone(&format),
+        Box::new(UnavailableNativeGates),
+    );
+    let factory = GateFactory::new(executor, Box::new(native));
     let check = CheckService::new(
         Box::new(FileSystemProjectInspection),
         Box::new(TomlConfigurationReader),
         factory,
         Box::new(FilePathExistence),
-    );
-    let registry = FormatterRegistry::new()
-        .with(FormatterEntry { formatter: Box::new(PythonFormatter), syntax: Box::new(PythonFormatSyntax) });
-    let format = FormatService::new(
-        registry,
-        Box::new(EditorConfigFormatTargets::new(executor)),
-        Box::new(FileSystemSourceFiles),
-        Box::new(FileSystemSourceFiles),
     );
     let services = Services { check, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
     cli::run(&args, &environment, &services, &mut std::io::stdout().lock(), &mut std::io::stderr().lock())

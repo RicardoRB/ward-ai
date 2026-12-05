@@ -1,6 +1,7 @@
 //! The text report of `ward check`: a header, one line per gate as it finishes, then the tally and
 //! the output of every gate that did not pass.
 
+use crate::domain::finding::{Finding, GateSection};
 use crate::domain::gate::{CheckReport, GateResult, GateStatus, OutputVisibility, SeverityThreshold};
 use crate::domain::gate_definitions;
 
@@ -10,6 +11,33 @@ const DASH: &str = " — ";
 
 pub fn header(version: &str) -> String {
     format!("Ward {version}\n\n")
+}
+
+/// One line per section when a gate that passed or failed checked several things, otherwise the
+/// single line of the gate.
+pub fn gate_lines(result: &GateResult) -> String {
+    let ran = matches!(result.status, GateStatus::Passed | GateStatus::Failed);
+    if !ran || result.sections.is_empty() {
+        return gate_line(result);
+    }
+    let gate = gate_definitions::display_name(&result.name);
+    result.sections.iter().map(|section| section_line(&gate, section)).collect::<Vec<_>>().join("\n")
+}
+
+fn section_line(gate: &str, section: &GateSection) -> String {
+    let marker = if section.errors > 0 { "✗" } else { "✓" };
+    let line = format!("{marker} {gate} · {}", section.name);
+    if section.errors > 0 {
+        format!("{line}{DASH}{}", count(section.errors, "error"))
+    } else if section.warnings > 0 {
+        format!("{line}{DASH}{}", count(section.warnings, "warning"))
+    } else {
+        line
+    }
+}
+
+fn count(number: u32, noun: &str) -> String {
+    format!("{number} {noun}{}", if number == 1 { "" } else { "s" })
 }
 
 pub fn gate_line(result: &GateResult) -> String {
@@ -26,6 +54,17 @@ fn suffix(result: &GateResult) -> String {
         GateStatus::Unavailable => format!("{DASH}unavailable"),
         GateStatus::ExecutionError => format!("{DASH}error"),
         GateStatus::Skipped => result.summary.as_ref().map_or_else(String::new, |summary| format!("{DASH}{summary}")),
+        _ => finished(result),
+    }
+}
+
+/// The vulnerability checks name their databases in every finished line.
+fn finished(result: &GateResult) -> String {
+    if let (true, Some(summary)) = (matches!(result.gate_type.as_str(), "vulnerabilities" | "dependency-trust"), &result.summary) {
+        return format!("{DASH}{summary}");
+    }
+    match (result.status, result.errors) {
+        (GateStatus::Failed, Some(errors)) => format!("{DASH}{errors} errors"),
         _ => String::new(),
     }
 }
@@ -33,16 +72,22 @@ fn suffix(result: &GateResult) -> String {
 /// The status, the tally and the details of every gate that ran and did not pass.
 pub fn summary(report: &CheckReport, threshold: SeverityThreshold) -> String {
     let mut text = format!(
-        "\nQuality Gate: {}\n{} passed · {} failed · {} skipped\n",
+        "\nQuality Gate: {}\n{}\n",
         report.status_name(),
-        report.count(GateStatus::Passed),
-        report.failed_count(),
-        report.count(GateStatus::Skipped)
+        tally(report)
     );
     for result in report.results.iter().filter(|r| !matches!(r.status, GateStatus::Passed | GateStatus::Skipped)) {
         text.push_str(&failure(result, threshold));
     }
     text
+}
+
+fn tally(report: &CheckReport) -> String {
+    let tally = format!("{} passed · {} failed · {} skipped", report.count(GateStatus::Passed), report.failed_count(), report.count(GateStatus::Skipped));
+    match (report.total_errors(), report.total_warnings()) {
+        (None, None) => tally,
+        (errors, warnings) => format!("{tally} ({} errors · {} warnings)", errors.unwrap_or(0), warnings.unwrap_or(0)),
+    }
 }
 
 fn failure(result: &GateResult, threshold: SeverityThreshold) -> String {
@@ -51,11 +96,34 @@ fn failure(result: &GateResult, threshold: SeverityThreshold) -> String {
         text.push_str(&prerequisite.remediation);
         text.push('\n');
     }
-    if OutputVisibility::of(result, threshold) != OutputVisibility::None {
+    let visible = result.visible_findings(threshold);
+    let visibility = OutputVisibility::of(result, threshold);
+    if matches!(visibility, OutputVisibility::Findings | OutputVisibility::Full) {
+        for finding in &visible.items {
+            text.push_str(&format!("{}\n", finding_line(finding)));
+        }
+        if visible.truncated {
+            text.push_str(&format!("  … {} more\n", visible.total - visible.hidden - visible.items.len()));
+        }
+    }
+    if visible.hidden > 0 {
+        text.push_str(&format!("  ({} below --severity {}; --severity info shows them)\n", visible.hidden, threshold.id()));
+    }
+    if matches!(visibility, OutputVisibility::Tail | OutputVisibility::Full) {
         text.push_str(&tail("stdout", &result.stdout));
         text.push_str(&tail("stderr", &result.stderr));
     }
     text
+}
+
+fn finding_line(finding: &Finding) -> String {
+    let location = match (&finding.file, finding.line, finding.column) {
+        (None, _, _) => String::new(),
+        (Some(file), None, _) => format!("{file} "),
+        (Some(file), Some(line), None) => format!("{file}:{line} "),
+        (Some(file), Some(line), Some(column)) => format!("{file}:{line}:{column} "),
+    };
+    format!("  {} {location}{} {}", finding.severity.label(), finding.rule_id, finding.message)
 }
 
 fn tail(label: &str, output: &str) -> String {
@@ -76,6 +144,7 @@ fn tail(label: &str, output: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::finding::{FindingSeverity, GateFindings};
     use crate::domain::gate::Prerequisite;
     use crate::domain::project::{BuildTool, Framework, Language, Project};
     use std::path::PathBuf;
@@ -93,6 +162,69 @@ mod tests {
         assert_eq!(gate_line(&GateResult::new("off", GateStatus::Skipped)), "– off");
         assert_eq!(gate_line(&GateResult::new("x", GateStatus::Unavailable)), "✗ x — unavailable");
         assert_eq!(gate_line(&GateResult::new("x", GateStatus::ExecutionError)), "✗ x — error");
+    }
+
+    fn finding(severity: FindingSeverity, file: Option<&str>, line: Option<u32>, column: Option<u32>) -> Finding {
+        Finding {
+            tool: "ward".to_owned(),
+            rule_id: "ward:python/x".to_owned(),
+            severity,
+            message: "msg".to_owned(),
+            file: file.map(str::to_owned),
+            line,
+            column,
+            help_uri: None,
+            path: Vec::new(),
+            confidence: None,
+            assumptions: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_finding_line_shows_as_much_of_the_location_as_the_finding_has() {
+        let line = |file, line, column| finding_line(&finding(FindingSeverity::Warning, file, line, column));
+        assert_eq!(line(Some("a.py"), Some(3), Some(5)), "  warning a.py:3:5 ward:python/x msg");
+        assert_eq!(line(Some("a.py"), Some(3), None), "  warning a.py:3 ward:python/x msg");
+        assert_eq!(line(Some("a.py"), None, Some(5)), "  warning a.py ward:python/x msg");
+        assert_eq!(line(None, Some(3), None), "  warning ward:python/x msg");
+    }
+
+    #[test]
+    fn a_gate_with_sections_has_one_line_per_section_and_the_others_one_line() {
+        let sections = vec![
+            GateSection { name: "naming".to_owned(), errors: 2, warnings: 0 },
+            GateSection { name: "style".to_owned(), errors: 0, warnings: 1 },
+            GateSection { name: "design".to_owned(), errors: 1, warnings: 0 },
+            GateSection { name: "clean".to_owned(), errors: 0, warnings: 0 },
+        ];
+        let failed = GateResult { sections: sections.clone(), ..GateResult::new("ward", GateStatus::Failed) };
+        assert_eq!(
+            gate_lines(&failed),
+            "✗ ward · naming — 2 errors\n✓ ward · style — 1 warning\n✗ ward · design — 1 error\n✓ ward · clean"
+        );
+        let errored = GateResult { sections, errors: Some(3), ..GateResult::new("ward", GateStatus::ExecutionError) };
+        assert_eq!(gate_lines(&errored), "✗ ward — error");
+        assert_eq!(gate_lines(&GateResult::new("ward", GateStatus::Passed)), "✓ ward");
+    }
+
+    #[test]
+    fn a_failed_gate_names_its_error_count_and_the_tally_adds_the_counts_of_all_gates() {
+        let counted = GateResult { errors: Some(2), warnings: Some(1), ..GateResult::new("fmt", GateStatus::Failed) };
+        assert_eq!(gate_line(&counted), "✗ fmt — 2 errors");
+        let vulnerabilities = GateResult { summary: Some("db of today".to_owned()), ..GateResult::new("v", GateStatus::Passed).with_type("vulnerabilities") };
+        assert_eq!(gate_line(&vulnerabilities), "✓ v — db of today");
+        let text = summary(&report(vec![counted, GateResult::new("ok", GateStatus::Passed)]), SeverityThreshold::Warning);
+        assert!(text.contains("1 passed · 1 failed · 0 skipped (2 errors · 1 warnings)\n"), "{text}");
+    }
+
+    #[test]
+    fn a_failure_lists_its_findings_the_overflow_and_what_the_threshold_hides() {
+        let mut items: Vec<Finding> = (1..=3).map(|n| finding(FindingSeverity::Error, Some("a.py"), Some(n), Some(1))).collect();
+        items.push(finding(FindingSeverity::Note, Some("a.py"), Some(9), Some(1)));
+        let failed = GateResult { findings: GateFindings::of(items).with_limit(2), ..GateResult::new("ward", GateStatus::Failed) };
+        let text = summary(&report(vec![failed]), SeverityThreshold::Warning);
+        let expected = "\nCommand:\n\n  error a.py:1:1 ward:python/x msg\n  error a.py:2:1 ward:python/x msg\n  … 1 more\n  (1 below --severity warning; --severity info shows them)\n";
+        assert!(text.ends_with(expected), "{text}");
     }
 
     #[test]

@@ -43,6 +43,17 @@ pub struct PartialGateConfiguration {
     pub command: Vec<String>,
 }
 
+/// The keys of a `ward` check that choose its rules.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AnalysisSettings {
+    /// `rules`: the ids this check runs; empty selects through `ward-rules.toml`.
+    pub rules: Vec<String>,
+    /// `rules-file`: the project-relative path of the rule configuration file.
+    pub rules_file: Option<String>,
+    /// Keys that are set but that the Rust build cannot honour yet (`layers`, `cycles`, ...).
+    pub unsupported: Vec<String>,
+}
+
 /// One `[checks.<name>]` table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GateConfiguration {
@@ -54,6 +65,7 @@ pub struct GateConfiguration {
     pub partial: Option<PartialGateConfiguration>,
     /// The `minimum` of a mutation or coverage check, when set.
     pub minimum: Option<i64>,
+    pub analysis: AnalysisSettings,
 }
 
 impl GateConfiguration {
@@ -67,6 +79,7 @@ impl GateConfiguration {
             profiles: vec![DEFAULT_PROFILE.to_owned()],
             partial: None,
             minimum: None,
+            analysis: AnalysisSettings::default(),
         }
     }
 
