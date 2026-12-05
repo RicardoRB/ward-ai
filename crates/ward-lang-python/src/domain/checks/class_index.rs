@@ -1,0 +1,87 @@
+//! The classes of a module by name, read from their text.
+use super::helpers::of_kinds;
+use super::shapes::class_name_of;
+use super::support::{Pattern, java_pattern};
+use std::collections::{BTreeMap, BTreeSet};
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_engine::domain::check::text;
+
+static BASES: Pattern =
+    Pattern::new(|| java_pattern("^(?:async\\s*)?class\\s*\\w+\\s*\\(([^)]*)\\)"));
+static ASSIGNMENT: Pattern = Pattern::new(|| java_pattern("^([A-Za-z_]\\w*)(?::[^=]*)?=(?!=)"));
+static DEF_NAME: Pattern = Pattern::new(|| java_pattern("def\\s*(\\w+)\\s*\\("));
+
+/// What the text of a class declares.
+pub struct Info<'t> {
+    /// The text of the class.
+    pub text: String,
+    /// The base expressions, without keyword arguments.
+    pub bases: Vec<String>,
+    /// The names after `def` anywhere in the text.
+    pub members: BTreeSet<String>,
+    /// The class node.
+    pub node: &'t SyntaxNode,
+}
+
+/// The classes of the tree by name; the first of two with one name wins.
+#[must_use]
+pub fn classes(root: &SyntaxNode) -> BTreeMap<String, Info<'_>> {
+    let mut found = BTreeMap::new();
+    for visit in of_kinds(root, &["classdef"]) {
+        let source = text(visit.node);
+        let name = class_name_of(&source);
+        if !name.is_empty() {
+            found.entry(name).or_insert_with(|| Info {
+                bases: bases(&source),
+                members: members(&source),
+                text: source,
+                node: visit.node,
+            });
+        }
+    }
+    found
+}
+
+fn bases(class_text: &str) -> Vec<String> {
+    BASES.captures(class_text).map_or_else(Vec::new, |header| {
+        header
+            .text(1)
+            .split(',')
+            .filter(|base| !base.contains('=') && !base.trim().is_empty())
+            .map(|base| base.trim().to_owned())
+            .collect()
+    })
+}
+
+fn members(class_text: &str) -> BTreeSet<String> {
+    DEF_NAME
+        .captures_all(class_text)
+        .iter()
+        .map(|def| def.text(1).to_owned())
+        .collect()
+}
+
+/// The names the class `name` assigns directly in its body.
+#[must_use]
+pub fn class_assignments(root: &SyntaxNode, name: &str) -> BTreeSet<String> {
+    of_kinds(root, &["expr_stmt", "annassign"])
+        .into_iter()
+        .filter(|visit| super::shapes::nearest_scope_class(&visit.ancestors) == name)
+        .filter_map(|visit| {
+            ASSIGNMENT
+                .captures(&text(visit.node))
+                .map(|found| found.text(1).to_owned())
+        })
+        .collect()
+}
+
+/// The name of the closest class around a node with these ancestors, or empty.
+#[must_use]
+pub fn enclosing_class(ancestors: &[&SyntaxNode]) -> String {
+    ancestors
+        .iter()
+        .rev()
+        .find(|a| a.kind == "classdef")
+        .map(|a| class_name_of(&text(a)))
+        .unwrap_or_default()
+}
