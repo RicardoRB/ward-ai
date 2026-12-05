@@ -27,8 +27,9 @@ fn attribute(tag: &BytesStart<'_>, name: &str) -> Option<String> {
     tag.attributes().flatten().find(|found| found.key.local_name().as_ref() == name).and_then(|found| found.normalized_value(quick_xml::XmlVersion::Implicit1_0).ok().map(|value| value.into_owned()))
 }
 
+/// A positive count: like `SafeXml.intAttribute` of 0.12.x, zero, negative and malformed values are absent.
 fn number(tag: &BytesStart<'_>, name: &str) -> Option<u32> {
-    attribute(tag, name)?.trim().parse().ok()
+    attribute(tag, name)?.trim().parse().ok().filter(|value| *value > 0)
 }
 
 impl Collector {
@@ -50,8 +51,7 @@ impl Collector {
     fn mark(&mut self, tag: &BytesStart<'_>) {
         let (Some(_), Some(line)) = (&self.file, number(tag, "nr")) else { return };
         self.coverable.insert(line);
-        // 0.12.x counted a line with ci="0" as covered; a covered instruction count above 0 is the meaning.
-        if number(tag, "ci").is_some_and(|covered| covered > 0) {
+        if number(tag, "ci").is_some() {
             self.covered.insert(line);
         }
         let (missed, hit) = (number(tag, "mb").unwrap_or(0), number(tag, "cb").unwrap_or(0));
@@ -114,6 +114,13 @@ mod tests {
         let foo = &hits.entries[0].lines;
         assert_eq!((foo.coverable.len(), foo.covered.len(), foo.branch_count(), foo.covered_branch_count()), (2, 1, 2, 1));
         assert_eq!(hits.entries[0].kind, Kind::PackageFile);
+    }
+
+    #[test]
+    fn zero_and_negative_counts_are_absent_as_in_0_12_x() {
+        let report = "<report><package name=\"p\"><sourcefile name=\"A.java\"><line nr=\"0\" ci=\"1\"/><line nr=\"-2\" ci=\"1\"/><line nr=\"5\" ci=\"0\" mb=\"0\" cb=\"0\"/></sourcefile></package></report>";
+        let lines = &read(Path::new("j.xml"), report).expect("valid").entries[0].lines;
+        assert_eq!((lines.coverable.len(), lines.covered.len(), lines.branch_count()), (1, 0, 0));
     }
 
     #[test]
