@@ -114,3 +114,61 @@ pub fn proper_logger(names: LoggerNames) -> FindBoxed {
             .collect()
     })
 }
+
+type Parameters = Vec<(String, String)>;
+
+fn parameters_of(constructor: &SyntaxNode) -> Parameters {
+    let Some(list) = kid(constructor, "formalParameters") else {
+        return Vec::new();
+    };
+    let mut all: Vec<&SyntaxNode> = super::jnodes::kids(list, "formalParameter");
+    for rest in super::jnodes::kids(list, "formalParameterList") {
+        all.extend(super::jnodes::kids(rest, "formalParameter"));
+    }
+    all.into_iter()
+        .map(|parameter| {
+            let written = |kind| kid(parameter, kind).map(text).unwrap_or_default();
+            (written("variableDeclaratorId"), written("typeType"))
+        })
+        .collect()
+}
+
+fn chained_arguments(call: &SyntaxNode) -> Vec<&SyntaxNode> {
+    kid(call, "arguments")
+        .and_then(|list| kid(list, "expressionList"))
+        .map(|list| super::jnodes::kids(list, "expression"))
+        .unwrap_or_default()
+}
+
+fn ignores(own: &Parameters, target: &Parameters, args: &[&SyntaxNode]) -> bool {
+    target.iter().zip(args).any(|((name, ty), argument)| {
+        own.iter().find(|(n, _)| n == name).is_some_and(|(_, own_type)| own_type == ty)
+            && !super::support::all_descendants(argument).into_iter().any(|n| n.kind == "identifier" && text(n) == *name)
+    })
+}
+
+/// A `this(...)` call that does not pass on a parameter the called constructor also takes.
+pub fn chaining_constructor() -> FindBoxed {
+    Box::new(|root, _| {
+        let mut hits = Vec::new();
+        for visit in visits(root, &|k| k == CLASS) {
+            let constructors: Vec<&SyntaxNode> =
+                members_of(visit.node).into_iter().map(|m| m.node).filter(|d| d.kind == members::CONSTRUCTOR).collect();
+            for caller in &constructors {
+                let own = parameters_of(caller);
+                let calls = super::support::all_descendants(caller).into_iter().filter(|n| {
+                    n.kind == "methodCall" && n.children.first().is_some_and(|c| c.kind == "'this'")
+                });
+                for call in calls {
+                    let arguments = chained_arguments(call);
+                    let mut fits = constructors.iter().filter(|c| parameters_of(c).len() == arguments.len());
+                    let target = fits.next().filter(|_| fits.next().is_none());
+                    if target.is_some_and(|t| ignores(&own, &parameters_of(t), &arguments)) {
+                        hits.push(Hit::at(call.span));
+                    }
+                }
+            }
+        }
+        hits
+    })
+}

@@ -222,6 +222,8 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
         ("time-from-int".to_owned(), simple(misc::byte_need, misc::time_from_int)),
         ("floating-compare-to".to_owned(), simple(misc::byte_need, misc::floating_compare_to)),
         ("array-equals".to_owned(), CheckFactory::new(array_equals)),
+        ("compile-time-constant".to_owned(), simple(misc::constant_need, misc::compile_time_constant)),
+        ("conditional-promotion".to_owned(), simple(misc::byte_need, misc::conditional_promotion)),
         ("byte-add".to_owned(), simple(misc::byte_need, misc::byte_add)),
         ("redundant-instanceof".to_owned(), simple(misc::instanceof_need, misc::redundant_instanceof)),
         ("call-super".to_owned(), CheckFactory::new(call_super)),
