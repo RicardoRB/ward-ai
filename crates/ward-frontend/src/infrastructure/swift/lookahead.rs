@@ -342,7 +342,7 @@ pub(crate) fn predicate(text: &str, s: &Stream, p: usize) -> Option<bool> {
         "SwiftPatternLookahead.isLabeledSubscript(_input)" => labeled_subscript(s, p),
         "SwiftContextualKeywords.isContextualTypeKeyword(_input)" => matches!(
             first(),
-            "any" | "some" | "borrowing" | "consuming" | "sending" | "each"
+            "any" | "some" | "borrowing" | "consuming" | "sending" | "each" | "isolated"
         ),
         "SwiftContextualKeywords.isContextualOperator(_input)" => contextual_operator(s, p),
         "SwiftSupport.isBinaryOp(_input)" => binary_op(s, p),

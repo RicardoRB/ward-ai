@@ -37,7 +37,7 @@ impl AnalysisCache for FileAnalysisCache {
             fs::rename(&temporary, self.directory.join(format!("{key}{SUFFIX}")))
         });
         if stored.is_err() {
-            log::debug!("event=cache-write-failed");
+            log::trace!("event=cache-write-failed");
         }
     }
 }

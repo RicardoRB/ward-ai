@@ -9,7 +9,7 @@ import org.antlr.v4.runtime.TokenStream;
 final class SwiftContextualKeywords {
   /** Words that are keywords only where a type starts, so they stay identifiers elsewhere. */
   private static final Set<String> CONTEXTUAL_TYPE_KEYWORDS =
-      Set.of("any", "some", "borrowing", "consuming", "sending", "each");
+      Set.of("any", "some", "borrowing", "consuming", "sending", "each", "isolated");
 
   /** Words that are prefix operators only before an operand, so they stay identifiers elsewhere. */
   private static final Set<String> CONTEXTUAL_OPERATOR_WORDS = Set.of("consume", "each");

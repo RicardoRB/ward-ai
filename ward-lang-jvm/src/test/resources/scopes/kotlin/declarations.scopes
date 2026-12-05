@@ -1,0 +1,48 @@
+module
+  import Items @3:26 from java.util.List
+  import Instant @4:18 from java.time.Instant
+  type Prices @6:11 [type_only]
+  class Cart @8:7
+  class Base @18:12
+  class Color @20:12
+  class Named @29:11
+  function describe @33:10
+  class @8:1 open
+    constant owner @8:16
+    variable size @8:35
+    parameter start @8:46
+    constant first @9:9
+    class Factory @11:22
+    function stamp @15:9
+    class @11:5
+      function empty @12:13
+      function @12:9
+    function @15:5
+  class @18:1
+  class @20:1 open
+    constant code @20:22
+    constant RED @21:5 [const]
+    constant GREEN @22:5 [const]
+    function toString @23:22
+    function twice @26:9
+    function @23:9
+    function @26:5
+  class @29:1 open
+    constant name @30:9
+  function @33:1 open
+    parameter prices @33:19
+    parameter items @33:35
+    block @33:65
+      constant total @34:9
+references
+  9:9 first write -> class constant first @9:9
+  9:17 start read -> class parameter start @8:46
+  9:25 size read -> class variable size @8:35
+  12:29 Cart read -> module class Cart @8:7
+  15:28 Instant read -> module import Instant @4:18
+  26:19 code read -> class constant code @20:22
+  34:9 total write -> block constant total @34:9
+  34:17 prices read -> function parameter prices @33:19
+  35:12 owner read -> unresolved open
+  35:20 total read -> block constant total @34:9
+  35:28 items read -> function parameter items @33:35

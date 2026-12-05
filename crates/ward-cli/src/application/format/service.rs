@@ -62,7 +62,7 @@ impl FormatService {
             Some(entry) => evaluator::process(root, target, entry, (self.reader.as_ref(), self.sink.as_ref()), write),
             None => FormatFileOutcome::new(&target.relative_path, super::Verdict::Failed, 0, &format!("No formatter for {:?}.", target.language)),
         };
-        log::debug!("event=format-file verdict={}", outcome.verdict.id());
+        log::trace!("event=format-file verdict={}", outcome.verdict.id());
         outcome
     }
 

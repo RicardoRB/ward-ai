@@ -44,7 +44,7 @@ impl AnalysisCache for FileAnalysisCache {
     fn write(&self, key: &str, value: &str) {
         let Some(entry) = self.entry(key) else { return };
         if self.store(&entry, value).is_err() {
-            log::debug!("event=cache-write-failed");
+            log::trace!("event=cache-write-failed");
         }
     }
 }

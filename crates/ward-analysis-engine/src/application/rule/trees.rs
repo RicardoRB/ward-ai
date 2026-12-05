@@ -39,7 +39,7 @@ fn parse_once(
     };
     match result.diagnostics.into_iter().next() {
         Some(first) => {
-            log::debug!("event=syntax-error language={:?}", unit.language());
+            log::trace!("event=syntax-error language={:?}", unit.language());
             collector.finding(first);
             None
         }

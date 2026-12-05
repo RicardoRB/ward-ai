@@ -53,6 +53,7 @@ pub struct Environment {
 /// Runs the command line and returns the exit code: 0 ok, 1 a gate failed, 2 an error.
 pub fn run(argv: &[String], env: &Environment, services: &Services, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     let parsed = args::parse(argv, env.jobs.as_deref());
+    super::logging::set_verbose(parsed.verbose);
     if parsed.verbose {
         log(err, "event=command-start command=ward");
     }

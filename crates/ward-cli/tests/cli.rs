@@ -722,3 +722,16 @@ fn editing_the_file_a_unit_follows_a_call_into_changes_its_cached_findings() {
     let text = stdout(&project.ward(&["check"]));
     assert!(!text.contains("ward:python/path-injection"), "{text}");
 }
+
+/// 0.12.x's stderr log: quiet without `--verbose`; with it the stage lines (FINE) but no per-file
+/// line (FINER), and stdout stays pure JSON.
+#[test]
+fn verbose_logs_the_stage_lines_on_stderr_and_a_normal_run_logs_nothing() {
+    let project = Project::from("python");
+    assert_eq!(stderr(&project.ward(&["check", "--format", "json"])), "");
+    let out = project.ward(&["--verbose", "check", "--format", "json"]);
+    let err = stderr(&out);
+    assert!(err.contains("[FINE] ward_analysis_engine::application::rule::engine: event=cache-run analyzed="), "{err}");
+    assert!(!err.contains("[FINER]") && !err.contains("event=cache-miss"), "{err}");
+    assert!(stdout(&out).trim_start().starts_with('{') && !stdout(&out).contains("[FINE]"));
+}

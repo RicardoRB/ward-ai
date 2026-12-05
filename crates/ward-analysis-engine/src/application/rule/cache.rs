@@ -50,10 +50,10 @@ pub(super) fn through(
     analyse: impl FnOnce() -> RuleRunCollector,
 ) -> (RuleRunCollector, bool) {
     if let Some(run) = cache.read(key).and_then(|text| decode(&text)) {
-        log::debug!("event=cache-hit");
+        log::trace!("event=cache-hit");
         return (run, true);
     }
-    log::debug!("event=cache-miss");
+    log::trace!("event=cache-miss");
     let run = analyse();
     if let Some(text) = encode(&run) {
         cache.write(key, &text);
@@ -148,4 +148,52 @@ fn decode_error(item: &Value) -> Option<RuleExecutionError> {
         path: text_of(item, "path"),
         reason: text_of(item, "reason")?,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+
+    /// Every record at or above trace, as level and message; tests in parallel add theirs too.
+    struct Capture(Mutex<Vec<(log::Level, String)>>);
+
+    impl log::Log for Capture {
+        fn enabled(&self, _: &log::Metadata) -> bool {
+            true
+        }
+        fn log(&self, record: &log::Record) {
+            self.0.lock().expect("capture").push((record.level(), record.args().to_string()));
+        }
+        fn flush(&self) {}
+    }
+
+    static CAPTURE: Capture = Capture(Mutex::new(Vec::new()));
+
+    #[derive(Default)]
+    struct Memory(Mutex<HashMap<String, String>>);
+
+    impl AnalysisCache for Memory {
+        fn read(&self, key: &str) -> Option<String> {
+            self.0.lock().expect("memory").get(key).cloned()
+        }
+        fn write(&self, key: &str, value: &str) {
+            self.0.lock().expect("memory").insert(key.to_owned(), value.to_owned());
+        }
+    }
+
+    /// #994: per-file cache lines stay below the debug level of `--verbose`, at trace.
+    #[test]
+    fn per_file_cache_lines_log_at_trace_not_debug() {
+        log::set_logger(&CAPTURE).expect("one logger per test binary");
+        log::set_max_level(log::LevelFilter::Trace);
+        let cache = Memory::default();
+        for key in ["a", "b", "c", "a", "b"] {
+            through(&cache, key, RuleRunCollector::default);
+        }
+        let records = CAPTURE.0.lock().expect("capture");
+        let per_file = |level: log::Level| records.iter().filter(|(at, text)| *at == level && (text == "event=cache-hit" || text == "event=cache-miss")).count();
+        assert_eq!((per_file(log::Level::Debug), per_file(log::Level::Trace) >= 5), (0, true));
+    }
 }

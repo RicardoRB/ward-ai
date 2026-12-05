@@ -212,6 +212,7 @@ Contextual_keyword
         | 'borrowing'
         | 'consuming'
         | 'sending'
+        | 'isolated'
         | 'each'
         | 'consume'
         | 'macro'

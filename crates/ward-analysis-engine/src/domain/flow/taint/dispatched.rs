@@ -6,7 +6,8 @@
 //! specification already matches the call, so calls to library types keep their own matching.
 //!
 //! A receiver whose class cannot be decided is followed only when one subtype of its declared type
-//! declares the method.
+//! declares the method. A validated use (`what:validator@index`) is renamed the same way, by the
+//! validator it names and its `ward:arity:` annotation.
 
 use super::local::LocalMethod;
 use super::spec::TaintSpec;
@@ -15,6 +16,7 @@ use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSite, FlowSiteKind};
 
 const CREATED_AS: &str = "ward:created-as:";
 const SUPER_MARK: &str = "#ward:super:";
+const ARITY: &str = "ward:arity:";
 
 /// The methods the graphs declare, as `owner#name/arity`, and the subtypes of each type.
 struct Known {
@@ -83,16 +85,15 @@ fn dispatched(graph: &ControlFlowGraph, known: &Known, spec: &TaintSpec) -> Cont
         .unwrap_or_else(|_| graph.clone())
 }
 
-/// The class a call is renamed to. shortcut: only calls are renamed, not the validated uses that
-/// the Java engine also renames; port that with the validated-use summaries.
+/// The class a call or a validated use is renamed to.
 fn owner_of(site: &FlowSite, known: &Known, spec: &TaintSpec) -> Option<String> {
-    if site.kind != FlowSiteKind::Call
+    if !matches!(site.kind, FlowSiteKind::Call | FlowSiteKind::Validated)
         || site.qualifier.is_empty() && site.receiver_type.is_none()
         || matched(site, spec)
     {
         return None;
     }
-    let key = LocalMethod::key_of(&site.name, site.arguments.len());
+    let key = call_key(site)?;
     if site.qualifier.is_empty() {
         return site
             .receiver_type
@@ -100,6 +101,22 @@ fn owner_of(site: &FlowSite, known: &Known, spec: &TaintSpec) -> Option<String> 
             .filter(|kind| known.methods.contains(&format!("{kind}#{key}")));
     }
     direct_owner(site, known, &key).or_else(|| only_implementor(site, known, &key))
+}
+
+/// `name/arity` of the method a site reaches; a validated use without its arity reaches none.
+fn call_key(site: &FlowSite) -> Option<String> {
+    if site.kind != FlowSiteKind::Validated {
+        return Some(LocalMethod::key_of(&site.name, site.arguments.len()));
+    }
+    let start = site.name.find(':')? + 1;
+    let end = site.name.rfind('@').filter(|end| *end >= start)?;
+    let arity = site
+        .annotations
+        .iter()
+        .find_map(|annotation| annotation.strip_prefix(ARITY))?
+        .parse()
+        .ok()?;
+    Some(LocalMethod::key_of(&site.name[start..end], arity))
 }
 
 fn direct_owner(site: &FlowSite, known: &Known, key: &str) -> Option<String> {
@@ -190,6 +207,22 @@ mod tests {
         let users = graph("Users#byName(1)", Vec::new());
         assert_eq!(qualifier_after(call("users", Some("Users")), std::slice::from_ref(&users)), "Users");
         assert_eq!(qualifier_after(call("users", Some("Other")), &[users]), "users");
+    }
+
+    #[test]
+    fn a_validated_use_is_renamed_by_its_validator_and_arity() {
+        let users = graph("Users#check(1)", Vec::new());
+        let validated = |notes: &[&str]| FlowSite {
+            kind: FlowSiteKind::Validated,
+            name: "path:check@0".to_owned(),
+            annotations: notes.iter().map(|note| (*note).to_owned()).collect(),
+            arguments: Vec::new(),
+            ..call("users", Some("Users"))
+        };
+        let found = std::slice::from_ref(&users);
+        assert_eq!(qualifier_after(validated(&["ward:arity:1"]), found), "Users");
+        assert_eq!(qualifier_after(validated(&["ward:arity:2"]), found), "users");
+        assert_eq!(qualifier_after(validated(&[]), found), "users");
     }
 
     #[test]

@@ -71,7 +71,7 @@ fn run_rule(
     match matches_of(rule, unit, root, frontend, views) {
         Ok(matches) => report(rule.definition(), unit, root, &matches, frontend, collector),
         Err(_) => {
-            log::debug!("event=rule-failed rule={}", rule.definition().id());
+            log::trace!("event=rule-failed rule={}", rule.definition().id());
             collector.record_error(RuleExecutionError {
                 rule_id: Some(rule.definition().id().to_owned()),
                 path: Some(unit.path().to_owned()),
