@@ -1,4 +1,5 @@
 //! Checks on private members the file never uses.
+use super::field_accesses::{FieldAccesses, Use, lombok_annotations, uses_fields};
 use super::jsyntax::{annotations_of, class_members, method_of, name_of, parameter_count};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
@@ -68,5 +69,39 @@ pub fn unused_private_method() -> FindBoxed {
             })
             .map(|method| Hit::with(method.span, name_of(method)))
             .collect()
+    })
+}
+
+fn identifiers(node: &SyntaxNode, name: &str) -> usize {
+    let is_named = |n: &SyntaxNode| n.kind == "identifier" && text(n) == name;
+    usize::from(is_named(node)) + all_descendants(node).into_iter().filter(|n| is_named(n)).count()
+}
+
+/// Whether the file names the field more often than the class's own accesses do.
+fn named_elsewhere(root: &SyntaxNode, name: &str, accesses: &[&super::field_accesses::Access<'_>]) -> bool {
+    let own: usize = accesses.iter().map(|a| identifiers(a.node, name)).sum();
+    identifiers(root, name) > own + 1
+}
+
+/// A private field never read (`unread`) or never touched (`unused`).
+pub fn unused_private_field(unread: bool) -> FindBoxed {
+    Box::new(move |root, _| {
+        let mut hits = Vec::new();
+        for visit in visits(root, &|k| k == "classDeclaration") {
+            if uses_fields(&lombok_annotations(&visit)) {
+                continue;
+            }
+            let accesses = FieldAccesses::of(visit.node);
+            for field in accesses.fields.iter().filter(|f| f.is_private && !f.annotated && f.name != "serialVersionUID") {
+                let own = accesses.accesses_to(&field.name);
+                let read = own.iter().any(|a| a.usage == Use::Read);
+                let touched = field.initialized || !own.is_empty();
+                let flagged = if unread { touched && !read } else { !touched };
+                if flagged && !named_elsewhere(root, &field.name, &own) {
+                    hits.push(Hit::with(field.declarator.span, field.name.clone()));
+                }
+            }
+        }
+        hits
     })
 }

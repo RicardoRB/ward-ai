@@ -5,6 +5,7 @@ use crate::domain::checks::branches;
 use crate::domain::checks::classes_more;
 use crate::domain::checks::curly;
 use crate::domain::checks::design;
+use crate::domain::checks::field_checks;
 use crate::domain::checks::initialization;
 use crate::domain::checks::lifecycle;
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -124,6 +125,26 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             instance_name: body.string_or("logger-name", "log")?,
         };
         built(body, lifecycle::proper_logger(names))
+    })));
+    all.push(("unused-private-field".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let unread = match body.required("mode")?.as_str() {
+            "unread" => true,
+            "unused" => false,
+            other => return Err(BodyError::Invalid(format!("unknown unused-private-field mode '{other}'"))),
+        };
+        built(body, unused::unused_private_field(unread))
+    })));
+    all.push(("field-access".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let name = body.required("mode")?;
+        let mode = field_checks::Mode::named(&name)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown field-access mode '{name}'")))?;
+        built(body, field_checks::field_access(mode))
+    })));
+    all.push(("synchronized-on-updated-field".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, field_checks::synchronized_on_updated_field(body.boolean_or("guarding-only", false)?))
+    })));
+    all.push(("super-constructor-read".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, field_checks::super_constructor_read())
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))
