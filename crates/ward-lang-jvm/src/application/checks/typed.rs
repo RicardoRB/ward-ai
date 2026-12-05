@@ -21,7 +21,7 @@ use crate::domain::checks::shape;
 use crate::domain::checks::structure;
 use crate::domain::checks::simple as syntax;
 use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
-use crate::domain::checks::support::{TypedCheck, TypedFind};
+use crate::domain::checks::support::{TypedCheck, TypedFind, TypedHitCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
     BodyError, BuiltCheck, CheckFactory, RuleBody, node_filter,
@@ -161,6 +161,11 @@ fn unsecured_cookie(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn for_override(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = TypedHitCheck::new(body.required("message")?, misc::calls_need(), misc::for_override());
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 fn misc_checks() -> Vec<(String, CheckFactory)> {
     vec![
         ("array-receiver-call".to_owned(), CheckFactory::new(array_receiver_call)),
@@ -168,6 +173,8 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
         ("compare-to-zero".to_owned(), simple(misc::compare_need, misc::compare_to_zero)),
         ("string-instantiation".to_owned(), simple(misc::string_need, misc::string_instantiation)),
         ("unnecessary-varargs-array".to_owned(), simple(misc::varargs_need, misc::unnecessary_varargs_array)),
+        ("must-invoke-super".to_owned(), simple(misc::super_need, misc::must_invoke_super)),
+        ("for-override".to_owned(), CheckFactory::new(for_override)),
         ("check-result-set".to_owned(), simple(misc::calls_need, misc::check_result_set)),
         ("enum-comparison".to_owned(), simple(misc::calls_and_shapes_need, misc::enum_comparison)),
         ("use-enum-collections".to_owned(), simple(misc::shapes_need, misc::use_enum_collections)),

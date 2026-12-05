@@ -54,6 +54,45 @@ impl RuleCheck for TypedCheck {
     }
 }
 
+/// Finds the places, with their `{value}`, of one typed check in a tree.
+pub type TypedHitFind = Box<dyn Fn(&SyntaxNode, &UnitTypeFacts) -> Vec<Hit> + Send + Sync>;
+
+/// Like [`TypedCheck`], for a message that names a value per place.
+pub struct TypedHitCheck {
+    message: String,
+    need: FactNeed,
+    find: TypedHitFind,
+}
+
+impl TypedHitCheck {
+    /// A check with the message of the rule, what it reads and its finder.
+    #[must_use]
+    pub fn new(message: String, need: FactNeed, find: TypedHitFind) -> Self {
+        Self { message, need, find }
+    }
+}
+
+impl RuleCheck for TypedHitCheck {
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn needs(&self) -> FactNeed {
+        self.need.clone()
+    }
+
+    fn matches_typed(&self, root: &SyntaxNode, _unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+        (self.find)(root, types)
+            .into_iter()
+            .map(|hit| RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value)))
+            .collect()
+    }
+
+    fn node_kinds(&self) -> BTreeSet<String> {
+        BTreeSet::new()
+    }
+}
+
 /// The descendants of `node` of kind `kind`, in source order, `node` excluded.
 #[must_use]
 pub fn descendants<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
