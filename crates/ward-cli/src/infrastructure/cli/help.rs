@@ -7,6 +7,7 @@ const ROOT: &str = include_str!("help/root.txt");
 const CHECK: &str = include_str!("help/check.txt");
 const FORMAT: &str = include_str!("help/format.txt");
 const DETECT: &str = include_str!("help/detect.txt");
+const LOOP: &str = include_str!("help/loop.txt");
 
 pub fn text(topic: Topic) -> &'static str {
     match topic {
@@ -14,6 +15,7 @@ pub fn text(topic: Topic) -> &'static str {
         Topic::Check => CHECK,
         Topic::Format => FORMAT,
         Topic::Detect => DETECT,
+        Topic::Loop => LOOP,
     }
 }
 

@@ -17,6 +17,7 @@ ward check --help > "$here/help-check.txt"
 ward format --help > "$here/help-format.txt"
 ward --version > "$here/version.txt"
 ward detect --help > "$here/help-detect.txt"
+ward loop --help > "$here/help-loop.txt"
 ward detect | norm > "$here/detect-commands.txt"
 mkdir "$work/empty"
 (cd "$work/empty" && ward detect > "$here/detect-none.txt")

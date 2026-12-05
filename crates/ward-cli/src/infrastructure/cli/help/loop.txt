@@ -1,0 +1,19 @@
+Usage: ward loop [-hV] [--allow-dirty] [--verbose]
+                 --agent-command=<agentCommand> [-C=<dir>]
+                 [--max-iterations=<maxIterations>]
+                 [--timeout-seconds=<timeoutSeconds>] <task>
+Run bounded agent attempts followed by quality checks.
+      <task>              Task passed to the external agent.
+      --agent-command=<agentCommand>
+                          Agent executable and arguments; never run through a
+                            shell.
+      --allow-dirty
+  -C, --directory=<dir>   Run as if started in <dir> (default: current
+                            directory).
+  -h, --help              Show this help message and exit.
+      --max-iterations=<maxIterations>
+
+      --timeout-seconds=<timeoutSeconds>
+
+  -V, --version           Print version information and exit.
+      --verbose           Enable diagnostic logs on stderr.

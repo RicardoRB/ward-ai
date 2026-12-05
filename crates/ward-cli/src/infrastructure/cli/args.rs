@@ -29,6 +29,7 @@ pub enum Topic {
     Check,
     Format,
     Detect,
+    Loop,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,7 +76,22 @@ pub enum Action {
     Check(CheckArgs),
     Format(FormatArgs),
     Detect(Option<PathBuf>),
+    Loop(LoopArgs),
     Other(String),
+}
+
+/// The defaults of `ward loop`.
+const DEFAULT_ITERATIONS: i32 = 3;
+const DEFAULT_TIMEOUT_SECONDS: i32 = 300;
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct LoopArgs {
+    pub directory: Option<PathBuf>,
+    pub task: String,
+    pub agent_command: String,
+    pub max_iterations: i32,
+    pub timeout_seconds: i32,
+    pub allow_dirty: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -99,6 +115,7 @@ enum Convert {
     Jobs,
     MaxFindings,
     LearnAfter,
+    Int,
 }
 
 struct Opt {
@@ -153,6 +170,17 @@ static DETECT_OPTIONS: [Opt; 4] = [
     one("--directory", Some('C'), "<dir>", Convert::Text),
 ];
 
+static LOOP_OPTIONS: [Opt; 8] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    flag("--allow-dirty", None),
+    one("--agent-command", None, "<agentCommand>", Convert::Text),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--max-iterations", None, "<maxIterations>", Convert::Int),
+    one("--timeout-seconds", None, "<timeoutSeconds>", Convert::Int),
+];
+
 static FORMAT_OPTIONS: [Opt; 6] = [
     flag(HELP, Some('h')),
     flag(VERSION, Some('V')),
@@ -168,6 +196,8 @@ struct Found {
     flags: Vec<&'static str>,
     values: Vec<(&'static str, String)>,
     positionals: Vec<String>,
+    /// The index in the argument list of each positional, for the unmatched-argument message.
+    positional_at: Vec<usize>,
 }
 
 impl Found {
@@ -225,6 +255,7 @@ impl<'a> Scanner<'a> {
     fn positional(&mut self, arg: &str) -> Result<(), String> {
         if self.allow_positionals {
             self.found.positionals.push(arg.to_owned());
+            self.found.positional_at.push(self.base + self.at - 1);
             return Ok(());
         }
         Err(format!("Unmatched argument at index {}: '{}'", self.base + self.at - 1, arg))
@@ -298,7 +329,7 @@ fn convert(option: &Opt, typed: &str, value: &str) -> Result<(), String> {
         Convert::Severity => SeverityThreshold::parse(value).map(|_| ()).map_err(|m| cannot("SeverityThreshold", &format!("java.lang.IllegalArgumentException: {m}"))),
         Convert::Jobs => parse_jobs(value).map(|_| ()).map_err(|cause| cannot("int", &cause)),
         Convert::MaxFindings => parse_max_findings(value).map(|_| ()).map_err(|cause| cannot("Integer", &cause)),
-        Convert::LearnAfter => value.parse::<i32>().map(|_| ()).map_err(|_| invalid(format!("'{value}' is not an int"))),
+        Convert::Int | Convert::LearnAfter => value.parse::<i32>().map(|_| ()).map_err(|_| invalid(format!("'{value}' is not an int"))),
     }
 }
 
@@ -390,6 +421,7 @@ fn command_action(name: &str, rest: &[String], base: usize, jobs_default: Option
         "check" => check_action(rest, base, jobs_default),
         "format" => format_action(rest, base),
         "detect" => detect_action(rest, base),
+        "loop" => loop_action(rest, base),
         other => Action::Other(other.to_owned()),
     }
 }
@@ -401,6 +433,38 @@ fn detect_action(rest: &[String], base: usize) -> Action {
         Ok(found) if found.has(VERSION) => Action::Version,
         Ok(found) => Action::Detect(found.last("--directory").map(PathBuf::from)),
     }
+}
+
+fn loop_action(rest: &[String], base: usize) -> Action {
+    let error = |message: String| Action::Error { message, topic: Topic::Loop };
+    match Scanner::new(LOOP_OPTIONS.iter().collect(), rest, base, true).scan() {
+        Err(message) => error(message),
+        Ok(found) if found.has(HELP) => Action::Help(Topic::Loop),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) => match loop_args(&found) {
+            Ok(args) => Action::Loop(args),
+            Err(message) => error(message),
+        },
+    }
+}
+
+fn loop_args(found: &Found) -> Result<LoopArgs, String> {
+    let Some(task) = found.positionals.first() else {
+        return Err("Missing required parameter: '<task>'".to_owned());
+    };
+    if let Some(at) = found.positional_at.get(1) {
+        return Err(format!("Unmatched argument at index {at}: '{}'", found.positionals[1]));
+    }
+    let agent_command = found.last("--agent-command").ok_or("Missing required option: '--agent-command=<agentCommand>'")?;
+    let number = |name: &str, default: i32| found.last(name).and_then(|value| value.parse().ok()).unwrap_or(default);
+    Ok(LoopArgs {
+        directory: found.last("--directory").map(PathBuf::from),
+        task: task.clone(),
+        agent_command: agent_command.to_owned(),
+        max_iterations: number("--max-iterations", DEFAULT_ITERATIONS),
+        timeout_seconds: number("--timeout-seconds", DEFAULT_TIMEOUT_SECONDS),
+        allow_dirty: found.has("--allow-dirty"),
+    })
 }
 
 fn format_action(rest: &[String], base: usize) -> Action {
@@ -493,6 +557,27 @@ mod tests {
         assert!(!parse(&words("check"), None).verbose);
         assert_eq!(action("doctor --anything"), Action::Other("doctor".to_owned()));
         assert_eq!(action("detect"), Action::Detect(None));
+        assert_eq!(
+            action("loop x --agent-command a -C d --max-iterations 2 --allow-dirty"),
+            Action::Loop(LoopArgs {
+                directory: Some(PathBuf::from("d")),
+                task: "x".to_owned(),
+                agent_command: "a".to_owned(),
+                max_iterations: 2,
+                timeout_seconds: 300,
+                allow_dirty: true
+            })
+        );
+        let message = |line: &str| match action(line) {
+            Action::Error { message, topic: Topic::Loop } => message,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(message("loop"), "Missing required parameter: '<task>'");
+        assert_eq!(message("loop x"), "Missing required option: '--agent-command=<agentCommand>'");
+        assert_eq!(message("loop x y --agent-command a"), "Unmatched argument at index 2: 'y'");
+        assert_eq!(message("loop x --agent-command a --max-iterations q"), "Invalid value for option '--max-iterations': 'q' is not an int");
+        assert_eq!(action("loop --help"), Action::Help(Topic::Loop));
+        assert_eq!(action("loop -V"), Action::Version);
         assert_eq!(action("detect -C app"), Action::Detect(Some(PathBuf::from("app"))));
         assert_eq!(action("detect --help"), Action::Help(Topic::Detect));
         assert_eq!(action("detect -V"), Action::Version);

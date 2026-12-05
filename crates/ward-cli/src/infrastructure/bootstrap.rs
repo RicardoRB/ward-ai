@@ -5,13 +5,14 @@ use super::analysis::{CoreNativeGates, EngineNativeGates, FileSystemRuleConfigur
 use super::cli::{self, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::format::{EditorConfigFormatTargets, FileSystemSourceFiles};
-use super::process::ProcessCommandExecutor;
+use super::process::{GitWorkingTree, ProcessAgentRunners, ProcessCommandExecutor};
 use super::project::{FilePathExistence, FileSystemProjectInspection};
 use super::report::FileReportSink;
 use crate::application::analysis::{RuleConfigurationFiles, SourceUnits};
 use crate::application::check_service::CheckService;
 use crate::application::format::FormatService;
 use crate::application::gates::GateFactory;
+use crate::application::quality_loop::QualityLoop;
 use std::rc::Rc;
 use ward_analysis_engine::domain::format::{FormatterEntry, FormatterRegistry};
 use ward_frontend::infrastructure::format::python::{PythonFormatSyntax, PythonFormatter};
@@ -40,13 +41,14 @@ pub fn run_process() -> i32 {
         Rc::clone(&format),
         Box::new(CoreNativeGates::new(executor.clone(), Box::new(UnavailableNativeGates))),
     );
-    let factory = GateFactory::new(executor, Box::new(native));
+    let factory = GateFactory::new(executor.clone(), Box::new(native));
     let check = CheckService::new(
         Box::new(FileSystemProjectInspection),
         Box::new(TomlConfigurationReader),
         factory,
         Box::new(FilePathExistence),
     );
-    let services = Services { check, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
+    let quality_loop = QualityLoop::new(Box::new(ProcessAgentRunners), Box::new(GitWorkingTree::new(executor)));
+    let services = Services { check, quality_loop, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
     cli::run(&args, &environment, &services, &mut std::io::stdout().lock(), &mut std::io::stderr().lock())
 }

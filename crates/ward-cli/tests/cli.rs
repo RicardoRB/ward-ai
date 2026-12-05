@@ -393,3 +393,51 @@ fn detect_takes_a_directory() {
     let (text, code) = project.normalised(&["detect", "-C", "."]);
     assert_eq!((text, code), (golden("detect-python.txt"), 0));
 }
+
+fn loop_run(fixture: &str, args: &[&str]) -> (String, i32) {
+    Project::from(fixture).normalised(args)
+}
+
+#[test]
+fn loop_runs_the_agent_then_the_checks_until_they_pass_like_the_jar() {
+    let fixed = ["loop", "x", "--agent-command", "sh -c 'touch fixed'"];
+    assert_eq!(loop_run("loop", &fixed), ("PASSED after 1 iteration(s): All quality gates passed.\n".to_owned(), 0));
+    let twice = ["loop", "x", "--agent-command", "sh -c '[ -f marker ] && touch fixed; touch marker'"];
+    assert_eq!(loop_run("loop", &twice).0, "PASSED after 2 iteration(s): All quality gates passed.\n");
+    let stuck = loop_run("loop", &["loop", "x", "--agent-command", "true", "--max-iterations", "2"]);
+    assert_eq!(stuck, ("MAX_ITERATIONS_REACHED after 2 iteration(s): Maximum iterations reached.\n".to_owned(), 1));
+}
+
+#[test]
+fn loop_ends_with_the_agent_error_or_the_timeout_of_the_agent() {
+    assert_eq!(loop_run("loop", &["loop", "x", "--agent-command", "false"]), ("AGENT_ERROR after 1 iteration(s): Agent failed.\n".to_owned(), 1));
+    assert_eq!(loop_run("loop", &["loop", "x", "--agent-command", "no-such-agent-xyz"]).0, "AGENT_ERROR after 1 iteration(s): Agent failed.\n");
+    let slow = ["loop", "x", "--agent-command", "sh -c 'sleep 5'", "--timeout-seconds", "1"];
+    assert_eq!(loop_run("loop", &slow), ("TIMEOUT after 1 iteration(s): Agent timeout.\n".to_owned(), 1));
+}
+
+#[test]
+fn loop_refuses_a_dirty_working_tree_unless_it_is_allowed() {
+    let project = Project::from("loop");
+    let git = Command::new("git").args(["init", "-q"]).current_dir(&project.0).status().expect("git");
+    assert!(git.success());
+    fs::write(project.0.join("untracked"), "").expect("file");
+    let (text, code) = project.normalised(&["loop", "x", "--agent-command", "true"]);
+    assert_eq!((text.as_str(), code), ("GATE_ERROR after 0 iteration(s): Refusing to start with a dirty working tree.\n", 1));
+    let allowed = project.normalised(&["loop", "x", "--agent-command", "sh -c 'touch fixed'", "--allow-dirty"]);
+    assert_eq!(allowed, ("PASSED after 1 iteration(s): All quality gates passed.\n".to_owned(), 0));
+}
+
+#[test]
+fn loop_without_a_project_is_a_gate_error_and_its_usage_errors_exit_2() {
+    let project = Project::from("loop");
+    for file in ["pyproject.toml", "ward.toml"] {
+        fs::remove_file(project.0.join(file)).expect("remove");
+    }
+    let (text, code) = project.normalised(&["loop", "x", "--agent-command", "true"]);
+    assert_eq!((text.as_str(), code), ("GATE_ERROR after 1 iteration(s): No supported project detected in <ROOT>.\n", 1));
+    let usage = project.ward(&["loop", "x"]);
+    assert_eq!(usage.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&usage.stderr).starts_with("Missing required option: '--agent-command=<agentCommand>'\nUsage: ward loop"));
+    assert_eq!(normalise(&stdout(&project.ward(&["loop", "--help"])), &project.0), golden("help-loop.txt"));
+}
