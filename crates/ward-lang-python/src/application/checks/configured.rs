@@ -3,6 +3,7 @@ use super::{with_body, with_limit};
 use crate::domain::checks as c;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
+use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
@@ -10,6 +11,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("dunder-return".to_owned(), with_body(dunder_return)),
         ("percent-format".to_owned(), with_body(percent_format)),
         ("dot-format".to_owned(), with_body(dot_format)),
+        ("ancestor-check".to_owned(), with_body(ancestor_check)),
         ("else-after-jump".to_owned(), with_body(else_after_jump)),
         (
             "try-body-length".to_owned(),
@@ -54,4 +56,26 @@ fn dot_format(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
     let problem = body.required("problem")?;
     c::dot_format(problem.clone())
         .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn ancestor_check(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let inside = match body.required("mode")?.as_str() {
+        "inside" => true,
+        "outside" => false,
+        other => return Err(BodyError::Invalid(format!("unknown mode '{other}'"))),
+    };
+    let pattern = body
+        .string("text")?
+        .map(|source| JavaRegex::new(&source).map_err(|e| BodyError::Invalid(e.to_string())))
+        .transpose()?;
+    let boundary = c::Boundary {
+        allowed: body.optional_strings("allowed")?,
+        stop: body.optional_strings("stop")?,
+    };
+    Ok(c::ancestor_check(
+        body.strings("kinds")?,
+        boundary,
+        inside,
+        pattern,
+    ))
 }

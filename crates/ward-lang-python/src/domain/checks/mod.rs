@@ -1,5 +1,6 @@
 //! The Python checks of the declarative rules: each finds the places in a tree, and the rule's
 //! message is reported at each. Registration by name is in `application::checks`.
+mod ancestor;
 mod batch1;
 mod batch2;
 mod batch3;
@@ -10,6 +11,7 @@ pub mod helpers;
 pub mod shapes;
 pub mod support;
 
+pub use ancestor::{Boundary, ancestor_check};
 pub use batch1::*;
 pub use batch2::*;
 pub use batch3::*;
