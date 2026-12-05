@@ -13,6 +13,7 @@ mod rule_selection_file;
 mod rule_files;
 mod sources;
 mod unavailable;
+mod vulnerability_databases;
 
 pub use core_gates::{into_result, CoreNativeGates};
 pub use coverage_gates::CoverageNativeGates;
@@ -25,3 +26,4 @@ pub use rule_files::FileSystemRuleConfigurations;
 pub use rule_selection_file::FileRuleSelection;
 pub use sources::FileSystemSourceUnits;
 pub use unavailable::UnavailableNativeGates;
+pub use vulnerability_databases::NativeVulnerabilityDatabases;

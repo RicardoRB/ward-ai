@@ -1,12 +1,12 @@
 //! Wires the object graph of the process, explicitly: Rust has no runtime container and the
 //! 0.12.x Dagger component is explicit too.
 
-use super::analysis::{CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, UnavailableNativeGates, bundled_catalog, python_toolkit};
+use super::analysis::{CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, NativeVulnerabilityDatabases, UnavailableNativeGates, bundled_catalog, python_toolkit};
 use super::cli::{self, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::format::{EditorConfigFormatTargets, FileSystemSourceFiles};
 use super::process::{GitWorkingTree, ProcessAgentRunners, ProcessCommandExecutor};
-use super::project::{FilePathExistence, FileSystemProjectInspection};
+use super::project::{FilePathExistence, FileSystemProjectDiscovery, FileSystemProjectInspection};
 use super::report::FileReportSink;
 use crate::application::analysis::{RuleConfigurationFiles, SourceUnits};
 use crate::application::check_service::CheckService;
@@ -40,7 +40,7 @@ pub fn run_process() -> i32 {
     let mode = Rc::new(RunMode::default());
     let locations = Locations { home: std::env::var_os("HOME").map(Into::into).unwrap_or_default(), gradle_home: std::env::var("GRADLE_USER_HOME").ok() };
     let documents = NativeDocuments::new(locations.clone(), env!("CARGO_PKG_VERSION"));
-    let dependencies = DependencyNativeGates::new(Rc::clone(&configurations), Rc::clone(&mode), locations, env!("CARGO_PKG_VERSION"), Box::new(UnavailableNativeGates));
+    let dependencies = DependencyNativeGates::new(Rc::clone(&configurations), Rc::clone(&mode), Rc::new(FileSystemProjectDiscovery), locations, env!("CARGO_PKG_VERSION"), Box::new(UnavailableNativeGates));
     let rules = RulesService::new(bundled_catalog().0, Rc::clone(&configurations), Box::new(FileRuleSelection));
     let native = EngineNativeGates::new(
         Rc::new(python_toolkit()),
@@ -57,6 +57,6 @@ pub fn run_process() -> i32 {
     )
     .with_run_mode(mode);
     let quality_loop = QualityLoop::new(Box::new(ProcessAgentRunners), Box::new(GitWorkingTree::new(executor)));
-    let services = Services { check, documents: Box::new(documents), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
+    let services = Services { check, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
     cli::run(&args, &environment, &services, &mut std::io::stdout().lock(), &mut std::io::stderr().lock())
 }

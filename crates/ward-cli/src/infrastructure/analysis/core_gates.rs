@@ -95,7 +95,7 @@ pub fn into_result(outcome: GateOutcome) -> GateResult {
         Status::Failed => GateStatus::Failed,
         Status::ExecutionError => GateStatus::ExecutionError,
     };
-    let stderr = if status == GateStatus::ExecutionError { outcome.summary.clone() } else { String::new() };
+    let stderr = if status == GateStatus::ExecutionError { outcome.summary.clone() } else { outcome.stderr };
     GateResult {
         summary: Some(outcome.summary),
         stderr,

@@ -20,6 +20,8 @@ ward detect --help > "$here/help-detect.txt"
 ward sbom --help > "$here/help-sbom.txt"
 ward licenses --help > "$here/help-licenses.txt"
 ward loop --help > "$here/help-loop.txt"
+java -jar "$jar" vulnerabilities 2>&1 >/dev/null | grep -v '^WARNING' > "$here/help-vulnerabilities.txt" || true
+ward vulnerabilities update --help > "$here/help-vulnerabilities-update.txt"
 for sub in "" list show enable disable; do
   name=rules${sub:+-$sub}
   if [ -z "$sub" ]; then java -jar "$jar" rules 2>&1 >/dev/null | grep -v '^WARNING' > "$here/help-$name.txt" || true
