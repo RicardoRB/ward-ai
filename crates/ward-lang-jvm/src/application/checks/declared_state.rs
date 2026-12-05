@@ -10,6 +10,7 @@ use crate::domain::checks::equals_inheritance::{self, Mode};
 use crate::domain::checks::exposed_state::{self, Criteria};
 use crate::domain::checks::inherited_signature::{self, Mode as SignatureMode};
 use crate::domain::checks::inner_class_use;
+use crate::domain::checks::int_limit_comparison;
 use crate::domain::checks::integer_arithmetic::{self, Mode as ArithmeticMode};
 use crate::domain::checks::known_null::{self, Mode as NullMode};
 use crate::domain::checks::literal_argument::{self, Mode as LiteralMode};
@@ -55,6 +56,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "class-coupling".to_owned(),
             CheckFactory::new(class_coupling),
+        ),
+        (
+            "int-limit-comparison".to_owned(),
+            CheckFactory::new(int_limit_comparison),
         ),
         (
             "close-resource".to_owned(),
@@ -256,4 +261,8 @@ fn class_coupling(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let message = body.required("message")?.replace("{max}", &max.to_string());
     let find = class_coupling::class_coupling(coupling);
     Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
+}
+
+fn int_limit_comparison(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    built(body, int_limit_comparison::int_limit_comparison())
 }
