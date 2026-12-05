@@ -1,6 +1,6 @@
 //! What the engine knows of the frontend of one language.
 use crate::domain::rule::RuleCapability;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
@@ -19,6 +19,7 @@ pub struct FrontendSupport {
     type_facts: Option<Arc<dyn TypeFacts>>,
     scopes: Option<Arc<dyn ScopeAnalysis>>,
     flow: Option<Arc<dyn ControlFlowLowering>>,
+    manifests: BTreeSet<String>,
 }
 
 /// A suppression that hides nothing.
@@ -50,6 +51,7 @@ impl FrontendSupport {
             type_facts: None,
             scopes: None,
             flow: None,
+            manifests: BTreeSet::new(),
         }
     }
 
@@ -94,6 +96,20 @@ impl FrontendSupport {
         self
     }
 
+    /// The same frontend reading the project files named `names` (an exact name, or `*` and a
+    /// suffix) as extra input, such as the templates that name members of Python objects.
+    #[must_use]
+    pub fn with_manifests(mut self, names: impl IntoIterator<Item = String>) -> Self {
+        self.manifests.extend(names);
+        self
+    }
+
+    /// The names of the project files the frontend reads besides its sources.
+    #[must_use]
+    pub const fn manifests(&self) -> &BTreeSet<String> {
+        &self.manifests
+    }
+
     /// The same frontend with the scope analysis and the lowering that also know the project: its
     /// files, and what they declare for each other.
     #[must_use]
@@ -108,6 +124,16 @@ impl FrontendSupport {
             .as_ref()
             .map(|flow| flow.for_project(project).unwrap_or_else(|| Arc::clone(flow)));
         projected
+    }
+
+    /// The same frontend, knowing the project made of `units` and the other `files` by path.
+    #[must_use]
+    pub fn for_units(&self, units: &[SourceUnit], files: &BTreeMap<String, String>) -> Self {
+        self.for_project(&ProjectContext {
+            units: units.to_vec(),
+            files: files.clone(),
+            frontend: Arc::clone(&self.frontend),
+        })
     }
 
     /// The scope analysis of the language, when the frontend has one.
