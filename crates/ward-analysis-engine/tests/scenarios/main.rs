@@ -15,3 +15,5 @@ mod scoped_checks;
 mod registry;
 mod selection;
 mod syntax_errors;
+mod taint;
+mod taint_specs;

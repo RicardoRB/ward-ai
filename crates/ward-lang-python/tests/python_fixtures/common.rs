@@ -66,7 +66,7 @@ pub fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
     let support = FrontendSupport::new(AnalysisLanguage::Python, frontend)
         .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins))))
         .with_flow(Arc::new(PythonControlFlow))
-        .with_capabilities([RuleCapability::Symbols]);
+        .with_capabilities([RuleCapability::Symbols, RuleCapability::Taint]);
     (engine, vec![support])
 }
 

@@ -1,6 +1,7 @@
 //! Domain layer: no I/O, depends on nothing above it.
 
 pub mod checks;
+pub mod digest;
 pub mod dependency;
 pub mod exports;
 pub mod flow;
