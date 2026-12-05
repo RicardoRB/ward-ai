@@ -4,6 +4,7 @@ pub mod analysis;
 pub mod cli;
 pub mod config;
 pub mod format;
+pub mod openapi;
 pub mod process;
 pub mod project;
 pub mod report;

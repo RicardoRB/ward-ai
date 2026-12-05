@@ -6,6 +6,7 @@ pub mod command_gate;
 pub mod documents;
 pub mod format;
 pub mod gates;
+pub mod openapi;
 pub mod prerequisites;
 pub mod run_mode;
 pub mod quality_loop;

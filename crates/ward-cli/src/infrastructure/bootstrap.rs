@@ -4,6 +4,7 @@
 use super::analysis::{CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, NativeVulnerabilityDatabases, UnavailableNativeGates, bundled_catalog, python_toolkit};
 use super::cli::{self, Environment, Services};
 use super::config::TomlConfigurationReader;
+use super::openapi::OpenApiNativeGates;
 use super::format::{EditorConfigFormatTargets, FileSystemSourceFiles};
 use super::process::{GitWorkingTree, ProcessAgentRunners, ProcessCommandExecutor};
 use super::project::{FilePathExistence, FileSystemProjectDiscovery, FileSystemProjectInspection};
@@ -42,12 +43,10 @@ pub fn run_process() -> i32 {
     let documents = NativeDocuments::new(locations.clone(), env!("CARGO_PKG_VERSION"));
     let dependencies = DependencyNativeGates::new(Rc::clone(&configurations), Rc::clone(&mode), Rc::new(FileSystemProjectDiscovery), locations, env!("CARGO_PKG_VERSION"), Box::new(UnavailableNativeGates));
     let rules = RulesService::new(bundled_catalog().0, Rc::clone(&configurations), Box::new(FileRuleSelection));
-    let native = EngineNativeGates::new(
-        Rc::new(python_toolkit()),
-        (Rc::clone(&sources), configurations),
-        Rc::clone(&format),
-        Box::new(CoverageNativeGates::new(executor.clone(), Rc::clone(&sources), Box::new(CoreNativeGates::new(executor.clone(), Box::new(dependencies))))),
-    );
+    let toolkit = Rc::new(python_toolkit());
+    let behind = CoverageNativeGates::new(executor.clone(), Rc::clone(&sources), Box::new(CoreNativeGates::new(executor.clone(), Box::new(dependencies))));
+    let openapi = OpenApiNativeGates::new(Rc::clone(&toolkit), Rc::clone(&configurations), executor.clone(), Box::new(behind));
+    let native = EngineNativeGates::new(toolkit, (Rc::clone(&sources), configurations), Rc::clone(&format), Box::new(openapi));
     let factory = GateFactory::new(executor.clone(), Box::new(native));
     let check = CheckService::new(
         Box::new(FileSystemProjectInspection),

@@ -4,6 +4,7 @@ mod analysis_parser;
 mod coverage_parser;
 mod dependency_parser;
 mod gate_parser;
+mod openapi_parser;
 mod secrets_parser;
 mod toml_reader;
 
