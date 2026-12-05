@@ -70,18 +70,10 @@ fn unsafe_value(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     ))))
 }
 
-/// The factory of `node-unsafe-value`. It is not registered: without a port of the Java
-/// `NodeProgramData` (the cross-function data that proves a value from a constant array safe) it
-/// would report two passing fixtures, and the engine does not run its `DATAFLOW` and `TAINT` rules
-/// yet.
-#[must_use]
-pub fn unsafe_value_factory() -> CheckFactory {
-    CheckFactory::new(unsafe_value)
-}
-
 /// The checks of this family by name.
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
+        ("node-unsafe-value".to_owned(), CheckFactory::new(unsafe_value)),
         (
             "node-getter-return".to_owned(),
             CheckFactory::new(getter_return),

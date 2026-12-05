@@ -374,14 +374,16 @@ fn run_case(
     None
 }
 
-/// Fixture results that wait on a piece of the engine's taint analysis that Rust has not ported
-/// yet, each with the result it gives now. A result that changes fails the run, so the list says
-/// exactly what is open.
-const ENGINE_TAINT_GAPS: [(&str, &str, &str); 4] = [
+/// Fixture results that wait on a piece of 0.12.x that Rust has not ported yet (the engine's taint
+/// analysis, or `NodeProgramData`), each with the result it gives now. A result that changes fails
+/// the run, so the list says exactly what is open.
+const KNOWN_GAPS: [(&str, &str, &str); 6] = [
     ("ward:typescript/path-traversal", "passing: [\"159:10\", \"168:10\", \"198:10\", \"207:12\"]", "MemberLookups, ListingMarks"),
     ("ward:javascript/path-traversal", "passing: [\"73:10\", \"82:10\", \"112:10\", \"121:12\"]", "MemberLookups, ListingMarks"),
     ("ward:typescript/xss", "passing: [\"44:3\"]", "TypedCalls: a helper that sets plain-text headers on the response"),
     ("ward:javascript/xss", "passing: [\"14:3\"]", "TypedCalls: a helper that sets plain-text headers on the response"),
+    ("ward:typescript/dom-xss", "passing: [\"46:3\"]", "NodeProgramData: a parameter every caller feeds from a constant array"),
+    ("ward:typescript/unsafe-framework-trust", "passing: [\"22:14\"]", "NodeProgramData: a loop over a constant array"),
 ];
 
 #[test]
@@ -420,13 +422,13 @@ fn every_implemented_node_rule_matches_its_fixtures() {
         let entry = tally.entry(check).or_default();
         entry.1 += 1;
         let result = cases(&directory).iter().find_map(|c| run_case(&engine, &rule, &directory, c));
-        let gap = ENGINE_TAINT_GAPS.iter().find(|(id, _, _)| *id == rule.id());
+        let gap = KNOWN_GAPS.iter().find(|(id, _, _)| *id == rule.id());
         match (result, gap) {
-            (None, Some(_)) => failures.push(format!("{}: the engine taint gap closed; remove it from ENGINE_TAINT_GAPS", rule.id())),
+            (None, Some(_)) => failures.push(format!("{}: the gap closed; remove it from KNOWN_GAPS", rule.id())),
             (None, None) => entry.0 += 1,
             (Some(why), Some((_, now, reason))) if why == *now => {
                 entry.1 -= 1;
-                eprintln!("engine taint gap ({reason}): {}", rule.id());
+                eprintln!("known gap ({reason}): {}", rule.id());
             }
             (Some(why), _) if why == "not run" && rule.capability() != RuleCapability::Syntax => {
                 entry.1 -= 1;
