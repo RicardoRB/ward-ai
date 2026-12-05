@@ -29,7 +29,7 @@ pub use core_checks::CoreCheckProvider;
 pub use duplicates::is_duplicate_rule;
 pub use engine::RuleEngine;
 pub use frontend::FrontendSupport;
-pub use generic::{FORBIDDEN_NODE, filter as node_filter};
+pub use generic::{FORBIDDEN_NODE, filter as node_filter, forbidden_node};
 pub use matcher::DeclarativeRuleMatcher;
 pub use modifiers::{ModifierTables, NoModifierTables, parse_modifier_table};
 pub use registry::{BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, RegistryError};
