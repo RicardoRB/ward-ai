@@ -16,6 +16,11 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("same-module-call".to_owned(), with_body(same_module_call)),
         ("class-override".to_owned(), with_body(class_override)),
         ("docstring".to_owned(), with_body(docstring)),
+        ("handler-body".to_owned(), with_body(handler_body)),
+        (
+            "comparison-operator".to_owned(),
+            with_body(comparison_operator),
+        ),
         ("else-after-jump".to_owned(), with_body(else_after_jump)),
         (
             "try-body-length".to_owned(),
@@ -106,4 +111,21 @@ fn docstring(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
     let problem = body.required("problem")?;
     c::docstring_check(&problem)
         .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn comparison_operator(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::comparison_operator(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn handler_body(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    if body.boolean_or("unless-later", false)? {
+        return Err(BodyError::Invalid(
+            "unless-later needs the project class bases of the scopes view".to_owned(),
+        ));
+    }
+    let pattern =
+        JavaRegex::new(&body.required("body")?).map_err(|e| BodyError::Invalid(e.to_string()))?;
+    Ok(c::handler_body(pattern, body.boolean_or("sole", false)?))
 }

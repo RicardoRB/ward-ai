@@ -71,7 +71,10 @@ fn documented(source: &str) -> BTreeSet<String> {
             break;
         }
         let expected = *entry_indent.get_or_insert(here);
-        if let Some(entry) = ENTRY_NAME.captures(line.trim()).filter(|_| here == expected) {
+        if let Some(entry) = ENTRY_NAME
+            .captures(line.trim())
+            .filter(|_| here == expected)
+        {
             names.insert(entry.text(1).to_owned());
         }
     }
