@@ -660,6 +660,7 @@ dependencies = [
  "ward-lang-jvm",
  "ward-lang-openapi",
  "ward-lang-python",
+ "ward-lang-swift",
  "ward-native-gates",
 ]
 

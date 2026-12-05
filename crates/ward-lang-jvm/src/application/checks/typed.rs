@@ -2,13 +2,15 @@
 use crate::domain::checks::call_match::{CallContext, Criteria, finder, need};
 use crate::domain::checks::descendant_count::{CountedKinds, DescendantCountCheck};
 use crate::domain::checks::lines::LinesCheck;
-use crate::domain::checks::required_node::{Requirement, RequiredNodeCheck};
 use crate::domain::checks::identity::{
     equality_need, reference_equality, synchronized_need, synchronized_on_type,
 };
 use crate::domain::checks::typed_misc as misc;
 use crate::domain::checks::{enum_switch, typed_scope};
 use crate::domain::checks::call_facts;
+use crate::domain::checks::inherited;
+use crate::domain::checks::quick_checks;
+use crate::domain::checks::small_syntax;
 use crate::domain::checks::operands::{self, Range};
 use crate::domain::checks::blocks;
 use crate::domain::checks::bodies;
@@ -24,9 +26,8 @@ use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
 use crate::domain::checks::support::{TypedCheck, TypedFind, TypedHitCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
-    BodyError, BuiltCheck, CheckFactory, RuleBody, node_filter,
+    BodyError, BuiltCheck, CheckFactory, RuleBody,
 };
-use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::rule::FactNeed;
 use std::collections::BTreeSet;
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -72,10 +73,6 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
             identity(equality_need, reference_equality),
         ),
         (
-            "required-node".to_owned(),
-            CheckFactory::with_modifiers(required_node),
-        ),
-        (
             "descendant-count".to_owned(),
             CheckFactory::new(descendant_count),
         ),
@@ -108,30 +105,6 @@ fn lines(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
-fn required_node(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
-    let requirement = Requirement {
-        child: body.optional_strings("child")?,
-        descendant: body.optional_strings("descendant")?,
-        skip: body.optional_strings("skip")?,
-        sibling: body.optional_strings("sibling")?,
-        empty_body: body.optional_strings("empty-body")?,
-    };
-    if requirement.child.is_empty()
-        && requirement.descendant.is_empty()
-        && requirement.sibling.is_empty()
-    {
-        return Err(BodyError::Invalid(
-            "a requirement needs a child, descendant or sibling".to_owned(),
-        ));
-    }
-    let check = RequiredNodeCheck {
-        filter: node_filter(body, table.clone())?,
-        requirement,
-        message: body.required("message")?,
-    };
-    Ok(BuiltCheck::Unit(Box::new(check)))
-}
-
 fn identity(
     need: fn() -> FactNeed,
     find: fn(BTreeSet<String>) -> TypedFind,
@@ -158,6 +131,25 @@ fn array_receiver_call(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 fn unsecured_cookie(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let find = misc::unsecured_cookie(body.strings("declaring-types")?);
     let check = TypedCheck::new(body.required("message")?, misc::cookie_need(), find);
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn jdk8_api(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let release = body.integer("java-release")?;
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        quick_checks::jdk8_need(),
+        quick_checks::jdk8_api(i64::try_from(release).unwrap_or(i64::MAX)),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn static_qualified(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        small_syntax::static_qualified_need(),
+        small_syntax::static_qualified_using_expression(),
+    );
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
@@ -195,6 +187,26 @@ fn array_equals(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn call_super(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let position = body.required("position")?;
+    let first = match position.as_str() {
+        "first" => true,
+        "last" => false,
+        other => return Err(BodyError::Invalid(format!("unknown call-super position '{other}'"))),
+    };
+    let find = crate::domain::checks::lifecycle::call_super(first, body.strings("methods")?, body.strings("ancestors")?);
+    let check = TypedHitCheck::new(body.required("message")?, crate::domain::checks::lifecycle::call_super_need(), find);
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn inherited_member(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let name = body.required("mode")?;
+    let mode = inherited::Mode::named(&name)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown inherited-member mode '{name}'")))?;
+    let check = TypedCheck::new(body.required("message")?, inherited::need(), inherited::inherited_member(mode));
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 fn misc_checks() -> Vec<(String, CheckFactory)> {
     vec![
         ("array-receiver-call".to_owned(), CheckFactory::new(array_receiver_call)),
@@ -204,14 +216,21 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
         ("unnecessary-varargs-array".to_owned(), simple(misc::varargs_need, misc::unnecessary_varargs_array)),
         ("must-invoke-super".to_owned(), simple(misc::super_need, misc::must_invoke_super)),
         ("for-override".to_owned(), CheckFactory::new(for_override)),
+        ("jdk8-api".to_owned(), CheckFactory::new(jdk8_api)),
+        ("static-qualified-using-expression".to_owned(), CheckFactory::new(static_qualified)),
         ("close-in-finally".to_owned(), simple(misc::close_need, misc::close_in_finally)),
         ("for-loop-can-be-foreach".to_owned(), CheckFactory::new(for_loop_can_be_foreach)),
         ("string-range".to_owned(), simple(misc::string_range_need, misc::string_range)),
         ("time-from-int".to_owned(), simple(misc::byte_need, misc::time_from_int)),
         ("floating-compare-to".to_owned(), simple(misc::byte_need, misc::floating_compare_to)),
         ("array-equals".to_owned(), CheckFactory::new(array_equals)),
+        ("compile-time-constant".to_owned(), simple(misc::constant_need, misc::compile_time_constant)),
+        ("conditional-promotion".to_owned(), simple(misc::byte_need, misc::conditional_promotion)),
         ("byte-add".to_owned(), simple(misc::byte_need, misc::byte_add)),
         ("redundant-instanceof".to_owned(), simple(misc::instanceof_need, misc::redundant_instanceof)),
+        ("call-super".to_owned(), CheckFactory::new(call_super)),
+        ("inherited-member".to_owned(), CheckFactory::new(inherited_member)),
+        ("inferred-ignored-result".to_owned(), simple(inherited::ignored_need, inherited::inferred_ignored_result)),
         ("format-string".to_owned(), CheckFactory::new(format_string)),
         ("check-result-set".to_owned(), simple(misc::calls_need, misc::check_result_set)),
         ("enum-comparison".to_owned(), simple(misc::calls_and_shapes_need, misc::enum_comparison)),
@@ -557,11 +576,6 @@ fn block_checks() -> Vec<(String, CheckFactory)> {
         })),
         ("one-statement-per-line".to_owned(), CheckFactory::new(|body: &RuleBody| {
             built(body, blocks::one_statement_per_line(body.boolean_or("treat-try-resources-as-statement", false)?))
-        })),
-        ("line-length".to_owned(), CheckFactory::new(|body: &RuleBody| {
-            let find = blocks::line_length(body.integer("max")?, body.integer("tab-width")?, pattern_or(body, "ignore-pattern", "")?);
-            let message = body.required("message")?.replace("{max}", &body.integer("max")?.to_string());
-            Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
         })),
     ]
 }

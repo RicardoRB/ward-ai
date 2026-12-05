@@ -4,19 +4,58 @@ use crate::domain::checks::arrays;
 use crate::domain::checks::branches;
 use crate::domain::checks::classes_more;
 use crate::domain::checks::curly;
+use crate::domain::checks::design;
+use crate::domain::checks::field_checks;
+use crate::domain::checks::field_design;
+use crate::domain::checks::concurrency;
+use crate::domain::checks::fields_misc;
+use crate::domain::checks::quick_checks;
+use crate::domain::checks::small_syntax;
+use crate::domain::checks::sync_accessor;
+use crate::domain::checks::hidden_field;
+use crate::domain::checks::junit_serial;
+use crate::domain::checks::lazy_loops;
+use crate::domain::checks::serialization;
+use crate::domain::checks::initialization;
+use crate::domain::checks::lifecycle;
+use ward_analysis_engine::domain::regex::JavaRegex;
 use crate::domain::checks::members_misc;
 use crate::domain::checks::more2;
 use crate::domain::checks::numbers;
 use crate::domain::checks::more3;
 use crate::domain::checks::parameters;
+use crate::domain::checks::unused;
 use crate::domain::checks::snippets;
 use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 37] = [
+    let table: [Plain; 60] = [
+        ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
+        ("unused-private-method", unused::unused_private_method),
+        ("immutable-field", field_design::immutable_field),
+        ("singular-field", field_design::singular_field),
+        ("uninitialized-field", field_design::uninitialized_field),
+        ("static-init-order", fields_misc::static_init_order),
+        ("sync-set-unsync-get", sync_accessor::sync_set_unsync_get),
+        ("put-if-absent-ignored", small_syntax::put_if_absent_ignored),
+        ("concurrent-sequence", quick_checks::concurrent_sequence),
+        ("auto-value-order", quick_checks::auto_value_order),
+        ("overridable-security-check", small_syntax::overridable_security_check),
+        ("assisted-parameters", fields_misc::assisted_parameters),
+        ("junit3-test-not-run", junit_serial::junit3_test_not_run),
+        ("junit-parameter-method", junit_serial::junit_parameter_method),
+        ("incompatible-modifiers", junit_serial::incompatible_modifiers),
+        ("lazy-initialization", lazy_loops::lazy_initialization),
+        ("loop-condition", lazy_loops::loop_condition),
+        ("private-lambda-field", lazy_loops::private_lambda_field),
+        ("transient-field-not-restored", serialization::transient_field_not_restored),
+        ("bad-serializable-field", serialization::bad_serializable_field),
+        ("chaining-constructor", lifecycle::chaining_constructor),
+        ("useless-void-method", branches::useless_void_method),
+        ("preserve-stack-trace", branches::preserve_stack_trace),
         ("array-last-parameter", find::array_last_parameter),
         ("applet-constructor", find::applet_constructor),
         ("throws-exception", find::throws_exception),
@@ -79,6 +118,102 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         let mode = arrays::Mode::named(&name)
             .ok_or_else(|| BodyError::Invalid(format!("unknown array-range mode '{name}'")))?;
         built(body, arrays::array_range(mode))
+    })));
+    all.push(("design-for-extension".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let phrase = body.required("required-javadoc-phrase")?;
+        let phrase = JavaRegex::new(&phrase).map_err(|error| BodyError::Invalid(error.to_string()))?;
+        built(body, design::design_for_extension(body.optional_strings("ignored-annotations")?, phrase))
+    })));
+    all.push(("visibility-modifier".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let pattern = body.required("public-member-pattern")?;
+        let options = design::FieldVisibility {
+            public_final: body.boolean_or("allow-public-final-fields", false)?,
+            public_immutable: body.boolean_or("allow-public-immutable-fields", false)?,
+            package_allowed: body.boolean_or("package-allowed", false)?,
+            protected_allowed: body.boolean_or("protected-allowed", false)?,
+            public_member: JavaRegex::new(&pattern).map_err(|error| BodyError::Invalid(error.to_string()))?,
+            ignored_annotations: body.optional_strings("ignore-annotation-canonical-names")?,
+            immutable_types: body.optional_strings("immutable-class-canonical-names")?,
+        };
+        built(body, design::visibility_modifier(options))
+    })));
+    all.push(("static-initialization".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let mode = body.required("mode")?;
+        let circular = match mode.as_str() {
+            "circular" => true,
+            "superclass-uses-subclass" => false,
+            other => return Err(BodyError::Invalid(format!("unknown static-initialization mode '{other}'"))),
+        };
+        built(body, initialization::static_initialization(circular))
+    })));
+    all.push(("proper-logger".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let names = lifecycle::LoggerNames {
+            class: body.string_or("logger-class", "org.apache.commons.logging.Log")?,
+            static_name: body.string_or("static-logger-name", "LOG")?,
+            instance_name: body.string_or("logger-name", "log")?,
+        };
+        built(body, lifecycle::proper_logger(names))
+    })));
+    all.push(("unused-private-field".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let unread = match body.required("mode")?.as_str() {
+            "unread" => true,
+            "unused" => false,
+            other => return Err(BodyError::Invalid(format!("unknown unused-private-field mode '{other}'"))),
+        };
+        built(body, unused::unused_private_field(unread))
+    })));
+    all.push(("field-access".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let name = body.required("mode")?;
+        let mode = field_checks::Mode::named(&name)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown field-access mode '{name}'")))?;
+        built(body, field_checks::field_access(mode))
+    })));
+    all.push(("synchronized-on-updated-field".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, field_checks::synchronized_on_updated_field(body.boolean_or("guarding-only", false)?))
+    })));
+    all.push(("super-constructor-read".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, field_checks::super_constructor_read())
+    })));
+    all.push(("servlet-field".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, serialization::servlet_field(body.boolean_or("struts", false)?, body.boolean_or("mutable", false)?))
+    })));
+    all.push(("inner-serializable".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, serialization::inner_serializable(body.boolean_or("outer-serializable", false)?))
+    })));
+    all.push(("hidden-field".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let options = hidden_field::HiddenOptions {
+            ignore_constructor_parameter: body.boolean_or("ignore-constructor-parameter", false)?,
+            ignore_setter: body.boolean_or("ignore-setter", false)?,
+        };
+        built(body, hidden_field::hidden_field(options))
+    })));
+    all.push(("static-field-writes".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let types = JavaRegex::new(&body.string_or("types", "")?).map_err(|error| BodyError::Invalid(error.to_string()))?;
+        built(body, serialization::static_field_writes(body.required("mode")?, types))
+    })));
+    all.push(("lazy-static-init".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let name = body.required("mode")?;
+        let mode = concurrency::LazyMode::named(&name)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown lazy-static-init mode '{name}'")))?;
+        built(body, concurrency::lazy_static_init(mode))
+    })));
+    all.push(("wait-context".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let name = body.required("mode")?;
+        let mode = concurrency::WaitMode::named(&name)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown wait-context mode '{name}'")))?;
+        built(body, concurrency::wait_context(mode))
+    })));
+    all.push(("serial-constructor".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, junit_serial::serial_constructor(body.required("mode")? == "externalizable"))
+    })));
+    all.push(("sealed-field-use".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let name = body.required("mode")?;
+        let usage = fields_misc::Use::named(&name)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown sealed-field-use mode '{name}'")))?;
+        built(body, fields_misc::sealed_field_use(usage))
+    })));
+    all.push(("static-write-from-instance".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, fields_misc::static_write_from_instance(body.required("mode")? == "locked"))
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))
