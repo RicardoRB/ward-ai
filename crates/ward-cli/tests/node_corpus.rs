@@ -16,17 +16,6 @@ use ward_analysis_engine::domain::rule::{OptionValue, RuleDefinition, apply_opti
 use ward_cli::application::analysis::DependencyAdapters;
 use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, bundled_toolkit};
 
-/// The counts that differ from 0.12.x until the engine pieces they need are ported, with the count
-/// this build gives: the test fails when one changes, so a fix removes its line.
-const KNOWN_DIFFERENCES: [(&str, usize, &str); 2] = [
-    (
-        "ward:typescript/path-traversal",
-        7,
-        "MemberLookups, ListingMarks: a key checked against a lookup before it reaches the path",
-    ),
-    ("ward:typescript/dom-xss", 1, "NodeProgramData: a parameter every caller feeds from a constant array"),
-];
-
 const SKIPPED_FOLDERS: [&str; 4] = ["target", "build", "dist", "mutants"];
 
 fn repository() -> PathBuf {
@@ -127,13 +116,7 @@ fn reported(name: &str, rules: &[RuleDefinition]) -> BTreeMap<String, usize> {
 }
 
 fn assert_same(found: &BTreeMap<String, usize>, reported: &BTreeMap<String, usize>) {
-    let mut expected = reported.clone();
-    for (id, count, reason) in KNOWN_DIFFERENCES {
-        if found.contains_key(id) || expected.contains_key(id) {
-            eprintln!("known difference ({reason}): {id}");
-            expected.insert(id.to_owned(), count);
-        }
-    }
+    let expected = reported;
     let ids: BTreeSet<&String> = found.keys().chain(expected.keys()).collect();
     let differ: Vec<String> = ids
         .into_iter()
@@ -158,7 +141,9 @@ fn got_gives_the_committed_counts() {
 
 /// Every TypeScript and JavaScript security rule, with `min-confidence = possible` where the rule
 /// has it, over OWASP Juice Shop v20.4.0. The code-fix fragments that do not parse count as files
-/// not analysed, not as findings.
+/// not analysed, not as findings: 30 files of `data/static/codefixes/`, pieces cut out of a class or
+/// an object literal. 0.12.x reports 30 files not analysed too, and every other fragment of that
+/// folder gives the tree of 0.12.x here, so the count must equal the report's.
 #[test]
 fn juice_shop_gives_the_committed_counts() {
     if std::env::var_os("WARD_CORPUS_JUICE_SHOP").is_none() {

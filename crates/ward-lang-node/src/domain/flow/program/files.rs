@@ -1,0 +1,156 @@
+//! The file that holds a sink and the files it depends on, as 0.12.x's `NodeProgramFiles`,
+//! `NodeProgramFile` and `NodeProgramIndex` read them: each tree with the parent of each node, its
+//! scopes, and the binding that each name resolves to. A file's index is built when first read, so
+//! a file the analysis never reaches costs nothing.
+
+use super::super::names::{directory_of, module_of, resolve};
+use crate::domain::scopes::NodeScopes;
+use crate::domain::syntax::text;
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap};
+use std::rc::Rc;
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::port::ScopeAnalysis;
+use ward_analysis_api::domain::scope::{Binding, UnitScopes};
+use ward_analysis_engine::domain::check::RelatedFile;
+
+/// A file of the analysis, by its position: the file with the sink is [`OWN`].
+pub(super) type FileId = usize;
+
+/// The file that holds the sink.
+pub(super) const OWN: FileId = 0;
+
+const IDENTIFIER: &str = "Identifier";
+const EXPORT: &str = "export";
+
+/// What a file is read through.
+pub(super) struct Index<'a> {
+    pub(super) scopes: Arc<UnitScopes>,
+    /// The node that holds each node, by the address of the node.
+    parents: HashMap<usize, &'a SyntaxNode>,
+    /// The identifier tokens by start offset.
+    names: HashMap<usize, &'a SyntaxNode>,
+    /// The position in the references of the scopes of the first reference at each start offset.
+    references: HashMap<usize, usize>,
+}
+
+/// The files of one analysis.
+pub(super) struct Files<'a> {
+    units: Vec<(&'a SourceUnit, &'a SyntaxNode)>,
+    modules: HashMap<String, FileId>,
+    indexes: RefCell<HashMap<FileId, Rc<Index<'a>>>>,
+}
+
+impl<'a> Files<'a> {
+    /// The file with the sink and the files it depends on.
+    pub(super) fn new(unit: &'a SourceUnit, root: &'a SyntaxNode, related: &'a [Arc<RelatedFile>]) -> Self {
+        let mut units = vec![(unit, root)];
+        let mut modules = HashMap::new();
+        for file in related {
+            modules.entry(module_of(file.unit.path())).or_insert(units.len());
+            units.push((&file.unit, &file.tree));
+        }
+        Self {
+            units,
+            modules,
+            indexes: RefCell::new(HashMap::new()),
+        }
+    }
+
+    pub(super) fn path(&self, file: FileId) -> &str {
+        self.units[file].0.path()
+    }
+
+    pub(super) fn index(&self, file: FileId) -> Rc<Index<'a>> {
+        if let Some(known) = self.indexes.borrow().get(&file) {
+            return Rc::clone(known);
+        }
+        let (unit, root) = self.units[file];
+        let built = Rc::new(index_of(unit, root));
+        self.indexes.borrow_mut().insert(file, Rc::clone(&built));
+        built
+    }
+
+    /// The file that a specifier written in `from` names, when it is one of the files.
+    pub(super) fn imported(&self, from: FileId, specifier: &str) -> Option<FileId> {
+        let module = resolve(&directory_of(self.path(from)), specifier);
+        self.modules.get(&module).copied()
+    }
+
+    /// Whether a `with` statement or an `eval` call lets names the scopes miss reach the file.
+    pub(super) fn open(&self, file: FileId) -> bool {
+        self.index(file).scopes.scopes().iter().any(|scope| scope.open)
+    }
+
+    /// The node that holds `node`, or none for the root.
+    pub(super) fn parent(&self, file: FileId, node: &SyntaxNode) -> Option<&'a SyntaxNode> {
+        self.index(file).parents.get(&address(node)).copied()
+    }
+
+    /// The identifier token that starts at the span, such as the name a binding declares.
+    pub(super) fn name_at(&self, file: FileId, span: Span) -> Option<&'a SyntaxNode> {
+        self.index(file).names.get(&span.start_offset()).copied()
+    }
+
+    /// The binding that a name token resolves to, or none when no scope declares it.
+    pub(super) fn binding_of(&self, file: FileId, token: &SyntaxNode) -> Option<Binding> {
+        let index = self.index(file);
+        let position = *index.references.get(&token.span.start_offset())?;
+        index.scopes.references()[position].resolved.clone()
+    }
+
+    /// The bindings of the file.
+    pub(super) fn bindings(&self, file: FileId) -> Vec<Binding> {
+        self.index(file).scopes.bindings().into_iter().cloned().collect()
+    }
+
+    /// Whether an `export` keyword or statement holds the declaration at `node`.
+    pub(super) fn exported(&self, file: FileId, node: &'a SyntaxNode) -> bool {
+        let mut current = Some(node);
+        while let Some(candidate) = current.filter(|candidate| candidate.kind != "program") {
+            if candidate.kind == "exportStatement" || starts_with_export(candidate) {
+                return true;
+            }
+            current = self.parent(file, candidate);
+        }
+        false
+    }
+}
+
+fn starts_with_export(node: &SyntaxNode) -> bool {
+    node.children
+        .first()
+        .is_some_and(|first| first.children.is_empty() && text(first) == EXPORT)
+}
+
+fn address(node: &SyntaxNode) -> usize {
+    std::ptr::from_ref(node).addr()
+}
+
+fn index_of<'a>(unit: &SourceUnit, root: &'a SyntaxNode) -> Index<'a> {
+    let analysis = NodeScopes::new(Arc::new(|_: &BTreeSet<String>| BTreeSet::new()));
+    let scopes = analysis.analyze(unit, root);
+    let mut references = HashMap::new();
+    for (position, reference) in scopes.references().iter().enumerate() {
+        references.entry(reference.span.start_offset()).or_insert(position);
+    }
+    let mut index = Index {
+        scopes,
+        parents: HashMap::new(),
+        names: HashMap::new(),
+        references,
+    };
+    walk(root, &mut index);
+    index
+}
+
+fn walk<'a>(node: &'a SyntaxNode, index: &mut Index<'a>) {
+    if node.kind == IDENTIFIER {
+        index.names.insert(node.span.start_offset(), node);
+    }
+    for child in &node.children {
+        index.parents.insert(address(child), node);
+        walk(child, index);
+    }
+}

@@ -4,15 +4,21 @@
 
 use super::shapes::{argument_values, is_parenthesized_list, parenthesized_values};
 use super::syntax::unwrap;
+use super::program::NodeProgramData;
 use super::value_flow::{NodeValueFlow, Visiting};
 use crate::domain::syntax::{first_of, parts, text};
+use std::cell::Cell;
 use std::collections::HashSet;
+use std::sync::Arc;
 use std::sync::LazyLock;
-use ward_analysis_api::domain::ir::{ControlFlowGraph, SyntaxNode};
+use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
+use ward_analysis_engine::domain::check::RelatedFile;
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 const SINGLE: &str = "singleExpression";
 const MAX_DEPTH: usize = 12;
+/// How deep the program-data analysis may ask itself back through a fallback.
+const MAX_NESTING: usize = 3;
 const JOINING: [&str; 4] = ["&&", "||", "??", "+"];
 const NUMERIC_MEMBERS: [&str; 3] = ["length", "byteLength", "size"];
 const NUMERIC_OPERATORS: [&str; 14] = [
@@ -60,6 +66,9 @@ pub(crate) enum SafeMode {
 pub(crate) struct NodeSafeValues<'g> {
     flow: NodeValueFlow<'g>,
     mode: SafeMode,
+    /// The program data of the unit and the files it depends on, when the check reads them.
+    data: Option<NodeProgramData<'g>>,
+    nesting: Cell<usize>,
 }
 
 impl<'g> NodeSafeValues<'g> {
@@ -68,6 +77,23 @@ impl<'g> NodeSafeValues<'g> {
         Self {
             flow: NodeValueFlow::new(graphs),
             mode,
+            data: None,
+            nesting: Cell::new(0),
+        }
+    }
+
+    /// The markup values over `graphs` that also accept the data the program wrote: constants
+    /// reached through names, parameters and loops, in `unit` and in the `related` files it
+    /// imports.
+    pub(crate) fn with_program(
+        graphs: &'g [ControlFlowGraph],
+        unit: &'g SourceUnit,
+        root: &'g SyntaxNode,
+        related: &'g [Arc<RelatedFile>],
+    ) -> Self {
+        Self {
+            data: Some(NodeProgramData::new(unit, root, related)),
+            ..Self::new(graphs, SafeMode::Markup)
         }
     }
 
@@ -82,6 +108,20 @@ impl<'g> NodeSafeValues<'g> {
     }
 
     fn safe(&self, node: &SyntaxNode, visiting: &mut Visiting, depth: usize) -> bool {
+        self.plain(node, visiting, depth) || self.program_data(node)
+    }
+
+    fn program_data(&self, node: &SyntaxNode) -> bool {
+        let Some(data) = self.data.as_ref().filter(|_| self.nesting.get() < MAX_NESTING) else {
+            return false;
+        };
+        self.nesting.set(self.nesting.get() + 1);
+        let holds = data.holds(node, &|value| self.plain(value, &mut HashSet::new(), 0));
+        self.nesting.set(self.nesting.get() - 1);
+        holds
+    }
+
+    fn plain(&self, node: &SyntaxNode, visiting: &mut Visiting, depth: usize) -> bool {
         let value = unwrap(node);
         let inner = parts(value);
         if depth > MAX_DEPTH || value.kind != SINGLE {
@@ -134,7 +174,7 @@ impl<'g> NodeSafeValues<'g> {
 
     fn binary(&self, inner: &[&SyntaxNode], visiting: &mut Visiting, depth: usize) -> bool {
         let operator = text(inner[1]);
-        if self.mode == SafeMode::Markup && NUMERIC_OPERATORS.contains(&operator.as_str()) {
+        if self.mode == SafeMode::Markup && numeric_operator(&operator) {
             return true;
         }
         if JOINING.contains(&operator.as_str()) {
@@ -149,7 +189,7 @@ impl<'g> NodeSafeValues<'g> {
         }
         let name = text(inner[2]);
         match self.mode {
-            SafeMode::Markup => NUMERIC_MEMBERS.contains(&name.as_str()),
+            SafeMode::Markup => numeric_member(&name),
             SafeMode::LocalHost => name == "address" && self.origin(inner[0], visiting, depth + 1),
         }
     }
@@ -176,8 +216,18 @@ impl<'g> NodeSafeValues<'g> {
     }
 }
 
+/// Whether an operator gives a number or a boolean.
+pub(super) fn numeric_operator(operator: &str) -> bool {
+    NUMERIC_OPERATORS.contains(&operator)
+}
+
+/// Whether a member is a number: a length or a size.
+pub(super) fn numeric_member(name: &str) -> bool {
+    NUMERIC_MEMBERS.contains(&name)
+}
+
 /// A unary operation or a call whose result is a number or a boolean.
-fn unary_or_call(inner: &[&SyntaxNode]) -> bool {
+pub(super) fn unary_or_call(inner: &[&SyntaxNode]) -> bool {
     if UNARY.contains(&text(inner[0]).as_str()) {
         return true;
     }
@@ -189,7 +239,7 @@ fn unary_or_call(inner: &[&SyntaxNode]) -> bool {
 }
 
 /// The template literal a `singleExpression` is.
-fn template_of(value: &SyntaxNode) -> Option<&SyntaxNode> {
+pub(super) fn template_of(value: &SyntaxNode) -> Option<&SyntaxNode> {
     let inner = parts(value);
     if value.kind != SINGLE || inner.len() != 1 || inner[0].kind != "literal" {
         return None;
@@ -199,7 +249,7 @@ fn template_of(value: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 /// The substitution of a template atom.
-fn template_expression(atom: &SyntaxNode) -> Option<&SyntaxNode> {
+pub(super) fn template_expression(atom: &SyntaxNode) -> Option<&SyntaxNode> {
     if atom.kind != "templateStringAtom" {
         return None;
     }

@@ -35,6 +35,11 @@ pub(super) fn returns_value(graph: &ControlFlowGraph) -> bool {
         .any(|node| value(node).is_some())
 }
 
+/// Whether `node` is a return statement, as 0.12.x's `TaintReturns.isReturnStatement` reads it.
+pub(super) fn is_return_statement(node: &SyntaxNode) -> bool {
+    !node.children.is_empty() && is_return(node) || node.kind == RETURN_STATEMENT
+}
+
 fn is_return(node: &SyntaxNode) -> bool {
     node.kind == RETURN_STATEMENT
         || node

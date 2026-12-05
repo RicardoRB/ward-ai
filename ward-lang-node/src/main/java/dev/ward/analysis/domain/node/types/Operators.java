@@ -51,7 +51,15 @@ final class Operators {
     if (!first.isKnown() || !second.isKnown()) {
       return TsType.UNKNOWN;
     }
-    return first.print().equals(second.print()) ? first : new TsType.Union(List.of(first, second));
+    if (first.print().equals(second.print()) || widens(second, first)) {
+      return first;
+    }
+    return widens(first, second) ? second : new TsType.Union(List.of(first, second));
+  }
+
+  /** Reports whether {@code wide} is the primitive that {@code literal} widens to. */
+  private static boolean widens(final TsType literal, final TsType wide) {
+    return Literals.widen(literal).print().equals(wide.print());
   }
 
   /** Removes {@code null} and {@code undefined} from a union. */

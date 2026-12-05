@@ -219,11 +219,6 @@ fn is_array_name(name: &str) -> bool {
         || name.starts_with("ReadonlyArray<")
 }
 
-/// The kind of the known type of `node`, or [`ValueKind::Other`] when it is unknown.
-fn kind_of(types: &UnitTypeFacts, node: &SyntaxNode) -> ValueKind {
-    type_of(types, node).map_or(ValueKind::Other, value_kind)
-}
-
 /// The first argument expression of an argument list, if any. TypeScript wraps the arguments in
 /// an `argumentList`; JavaScript lists each `argument` directly.
 fn first_argument(arguments: &SyntaxNode) -> Option<&SyntaxNode> {
