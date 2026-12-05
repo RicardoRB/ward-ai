@@ -1,6 +1,7 @@
 //! The checks that read the control-flow graphs of a unit.
 use crate::domain::checks::dead_store::{DeadStoreCheck, Kind};
 use crate::domain::checks::null_flow::{NullDataflowCheck, Pattern};
+use crate::domain::checks::qualifier_flow::{self, TypeQualifierCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 
@@ -8,7 +9,21 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("dead-store".to_owned(), CheckFactory::new(dead_store)),
         ("null-dataflow".to_owned(), CheckFactory::new(null_dataflow)),
+        (
+            "type-qualifier".to_owned(),
+            CheckFactory::new(type_qualifier),
+        ),
     ])
+}
+
+fn type_qualifier(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let mode = body.required("mode")?;
+    let pattern = qualifier_flow::Pattern::named(&mode)
+        .ok_or_else(|| BodyError::Invalid(format!("'mode': unknown mode {mode}")))?;
+    Ok(BuiltCheck::Unit(Box::new(TypeQualifierCheck::new(
+        pattern,
+        body.required("message")?,
+    ))))
 }
 
 fn dead_store(body: &RuleBody) -> Result<BuiltCheck, BodyError> {

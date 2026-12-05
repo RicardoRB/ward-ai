@@ -1,5 +1,6 @@
 //! The checks only Java rules use.
 pub mod accessors;
+pub mod annotation_structure;
 pub mod arrays;
 pub mod blocks;
 pub mod bodies;
@@ -13,10 +14,12 @@ pub mod classes_more;
 pub mod concurrency;
 pub mod curly;
 pub mod dead_store;
+pub mod declaration_facts;
 pub mod declared;
 pub mod descendant_count;
 pub mod design;
 pub mod enum_switch;
+pub mod exposed_state;
 pub mod field_accesses;
 pub mod field_checks;
 pub mod field_design;
@@ -52,6 +55,7 @@ pub mod null_flow;
 pub mod numbers;
 pub mod operands;
 pub mod parameters;
+pub mod qualifier_flow;
 pub mod quick_checks;
 pub mod serialization;
 pub mod shape;

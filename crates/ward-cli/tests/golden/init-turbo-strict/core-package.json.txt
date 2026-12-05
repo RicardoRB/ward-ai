@@ -1,0 +1,15 @@
+{
+  "name": "core",
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vitest": "4.0.18",
+    "@vitest/coverage-v8": "4.0.18",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1"
+  },
+  "scripts": {
+    "mutation": "stryker run",
+    "test": "vitest run --coverage",
+    "check-types": "tsc --noEmit --pretty false"
+  }
+}

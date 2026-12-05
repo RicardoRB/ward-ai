@@ -28,6 +28,10 @@ impl InitFiles for FileConfigurationStorage {
         };
         restored.map_err(|error| format!("Could not restore {}: {error}", file.display()))
     }
+
+    fn remove_tree(&self, directory: &Path) -> Result<(), String> {
+        fs::remove_dir_all(directory).map_err(|error| format!("Could not remove {}: {error}", directory.display()))
+    }
 }
 
 #[derive(Default)]
