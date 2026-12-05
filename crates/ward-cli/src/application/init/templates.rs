@@ -4,7 +4,8 @@
 use crate::domain::command_type;
 use crate::domain::gate_definitions::{phase, Phase};
 use crate::domain::init::{marker, GateOption, Preset, WardArchitecture};
-use crate::domain::project::{Language, Project, Toolchain};
+use crate::domain::project::{BuildTool, Language, Project, Toolchain};
+use ward_native_gates::domain::build_policy::BuildRule;
 
 pub const WARD_FORMAT: &str = "ward-format";
 pub const EDITORCONFIG: &str = ".editorconfig";
@@ -149,8 +150,8 @@ pub fn editorconfig(languages: &[Language]) -> String {
 
 /// `ward-rules.toml`: the preset and the languages of Ward's own rules. A project that is neither
 /// Node, .NET nor Rust lists `java` when it has no JVM language, and every list ends with `swift`,
-/// as 0.12.x writes it.
-pub fn ward_rules(preset: Option<Preset>, project: &Project) -> String {
+/// as 0.12.x writes it. With the build-policy gate, a strict preset includes the build rules.
+pub fn ward_rules(preset: Option<Preset>, project: &Project, build_policy: bool) -> String {
     let chosen = preset.unwrap_or(Preset::Standard);
     let has = |language: Language| project.languages.contains(&language);
     let mut ids: Vec<&str> = Vec::new();
@@ -171,13 +172,22 @@ pub fn ward_rules(preset: Option<Preset>, project: &Project) -> String {
     ids.push("swift");
     let languages: Vec<String> = ids.iter().map(|id| format!("\"{id}\"")).collect();
     let hidden_field = if chosen == Preset::Strict && ids.contains(&"java") { "\n[rules.java.hidden-field]\nignore-constructor-parameter = true\nignore-setter = true\n" } else { "" };
-    format!("{}version = 1\n\n[select]\npreset = \"{}\"\nlanguages = [{}]\n{hidden_field}", marker(preset), chosen.id(), languages.join(", "))
+    let jvm = ids.contains(&"java") || ids.contains(&"kotlin");
+    let include = if build_policy && Preset::strict_gates(Some(chosen)) { build_rules(project.build_tool == BuildTool::Maven && jvm) } else { String::new() };
+    format!("{}version = 1\n\n[select]\npreset = \"{}\"\nlanguages = [{}]\n{include}{hidden_field}", marker(preset), chosen.id(), languages.join(", "))
+}
+
+/// The build rules a strict preset includes; only Maven reports the versions requested before
+/// mediation, so only Maven gets the two dependency-inventory rules.
+fn build_rules(maven: bool) -> String {
+    let rules: Vec<String> = BuildRule::ALL.into_iter().filter(|rule| maven || rule.strict()).map(|rule| format!("\"build.{}\"", rule.rule_name())).collect();
+    format!("include = [{}]\n", rules.join(", "))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::project::{BuildTool, Framework};
+    use crate::domain::project::Framework;
     use std::path::PathBuf;
 
     fn python() -> Project {
@@ -194,8 +204,10 @@ mod tests {
         assert!(text.contains("[checks.ward-format.paths]\nmatch = [\"**/*.py\"]\nfull = [\".editorconfig\"]\n"));
         assert!(text.ends_with("[checks.ward.cycles]\nroots = [\"x\"]\n"));
         assert!(editorconfig(&[Language::Python, Language::Java]).ends_with("[*.java]\nindent_size = 4\n\n[*.java]\nward_continuation_indent_size = 8\n\n[*.py]\nindent_size = 4\nward_max_blank_lines = 2\n"));
-        assert_eq!(ward_rules(None, &project), "# managed-by: ward\nversion = 1\n\n[select]\npreset = \"standard\"\nlanguages = [\"java\", \"python\", \"swift\"]\n");
-        assert!(ward_rules(Some(Preset::Strict), &project).ends_with("ignore-setter = true\n"));
+        assert_eq!(ward_rules(None, &project, true), "# managed-by: ward\nversion = 1\n\n[select]\npreset = \"standard\"\nlanguages = [\"java\", \"python\", \"swift\"]\n");
+        assert!(ward_rules(Some(Preset::Strict), &project, false).ends_with("ignore-setter = true\n"));
+        let maven = Project { languages: vec![Language::Java], ..Project::new(PathBuf::from("/p"), Language::Java, BuildTool::Maven, Framework::None) };
+        assert!(ward_rules(Some(Preset::Agent), &maven, true).ends_with("\"build.duplicate-dependency-declaration\", \"build.dependency-convergence\", \"build.require-upper-bound\"]\n"));
         assert_eq!(profiles("mutmut"), "\"ci\"");
     }
 }

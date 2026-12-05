@@ -1,13 +1,14 @@
 //! `ward init` for one project: the gates a selection resolves to, the plan of the files it changes,
 //! and the run that writes them, restoring every file when a step fails.
 
-use super::python::{preset_gates, PythonTools};
+use super::jvm::{self, JvmTools};
+use super::python::{self, PythonTools};
 use super::templates::{configuration, editorconfig, ward_rules, EDITORCONFIG, WARD_FORMAT};
 use crate::application::agent::AgentIntegration;
 use crate::domain::agent::{agent_ids, FileAction, IntegrationRequest, IntegrationResult, IntegrationStatus, PlannedFileChange};
 use crate::domain::gate_definitions;
-use crate::domain::init::{layers, BuildFileChange, ConfigTarget, GateOption, InitFiles, InitSelection, OwnedSection, OwnedSectionChange, OwnedSectionGeneration, Preset, ToolchainSetup, WardArchitecture, ARCHITECTURES};
-use crate::domain::project::{Framework, Project};
+use crate::domain::init::{layers, Approval, BuildFileChange, ConfigTarget, GateOption, InitEnvironment, InitFiles, InitSelection, OwnedSection, OwnedSectionChange, OwnedSectionGeneration, Preset, ToolchainSetup, WardArchitecture, ARCHITECTURES};
+use crate::domain::project::{Framework, Project, Toolchain};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -20,12 +21,15 @@ const EDITORCONFIG_END: &str = "# ward-owned: editorconfig v1 end";
 const OWNED_MARKERS: [&str; 3] = ["# managed-by: ward", "// managed-by: ward", "<!-- managed-by: ward preset="];
 const NO_SPEC_NOTE: &str = " Git tracks no OpenAPI spec, so openapi-lint and openapi-diff are not offered. Commit openapi.yml or openapi.json under src/main/resources or the project root, then run init again to add them.";
 const RUNS_INSIDE: &str = "Runs inside Ward; nothing to install.";
+const SKIPPED_MODULES: &str = "These modules are left out of the gates that init places per module, because they have no Java sources or apply no Java or Kotlin JVM plugin: ";
 
 /// What a successful run changed, as the result lines show it.
 #[derive(Debug, Default)]
 pub struct InitResult {
     pub file: PathBuf,
     pub overwritten: bool,
+    /// The line above the tools, such as `Updated pom.xml with Maven tools:`.
+    pub tools_heading: String,
     pub tools: Vec<String>,
     pub preserved: Vec<PathBuf>,
     pub warnings: Vec<String>,
@@ -34,7 +38,8 @@ pub struct InitResult {
 }
 
 pub struct InitService {
-    python: Box<dyn ToolchainSetup>,
+    setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)>,
+    environment: Box<dyn InitEnvironment>,
     files: Box<dyn InitFiles>,
     sections: Box<dyn OwnedSectionGeneration>,
     integrations: Rc<Vec<Box<dyn AgentIntegration>>>,
@@ -50,8 +55,18 @@ struct Applied {
 }
 
 impl InitService {
-    pub fn new(python: Box<dyn ToolchainSetup>, files: Box<dyn InitFiles>, sections: Box<dyn OwnedSectionGeneration>, integrations: Rc<Vec<Box<dyn AgentIntegration>>>) -> InitService {
-        InitService { python, files, sections, integrations }
+    pub fn new(setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)>, environment: Box<dyn InitEnvironment>, files: Box<dyn InitFiles>, sections: Box<dyn OwnedSectionGeneration>, integrations: Rc<Vec<Box<dyn AgentIntegration>>>) -> InitService {
+        InitService { setups, environment, files, sections, integrations }
+    }
+
+    /// Whether this build configures the project's toolchain.
+    pub fn supports(&self, project: &Project) -> bool {
+        self.setups.iter().any(|(toolchain, _)| *toolchain == project.build_tool.toolchain())
+    }
+
+    fn setup(&self, project: &Project) -> Result<&dyn ToolchainSetup, String> {
+        let toolchain = project.build_tool.toolchain();
+        self.setups.iter().find(|(owner, _)| *owner == toolchain).map(|(_, setup)| setup.as_ref()).ok_or_else(|| format!("ward init does not configure {} projects.", project.build_tool.display_name()))
     }
 
     pub fn configuration_exists(&self, project: &Project) -> bool {
@@ -59,31 +74,50 @@ impl InitService {
     }
 
     /// The gates init offers the project; `preset` sets the thresholds.
-    fn catalog(&self, project: &Project, preset: Option<Preset>) -> Vec<GateOption> {
-        let tools = PythonTools {
-            project,
-            preset,
-            available: self.python.runner_available(project),
-            user_mypy: self.python.user_config(&project.root, "mypy").is_some(),
-            user_coverage: self.python.user_config(&project.root, "coverage").is_some(),
-            pytest_settings: None,
+    fn catalog(&self, project: &Project, preset: Option<Preset>) -> Result<Vec<GateOption>, String> {
+        let setup = self.setup(project)?;
+        let mut gates = match project.build_tool.toolchain() {
+            Toolchain::Jvm => JvmTools { project, preset, available: setup.runner_available(project), release_tag: self.environment.has_release_tag(&project.root) }.gates(),
+            _ => PythonTools {
+                project,
+                preset,
+                available: setup.runner_available(project),
+                user_mypy: setup.user_config(&project.root, "mypy").is_some(),
+                user_coverage: setup.user_config(&project.root, "coverage").is_some(),
+                pytest_settings: None,
+            }
+            .gates(),
         };
-        let mut gates = tools.gates();
         gates.push(GateOption::native("secrets", RUNS_INSIDE));
         gates.push(GateOption::native("vulnerabilities", "Downloads advisory data from osv.dev, and sends no project data."));
         gates.push(GateOption::native("license", "Reads installed dependency metadata, so install dependencies before it runs; a license it cannot find is a finding."));
         gates.push(GateOption::native("dependency-trust", "Sends package names to the public registry; list private names in `internal`."));
-        gates
+        Ok(gates)
     }
 
     /// The gate `id` as the project offers it, or why it cannot be selected.
     pub fn gate(&self, project: &Project, id: &str) -> Result<GateOption, String> {
-        self.catalog(project, None).into_iter().find(|gate| gate.id == id).ok_or_else(|| format!("Unknown quality gate '{id}'. Supported gates: [{}]", gate_definitions::ids().join(", ")))
+        let gate = self.catalog(project, None)?.into_iter().find(|gate| gate.id == id).ok_or_else(|| format!("Unknown quality gate '{id}'. Supported gates: [{}]", gate_definitions::ids().join(", ")))?;
+        match self.setup(project)?.omissions(project, &[id.to_owned()]).first() {
+            Some(omission) => Err(format!("Quality gate '{id}' cannot run on this project's JDK: {}.", omission.reason)),
+            None => Ok(gate),
+        }
     }
 
-    /// The gate ids a preset selects, with the explicit ones after them.
-    pub fn preset_gates(preset: Preset, framework: Framework, explicit: &[String]) -> Vec<String> {
-        let mut gates: Vec<String> = preset_gates(preset, framework).iter().map(|gate| (*gate).to_owned()).collect();
+    fn toolchain_preset_gates(project: &Project, preset: Preset) -> Vec<String> {
+        let gates = match project.build_tool.toolchain() {
+            Toolchain::Jvm => jvm::preset_gates(preset),
+            _ => python::preset_gates(preset, project.framework),
+        };
+        gates.iter().map(|gate| (*gate).to_owned()).collect()
+    }
+
+    /// The gate ids a preset selects, without those the toolchain cannot run, with the explicit
+    /// ones after them.
+    pub fn preset_gates(&self, preset: Preset, project: &Project, explicit: &[String]) -> Result<Vec<String>, String> {
+        let mut gates = Self::toolchain_preset_gates(project, preset);
+        let omitted: Vec<String> = self.setup(project)?.omissions(project, &gates).into_iter().map(|omission| omission.gate).collect();
+        gates.retain(|gate| !omitted.contains(gate));
         if preset == Preset::Agent {
             gates.extend(["vulnerabilities", "license", "dependency-trust"].map(str::to_owned));
         }
@@ -92,12 +126,12 @@ impl InitService {
                 gates.push(gate.clone());
             }
         }
-        gates
+        Ok(gates)
     }
 
     /// The configured gates in ward.toml order: the selection, then ward-format.
     pub fn selected_gates(&self, project: &Project, selection: &InitSelection) -> Result<Vec<GateOption>, String> {
-        let catalog = self.catalog(project, selection.preset);
+        let catalog = self.catalog(project, selection.preset)?;
         let mut gates = Vec::new();
         for id in &selection.gates {
             let offered = self.gate(project, id)?;
@@ -109,17 +143,25 @@ impl InitService {
 
     /// Whether Git tracks an OpenAPI spec, for which a preset adds the OpenAPI gates.
     pub fn tracked_openapi_spec(&self, project: &Project) -> bool {
-        self.python.tracked_openapi_spec(&project.root)
+        self.environment.tracked_openapi_spec(&project.root)
     }
 
     /// The notes of the plan's ward.toml line and of the result's warnings.
-    fn notes(&self, project: &Project) -> Vec<String> {
+    fn notes(&self, project: &Project, preset: Option<Preset>) -> Result<Vec<String>, String> {
+        let mut notes = Vec::new();
         let http = matches!(project.framework, Framework::Django | Framework::FastApi | Framework::Flask);
         if http && !self.tracked_openapi_spec(project) {
-            vec![format!("The {} project serves HTTP.{NO_SPEC_NOTE}", project.framework.display_name())]
-        } else {
-            Vec::new()
+            notes.push(format!("The {} project serves HTTP.{NO_SPEC_NOTE}", project.framework.display_name()));
         }
+        let setup = self.setup(project)?;
+        let skipped = setup.skipped_modules(project);
+        if !skipped.is_empty() {
+            notes.push(format!("{SKIPPED_MODULES}{}.", skipped.join(", ")));
+        }
+        if let Some(preset) = preset {
+            notes.extend(setup.omissions(project, &Self::toolchain_preset_gates(project, preset)).iter().map(|omission| omission.note()));
+        }
+        Ok(notes)
     }
 
     pub fn validate_architecture(id: &str) -> Result<(), String> {
@@ -141,7 +183,7 @@ impl InitService {
 
     fn architecture(&self, project: &Project, selection: &InitSelection) -> Result<WardArchitecture, String> {
         let (from, forbidden) = layers(&selection.architecture, project.framework == Framework::FastApi);
-        let (cycle_roots, independence) = if Preset::architecture_cycles(selection.preset) { self.python.architecture(project, &selection.architecture)? } else { (Vec::new(), Vec::new()) };
+        let (cycle_roots, independence) = if Preset::architecture_cycles(selection.preset) { self.setup(project)?.architecture(project, &selection.architecture)? } else { (Vec::new(), Vec::new()) };
         Ok(WardArchitecture { from, forbidden, cycle_roots, independence })
     }
 
@@ -154,7 +196,8 @@ impl InitService {
     }
 
     /// The files a run would change, in the order 0.12.x lists them.
-    pub fn plan(&self, project: &Project, selection: &InitSelection) -> Result<Vec<PlannedFileChange>, String> {
+    /// `approved` answers every version update of a declared tool, as `--yes` does.
+    pub fn plan(&self, project: &Project, selection: &InitSelection, approved: bool) -> Result<Vec<PlannedFileChange>, String> {
         Self::validate_integrations(&selection.integrations)?;
         let gates = self.selected_gates(project, selection)?;
         let architecture = self.architecture(project, selection)?;
@@ -164,11 +207,11 @@ impl InitService {
             Some(existing) if configuration(&gates, selection.preset, project, &architecture, false) == existing => FileAction::Unchanged,
             Some(_) => FileAction::Modify,
         };
-        let mut changes = vec![PlannedFileChange { file, action, details: self.notes(project) }];
+        let mut changes = vec![PlannedFileChange { file, action, details: self.notes(project, selection.preset)? }];
         for adapter in self.adapters(selection) {
             changes.extend(adapter.plan(project.install_root(adapter.installs_at_repository_root()), &Self::request(project, adapter, selection.prompt_hook))?);
         }
-        changes.push(self.python.plan_build(project, &gates)?);
+        changes.extend(self.setup(project)?.plan_build(project, &gates, selection.preset, &mut |_| approved)?);
         let rule_files = self.rule_files(project, selection.preset, &gates);
         changes.extend(rule_files.iter().map(|(target, action)| PlannedFileChange { file: target.file().to_path_buf(), action: *action, details: detail(target) }));
         for section in self.owned_sections(project, &gates) {
@@ -182,8 +225,9 @@ impl InitService {
 
     /// The tool config files and `ward-rules.toml`, each with what init does to it.
     fn rule_files(&self, project: &Project, preset: Option<Preset>, gates: &[GateOption]) -> Vec<(ConfigTarget, FileAction)> {
-        let mut targets = self.python.config_targets(project, preset, gates);
-        targets.push(ConfigTarget::Write { file: project.root.join("ward-rules.toml"), content: ward_rules(preset, project) });
+        let mut targets = self.setup(project).map(|setup| setup.config_targets(project, preset, gates)).unwrap_or_default();
+        let build_policy = gates.iter().any(|gate| gate.id == "build-policy");
+        targets.push(ConfigTarget::Write { file: project.root.join("ward-rules.toml"), content: ward_rules(preset, project, build_policy) });
         targets
             .into_iter()
             .map(|target| {
@@ -202,7 +246,7 @@ impl InitService {
     }
 
     fn owned_sections(&self, project: &Project, gates: &[GateOption]) -> Vec<OwnedSection> {
-        let mut sections = vec![OwnedSection { file: project.root.join(".gitignore"), begin: GITIGNORE_BEGIN.to_owned(), end: GITIGNORE_END.to_owned(), body: ".ward/reports/\nmutants/\n.coverage\n.ward/cache/\n".to_owned(), whole_file: false }];
+        let mut sections = vec![OwnedSection { file: project.root.join(".gitignore"), begin: GITIGNORE_BEGIN.to_owned(), end: GITIGNORE_END.to_owned(), body: gitignore(project).to_owned(), whole_file: false }];
         if gates.iter().any(|gate| gate.id == WARD_FORMAT) && self.files.read(&project.root.join(EDITORCONFIG)).is_none() {
             sections.push(OwnedSection { file: project.root.join(EDITORCONFIG), begin: EDITORCONFIG_BEGIN.to_owned(), end: EDITORCONFIG_END.to_owned(), body: editorconfig(&project.languages), whole_file: true });
         }
@@ -210,7 +254,7 @@ impl InitService {
     }
 
     /// Writes every file of the plan and ward.toml; a failure restores what the run changed.
-    pub fn initialize(&self, project: &Project, selection: &InitSelection, overwrite: bool) -> Result<InitResult, String> {
+    pub fn initialize(&self, project: &Project, selection: &InitSelection, overwrite: bool, approve: Approval) -> Result<InitResult, String> {
         log::info!("event=initialization-start overwrite={overwrite}");
         Self::validate_integrations(&selection.integrations)?;
         let file = project.root.join(CONFIGURATION);
@@ -221,7 +265,7 @@ impl InitService {
         }
         let gates = self.selected_gates(project, selection)?;
         let mut applied = Applied::default();
-        let outcome = self.apply(project, selection, &gates, &mut applied).and_then(|mut result| {
+        let outcome = self.apply(project, selection, &gates, &mut applied, approve).and_then(|mut result| {
             let architecture = self.architecture(project, selection)?;
             self.files.write(&file, &configuration(&gates, selection.preset, project, &architecture, selection.prompt_hook))?;
             result.file = file.clone();
@@ -244,8 +288,8 @@ impl InitService {
         }
     }
 
-    fn apply(&self, project: &Project, selection: &InitSelection, gates: &[GateOption], applied: &mut Applied) -> Result<InitResult, String> {
-        let mut result = InitResult { warnings: self.notes(project), ..InitResult::default() };
+    fn apply(&self, project: &Project, selection: &InitSelection, gates: &[GateOption], applied: &mut Applied, approve: Approval) -> Result<InitResult, String> {
+        let mut result = InitResult::default();
         for adapter in self.adapters(selection) {
             let mut installed = adapter.integrate(project.install_root(adapter.installs_at_repository_root()), &Self::request(project, adapter, selection.prompt_hook))?;
             installed.capabilities = adapter.capabilities().to_vec();
@@ -256,9 +300,12 @@ impl InitService {
                 return Err(format!("Cannot initialize {}: selected integration conflicts with user-owned content.", project.root.display()));
             }
         }
-        let build = self.python.apply_build(project, gates)?;
+        let build = self.setup(project)?.apply_build(project, gates, selection.preset, approve)?;
+        result.tools_heading.clone_from(&build.heading);
         result.tools.clone_from(&build.tools);
+        result.warnings.clone_from(&build.warnings);
         applied.build = Some(build);
+        result.warnings.extend(self.notes(project, selection.preset)?);
         for (target, action) in self.rule_files(project, selection.preset, gates) {
             match (target, action) {
                 (ConfigTarget::Write { file, content }, FileAction::Create | FileAction::Modify) => {
@@ -301,6 +348,14 @@ impl InitService {
                 let _ = adapter.integrate(project.install_root(adapter.installs_at_repository_root()), &request);
             }
         }
+    }
+}
+
+/// The body of the Ward-owned `.gitignore` section.
+fn gitignore(project: &Project) -> &'static str {
+    match project.build_tool.toolchain() {
+        Toolchain::Python => ".ward/reports/\nmutants/\n.coverage\n.ward/cache/\n",
+        _ => ".ward/cache/\n",
     }
 }
 

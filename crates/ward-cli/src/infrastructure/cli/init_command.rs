@@ -8,8 +8,10 @@ use super::emit;
 use super::integrate_command::directory;
 use crate::application::init::service::{relative, InitResult, InitService, NO_INTEGRATION};
 use crate::domain::agent::{agent_ids, FileAction, PlannedFileChange, PROMPT_HOOK_IDS};
+use crate::application::agent::Console;
+use crate::domain::init::compatibility::Finding;
 use crate::domain::init::{InitSelection, Preset};
-use crate::domain::project::{Project, Toolchain};
+use crate::domain::project::Project;
 use std::io::Write;
 use std::path::Path;
 
@@ -26,10 +28,10 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
     let Some(project) = services.check.find_project(&start) else {
         return fail(err, &format!("No supported project detected in {}.", args.directory.as_deref().unwrap_or_else(|| Path::new(".")).display()));
     };
-    if project.build_tool.toolchain() != Toolchain::Python {
-        return fail(err, &format!("ward init in the Rust build configures Python projects only so far; use Ward 0.12.x for this {} project.", project.build_tool.display_name()));
-    }
     let service = &services.init;
+    if !service.supports(&project) {
+        return fail(err, &format!("ward init in the Rust build configures Python, Maven and Gradle projects only so far; use Ward 0.12.x for this {} project.", project.build_tool.display_name()));
+    }
     if service.configuration_exists(&project) && !args.overwrite {
         emit(out, "Kept existing ward.toml. No changes were made.\n");
         return OK;
@@ -40,7 +42,7 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
     };
     report_gates(service, &project, &selection, out);
     report_prompt_hook(&selection, out);
-    let plan = match service.plan(&project, &selection) {
+    let plan = match service.plan(&project, &selection, args.yes) {
         Ok(plan) => plan,
         Err(message) => return fail(err, &message),
     };
@@ -55,7 +57,10 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
     if args.dry_run {
         return OK;
     }
-    match service.initialize(&project, &selection, args.overwrite) {
+    let console = &services.agents.console;
+    let mut approve = |finding: &Finding| args.yes || confirm_update(finding, console.as_ref(), out);
+    let outcome = service.initialize(&project, &selection, args.overwrite, &mut approve);
+    match outcome {
         Ok(result) => {
             emit(out, &result_text(&result));
             OK
@@ -78,7 +83,7 @@ fn selection(args: &InitArgs, project: &Project, service: &InitService, interact
     }
     let gates = match preset {
         Some(_) if service.tracked_openapi_spec(project) => return Err(unported("--preset", "the OpenAPI gates of a project whose Git tracks a spec")),
-        Some(chosen) => InitService::preset_gates(chosen, project.framework, &args.gates),
+        Some(chosen) => service.preset_gates(chosen, project, &args.gates)?,
         None => args.gates.clone(),
     };
     for gate in &gates {
@@ -106,6 +111,13 @@ fn no_selection(args: &InitArgs, interactive: bool, out: &mut dyn Write) -> Stri
     }
     emit(out, WIZARD_START);
     format!("Input ended before the gate selection. {NO_GATES}")
+}
+
+/// Asks whether a declared Maven plugin may move to the version the toolchain needs.
+fn confirm_update(finding: &Finding, console: &dyn Console, out: &mut dyn Write) -> bool {
+    let (current, selected) = (finding.current.as_deref().unwrap_or_default(), finding.selected.as_deref().unwrap_or_default());
+    emit(out, &format!("Compatibility update proposed for {}: {current} -> {selected}\nReason: {}\nApply this Maven plugin update? [y/N]: ", finding.tool, finding.message));
+    console.read_line().is_some_and(|answer| matches!(answer.trim().to_lowercase().as_str(), "y" | "yes"))
 }
 
 fn refuse_gate(id: &str) -> Result<(), String> {
@@ -171,7 +183,7 @@ fn plan_text(root: &Path, plan: &[PlannedFileChange]) -> String {
 fn result_text(result: &InitResult) -> String {
     let mut text = format!("{} {}\n", if result.overwritten { "Updated" } else { "Created" }, result.file.display());
     if !result.tools.is_empty() {
-        text.push_str("Updated the Python ward dependency group with tools:\n");
+        text.push_str(&format!("{}\n", result.tools_heading));
         result.tools.iter().for_each(|tool| text.push_str(&format!("- {tool}\n")));
     }
     result.preserved.iter().for_each(|file| text.push_str(&format!("Preserved user-owned rule file: {}\n", file.display())));

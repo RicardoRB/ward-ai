@@ -2,9 +2,10 @@
 //! requirements-ward.txt), the lock and install commands of uv, Poetry or pip, mypy.ini and
 //! .coveragerc, and the packages the strict architecture tables name.
 
+use super::on_path;
 use crate::domain::agent::{FileAction, PlannedFileChange};
 use crate::domain::doctor::python_incompatibility;
-use crate::domain::init::{layers, marker, BuildFileChange, ConfigTarget, GateOption, Preset, ToolchainSetup};
+use crate::domain::init::{layers, marker, Approval, BuildFileChange, ConfigTarget, GateOption, Preset, ToolchainSetup};
 use crate::domain::process::CommandExecutor;
 use crate::domain::project::{BuildTool, Framework, Project};
 use regex::Regex;
@@ -115,20 +116,8 @@ struct Edit {
     requirements: Vec<String>,
 }
 
-impl ToolchainSetup for PythonSetup {
-    fn tracked_openapi_spec(&self, root: &Path) -> bool {
-        let mut command: Vec<String> = ["git", "ls-files", "--"].map(str::to_owned).to_vec();
-        command.extend(["", "src/main/resources/"].iter().flat_map(|folder| ["yml", "yaml", "json"].map(|extension| format!("{folder}openapi.{extension}"))));
-        let result = self.executor.execute(&command, root);
-        result.succeeded() && !result.stdout.trim().is_empty()
-    }
-
-    fn runner_available(&self, project: &Project) -> bool {
-        let executable = if project.build_tool == BuildTool::Pip { "python3" } else { project.build_executable() };
-        std::env::var_os("PATH").is_some_and(|path| std::env::split_paths(&path).any(|directory| executable_file(&directory.join(executable))))
-    }
-
-    fn plan_build(&self, project: &Project, gates: &[GateOption]) -> Result<PlannedFileChange, String> {
+impl PythonSetup {
+    fn plan_group(&self, project: &Project, gates: &[GateOption]) -> Result<PlannedFileChange, String> {
         let edit = self.edit(project, gates)?;
         let problems = self.problems(project)?;
         if !problems.is_empty() {
@@ -145,7 +134,7 @@ impl ToolchainSetup for PythonSetup {
         Ok(PlannedFileChange { file: edit.file, action: FileAction::Modify, details })
     }
 
-    fn apply_build(&self, project: &Project, gates: &[GateOption]) -> Result<BuildFileChange, String> {
+    fn apply_group(&self, project: &Project, gates: &[GateOption]) -> Result<BuildFileChange, String> {
         if let Some(problem) = self.problems(project)?.into_iter().next() {
             return Err(problem);
         }
@@ -162,7 +151,7 @@ impl ToolchainSetup for PythonSetup {
         if let Some(lock) = lock {
             restore.push((lock.clone(), read(&lock)));
         }
-        let change = BuildFileChange { tools: edit.missing.clone(), restore };
+        let change = BuildFileChange { heading: "Updated the Python ward dependency group with tools:".to_owned(), tools: edit.missing.clone(), warnings: Vec::new(), restore };
         fs::write(&edit.file, edit.edited.as_deref().unwrap_or_default()).map_err(|error| format!("Could not write {}: {error}", edit.file.display()))?;
         log::info!("event=python-dependencies-added count={}", edit.missing.len());
         if let Err(message) = self.install(project, &commands(project, &edit)) {
@@ -173,6 +162,22 @@ impl ToolchainSetup for PythonSetup {
             return Err(message);
         }
         Ok(change)
+    }
+
+}
+
+impl ToolchainSetup for PythonSetup {
+    fn runner_available(&self, project: &Project) -> bool {
+        let executable = if project.build_tool == BuildTool::Pip { "python3" } else { project.build_executable() };
+        on_path(executable)
+    }
+
+    fn plan_build(&self, project: &Project, gates: &[GateOption], _preset: Option<Preset>, _approve: Approval) -> Result<Vec<PlannedFileChange>, String> {
+        Ok(vec![self.plan_group(project, gates)?])
+    }
+
+    fn apply_build(&self, project: &Project, gates: &[GateOption], _preset: Option<Preset>, _approve: Approval) -> Result<BuildFileChange, String> {
+        self.apply_group(project, gates)
     }
 
     fn user_config(&self, root: &Path, tool: &str) -> Option<PathBuf> {
@@ -309,17 +314,6 @@ fn restore_file(file: &Path, original: Option<&str>) -> Result<(), String> {
         None => fs::remove_file(file).or_else(|error| if error.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(error) }),
     };
     restored.map_err(|error| format!("Could not restore {}: {error}", file.display()))
-}
-
-#[cfg(unix)]
-fn executable_file(path: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
-}
-
-#[cfg(not(unix))]
-fn executable_file(path: &Path) -> bool {
-    path.is_file()
 }
 
 fn parse(text: &str) -> Result<toml::Table, String> {

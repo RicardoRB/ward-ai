@@ -1,6 +1,9 @@
 //! The vocabulary of `ward init`: the Ward-owned sections it writes into files users also edit.
 
 use crate::domain::agent::PlannedFileChange;
+use crate::domain::project::Project;
+
+pub mod compatibility;
 use std::path::{Path, PathBuf};
 
 /// A block of `file` between two marker lines that Ward owns; `whole_file` sections may only be
@@ -168,9 +171,25 @@ pub struct WardArchitecture {
 /// What a toolchain's build-file edit changed, enough to roll it back.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BuildFileChange {
+    /// The result line above the tools, such as `Updated pom.xml with Maven tools:`.
+    pub heading: String,
     /// The tools added, as the result lists them.
     pub tools: Vec<String>,
+    pub warnings: Vec<String>,
     pub restore: Vec<(PathBuf, Option<String>)>,
+}
+
+/// A selected gate init leaves out, such as one the project's JDK cannot run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GateOmission {
+    pub gate: String,
+    pub reason: String,
+}
+
+impl GateOmission {
+    pub fn note(&self) -> String {
+        format!("{} omitted: {}", self.gate, self.reason)
+    }
 }
 
 /// A file a toolchain owns next to ward.toml, such as mypy.ini, and what init does with it.
@@ -188,21 +207,45 @@ impl ConfigTarget {
     }
 }
 
+/// Whether the user accepts a version update of a tool the build already declares.
+pub type Approval<'a> = &'a mut dyn FnMut(&compatibility::Finding) -> bool;
+
 /// The files and commands a toolchain changes when init configures it.
 pub trait ToolchainSetup {
-    /// Whether the gates' executable runner (`uv`, `poetry`, `python3`) is on the path.
-    fn runner_available(&self, project: &crate::domain::project::Project) -> bool;
-    fn plan_build(&self, project: &crate::domain::project::Project, gates: &[GateOption]) -> Result<PlannedFileChange, String>;
-    fn apply_build(&self, project: &crate::domain::project::Project, gates: &[GateOption]) -> Result<BuildFileChange, String>;
+    /// Whether the gates' executable runner (`uv`, `mvn` or a wrapper, ...) can run.
+    fn runner_available(&self, project: &Project) -> bool;
+    /// The build files the gates change: the project's own first, then its modules'. `approve`
+    /// answers whether a declared tool may move to the version the toolchain needs.
+    fn plan_build(&self, project: &Project, gates: &[GateOption], preset: Option<Preset>, approve: Approval) -> Result<Vec<PlannedFileChange>, String>;
+    fn apply_build(&self, project: &Project, gates: &[GateOption], preset: Option<Preset>, approve: Approval) -> Result<BuildFileChange, String>;
     /// The user's own config file of `tool` (`mypy`, `coverage`, `pytest`), if any.
-    fn user_config(&self, root: &Path, tool: &str) -> Option<PathBuf>;
+    fn user_config(&self, _root: &Path, _tool: &str) -> Option<PathBuf> {
+        None
+    }
     /// The tool config files init writes or keeps for the gates.
-    fn config_targets(&self, project: &crate::domain::project::Project, preset: Option<Preset>, gates: &[GateOption]) -> Vec<ConfigTarget>;
+    fn config_targets(&self, _project: &Project, _preset: Option<Preset>, _gates: &[GateOption]) -> Vec<ConfigTarget> {
+        Vec::new()
+    }
+    /// The cycle roots and the feature folders of the `ward` gate's strict tables.
+    fn architecture(&self, project: &Project, style: &str) -> Result<(Vec<String>, Vec<String>), String>;
+    /// The gates of `gates` the project's toolchain cannot run, with the reason.
+    fn omissions(&self, _project: &Project, _gates: &[String]) -> Vec<GateOmission> {
+        Vec::new()
+    }
+    /// The modules the per-module gates leave out, relative to the root.
+    fn skipped_modules(&self, _project: &Project) -> Vec<String> {
+        Vec::new()
+    }
+}
+
+/// What init reads from the repository besides the build: Git facts that decide which gates are
+/// offered.
+pub trait InitEnvironment {
     /// Whether Git tracks `openapi.yml`, `openapi.yaml` or `openapi.json` at the root or in
     /// `src/main/resources`.
     fn tracked_openapi_spec(&self, root: &Path) -> bool;
-    /// The cycle roots and the feature folders of the `ward` gate's strict tables.
-    fn architecture(&self, project: &crate::domain::project::Project, style: &str) -> Result<(Vec<String>, Vec<String>), String>;
+    /// Whether a release tag such as `v1.2.3` is reachable from `HEAD`.
+    fn has_release_tag(&self, root: &Path) -> bool;
 }
 
 /// Reads, writes and deletes the files init owns.

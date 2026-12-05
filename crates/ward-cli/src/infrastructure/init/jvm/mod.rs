@@ -1,0 +1,372 @@
+//! The build files init changes in a Maven or Gradle project: the JaCoCo and PIT plugins of the
+//! coverage and mutation gates, pinned for the JDK and build tool the project runs on, and the
+//! default lifecycle plugin versions of the strict build policy.
+
+mod gradle;
+mod pom;
+
+use super::on_path;
+use crate::domain::agent::{FileAction, PlannedFileChange};
+use crate::domain::doctor::java_feature;
+use crate::domain::init::compatibility::{java_warning, resolve, resolved, Candidate, Finding, Outcome, ToolchainSnapshot, GRADLE_CATALOG, JACOCO_ENGINE, JACOCO_MAVEN, MAVEN_CATALOG, PITEST_ENGINE, PITEST_PLUGIN, PIT_MAVEN};
+use crate::domain::init::{Approval, BuildFileChange, GateOmission, GateOption, Preset, ToolchainSetup};
+use crate::domain::process::CommandExecutor;
+use crate::domain::project::{BuildTool, Framework, Project};
+use regex::Regex;
+use std::cell::RefCell;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use ward_native_gates::domain::build_policy::maven_lifecycle::for_packaging;
+
+const DEFAULT_PACKAGE: &str = "com.example";
+const LAYERS: [&str; 13] = ["domain", "application", "infrastructure", "adapter", "adapters", "core", "controller", "service", "repository", "model", "api", "web", "persistence"];
+const JACOCO_PLUGIN: &str = "<plugin>\n  <groupId>org.jacoco</groupId>\n  <artifactId>jacoco-maven-plugin</artifactId>\n  <version>0.8.13</version>\n  <executions>\n    <execution>\n      <goals>\n        <goal>prepare-agent</goal>\n      </goals>\n    </execution>\n    <execution>\n      <id>report</id>\n      <phase>test</phase>\n      <goals>\n        <goal>report</goal>\n      </goals>\n    </execution>\n  </executions>\n</plugin>\n";
+const PIT_PLUGIN: &str = "<plugin>\n  <groupId>org.pitest</groupId>\n  <artifactId>pitest-maven</artifactId>\n  <version>1.30.1</version>\n  <dependencies>\n    <dependency>\n      <groupId>org.pitest</groupId>\n      <artifactId>pitest-junit5-plugin</artifactId>\n      <version>1.2.3</version>\n    </dependency>\n  </dependencies>\n</plugin>\n";
+const PIT_THRESHOLD: &str = "  <configuration>\n    <mutationThreshold>60</mutationThreshold>\n  </configuration>\n</plugin>\n";
+/// The Maven plugin of each gate: `(gate, artifact, declaration)`.
+const MAVEN_TOOLS: [(&str, &str, &str); 2] = [("coverage", JACOCO_MAVEN, JACOCO_PLUGIN), ("mutation", PIT_MAVEN, PIT_PLUGIN)];
+
+/// The tools of each gate the catalog pins.
+fn gate_tools(build_tool: BuildTool, gate: &str) -> &'static [&'static str] {
+    match (build_tool, gate) {
+        (BuildTool::Maven, "coverage") => &[JACOCO_MAVEN],
+        (BuildTool::Maven, "mutation") => &[PIT_MAVEN],
+        (_, "coverage") => &[JACOCO_ENGINE],
+        (_, "mutation") => &[PITEST_PLUGIN, PITEST_ENGINE],
+        _ => &[],
+    }
+}
+
+fn catalog(build_tool: BuildTool) -> &'static [Candidate] {
+    if build_tool == BuildTool::Maven { &MAVEN_CATALOG } else { &GRADLE_CATALOG }
+}
+
+/// One build file and what init does to it.
+struct Edit {
+    file: PathBuf,
+    original: String,
+    content: String,
+    tools: Vec<String>,
+    details: Vec<String>,
+    warnings: Vec<String>,
+}
+
+impl Edit {
+    fn read(file: PathBuf, build_tool: &str) -> Result<Edit, String> {
+        let original = fs::read_to_string(&file).map_err(|error| format!("Could not configure {build_tool} tools in {}: {error}", file.display()))?;
+        Ok(Edit { file, content: original.clone(), original, tools: Vec::new(), details: Vec::new(), warnings: Vec::new() })
+    }
+}
+
+pub struct JvmSetup {
+    executor: Rc<dyn CommandExecutor>,
+    /// The snapshot of the last root inspected: init asks for it several times per run.
+    snapshot: RefCell<Option<(PathBuf, ToolchainSnapshot)>>,
+}
+
+impl JvmSetup {
+    pub fn new(executor: Rc<dyn CommandExecutor>) -> JvmSetup {
+        JvmSetup { executor, snapshot: RefCell::new(None) }
+    }
+
+    fn inspect(&self, project: &Project) -> ToolchainSnapshot {
+        if let Some((root, snapshot)) = self.snapshot.borrow().as_ref().filter(|(root, _)| *root == project.root) {
+            log::debug!("event=jvm-inspection status=cached root={}", root.display());
+            return snapshot.clone();
+        }
+        let snapshot = self.read_snapshot(project);
+        *self.snapshot.borrow_mut() = Some((project.root.clone(), snapshot.clone()));
+        snapshot
+    }
+
+    fn read_snapshot(&self, project: &Project) -> ToolchainSnapshot {
+        let result = self.executor.execute(&[project.build_executable().to_owned(), "--version".to_owned()], &project.root);
+        let output = result.succeeded().then_some(result.stdout);
+        let capture = |pattern: &str, text: &str| Regex::new(pattern).ok().and_then(|regex| regex.captures(text)).map(|found| found[1].to_owned());
+        let maven = project.build_tool == BuildTool::Maven;
+        let (version_pattern, jdk_pattern) = if maven { (r"Apache Maven\s+([0-9]\S*)", r"Java version:\s*([0-9][^\s,]*)") } else { (r"(?m)^Gradle\s+([0-9]\S*)", r"Launcher JVM:\s+([0-9]\S*)") };
+        let build = if maven { fs::read_to_string(project.root.join("pom.xml")).unwrap_or_default() } else { script_file(&project.root).and_then(|file| fs::read_to_string(file).ok()).unwrap_or_default() };
+        log::info!("event=jvm-inspection status={}", if output.is_some() { "read" } else { "no-version" });
+        ToolchainSnapshot {
+            build_tool_version: output.as_deref().and_then(|text| capture(version_pattern, text)),
+            runtime_jdk: output.as_deref().and_then(|text| capture(jdk_pattern, text)).and_then(|version| java_feature(&version)),
+            release: if maven { maven_release(&build) } else { gradle_release(&build) },
+            plugins: if maven { maven_plugins(&build) } else { gradle_plugins(&build) },
+        }
+    }
+
+    fn findings(&self, project: &Project, gates: &[&str]) -> Result<Vec<Finding>, String> {
+        let tools: Vec<&str> = gates.iter().flat_map(|gate| gate_tools(project.build_tool, gate)).copied().collect();
+        resolved(&self.inspect(project), catalog(project.build_tool), &tools)
+    }
+
+    fn compute(&self, project: &Project, gates: &[GateOption], preset: Option<Preset>, approve: Approval) -> Result<Edit, String> {
+        refuse_unported(project)?;
+        let selected: Vec<&str> = gates.iter().map(|gate| gate.id.as_str()).collect();
+        let findings = self.findings(project, &selected)?;
+        let warning = self.inspect(project).runtime_jdk.and_then(java_warning);
+        if project.build_tool == BuildTool::Maven { maven_edit(project, &selected, &findings, warning, preset, approve) } else { gradle_edit(project, &selected, &findings, warning) }
+    }
+}
+
+/// Multi-module and Android builds need the module placement 0.12.x has; this build refuses them.
+fn refuse_unported(project: &Project) -> Result<(), String> {
+    let root = &project.root;
+    let modules = if project.build_tool == BuildTool::Maven {
+        fs::read_to_string(root.join("pom.xml")).is_ok_and(|pom| pom.contains("<modules>"))
+    } else {
+        ["settings.gradle", "settings.gradle.kts"].iter().filter_map(|name| fs::read_to_string(root.join(name)).ok()).any(|settings| Regex::new(r"(?m)^\s*include\b").is_ok_and(|pattern| pattern.is_match(&settings)))
+    };
+    let kind = match (modules, project.framework) {
+        (_, Framework::Android) => "an Android",
+        (true, _) => "a multi-module",
+        _ => return Ok(()),
+    };
+    Err(format!("ward init for {kind} {} build is not available in the Rust build yet; use Ward 0.12.x for it.", project.build_tool.display_name()))
+}
+
+fn finding<'a>(findings: &'a [Finding], tool: &str) -> Option<&'a Finding> {
+    findings.iter().find(|finding| finding.tool == tool)
+}
+
+fn unavailable(findings: &[Finding], build_tool: BuildTool, gate: &str) -> Option<String> {
+    gate_tools(build_tool, gate).iter().filter_map(|tool| finding(findings, tool)).find(|finding| finding.outcome == Outcome::UnavailableOnJdk).map(|finding| finding.message.clone())
+}
+
+fn maven_edit(project: &Project, selected: &[&str], findings: &[Finding], warning: Option<String>, preset: Option<Preset>, approve: Approval) -> Result<Edit, String> {
+    let mut edit = Edit::read(project.root.join("pom.xml"), "Maven")?;
+    if let Some(warning) = warning {
+        edit.warnings.push(warning.clone());
+        edit.details.push(warning);
+    }
+    for (gate, artifact, snippet) in MAVEN_TOOLS.iter().filter(|(gate, _, _)| selected.contains(gate)) {
+        if let Some(reason) = unavailable(findings, BuildTool::Maven, gate) {
+            edit.warnings.push(format!("{gate} omitted: {reason}"));
+            continue;
+        }
+        let presetted = *gate == "mutation" && Preset::strict_gates(preset);
+        let found = finding(findings, artifact);
+        if pom::declares(&edit.content, artifact) {
+            match found {
+                Some(found) if found.changes_version() => {
+                    if approve(found) {
+                        update_version(&mut edit, artifact, found)?;
+                    } else {
+                        edit.warnings.push(format!("Compatibility update declined for {artifact}; selected gate was not reconfigured."));
+                    }
+                }
+                _ if presetted => edit.warnings.push(format!("{artifact} already declared; {} settings not applied", preset.map(Preset::id).unwrap_or_default())),
+                _ => {}
+            }
+            continue;
+        }
+        let declaration = if presetted { snippet.replace("</plugin>\n", PIT_THRESHOLD) } else { (*snippet).to_owned() };
+        let version = found.and_then(|found| found.selected.clone());
+        let declaration = match &version {
+            Some(chosen) => Regex::new("<version>[^<]+</version>").map(|pattern| pattern.replace(&declaration, format!("<version>{chosen}</version>").as_str()).into_owned()).unwrap_or(declaration),
+            None => declaration,
+        };
+        edit.content = pom::add_plugin(&edit.content, &declaration)?;
+        let shown = version.clone().unwrap_or_else(|| snippet_version(&declaration));
+        edit.tools.push(version.map_or_else(|| (*artifact).to_owned(), |chosen| format!("{artifact} {chosen}")));
+        edit.details.push(format!("+ {artifact} {shown}"));
+    }
+    pin_lifecycle(&mut edit, selected, preset)?;
+    Ok(edit)
+}
+
+/// Moves a plugin of the project-level build to the version the toolchain needs.
+fn update_version(edit: &mut Edit, artifact: &str, found: &Finding) -> Result<(), String> {
+    let (current, selected) = (found.current.as_deref().unwrap_or_default(), found.selected.as_deref().unwrap_or_default());
+    match pom::replace_plugin_version(&edit.content, artifact, current, selected)? {
+        Some(updated) => {
+            edit.content = updated;
+            edit.tools.push(format!("{artifact} {current} -> {selected}"));
+            edit.details.push(format!("~ {artifact} {current} -> {selected}"));
+        }
+        None => edit.warnings.push(format!("Compatibility update skipped for {artifact} because it is not declared in the project-level build; selected gate was not reconfigured.")),
+    }
+    Ok(())
+}
+
+fn snippet_version(declaration: &str) -> String {
+    Regex::new("<version>([^<]+)</version>").ok().and_then(|pattern| pattern.captures(declaration)).map(|found| found[1].to_owned()).unwrap_or_default()
+}
+
+/// The strict build policy wants every default lifecycle plugin pinned.
+fn pin_lifecycle(edit: &mut Edit, selected: &[&str], preset: Option<Preset>) -> Result<(), String> {
+    if !Preset::strict_gates(preset) || !selected.contains(&"build-policy") {
+        return Ok(());
+    }
+    let before = edit.content.clone();
+    for plugin in for_packaging("jar") {
+        if !pom::declares(&edit.content, plugin.artifact) {
+            let snippet = format!("<plugin>\n  <groupId>org.apache.maven.plugins</groupId>\n  <artifactId>{}</artifactId>\n  <version>{}</version>\n</plugin>\n", plugin.artifact, plugin.version);
+            edit.content = pom::add_managed_plugin(&edit.content, &snippet)?;
+            edit.details.push(format!("+ {} {} (pluginManagement)", plugin.artifact, plugin.version));
+        }
+    }
+    if edit.content != before && edit.tools.is_empty() {
+        edit.tools.push("default lifecycle plugin versions".to_owned());
+    }
+    Ok(())
+}
+
+fn gradle_edit(project: &Project, selected: &[&str], findings: &[Finding], warning: Option<String>) -> Result<Edit, String> {
+    let file = script_file(&project.root).ok_or_else(|| "Could not configure Gradle tools: no build.gradle or build.gradle.kts found.".to_owned())?;
+    let kotlin = file.extension().is_some_and(|extension| extension == "kts");
+    let mut edit = Edit::read(file, "Gradle")?;
+    edit.warnings.extend(warning);
+    let mut sorted = selected.to_vec();
+    sorted.sort_unstable();
+    for gate in sorted {
+        if let Some(reason) = unavailable(findings, BuildTool::Gradle, gate) {
+            edit.warnings.push(format!("{gate} omitted: {reason}"));
+        }
+    }
+    let placed: Vec<&str> = selected.iter().copied().filter(|gate| unavailable(findings, BuildTool::Gradle, gate).is_none()).collect();
+    let version = |tool: &str| finding(findings, tool).and_then(|found| found.selected.clone()).or_else(|| GRADLE_CATALOG.iter().rev().find(|row| row.tool == tool).map(|row| row.version.to_owned())).unwrap_or_default();
+    let mut declarations = Vec::new();
+    for (gate, id, versioned) in gradle::PLUGINS {
+        if edit.content.contains(id) || !placed.contains(&gate) {
+            continue;
+        }
+        let pinned = if versioned { version(id) } else { String::new() };
+        declarations.push(gradle::declaration(kotlin, id, &pinned));
+        record(&mut edit, id, &pinned);
+    }
+    edit.content = gradle::add_plugins(&edit.content, &declarations);
+    for (gate, present, tool, engine) in gradle::BLOCKS {
+        if placed.contains(&gate) && !edit.content.contains(present) {
+            edit.content = format!("{}\n{}\n{}\n", edit.content, gradle::BLOCK_MARKER, gradle::block(kotlin, tool, &version(engine)));
+            record(&mut edit, tool, "");
+        }
+    }
+    Ok(edit)
+}
+
+fn record(edit: &mut Edit, tool: &str, version: &str) {
+    edit.tools.push(tool.to_owned());
+    edit.details.push(if version.is_empty() { format!("+ {tool}") } else { format!("+ {tool} {version}") });
+}
+
+fn script_file(root: &Path) -> Option<PathBuf> {
+    ["build.gradle.kts", "build.gradle"].iter().map(|name| root.join(name)).find(|file| file.is_file())
+}
+
+/// The Java release of the first of `maven.compiler.release`, `maven.compiler.source` and
+/// `java.version` the pom sets.
+fn maven_release(pom: &str) -> Option<u32> {
+    ["maven.compiler.release", "maven.compiler.source", "java.version"].iter().find_map(|name| {
+        let value = Regex::new(&format!(r"<{}>\s*([^<]*?)\s*</{}>", regex::escape(name), regex::escape(name))).ok()?.captures(pom)?[1].to_owned();
+        if value.starts_with("${") { None } else { java_feature(&value) }
+    })
+}
+
+/// The version of every plugin the pom declares with a literal version.
+fn maven_plugins(pom: &str) -> Vec<(String, String)> {
+    let Ok(pattern) = Regex::new(r"(?s)<plugin>(.*?)</plugin>") else { return Vec::new() };
+    let field = |body: &str, name: &str| Regex::new(&format!(r"<{name}>\s*([^<]*?)\s*</{name}>")).ok().and_then(|regex| regex.captures(body)).map(|found| found[1].to_owned());
+    pattern.captures_iter(pom).filter_map(|plugin| Some((field(&plugin[1], "artifactId")?, field(&plugin[1], "version")?))).filter(|(artifact, version)| !artifact.is_empty() && !version.is_empty() && !version.starts_with("${")).collect()
+}
+
+fn gradle_release(script: &str) -> Option<u32> {
+    let patterns = [r"JavaLanguageVersion\.of\(\s*(\d+)\s*\)", r"release(?:\.set\(\s*|\s*=\s*)(\d+)", r"sourceCompatibility\s*=?\s*JavaVersion\.VERSION_(\d+(?:_\d+)?)", r#"sourceCompatibility\s*=?\s*JavaVersion\.toVersion\(\s*['"]?([\d.]+)"#, r#"sourceCompatibility\s*=?\s*['"]?(\d[\d.]*)"#];
+    patterns.iter().find_map(|pattern| Regex::new(pattern).ok()?.captures(script).map(|found| found[1].replace('_', "."))).and_then(|value| java_feature(&value))
+}
+
+fn gradle_plugins(script: &str) -> Vec<(String, String)> {
+    let Ok(pattern) = Regex::new(r#"id\s*\(?\s*['"]([\w.-]+)['"]\s*\)?\s+version\s+['"]([^'"]+)['"]"#) else { return Vec::new() };
+    pattern.captures_iter(script).map(|found| (found[1].to_owned(), found[2].to_owned())).collect()
+}
+
+/// The common package of the main Java sources, without a trailing layer name.
+fn base_package(root: &Path) -> String {
+    let pattern = Regex::new(r"\bpackage\s+([A-Za-z_][\w.]*)\s*;").ok();
+    let mut common: Option<Vec<String>> = None;
+    for file in java_files(&root.join("src/main/java")) {
+        let Some(found) = fs::read_to_string(&file).ok().and_then(|text| pattern.as_ref()?.captures(&text).map(|found| found[1].to_owned())) else { continue };
+        let parts: Vec<String> = found.split('.').map(str::to_owned).collect();
+        common = Some(match common {
+            None => parts,
+            Some(current) => current.iter().zip(&parts).take_while(|(left, right)| left == right).map(|(left, _)| left.clone()).collect(),
+        });
+    }
+    let mut common = common.unwrap_or_default();
+    if common.len() > 1 && common.last().is_some_and(|last| LAYERS.contains(&last.as_str())) {
+        common.pop();
+    }
+    if common.is_empty() { DEFAULT_PACKAGE.to_owned() } else { common.join(".") }
+}
+
+fn java_files(directory: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = fs::read_dir(directory) else { return Vec::new() };
+    entries.flatten().map(|entry| entry.path()).flat_map(|path| if path.is_dir() { java_files(&path) } else if path.extension().is_some_and(|extension| extension == "java") { vec![path] } else { Vec::new() }).collect()
+}
+
+impl ToolchainSetup for JvmSetup {
+    fn runner_available(&self, project: &Project) -> bool {
+        project.wrapper || on_path(project.build_tool.executable())
+    }
+
+    fn plan_build(&self, project: &Project, gates: &[GateOption], preset: Option<Preset>, approve: Approval) -> Result<Vec<PlannedFileChange>, String> {
+        let mut pending: Vec<Finding> = Vec::new();
+        let edit = self.compute(project, gates, preset, &mut |found| {
+            let approved = approve(found);
+            if !approved {
+                pending.push(found.clone());
+            }
+            approved
+        })?;
+        let changed = if project.build_tool == BuildTool::Maven { !edit.details.is_empty() } else { !edit.tools.is_empty() };
+        let mut details = if project.build_tool == BuildTool::Maven { Vec::new() } else { edit.warnings.clone() };
+        details.extend(edit.details);
+        details.extend(pending.iter().map(|found| format!("~ {} {} -> {} (requires approval)", found.tool, found.current.as_deref().unwrap_or_default(), found.selected.as_deref().unwrap_or_default())));
+        let changed = changed || !pending.is_empty();
+        Ok(vec![PlannedFileChange { file: edit.file, action: if changed { FileAction::Modify } else { FileAction::Unchanged }, details }])
+    }
+
+    fn apply_build(&self, project: &Project, gates: &[GateOption], preset: Option<Preset>, approve: Approval) -> Result<BuildFileChange, String> {
+        let edit = self.compute(project, gates, preset, approve)?;
+        let heading = if project.build_tool == BuildTool::Maven { "Updated pom.xml with Maven tools:" } else { "Updated the Gradle build with tools:" };
+        let mut change = BuildFileChange { heading: heading.to_owned(), tools: edit.tools, warnings: edit.warnings, restore: Vec::new() };
+        if edit.content != edit.original {
+            fs::write(&edit.file, &edit.content).map_err(|error| format!("Could not configure {} tools in {}: {error}", project.build_tool.display_name(), edit.file.display()))?;
+            change.restore.push((edit.file, Some(edit.original)));
+        }
+        log::info!("event=jvm-build-configured tools={}", change.tools.len());
+        Ok(change)
+    }
+
+    fn architecture(&self, project: &Project, _style: &str) -> Result<(Vec<String>, Vec<String>), String> {
+        Ok((vec![format!("src/main/java/{}", base_package(&project.root).replace('.', "/"))], Vec::new()))
+    }
+
+    fn omissions(&self, project: &Project, gates: &[String]) -> Vec<GateOmission> {
+        let snapshot = self.inspect(project);
+        gates
+            .iter()
+            .filter_map(|gate| {
+                let tools = gate_tools(project.build_tool, gate);
+                let found = resolve(&snapshot, catalog(project.build_tool), tools);
+                found.into_iter().find(|finding| finding.outcome == Outcome::UnavailableOnJdk).map(|finding| GateOmission { gate: gate.clone(), reason: finding.message })
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_release_and_the_pinned_plugins() {
+        assert_eq!(maven_release("<properties><maven.compiler.source>1.8</maven.compiler.source></properties>"), Some(8));
+        assert_eq!(maven_release("<maven.compiler.release>${v}</maven.compiler.release><java.version>17</java.version>"), Some(17));
+        assert_eq!(maven_plugins("<plugin><artifactId>pitest-maven</artifactId><version>1.17.4</version></plugin><plugin><artifactId>x</artifactId></plugin>"), [("pitest-maven".to_owned(), "1.17.4".to_owned())]);
+        assert_eq!(gradle_release("java { sourceCompatibility = JavaVersion.VERSION_1_8 }"), Some(8));
+        assert_eq!(gradle_plugins("id(\"info.solidsoft.pitest\") version \"1.15.0\""), [("info.solidsoft.pitest".to_owned(), "1.15.0".to_owned())]);
+        assert_eq!(gate_tools(BuildTool::Gradle, "mutation"), [PITEST_PLUGIN, PITEST_ENGINE]);
+    }
+}

@@ -1,5 +1,6 @@
-//! Scenarios of #1056 for `ward init`, run through the real binary with a fake `uv` on the path; the
-//! golden files are what 0.12.4 prints and writes for the same projects (`tests/golden/init-*`).
+//! Scenarios of #1056 for `ward init`, run through the real binary with a fake `uv`, `mvn` or
+//! `gradle` on the path; the golden files are what 0.12.4 prints and writes for the same projects
+//! (`tests/golden/init-*`).
 #![forbid(unsafe_code)]
 // The fake `uv` is a shell script.
 #![cfg(unix)]
@@ -11,6 +12,10 @@ use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 const PYPROJECT: &str = "[project]\nname = \"x\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\n";
+const POM: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\">\n  <modelVersion>4.0.0</modelVersion>\n  <groupId>com.acme</groupId>\n  <artifactId>app</artifactId>\n  <version>1.0.0</version>\n  <properties>\n    <maven.compiler.release>21</maven.compiler.release>\n  </properties>\n</project>\n";
+const GRADLE_KTS: &str = "plugins {\n    java\n}\n\njava {\n    toolchain {\n        languageVersion = JavaLanguageVersion.of(21)\n    }\n}\n";
+const MAVEN_VERSION: &str = "#!/bin/sh\necho 'Apache Maven 3.9.11 (x)'\necho 'Java version: 25.0.5, vendor: Eclipse Adoptium'\n";
+const GRADLE_VERSION: &str = "#!/bin/sh\nprintf '\\nGradle 9.2.1\\n\\nLauncher JVM:  25.0.5 (Eclipse Adoptium)\\n'\n";
 
 struct Repository(PathBuf);
 
@@ -23,9 +28,22 @@ impl Repository {
         for file in ["x/__init__.py", "x/billing/__init__.py", "x/orders/__init__.py"] {
             repository.write(file, "");
         }
-        repository.write("bin/uv", uv_script);
-        fs::set_permissions(repository.0.join("bin/uv"), fs::Permissions::from_mode(0o755)).expect("chmod");
+        repository.executable("uv", uv_script);
         repository
+    }
+
+    /// A Java project with the package `com.acme.app`, built by `tool` with the fake `bin/tool`.
+    fn jvm(build_file: &str, text: &str, tool: &str, script: &str) -> Repository {
+        let repository = Repository::empty();
+        repository.write(build_file, text);
+        repository.write("src/main/java/com/acme/app/App.java", "package com.acme.app;\npublic class App {}\n");
+        repository.executable(tool, script);
+        repository
+    }
+
+    fn executable(&self, name: &str, script: &str) {
+        self.write(&format!("bin/{name}"), script);
+        fs::set_permissions(self.0.join("bin").join(name), fs::Permissions::from_mode(0o755)).expect("chmod");
     }
 
     fn empty() -> Repository {
@@ -38,7 +56,12 @@ impl Repository {
     }
 
     fn init(&self, args: &[&str]) -> (String, String, Option<i32>) {
-        let path = format!("{}:{}", self.0.join("bin").display(), std::env::var("PATH").unwrap_or_default());
+        self.init_with_path(args, &std::env::var("PATH").unwrap_or_default())
+    }
+
+    /// `ward init` with `bin/` before `path`.
+    fn init_with_path(&self, args: &[&str], path: &str) -> (String, String, Option<i32>) {
+        let path = format!("{}:{path}", self.0.join("bin").display());
         let out: Output = Command::new(env!("CARGO_BIN_EXE_ward")).arg("init").args(args).current_dir(&self.0).env("PATH", path).stdin(Stdio::null()).output().expect("run");
         let root = self.0.display().to_string();
         let text = |bytes: Vec<u8>| String::from_utf8(bytes).expect("utf-8").replace(&root, "ROOT");
@@ -129,8 +152,50 @@ fn wrong_options_name_the_supported_values() {
 fn what_this_build_does_not_write_yet_is_refused() {
     let repository = Repository::uv(SUCCEEDS);
     assert_eq!(repository.init(&["--yes", "--ci", "github"]).1, "ward: ward init --ci is not available in the Rust build yet: it would write its files. Use Ward 0.12.x for it.\n");
-    let maven = Repository::empty();
-    maven.write("pom.xml", "<project/>\n");
-    assert_eq!(maven.init(&["--yes"]).1, "ward: ward init in the Rust build configures Python projects only so far; use Ward 0.12.x for this Maven project.\n");
+    let node = Repository::empty();
+    node.write("package.json", "{}\n");
+    assert_eq!(node.init(&["--yes"]).1, "ward: ward init in the Rust build configures Python, Maven and Gradle projects only so far; use Ward 0.12.x for this npm project.\n");
     assert_eq!(Repository::empty().init(&["--yes"]).1, "ward: No supported project detected in ..\n");
+}
+
+#[test]
+fn a_strict_maven_project_gets_the_pom_of_0_12_4() {
+    let repository = Repository::jvm("pom.xml", POM, "mvn", MAVEN_VERSION);
+    let (out, err, code) = repository.init(&["--preset", "strict"]);
+    let expected = "Selected quality gate 'compile': AVAILABLE\nSelected quality gate 'tests': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'build-policy': AVAILABLE\nSelected quality gate 'mutation': AVAILABLE\nCreated ROOT/ward.toml\nUpdated pom.xml with Maven tools:\n- jacoco-maven-plugin 0.8.13\n- pitest-maven 1.30.1\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
+    assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
+    for file in ["ward.toml", "ward-rules.toml", "pom.xml"] {
+        assert_eq!(repository.read(file), Some(golden(&format!("init-maven-strict/{file}.txt"))), "{file}");
+    }
+    assert_eq!(repository.read(".gitignore").as_deref(), Some("# ward-owned: gitignore v1 begin\n.ward/cache/\n# ward-owned: gitignore v1 end\n"));
+}
+
+#[test]
+fn a_kotlin_dsl_gradle_build_gets_the_blocks_of_0_12_4() {
+    let repository = Repository::jvm("build.gradle.kts", GRADLE_KTS, "gradle", GRADLE_VERSION);
+    repository.write("settings.gradle.kts", "rootProject.name = \"app\"\n");
+    let (out, _, code) = repository.init(&["--preset", "strict", "--dry-run"]);
+    assert_eq!(code, Some(0));
+    assert!(out.contains("  modify     build.gradle.kts\n               + jacoco\n               + info.solidsoft.pitest 1.19.0\n               + jacoco-coverage-data\n               + jacoco-xml-report\n               + pitest-junit5\n"), "{out}");
+    let (out, err, code) = repository.init(&["--preset", "strict"]);
+    assert_eq!((err.as_str(), code), ("", Some(0)));
+    assert!(out.contains("Updated the Gradle build with tools:\n- jacoco\n- info.solidsoft.pitest\n- jacoco-coverage-data\n- jacoco-xml-report\n- pitest-junit5\n"), "{out}");
+    assert_eq!(repository.read("build.gradle.kts"), Some(golden("init-gradle-kts-strict/build.gradle.kts.txt")));
+    assert_eq!(repository.read("ward.toml"), Some(golden("init-gradle-kts-strict/ward.toml.txt")));
+}
+
+#[test]
+fn the_toolchain_decides_which_jvm_gates_init_can_place() {
+    let old_gradle = Repository::jvm("build.gradle", "plugins {\n    id 'java'\n}\n", "gradle", "#!/bin/sh\nprintf 'Gradle 8.3\\nLauncher JVM:  21.0.2 (x)\\n'\n");
+    let (out, _, code) = old_gradle.init(&["--preset", "strict", "--dry-run"]);
+    assert_eq!(code, Some(0));
+    assert!(!out.contains("'mutation'"), "{out}");
+    assert!(out.contains("  create     ward.toml\n               mutation omitted: info.solidsoft.pitest needs build tool version 8.4+ on JDK 21; this project uses 8.3\n"), "{out}");
+    assert_eq!(old_gradle.init(&["--gate", "mutation"]).1, "ward: Quality gate 'mutation' cannot run on this project's JDK: info.solidsoft.pitest needs build tool version 8.4+ on JDK 21; this project uses 8.3.\n");
+    let without_maven = Repository::jvm("pom.xml", POM, "git", "#!/bin/sh\nexec /usr/bin/git \"$@\"\n");
+    let (out, err, code) = without_maven.init_with_path(&["--yes"], "/nonexistent");
+    assert!(out.starts_with("Selected quality gate 'compile': UNAVAILABLE - Maven is unavailable; install Maven or add a Maven Wrapper before running this gate.\n"), "{out}");
+    assert_eq!((err.as_str(), code), ("ward: Build tool version could not be determined; install Maven or Gradle, or provide a wrapper.\n", Some(2)));
+    let modules = Repository::jvm("pom.xml", &POM.replace("</project>", "  <modules><module>a</module></modules>\n</project>"), "mvn", MAVEN_VERSION);
+    assert_eq!(modules.init(&["--yes"]).1, "ward: ward init for a multi-module Maven build is not available in the Rust build yet; use Ward 0.12.x for it.\n");
 }

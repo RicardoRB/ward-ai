@@ -21,9 +21,10 @@ use crate::application::rules::RulesService;
 use crate::application::agent::{AgentIntegration, HookScope, IntegrationService};
 use crate::application::init::prompt_hook::PromptHookConfiguration;
 use crate::application::learning::LearningService;
-use crate::domain::project::ProjectInspection;
+use crate::domain::init::ToolchainSetup;
+use crate::domain::project::{ProjectInspection, Toolchain};
 use super::agent::integrations;
-use super::init::{FileConfigurationStorage, OwnedSectionWriter, PythonSetup};
+use super::init::{FileConfigurationStorage, GitInitEnvironment, JvmSetup, OwnedSectionWriter, PythonSetup};
 use crate::application::init::service::InitService;
 use super::learning::{system_instant, JsonLearningStore};
 use super::process::{GitProjectChanges, ProcessConsole};
@@ -84,7 +85,8 @@ pub fn run_process() -> i32 {
 
 /// The use case of `ward init`.
 fn init_service(executor: &Rc<ProcessCommandExecutor>) -> InitService {
-    InitService::new(Box::new(PythonSetup::new(executor.clone())), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::new(integrations()))
+    let setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)> = vec![(Toolchain::Python, Box::new(PythonSetup::new(executor.clone()))), (Toolchain::Jvm, Box::new(JvmSetup::new(executor.clone())))];
+    InitService::new(setups, Box::new(GitInitEnvironment::new(executor.clone())), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::new(integrations()))
 }
 
 /// The use cases of `ward integrate` and `ward hook`.
