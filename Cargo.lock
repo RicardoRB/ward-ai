@@ -723,6 +723,10 @@ version = "0.13.0-SNAPSHOT"
 [[package]]
 name = "ward-lang-swift"
 version = "0.13.0-SNAPSHOT"
+dependencies = [
+ "ward-analysis-api",
+ "ward-analysis-engine",
+]
 
 [[package]]
 name = "ward-native-gates"

@@ -7,3 +7,5 @@ license.workspace = true
 publish = false
 
 [dependencies]
+ward-analysis-api = { path = "../ward-analysis-api" }
+ward-analysis-engine = { path = "../ward-analysis-engine" }
