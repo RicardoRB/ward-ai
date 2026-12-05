@@ -19,6 +19,7 @@ pub struct FrontendSupport {
     type_facts: Option<Arc<dyn TypeFacts>>,
     scopes: Option<Arc<dyn ScopeAnalysis>>,
     flow: Option<Arc<dyn ControlFlowLowering>>,
+    manifests: BTreeSet<String>,
 }
 
 /// A suppression that hides nothing.
@@ -50,6 +51,7 @@ impl FrontendSupport {
             type_facts: None,
             scopes: None,
             flow: None,
+            manifests: BTreeSet::new(),
         }
     }
 
@@ -92,6 +94,20 @@ impl FrontendSupport {
         self.capabilities.insert(RuleCapability::Cfg);
         self.flow = Some(flow);
         self
+    }
+
+    /// The same frontend reading the project files named `names` (an exact name, or `*` and a
+    /// suffix) as extra input, such as the templates that name members of Python objects.
+    #[must_use]
+    pub fn with_manifests(mut self, names: impl IntoIterator<Item = String>) -> Self {
+        self.manifests.extend(names);
+        self
+    }
+
+    /// The names of the project files the frontend reads besides its sources.
+    #[must_use]
+    pub const fn manifests(&self) -> &BTreeSet<String> {
+        &self.manifests
     }
 
     /// The same frontend with the scope analysis and the lowering that also know the project: its
