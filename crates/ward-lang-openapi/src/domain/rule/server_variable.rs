@@ -32,18 +32,14 @@ fn variable_names(url: &str) -> Vec<String> {
     let mut names = Vec::new();
     let mut rest = url;
     while let Some(open) = rest.find('{') {
-        let after = &rest[open + 1..];
-        let Some(first) = after.chars().next().filter(|first| *first != '\n') else {
-            rest = after;
-            continue;
-        };
-        let body = &after[first.len_utf8()..];
-        match body.find('}') {
-            Some(close) if !body[..close].contains('\n') => {
+        rest = &rest[open + 1..];
+        let after = rest;
+        if let Some(first) = after.chars().next().filter(|first| *first != '\n') {
+            let body = &after[first.len_utf8()..];
+            if let Some(close) = body.find('}').filter(|close| !body[..*close].contains('\n')) {
                 names.push(format!("{first}{}", &body[..close]));
                 rest = &body[close + 1..];
             }
-            _ => rest = after,
         }
     }
     names
