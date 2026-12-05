@@ -6,7 +6,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::text;
 
 /// The parts of `text` between top-level `separator`s, untrimmed and empty parts kept.
-fn split_on(text: &str, separator: char) -> Vec<String> {
+pub(super) fn split_on(text: &str, separator: char) -> Vec<String> {
     let (mut parts, mut current, mut depth, mut quote) = (Vec::new(), String::new(), 0_i32, None);
     for c in text.chars() {
         let outside = quote.is_none() && depth == 0;
@@ -131,9 +131,9 @@ impl Argument {
 }
 
 #[derive(Default)]
-struct PercentString {
-    named: Vec<String>,
-    positional: usize,
+pub(super) struct PercentString {
+    pub(super) named: Vec<String>,
+    pub(super) positional: usize,
     star: bool,
     incomplete: bool,
     unsupported: bool,
@@ -144,7 +144,7 @@ const CONVERSIONS: &str = "diouxXeEfFgGcrsa";
 const NUMERIC: &str = "diouxXeEfFgG";
 
 impl PercentString {
-    fn parse(source: &str) -> Self {
+    pub(super) fn parse(source: &str) -> Self {
         let chars: Vec<char> = source.chars().collect();
         let mut parsed = Self::default();
         let mut index = 0;
