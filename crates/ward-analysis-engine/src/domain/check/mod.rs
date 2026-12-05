@@ -22,6 +22,7 @@ mod variable_distance;
 mod views;
 mod walk;
 
+pub use declaration::previous_siblings;
 pub use forbidden_node::{Condition, ForbiddenNodeCheck, Implicit, Position};
 pub use identifier_pattern::{IdentifierPatternCheck, NameSite, first_descendant};
 pub use line_length::LineLengthCheck;
