@@ -21,5 +21,6 @@ pub mod shape;
 pub mod simple;
 pub mod typed_misc;
 pub mod typed_scope;
+pub mod statements;
 pub mod structure;
 pub mod support;

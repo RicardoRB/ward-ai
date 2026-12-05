@@ -315,7 +315,7 @@ fn message_only(find: Find) -> CheckFactory {
     })
 }
 
-fn with_limit(key: &'static str, build: fn(usize) -> FindBoxed) -> CheckFactory {
+pub(super) fn with_limit(key: &'static str, build: fn(usize) -> FindBoxed) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
         let max = body.integer(key)?;
         let message = body.required("message")?.replace("{max}", &max.to_string());
@@ -349,13 +349,14 @@ fn syntax_checks() -> Vec<(String, CheckFactory)> {
     all.extend(name_checks());
     all.extend(block_checks());
     all.extend(class_checks());
+    all.extend(super::statements::checks());
     all.extend(declared_checks());
     all.extend(structure_checks());
     all.extend(body_checks());
     all
 }
 
-fn plain(build: fn() -> FindBoxed) -> CheckFactory {
+pub(super) fn plain(build: fn() -> FindBoxed) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
         let check = FindCheck::new(body.required("message")?, build());
         Ok(BuiltCheck::Unit(Box::new(check)))
@@ -429,7 +430,7 @@ const ILLEGAL_TYPES: [&str; 12] = [
     "java.util.TreeSet",
 ];
 
-fn built(body: &RuleBody, find: FindBoxed) -> Result<BuiltCheck, BodyError> {
+pub(super) fn built(body: &RuleBody, find: FindBoxed) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(FindCheck::new(body.required("message")?, find))))
 }
 
@@ -518,7 +519,7 @@ fn block_checks() -> Vec<(String, CheckFactory)> {
 }
 
 /// A check name and the finder that takes no parameters.
-type Plain = (&'static str, fn() -> FindBoxed);
+pub(super) type Plain = (&'static str, fn() -> FindBoxed);
 
 fn class_checks() -> Vec<(String, CheckFactory)> {
     let table: [Plain; 11] = [
