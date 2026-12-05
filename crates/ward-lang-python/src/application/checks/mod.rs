@@ -1,8 +1,9 @@
 //! The declarative checks that only Python rules use, and the providers a Python run registers.
 mod configured;
+mod scoped;
 mod simple;
 
-use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
+use crate::domain::checks::support::{Find, FindBoxed, FindCheck, ScopedBoxed, ScopedCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
     BodyError, BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody,
@@ -16,6 +17,24 @@ pub struct PythonCheckProvider;
 pub(crate) fn message_only(find: Find) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
         let check = FindCheck::new(body.required("message")?, Box::new(find));
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })
+}
+
+/// A check whose finder reads the scopes of the unit; the rule body is the `message`.
+pub(crate) fn scoped(build: fn() -> ScopedBoxed) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = ScopedCheck::new(body.required("message")?, build());
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })
+}
+
+/// A scoped check whose finder reads more of the rule body than the `message`.
+pub(crate) fn scoped_with_body(
+    build: fn(&RuleBody) -> Result<ScopedBoxed, BodyError>,
+) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = ScopedCheck::new(body.required("message")?, build(body)?);
         Ok(BuiltCheck::Unit(Box::new(check)))
     })
 }
@@ -49,6 +68,7 @@ impl CheckProvider for PythonCheckProvider {
         let mut all = BTreeMap::new();
         all.extend(simple::checks());
         all.extend(configured::checks());
+        all.extend(scoped::checks());
         all
     }
 }

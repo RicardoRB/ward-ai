@@ -1,7 +1,7 @@
 //! What every Python check shares: a place found in a tree, and the check built around a finder.
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
-use ward_analysis_engine::domain::check::RuleCheck;
+use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, UnitViews};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -81,3 +81,42 @@ pub fn java_pattern(pattern: &str) -> JavaRegex {
 
 /// A lazily compiled built-in pattern.
 pub type Pattern = LazyLock<JavaRegex>;
+
+/// A boxed finder that reads the scopes of the unit.
+pub type ScopedBoxed = Box<dyn Fn(&SyntaxNode, &ScopeView) -> Vec<Hit> + Send + Sync>;
+
+/// A check that reads the scopes of a unit and reports its message at each place it finds.
+pub struct ScopedCheck {
+    message: String,
+    find: ScopedBoxed,
+}
+
+impl ScopedCheck {
+    /// A check with the message of the rule.
+    #[must_use]
+    pub fn new(message: String, find: ScopedBoxed) -> Self {
+        Self { message, find }
+    }
+}
+
+impl RuleCheck for ScopedCheck {
+    /// Finds nothing: without the scopes of the unit the check has nothing to read.
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn matches_viewed(
+        &self,
+        root: &SyntaxNode,
+        _unit: &SourceUnit,
+        views: &UnitViews,
+    ) -> Vec<RuleMatch> {
+        let Some(view) = &views.scopes else {
+            return Vec::new();
+        };
+        (self.find)(root, view)
+            .into_iter()
+            .map(|hit| RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value)))
+            .collect()
+    }
+}

@@ -1,0 +1,59 @@
+//! The checks that read the scopes of a unit.
+use super::{scoped, scoped_with_body};
+use crate::domain::checks as c;
+use crate::domain::checks::support::ScopedBoxed;
+use std::collections::BTreeMap;
+use ward_analysis_api::domain::scope::ScopeKind;
+use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
+
+pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
+    BTreeMap::from([
+        (
+            "unused-import-binding".to_owned(),
+            scoped(|| Box::new(c::unused_import_binding)),
+        ),
+        (
+            "star-import-usage".to_owned(),
+            scoped(|| Box::new(c::star_import_usage)),
+        ),
+        (
+            "unused-annotation".to_owned(),
+            scoped(|| Box::new(c::unused_annotation)),
+        ),
+        (
+            "undefined-export".to_owned(),
+            scoped(|| Box::new(c::undefined_export)),
+        ),
+        (
+            "redefined-outer-name".to_owned(),
+            scoped(|| Box::new(c::redefined_outer_name)),
+        ),
+        ("outside-scope".to_owned(), scoped_with_body(outside_scope)),
+    ])
+}
+
+fn outside_scope(body: &RuleBody) -> Result<ScopedBoxed, BodyError> {
+    let kinds = body.strings("kinds")?;
+    let mut within = Vec::new();
+    for name in body.strings("within")? {
+        within.push(
+            scope_kind(&name)
+                .ok_or_else(|| BodyError::Invalid(format!("unknown scope kind {name}")))?,
+        );
+    }
+    Ok(Box::new(move |root, view| {
+        c::outside_scope(root, view, &kinds, &within)
+    }))
+}
+
+fn scope_kind(name: &str) -> Option<ScopeKind> {
+    match name {
+        "MODULE" => Some(ScopeKind::Module),
+        "CLASS" => Some(ScopeKind::Class),
+        "FUNCTION" => Some(ScopeKind::Function),
+        "BLOCK" => Some(ScopeKind::Block),
+        "COMPREHENSION" => Some(ScopeKind::Comprehension),
+        "LAMBDA" => Some(ScopeKind::Lambda),
+        _ => None,
+    }
+}

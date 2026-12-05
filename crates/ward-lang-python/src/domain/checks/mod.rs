@@ -28,6 +28,7 @@ mod logging;
 mod modified;
 mod overloads;
 mod returns;
+mod scoped1;
 pub mod shapes;
 mod slots;
 mod stdlib;
@@ -57,5 +58,6 @@ pub use logging::{logging_args, logging_format, min_max_builtin, module_order, s
 pub use modified::modified_iteration;
 pub use overloads::overload_order;
 pub use returns::{inconsistent_return_statements, statement_leaves, unreachable_statement};
+pub use scoped1::*;
 pub use slots::*;
 pub use support::{Find, Hit};
