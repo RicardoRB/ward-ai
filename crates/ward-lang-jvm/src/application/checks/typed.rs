@@ -9,6 +9,7 @@ use crate::domain::checks::identity::{
 use crate::domain::checks::typed_misc as misc;
 use crate::domain::checks::{enum_switch, typed_scope};
 use crate::domain::checks::call_facts;
+use crate::domain::checks::inherited;
 use crate::domain::checks::operands::{self, Range};
 use crate::domain::checks::blocks;
 use crate::domain::checks::bodies;
@@ -207,6 +208,14 @@ fn call_super(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn inherited_member(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let name = body.required("mode")?;
+    let mode = inherited::Mode::named(&name)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown inherited-member mode '{name}'")))?;
+    let check = TypedCheck::new(body.required("message")?, inherited::need(), inherited::inherited_member(mode));
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 fn misc_checks() -> Vec<(String, CheckFactory)> {
     vec![
         ("array-receiver-call".to_owned(), CheckFactory::new(array_receiver_call)),
@@ -227,6 +236,8 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
         ("byte-add".to_owned(), simple(misc::byte_need, misc::byte_add)),
         ("redundant-instanceof".to_owned(), simple(misc::instanceof_need, misc::redundant_instanceof)),
         ("call-super".to_owned(), CheckFactory::new(call_super)),
+        ("inherited-member".to_owned(), CheckFactory::new(inherited_member)),
+        ("inferred-ignored-result".to_owned(), simple(inherited::ignored_need, inherited::inferred_ignored_result)),
         ("format-string".to_owned(), CheckFactory::new(format_string)),
         ("check-result-set".to_owned(), simple(misc::calls_need, misc::check_result_set)),
         ("enum-comparison".to_owned(), simple(misc::calls_and_shapes_need, misc::enum_comparison)),

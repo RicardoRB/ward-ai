@@ -54,7 +54,8 @@ fn erase_generics(written: &str) -> String {
     out
 }
 
-fn simple_name(written: &str) -> String {
+/// The simple name of a type written in source, without type arguments.
+pub fn simple_name(written: &str) -> String {
     let erased = erase_generics(&erase_generics(written));
     erased.rsplit('.').next().unwrap_or(&erased).to_owned()
 }
