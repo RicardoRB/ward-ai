@@ -1,6 +1,7 @@
 //! The Java checks that match calls and operand types by the type facts of a file.
 use crate::domain::checks::call_match::{CallContext, Criteria, finder, need};
 use crate::domain::checks::descendant_count::{CountedKinds, DescendantCountCheck};
+use crate::domain::checks::lines::LinesCheck;
 use crate::domain::checks::support::TypedCheck;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
@@ -36,6 +37,7 @@ fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("call-match".to_owned(), CheckFactory::new(call_match)),
+        ("lines".to_owned(), CheckFactory::new(lines)),
         (
             "descendant-count".to_owned(),
             CheckFactory::new(descendant_count),
@@ -54,6 +56,17 @@ fn descendant_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         base: body.integer_or("base", 0)?,
         max: body.integer("max")?,
         message: body.required("message")?,
+    };
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn lines(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = LinesCheck {
+        kinds: body.strings("kinds")?,
+        max: body.integer("max")?,
+        message: body.required("message")?,
+        count_empty: body.boolean_or("count-empty", true)?,
+        body_kind: body.string_or("body-kind", "")?,
     };
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
