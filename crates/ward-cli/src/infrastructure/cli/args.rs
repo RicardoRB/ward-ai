@@ -137,6 +137,7 @@ pub struct InitArgs {
     pub scheme: Option<String>,
     /// The CI provider whose workflow init writes.
     pub ci: Option<String>,
+    pub agent_rules: bool,
     pub unported: Option<&'static str>,
 }
 
@@ -329,7 +330,7 @@ static INIT_OPTIONS: [Opt; 22] = [
 ];
 
 /// The `ward init` options whose files this build does not write yet.
-const INIT_UNPORTED_FLAGS: [&str; 4] = ["--agent-rules", "--quality-hooks", "--remove-quality-hooks", "--shared-hooks"];
+const INIT_UNPORTED_FLAGS: [&str; 3] = ["--quality-hooks", "--remove-quality-hooks", "--shared-hooks"];
 const INIT_UNPORTED_VALUES: [&str; 1] = ["--project"];
 
 static HOOK_CLAUDE_OPTIONS: [Opt; 4] = [
@@ -682,6 +683,7 @@ fn init_action(rest: &[String], base: usize) -> Action {
             integrations: split(found.all("--integration")),
             architecture: found.last("--architecture").map(str::to_owned),
             ci: found.last("--ci").map(str::to_owned),
+            agent_rules: found.has("--agent-rules"),
             dry_run: found.has("--dry-run"),
             overwrite: found.has("--overwrite"),
             yes: found.has("--yes"),

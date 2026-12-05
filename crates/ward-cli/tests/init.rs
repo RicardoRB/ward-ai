@@ -126,6 +126,16 @@ fn ci_github_writes_a_workflow_that_installs_this_release() {
 }
 
 #[test]
+fn agent_rules_write_the_limits_of_the_gates_into_agents_md() {
+    let repository = Repository::uv(SUCCEEDS);
+    let (out, _, code) = repository.init(&["--preset", "strict", "--agent-rules"]);
+    assert!(out.contains("Wrote Ward section: ROOT/AGENTS.md\n") && code == Some(0), "{out}");
+    let rules = repository.read("AGENTS.md").unwrap_or_default();
+    assert!(rules.starts_with("<!-- ward-owned: agent-rules v1 begin -->\n## Ward quality gates\n\n`ward.toml` defines the checks: `mypy`, "), "{rules}");
+    assert!(rules.contains("coverage minimum in `ward.toml`; do not lower it.\n") && rules.ends_with("<!-- ward-owned: agent-rules v1 end -->\n"), "{rules}");
+}
+
+#[test]
 fn a_dry_run_lists_a_conflict_and_changes_nothing() {
     let repository = Repository::empty();
     repository.write("requirements.txt", "requests==2.32.0\n");

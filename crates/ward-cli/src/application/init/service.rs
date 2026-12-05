@@ -1,7 +1,7 @@
 //! `ward init` for one project: the gates a selection resolves to, the plan of the files it changes,
 //! and the run that writes them, restoring every file when a step fails.
 
-use super::ci;
+use super::{agent_rules, ci};
 use super::dotnet::{self, DotnetTools};
 use super::jvm::{self, JvmTools};
 use super::node::{self, NodeTools};
@@ -388,6 +388,10 @@ impl InitService {
             sections.push(ci::workflow(project, gates, &facts));
         }
         sections.push(OwnedSection { file: project.root.join(".gitignore"), begin: GITIGNORE_BEGIN.to_owned(), end: GITIGNORE_END.to_owned(), body: gitignore(project, gates), whole_file: false });
+        if selection.agent_rules {
+            let owned: Vec<String> = self.rule_files(project, selection.preset, gates).into_iter().filter(|(_, action)| *action == FileAction::PreserveUserOwned).map(|(target, _)| relative(&project.root, target.file())).collect();
+            sections.push(agent_rules::section(project, gates, selection.preset, &owned));
+        }
         if gates.iter().any(|gate| gate.id == WARD_FORMAT) && self.files.read(&project.root.join(EDITORCONFIG)).is_none() {
             sections.push(OwnedSection { file: project.root.join(EDITORCONFIG), begin: EDITORCONFIG_BEGIN.to_owned(), end: EDITORCONFIG_END.to_owned(), body: editorconfig(&project.languages), whole_file: true });
         }

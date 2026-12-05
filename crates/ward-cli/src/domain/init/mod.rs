@@ -176,6 +176,8 @@ pub struct InitSelection {
     pub gates: Vec<String>,
     pub integrations: Vec<String>,
     pub architecture: String,
+    /// Whether init writes the gates' rules into a Ward-owned section of `AGENTS.md`.
+    pub agent_rules: bool,
     /// The CI provider whose workflow init writes, if any.
     pub ci: Option<String>,
     /// Whether the user chose the style, so init writes `ward-architecture.toml` once.
