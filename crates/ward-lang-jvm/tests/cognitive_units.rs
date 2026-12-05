@@ -3,12 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_analysis_engine::domain::check::RuleCheck;
+use ward_analysis_engine::domain::check::{CognitiveComplexityCheck, CountedKinds, RuleCheck};
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::checks::cognitive_complexity::{
-    CognitiveComplexityCheck, CognitiveTokens,
-};
-use ward_lang_jvm::domain::checks::descendant_count::CountedKinds;
 
 fn set(items: &[&str]) -> BTreeSet<String> {
     items.iter().map(|item| (*item).to_owned()).collect()
@@ -17,15 +13,13 @@ fn set(items: &[&str]) -> BTreeSet<String> {
 fn scores(body: &str, max: usize) -> Vec<String> {
     let check = CognitiveComplexityCheck {
         kinds: set(&["methodDeclaration"]),
-        tokens: CognitiveTokens {
-            structures: CountedKinds {
-                kinds: set(&["'if'", "'for'", "'while'", "'do'", "'catch'", "'?'"]),
-                requires_sibling: BTreeMap::from([("'?'".to_owned(), "':'".to_owned())]),
-                cancelled_by: BTreeMap::from([("'while'".to_owned(), "'do'".to_owned())]),
-            },
-            flat: set(&["'&&'", "'||'"]),
-            chaining: set(&["'else'"]),
+        structures: CountedKinds {
+            kinds: set(&["'if'", "'for'", "'while'", "'do'", "'catch'", "'?'"]),
+            requires_sibling: BTreeMap::from([("'?'".to_owned(), "':'".to_owned())]),
+            cancelled_by: BTreeMap::from([("'while'".to_owned(), "'do'".to_owned())]),
         },
+        flat: set(&["'&&'", "'||'"]),
+        chaining: set(&["'else'"]),
         max,
         message: "{value}/{max}".to_owned(),
     };

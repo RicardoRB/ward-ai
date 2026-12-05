@@ -1,10 +1,11 @@
-//! The rebuilt tree: rule nodes, tokens, comments and empty rules, and how they become the
-//! `SyntaxNode` of the analysis API.
+//! The rebuilt ANTLR tree that the Java and Kotlin shape passes share: rule nodes, tokens, comments
+//! and empty rules, and how they become the `SyntaxNode` of the analysis API.
 
 use crate::infrastructure::source::{Src, Tok, span_between, token_span};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// A comment on the hidden channel.
+#[derive(Clone)]
 pub(crate) struct Comment {
     /// Code-point index of its first character.
     pub(crate) start: i64,
@@ -12,6 +13,7 @@ pub(crate) struct Comment {
     pub(crate) text: String,
 }
 
+#[derive(Clone)]
 pub(crate) enum J {
     R(&'static str, Vec<J>),
     T(Tok),

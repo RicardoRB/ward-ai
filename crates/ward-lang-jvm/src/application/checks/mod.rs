@@ -1,6 +1,8 @@
 //! The declarative checks that only Java rules use, and the providers a Java run registers.
 mod declared_state;
 mod flowed;
+mod kotlin;
+pub mod kotlin_taint;
 mod leftovers;
 mod modules;
 mod nullness;
@@ -12,7 +14,10 @@ pub mod taint;
 mod typed;
 
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::{CheckFactory, CheckProvider, CoreCheckProvider};
+use std::sync::Arc;
+use ward_analysis_engine::application::rule::{
+    CheckFactory, CheckProvider, CoreCheckProvider, SpecSource, TaintCheckProvider,
+};
 
 /// The checks of the JVM module; each family adds its map to [`JvmCheckProvider::checks`].
 #[derive(Debug, Clone, Copy, Default)]
@@ -27,6 +32,7 @@ impl CheckProvider for JvmCheckProvider {
         let mut all = BTreeMap::new();
         all.extend(typed::checks());
         all.extend(flowed::checks());
+        all.extend(kotlin::checks());
         all.extend(declared_state::checks());
         all.extend(nullness::checks());
         all.extend(serial_types::checks());
@@ -45,5 +51,19 @@ pub fn java_providers() -> Vec<Box<dyn CheckProvider>> {
         Box::new(CoreCheckProvider),
         Box::new(JvmCheckProvider),
         Box::new(taint::java_taint_provider()),
+    ]
+}
+
+/// Every provider a run over Kotlin files registers: the shared checks, the JVM ones, then taint
+/// over the Java and Kotlin specifications.
+#[must_use]
+pub fn kotlin_providers() -> Vec<Box<dyn CheckProvider>> {
+    let java = taint::java_spec_source();
+    let kotlin = kotlin_taint::kotlin_spec_source();
+    let specs: SpecSource = Arc::new(move |path: &str| java(path).or_else(|| kotlin(path)));
+    vec![
+        Box::new(CoreCheckProvider),
+        Box::new(JvmCheckProvider),
+        Box::new(TaintCheckProvider::new(specs)),
     ]
 }

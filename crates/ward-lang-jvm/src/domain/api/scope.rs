@@ -92,6 +92,11 @@ impl<'a> TypeScope<'a> {
         next
     }
 
+    /// The imports of the file.
+    pub(super) const fn imports(&self) -> &'a Imports {
+        self.imports
+    }
+
     pub(super) fn is_variable(&self, name: &str) -> bool {
         self.variables.contains(name)
     }

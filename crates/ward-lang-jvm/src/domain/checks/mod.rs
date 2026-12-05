@@ -1,4 +1,4 @@
-//! The checks only Java rules use.
+//! The checks only JVM rules use: the Java ones, and the Kotlin ones under `kotlin`.
 pub mod accessors;
 pub mod always_throws;
 pub mod annotated_member;
@@ -17,7 +17,6 @@ pub mod compact_accessor;
 pub mod classes;
 pub mod classes_more;
 pub mod close_resource;
-pub mod cognitive_complexity;
 pub mod concurrency;
 pub mod constructor_calls;
 pub mod curly;
@@ -65,6 +64,7 @@ pub mod jnodes;
 pub mod jsyntax;
 pub mod junit_serial;
 pub mod known_null;
+pub mod kotlin;
 pub mod law_of_demeter;
 pub mod lazy_loops;
 pub mod loop_allocation;
