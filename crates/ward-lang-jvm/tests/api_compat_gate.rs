@@ -139,6 +139,7 @@ impl Fixture {
             revisions: repository,
             working: &working,
             surfaces: &JavaSurfaces,
+            csharp: false,
         };
         gate.execute(Path::new(ROOT))
     }

@@ -21,6 +21,8 @@ pub struct ApiCompatGate<'a> {
     pub revisions: &'a dyn RevisionFiles,
     pub working: &'a dyn WorkingFiles,
     pub surfaces: &'a dyn ApiSurfaces,
+    /// Whether the project uses C#, so its `.csproj` projects are read too.
+    pub csharp: bool,
 }
 
 impl ApiCompatGate<'_> {
@@ -64,6 +66,7 @@ impl ApiCompatGate<'_> {
             read: &|path| snapshot.read(path),
             files: &|directory| snapshot.files(directory),
             where_: format!(" at {}", baseline.reference),
+            csharp: self.csharp,
         };
         tree.read_sources()
     }
@@ -73,6 +76,7 @@ impl ApiCompatGate<'_> {
             read: &|path| Ok(self.working.read(root, path)),
             files: &|directory| self.working.files(root, directory),
             where_: " in the working tree".to_owned(),
+            csharp: self.csharp,
         };
         tree.read_sources()
     }

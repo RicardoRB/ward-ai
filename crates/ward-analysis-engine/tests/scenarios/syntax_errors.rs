@@ -55,3 +55,32 @@ fn the_syntax_error_of_a_file_counts_once_however_many_rules_read_it() {
     assert_eq!(result.findings().len(), 1);
     assert_eq!(frontend.parses(), 1);
 }
+
+/// A frontend that panics on `bad.py`, as a shape pass that meets an unexpected tree would.
+struct PanicsOnBad;
+
+impl ward_analysis_api::domain::port::LanguageFrontend for PanicsOnBad {
+    fn parse(&self, unit: &ward_analysis_api::domain::ir::SourceUnit) -> ward_analysis_api::domain::port::ParseResult {
+        assert!(unit.path() != "bad.py", "unexpected tree");
+        ward_analysis_api::domain::port::ParseResult { tree: tree(), diagnostics: vec![] }
+    }
+}
+
+#[test]
+fn a_file_whose_frontend_panics_is_an_execution_error_and_the_other_files_are_analysed() {
+    let frontend = Arc::new(PanicsOnBad) as Arc<dyn ward_analysis_api::domain::port::LanguageFrontend>;
+    let support = ward_analysis_engine::application::rule::FrontendSupport::new(Python, frontend);
+    let rule = forbidden("ward:python/names", Python, &["NAME"], "");
+    let units = [unit("bad.py", Python, "x"), unit("good.py", Python, "x")];
+    let result = engine().run(&units, std::slice::from_ref(&support), std::slice::from_ref(&rule));
+    let files: Vec<_> = result.findings().iter().map(|f| f.file().unwrap_or("")).collect();
+    assert_eq!(files, ["good.py"]);
+    let errors: Vec<_> = result
+        .execution_errors()
+        .iter()
+        .map(|e| (e.rule_id.as_deref(), e.path.as_deref(), e.reason.as_str()))
+        .collect();
+    assert_eq!(errors, [(None, Some("bad.py"), "the unit could not be parsed")]);
+    // The duplicate pass skips the file too.
+    assert!(engine().run_duplicates(&units, &[support], &[rule]).is_empty());
+}
