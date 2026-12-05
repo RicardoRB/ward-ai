@@ -7,6 +7,7 @@ use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody}
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("statement-list".to_owned(), with_body(statement_list)),
+        ("dunder-return".to_owned(), with_body(dunder_return)),
         ("else-after-jump".to_owned(), with_body(else_after_jump)),
         (
             "try-body-length".to_owned(),
@@ -29,4 +30,14 @@ fn statement_list(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
 
 fn else_after_jump(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
     Ok(c::else_after_jump(body.required("jump")?))
+}
+
+fn dunder_return(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let expected = body.required("returns")?;
+    c::dunder_return(
+        body.required("method")?,
+        &expected,
+        body.boolean_or("non-negative", false)?,
+    )
+    .ok_or_else(|| BodyError::Invalid(format!("unknown type '{expected}'")))
 }
