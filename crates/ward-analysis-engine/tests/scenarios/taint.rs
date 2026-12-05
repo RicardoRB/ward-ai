@@ -142,7 +142,10 @@ fn a_return_of_a_source_makes_the_function_a_source_for_its_callers() {
         vec![node(
             "returnStatement",
             whole(src, "return src()"),
-            vec![token("return", at(src, "return", "return")), token("src()", whole(src, "src()"))],
+            vec![
+                token("return", at(src, "return", "return")),
+                token("src()", whole(src, "src()")),
+            ],
         )],
         vec![],
         vec![call("src", whole(src, "src()"), vec![])],
@@ -178,7 +181,11 @@ fn a_parameter_that_reaches_a_sink_makes_the_function_a_sink_for_its_callers() {
             access("p", AccessKind::Parameter, declared, declared),
             access("p", AccessKind::Read, at(src, "sink(p)", "p"), declared),
         ],
-        vec![call("sink", whole(src, "sink(p)"), vec![at(src, "sink(p)", "p")])],
+        vec![call(
+            "sink",
+            whole(src, "sink(p)"),
+            vec![at(src, "sink(p)", "p")],
+        )],
     );
     let target = at(src, "x = src()", "x");
     let caller = graph(
@@ -198,7 +205,10 @@ fn a_parameter_that_reaches_a_sink_makes_the_function_a_sink_for_its_callers() {
         ],
     );
     let found = run(&[put, caller], &[], &spec());
-    assert!(found.iter().any(|finding| finding.sink.name == "put"), "{found:?}");
+    assert!(
+        found.iter().any(|finding| finding.sink.name == "put"),
+        "{found:?}"
+    );
 }
 
 #[test]
@@ -211,7 +221,10 @@ fn a_function_whose_result_ignores_its_parameter_is_clean() {
         vec![node(
             "returnStatement",
             whole(src, "return 1"),
-            vec![token("return", at(src, "return 1", "return")), token("1", at(src, "return 1", "1"))],
+            vec![
+                token("return", at(src, "return 1", "return")),
+                token("1", at(src, "return 1", "1")),
+            ],
         )],
         vec![access("p", AccessKind::Parameter, declared, declared)],
         vec![],
@@ -230,7 +243,11 @@ fn a_function_whose_result_ignores_its_parameter_is_clean() {
         ],
         vec![
             call("src", whole(src, "src()"), vec![]),
-            call("clean", whole(src, "clean(src())"), vec![whole(src, "src()")]),
+            call(
+                "clean",
+                whole(src, "clean(src())"),
+                vec![whole(src, "src()")],
+            ),
             call("sink", whole(src, "sink(x)"), vec![at(src, "sink(x)", "x")]),
         ],
     );
@@ -279,4 +296,51 @@ fn a_spec_combines_the_entries_of_each_file_in_order() {
     let joined = TaintSpec::combine(&[spec(), spec()]);
     assert_eq!(joined.sources.len(), 2);
     assert_eq!(joined.sinks.len(), 2);
+}
+
+#[test]
+fn a_function_of_a_related_file_is_followed_by_the_module_that_names_it() {
+    let lib_src = "def put(p): sink(p)\n";
+    let declared = at(lib_src, "def put(p)", "p");
+    let put = graph(
+        "lib#put(1)",
+        lib_src,
+        vec![node("expr_stmt", whole(lib_src, "sink(p)"), vec![])],
+        vec![
+            access("p", AccessKind::Parameter, declared, declared),
+            access("p", AccessKind::Read, at(lib_src, "sink(p)", "p"), declared),
+        ],
+        vec![call(
+            "sink",
+            whole(lib_src, "sink(p)"),
+            vec![at(lib_src, "sink(p)", "p")],
+        )],
+    );
+    let src = "x = src()\nput(x)\n";
+    let target = at(src, "x = src()", "x");
+    let mut imported = call("put", whole(src, "put(x)"), vec![at(src, "put(x)", "x")]);
+    imported.receiver_type = Some("lib".to_owned());
+    let caller = graph(
+        "app#caller(0)",
+        src,
+        vec![
+            node("expr_stmt", whole(src, "x = src()"), vec![]),
+            node("expr_stmt", whole(src, "put(x)"), vec![]),
+        ],
+        vec![
+            access("x", AccessKind::Write, target, target),
+            access("x", AccessKind::Read, at(src, "put(x)", "x"), target),
+        ],
+        vec![call("src", whole(src, "src()"), vec![]), imported],
+    );
+    let found = run(
+        std::slice::from_ref(&caller),
+        std::slice::from_ref(&put),
+        &spec(),
+    );
+    assert!(
+        found.iter().any(|finding| finding.sink.name == "put"),
+        "{found:?}"
+    );
+    assert!(run(&[caller], &[], &spec()).is_empty());
 }

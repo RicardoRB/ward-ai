@@ -16,9 +16,14 @@ pub fn rust_taint_spec(path: &str) -> Option<String> {
     Some(text.to_owned())
 }
 
+/// The specification files of the Rust rules, by path.
+#[must_use]
+pub fn rust_spec_source() -> SpecSource {
+    Arc::new(rust_taint_spec)
+}
+
 /// The `taint` check over the specifications of the Rust rules.
 #[must_use]
 pub fn rust_taint_provider() -> TaintCheckProvider {
-    let source: SpecSource = Arc::new(rust_taint_spec);
-    TaintCheckProvider::new(source)
+    TaintCheckProvider::new(rust_spec_source())
 }

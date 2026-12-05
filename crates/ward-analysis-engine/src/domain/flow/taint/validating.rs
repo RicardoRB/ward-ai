@@ -149,7 +149,7 @@ pub(super) fn calls(method: &LocalMethod, site: &FlowSite) -> bool {
             TaintEntry::new(
                 FlowSiteKind::Call,
                 method.name.clone(),
-                None,
+                method.receiver().filter(|owner| *owner == qualifier),
                 Some(qualifier),
                 Vec::new(),
             )
@@ -165,6 +165,7 @@ fn use_name(what: &str, function: &str, index: usize) -> String {
 /// The entry that trusts the uses of an argument that the method validates for `what`.
 pub(super) fn use_entry(
     method: &LocalMethod,
+    receiver: Option<String>,
     qualifier: &str,
     what: &str,
     index: usize,
@@ -172,7 +173,7 @@ pub(super) fn use_entry(
     TaintEntry::new(
         FlowSiteKind::Validated,
         use_name(what, &method.name, index),
-        None,
+        receiver,
         Some(qualifier.to_owned()),
         Vec::new(),
     )
@@ -225,7 +226,8 @@ mod tests {
             accesses: Vec::new(),
             sites: Vec::new(),
         };
-        let graph = ControlFlowGraph::new(body, span(0, 9), vec![entry, exit], 0, 1).expect("graph");
+        let graph =
+            ControlFlowGraph::new(body, span(0, 9), vec![entry, exit], 0, 1).expect("graph");
         LocalMethod::parse(&graph).expect("method")
     }
 
@@ -264,7 +266,7 @@ mod tests {
         let methods = BTreeMap::from([(ok.key(), ok.clone())]);
         let found = of(&ok, &kinds(), &methods, &BTreeMap::new());
         assert_eq!(found["host"], BTreeSet::from([0]));
-        let entry = use_entry(&ok, "", "host", 0);
+        let entry = use_entry(&ok, None, "", "host", 0);
         assert_eq!(entry.name, "host:ok@0");
         assert_eq!(entry.kind, FlowSiteKind::Validated);
     }
@@ -289,10 +291,7 @@ mod tests {
         inner_call.arguments = vec![argument];
         let outer = method("m#outer(1)", vec![mark, inner_call]);
         let inner = method("m#inner(1)", Vec::new());
-        let methods = BTreeMap::from([
-            (outer.key(), outer.clone()),
-            (inner.key(), inner.clone()),
-        ]);
+        let methods = BTreeMap::from([(outer.key(), outer.clone()), (inner.key(), inner.clone())]);
         assert!(of(&outer, &kinds(), &methods, &BTreeMap::new()).is_empty());
         let known = BTreeMap::from([(
             inner.key(),

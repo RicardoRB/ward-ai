@@ -1,0 +1,16 @@
+module
+  class Conditional @7:14
+  class @7:8
+    function Log @10:17 [hoisted]
+    function @10:12
+      parameter message @10:28
+      block @11:5
+references
+  15:9 Console read -> unresolved
+  15:38 message read -> function parameter message @10:28
+== Conditional#Log(1)
+graph Conditional#Log(1)
+B0 [expression_statement@15] -> B1
+  p:message r:message
+  s:call WriteLine@Console:Console(1)
+B1 [exit]

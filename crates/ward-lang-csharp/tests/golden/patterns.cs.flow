@@ -1,0 +1,91 @@
+module
+  class Classifier @5:21
+  class @5:15
+    function Describe @7:26 [hoisted]
+    function Check @22:24 [hoisted]
+    function Sum @24:23 [hoisted]
+    function @7:19
+      parameter value @7:42
+      block @9:9
+      block @10:9
+        variable n @10:13 [destructured]
+      block @11:9
+      block @12:9
+      block @13:9
+      block @14:9
+        variable s @14:33 [destructured]
+      block @15:9
+        variable y @15:17 [destructured]
+      block @16:9
+      block @17:9
+      block @18:9
+        variable first @18:14 [destructured]
+        variable last @18:29 [destructured]
+      block @19:9
+    function @22:19
+      parameter o @22:37
+    function @24:19
+      parameter shape @24:33
+      block @25:5
+        block @26:9
+          variable r @26:43 [destructured]
+          variable c @26:47 [destructured]
+          block @27:9
+        block @32:13
+          variable sq @32:25 [destructured]
+        block @34:13
+          variable w @34:27 [destructured]
+          variable h @34:34 [destructured]
+          variable h @35:28 [destructured]
+        block @36:13
+references
+  7:52 value read -> function parameter value @7:42
+  10:13 n write -> block variable n @10:13
+  10:20 n read -> block variable n @10:13
+  14:33 s write -> block variable s @14:33
+  14:46 s read -> block variable s @14:33
+  15:17 y write -> block variable y @15:17
+  15:33 y read -> block variable y @15:17
+  18:14 first write -> block variable first @18:14
+  18:29 last write -> block variable last @18:29
+  18:41 first read -> block variable first @18:14
+  18:50 last read -> block variable last @18:29
+  22:43 o read -> function parameter o @22:37
+  26:13 shape read -> function parameter shape @24:33
+  26:43 r write -> block variable r @26:43
+  26:47 c write -> block variable c @26:47
+  26:52 r read -> block variable r @26:43
+  28:26 c read -> block variable c @26:47
+  30:17 shape read -> function parameter shape @24:33
+  32:25 sq write -> block variable sq @32:25
+  32:33 sq read -> block variable sq @32:25
+  34:27 w write -> block variable w @34:27
+  34:34 h write -> block variable h @34:34
+  35:28 h write -> block variable h @35:28
+== Classifier#Describe(1)
+graph Classifier#Describe(1)
+B0 [expression@7] -> B1
+  p:value r:value w:n r:n w:s r:s w:y r:y w:first w:last r:first r:last
+B1 [exit]
+== Classifier#Check(1)
+graph Classifier#Check(1)
+B0 [expression@22] -> B1
+  p:o r:o
+B1 [exit]
+== Classifier#Sum(1)
+graph Classifier#Sum(1)
+B0 [boolean_expression@26] -> B2:true B3:false
+  p:shape r:shape w:r w:c r:r
+B1 [exit]
+B2 [return_statement@28] -> B1
+  r:c
+  s:member Radius@c(1)
+B3 [empty] -> B4
+B4 [selector_expression@30] -> B5:true B6:true B7:true
+  r:shape
+B5 [switch_label@32, return_statement@33] -> B1
+  w:sq r:sq
+  s:member Side@sq(1)
+B6 [switch_label@34, return_statement@35] -> B1
+  w:w w:h w:h
+B7 [switch_label@36, return_statement@37] -> B1

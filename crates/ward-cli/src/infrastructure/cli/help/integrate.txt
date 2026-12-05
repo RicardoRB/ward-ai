@@ -1,0 +1,13 @@
+Usage: ward integrate [-hV] [--prompt-hook] [--remove] [--verbose] [-C=<dir>]
+                      [<agent>]
+Configure a supported coding-agent integration.
+      [<agent>]           Supported agent ID (prompts when omitted)
+  -C, --directory=<dir>   Run as if started in <dir> (default: current
+                            directory).
+  -h, --help              Show this help message and exit.
+      --prompt-hook       Also register the hook that blocks a prompt
+                            containing a secret, when the agent has a prompt
+                            event that can reject a prompt.
+      --remove            Remove only Ward-owned integration content.
+  -V, --version           Print version information and exit.
+      --verbose           Enable diagnostic logs on stderr.

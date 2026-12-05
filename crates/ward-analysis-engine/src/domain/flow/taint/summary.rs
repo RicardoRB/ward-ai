@@ -163,11 +163,13 @@ fn derived(
             continue;
         };
         for qualifier in method.qualifiers() {
+            // a call of a function of another module names that module as its receiver type
+            let receiver = method.receiver().filter(|owner| *owner == qualifier);
             let call = |arguments: Vec<usize>| {
                 TaintEntry::new(
                     FlowSiteKind::Call,
                     method.name.clone(),
-                    None,
+                    receiver.clone(),
                     Some(qualifier.clone()),
                     arguments,
                 )
@@ -186,8 +188,13 @@ fn derived(
             }
             for (what, parameters) in &summary.validated {
                 for index in parameters {
-                    all.sanitizers
-                        .push(validating::use_entry(method, &qualifier, what, *index));
+                    all.sanitizers.push(validating::use_entry(
+                        method,
+                        receiver.clone(),
+                        &qualifier,
+                        what,
+                        *index,
+                    ));
                 }
             }
         }

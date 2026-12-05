@@ -93,22 +93,64 @@ fn a_specification_with_a_mistake_is_refused_and_says_which() {
         ("[[wrong]]\nkind = \"call\"", "unknown table 'wrong'"),
         ("sources = 1", "must be a list of tables"),
         ("sources = [1]", "must be a list of tables"),
-        ("[[sources]]\nkind = \"call\"\nname = \"a\"\nextra = 1", "unknown key 'extra'"),
-        ("[[sinks]]\nkind = \"member\"\nname = \"a\"\narguments = [0]", "do not accept"),
+        (
+            "[[sources]]\nkind = \"call\"\nname = \"a\"\nextra = 1",
+            "unknown key 'extra'",
+        ),
+        (
+            "[[sinks]]\nkind = \"member\"\nname = \"a\"\narguments = [0]",
+            "do not accept",
+        ),
         ("[[sources]]\nkind = \"call\"", "has no name"),
-        ("[[sinks]]\nkind = \"call\"\nname = \"a\"", "names no argument positions"),
-        ("[[sinks]]\nkind = \"call\"\nname = \"a\"\narguments = 0", "names no argument positions"),
-        ("[[sinks]]\nkind = \"call\"\nname = \"a\"\narguments = []", "names no argument positions"),
-        ("[[sinks]]\nkind = \"call\"\nname = \"a\"\narguments = [-1]", "not 0 or more"),
-        ("[[sources]]\nkind = \"call\"\nname = \"a\"\narguments = [0]", "only sinks take"),
-        ("[[sources]]\nkind = \"call\"\nname = \"a\"\npattern = \"x\"", "only string sinks take"),
+        (
+            "[[sinks]]\nkind = \"call\"\nname = \"a\"",
+            "names no argument positions",
+        ),
+        (
+            "[[sinks]]\nkind = \"call\"\nname = \"a\"\narguments = 0",
+            "names no argument positions",
+        ),
+        (
+            "[[sinks]]\nkind = \"call\"\nname = \"a\"\narguments = []",
+            "names no argument positions",
+        ),
+        (
+            "[[sinks]]\nkind = \"call\"\nname = \"a\"\narguments = [-1]",
+            "not 0 or more",
+        ),
+        (
+            "[[sources]]\nkind = \"call\"\nname = \"a\"\narguments = [0]",
+            "only sinks take",
+        ),
+        (
+            "[[sources]]\nkind = \"call\"\nname = \"a\"\npattern = \"x\"",
+            "only string sinks take",
+        ),
         ("[[sinks]]\nkind = \"string\"", "has no pattern"),
-        ("[[sinks]]\nkind = \"string\"\npattern = \"(\"", "invalid pattern"),
-        ("[[propagators]]\nkind = \"call\"\nname = \"a\"\nfrom = 0", "not a list"),
-        ("[[propagators]]\nkind = \"call\"\nname = \"a\"\nfrom = [\"x\"]", "neither a position"),
-        ("[[sinks]]\nkind = \"call\"\nname = \"a\"\narguments = [0]\nassumed = \"r\"", "only sources take"),
-        ("[[sources]]\nkind = \"call\"\nname = \"a\"\nexcept-calls = [\"b\"]", "only sinks take"),
-        ("[[sources]]\nkind = \"call\"\nname = \"a\"\nreceiver = \"\"", "empty receiver"),
+        (
+            "[[sinks]]\nkind = \"string\"\npattern = \"(\"",
+            "invalid pattern",
+        ),
+        (
+            "[[propagators]]\nkind = \"call\"\nname = \"a\"\nfrom = 0",
+            "not a list",
+        ),
+        (
+            "[[propagators]]\nkind = \"call\"\nname = \"a\"\nfrom = [\"x\"]",
+            "neither a position",
+        ),
+        (
+            "[[sinks]]\nkind = \"call\"\nname = \"a\"\narguments = [0]\nassumed = \"r\"",
+            "only sources take",
+        ),
+        (
+            "[[sources]]\nkind = \"call\"\nname = \"a\"\nexcept-calls = [\"b\"]",
+            "only sinks take",
+        ),
+        (
+            "[[sources]]\nkind = \"call\"\nname = \"a\"\nreceiver = \"\"",
+            "empty receiver",
+        ),
     ];
     for (text, reason) in cases {
         let error = parse_spec("bad.toml", text).expect_err(text);
@@ -152,6 +194,7 @@ fn views() -> UnitViews {
     UnitViews {
         flow: Some(FlowView {
             graphs: vec![direct(DIRECT)],
+            ..FlowView::default()
         }),
         ..UnitViews::default()
     }
@@ -159,7 +202,8 @@ fn views() -> UnitViews {
 
 #[test]
 fn the_check_reports_a_flow_with_its_source_and_sink_in_the_message() {
-    let check = built("check = \"taint\"\nspecs = [\"a.toml\"]\nmessage = \"{source} reaches {sink}\"");
+    let check =
+        built("check = \"taint\"\nspecs = [\"a.toml\"]\nmessage = \"{source} reaches {sink}\"");
     let Ok(BuiltCheck::Unit(check)) = check else {
         panic!("a unit check");
     };
@@ -168,14 +212,25 @@ fn the_check_reports_a_flow_with_its_source_and_sink_in_the_message() {
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].message, "src reaches sink");
     assert_eq!(found[0].confidence, Some(Confidence::Proven));
-    assert!(check.matches_viewed(&root(), &unit(), &UnitViews::default()).is_empty());
+    assert!(
+        check
+            .matches_viewed(&root(), &unit(), &UnitViews::default())
+            .is_empty()
+    );
 }
 
 #[test]
 fn a_rule_naming_a_specification_that_is_not_bundled_or_a_bad_confidence_is_refused() {
     let missing = built("check = \"taint\"\nspecs = [\"b.toml\"]\nmessage = \"m\"");
     assert!(missing.err().expect("an error").contains("not bundled"));
-    let level = built("check = \"taint\"\nspecs = [\"a.toml\"]\nmessage = \"m\"\nmin-confidence = \"sure\"");
-    assert!(level.err().expect("an error").contains("proven or possible"));
+    let level = built(
+        "check = \"taint\"\nspecs = [\"a.toml\"]\nmessage = \"m\"\nmin-confidence = \"sure\"",
+    );
+    assert!(
+        level
+            .err()
+            .expect("an error")
+            .contains("proven or possible")
+    );
     assert!(built("check = \"taint\"\nspecs = [\"a.toml\"]\nmessage = \"m\"\nmin-confidence = \"possible\"").is_ok());
 }

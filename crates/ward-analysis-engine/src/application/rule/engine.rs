@@ -3,6 +3,7 @@ use super::cache::{self, CachedRun};
 use super::collector::RuleRunCollector;
 use super::frontend::FrontendSupport;
 use super::prepared::{Support, prepare_all};
+use super::related::Related;
 use super::unit_run::analyze_unit;
 use crate::domain::rule::{RuleDefinition, RuleMatcher, RuleRunResult};
 use std::collections::BTreeMap;
@@ -19,6 +20,7 @@ pub struct RuleEngine {
     matcher: Arc<dyn RuleMatcher>,
     limit: Arc<WorkLimit>,
     file_work: Arc<dyn FileWork>,
+    dependencies: Arc<Vec<DependencySupport>>,
 }
 
 impl RuleEngine {
@@ -35,6 +37,7 @@ impl RuleEngine {
             matcher,
             limit,
             file_work: Arc::new(UntimedFileWork),
+            dependencies: Arc::new(Vec::new()),
         }
     }
 
@@ -42,6 +45,14 @@ impl RuleEngine {
     #[must_use]
     pub fn with_file_work(mut self, file_work: Arc<dyn FileWork>) -> Self {
         self.file_work = file_work;
+        self
+    }
+
+    /// The same engine, giving the rules that read dependency bodies (taint) the graphs of the
+    /// files each unit depends on, resolved by `dependencies`.
+    #[must_use]
+    pub fn with_dependencies(mut self, dependencies: Vec<DependencySupport>) -> Self {
+        self.dependencies = Arc::new(dependencies);
         self
     }
 
@@ -64,8 +75,9 @@ impl RuleEngine {
         let support = by_language(frontends);
         let mut collector = RuleRunCollector::default();
         let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
+        let related = self.related(units, frontends, rules);
         let runs = self.limit.map(units, |unit| {
-            analyze_unit(unit, &support, &prepared, self.file_work.as_ref())
+            analyze_unit(unit, &support, &prepared, self.file_work.as_ref(), &related)
         });
         runs.into_iter().for_each(|run| collector.add_all(run));
         collector.result()
@@ -86,8 +98,19 @@ impl RuleEngine {
         let mut collector = RuleRunCollector::default();
         let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
         let rules_key = cache::rules_digest(rules);
+        // shortcut: a cached run does not follow calls into other files, since the key of a unit
+        // does not cover the files it depends on; add their digest to the key to lift it.
+        let no_related = Related::default();
         let outcomes = self.limit.map(units, |unit| {
-            let analyse = || analyze_unit(unit, &support, &prepared, self.file_work.as_ref());
+            let analyse = || {
+                analyze_unit(
+                    unit,
+                    &support,
+                    &prepared,
+                    self.file_work.as_ref(),
+                    &no_related,
+                )
+            };
             cache::through(cache, &cache::unit_key(version, &rules_key, unit), analyse)
         });
         let cached = outcomes.iter().filter(|(_, hit)| *hit).count();
@@ -100,6 +123,23 @@ impl RuleEngine {
             result: collector.result(),
             analyzed,
             cached,
+        }
+    }
+
+    /// The graphs of the related files, read only when a taint rule is among `rules`.
+    fn related(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        rules: &[RuleDefinition],
+    ) -> Related {
+        let taint = rules
+            .iter()
+            .any(|rule| rule.capability() == crate::domain::rule::RuleCapability::Taint);
+        if taint {
+            Related::build(units, frontends, &self.dependencies)
+        } else {
+            Related::default()
         }
     }
 

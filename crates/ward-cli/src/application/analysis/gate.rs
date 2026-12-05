@@ -46,7 +46,7 @@ impl AnalysisGate {
     fn rule_set(&self, root: &Path) -> Result<RuleSet, Vec<String>> {
         let catalog = &self.toolkit.catalog;
         let set = match self.configurations.read(root, self.settings.rules_file.as_deref()) {
-            Some(file) if !self.settings.rules.is_empty() => return Err(vec![both(&self.name, file.name())]),
+            Some(file) if !self.settings.rules.is_empty() => return Err(vec![listed_with_file(&self.name, file.name())]),
             Some(file) => RuleSet::resolve(&file, catalog, 0, &[]),
             None => RuleSet::of(self.listed(catalog)?),
         };
@@ -127,7 +127,8 @@ fn excluded(findings: Vec<AnalysisFinding>, set: &RuleSet) -> Vec<AnalysisFindin
     findings.into_iter().filter(|finding| !leaves_out(finding)).collect()
 }
 
-fn both(check: &str, file: &str) -> String {
+/// The problem of a check that lists rules in ward.toml while its rule file exists.
+pub fn listed_with_file(check: &str, file: &str) -> String {
     format!("ward.toml: [checks.{check}] rules: the list is set in ward.toml and {file} exists; remove it and select rules in {file} under [select]")
 }
 

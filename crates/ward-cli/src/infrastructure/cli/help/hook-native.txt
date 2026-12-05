@@ -1,0 +1,7 @@
+Usage: ward hook native [--event-stdin] [--verbose] --agent=<agent> [-C=<dir>]
+Run a native coding-harness hook adapter.
+      --agent=<agent>
+  -C, --directory=<dir>   Run as if started in <dir> (default: current
+                            directory).
+      --event-stdin
+      --verbose           Enable diagnostic logs on stderr.

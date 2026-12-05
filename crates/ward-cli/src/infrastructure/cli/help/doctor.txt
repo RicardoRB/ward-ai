@@ -1,0 +1,7 @@
+Usage: ward doctor [-hV] [--verbose] [-C=<dir>]
+Diagnose Ward project and integration prerequisites.
+  -C, --directory=<dir>   Run as if started in <dir> (default: current
+                            directory).
+  -h, --help              Show this help message and exit.
+  -V, --version           Print version information and exit.
+      --verbose           Enable diagnostic logs on stderr.
