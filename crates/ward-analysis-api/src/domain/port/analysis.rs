@@ -163,12 +163,16 @@ pub trait FindingSuppression: Send + Sync {
     /// The suppressions `unit` declares, whose tree is `tree`.
     fn read(&self, unit: &SourceUnit, tree: &SyntaxNode) -> Box<dyn SuppressionDeclared>;
 
-    /// Whether the project hides a finding in a place the file itself does not name; no finding
-    /// by default.
-    fn hides_in_project(&self, _units: &[SourceUnit], _finding: &AnalysisFinding) -> bool {
-        false
+    /// What the files of the whole run declare about each other, such as a parent module that
+    /// declares a file as test code, which no per-file run sees: true for a finding the project
+    /// hides. `units` are every unit of the run in this language; nothing is hidden by default.
+    fn project(&self, _units: &[SourceUnit]) -> ProjectHides {
+        Box::new(|_| false)
     }
 }
+
+/// Whether the project hides a finding; see [`FindingSuppression::project`].
+pub type ProjectHides = Box<dyn Fn(&AnalysisFinding) -> bool + Send + Sync>;
 
 /// Answers the type of expressions.
 pub trait TypeResolver: Send + Sync {

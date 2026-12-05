@@ -110,3 +110,39 @@ fn a_generic_close_glued_to_an_equals_sign_is_a_syntax_error_as_in_the_java_lexe
     let fine = RustFrontend.parse(&unit("fn f(a:&&u8,s:&[u8]){let _=&s[..=1];}\n"));
     assert!(fine.diagnostics.is_empty());
 }
+
+fn corpus_sources(folder: &Path, found: &mut Vec<PathBuf>) {
+    for entry in fs::read_dir(folder).unwrap().flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            corpus_sources(&path, found);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            found.push(path);
+        }
+    }
+}
+
+// The trees of the pinned Rust corpora under `target/rust-corpus/`, written to `target/rust-corpus-trees/` with the
+// names a Java `SpikeTreeDumpTest` run over the same folders writes, for `diff -r`. Skipped when the folder is absent.
+#[test]
+fn writes_the_trees_of_the_pinned_corpora() {
+    let target = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
+    let corpus = target.join("rust-corpus");
+    if !corpus.is_dir() {
+        return;
+    }
+    for folder in ["ripgrep-15.2.0", "tokio-tokio-1.54.1"] {
+        let root = corpus.join(folder);
+        let mut files = Vec::new();
+        corpus_sources(&root, &mut files);
+        for file in files {
+            let parsed = RustFrontend.parse(&unit(&fs::read_to_string(&file).unwrap()));
+            let mut out = String::new();
+            dump(&parsed.tree, 0, &mut out);
+            let name = format!("{folder}/{}.tree", file.strip_prefix(&root).unwrap().display());
+            let path = target.join("rust-corpus-trees").join(name);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, out).unwrap();
+        }
+    }
+}
