@@ -6,12 +6,14 @@ use super::args::Topic;
 const ROOT: &str = include_str!("help/root.txt");
 const CHECK: &str = include_str!("help/check.txt");
 const FORMAT: &str = include_str!("help/format.txt");
+const DETECT: &str = include_str!("help/detect.txt");
 
 pub fn text(topic: Topic) -> &'static str {
     match topic {
         Topic::Root => ROOT,
         Topic::Check => CHECK,
         Topic::Format => FORMAT,
+        Topic::Detect => DETECT,
     }
 }
 

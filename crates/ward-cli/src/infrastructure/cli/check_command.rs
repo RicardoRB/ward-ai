@@ -1,7 +1,7 @@
 //! Runs a parsed command line: the usage and help paths, and `ward check`.
 
 use super::args::{self, Action, CheckArgs, Format, Topic};
-use super::{emit, format_command, help, json, text};
+use super::{detect_command, emit, format_command, help, json, sarif, text};
 use crate::application::check_service::{CheckRunOptions, CheckService};
 use crate::application::format::FormatService;
 use crate::application::runner::{CheckProgress, NoProgress};
@@ -64,6 +64,7 @@ fn dispatch(action: Action, env: &Environment, services: &Services, out: &mut dy
         }
         Action::Error { message, topic } => usage_error(err, &message, topic),
         Action::Format(args) => format_command::run(&args, env, &services.format, out, err),
+        Action::Detect(directory) => detect_command::run(directory.as_deref(), env, services, out),
         Action::Other(name) => unavailable(err, &name),
         Action::Check(check) => run_check(&check, env, services, out, err),
     }
@@ -111,9 +112,6 @@ fn run_check(check: &CheckArgs, env: &Environment, services: &Services, out: &mu
     if let Err(message) = validate(check) {
         return usage_error(err, message, Topic::Check);
     }
-    if check.format == Format::Sarif {
-        return fail(err, "--format sarif is not available in the Rust build yet");
-    }
     let shows_text = check.format == Format::Text || check.output.is_some();
     if shows_text {
         emit(out, &text::header(&services.version));
@@ -154,14 +152,21 @@ fn finish(check: &CheckArgs, report: &CheckReport, shows_text: bool, services: &
     if shows_text {
         emit(out, &text::summary(report, check.severity));
     }
-    if check.format == Format::Json {
-        let strict = check.profiles.iter().any(|profile| profile.trim() == "strict");
-        let document = json::render(report, strict, check.fail_fast, check.severity);
+    if check.format != Format::Text {
+        let document = document(check, report);
         if let Err(code) = publish(&document, check.output.as_deref(), services.sink.as_ref(), out, err) {
             return code;
         }
     }
     if report.passed() { OK } else { FAILED }
+}
+
+fn document(check: &CheckArgs, report: &CheckReport) -> String {
+    if check.format == Format::Sarif {
+        return sarif::render(report, check.severity);
+    }
+    let strict = check.profiles.iter().any(|profile| profile.trim() == "strict");
+    json::render(report, strict, check.fail_fast, check.severity)
 }
 
 fn publish(document: &str, output: Option<&Path>, sink: &dyn ReportSink, out: &mut dyn Write, err: &mut dyn Write) -> Result<(), i32> {

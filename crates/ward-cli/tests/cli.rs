@@ -293,6 +293,7 @@ fn commands_that_the_rust_build_does_not_have_yet_say_so() {
 fn the_ward_and_format_gates_report_findings_sections_and_counts_like_the_jar() {
     assert_python(&["check"], "python-check.txt", 1);
     assert_python(&["check", "--format", "json"], "python-check.json", 1);
+    assert_python(&["check", "--format", "sarif"], "python-sarif.json", 1);
 }
 
 #[test]
@@ -349,4 +350,46 @@ fn an_unknown_key_of_a_ward_check_is_a_configuration_error() {
     let out = project.ward(&["check"]);
     assert!(stderr(&out).starts_with("ward: 'checks.ward.colour' is not a key of an analysis check. Supported keys: ["), "{}", stderr(&out));
     assert_eq!(out.status.code(), Some(2));
+}
+
+#[test]
+fn sarif_equals_the_jar_for_findings_capped_lists_edits_and_unavailable_gates() {
+    assert_run(&["check", "--format", "sarif"], "check-sarif.json", 1);
+    assert_python(&["check", "--format", "sarif", "--severity", "info", "--max-findings", "1"], "python-sarif-info-capped.json", 1);
+    assert_python(&["check", "--profile", "edit", "--path", "m2.py", "--format", "sarif"], "python-sarif-edit.json", 1);
+}
+
+#[test]
+fn sarif_to_a_file_prints_the_text_report_and_a_failed_check_prints_no_sarif() {
+    let project = Project::from("python");
+    let out = project.ward(&["check", "--format", "sarif", "--output", "r.sarif"]);
+    assert!(stdout(&out).contains("Quality Gate: FAILED"));
+    let log = fs::read_to_string(project.0.join("r.sarif")).expect("report");
+    assert!(log.starts_with("{\"$schema\":\"https://json.schemastore.org/sarif-2.1.0.json\",\"version\":\"2.1.0\""), "{log}");
+    let bad = project.ward(&["check", "--format", "sarif", "--gate", "nope"]);
+    assert_eq!((stdout(&bad).as_str(), bad.status.code()), ("", Some(2)));
+}
+
+#[test]
+fn detect_names_the_project_like_the_jar() {
+    assert_fixture_run("python", &["detect"], "detect-python.txt", 0);
+    assert_run(&["detect"], "detect-commands.txt", 0);
+    assert_run(&["detect", "--help"], "help-detect.txt", 0);
+}
+
+#[test]
+fn detect_in_a_directory_without_a_project_fails_with_the_jars_message() {
+    let project = Project::from("python");
+    for file in ["pyproject.toml", "ward.toml"] {
+        fs::remove_file(project.0.join(file)).expect("remove");
+    }
+    let (text, code) = project.normalised(&["detect"]);
+    assert_eq!((text, code), (golden("detect-none.txt"), 1));
+}
+
+#[test]
+fn detect_takes_a_directory() {
+    let project = Project::from("python");
+    let (text, code) = project.normalised(&["detect", "-C", "."]);
+    assert_eq!((text, code), (golden("detect-python.txt"), 0));
 }

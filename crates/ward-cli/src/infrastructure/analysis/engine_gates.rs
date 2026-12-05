@@ -8,6 +8,9 @@ use crate::domain::config::GateConfiguration;
 use crate::domain::gate::QualityGate;
 use std::rc::Rc;
 
+/// The seam of the native gates: `others` receives every gate type this struct does not run
+/// (`secrets`, `vulnerabilities`, `dependency-trust`, `license`, ...). #1055 replaces
+/// `UnavailableNativeGates` in `bootstrap.rs` with its own `NativeGates`; nothing else changes.
 pub struct EngineNativeGates {
     toolkit: Rc<RuleToolkit>,
     sources: Rc<dyn SourceUnits>,
