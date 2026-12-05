@@ -17,6 +17,8 @@ mod scoped;
 mod sources;
 mod taint;
 mod text_match;
+mod unused_parameter;
+mod variable_distance;
 mod views;
 mod walk;
 
@@ -36,5 +38,7 @@ pub use scoped::{UndefinedNameCheck, UnusedBindingCheck, UnusedBindings};
 pub use sources::Sources;
 pub use taint::TaintCheck;
 pub use text_match::{Target, TextMatchCheck, TextRule};
+pub use unused_parameter::{FunctionFilter, UnusedParameterCheck, is_unused_parameter};
+pub use variable_distance::VariableDistanceCheck;
 pub use views::{FlowView, ScopeView, UnitViews};
 pub use walk::{COMMENT_KIND, Visit, first_leaf, leaf_text, leaves, spaced_text, text, visits};

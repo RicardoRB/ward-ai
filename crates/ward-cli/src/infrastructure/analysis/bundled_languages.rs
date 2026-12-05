@@ -19,6 +19,8 @@ use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
 use ward_lang_python::application::checks::python_providers;
 use ward_lang_swift::application::checks::swift_providers;
+use ward_lang_swift::domain::scopes::SwiftScopes;
+use ward_lang_swift::infrastructure::builtins::SwiftBuiltins;
 
 use super::rule_catalog;
 use super::rule_files_bundled::{JVM_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, SWIFT_RULE_FILES};
@@ -90,7 +92,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             support(AnalysisLanguage::Python, Arc::new(PythonFrontend)),
             support(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),
             support(AnalysisLanguage::Java, Arc::new(JavaFrontend)),
-            support(AnalysisLanguage::Swift, Arc::new(SwiftFrontend)),
+            support(AnalysisLanguage::Swift, Arc::new(SwiftFrontend)).with_scopes(Arc::new(SwiftScopes::new(Arc::new(SwiftBuiltins)))),
         ],
         catalog,
         catalog_errors,

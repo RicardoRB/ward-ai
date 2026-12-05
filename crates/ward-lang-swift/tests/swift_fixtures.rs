@@ -21,6 +21,8 @@ use ward_analysis_engine::domain::rule::{
 };
 use ward_frontend::infrastructure::swift::SwiftFrontend;
 use ward_lang_swift::application::checks::swift_providers;
+use ward_lang_swift::domain::scopes::SwiftScopes;
+use ward_lang_swift::infrastructure::builtins::SwiftBuiltins;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -90,7 +92,8 @@ fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
     let frontend = Arc::new(SwiftFrontend) as Arc<dyn LanguageFrontend>;
     (
         engine,
-        vec![FrontendSupport::new(AnalysisLanguage::Swift, frontend)],
+        vec![FrontendSupport::new(AnalysisLanguage::Swift, frontend)
+            .with_scopes(Arc::new(SwiftScopes::new(Arc::new(SwiftBuiltins))))],
     )
 }
 

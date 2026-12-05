@@ -3,6 +3,9 @@ use crate::domain::checks::layout::{self, DeploymentTarget};
 use crate::domain::checks::support::{Find, FindCheck};
 use crate::domain::checks::types::{self, FinalTestCase};
 use crate::domain::checks::expressions::{self, WeakRandom};
+use crate::domain::checks::asynchrony::AsyncWithoutAwait;
+use crate::domain::checks::scoped::{self, CaptureVariable, HiddenField, UnusedClosureParameter};
+use ward_analysis_engine::domain::check::{UnusedParameterCheck, VariableDistanceCheck};
 use crate::domain::checks::{access, accessors, comments, conditions, declarations, members};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
@@ -98,6 +101,49 @@ impl CheckProvider for SwiftCheckProvider {
             CheckFactory::new(|body| {
                 let message = body.required("message")?;
                 Ok(BuiltCheck::Project(Box::new(FinalTestCase { message })))
+            }),
+        );
+        checks.insert(
+            "swift-unused-parameter".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(UnusedParameterCheck::new(message, scoped::plain_function))))
+            }),
+        );
+        checks.insert(
+            "swift-unused-closure-parameter".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(UnusedClosureParameter { message })))
+            }),
+        );
+        checks.insert(
+            "swift-async-without-await".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Project(Box::new(AsyncWithoutAwait { message })))
+            }),
+        );
+        checks.insert(
+            "swift-hidden-field".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(HiddenField { message })))
+            }),
+        );
+        checks.insert(
+            "swift-capture-variable".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(CaptureVariable { message })))
+            }),
+        );
+        checks.insert(
+            "swift-variable-distance".to_owned(),
+            CheckFactory::new(|body| {
+                let max = body.integer("max")?;
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(VariableDistanceCheck::new(max, message))))
             }),
         );
         checks.insert(
