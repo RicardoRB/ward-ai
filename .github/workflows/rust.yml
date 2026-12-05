@@ -3,16 +3,17 @@ name: Rust
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml", "ward-cli/src/test/resources/corpus/**"]
   push:
     branches: [main, "0.*"]
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml", "ward-cli/src/test/resources/corpus/**"]
 
 permissions:
   contents: read
 
 env:
   CARGO_TERM_COLOR: always
+  MAVEN_ARGS: -ntp -Daether.connector.http.retryHandler.count=10
 
 jobs:
   test:
@@ -125,3 +126,64 @@ jobs:
           total=$((caught + missed + timeout))
           echo "caught $caught of $total"
           test $((caught + timeout)) -ge $(( (total * 60 + 99) / 100 ))
+
+  # The Rust ports against the 0.12.x Java code over the pinned corpora (the sources are only
+  # unpacked, never committed). Goldens come from the Java dump tests; the formatter test runs a
+  # 0.12.x jar as `ward`.
+  corpus:
+    name: corpus comparisons
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CORPUS: ${{ github.workspace }}/target/corpus
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            !target/corpus
+          key: rust-corpus-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Archive cache (by pinned hash)
+        uses: actions/cache@v4
+        with:
+          path: target/corpus/cache
+          key: corpus-archives-${{ hashFiles('ward-cli/src/test/resources/corpus/archives.txt') }}
+      - name: Fetch the pinned archives (sha-256 checked)
+        run: >-
+          sh ward-cli/src/test/resources/corpus/fetch-corpora.sh
+          ward-cli/src/test/resources/corpus/archives.txt "$CORPUS/cache" "$CORPUS/out"
+      - name: Java goldens (tree dumps, then scope and control-flow dumps)
+        run: |
+          ./mvnw -q -pl ward-frontend-antlr -am -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false \
+            -Dtest=SpikeTreeDumpTest \
+            -Dward.spike.dump.in="$CORPUS/out/python/healthchecks-5.0.3:$CORPUS/out/flask/CTFd-3.8.9:$CORPUS/out/java/commons-lang-rel-commons-lang-3.22.0:$CORPUS/out/java/spring-petclinic-500158f732419217507c7656904b8e6aa1bcc0d6" \
+            -Dward.spike.dump.out="$CORPUS/golden" test
+          ./mvnw -q -pl ward-lang-python -am -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false \
+            -Dtest=PythonAnalysisDumpTest \
+            -Dward.python.dump.in="$CORPUS/out/python/healthchecks-5.0.3:$CORPUS/out/flask/CTFd-3.8.9:${{ github.workspace }}/crates/ward-frontend/tests/fixtures/python" \
+            -Dward.python.dump.out="$CORPUS/dump" test
+      - name: The 0.12.x jar as the formatter reference
+        run: |
+          ./mvnw -q -DskipTests package
+          mkdir -p "$RUNNER_TEMP/ref"
+          printf '#!/bin/sh\nexec java --sun-misc-unsafe-memory-access=allow -jar "%s" "$@"\n' "$PWD/ward-cli/target/ward.jar" > "$RUNNER_TEMP/ref/ward"
+          chmod +x "$RUNNER_TEMP/ref/ward"
+      - name: Corpus tests
+        env:
+          WARD_CORPUS_PYTHON: '1'
+          WARD_CORPUS_JAVA: '1'
+          WARD_FORMAT_CORPUS: '1'
+        run: |
+          PATH="$RUNNER_TEMP/ref:$PATH"
+          cargo test --locked -p ward-frontend --test python_corpus --test java_corpus
+          cargo test --locked -p ward-lang-python --test python_corpus --test python_fixtures
+          cargo test --locked -p ward-cli --test python_corpus_format
