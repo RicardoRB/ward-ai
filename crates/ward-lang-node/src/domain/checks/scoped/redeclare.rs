@@ -1,0 +1,204 @@
+//! The check of names a scope declares more than once, and the declaration kinds it reads.
+
+use super::support::{ViewedCheck, fill};
+use std::collections::{BTreeSet, HashMap};
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::scope::{BUILTIN_ID, Binding, MODULE_ID};
+use ward_analysis_engine::domain::check::ScopeView;
+use ward_analysis_engine::domain::rule::RuleMatch;
+
+const CLASS: &str = "classDeclaration";
+const INTERFACE: &str = "interfaceDeclaration";
+const NAMESPACE: &str = "namespaceDeclaration";
+const FUNCTION: &str = "functionDeclaration";
+const ENUM: &str = "enumDeclaration";
+const NAMED: [&str; 6] = [
+    INTERFACE,
+    "typeAliasDeclaration",
+    ENUM,
+    CLASS,
+    NAMESPACE,
+    FUNCTION,
+];
+
+/// The kind of each named TypeScript declaration of a tree, keyed by the offset of its name. The
+/// kind is the grammar rule of the declaration, such as `interfaceDeclaration`.
+#[must_use]
+pub fn declaration_kinds(root: &SyntaxNode) -> HashMap<usize, String> {
+    let mut found = HashMap::new();
+    collect_kinds(root, &mut found);
+    found
+}
+
+fn collect_kinds(node: &SyntaxNode, found: &mut HashMap<usize, String>) {
+    if NAMED.contains(&node.kind.as_str()) {
+        let name = node
+            .children
+            .iter()
+            .find(|child| child.kind == "identifier" || child.kind == "namespaceName");
+        if let Some(leaf) = name.and_then(super::support::first_identifier_leaf) {
+            found.insert(leaf.span.start_offset(), node.kind.clone());
+        }
+    }
+    for child in &node.children {
+        collect_kinds(child, found);
+    }
+}
+
+/// Whether the tree holds an import or export declaration.
+fn is_module(node: &SyntaxNode) -> bool {
+    matches!(node.kind.as_str(), "importStatement" | "exportStatement")
+        || node.children.iter().any(is_module)
+}
+
+/// The options of [`RedeclareCheck`].
+#[derive(Debug, Clone)]
+pub struct RedeclareOptions {
+    /// Whether a global declaration of a built-in name is reported.
+    pub builtin_globals: bool,
+    /// Whether TypeScript declarations that merge are not reported.
+    pub ignore_declaration_merge: bool,
+    /// The environments whose built-in names are defined, such as `browser`.
+    pub environments: BTreeSet<String>,
+}
+
+/// Reports a name that a scope declares more than once, like ESLint `no-redeclare`: each
+/// declaration after the first is reported at its name. With `ignore_declaration_merge`,
+/// TypeScript declarations that merge are not reported, as typescript-eslint does.
+#[derive(Debug, Clone)]
+pub struct RedeclareCheck {
+    options: RedeclareOptions,
+    message: String,
+    builtin_message: String,
+}
+
+impl RedeclareCheck {
+    /// The check; `{value}` in both messages is the name.
+    #[must_use]
+    pub const fn new(options: RedeclareOptions, message: String, builtin_message: String) -> Self {
+        Self {
+            options,
+            message,
+            builtin_message,
+        }
+    }
+
+    fn builtin_redeclarations<'b>(
+        &self,
+        bindings: &'b [Binding],
+        builtins: &BTreeSet<&str>,
+        kinds: &HashMap<usize, String>,
+        matches: &mut Vec<RuleMatch>,
+    ) {
+        let (global, others): (Vec<&'b Binding>, Vec<&'b Binding>) = bindings
+            .iter()
+            .partition(|binding| builtins.contains(binding.name.as_str()));
+        for binding in global {
+            matches.push(RuleMatch::at(
+                binding.declaration,
+                fill(&self.builtin_message, &binding.name),
+            ));
+        }
+        self.redeclarations(&others, kinds, matches);
+    }
+
+    /// The bindings of a scope grouped by name; each reported binding is a redeclaration.
+    fn redeclarations(
+        &self,
+        bindings: &[&Binding],
+        kinds: &HashMap<usize, String>,
+        matches: &mut Vec<RuleMatch>,
+    ) {
+        let mut order: Vec<&str> = Vec::new();
+        let mut by_name: HashMap<&str, Vec<&Binding>> = HashMap::new();
+        for binding in bindings {
+            let group = by_name.entry(binding.name.as_str()).or_default();
+            if group.is_empty() {
+                order.push(binding.name.as_str());
+            }
+            group.push(binding);
+        }
+        for name in order {
+            for binding in self.reported_of(&by_name[name], kinds) {
+                matches.push(RuleMatch::at(
+                    binding.declaration,
+                    fill(&self.message, &binding.name),
+                ));
+            }
+        }
+    }
+
+    /// The declarations of one name that are reported: every one after the first, unless the
+    /// declarations merge, when the merge rules of typescript-eslint decide.
+    fn reported_of<'b>(
+        &self,
+        group: &[&'b Binding],
+        kinds: &HashMap<usize, String>,
+    ) -> Vec<&'b Binding> {
+        if !self.options.ignore_declaration_merge || group.len() <= 1 {
+            return group.iter().skip(1).copied().collect();
+        }
+        let found: Vec<&str> = group
+            .iter()
+            .map(|binding| {
+                kinds
+                    .get(&binding.declaration.start_offset())
+                    .map_or("", String::as_str)
+            })
+            .collect();
+        let merges = [
+            ([CLASS, INTERFACE, NAMESPACE], CLASS),
+            ([FUNCTION, NAMESPACE, NAMESPACE], FUNCTION),
+            ([ENUM, NAMESPACE, NAMESPACE], ENUM),
+        ];
+        merges
+            .iter()
+            .find(|(allowed, _)| found.iter().all(|kind| allowed.contains(kind)))
+            .map_or_else(
+                || group.iter().skip(1).copied().collect(),
+                |(_, kind)| only_when_repeated(group, &found, kind),
+            )
+    }
+}
+
+/// The declarations of `kind` when there are several; a single one merges safely.
+fn only_when_repeated<'b>(group: &[&'b Binding], found: &[&str], kind: &str) -> Vec<&'b Binding> {
+    let same: Vec<&Binding> = group
+        .iter()
+        .zip(found)
+        .filter(|(_, found)| **found == kind)
+        .map(|(binding, _)| *binding)
+        .collect();
+    if same.len() > 1 { same } else { Vec::new() }
+}
+
+impl ViewedCheck for RedeclareCheck {
+    fn scoped(&self, root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
+        let scopes = view.scopes_in(&self.options.environments);
+        let builtins: BTreeSet<&str> = scopes.scopes()[BUILTIN_ID]
+            .bindings
+            .iter()
+            .map(|binding| binding.name.as_str())
+            .collect();
+        let script = !is_module(root);
+        let kinds = if self.options.ignore_declaration_merge {
+            declaration_kinds(root)
+        } else {
+            HashMap::new()
+        };
+        let mut matches = Vec::new();
+        for scope in scopes.scopes() {
+            if self.options.builtin_globals
+                && script
+                && !self.options.environments.is_empty()
+                && scope.id == MODULE_ID
+            {
+                self.builtin_redeclarations(&scope.bindings, &builtins, &kinds, &mut matches);
+            } else {
+                let all: Vec<&Binding> = scope.bindings.iter().collect();
+                self.redeclarations(&all, &kinds, &mut matches);
+            }
+        }
+        matches
+    }
+}

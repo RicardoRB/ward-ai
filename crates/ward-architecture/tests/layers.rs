@@ -59,6 +59,14 @@ fn application_module_reaching_infrastructure_is_rejected_and_named() {
 }
 
 #[test]
+fn layer_word_inside_a_string_literal_is_not_an_edge() {
+    assert_eq!(
+        messages(&fixture("layer-word-in-string")),
+        ["ward-analysis-api: domain -> application in src/domain/mod.rs:3"]
+    );
+}
+
+#[test]
 fn every_workspace_crate_forbids_unsafe_code() {
     assert_eq!(
         check_forbid_unsafe(&workspace_crates()).unwrap_or_default(),

@@ -5,7 +5,7 @@ use super::frontend::FrontendSupport;
 use super::prepared::{Support, prepare_all};
 use super::related::Related;
 use super::unit_run::analyze_unit;
-use crate::domain::rule::{RuleDefinition, RuleMatcher, RuleRunResult};
+use crate::domain::rule::{ProjectFiles, RuleDefinition, RuleMatcher, RuleRunResult};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisFinding, SourceUnit};
@@ -182,7 +182,20 @@ impl RuleEngine {
         frontends: &[FrontendSupport],
         rules: &[RuleDefinition],
     ) -> Vec<AnalysisFinding> {
-        super::project::run_project(self.matcher.as_ref(), units, &by_language(frontends), rules)
+        self.run_project_with_files(units, frontends, rules, &ProjectFiles::empty())
+    }
+
+    /// Like [`Self::run_project`], handing every project check the manifest files of the project.
+    #[must_use]
+    pub fn run_project_with_files(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        rules: &[RuleDefinition],
+        files: &ProjectFiles,
+    ) -> Vec<AnalysisFinding> {
+        let support = by_language(frontends);
+        super::project::run_project(self.matcher.as_ref(), units, &support, rules, files)
     }
 
     /// The findings of the rules that read the summaries of the whole project (unused

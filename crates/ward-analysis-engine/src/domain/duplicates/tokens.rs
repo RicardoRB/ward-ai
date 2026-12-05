@@ -1,8 +1,9 @@
 //! The tokens that duplicate detection compares: the leaves of a syntax tree in source order.
 //! Comments, layout newlines and error nodes are left out, as copy detectors do.
 //!
-//! shortcut: only the Python grammar names its literal, identifier and annotation kinds here; the
-//! other languages compare exact text until their slice adds a vocabulary.
+//! shortcut: only the Python, TypeScript and JavaScript grammars name their literal, identifier and
+//! annotation kinds here; the other languages compare exact text until their slice adds a
+//! vocabulary.
 
 use super::options::DuplicateCodeOptions;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, Span, SyntaxNode};
@@ -34,6 +35,24 @@ const fn vocabulary(language: AnalysisLanguage) -> Vocabulary {
             literals: &["STRING", "NUMBER"],
             identifiers: &["NAME"],
             annotations: &["decorator"],
+        },
+        AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript => Vocabulary {
+            literals: &[
+                "NullLiteral",
+                "BooleanLiteral",
+                "DecimalLiteral",
+                "HexIntegerLiteral",
+                "OctalIntegerLiteral",
+                "BinaryIntegerLiteral",
+                "BigHexIntegerLiteral",
+                "BigOctalIntegerLiteral",
+                "BigBinaryIntegerLiteral",
+                "BigDecimalIntegerLiteral",
+                "RegularExpressionLiteral",
+                "StringLiteral",
+            ],
+            identifiers: &["Identifier"],
+            annotations: &["decorator", "decoratorList"],
         },
         _ => Vocabulary {
             literals: &[],

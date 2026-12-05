@@ -1,0 +1,13 @@
+//! The checks of TypeScript and JavaScript rules, one module per family.
+pub mod aria;
+pub mod classes;
+pub mod eslint;
+pub mod expressions;
+pub mod flow;
+pub mod lint;
+pub mod literals;
+pub mod modules;
+pub mod project;
+pub mod scoped;
+pub mod statements;
+pub mod style;

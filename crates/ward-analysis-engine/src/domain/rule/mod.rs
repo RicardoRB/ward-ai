@@ -8,6 +8,7 @@ mod glob;
 mod option;
 mod options_apply;
 mod preset;
+mod project_files;
 mod result;
 
 pub use capability::RuleCapability;
@@ -18,4 +19,5 @@ pub use glob::exclude_glob;
 pub use option::{OptionValue, RuleOption, RuleOptionType};
 pub use options_apply::apply_options;
 pub use preset::RulePreset;
+pub use project_files::ProjectFiles;
 pub use result::{ProjectMatch, RuleExecutionError, RuleMatch, RuleNotRun, RuleRunResult};

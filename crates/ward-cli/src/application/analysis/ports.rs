@@ -3,12 +3,13 @@
 use crate::domain::config::WardError;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::rc::Rc;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport};
 use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine};
 use ward_analysis_engine::application::selection::RuleConfigFile;
-use ward_analysis_engine::domain::rule::RuleDefinition;
+use ward_analysis_engine::domain::rule::{ProjectFiles, RuleDefinition};
 
 /// The source files of a project.
 pub trait SourceUnits {
@@ -38,11 +39,29 @@ pub trait AnalysisCaches {
     fn open(&self, root: &Path) -> Arc<dyn AnalysisCache>;
 }
 
+/// The manifest files of a project that the project checks read, such as `package.json`.
+pub trait ProjectManifests {
+    /// The files under `root` whose names are in `names` (exact, or a `prefix*suffix` glob), by
+    /// root-relative path, and the paths of every other file of the walk; none when `names` is empty.
+    ///
+    /// # Errors
+    /// Fails when a folder cannot be listed or a manifest cannot be read.
+    fn read(&self, root: &Path, names: &BTreeSet<String>) -> Result<ProjectFiles, WardError>;
+}
+
 /// The rule configuration file of a project.
 pub trait RuleConfigurationFiles {
     /// `file` (default `ward-rules.toml`) under `root`: none when the default file does not exist,
     /// and a file that only reports a problem when a configured one cannot be used.
     fn read(&self, root: &Path, file: Option<&str>) -> Option<RuleConfigFile>;
+}
+
+/// What the `ward` gate reads from a project: its sources, its manifests and its rule configuration.
+#[derive(Clone)]
+pub struct ProjectReads {
+    pub sources: Rc<dyn SourceUnits>,
+    pub manifests: Rc<dyn ProjectManifests>,
+    pub configurations: Rc<dyn RuleConfigurationFiles>,
 }
 
 /// The engine of a run with the rules it can choose from and the frontends it can use.
@@ -63,5 +82,10 @@ pub struct RuleToolkit {
 impl RuleToolkit {
     pub fn languages(&self) -> Vec<AnalysisLanguage> {
         self.frontends.iter().map(FrontendSupport::language).collect()
+    }
+
+    /// The manifest names that the project checks of every frontend read.
+    pub fn manifests(&self) -> BTreeSet<String> {
+        self.frontends.iter().flat_map(|frontend| frontend.manifests().iter().cloned()).collect()
     }
 }
