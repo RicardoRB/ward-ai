@@ -125,7 +125,7 @@ class KotlinFormatDumpTest {
 
   private static List<Path> sources(final Path root) throws IOException {
     try (Stream<Path> walk = Files.walk(root)) {
-      return walk.filter(file -> isKotlin(file)).sorted().toList();
+      return walk.filter(KotlinFormatDumpTest::isKotlin).sorted().toList();
     }
   }
 }

@@ -10,6 +10,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::application::rule::parse_type_facts;
+use ward_analysis_engine::domain::check::{RuleCheck, UnreferencedNameCheck};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_lang_jvm::domain::checks::anonymous_methods::uncallable_anonymous_method;
@@ -20,7 +21,6 @@ use ward_lang_jvm::domain::checks::misc_checks as misc;
 use ward_lang_jvm::domain::checks::pure_calls::{ignored_pure_call, joda_to_self};
 use ward_lang_jvm::domain::checks::support::{FindBoxed, TypedFind, TypedHitFind};
 use ward_lang_jvm::domain::checks::unlock_checks::unlock_without_lock;
-use ward_lang_jvm::domain::checks::unreferenced::unreferenced_name;
 use ward_lang_jvm::domain::checks::wildcard_checks::unsafe_wildcard;
 
 fn hit_spans(find: TypedHitFind) -> TypedFind {
@@ -34,6 +34,21 @@ fn positions(find: &FindBoxed, source: &str) -> Vec<String> {
         .iter()
         .map(|hit| format!("{}:{}", hit.span.start_line(), hit.span.start_column()))
         .collect()
+}
+
+/// The positions the shared `unreferenced-name` check reports on Java `source`.
+fn unreferenced_positions(source: &str) -> Vec<String> {
+    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, source).expect("unit");
+    let tree = JavaFrontend.parse(&unit).tree;
+    let check = UnreferencedNameCheck { message: "unused {value}".to_owned(), kotlin: false };
+    let mut got: Vec<String> = check
+        .matches(&tree, &unit)
+        .iter()
+        .filter_map(|hit| hit.span)
+        .map(|span| format!("{}:{}", span.start_line(), span.start_column()))
+        .collect();
+    got.sort();
+    got
 }
 
 fn assert_plain(rule: &str, find: &FindBoxed) {
@@ -121,7 +136,10 @@ fn anonymous_interface_and_lock_checks_report_their_fixtures() {
 
 #[test]
 fn imports_and_wildcards_report_their_fixtures() {
-    assert_plain("unused-import", &unreferenced_name(false));
+    let violating = fixture("unused-import", "violating.java").expect("violating fixture");
+    let mut want = expected("unused-import");
+    want.sort();
+    assert_eq!(unreferenced_positions(&violating), want, "unused-import");
     assert_plain("unsafe-wildcard", &unsafe_wildcard());
     let spared = fixture("unsafe-wildcard", "passing.java").expect("passing fixture");
     assert!(positions(&unsafe_wildcard(), &spared).is_empty());
@@ -129,15 +147,14 @@ fn imports_and_wildcards_report_their_fixtures() {
 
 #[test]
 fn an_import_is_used_by_a_doc_reference_but_not_after_a_dot() {
-    let find = unreferenced_name(false);
     let by_doc = "import a.B;\n/** See {@link B}. */\nclass C {}\n";
-    assert!(positions(&find, by_doc).is_empty());
+    assert!(unreferenced_positions(by_doc).is_empty());
     let after_dot = "import a.B;\nclass C { Object x = d.B; }\n";
-    assert_eq!(positions(&find, after_dot), ["1:1"]);
+    assert_eq!(unreferenced_positions(after_dot), ["1:1"]);
     let star = "import a.*;\nclass C {}\n";
-    assert!(positions(&find, star).is_empty());
+    assert!(unreferenced_positions(star).is_empty());
     let annotation = "import a.Marker;\n@Marker class C {}\n";
-    assert!(positions(&find, annotation).is_empty());
+    assert!(unreferenced_positions(annotation).is_empty());
 }
 
 #[test]

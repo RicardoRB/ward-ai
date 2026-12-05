@@ -147,8 +147,8 @@ mod tests {
         assert_eq!(main_roots(Some("<project/>"), None), ["src/main/java", "src/main/kotlin"]);
         let pom = "<build><sourceDirectory>lib/src</sourceDirectory></build>";
         assert_eq!(main_roots(Some(pom), None), ["lib/src", "src/main/kotlin"]);
-        let gradle = "sourceSets { main { java { srcDirs(\"src/api\") } } }";
-        assert_eq!(main_roots(None, Some(gradle)), ["src/api", "src/main/kotlin"]);
+        let gradle = "sourceSets { main { java { srcDirs(\"src/public\") } } }";
+        assert_eq!(main_roots(None, Some(gradle)), ["src/public", "src/main/kotlin"]);
         assert_eq!(main_roots(None, Some("plugins {}")), ["src/main/java", "src/main/kotlin"]);
     }
 

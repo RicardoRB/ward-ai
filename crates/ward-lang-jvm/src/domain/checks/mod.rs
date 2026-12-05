@@ -87,7 +87,6 @@ pub mod numeric_checks;
 pub mod misc_checks;
 pub mod junit_checks;
 pub mod pure_calls;
-pub mod unreferenced;
 pub mod anonymous_methods;
 pub mod functional_interface;
 pub mod unlock_checks;
