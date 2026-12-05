@@ -8,6 +8,8 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("statement-list".to_owned(), with_body(statement_list)),
         ("dunder-return".to_owned(), with_body(dunder_return)),
+        ("percent-format".to_owned(), with_body(percent_format)),
+        ("dot-format".to_owned(), with_body(dot_format)),
         ("else-after-jump".to_owned(), with_body(else_after_jump)),
         (
             "try-body-length".to_owned(),
@@ -40,4 +42,16 @@ fn dunder_return(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
         body.boolean_or("non-negative", false)?,
     )
     .ok_or_else(|| BodyError::Invalid(format!("unknown type '{expected}'")))
+}
+
+fn percent_format(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::percent_format(problem.clone())
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn dot_format(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::dot_format(problem.clone())
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
 }
