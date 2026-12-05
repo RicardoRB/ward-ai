@@ -572,6 +572,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tree-sitter-rust"
+version = "0.24.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "439e577dbe07423ec2582ac62c7531120dbfccfa6e5f92406f93dd271a120e45"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -671,6 +681,7 @@ dependencies = [
  "ward-lang-jvm",
  "ward-lang-openapi",
  "ward-lang-python",
+ "ward-lang-rust",
  "ward-lang-swift",
  "ward-native-gates",
 ]
@@ -683,6 +694,7 @@ dependencies = [
  "tree-sitter-c-sharp",
  "tree-sitter-java",
  "tree-sitter-python",
+ "tree-sitter-rust",
  "ward-analysis-api",
  "ward-analysis-engine",
 ]
@@ -740,6 +752,13 @@ dependencies = [
 [[package]]
 name = "ward-lang-rust"
 version = "0.13.0-SNAPSHOT"
+dependencies = [
+ "regex",
+ "toml",
+ "ward-analysis-api",
+ "ward-analysis-engine",
+ "ward-frontend",
+]
 
 [[package]]
 name = "ward-lang-swift"

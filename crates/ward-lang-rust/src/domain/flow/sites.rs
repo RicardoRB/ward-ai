@@ -1,0 +1,210 @@
+//! The call sites of a lowered node: a call of a path and a method call, with the receiver type
+//! the source states, for the taint analysis.
+use super::accesses::{Lowered, contains};
+use crate::domain::trees::{child, children, find, is_token, name, text};
+use std::collections::HashMap;
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
+
+const OTHER_BODIES: [&str; 8] = [
+    "function_",
+    "structStruct",
+    "tupleStruct",
+    "enumeration",
+    "union_",
+    "trait_",
+    "inherentImpl",
+    "traitImpl",
+];
+const MIN_PARTS: usize = 3;
+
+pub(super) struct RustFlowSites {
+    pub(super) types: HashMap<String, String>,
+    pub(super) lowered: Lowered,
+}
+
+impl FlowSites for RustFlowSites {
+    fn of(&self, node: &SyntaxNode) -> Vec<FlowSite> {
+        let mut found = Vec::new();
+        self.walk(node, &mut found);
+        found
+    }
+}
+
+impl RustFlowSites {
+    fn walk(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
+        if OTHER_BODIES.contains(&node.kind.as_str())
+            || self.lowered.borrow().iter().any(|s| contains(*s, node.span))
+        {
+            return;
+        }
+        node.children.iter().for_each(|c| self.walk(c, found));
+        if node.kind == "expression" {
+            found.extend(self.sites(node));
+        }
+    }
+
+    fn sites(&self, node: &SyntaxNode) -> Vec<FlowSite> {
+        let parts = &node.children;
+        if parts.len() < MIN_PARTS || parts[0].kind != "expression" {
+            return Vec::new();
+        }
+        if is_token(&parts[1], "'('") {
+            return vec![function_call(node, parts)];
+        }
+        let method = parts.len() > MIN_PARTS
+            && is_token(&parts[1], "'.'")
+            && parts[2].kind == "pathExprSegment"
+            && is_token(&parts[3], "'('");
+        if method { self.method_call(node, parts) } else { Vec::new() }
+    }
+
+    fn method_call(&self, node: &SyntaxNode, parts: &[SyntaxNode]) -> Vec<FlowSite> {
+        let receiver = text(&parts[0]);
+        let method = find(&parts[2], "identifier").map(name).unwrap_or_default();
+        let qualifier = if receiver == "self" { "this".to_owned() } else { receiver };
+        let receiver_type = receiver_type(&parts[0], &self.types);
+        let site = |kind, arguments| FlowSite {
+            kind,
+            name: method.clone(),
+            qualifier: qualifier.clone(),
+            receiver_type: receiver_type.clone(),
+            annotations: Vec::new(),
+            arguments,
+            span: node.span,
+        };
+        vec![
+            site(FlowSiteKind::Call, arguments(node)),
+            site(FlowSiteKind::MemberRead, vec![parts[0].span]),
+        ]
+    }
+}
+
+fn function_call(node: &SyntaxNode, parts: &[SyntaxNode]) -> FlowSite {
+    let callee = without_generics(&text(&parts[0]));
+    let (qualifier, called) = callee.rsplit_once("::").unwrap_or(("", &callee));
+    FlowSite {
+        kind: FlowSiteKind::Call,
+        name: called.to_owned(),
+        qualifier: qualifier.to_owned(),
+        receiver_type: callee_type(&callee),
+        annotations: Vec::new(),
+        arguments: arguments(node),
+        span: node.span,
+    }
+}
+
+fn arguments(node: &SyntaxNode) -> Vec<Span> {
+    child(node, "callParams").map_or_else(Vec::new, |params| {
+        children(params, "expression").map(|e| e.span).collect()
+    })
+}
+
+/// The type of each local of a body whose type the source states, or that a constructor call of a
+/// type creates.
+pub(super) fn locals(parameters: Option<&SyntaxNode>, body: &SyntaxNode) -> HashMap<String, String> {
+    let mut types = HashMap::new();
+    if let Some(parameters) = parameters {
+        collect(parameters, &mut types);
+    }
+    collect(body, &mut types);
+    types
+}
+
+fn collect(node: &SyntaxNode, types: &mut HashMap<String, String>) {
+    match node.kind.as_str() {
+        "letStatement" => bind(node, types, child(node, "patternNoTopAlt")),
+        "functionParamPattern" => bind(node, types, child(node, "pattern")),
+        _ => {}
+    }
+    node.children.iter().for_each(|c| collect(c, types));
+}
+
+fn bind(node: &SyntaxNode, types: &mut HashMap<String, String>, pattern: Option<&SyntaxNode>) {
+    let Some(identifier) = pattern.and_then(|p| find(p, "identifier")) else {
+        return;
+    };
+    if let Some(found) = declared(node).or_else(|| created(node, types)) {
+        types.insert(name(identifier), found);
+    }
+}
+
+fn declared(node: &SyntaxNode) -> Option<String> {
+    let segment = find(child(node, "type_")?, "typePathSegment")?;
+    find(segment, "identifier").map(name)
+}
+
+fn created(node: &SyntaxNode, types: &HashMap<String, String>) -> Option<String> {
+    let parts = &node.children;
+    let at = parts.iter().position(|p| is_token(p, "'='"))?;
+    receiver_type(parts.get(at + 1)?, types)
+}
+
+/// The type of the receiver `expression`, when the source states it.
+fn receiver_type(expression: &SyntaxNode, types: &HashMap<String, String>) -> Option<String> {
+    let parts = &expression.children;
+    if expression.kind != "expression" {
+        return None;
+    }
+    let first = parts.first()?;
+    if first.kind == "expression" && parts.len() > 1 {
+        if is_token(&parts[1], "'('") {
+            return callee_type(&text(first));
+        }
+        let method = is_token(&parts[1], "'.'")
+            && parts.len() > 2
+            && parts[2].kind == "pathExprSegment";
+        let unwrap = is_token(&parts[1], "'?'");
+        return if method || unwrap { receiver_type(first, types) } else { None };
+    }
+    if first.kind == "pathExpression" {
+        types.get(&text(first)).cloned()
+    } else {
+        None
+    }
+}
+
+/// The type a call of `callee` names: its segment before the last, when it starts upper-case.
+fn callee_type(callee: &str) -> Option<String> {
+    let stripped = without_generics(callee);
+    let mut segments: Vec<&str> = stripped.split("::").collect();
+    // Java's `split` drops the empty strings at the end.
+    while segments.last().is_some_and(|s| s.is_empty()) {
+        segments.pop();
+    }
+    let ty = segments.len().checked_sub(2).map(|at| segments[at])?;
+    ty.chars().next().is_some_and(char::is_uppercase).then(|| ty.to_owned())
+}
+
+/// `text` without its innermost `<..>` groups, as Java's `replaceAll("<[^<>]*>", "")` removes them.
+fn without_generics(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('<') {
+        out.push_str(&rest[..open]);
+        let after = &rest[open + 1..];
+        match after.find(['<', '>']) {
+            Some(at) if after[at..].starts_with('>') => rest = &after[at + 1..],
+            _ => {
+                out.push('<');
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn drops_only_the_innermost_generic_groups() {
+        assert_eq!(without_generics("Vec::<u8>::new"), "Vec::::new");
+        assert_eq!(without_generics("a::<Vec<u8>>::b"), "a::<Vec>::b");
+        assert_eq!(without_generics("a<b"), "a<b");
+        assert_eq!(callee_type("Command::new"), Some("Command".to_owned()));
+        assert_eq!(callee_type("std::fs::read"), None);
+        assert_eq!(callee_type("Path::"), None);
+    }
+}

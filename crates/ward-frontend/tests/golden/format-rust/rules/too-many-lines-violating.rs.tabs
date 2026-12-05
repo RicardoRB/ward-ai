@@ -1,0 +1,352 @@
+pub fn long(n: &mut i32) {
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+}
+pub fn exact(n: &mut i32) {
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	*n += 1;
+	// note
+	*n += 1;
+}
+pub fn raw_text() -> usize {
+	let text = r#"
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+line of text
+"#;
+	text.len()
+}

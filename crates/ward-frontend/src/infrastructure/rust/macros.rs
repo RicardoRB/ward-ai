@@ -1,0 +1,352 @@
+//! Macro calls, token trees and `macro_rules!`, read from the token stream; the arguments of the
+//! std macros whose arguments are expressions are parsed again, as `RustMacroArguments` does.
+
+use super::builder::{B, named};
+use crate::infrastructure::java::node::{J, r};
+use tree_sitter::{Node, Parser};
+
+/// The macros of std whose arguments are expressions.
+const NAMES: &[&str] = &[
+    "assert",
+    "assert_eq",
+    "assert_ne",
+    "debug_assert",
+    "debug_assert_eq",
+    "debug_assert_ne",
+    "dbg",
+    "eprint",
+    "eprintln",
+    "format",
+    "format_args",
+    "panic",
+    "print",
+    "println",
+    "todo",
+    "unimplemented",
+    "unreachable",
+    "vec",
+    "write",
+    "writeln",
+];
+
+const KEYWORDS: &[&str] = &[
+    "'as'", "'break'", "'const'", "'continue'", "'crate'", "'else'", "'enum'", "'extern'",
+    "'false'", "'fn'", "'for'", "'if'", "'impl'", "'in'", "'let'", "'loop'", "'match'", "'mod'",
+    "'move'", "'mut'", "'pub'", "'ref'", "'return'", "'self'", "'Self'", "'static'", "'struct'",
+    "'super'", "'trait'", "'true'", "'type'", "'unsafe'", "'use'", "'where'", "'while'",
+    "'async'", "'await'", "'dyn'", "'abstract'", "'become'", "'box'", "'do'", "'final'",
+    "'macro'", "'override'", "'priv'", "'typeof'", "'unsized'", "'virtual'", "'yield'", "'try'",
+    "'union'", "''static'",
+];
+
+const OPEN: &[&str] = &["'('", "'['", "'{'"];
+const CLOSE: &[&str] = &["')'", "']'", "'}'"];
+/// The text the arguments are wrapped in to parse them as the elements of an array.
+const WRAP: &str = "fn f(){";
+
+impl B<'_, '_> {
+    /// `macroInvocation`.
+    pub(super) fn macro_invocation(&self, n: Node) -> J {
+        let mut out = self.macro_head(n);
+        if let Some(tt) = self.token_tree_of(n) {
+            let mut delim = self.delim_token_tree(tt);
+            if let Some(args) = self.arguments_of(n, tt) {
+                delim = r("delimTokenTree", args);
+            }
+            out.push(delim);
+        }
+        r("macroInvocation", out)
+    }
+
+    /// `macroInvocationSemi`: the delimiters and token trees are its own children.
+    pub(super) fn macro_semi(&self, n: Node, end: usize) -> J {
+        let mut out = self.macro_head(n);
+        if let Some(tt) = self.token_tree_of(n) {
+            match self.arguments_of(n, tt) {
+                Some(args) => out.extend(args),
+                None => out.extend(self.delimited(tt.start_byte(), tt.end_byte())),
+            }
+        }
+        if end > n.end_byte() {
+            out.extend(self.toks(n.end_byte(), end));
+        }
+        r("macroInvocationSemi", out)
+    }
+
+    fn token_tree_of<'t>(&self, n: Node<'t>) -> Option<Node<'t>> {
+        named(n).into_iter().find(|c| c.kind() == "token_tree")
+    }
+
+    /// The path and `!` of a macro call.
+    fn macro_head(&self, n: Node) -> Vec<J> {
+        let bang = self.token_tree_of(n).map_or(n.end_byte(), |tt| tt.start_byte());
+        let i = self.idx(bang) - 1;
+        let path_start = n.start_byte();
+        vec![self.simple_path(path_start, self.toks[i].start), self.tok(i)]
+    }
+
+    /// `delimTokenTree` of a `token_tree` node.
+    pub(super) fn delim_token_tree(&self, tt: Node) -> J {
+        r("delimTokenTree", self.delimited(tt.start_byte(), tt.end_byte()))
+    }
+
+    /// The opening delimiter, the token trees and the closing delimiter of bytes `s..e`.
+    fn delimited(&self, s: usize, e: usize) -> Vec<J> {
+        let (open, close) = (self.idx(s), self.idx(e) - 1);
+        let mut out = vec![self.tok(open)];
+        out.extend(self.token_trees(open + 1, close));
+        out.push(self.tok(close));
+        out
+    }
+
+    /// The matching closing delimiter of the opening delimiter at `open`.
+    pub(super) fn matching(&self, open: usize) -> usize {
+        let mut depth = 0;
+        let mut i = open;
+        while i < self.toks.len() {
+            if OPEN.contains(&self.kind(i)) {
+                depth += 1;
+            } else if CLOSE.contains(&self.kind(i)) {
+                depth -= 1;
+                if depth == 0 {
+                    return i;
+                }
+            }
+            i += 1;
+        }
+        self.toks.len() - 1
+    }
+
+    /// `tokenTree` nodes of tokens `i..end`.
+    pub(super) fn token_trees(&self, mut i: usize, end: usize) -> Vec<J> {
+        let mut out = Vec::new();
+        let mut run = Vec::new();
+        while i < end {
+            if OPEN.contains(&self.kind(i)) {
+                if !run.is_empty() {
+                    out.push(r("tokenTree", std::mem::take(&mut run)));
+                }
+                let close = self.matching(i);
+                let mut delim = vec![self.tok(i)];
+                delim.extend(self.token_trees(i + 1, close));
+                delim.push(self.tok(close));
+                out.push(r("tokenTree", vec![r("delimTokenTree", delim)]));
+                i = close + 1;
+            } else {
+                run.push(r("tokenTreeToken", vec![self.tree_token(i, false)]));
+                i += 1;
+            }
+        }
+        if !run.is_empty() {
+            out.push(r("tokenTree", run));
+        }
+        out
+    }
+
+    /// The rule of one token of a token tree (`macroMatchToken` when `matcher`).
+    pub(super) fn tree_token(&self, i: usize, matcher: bool) -> J {
+        let k = self.kind(i);
+        let tok = self.tok(i);
+        match k {
+            "'$'" if !matcher => tok,
+            "'*'" | "'+'" | "'?'" => r("macroRepOp", vec![tok]),
+            _ if KEYWORDS.contains(&k) => {
+                r("macroIdentifierLikeToken", vec![r("keyword", vec![tok])])
+            }
+            _ if self.is_ident(i) => {
+                r("macroIdentifierLikeToken", vec![r("identifier", vec![tok])])
+            }
+            "''_'" | "'$crate'" | "LIFETIME_OR_LABEL" => r("macroIdentifierLikeToken", vec![tok]),
+            _ if k.ends_with("LITERAL") => {
+                r("macroLiteralToken", vec![r("literalExpression", vec![tok])])
+            }
+            _ => r("macroPunctuationToken", vec![tok]),
+        }
+    }
+
+    /// The delimiters and the expressions of the arguments of a std macro, or `None`.
+    fn arguments_of(&self, n: Node, tt: Node) -> Option<Vec<J>> {
+        let bang = self.idx(tt.start_byte()) - 1;
+        let name = self.toks.get(bang.checked_sub(1)?)?;
+        if !NAMES.contains(&&self.src.text[name.start..name.end]) {
+            return None;
+        }
+        let (open, close) = (tt.start_byte(), tt.end_byte() - 1);
+        if self.idx(open + 1) >= self.idx(close) || open < WRAP.len() {
+            return None;
+        }
+        let _ = n;
+        let mut text = String::with_capacity(self.src.text.len() + 2);
+        text.push_str(WRAP);
+        text.push_str(&" ".repeat(open - WRAP.len()));
+        text.push('[');
+        text.push_str(&self.src.text[open + 1..close]);
+        text.push(']');
+        text.push_str(";}");
+        let mut parser = Parser::new();
+        parser
+            .set_language(&tree_sitter_rust::LANGUAGE.into())
+            .ok()?;
+        let tree = parser.parse(&text, None)?;
+        if tree.root_node().has_error() {
+            return None;
+        }
+        let array = tree
+            .root_node()
+            .descendant_for_byte_range(open, open + 1)?;
+        let array = std::iter::successors(Some(array), Node::parent)
+            .find(|a| a.kind() == "array_expression" && a.start_byte() == open)?;
+        let mut out = vec![self.tok_at(open)];
+        out.extend(self.macro_arguments(array));
+        out.push(self.tok_at(close));
+        Some(out)
+    }
+
+    /// The children of `macroArguments`: expressions, named arguments, `,` and `;`.
+    fn macro_arguments(&self, array: Node) -> Vec<J> {
+        let mut out = Vec::new();
+        let mut cursor = array.walk();
+        for c in array.children(&mut cursor) {
+            match c.kind() {
+                "[" | "]" | "line_comment" | "block_comment" => {}
+                "," | ";" => out.push(self.tok_at(c.start_byte())),
+                "assignment_expression" if self.named_argument(c) => {
+                    let mut arg = Vec::new();
+                    if let (Some(l), Some(v)) = (c.child_by_field_name("left"), c.child_by_field_name("right")) {
+                        arg.push(self.ident_at(l.start_byte()));
+                        arg.extend(self.toks(l.end_byte(), v.start_byte()));
+                        arg.push(self.expr(v));
+                    }
+                    out.push(r("macroNamedArgument", arg));
+                }
+                _ => out.push(self.expr(c)),
+            }
+        }
+        out
+    }
+
+    fn named_argument(&self, c: Node) -> bool {
+        c.child_by_field_name("left").is_some_and(|l| l.kind() == "identifier")
+    }
+
+    /// `macroRulesDefinition`.
+    pub(super) fn macro_rules(&self, n: Node) -> J {
+        let start = self.idx(n.start_byte());
+        let mut out = vec![self.tok(start), self.tok(start + 1), self.ident(start + 2)];
+        let open = start + 3;
+        let close = self.matching(open);
+        let mut def = vec![self.tok(open)];
+        def.push(self.macro_rule_list(open + 1, close));
+        def.push(self.tok(close));
+        if self.kind(close + 1) == "';'" && self.toks[close + 1].start < n.end_byte() {
+            def.push(self.tok(close + 1));
+        }
+        out.push(r("macroRulesDef", def));
+        r("macroRulesDefinition", out)
+    }
+
+    fn macro_rule_list(&self, mut i: usize, end: usize) -> J {
+        let mut out = Vec::new();
+        while i < end {
+            if self.kind(i) == "';'" {
+                out.push(self.tok(i));
+                i += 1;
+                continue;
+            }
+            let matcher_end = self.matching(i);
+            let matcher = self.macro_matcher(i, matcher_end);
+            let arrow = matcher_end + 1;
+            let body = arrow + 1;
+            let body_end = self.matching(body);
+            let mut transcriber = vec![self.tok(body)];
+            transcriber.extend(self.token_trees(body + 1, body_end));
+            transcriber.push(self.tok(body_end));
+            out.push(r(
+                "macroRule",
+                vec![
+                    matcher,
+                    self.tok(arrow),
+                    r("macroTranscriber", vec![r("delimTokenTree", transcriber)]),
+                ],
+            ));
+            i = body_end + 1;
+        }
+        r("macroRules", out)
+    }
+
+    fn macro_matcher(&self, open: usize, close: usize) -> J {
+        let mut out = vec![self.tok(open)];
+        out.extend(self.macro_matches(open + 1, close));
+        out.push(self.tok(close));
+        r("macroMatcher", out)
+    }
+
+    fn macro_matches(&self, mut i: usize, end: usize) -> Vec<J> {
+        let mut out = Vec::new();
+        let mut run = Vec::new();
+        while i < end {
+            let k = self.kind(i);
+            if OPEN.contains(&k) || k == "'$'" {
+                if !run.is_empty() {
+                    out.push(r("macroMatch", std::mem::take(&mut run)));
+                }
+                let (node, next) = if k == "'$'" {
+                    self.dollar_match(i, end)
+                } else {
+                    let close = self.matching(i);
+                    (r("macroMatch", vec![self.macro_matcher(i, close)]), close + 1)
+                };
+                out.push(node);
+                i = next;
+            } else {
+                run.push(r("macroMatchToken", vec![self.tree_token(i, true)]));
+                i += 1;
+            }
+        }
+        if !run.is_empty() {
+            out.push(r("macroMatch", run));
+        }
+        out
+    }
+
+    /// `$name:frag` or `$( .. ) sep? op`.
+    fn dollar_match(&self, i: usize, end: usize) -> (J, usize) {
+        if self.kind(i + 1) == "'('" {
+            let close = self.matching(i + 1);
+            let mut out = vec![self.tok(i), self.tok(i + 1)];
+            out.extend(self.macro_matches(i + 2, close));
+            out.push(self.tok(close));
+            let mut next = close + 1;
+            if next < end && !matches!(self.kind(next), "'*'" | "'+'" | "'?'") {
+                out.push(r("macroRepSep", vec![self.rep_sep(next)]));
+                next += 1;
+            }
+            if next < end {
+                out.push(r("macroRepOp", vec![self.tok(next)]));
+                next += 1;
+            }
+            return (r("macroMatch", out), next);
+        }
+        let name = if self.is_ident(i + 1) {
+            r("identifier", vec![self.tok(i + 1)])
+        } else if self.kind(i + 1) == "'self'" {
+            self.tok(i + 1)
+        } else {
+            r("keyword", vec![self.tok(i + 1)])
+        };
+        let out = vec![
+            self.tok(i),
+            name,
+            self.tok(i + 2),
+            r("macroFragSpec", vec![self.ident(i + 3)]),
+        ];
+        (r("macroMatch", out), i + 4)
+    }
+
+    fn rep_sep(&self, i: usize) -> J {
+        match self.tree_token(i, true) {
+            J::R("macroRepOp", mut kids) => kids.remove(0),
+            other => other,
+        }
+    }
+}

@@ -1,0 +1,75 @@
+//! Reads over the syntax tree of a Rust file that the checks, the scopes and the lowering share.
+use ward_analysis_api::domain::ir::SyntaxNode;
+
+/// The direct children of `node` with `kind`, in source order.
+pub fn children<'a>(node: &'a SyntaxNode, kind: &'a str) -> impl Iterator<Item = &'a SyntaxNode> {
+    node.children.iter().filter(move |child| child.kind == kind)
+}
+
+/// The first direct child of `node` with `kind`.
+#[must_use]
+pub fn child<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
+    node.children.iter().find(|child| child.kind == kind)
+}
+
+/// The first node of `kind` at or below `node`.
+#[must_use]
+pub fn find<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
+    if node.kind == kind {
+        return Some(node);
+    }
+    node.children.iter().find_map(|child| find(child, kind))
+}
+
+/// The outermost nodes of `kind` at or below `node`, in source order.
+#[must_use]
+pub fn all<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
+    let mut found = Vec::new();
+    collect(node, kind, &mut found);
+    found
+}
+
+fn collect<'a>(node: &'a SyntaxNode, kind: &str, found: &mut Vec<&'a SyntaxNode>) {
+    if node.kind == kind {
+        found.push(node);
+    } else {
+        node.children.iter().for_each(|child| collect(child, kind, found));
+    }
+}
+
+/// Whether `node` is a leaf of `kind`, such as `'='`.
+#[must_use]
+pub fn is_token(node: &SyntaxNode, kind: &str) -> bool {
+    node.children.is_empty() && node.kind == kind
+}
+
+/// The first leaf of `kind` at or below `node`.
+#[must_use]
+pub fn leaf<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
+    if is_token(node, kind) {
+        return Some(node);
+    }
+    node.children.iter().find_map(|child| leaf(child, kind))
+}
+
+/// The source text of the leaves under `node`, joined.
+#[must_use]
+pub fn text(node: &SyntaxNode) -> String {
+    let mut out = String::new();
+    append(node, &mut out);
+    out
+}
+
+fn append(node: &SyntaxNode, out: &mut String) {
+    if node.children.is_empty() {
+        out.push_str(node.fields.get("text").map_or("", String::as_str));
+    }
+    node.children.iter().for_each(|child| append(child, out));
+}
+
+/// The name an `identifier` node spells, without the `r#` of a raw identifier.
+#[must_use]
+pub fn name(identifier: &SyntaxNode) -> String {
+    let text = text(identifier);
+    text.strip_prefix("r#").map_or_else(|| text.clone(), str::to_owned)
+}

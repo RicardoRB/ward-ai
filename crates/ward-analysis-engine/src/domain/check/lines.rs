@@ -1,8 +1,8 @@
 //! Reports each node of the given kinds that spans more lines than the limit.
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_engine::domain::check::{RuleCheck, leaf_text, leaves, visits};
-use ward_analysis_engine::domain::rule::RuleMatch;
+use super::{RuleCheck, leaf_text, leaves, visits};
+use crate::domain::rule::RuleMatch;
 
 /// The fewest leaves a body has with code between its braces.
 const MIN_BODY_LEAVES: usize = 2;
