@@ -116,9 +116,8 @@ pub enum Action {
     Other(String),
 }
 
-/// The arguments of `ward init`. `unported` names the first option this build does not run yet;
-/// `--install-tool`, `--accept-compatibility-updates`, `--replace-scripts` and `--scheme` change
-/// nothing for the projects it supports, so they are accepted and dropped.
+/// The arguments of `ward init`;
+/// `--install-tool` changes nothing for the projects it supports, so it is accepted and dropped.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct InitArgs {
     pub directory: Option<PathBuf>,
@@ -130,7 +129,21 @@ pub struct InitArgs {
     pub overwrite: bool,
     pub yes: bool,
     pub prompt_hook: bool,
-    pub unported: Option<&'static str>,
+    /// Whether a declared tool may move to the version the toolchain needs without asking.
+    pub accept_compatibility_updates: bool,
+    /// Whether a Turborepo member's script that runs another command is replaced without asking.
+    pub replace_scripts: bool,
+    /// The Xcode scheme of an Xcode project, instead of the one shared scheme.
+    pub scheme: Option<String>,
+    /// The CI provider whose workflow init writes.
+    pub ci: Option<String>,
+    pub agent_rules: bool,
+    pub quality_hooks: bool,
+    pub remove_quality_hooks: bool,
+    /// The tracked folder of shared quality hooks; `.githooks` when the option has no value.
+    pub shared_hooks: Option<String>,
+    /// The `--project` directories, relative to the start directory.
+    pub projects: Vec<String>,
 }
 
 /// The arguments of `ward integrate`.
@@ -183,6 +196,8 @@ pub struct Parsed {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Arity {
     Flag,
+    /// A flag that may take a value: inline, or the next argument when it is not an option.
+    Optional,
     One,
     Many,
 }
@@ -212,6 +227,10 @@ const fn flag(long: &'static str, short: Option<char>) -> Opt {
 
 const fn one(long: &'static str, short: Option<char>, label: &'static str, convert: Convert) -> Opt {
     Opt { long, short, arity: Arity::One, label, convert }
+}
+
+const fn optional(long: &'static str, label: &'static str) -> Opt {
+    Opt { long, short: None, arity: Arity::Optional, label, convert: Convert::Text }
 }
 
 const fn many(long: &'static str, label: &'static str) -> Opt {
@@ -309,7 +328,7 @@ static INIT_OPTIONS: [Opt; 22] = [
     flag("--remove-quality-hooks", None),
     flag("--replace-scripts", None),
     flag("--yes", None),
-    flag("--shared-hooks", None),
+    optional("--shared-hooks", "<dir>"),
     one("--architecture", None, "<architecture>", Convert::Text),
     one("--directory", Some('C'), "<dir>", Convert::Text),
     one("--ci", None, "<ci>", Convert::Text),
@@ -320,10 +339,6 @@ static INIT_OPTIONS: [Opt; 22] = [
     many("--integration", "<integrations>"),
     many("--project", "<dir>"),
 ];
-
-/// The `ward init` options whose files this build does not write yet.
-const INIT_UNPORTED_FLAGS: [&str; 4] = ["--agent-rules", "--quality-hooks", "--remove-quality-hooks", "--shared-hooks"];
-const INIT_UNPORTED_VALUES: [&str; 2] = ["--ci", "--project"];
 
 static HOOK_CLAUDE_OPTIONS: [Opt; 4] = [
     flag(VERBOSE, None),
@@ -454,6 +469,14 @@ impl<'a> Scanner<'a> {
     fn apply(&mut self, option: &'a Opt, typed: &str, inline: Option<String>) -> Result<(), String> {
         if option.arity == Arity::Flag {
             self.found.flags.push(option.long);
+            return Ok(());
+        }
+        if option.arity == Arity::Optional {
+            self.found.flags.push(option.long);
+            let next = self.args.get(self.at).filter(|next| !next.starts_with('-')).cloned();
+            if let Some(value) = inline.or_else(|| next.inspect(|_| self.at += 1)) {
+                self.found.values.push((option.long, value));
+            }
             return Ok(());
         }
         let value = match inline {
@@ -674,11 +697,19 @@ fn init_action(rest: &[String], base: usize) -> Action {
             gates: split(found.all("--gate")),
             integrations: split(found.all("--integration")),
             architecture: found.last("--architecture").map(str::to_owned),
+            ci: found.last("--ci").map(str::to_owned),
+            agent_rules: found.has("--agent-rules"),
+            quality_hooks: found.has("--quality-hooks"),
+            remove_quality_hooks: found.has("--remove-quality-hooks"),
+            shared_hooks: found.has("--shared-hooks").then(|| found.last("--shared-hooks").unwrap_or(".githooks").to_owned()),
             dry_run: found.has("--dry-run"),
             overwrite: found.has("--overwrite"),
             yes: found.has("--yes"),
             prompt_hook: found.has("--prompt-hook"),
-            unported: INIT_UNPORTED_FLAGS.iter().find(|option| found.has(option)).or_else(|| INIT_UNPORTED_VALUES.iter().find(|option| found.last(option).is_some())).copied(),
+            accept_compatibility_updates: found.has("--accept-compatibility-updates"),
+            replace_scripts: found.has("--replace-scripts"),
+            scheme: found.last("--scheme").map(str::to_owned),
+            projects: found.all("--project").into_iter().map(str::to_owned).collect(),
         }),
     }
 }
@@ -919,7 +950,7 @@ mod tests {
         assert!(parse(&words("--verbose check"), None).verbose);
         assert!(parse(&words("check --verbose"), None).verbose);
         assert!(!parse(&words("check"), None).verbose);
-        assert_eq!(action("init --gate mypy,pytest --integration none -C app --ci github --yes"), Action::Init(InitArgs { directory: Some(PathBuf::from("app")), gates: vec!["mypy".into(), "pytest".into()], integrations: vec!["none".into()], yes: true, unported: Some("--ci"), ..InitArgs::default() }));
+        assert_eq!(action("init --gate mypy,pytest --integration none -C app --ci github --yes"), Action::Init(InitArgs { directory: Some(PathBuf::from("app")), gates: vec!["mypy".into(), "pytest".into()], integrations: vec!["none".into()], yes: true, ci: Some("github".into()), ..InitArgs::default() }));
         assert_eq!(action("init -V"), Action::Silent(0));
         assert_eq!(action("doctor -C app"), Action::Doctor(Some(PathBuf::from("app"))));
         assert_eq!(action("doctor -V"), Action::Silent(0));

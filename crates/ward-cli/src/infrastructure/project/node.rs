@@ -178,3 +178,51 @@ fn walk(dir: &Path, depth: usize, found: &mut Vec<std::path::PathBuf>) {
         walk(&entry.path(), depth - 1, found);
     }
 }
+
+/// Whether a JavaScript or TypeScript source sits below `root`, outside dependencies, build output,
+/// coverage, projects of other build tools and packages that are not workspace members; a tool
+/// config at the root does not count.
+pub fn has_sources(root: &Path) -> bool {
+    let found = sources_below(root, root, 1);
+    log::info!("event=node-sources outcome={}", if found { "found" } else { "none" });
+    found
+}
+
+fn sources_below(root: &Path, dir: &Path, depth: usize) -> bool {
+    let Ok(entries) = fs::read_dir(dir) else { return false };
+    entries.flatten().any(|entry| {
+        let (path, name) = (entry.path(), entry.file_name().to_string_lossy().into_owned());
+        match entry.file_type() {
+            Ok(kind) if kind.is_file() => is_source(&name, dir == root),
+            Ok(kind) if kind.is_dir() && depth < MAX_SEARCH_DEPTH => !skipped_source_dir(root, &path, &name) && sources_below(root, &path, depth + 1),
+            _ => false,
+        }
+    })
+}
+
+fn is_source(name: &str, at_root: bool) -> bool {
+    let Some((stem, extension)) = name.rsplit_once('.') else { return false };
+    ["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts"].contains(&extension) && !(at_root && stem.ends_with(".config") && !["jsx", "tsx"].contains(&extension))
+}
+
+fn skipped_source_dir(root: &Path, dir: &Path, name: &str) -> bool {
+    super::jvm::skipped(name) || name == "coverage" || has_other_build_file(dir) || dir.join(PACKAGE_JSON).is_file() && !is_member(root, dir)
+}
+
+/// The workspace members of a Turborepo root that init plans for, sorted: packages the patterns
+/// list whose sources sit in a folder below the member, not in its own root.
+pub fn planned_members(root: &Path) -> Vec<std::path::PathBuf> {
+    let mut dirs = Vec::new();
+    walk(root, MAX_SEARCH_DEPTH, &mut dirs);
+    dirs.retain(|dir| !dir.to_string_lossy().contains("node_modules") && is_member(root, dir) && has_source_tree(dir));
+    dirs.sort();
+    dirs
+}
+
+fn has_source_tree(member: &Path) -> bool {
+    let Ok(entries) = fs::read_dir(member) else { return false };
+    entries.flatten().any(|entry| {
+        let (path, name) = (entry.path(), entry.file_name().to_string_lossy().into_owned());
+        entry.file_type().is_ok_and(|kind| kind.is_dir()) && !skipped_source_dir(member, &path, &name) && sources_below(member, &path, 2)
+    })
+}

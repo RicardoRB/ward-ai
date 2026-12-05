@@ -1,0 +1,20 @@
+#:schema https://ricardorb.github.io/ward-ai/schemas/ward-architecture.schema.json
+# Architecture rules of this project, checked by the ward gate. `ward init` wrote this file
+# once for the hexagonal style; it is yours now, and init never changes it again. The boundary of
+# the style itself is in [[checks.ward.layers]] of ward.toml.
+version = 1
+
+[[rule]]
+name = "domain-is-innermost"
+select = { directories = ["domain"], exclude-paths = ["src/test/**", "**/src/test/**", "Tests/**", "**/Tests/**"] }
+must-not-depend-on = { directories = ["application"] }
+because = "the application calls the domain, and the domain calls nothing above it"
+allow-empty = true
+
+# `external` names code outside the project by the package or module it is imported with.
+# Remove the `# ` to use it, with your own names:
+# [[rule]]
+# name = "domain-is-framework-free"
+# select = { directories = ["domain"] }
+# must-not-depend-on = { external = ["org.springframework", "express", "django"] }
+# because = "the domain must not know the framework"

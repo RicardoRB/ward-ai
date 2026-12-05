@@ -10,17 +10,17 @@ pub(super) const HOLDERS: [&str; 3] = ["modifier", "classOrInterfaceModifier", "
 pub(super) const NON_NULL: [&str; 3] = ["Nonnull", "NonNull", "NotNull"];
 
 /// The first direct child of `kind`.
-pub(super) fn first<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
+pub(crate) fn first<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
     node.children.iter().find(|child| child.kind == kind)
 }
 
 /// Every descendant of `node`, in source order, `node` excluded.
-pub(super) fn descendants(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+pub(crate) fn descendants(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     super::super::support::all_descendants(node)
 }
 
 /// The annotations written directly in `holder`, inside its modifiers if it has any.
-pub(super) fn annotations(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
+pub(crate) fn annotations(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut out = Vec::new();
     for child in &holder.children {
         if child.kind == "annotation" {
@@ -33,7 +33,7 @@ pub(super) fn annotations(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 /// The simple name of the annotation `node`.
-pub(super) fn simple_name(node: &SyntaxNode) -> String {
+pub(crate) fn simple_name(node: &SyntaxNode) -> String {
     let name = first(node, "qualifiedName").map_or_else(|| text(node), text);
     after_dot(&name).to_owned()
 }
@@ -74,7 +74,7 @@ pub(super) fn operator(expression: &SyntaxNode) -> String {
 }
 
 /// Whether `text` is a Java identifier: `[A-Za-z_$][A-Za-z0-9_$]*`.
-pub(super) fn is_name(text: &str) -> bool {
+pub(crate) fn is_name(text: &str) -> bool {
     let mut chars = text.chars();
     chars
         .next()

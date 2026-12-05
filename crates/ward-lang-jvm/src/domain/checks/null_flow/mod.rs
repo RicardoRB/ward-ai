@@ -4,13 +4,13 @@
 
 mod backward;
 mod doomed;
-mod events;
+pub(crate) mod events;
 mod operands;
 mod report;
-mod scope;
-mod solved;
+pub(crate) mod scope;
+pub(crate) mod solved;
 mod states;
-mod syntax;
+pub(crate) mod syntax;
 mod window;
 
 use crate::domain::flow::JavaControlFlow;

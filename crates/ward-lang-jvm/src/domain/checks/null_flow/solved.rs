@@ -118,7 +118,7 @@ fn initial(body: &ControlFlowGraph, scope: &NullScope) -> State {
 }
 
 /// The parameter accesses of the body, in the order of the parameters.
-pub(super) fn parameters(body: &ControlFlowGraph) -> Vec<&VariableAccess> {
+pub(crate) fn parameters(body: &ControlFlowGraph) -> Vec<&VariableAccess> {
     body.blocks()
         .get(body.entry())
         .map(|entry| {

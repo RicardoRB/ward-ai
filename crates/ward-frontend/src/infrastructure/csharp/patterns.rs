@@ -80,6 +80,49 @@ impl B<'_, '_> {
         r("constant_pattern", vec![self.expr_at(n, Lv::Shift)])
     }
 
+    /// `x is var (a, b)`: tree-sitter reads a call of `x is var`, the grammar a var pattern with a
+    /// tuple designation.
+    pub(super) fn var_tuple_test(&self, n: Node) -> Option<J> {
+        let function = field(n, "function").filter(|f| f.kind() == "is_expression")?;
+        let [left, is, var] = ch(function)[..] else {
+            return None;
+        };
+        let parts = ch(field(n, "arguments")?);
+        if var.kind() != "implicit_type" || parts.len() < 3 {
+            return None;
+        }
+        let mut list = Vec::new();
+        for &c in &parts[1..parts.len() - 1] {
+            if is_tok(c, ",") {
+                list.push(self.t(c));
+                continue;
+            }
+            let [name] = named(c)[..] else {
+                return None;
+            };
+            if name.kind() != "identifier" || field(c, "name").is_some() {
+                return None;
+            }
+            list.push(r("designation", vec![self.simple_designation(name)]));
+        }
+        let tuple = r(
+            "tuple_designation",
+            vec![self.t(parts[0]), r("designations", list), self.t(parts[parts.len() - 1])],
+        );
+        let var_pattern = r("var_pattern", vec![self.t(var), r("designation", vec![tuple])]);
+        let pattern = r(
+            "pattern",
+            vec![r(
+                "disjunctive_pattern",
+                vec![r(
+                    "conjunctive_pattern",
+                    vec![r("negated_pattern", vec![r("primary_pattern", vec![var_pattern])])],
+                )],
+            )],
+        );
+        Some(r("operator_expression", vec![self.expr_at(left, Lv::Operator), self.t(is), pattern]))
+    }
+
     /// `Type(a, b)` read as a positional pattern, which the grammar tries before a constant.
     fn invocation_as_positional(&self, n: Node) -> Option<J> {
         if n.kind() != "invocation_expression" {

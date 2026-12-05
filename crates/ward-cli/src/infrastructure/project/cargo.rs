@@ -37,3 +37,14 @@ pub fn is_member(root: &Path, candidate: &Path) -> bool {
     let manifest = manifest(root);
     globs::matches_any(&globs_of(&manifest, "members"), root, candidate) && !globs::matches_any(&globs_of(&manifest, "exclude"), root, candidate)
 }
+
+/// The member directories of the workspace at `root`, sorted and without `root`; empty when it is
+/// not a workspace root.
+pub fn members(root: &Path) -> Vec<std::path::PathBuf> {
+    if !manifest(root).contains_key("workspace") {
+        return Vec::new();
+    }
+    let mut members: Vec<std::path::PathBuf> = super::jvm::directories_below(root, super::jvm::MAX_SEARCH_DEPTH).into_iter().filter(|dir| dir != root && is_member(root, dir)).collect();
+    members.sort();
+    members
+}
