@@ -1,0 +1,5 @@
+CHANGED: Created Ward codex native hook integration.
+Capabilities: [FEEDBACK, POST_EDIT, TURN_END]
+<ROOT>/.codex/hooks.json
+<ROOT>/.codex/hooks/ward.sh
+exit 0

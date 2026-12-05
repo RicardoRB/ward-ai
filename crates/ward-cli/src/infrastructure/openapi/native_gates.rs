@@ -79,7 +79,7 @@ mod tests {
     use super::*;
     use crate::domain::config::OpenApiSettings;
     use crate::domain::project::{BuildTool, Framework, Language};
-    use crate::infrastructure::analysis::{FileSystemRuleConfigurations, python_toolkit};
+    use crate::infrastructure::analysis::{FileSystemRuleConfigurations, bundled_toolkit};
     use std::path::PathBuf;
 
     const CLEAN: &str = "openapi: 3.0.3\ninfo:\n  title: Pets\n  description: Pets API.\n  version: 1.0.0\n  contact:\n    name: Team\n    url: https://example.com\n    email: a@example.com\n  license:\n    name: MIT\n    url: https://example.com/license\nservers:\n  - url: https://pets.test/api\n    x-internal: false\ntags:\n  - name: pets\n    description: Pets.\npaths: {}\n";
@@ -104,7 +104,7 @@ mod tests {
 
     fn lint(project: &Project, spec: &str, rules_file: Option<&str>) -> GateResult {
         let gates = OpenApiNativeGates::new(
-            Rc::new(python_toolkit()),
+            Rc::new(bundled_toolkit()),
             Rc::new(FileSystemRuleConfigurations),
             Rc::new(crate::infrastructure::process::ProcessCommandExecutor),
             Box::new(Unreachable),
@@ -183,7 +183,7 @@ mod tests {
     #[test]
     fn a_disabled_spec_option_refuses_to_run() {
         let gates = OpenApiNativeGates::new(
-            Rc::new(python_toolkit()),
+            Rc::new(bundled_toolkit()),
             Rc::new(FileSystemRuleConfigurations),
             Rc::new(crate::infrastructure::process::ProcessCommandExecutor),
             Box::new(Unreachable),

@@ -2,6 +2,7 @@
 //! formatter; every other native gate reports itself as not available, never as passed.
 
 mod api_compat_gates;
+mod bundled_languages;
 mod core_gates;
 mod jdk_image;
 mod coverage_gates;
@@ -11,12 +12,12 @@ mod engine_gates;
 mod java_functions;
 mod minimum_gates;
 mod prompt_scans;
-mod python_rules;
 mod rule_catalog;
 mod rule_files_bundled;
 mod rule_selection_file;
 mod rule_files;
 mod sources;
+mod swift_functions;
 mod unavailable;
 mod vulnerability_databases;
 
@@ -27,7 +28,7 @@ pub use dependency_gates::{DependencyNativeGates, Locations};
 pub use documents::NativeDocuments;
 pub use engine_gates::EngineNativeGates;
 pub use prompt_scans::NativePromptScans;
-pub use python_rules::python_toolkit;
+pub use bundled_languages::bundled_toolkit;
 pub use rule_catalog::bundled_catalog;
 pub use rule_files::FileSystemRuleConfigurations;
 pub use rule_selection_file::FileRuleSelection;

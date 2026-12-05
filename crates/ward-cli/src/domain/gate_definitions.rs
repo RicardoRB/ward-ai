@@ -66,6 +66,36 @@ pub fn display_name(id: &str) -> String {
         .map_or_else(|| id.to_owned(), |(_, display)| (*display).to_owned())
 }
 
+/// The gates whose findings name specific rules that learning can track.
+const LEARNABLE: &[&str] = &["secrets", "tsc", "vue-tsc", "svelte-check", "astro-check", "ngc", "mypy", "ward"];
+
+/// Whether learning can track the rules of the gate `id`; false for an unknown gate.
+pub fn learnable(id: &str) -> bool {
+    LEARNABLE.contains(&id)
+}
+
+/// When a gate runs: on every edit, before a push, only on staged diffs, or in CI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Phase {
+    Fast,
+    Local,
+    Diff,
+    Ci,
+}
+
+/// The phase of the gate `id`; `None` for an unknown gate.
+pub fn phase(id: &str) -> Option<Phase> {
+    if !is_supported(id) {
+        return None;
+    }
+    Some(match id {
+        "secrets" | "openapi-lint" | "ward-format" => Phase::Fast,
+        "openapi-diff" => Phase::Diff,
+        "mutation" | "vulnerabilities" | "api-compat" | "stryker" | "mutmut" | "cargo-mutants" | "stryker-net" => Phase::Ci,
+        _ => Phase::Local,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -84,5 +114,15 @@ mod tests {
         assert_eq!((ids[0], ids[43]), ("tests", "command"));
         assert!(is_supported("ward-format") && is_supported("crap"));
         assert!(!is_supported("nope"));
+    }
+
+    #[test]
+    fn learning_and_phases_follow_the_definitions() {
+        assert!(learnable("ward") && learnable("mypy") && !learnable("pytest") && !learnable("nope"));
+        assert_eq!(phase("secrets"), Some(Phase::Fast));
+        assert_eq!(phase("openapi-diff"), Some(Phase::Diff));
+        assert_eq!(phase("stryker"), Some(Phase::Ci));
+        assert_eq!(phase("crap"), Some(Phase::Local));
+        assert_eq!(phase("nope"), None);
     }
 }

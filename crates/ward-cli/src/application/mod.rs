@@ -1,11 +1,15 @@
 //! Use cases: select gates from `ward.toml`, run them and build the report.
 
+pub mod agent;
+pub mod doctor;
 pub mod analysis;
 pub mod check_service;
 pub mod command_gate;
 pub mod documents;
 pub mod format;
+pub mod learning;
 pub mod gates;
+pub mod init;
 pub mod openapi;
 pub mod prerequisites;
 pub mod prompt_guard;
