@@ -152,7 +152,9 @@ fn got_gives_the_committed_counts() {
 
 /// Every TypeScript and JavaScript security rule, with `min-confidence = possible` where the rule
 /// has it, over OWASP Juice Shop v20.4.0. The code-fix fragments that do not parse count as files
-/// not analysed, not as findings.
+/// not analysed, not as findings: 30 files of `data/static/codefixes/`, pieces cut out of a class or
+/// an object literal. 0.12.x reports 30 files not analysed too, and every other fragment of that
+/// folder gives the tree of 0.12.x here, so the count must equal the report's.
 #[test]
 fn juice_shop_gives_the_committed_counts() {
     if std::env::var_os("WARD_CORPUS_JUICE_SHOP").is_none() {

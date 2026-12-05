@@ -6,7 +6,7 @@ use super::spec::TaintSpec;
 use super::summary::summarized;
 use super::unfollowed::Unfollowed;
 use super::{analysis, fields};
-use super::{bound_getters, guarded_calls};
+use super::{bound_getters, guarded_calls, typed_calls};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{
     Confidence, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep,
@@ -85,9 +85,10 @@ fn prepare_with(
     let unfollowed = Unfollowed::of(graphs, related, &methods, spec);
     let checked = methods.clone();
     let lookups = Lookups::over(&checked, graphs, related, spec);
+    let typing = typed_calls::typing(&checked);
     let guards = |graph: &ControlFlowGraph| {
-        let guarded = guarded_calls::apply(graph, &checked);
-        if members { lookups.apply(&guarded) } else { guarded }
+        let typed = typed_calls::apply(&guarded_calls::apply(graph, &checked), &typing);
+        if members { lookups.apply(&typed) } else { typed }
     };
     let methods: BTreeMap<String, LocalMethod> = methods
         .into_iter()

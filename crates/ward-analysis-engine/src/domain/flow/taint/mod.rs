@@ -19,6 +19,7 @@ mod spans;
 mod spec;
 mod stores;
 mod summary;
+mod typed_calls;
 mod unfollowed;
 pub mod uses;
 mod validating;
