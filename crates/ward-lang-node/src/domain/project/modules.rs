@@ -18,6 +18,13 @@ const FROM: &str = "from";
 const TYPE: &str = "type";
 const STAR: &str = "*";
 const CLOSE_PAREN: &str = ")";
+const OPEN_BRACE: &str = "{";
+const CLOSE_BRACE: &str = "}";
+const COMMA: &str = ",";
+const EQUALS: &str = "=";
+const STATIC: &str = "static";
+const REQUIRE: &str = "require";
+const DYNAMIC: &str = "dynamic";
 const SKIPPED_MODIFIERS: [&str; 3] = ["declare", "async", "abstract"];
 
 /// The declaration keywords whose name a top-level declaration binds.
@@ -45,6 +52,9 @@ pub struct Symbol {
 /// A module specifier written in a file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModuleSpecifier {
+    /// How the file names it: `static`, `type` (a type-only import or export), `require` or
+    /// `dynamic`.
+    pub kind: &'static str,
     /// The specifier as written, without quotes.
     pub specifier: String,
     /// Where the specifier is written.
@@ -60,6 +70,8 @@ pub struct ModuleFacts {
     pub exports: Vec<Symbol>,
     /// The keyword that declares each exported declaration, by name, in first-declared order.
     pub kinds: Vec<(String, String)>,
+    /// The names that top-level declarations bind, in source order.
+    pub declared: Vec<Symbol>,
 }
 
 impl ModuleFacts {
@@ -104,11 +116,33 @@ struct ModuleScan<'t> {
 }
 
 impl ModuleScan<'_> {
-    /// Scans every token once, in source order.
+    /// Scans every token once, in source order, tracking brace depth for top-level declarations.
     fn run(&mut self) {
+        let mut depth = 0_i32;
         for i in 0..signed(self.tokens.len()) {
+            if self.tokens.is_punctuation(i, OPEN_BRACE) {
+                depth += 1;
+            } else if self.tokens.is_punctuation(i, CLOSE_BRACE) {
+                depth -= 1;
+            }
             self.reference_token(i);
             self.common_js_export(i);
+            if depth == 0 {
+                self.declaration(i);
+            }
+        }
+    }
+
+    /// Records the name a top-level declaration binds.
+    fn declaration(&mut self, i: isize) {
+        if DECLARATIONS.contains(&self.tokens.text(i))
+            && !self.tokens.is_keyword(i - 1, IMPORT)
+            && self.tokens.kind(i + 1) == IDENTIFIER
+        {
+            self.facts.declared.push(Symbol {
+                name: self.tokens.text(i + 1).to_owned(),
+                span: self.tokens.span(i + 1),
+            });
         }
     }
 
@@ -155,7 +189,7 @@ impl ModuleScan<'_> {
     /// Records a side-effect import, and the names of an export statement.
     fn start_statement(&mut self, i: isize) {
         if self.tokens.is_keyword(i, IMPORT) && self.tokens.kind(i + 1) == STRING {
-            self.reference(i + 1);
+            self.reference(STATIC, i + 1);
         }
         if self.tokens.is_keyword(i, EXPORT) {
             self.export_declaration(i);
@@ -168,7 +202,8 @@ impl ModuleScan<'_> {
             && self.tokens.kind(i + 2) == STRING
             && self.tokens.text(i + 3) == CLOSE_PAREN
         {
-            self.reference(i + 2);
+            let kind = if self.tokens.is_keyword(i, REQUIRE) { REQUIRE } else { DYNAMIC };
+            self.reference(kind, i + 2);
         }
     }
 
@@ -180,8 +215,9 @@ impl ModuleScan<'_> {
         {
             return;
         }
-        self.reference(i + 1);
         let statement = self.statement;
+        let kind = if self.is_type_only(statement) { TYPE } else { STATIC };
+        self.reference(kind, i + 1);
         if let Some(star) = self.star_at(statement)
             && self.tokens.is_keyword(statement, EXPORT)
         {
@@ -189,8 +225,15 @@ impl ModuleScan<'_> {
         }
     }
 
-    fn reference(&mut self, at: isize) {
+    /// Whether the statement at `at` is `import type` or `export type`, not a binding named `type`.
+    fn is_type_only(&self, at: isize) -> bool {
+        let next = self.tokens.text(at + 2);
+        self.tokens.is_keyword(at + 1, TYPE) && next != FROM && next != COMMA && next != EQUALS
+    }
+
+    fn reference(&mut self, kind: &'static str, at: isize) {
         self.facts.specifiers.push(ModuleSpecifier {
+            kind,
             specifier: unquote(self.tokens.text(at)),
             span: self.tokens.span(at),
         });
