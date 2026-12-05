@@ -89,6 +89,7 @@ const CHECKS: &[(&str, Find)] = &[
     ),
     ("overload-order", c::overload_order),
     ("ungrouped-imports", c::ungrouped_imports),
+    ("format-index", c::format_index),
     ("slots-conflict", c::slots_conflict),
     ("slots-declare", c::slots_declare),
     ("slots-assign", c::slots_assign),
