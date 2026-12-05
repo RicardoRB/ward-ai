@@ -81,4 +81,29 @@ class RustSecurityRulesTest {
             }
             """)).extracting(AnalysisFinding::line).containsExactly(UNSAFE_LINE);
   }
+
+  @Test
+  @DisplayName("the variables Cargo sets for a build script are not input")
+  void cargoVariablesOfABuildScript() {
+    final String script = """
+        use std::path::PathBuf;
+        use std::process::Command;
+
+        fn main() {
+            let rustc = std::env::var_os("RUSTC").unwrap();
+            Command::new(rustc).arg("-vV").output().unwrap();
+            let out = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+            std::fs::write(out.join("version.rs"), "").unwrap();
+            let tool = std::env::var("CUSTOM_TOOL").unwrap();
+            Command::new(tool).output().unwrap();
+        }
+        """;
+
+    assertThat(RustSecurityRules.run("crates/app/build.rs", script))
+        .extracting(AnalysisFinding::line)
+        .containsExactly(10);
+    assertThat(RustSecurityRules.run("src/main.rs", script))
+        .extracting(AnalysisFinding::line)
+        .containsExactly(6, 8, 10);
+  }
 }

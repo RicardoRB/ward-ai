@@ -23,7 +23,8 @@ import java.util.stream.Collectors;
  * module or file for an inner attribute. Test code ({@code #[cfg(test)]} items, also as a term of
  * {@code cfg(all(..))}, {@code #[test]} functions, {@code tests.rs} files and files under a {@code
  * tests} directory) is exempt from the rules that panic, print
- * index or glob-import on purpose there.
+ * index or glob-import on purpose there, and from the command and path injection rules: a test
+ * runs the programs and reads the files that it names itself.
  */
 public final class RustSuppression implements FindingSuppression {
   private static final char OPEN = '(';
@@ -45,7 +46,9 @@ public final class RustSuppression implements FindingSuppression {
           "print_stdout",
           "print_stderr",
           "indexing_slicing",
-          "wildcard_imports"
+          "wildcard_imports",
+          "command_injection",
+          "path_injection"
       );
 
   @Override

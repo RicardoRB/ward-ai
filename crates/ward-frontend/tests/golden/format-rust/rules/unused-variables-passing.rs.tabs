@@ -47,3 +47,25 @@ pub fn allowed() {
 	#[allow(unused_variables)]
 	let guard = 1;
 }
+pub fn formatted(value: f64) -> String {
+	let width = 10;
+	let precision = 3;
+	let label = "total";
+	let unit = "kg";
+	let first = format!("{label}: {value:>width$.precision$}");
+	let second = format!(
+		"{0:width$} {unit}
+{label:?}",
+		value
+	);
+	let r#type = 1;
+	let third = format!("{}", r#type);
+	first + &second + &third
+}
+pub fn macro_names(items: &[u8]) -> usize {
+	let size = items.len();
+	let index = 0;
+	let picked = vec![size; 2];
+	assert!(index < picked.len(), "{size} items");
+	picked[index]
+}
