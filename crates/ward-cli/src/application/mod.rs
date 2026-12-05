@@ -1,1 +1,8 @@
-//! Application layer: orchestrates domain contracts, never names infrastructure.
+//! Use cases: select gates from `ward.toml`, run them and build the report.
+
+pub mod check_service;
+pub mod command_gate;
+pub mod gates;
+pub mod prerequisites;
+pub mod runner;
+pub mod selection;

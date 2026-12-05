@@ -1,0 +1,186 @@
+//! Creates one gate per configured check: command gates here, in-process gates through a port.
+
+use crate::application::command_gate::CommandQualityGate;
+use crate::domain::config::{GateConfiguration, WardConfiguration};
+use crate::domain::gate::{GateResult, GateStatus, QualityGate};
+use crate::domain::process::CommandExecutor;
+use crate::domain::project::Project;
+use std::rc::Rc;
+
+/// The gates that run inside Ward (`ward`, `ward-format`, `secrets` and the other native types).
+/// The rule engine, the Python checks and the formatter plug in behind this port.
+pub trait NativeGates {
+    /// The gate of `check`, narrowed to the root-relative `focus` paths when it is not empty.
+    fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate>;
+}
+
+/// Types that Ward runs itself, whatever the command says.
+const NATIVE_TYPES: [&str; 12] = [
+    "ward",
+    "ward-format",
+    "license",
+    "secrets",
+    "crap",
+    "coverage",
+    "vulnerabilities",
+    "dependency-trust",
+    "build-policy",
+    "openapi-lint",
+    "openapi-diff",
+    "openapi-compat",
+];
+/// Types whose `minimum` is checked against the report of the tool.
+const SCORED_TYPES: [&str; 5] = ["stryker", "mutation", "mutmut", "cargo-mutants", "stryker-net"];
+const REPORT_ONLY_TYPES: [&str; 2] = ["swift-coverage", "android-coverage"];
+
+/// Whether Ward runs the check itself instead of its command.
+pub fn is_native(check: &GateConfiguration) -> bool {
+    let kind = check.gate_type.as_str();
+    NATIVE_TYPES.contains(&kind)
+        || REPORT_ONLY_TYPES.contains(&kind)
+        || (kind == "api-compat" && check.command.is_empty())
+        || (SCORED_TYPES.contains(&kind) && check.minimum.is_some())
+}
+
+/// A gate that does not run and reports SKIPPED with a reason.
+pub struct SkippedQualityGate {
+    name: String,
+    summary: String,
+}
+
+impl SkippedQualityGate {
+    pub fn new(name: &str, summary: &str) -> SkippedQualityGate {
+        SkippedQualityGate { name: name.to_owned(), summary: summary.to_owned() }
+    }
+}
+
+impl QualityGate for SkippedQualityGate {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn execute(&self, _: &Project) -> GateResult {
+        GateResult { summary: Some(self.summary.clone()), ..GateResult::new(&self.name, GateStatus::Skipped) }
+    }
+}
+
+/// Labels the result of a check with the tool type that decides its behaviour.
+pub struct TypedQualityGate {
+    gate_type: String,
+    inner: Box<dyn QualityGate>,
+}
+
+impl TypedQualityGate {
+    pub fn new(gate_type: &str, inner: Box<dyn QualityGate>) -> TypedQualityGate {
+        TypedQualityGate { gate_type: gate_type.to_owned(), inner }
+    }
+}
+
+impl QualityGate for TypedQualityGate {
+    fn name(&self) -> &str {
+        self.inner.name()
+    }
+
+    fn execute(&self, project: &Project) -> GateResult {
+        self.inner.execute(project).with_type(&self.gate_type)
+    }
+}
+
+pub struct GateFactory {
+    executor: Rc<dyn CommandExecutor>,
+    native: Box<dyn NativeGates>,
+}
+
+impl GateFactory {
+    pub fn new(executor: Rc<dyn CommandExecutor>, native: Box<dyn NativeGates>) -> GateFactory {
+        GateFactory { executor, native }
+    }
+
+    /// One gate per configured check, in declaration order; a disabled check becomes a skipped
+    /// gate. `focus` names the paths of an in-process gate, by check name.
+    pub fn create(&self, configuration: &WardConfiguration, focus: &[(String, Vec<String>)]) -> Vec<Box<dyn QualityGate>> {
+        configuration.checks.iter().map(|check| self.typed(check, focus)).collect()
+    }
+
+    fn typed(&self, check: &GateConfiguration, focus: &[(String, Vec<String>)]) -> Box<dyn QualityGate> {
+        let inner: Box<dyn QualityGate> = if check.enabled {
+            let paths = focus.iter().find(|(name, _)| *name == check.name).map(|(_, paths)| paths.as_slice());
+            self.gate(check, paths.unwrap_or(&[]))
+        } else {
+            Box::new(SkippedQualityGate::new(&check.name, "Disabled by configuration"))
+        };
+        Box::new(TypedQualityGate::new(&check.gate_type, inner))
+    }
+
+    fn gate(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
+        if is_native(check) {
+            return self.native.create(check, focus);
+        }
+        Box::new(CommandQualityGate::new(&check.name, Rc::clone(&self.executor), check.command.clone()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::process::CommandResult;
+    use crate::domain::project::{BuildTool, Framework, Language};
+    use std::cell::RefCell;
+    use std::path::{Path, PathBuf};
+    use std::time::Duration;
+
+    struct Recording(RefCell<Vec<Vec<String>>>);
+
+    impl CommandExecutor for Recording {
+        fn execute(&self, command: &[String], _: &Path) -> CommandResult {
+            self.0.borrow_mut().push(command.to_vec());
+            CommandResult::finished(0, "", "", Duration::ZERO)
+        }
+    }
+
+    struct Native;
+
+    impl NativeGates for Native {
+        fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
+            let summary = format!("native {} {}", check.name, focus.join(","));
+            Box::new(SkippedQualityGate::new(&check.name, &summary))
+        }
+    }
+
+    fn project() -> Project {
+        Project::new(PathBuf::from("/p"), Language::Python, BuildTool::Pip, Framework::None)
+    }
+
+    fn check(name: &str, gate_type: &str, enabled: bool) -> GateConfiguration {
+        GateConfiguration { gate_type: gate_type.to_owned(), ..GateConfiguration::simple(name, enabled, &["tool"]) }
+    }
+
+    #[test]
+    fn native_types_are_recognised_and_scored_ones_only_with_a_minimum() {
+        assert!(is_native(&check("a", "ward", true)));
+        assert!(is_native(&check("a", "swift-coverage", true)));
+        assert!(!is_native(&check("a", "pytest", true)));
+        assert!(!is_native(&check("a", "api-compat", true)));
+        assert!(is_native(&GateConfiguration { command: vec![], ..check("a", "api-compat", true) }));
+        assert!(!is_native(&check("a", "mutmut", true)));
+        assert!(is_native(&GateConfiguration { minimum: Some(60), ..check("a", "mutmut", true) }));
+    }
+
+    #[test]
+    fn each_check_becomes_a_typed_gate_in_declaration_order() {
+        let recording = Rc::new(Recording(RefCell::new(Vec::new())));
+        let factory = GateFactory::new(recording.clone(), Box::new(Native));
+        let configuration = WardConfiguration {
+            checks: vec![check("run", "pytest", true), check("off", "pytest", false), check("fmt", "ward-format", true)],
+            max_findings: 50,
+        };
+        let focus = vec![("fmt".to_owned(), vec!["a.py".to_owned()])];
+        let results: Vec<GateResult> = factory.create(&configuration, &focus).iter().map(|g| g.execute(&project())).collect();
+        assert_eq!(results.iter().map(|r| r.status).collect::<Vec<_>>(), [GateStatus::Passed, GateStatus::Skipped, GateStatus::Skipped]);
+        assert_eq!(results.iter().map(|r| r.gate_type.as_str()).collect::<Vec<_>>(), ["pytest", "pytest", "ward-format"]);
+        assert_eq!(results[1].summary.as_deref(), Some("Disabled by configuration"));
+        assert_eq!(results[2].summary.as_deref(), Some("native fmt a.py"));
+        assert_eq!(recording.0.borrow().as_slice(), [vec!["tool".to_owned()]]);
+        assert_eq!(factory.create(&configuration, &focus)[0].name(), "run");
+    }
+}

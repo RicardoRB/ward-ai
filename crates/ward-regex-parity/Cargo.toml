@@ -8,5 +8,6 @@ publish = false
 
 [dependencies]
 fancy-regex = "0.16"
+ward-analysis-engine = { path = "../ward-analysis-engine" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

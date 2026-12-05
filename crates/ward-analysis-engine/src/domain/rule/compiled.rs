@@ -1,0 +1,42 @@
+//! A rule ready to run, and the port that builds it.
+use super::{ProjectMatch, RuleDefinition, RuleMatch};
+use std::collections::BTreeMap;
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::port::AnalysisFailed;
+
+/// A rule ready to run over syntax trees. A [`RuleMatcher`] builds it from a definition.
+pub trait CompiledRule: Send + Sync {
+    /// The definition this rule was built from.
+    fn definition(&self) -> &RuleDefinition;
+
+    /// The matches in the tree of `unit`.
+    ///
+    /// # Errors
+    /// Fails when the rule cannot run on the tree.
+    fn matches(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+    ) -> Result<Vec<RuleMatch>, AnalysisFailed>;
+
+    /// Whether this rule is a fact about the whole project, run once by [`Self::project`].
+    fn is_project(&self) -> bool {
+        false
+    }
+
+    /// The matches over every file of the rule's languages at once; only a project rule has any.
+    fn project(&self, _trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
+        Vec::new()
+    }
+}
+
+/// Turns a declarative rule body into a runnable rule. Adapters own the body format, so the
+/// engine does not read it.
+pub trait RuleMatcher: Send + Sync {
+    /// The rule that `definition` describes.
+    ///
+    /// # Errors
+    /// Fails when the body is malformed.
+    fn compile(&self, definition: &RuleDefinition)
+        -> Result<Box<dyn CompiledRule>, AnalysisFailed>;
+}

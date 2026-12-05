@@ -7,3 +7,13 @@ license.workspace = true
 publish = false
 
 [dependencies]
+ward-analysis-api = { path = "../ward-analysis-api" }
+# Java regex semantics (#1038): every rule pattern goes through `java_compat` before it compiles.
+fancy-regex = "0.16"
+# Rule files and `ward-rules.toml`; `preserve_order` keeps the order of the tables, which the
+# problem messages follow.
+toml = { version = "0.9", features = ["preserve_order"] }
+# The analysis cache stores findings as JSON.
+serde_json = "1"
+# The decision points that the JUL logs of 0.12.x covered; the CLI installs the stderr logger.
+log = "0.4"

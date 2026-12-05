@@ -1,0 +1,8 @@
+Ward 0.12.4
+
+✓ ok
+– lint — Not affected by the edited files
+✓ docs
+
+Quality Gate: PASSED
+2 passed · 0 failed · 1 skipped

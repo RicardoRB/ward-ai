@@ -6,4 +6,12 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
+[[bin]]
+name = "ward"
+path = "src/main.rs"
+
 [dependencies]
+# ward.toml is TOML; `preserve_order` keeps the checks in declaration order, which the report shows.
+toml = { version = "0.9", features = ["preserve_order"] }
+# The `--format json` document: `preserve_order` keeps the field order of the 0.12.x schema.
+serde_json = { version = "1", features = ["preserve_order"] }
