@@ -5,12 +5,14 @@ use crate::domain::checks::support::{Find, FindCheck, ValueCheck, ValueFind};
 use crate::domain::checks::types::{self, FinalTestCase};
 use crate::domain::checks::expressions::{self, WeakRandom};
 use crate::domain::checks::asynchrony::AsyncWithoutAwait;
+use crate::domain::checks::magic::NoMagicNumbers;
+use crate::domain::checks::sequences::TypesafeArrayInit;
 use crate::domain::checks::scoped::{self, CaptureVariable, HiddenField, UnusedClosureParameter};
 use ward_analysis_engine::domain::check::{UnusedParameterCheck, VariableDistanceCheck};
 use crate::domain::checks::{access, accessors, comments, conditions, declarations, docs, members};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
-    BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider,
+    BodyError, BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider,
 };
 
 /// The checks that report the rule's message at each place one finder returns.
@@ -140,6 +142,26 @@ impl CheckProvider for SwiftCheckProvider {
             CheckFactory::new(|body| {
                 let message = body.required("message")?;
                 Ok(BuiltCheck::Project(Box::new(AsyncWithoutAwait { message })))
+            }),
+        );
+        checks.insert(
+            "swift-no-magic-numbers".to_owned(),
+            CheckFactory::new(|body| {
+                let mut ignore = Vec::new();
+                for entry in body.optional_strings("ignore-numbers")? {
+                    let number = entry.parse::<f64>().map_err(|_| BodyError::Invalid(format!("'ignore-numbers' entry '{entry}' is not a number")))?;
+                    ignore.push(number);
+                }
+                let parents = body.optional_strings("test-parent-classes")?;
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(NoMagicNumbers::new(&ignore, parents, message))))
+            }),
+        );
+        checks.insert(
+            "swift-typesafe-array-init".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(TypesafeArrayInit { message })))
             }),
         );
         checks.insert(

@@ -128,13 +128,11 @@ fn unit_name(file: &Path) -> String {
     fs::read_to_string(named).map_or(fixture, |text| text.trim().to_owned())
 }
 
-/// The frontend, with the facts of the `types.json` beside the fixture when there is one.
+/// The frontend, with the facts of the `types.json` beside the fixture, or with no facts when
+/// there is none, as the Java catalog test gives every case (`FixtureTypeFacts.of`).
 fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path) -> Vec<FrontendSupport> {
     let types = file.with_file_name("types.json");
-    if !types.is_file() {
-        return engine.1.clone();
-    }
-    let json = fs::read_to_string(&types).expect("types.json");
+    let json = if types.is_file() { fs::read_to_string(&types).expect("types.json") } else { "{}".to_owned() };
     let facts = FixtureTypeFacts::parse(&json)
         .unwrap_or_else(|e| panic!("{}: {e}", types.display()));
     engine

@@ -11,20 +11,21 @@ use ward_analysis_engine::domain::check::{RuleCheck, UnitViews, is_unused_parame
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// A function declaration that no fixed signature constrains: only plain modifiers come first.
-static PLAIN_FUNCTION: LazyLock<Regex> =
+static PLAIN_FUNCTION: LazyLock<Option<Regex>> =
     LazyLock::new(|| compile(r"^(?:(?:private|fileprivate|internal|static|final|mutating|nonmutating)\s+)*func\s"));
 /// An initializer declaration, after any attributes and modifiers.
-static INITIALIZER: LazyLock<Regex> = LazyLock::new(|| compile(r"^(?:@?\w+(?:\([^)]*\))?\s+)*init[?!]?\s*[(<]"));
+static INITIALIZER: LazyLock<Option<Regex>> = LazyLock::new(|| compile(r"^(?:@?\w+(?:\([^)]*\))?\s+)*init[?!]?\s*[(<]"));
 
-fn compile(pattern: &str) -> Regex {
+/// The pattern, or none if it does not compile (it is a constant that does).
+fn compile(pattern: &str) -> Option<Regex> {
     let ascii = pattern.replace(r"\s", r"[ \t\n\x0B\f\r]").replace(r"\w", "[A-Za-z0-9_]");
-    Regex::new(&ascii).unwrap_or_else(|_| unreachable!("a constant pattern compiles"))
+    Regex::new(&ascii).ok()
 }
 
-fn looking_at(pattern: &Regex, scope: &Scope, unit: &SourceUnit) -> bool {
+fn looking_at(pattern: &Option<Regex>, scope: &Scope, unit: &SourceUnit) -> bool {
     let text = unit.text();
     let start = utf8_offset(text, scope.span.start_offset());
-    start <= text.len() && pattern.is_match(&text[start..])
+    start <= text.len() && pattern.as_ref().is_some_and(|pattern| pattern.is_match(&text[start..]))
 }
 
 /// Whether the function's declaration starts with a keyword and no attribute, for
@@ -184,10 +185,11 @@ mod tests {
 
     #[test]
     fn the_declaration_patterns_skip_modifiers_and_attributes() {
-        assert!(PLAIN_FUNCTION.is_match("private static func f()"));
-        assert!(!PLAIN_FUNCTION.is_match("@objc func f()"));
-        assert!(INITIALIZER.is_match("@available(iOS 13, *) public init?(x: Int)"));
-        assert!(INITIALIZER.is_match("convenience init<T>(x: T)"));
-        assert!(!INITIALIZER.is_match("func initialize()"));
+        let found = |pattern: &Option<regex::Regex>, text: &str| pattern.as_ref().is_some_and(|p| p.is_match(text));
+        assert!(found(&PLAIN_FUNCTION, "private static func f()"));
+        assert!(!found(&PLAIN_FUNCTION, "@objc func f()"));
+        assert!(found(&INITIALIZER, "@available(iOS 13, *) public init?(x: Int)"));
+        assert!(found(&INITIALIZER, "convenience init<T>(x: T)"));
+        assert!(!found(&INITIALIZER, "func initialize()"));
     }
 }
