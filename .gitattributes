@@ -1,1 +1,4 @@
+# Help texts and the jar's goldens are compared byte for byte, so a Windows checkout must keep LF.
+crates/ward-cli/src/infrastructure/cli/help/*.txt text eol=lf
+crates/ward-cli/tests/golden/** text eol=lf
 crates/ward-frontend/tests/fixtures/python/layout-crlf.py -text
