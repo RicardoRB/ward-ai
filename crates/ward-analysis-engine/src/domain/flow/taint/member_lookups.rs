@@ -98,6 +98,13 @@ impl<'a> Lookups<'a> {
     }
 }
 
+/// Whether a graph has a null check that the files that depend on it may be needed to prove, as
+/// 0.12.x's `MemberVouching.mayVouch` decides it.
+#[must_use]
+pub fn may_vouch(graphs: &[ControlFlowGraph]) -> bool {
+    graphs.iter().flat_map(|graph| graph.blocks().iter()).flat_map(|block| block.sites.iter()).any(|site| site.name == NULL_CHECKED)
+}
+
 /// Whether a graph has a check that a membership or a listing may vouch for.
 fn marked(graph: &ControlFlowGraph) -> bool {
     graph.blocks().iter().flat_map(|block| block.sites.iter()).any(|site| site.name == NULL_CHECKED || site.name == LENGTH_CHECKED)

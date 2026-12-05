@@ -26,5 +26,6 @@ pub mod uses;
 mod validating;
 
 pub use entry::TaintEntry;
+pub use member_lookups::may_vouch;
 pub use file::{TaintFinding, run};
 pub use spec::TaintSpec;

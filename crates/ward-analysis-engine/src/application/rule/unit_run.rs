@@ -160,10 +160,13 @@ fn views_of(
         scopes: frontend
             .scopes()
             .map(|analysis| ScopeView::new(analysis.analyze(unit, root), analysis.clone())),
-        flow: frontend.flow().map(|lowering| FlowView {
-            graphs: lowering.lower(unit, root).graphs,
-            related: related.of(unit.path()),
-            files: related.files_of(unit.path()),
+        flow: frontend.flow().map(|lowering| {
+            let graphs = lowering.lower(unit, root).graphs;
+            FlowView {
+                related: related.of(unit.path(), &graphs),
+                graphs,
+                files: related.files_of(unit.path()),
+            }
         }),
     }
 }
