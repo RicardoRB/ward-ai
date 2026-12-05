@@ -58,7 +58,8 @@ fn parse(node: &SyntaxNode) -> Option<(Import, bool)> {
     Some((import, module))
 }
 
-fn all_imports(root: &SyntaxNode) -> Vec<(Import, bool)> {
+/// Every import of `root`, in source order, with whether it is a module import.
+pub(super) fn all_imports(root: &SyntaxNode) -> Vec<(Import, bool)> {
     visits(root, &|k| k == IMPORT)
         .into_iter()
         .filter_map(|visit| parse(visit.node))
@@ -157,7 +158,7 @@ fn illegal(
     }
 }
 
-fn package_of(root: &SyntaxNode) -> Option<String> {
+pub(super) fn package_of(root: &SyntaxNode) -> Option<String> {
     let declaration = visits(root, &|k| k == "packageDeclaration")
         .into_iter()
         .next()?;

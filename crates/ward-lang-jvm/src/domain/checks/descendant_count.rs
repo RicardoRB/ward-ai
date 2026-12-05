@@ -17,7 +17,7 @@ pub struct CountedKinds {
 }
 
 impl CountedKinds {
-    fn counts(&self, parent: &SyntaxNode, child: &SyntaxNode) -> bool {
+    pub(crate) fn counts(&self, parent: &SyntaxNode, child: &SyntaxNode) -> bool {
         let has = |kind: &String| parent.children.iter().any(|c| &c.kind == kind);
         self.kinds.contains(&child.kind)
             && self.requires_sibling.get(&child.kind).is_none_or(has)

@@ -1,5 +1,6 @@
 //! The Java checks ported from the declaration and exposure families.
 use super::typed::built;
+use crate::domain::checks::always_throws;
 use crate::domain::checks::annotation_structure::{self, Criteria as AnnotationCriteria};
 use crate::domain::checks::class_coupling::{self, Counting, Coupling};
 use crate::domain::checks::close_resource::{self, Resources};
@@ -13,11 +14,13 @@ use crate::domain::checks::exposed_state::{self, Criteria};
 use crate::domain::checks::god_class;
 use crate::domain::checks::import_control;
 use crate::domain::checks::import_order::{self, Order};
+use crate::domain::checks::inconsistent_sync;
 use crate::domain::checks::inherited_signature::{self, Mode as SignatureMode};
 use crate::domain::checks::inner_class_use;
 use crate::domain::checks::int_limit_comparison;
 use crate::domain::checks::integer_arithmetic::{self, Mode as ArithmeticMode};
 use crate::domain::checks::known_null::{self, Mode as NullMode};
+use crate::domain::checks::law_of_demeter;
 use crate::domain::checks::literal_argument::{self, Mode as LiteralMode};
 use crate::domain::checks::related_types::{self, Comparison, Pair};
 use crate::domain::checks::support::{FindCheck, TypedCheck, TypedHitCheck};
@@ -72,6 +75,18 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "import-control".to_owned(),
             CheckFactory::new(import_control),
+        ),
+        (
+            "always-throws".to_owned(),
+            CheckFactory::new(always_throws),
+        ),
+        (
+            "inconsistent-sync".to_owned(),
+            CheckFactory::new(inconsistent_sync),
+        ),
+        (
+            "law-of-demeter".to_owned(),
+            CheckFactory::new(law_of_demeter),
         ),
         (
             "custom-import-order".to_owned(),
@@ -337,4 +352,38 @@ fn custom_import_order(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         body,
         custom_import_order::custom_import_order(&rules).map_err(BodyError::Invalid)?,
     )
+}
+
+fn law_of_demeter(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let sources = if body.contains("trusted-types") {
+        body.string_list("trusted-types")?
+    } else {
+        Vec::new()
+    };
+    let trusted = sources
+        .iter()
+        .map(|source| {
+            JavaRegex::new(source)
+                .map_err(|error| BodyError::Invalid(format!("trusted-types: {}", error.reason())))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        law_of_demeter::need(),
+        law_of_demeter::finder(trusted),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn inconsistent_sync(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    built(body, inconsistent_sync::inconsistent_sync())
+}
+
+fn always_throws(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        always_throws::need(),
+        always_throws::always_throws(),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }
