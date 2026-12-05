@@ -9,6 +9,7 @@ use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
 use crate::domain::checks::concurrency;
 use crate::domain::checks::fields_misc;
+use crate::domain::checks::{accessors, class_rules};
 use crate::domain::checks::guarded_by;
 use crate::domain::checks::javadoc;
 use crate::domain::checks::javadoc_layout;
@@ -38,7 +39,7 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 76] = [
+    let table: [Plain; 79] = [
         ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
@@ -53,6 +54,9 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("invalid-param", javadoc::invalid_param),
         ("inherit-doc", javadoc_more::inherit_doc),
         ("inline-me", more_small::inline_me),
+        ("exception-flow", class_rules::exception_flow),
+        ("qualifier-count", class_rules::qualifier_count),
+        ("static-ejb-field", class_rules::static_ejb_field),
         ("non-runtime-annotation-lookup", more_small::non_runtime_annotation_lookup),
         ("single-line-javadoc", javadoc_layout::single_line_javadoc),
         ("javadoc-content-location", javadoc_layout::javadoc_content_location),
@@ -280,6 +284,21 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     })));
     all.push(("npath".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, npath::npath(u64::try_from(body.integer("max")?).unwrap_or(u64::MAX)))
+    })));
+    all.push(("package-coupling".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, accessors::package_coupling(body.optional_strings("packages")?))
+    })));
+    all.push(("accessor-method-generation".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, accessors::accessor_method_generation(body.integer("java-release")?))
+    })));
+    all.push(("accessor-class-generation".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, accessors::accessor_class_generation(body.integer("java-release")?))
+    })));
+    all.push(("ncss".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let limit = |key: &str| -> Result<usize, BodyError> {
+            body.integer(key)
+        };
+        built(body, class_rules::ncss(limit("method-maximum")?, limit("class-maximum")?, limit("file-maximum")?))
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))
