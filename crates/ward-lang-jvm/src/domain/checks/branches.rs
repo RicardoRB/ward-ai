@@ -1,5 +1,6 @@
 //! Java checks on `switch` groups and boolean expressions.
-use super::jnodes::kids;
+use super::jnodes::{kid, kids, name};
+use std::collections::BTreeSet;
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
@@ -231,5 +232,50 @@ pub fn preserve_stack_trace() -> FindBoxed {
             }
         }
         hits
+    })
+}
+
+fn pure(written: &str) -> bool {
+    !written.contains('(') && !written.contains("new") && !written.contains("->")
+}
+
+fn is_local_work(statement: &SyntaxNode, names: &BTreeSet<String>, update: &JavaRegex) -> bool {
+    let written = text(statement);
+    if written == "return;" {
+        return true;
+    }
+    if kid(statement, "localVariableDeclaration").is_some() {
+        return pure(&written);
+    }
+    update.whole_captures(&written).is_some_and(|found| names.contains(found.text(1)) && pure(found.text(2)))
+}
+
+fn is_useless(method: &SyntaxNode, update: &JavaRegex) -> bool {
+    let is_void = kid(method, "typeTypeOrVoid").is_some_and(|t| text(t) == "void");
+    let statements: Vec<&SyntaxNode> = kid(method, "methodBody")
+        .and_then(|body| kid(body, "block"))
+        .map(|block| kids(block, BLOCK_STATEMENT))
+        .unwrap_or_default();
+    let names: BTreeSet<String> =
+        all_descendants(method).into_iter().filter(|n| n.kind == "variableDeclaratorId").map(text).collect();
+    is_void
+        && statements.iter().any(|s| text(s) != "return;")
+        && statements.iter().all(|s| is_local_work(s, &names, update))
+}
+
+/// A void method that only works on its own parameters and locals.
+pub fn useless_void_method() -> FindBoxed {
+    let update = JavaRegex::new("^(\\w+)(?:\\+\\+|--|(?:[-+*/%&|^]|<<|>>>?)?=(?!=)(.*))?;$")
+        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    Box::new(move |root, _| {
+        visits(root, &|k| k == "methodDeclaration")
+            .into_iter()
+            .filter(|visit| {
+                let up = &visit.ancestors;
+                let overrides = up.len() > 1 && up[up.len() - 2].children.iter().any(|c| text(c).starts_with("@Override"));
+                is_useless(visit.node, &update) && !overrides
+            })
+            .map(|visit| Hit::with(visit.node.span, name(visit.node)))
+            .collect()
     })
 }
