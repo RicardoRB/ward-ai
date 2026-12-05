@@ -409,8 +409,13 @@ dependencies = [
 name = "ward-cli"
 version = "0.13.0-SNAPSHOT"
 dependencies = [
+ "log",
+ "regex",
  "serde_json",
  "toml",
+ "ward-analysis-api",
+ "ward-analysis-engine",
+ "ward-frontend",
 ]
 
 [[package]]
@@ -420,6 +425,7 @@ dependencies = [
  "tree-sitter",
  "tree-sitter-python",
  "ward-analysis-api",
+ "ward-analysis-engine",
 ]
 
 [[package]]

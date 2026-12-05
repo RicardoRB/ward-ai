@@ -11,6 +11,13 @@ name = "ward"
 path = "src/main.rs"
 
 [dependencies]
+ward-analysis-api = { path = "../ward-analysis-api" }
+ward-analysis-engine = { path = "../ward-analysis-engine" }
+ward-frontend = { path = "../ward-frontend" }
+# Decision points of the use cases, as the JUL logs of 0.12.x; the CLI installs the stderr logger.
+log = "0.4"
+# The globs of `.editorconfig` sections become regular expressions.
+regex = "1"
 # ward.toml is TOML; `preserve_order` keeps the checks in declaration order, which the report shows.
 toml = { version = "0.9", features = ["preserve_order"] }
 # The `--format json` document: `preserve_order` keeps the field order of the 0.12.x schema.

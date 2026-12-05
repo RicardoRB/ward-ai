@@ -8,5 +8,6 @@ publish = false
 
 [dependencies]
 ward-analysis-api = { path = "../ward-analysis-api" }
+ward-analysis-engine = { path = "../ward-analysis-engine" }
 tree-sitter = "0.27.2"
 tree-sitter-python = "0.25.0"

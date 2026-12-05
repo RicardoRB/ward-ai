@@ -1,8 +1,9 @@
 //! Runs a parsed command line: the usage and help paths, and `ward check`.
 
 use super::args::{self, Action, CheckArgs, Format, Topic};
-use super::{emit, help, json, text};
+use super::{emit, format_command, help, json, text};
 use crate::application::check_service::{CheckRunOptions, CheckService};
+use crate::application::format::FormatService;
 use crate::application::runner::{CheckProgress, NoProgress};
 use crate::domain::config::WardError;
 use crate::domain::gate::{CheckReport, GateResult, ReportSink};
@@ -17,6 +18,7 @@ const ERROR: i32 = 2;
 /// The use cases and ports of a run.
 pub struct Services {
     pub check: CheckService,
+    pub format: FormatService,
     pub sink: Box<dyn ReportSink>,
     pub version: String,
 }
@@ -60,7 +62,7 @@ fn dispatch(action: Action, env: &Environment, services: &Services, out: &mut dy
             ERROR
         }
         Action::Error { message, topic } => usage_error(err, &message, topic),
-        Action::Format => unavailable(err, "format"),
+        Action::Format(args) => format_command::run(&args, env, &services.format, out, err),
         Action::Other(name) => unavailable(err, &name),
         Action::Check(check) => run_check(&check, env, services, out, err),
     }
