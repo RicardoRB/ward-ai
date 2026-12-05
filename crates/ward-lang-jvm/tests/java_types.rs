@@ -453,3 +453,13 @@ fn nullness_annotations_of_source_declarations_are_facts() {
     assert_eq!(annotations, ["org.jspecify.annotations.Nullable"]);
     assert_eq!(probe.nullness("@Nullable String name;"), ward_analysis_api::domain::types::Nullness::Nullable);
 }
+
+#[test]
+fn declared_types_and_floating_constants_are_facts() {
+    let probe = Probe::of(&body("    java.io.File file = null;\n    float half = 1.5f * 2;"));
+
+    assert_eq!(probe.type_of("java.io.File"), "java.io.File");
+    let span = probe.span("1.5f * 2");
+    let facts = probe.at(&span);
+    assert_eq!(facts.constant(&span), Some(&ConstantValue::Double(3.0)));
+}

@@ -169,19 +169,46 @@ fn concat(left: Option<&ConstantValue>, right: Option<&ConstantValue>) -> Option
     Some(ConstantValue::Text(joined))
 }
 
-/// The value of an integer operation, wrapped to the width of the promoted type.
+/// The value of an arithmetic operation, wrapped to the width of the promoted type.
 fn fold(operator: &str, left: Option<&ConstantValue>, right: Option<&ConstantValue>, promoted: &JType) -> Option<ConstantValue> {
-    let (ConstantValue::Long(a), ConstantValue::Long(b)) = (left?, right?) else { return None };
+    let (left, right) = (left?, right?);
+    if promoted.is_primitive_named("float") || promoted.is_primitive_named("double") {
+        return fold_floating(operator, number(left)?, number(right)?);
+    }
+    let (ConstantValue::Long(a), ConstantValue::Long(b)) = (left, right) else { return None };
+    fold_integral(operator, *a, *b, promoted)
+}
+
+fn number(value: &ConstantValue) -> Option<f64> {
+    match value {
+        ConstantValue::Long(whole) => Some(*whole as f64),
+        ConstantValue::Double(real) => Some(*real),
+        ConstantValue::Text(_) | ConstantValue::Bool(_) => None,
+    }
+}
+
+fn fold_floating(operator: &str, a: f64, b: f64) -> Option<ConstantValue> {
+    let value = match operator {
+        "+" => a + b,
+        "-" => a - b,
+        "*" => a * b,
+        "/" => a / b,
+        _ => return None,
+    };
+    Some(ConstantValue::Double(value))
+}
+
+fn fold_integral(operator: &str, a: i64, b: i64, promoted: &JType) -> Option<ConstantValue> {
     let long = promoted.is_primitive_named("long");
     if !long && !promoted.is_primitive_named("int") {
         return None;
     }
     let value = match operator {
-        "+" => a.wrapping_add(*b),
-        "-" => a.wrapping_sub(*b),
-        "*" => a.wrapping_mul(*b),
-        "/" if *b != 0 => a.wrapping_div(*b),
-        "%" if *b != 0 => a.wrapping_rem(*b),
+        "+" => a.wrapping_add(b),
+        "-" => a.wrapping_sub(b),
+        "*" => a.wrapping_mul(b),
+        "/" if b != 0 => a.wrapping_div(b),
+        "%" if b != 0 => a.wrapping_rem(b),
         "&" => a & b,
         "|" => a | b,
         "^" => a ^ b,

@@ -141,7 +141,18 @@ impl Typer {
             self.walk(body);
         }
         self.frames.pop();
+        self.note_types(member.outer);
         self.scope = saved;
+    }
+
+    /// Records the type every `typeType` under `node` writes, after the expressions, so a
+    /// declared type is a fact of its own span (rules ask for the type a declaration names).
+    fn note_types(&mut self, node: &SyntaxNode) {
+        if node.kind == "typeType" {
+            let typed = Typed::maybe(self.written(node));
+            self.record(node, &typed);
+        }
+        node.children.iter().for_each(|part| self.note_types(part));
     }
 
     pub(super) fn declare(&mut self, node: &SyntaxNode, info: &DeclInfo) {
