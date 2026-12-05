@@ -28,7 +28,6 @@ fn enclosed(ancestors: &[&SyntaxNode], boundary: &Boundary) -> bool {
 
 /// The nodes of `kinds` (with text matching `pattern`, when given) reported when they are
 /// `inside` the boundary, or when they are not.
-#[must_use]
 pub fn ancestor_check(
     kinds: BTreeSet<String>,
     boundary: Boundary,
