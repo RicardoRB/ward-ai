@@ -107,3 +107,51 @@ pub fn class_shape(mode: Mode) -> FindBoxed {
             .collect()
     })
 }
+
+/// Two statements in a row that append to the same builder.
+pub fn consecutive_appends() -> FindBoxed {
+    let append = regex("^(\\w+)\\.append\\((?:[^()]|\\([^()]*\\))*+\\);$");
+    Box::new(move |root, _| {
+        let builder = |node: &SyntaxNode| append.captures(&text(node)).map(|found| found.text(1).to_owned());
+        let mut hits = Vec::new();
+        for block in visits(root, &|k| k == "block") {
+            let statements: Vec<&SyntaxNode> = block.node.children.iter().filter(|n| !n.kind.starts_with('\'')).collect();
+            hits.extend(
+                statements
+                    .windows(2)
+                    .filter(|pair| builder(pair[0]).is_some() && builder(pair[0]) == builder(pair[1]))
+                    .map(|pair| Hit::at(pair[0].span)),
+            );
+        }
+        hits
+    })
+}
+
+fn implements_generic_comparable(class: &SyntaxNode) -> bool {
+    class.children.windows(2).any(|pair| pair[0].kind == "'implements'" && text(&pair[1]).contains("Comparable<"))
+}
+
+fn declares_covariant_only(class: &SyntaxNode) -> bool {
+    let own = name(class);
+    let signatures: Vec<Vec<String>> =
+        methods(class).into_iter().filter(|m| name(m) == "compareTo").map(super::jnodes::parameter_types).collect();
+    signatures.iter().any(|p| *p == [own.clone()]) && !signatures.iter().any(|p| *p == ["Object".to_owned()])
+}
+
+/// A class with only a `compareTo` of its own type and no generic `Comparable`.
+pub fn covariant_compare_to(abstract_class: bool) -> FindBoxed {
+    Box::new(move |root, _| {
+        visits(root, &|k| k == "classDeclaration")
+            .into_iter()
+            .filter(|visit| super::jnodes::modifiers(visit).iter().any(|m| m == "abstract") == abstract_class)
+            .map(|visit| visit.node)
+            .filter(|class| {
+                superclass(class).is_none()
+                    && super::jnodes::kid(class, "typeParameters").is_none()
+                    && !implements_generic_comparable(class)
+            })
+            .filter(|class| declares_covariant_only(class))
+            .map(|class| Hit::at(class.span))
+            .collect()
+    })
+}
