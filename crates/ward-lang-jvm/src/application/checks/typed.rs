@@ -10,6 +10,8 @@ use crate::domain::checks::typed_misc as misc;
 use crate::domain::checks::{enum_switch, typed_scope};
 use crate::domain::checks::call_facts;
 use crate::domain::checks::operands::{self, Range};
+use crate::domain::checks::simple as syntax;
+use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
 use crate::domain::checks::support::{TypedCheck, TypedFind};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
@@ -48,7 +50,7 @@ fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 /// The typed checks, by name.
 pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
-    BTreeMap::from_iter(misc_checks().into_iter().chain(scope_checks()).chain(operand_checks()).chain([
+    BTreeMap::from_iter(misc_checks().into_iter().chain(scope_checks()).chain(operand_checks()).chain(syntax_checks()).chain([
         ("call-match".to_owned(), CheckFactory::new(call_match)),
         ("lines".to_owned(), CheckFactory::new(lines)),
         ("call-facts".to_owned(), CheckFactory::new(call_facts)),
@@ -295,4 +297,43 @@ fn operand_checks() -> Vec<(String, CheckFactory)> {
         ("typed-call".to_owned(), CheckFactory::new(typed_call)),
         ("call-arguments".to_owned(), CheckFactory::new(call_arguments)),
     ]
+}
+
+fn message_only(find: Find) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = FindCheck::new(body.required("message")?, Box::new(find));
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })
+}
+
+fn with_limit(key: &'static str, build: fn(usize) -> FindBoxed) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let max = body.integer(key)?;
+        let message = body.required("message")?.replace("{max}", &max.to_string());
+        Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, build(max)))))
+    })
+}
+
+fn syntax_checks() -> Vec<(String, CheckFactory)> {
+    let table: [(&str, Find); 11] = [
+        ("package-info-types", syntax::PACKAGE_INFO_TYPES),
+        ("one-top-level-class", syntax::ONE_TOP_LEVEL_CLASS),
+        ("unit-test-without-assert", syntax::UNIT_TEST_WITHOUT_ASSERT),
+        ("control-flow-in-test", syntax::CONTROL_FLOW_IN_TEST),
+        ("no-enum-trailing-comma", syntax::NO_ENUM_TRAILING_COMMA),
+        ("sealed-should-have-permits-list", syntax::SEALED_SHOULD_HAVE_PERMITS_LIST),
+        ("avoid-reassigning-catch-variables", syntax::AVOID_REASSIGNING_CATCH_VARIABLES),
+        ("suspicious-hashcode-name", syntax::SUSPICIOUS_HASH_CODE_NAME),
+        ("single-method-singleton", syntax::SINGLE_METHOD_SINGLETON),
+        ("unnecessary-warning-suppression", syntax::UNNECESSARY_WARNING_SUPPRESSION),
+        ("protected-in-final", syntax::PROTECTED_IN_FINAL),
+    ];
+    let mut all: Vec<(String, CheckFactory)> = table
+        .into_iter()
+        .map(|(name, find)| (name.to_owned(), message_only(find)))
+        .collect();
+    all.push(("static-import-count".to_owned(), with_limit("max", syntax::static_import_count_limit)));
+    all.push(("import-count".to_owned(), with_limit("minimum", syntax::import_count)));
+    all.push(("unit-test-assert-count".to_owned(), with_limit("max", syntax::unit_test_assert_count)));
+    all
 }
