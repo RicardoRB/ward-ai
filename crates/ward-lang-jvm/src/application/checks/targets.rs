@@ -2,6 +2,8 @@
 use super::typed::plain;
 use crate::domain::checks::compact_accessor::compact_constructor_accessor;
 use crate::domain::checks::support::{TypedCheck, TypedFind, TypedHitCheck, TypedHitFind};
+use crate::domain::checks::equals_checks as equals;
+use crate::domain::checks::result_checks as results;
 use crate::domain::checks::target_facts as facts;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
@@ -57,8 +59,43 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             spans(facts::string_comparison_need, facts::parameter_string_comparison),
         ),
         (
+            "ignored-result".to_owned(),
+            CheckFactory::new(ignored_result),
+        ),
+        (
+            "proto-string-equality".to_owned(),
+            spans(results::proto_string_need, results::proto_string_equality),
+        ),
+        (
+            "vararg-primitive-array".to_owned(),
+            spans(results::vararg_need, results::vararg_primitive_array),
+        ),
+        (
+            "confusing-argument-to-varargs-method".to_owned(),
+            hits(results::vararg_need, results::confusing_vararg),
+        ),
+        (
+            "unchecked-equals-cast".to_owned(),
+            plain(equals::unchecked_equals_cast),
+        ),
+        (
+            "incompatible-equals-operand".to_owned(),
+            spans(equals::incompatible_need, equals::incompatible_equals_operand),
+        ),
+        (
             "compact-constructor-accessor".to_owned(),
             plain(compact_constructor_accessor),
         ),
     ])
+}
+
+fn ignored_result(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(
+        body.required("message")?,
+        results::ignored_need(),
+        results::ignored_result(
+            body.optional_strings("types")?,
+            body.optional_strings("return-types")?,
+        ),
+    ))))
 }
