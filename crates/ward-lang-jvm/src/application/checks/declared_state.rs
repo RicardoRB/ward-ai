@@ -10,6 +10,7 @@ use crate::domain::checks::enclosing_method::{self, Criteria as EnclosingCriteri
 use crate::domain::checks::equals_inheritance::{self, Mode};
 use crate::domain::checks::exposed_state::{self, Criteria};
 use crate::domain::checks::god_class;
+use crate::domain::checks::import_order::{self, Order};
 use crate::domain::checks::inherited_signature::{self, Mode as SignatureMode};
 use crate::domain::checks::inner_class_use;
 use crate::domain::checks::int_limit_comparison;
@@ -65,6 +66,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ),
         ("data-class".to_owned(), CheckFactory::new(data_class)),
         ("god-class".to_owned(), CheckFactory::new(god_class)),
+        ("import-order".to_owned(), CheckFactory::new(import_order)),
         (
             "close-resource".to_owned(),
             CheckFactory::new(close_resource),
@@ -282,4 +284,21 @@ fn god_class(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         god_class::god_class(),
     );
     Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn import_order(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let order = Order {
+        groups: if body.contains("groups") {
+            body.string_list("groups")?
+        } else {
+            Vec::new()
+        },
+        ordered: body.boolean_or("ordered", true)?,
+        separated: body.boolean_or("separated", false)?,
+        case_sensitive: body.boolean_or("case-sensitive", true)?,
+    };
+    built(
+        body,
+        import_order::import_order(&order).map_err(BodyError::Invalid)?,
+    )
 }

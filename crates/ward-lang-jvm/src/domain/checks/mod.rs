@@ -39,6 +39,7 @@ pub mod god_class;
 pub mod guarded_by;
 pub mod hidden_field;
 pub mod identity;
+pub mod import_order;
 pub mod imports;
 pub mod impossible_conversion;
 pub mod inherited;

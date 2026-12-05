@@ -9,15 +9,16 @@ const IMPORT: &str = "importDeclaration";
 const NAME: &str = "qualifiedName";
 
 /// One `import` of a file, without module imports.
-struct Import {
-    name: String,
-    is_static: bool,
-    star: bool,
-    span: Span,
+pub struct Import {
+    pub name: String,
+    pub is_static: bool,
+    pub star: bool,
+    pub span: Span,
 }
 
 impl Import {
-    fn full_name(&self) -> String {
+    /// The name as written, with the star when there is one.
+    pub fn full_name(&self) -> String {
         if self.star {
             format!("{}.*", self.name)
         } else {
@@ -25,11 +26,13 @@ impl Import {
         }
     }
 
-    fn parent(&self) -> &str {
+    /// The name without its last segment.
+    pub fn parent(&self) -> &str {
         self.name.rsplit_once('.').map_or("", |(parent, _)| parent)
     }
 
-    fn class_part(&self) -> &str {
+    /// The name without its last segment; for a star import, the name itself.
+    pub fn class_part(&self) -> &str {
         if self.star { &self.name } else { self.parent() }
     }
 }
@@ -62,7 +65,8 @@ fn all_imports(root: &SyntaxNode) -> Vec<(Import, bool)> {
         .collect()
 }
 
-fn declarations(root: &SyntaxNode) -> Vec<Import> {
+/// The type and static imports of `root`, in source order.
+pub fn declarations(root: &SyntaxNode) -> Vec<Import> {
     all_imports(root)
         .into_iter()
         .filter(|(_, module)| !module)
