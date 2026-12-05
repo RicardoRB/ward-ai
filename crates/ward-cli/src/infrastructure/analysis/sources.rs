@@ -54,10 +54,8 @@ fn walk_manifests(root: &Path, directory: &Path, names: &BTreeSet<String>, ignor
             if !skips_directory(&name) && !ignored.contains(&format!("{relative}/")) {
                 walk_manifests(root, &path, names, ignored, texts)?;
             }
-        } else if wanted(names, &name) && !ignored.contains(&relative) {
-            if let Ok(text) = fs::read_to_string(&path) {
-                texts.insert(relative, text);
-            }
+        } else if wanted(names, &name) && !ignored.contains(&relative) && let Ok(text) = fs::read_to_string(&path) {
+            texts.insert(relative, text);
         }
     }
     Ok(())
