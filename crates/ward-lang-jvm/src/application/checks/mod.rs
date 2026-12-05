@@ -1,4 +1,5 @@
 //! The declarative checks that only Java rules use, and the providers a Java run registers.
+mod kotlin;
 mod typed;
 
 use std::collections::BTreeMap;
@@ -16,6 +17,7 @@ impl CheckProvider for JvmCheckProvider {
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
         let mut all = BTreeMap::new();
         all.extend(typed::checks());
+        all.extend(kotlin::checks());
         all
     }
 }
@@ -23,5 +25,11 @@ impl CheckProvider for JvmCheckProvider {
 /// Every provider a run over Java files registers: the shared checks, then the Java ones.
 #[must_use]
 pub fn java_providers() -> Vec<Box<dyn CheckProvider>> {
+    vec![Box::new(CoreCheckProvider), Box::new(JvmCheckProvider)]
+}
+
+/// Every provider a run over Kotlin files registers: the shared checks, then the JVM ones.
+#[must_use]
+pub fn kotlin_providers() -> Vec<Box<dyn CheckProvider>> {
     vec![Box::new(CoreCheckProvider), Box::new(JvmCheckProvider)]
 }
