@@ -146,6 +146,7 @@ const CONTEXTUAL: &[&str] = &[
     "borrowing",
     "consuming",
     "sending",
+    "isolated",
     "each",
     "consume",
     "macro",

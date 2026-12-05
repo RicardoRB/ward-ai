@@ -49,7 +49,7 @@ fn differing(folder: &str, count: usize) -> Vec<String> {
 
 #[test]
 fn every_syntax_fixture_gives_the_swift_tree() {
-    let failed = differing("swift", 56);
+    let failed = differing("swift", 57);
     assert!(failed.is_empty(), "{} differ:\n{}", failed.len(), failed.join("\n"));
 }
 
