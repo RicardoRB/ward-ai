@@ -115,6 +115,17 @@ fn a_chosen_architecture_writes_its_file_once() {
 }
 
 #[test]
+fn ci_github_writes_a_workflow_that_installs_this_release() {
+    let repository = Repository::uv(SUCCEEDS);
+    assert_eq!(repository.init(&["--yes", "--ci", "gitlab"]).1, "ward: Unknown CI provider 'gitlab'. Supported providers: github\n");
+    let (out, _, code) = repository.init(&["--yes", "--ci", "github"]);
+    assert!(out.contains("Wrote Ward section: ROOT/.github/workflows/ward.yml\n") && code == Some(0), "{out}");
+    let workflow = repository.read(".github/workflows/ward.yml").unwrap_or_default();
+    assert!(workflow.starts_with("# ward-owned: github-ci v1 begin\nname: Ward\n"), "{workflow}");
+    assert!(workflow.contains("        run: uv sync --locked --group ward\n") && workflow.contains(&format!("WARD_VERSION: v{}\n", env!("CARGO_PKG_VERSION"))), "{workflow}");
+}
+
+#[test]
 fn a_dry_run_lists_a_conflict_and_changes_nothing() {
     let repository = Repository::empty();
     repository.write("requirements.txt", "requests==2.32.0\n");
@@ -162,7 +173,7 @@ fn wrong_options_name_the_supported_values() {
 #[test]
 fn what_this_build_does_not_write_yet_is_refused() {
     let repository = Repository::uv(SUCCEEDS);
-    assert_eq!(repository.init(&["--yes", "--ci", "github"]).1, "ward: ward init --ci is not available in the Rust build yet: it would write its files. Use Ward 0.12.x for it.\n");
+    assert_eq!(repository.init(&["--yes", "--project", "a"]).1, "ward: ward init --project is not available in the Rust build yet: it would write its files. Use Ward 0.12.x for it.\n");
     assert_eq!(Repository::empty().init(&["--yes"]).1, "ward: No supported project detected in ..\n");
 }
 

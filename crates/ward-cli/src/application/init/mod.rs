@@ -1,5 +1,6 @@
 //! The use cases of `ward init` and the configuration changes it shares with `ward integrate`.
 
+pub mod ci;
 pub mod dotnet;
 pub mod jvm;
 pub mod node;

@@ -135,6 +135,8 @@ pub struct InitArgs {
     pub replace_scripts: bool,
     /// The Xcode scheme of an Xcode project, instead of the one shared scheme.
     pub scheme: Option<String>,
+    /// The CI provider whose workflow init writes.
+    pub ci: Option<String>,
     pub unported: Option<&'static str>,
 }
 
@@ -328,7 +330,7 @@ static INIT_OPTIONS: [Opt; 22] = [
 
 /// The `ward init` options whose files this build does not write yet.
 const INIT_UNPORTED_FLAGS: [&str; 4] = ["--agent-rules", "--quality-hooks", "--remove-quality-hooks", "--shared-hooks"];
-const INIT_UNPORTED_VALUES: [&str; 2] = ["--ci", "--project"];
+const INIT_UNPORTED_VALUES: [&str; 1] = ["--project"];
 
 static HOOK_CLAUDE_OPTIONS: [Opt; 4] = [
     flag(VERBOSE, None),
@@ -679,6 +681,7 @@ fn init_action(rest: &[String], base: usize) -> Action {
             gates: split(found.all("--gate")),
             integrations: split(found.all("--integration")),
             architecture: found.last("--architecture").map(str::to_owned),
+            ci: found.last("--ci").map(str::to_owned),
             dry_run: found.has("--dry-run"),
             overwrite: found.has("--overwrite"),
             yes: found.has("--yes"),
@@ -927,7 +930,7 @@ mod tests {
         assert!(parse(&words("--verbose check"), None).verbose);
         assert!(parse(&words("check --verbose"), None).verbose);
         assert!(!parse(&words("check"), None).verbose);
-        assert_eq!(action("init --gate mypy,pytest --integration none -C app --ci github --yes"), Action::Init(InitArgs { directory: Some(PathBuf::from("app")), gates: vec!["mypy".into(), "pytest".into()], integrations: vec!["none".into()], yes: true, unported: Some("--ci"), ..InitArgs::default() }));
+        assert_eq!(action("init --gate mypy,pytest --integration none -C app --ci github --yes"), Action::Init(InitArgs { directory: Some(PathBuf::from("app")), gates: vec!["mypy".into(), "pytest".into()], integrations: vec!["none".into()], yes: true, ci: Some("github".into()), ..InitArgs::default() }));
         assert_eq!(action("init -V"), Action::Silent(0));
         assert_eq!(action("doctor -C app"), Action::Doctor(Some(PathBuf::from("app"))));
         assert_eq!(action("doctor -V"), Action::Silent(0));

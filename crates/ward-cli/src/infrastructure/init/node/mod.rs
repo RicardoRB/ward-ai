@@ -176,7 +176,8 @@ impl ToolchainSetup for NodeSetup {
             dependencies.extend(entries.filter_map(|(name, version)| Some((name.clone(), version.as_str()?.to_owned()))));
         }
         let script = |name: &str| manifest.get("scripts").and_then(|scripts| scripts.get(name)).and_then(Value::as_str).map(str::to_owned);
-        PackageManifest { dependencies, check: script("check"), prepare: script("prepare") }
+        let package_manager = manifest.get("packageManager").and_then(Value::as_str).map(str::to_owned);
+        PackageManifest { dependencies, check: script("check"), prepare: script("prepare"), package_manager }
     }
 
     /// Vitest prefers vitest.config over vite.config, so a Ward vitest.config would hide the user's.

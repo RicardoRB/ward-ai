@@ -88,7 +88,7 @@ pub fn run_process() -> i32 {
 /// The use case of `ward init`.
 fn init_service(executor: &Rc<ProcessCommandExecutor>) -> InitService {
     let setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)> = vec![(Toolchain::Python, Box::new(PythonSetup::new(executor.clone()))), (Toolchain::Jvm, Box::new(JvmSetup::new(executor.clone()))), (Toolchain::Rust, Box::new(RustSetup)), (Toolchain::Dotnet, Box::new(DotnetSetup)), (Toolchain::Swift, Box::new(SwiftSetup::new(executor.clone()))), (Toolchain::Node, Box::new(NodeSetup::new(executor.clone())))];
-    InitService::new(setups, Box::new(GitInitEnvironment::new(executor.clone())), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::new(integrations()))
+    InitService::new(setups, Box::new(GitInitEnvironment::new(executor.clone())), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::new(integrations())).with_version(env!("CARGO_PKG_VERSION"))
 }
 
 /// The use cases of `ward integrate` and `ward hook`.

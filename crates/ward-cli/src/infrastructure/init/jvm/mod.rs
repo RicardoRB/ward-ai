@@ -312,6 +312,10 @@ fn java_files(directory: &Path) -> Vec<PathBuf> {
 }
 
 impl ToolchainSetup for JvmSetup {
+    fn runtime_jdk(&self, project: &Project) -> Option<u32> {
+        self.inspect(project).runtime_jdk
+    }
+
     fn runner_available(&self, project: &Project) -> bool {
         project.wrapper || on_path(project.build_tool.executable())
     }

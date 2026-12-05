@@ -142,6 +142,8 @@ pub struct PackageManifest {
     pub dependencies: BTreeMap<String, String>,
     pub check: Option<String>,
     pub prepare: Option<String>,
+    /// The `packageManager` field, such as `yarn@4.5.0`.
+    pub package_manager: Option<String>,
 }
 
 impl PackageManifest {
@@ -174,6 +176,8 @@ pub struct InitSelection {
     pub gates: Vec<String>,
     pub integrations: Vec<String>,
     pub architecture: String,
+    /// The CI provider whose workflow init writes, if any.
+    pub ci: Option<String>,
     /// Whether the user chose the style, so init writes `ward-architecture.toml` once.
     pub architecture_chosen: bool,
     pub prompt_hook: bool,
@@ -291,6 +295,10 @@ pub trait ToolchainSetup {
     /// Notes about gates the preset leaves out or cannot enforce on this project.
     fn notes(&self, _project: &Project, _preset: Option<Preset>) -> Vec<String> {
         Vec::new()
+    }
+    /// The JDK that runs the project's build, when the toolchain has one.
+    fn runtime_jdk(&self, _project: &Project) -> Option<u32> {
+        None
     }
     /// The members of a workspace root that hold sources; none for any other project.
     fn workspace_members(&self, _project: &Project) -> Vec<WorkspaceMember> {

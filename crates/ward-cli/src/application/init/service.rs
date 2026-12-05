@@ -1,6 +1,7 @@
 //! `ward init` for one project: the gates a selection resolves to, the plan of the files it changes,
 //! and the run that writes them, restoring every file when a step fails.
 
+use super::ci;
 use super::dotnet::{self, DotnetTools};
 use super::jvm::{self, JvmTools};
 use super::node::{self, NodeTools};
@@ -51,6 +52,8 @@ pub struct InitService {
     files: Box<dyn InitFiles>,
     sections: Box<dyn OwnedSectionGeneration>,
     integrations: Rc<Vec<Box<dyn AgentIntegration>>>,
+    /// The Ward release a CI workflow installs.
+    version: String,
 }
 
 /// The changes a run made so far, undone in reverse order when a later step fails.
@@ -66,7 +69,12 @@ struct Applied {
 
 impl InitService {
     pub fn new(setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)>, environment: Box<dyn InitEnvironment>, files: Box<dyn InitFiles>, sections: Box<dyn OwnedSectionGeneration>, integrations: Rc<Vec<Box<dyn AgentIntegration>>>) -> InitService {
-        InitService { setups, environment, files, sections, integrations }
+        InitService { setups, environment, files, sections, integrations, version: "dev".to_owned() }
+    }
+
+    /// The service with the Ward release a CI workflow installs.
+    pub fn with_version(self, version: &str) -> InitService {
+        InitService { version: version.to_owned(), ..self }
     }
 
     /// Whether this build configures the project's toolchain.
@@ -335,7 +343,7 @@ impl InitService {
         changes.extend(self.setup(project)?.plan_build(project, &gates, selection.preset, &mut |_| approved)?);
         let rule_files = self.rule_files(project, selection.preset, &gates);
         changes.extend(rule_files.iter().map(|(target, action)| PlannedFileChange { file: target.file().to_path_buf(), action: *action, details: detail(target) }));
-        for section in self.owned_sections(project, selection, &gates) {
+        for section in self.owned_sections(project, selection, &gates)? {
             changes.push(self.sections.plan(&section)?);
         }
         if self.files.read(&project.root.join(EDITORCONFIG)).is_some() {
@@ -370,8 +378,16 @@ impl InitService {
             .collect()
     }
 
-    fn owned_sections(&self, project: &Project, selection: &InitSelection, gates: &[GateOption]) -> Vec<OwnedSection> {
-        let mut sections = vec![OwnedSection { file: project.root.join(".gitignore"), begin: GITIGNORE_BEGIN.to_owned(), end: GITIGNORE_END.to_owned(), body: gitignore(project, gates), whole_file: false }];
+    fn owned_sections(&self, project: &Project, selection: &InitSelection, gates: &[GateOption]) -> Result<Vec<OwnedSection>, String> {
+        let mut sections = Vec::new();
+        if let Some(provider) = &selection.ci {
+            ci::validate(provider)?;
+            let setup = self.setup(project)?;
+            let manifest = setup.package_manifest(&project.root);
+            let facts = ci::Facts { version: &self.version, package_manager: manifest.package_manager.as_deref(), runtime_jdk: setup.runtime_jdk(project) };
+            sections.push(ci::workflow(project, gates, &facts));
+        }
+        sections.push(OwnedSection { file: project.root.join(".gitignore"), begin: GITIGNORE_BEGIN.to_owned(), end: GITIGNORE_END.to_owned(), body: gitignore(project, gates), whole_file: false });
         if gates.iter().any(|gate| gate.id == WARD_FORMAT) && self.files.read(&project.root.join(EDITORCONFIG)).is_none() {
             sections.push(OwnedSection { file: project.root.join(EDITORCONFIG), begin: EDITORCONFIG_BEGIN.to_owned(), end: EDITORCONFIG_END.to_owned(), body: editorconfig(&project.languages), whole_file: true });
         }
@@ -380,7 +396,7 @@ impl InitService {
             let boundary = if layered(project) { layers(&selection.architecture, project.framework == Framework::FastApi) } else { (Vec::new(), Vec::new()) };
             sections.push(OwnedSection { file, begin: ARCHITECTURE_BEGIN.to_owned(), end: ARCHITECTURE_END.to_owned(), body: architecture_file(&selection.architecture, &boundary), whole_file: true });
         }
-        sections
+        Ok(sections)
     }
 
     /// Writes every file of the plan and ward.toml; a failure restores what the run changed.
@@ -439,7 +455,7 @@ impl InitService {
         result.warnings.extend(self.notes(project, selection.preset)?);
         result.warnings.extend(kept);
         self.write_rule_files(project, selection.preset, gates, &mut applied.rule_files, &mut result.preserved)?;
-        for section in self.owned_sections(project, selection, gates) {
+        for section in self.owned_sections(project, selection, gates)? {
             let change = self.sections.apply(&section)?;
             if change.changed {
                 result.sections.push(change.file.clone());
