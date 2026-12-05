@@ -1,0 +1,113 @@
+# Scripts run by the Java ControlFlowBuilder (GoldenDumpTest) and by the Rust one; the dump text of
+# the Java run is in controlflow.golden. `-` is none, `cur` is the current block, a name is a block
+# made by `new <name>`. A node is `add <kind> <line> <mayThrow>`.
+== empty-body
+build m
+== return-in-try-runs-finally-first
+push-try false true
+add call 1 false
+return
+end-try-body
+begin-finally
+add call 1 false
+pop-try
+build m
+== throw-outside-try
+add throw 1 false
+throw
+build m
+== throw-inside-try-reaches-handler
+push-try true false
+add call 1 true
+end-try-body
+begin-catch
+end-catch
+begin-finally
+pop-try
+build m
+== named-loop-continue
+new after
+new header
+edge cur header normal
+move header
+push-loop outer after header
+continue outer
+pop-frame
+move after
+build m
+== jump-without-target-leaves-body
+break -
+continue nowhere
+build m
+== branch-true-false
+new yes
+new no
+add condition 3 false
+branch yes no
+build m
+== call-outside-try-no-exception-edge
+add call 1 true
+build m
+== exception-through-inner-finally
+push-try true false
+push-try false true
+add call 1 true
+end-try-body
+begin-finally
+add cleanup 2 false
+pop-try
+end-try-body
+begin-catch
+end-catch
+begin-finally
+pop-try
+build m
+== break-runs-finally-on-the-way
+new after
+new header
+edge cur header normal
+move header
+push-loop - after header
+push-try false true
+break -
+end-try-body
+begin-finally
+pop-try
+pop-frame
+move after
+build m
+== yield-leaves-switch
+new after
+push-switch after
+add yield 4 false
+yield
+pop-frame
+move after
+build m
+== label-break
+new after
+push-label block after
+break block
+pop-frame
+build m
+== unreachable-empty-blocks-are-dropped
+new unused
+add x 1 false
+build m
+== accesses-and-sites
+add assign 7 false
+access declare x
+access write x
+access parameter p
+access read x
+access capture y
+site call executeQuery st java.sql.Statement 1 -
+site member field - - 0 -
+site write field o - 0 -
+site param input - - 2 Untrusted,Tainted
+site string concat - - 0 -
+site literal text - - 0 -
+site query part - - 0 -
+site content-type header - - 0 -
+site validated check - - 0 -
+build m

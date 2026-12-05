@@ -1,0 +1,73 @@
+# Scripts run by the Java ScopeBuilder (GoldenDumpTest) and by the Rust one; the dump text of the
+# Java run is in scopes.golden. A position is `offset` or `line:offset`, `-` is none.
+== new-builder-has-builtin-and-module
+unit 9 100 visible
+== later-declaration-resolves
+unit 9 100 visible
+open function 0
+reference later 10 read
+close
+declare later variable 20 -
+== before-declaration-in-same-body
+unit 9 100 visible
+reference x 5 read
+declare x variable 10 lexical
+== hoisted-function-is-never-before
+unit 9 100 visible
+reference f 5 read
+declare f function 10 hoisted
+== redeclaration-sees-latest
+unit 9 100 visible
+declare x variable 1 -
+declare x variable 10 -
+reference x 20 read
+== skipped-class-scope
+unit 9 100 skipped
+open class 0
+declare member variable 1 -
+reference member 2 read
+open function 3
+reference member 4 read
+== visible-class-scope
+unit 9 100 visible
+open class 0
+declare member variable 1 -
+open function 3
+reference member 4 read
+== global-and-nonlocal
+unit 9 100 skipped
+declare g variable 1 -
+open function 2
+declare n variable 3 -
+open function 4
+declare g variable 5 global
+declare n variable 6 nonlocal
+reference g 7 write
+reference n 8 write
+== imports-flags-and-delete
+unit 9 100 visible
+import os 1 os - -
+import path 2:3 os.path path exported,type-only
+declare k constant 4 const,destructured
+reference os 5 read
+reference k 6 delete
+reference ghost 7 read
+== open-scope-keeps-unresolved-open
+unit 9 100 visible
+open function 2
+mark-open 2
+reference dynamic 5 read
+== builtins-fill-unresolved
+unit 9 100 visible
+declare print variable 1 -
+reference print 5 read
+reference len 6 read
+reference other 7 read
+builtins len,print,range
+== comprehension-binding
+unit 9 100 visible
+open comprehension 0
+declare item variable 8 -
+reference item 3 read
+open lambda 1
+reference item 2 read

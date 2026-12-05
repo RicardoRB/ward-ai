@@ -1,0 +1,33 @@
+//! The intermediate representation that frontends produce and rules read.
+
+mod cfg_builder;
+mod cfg_dump;
+mod cfg_frames;
+mod cfg_jumps;
+mod cfg_tries;
+mod compaction;
+mod finding;
+mod flow;
+mod flow_graph;
+mod source;
+mod span;
+mod summary;
+mod syntax;
+
+pub use cfg_builder::ControlFlowBuilder;
+pub use cfg_dump::render as render_control_flow;
+pub use cfg_jumps::{ControlFlowJumps, YieldOutsideSwitch};
+pub use cfg_tries::ControlFlowTries;
+pub use finding::{
+    AnalysisFinding, AnalysisLanguage, AnalysisSeverity, Confidence, FindingDetail, FlowStep,
+    finding_order, sorted_distinct,
+};
+pub use flow::{
+    AccessKind, FlowEdge, FlowEdgeKind, FlowSite, FlowSiteKind, FlowSites, VariableAccess,
+    VariableAccesses,
+};
+pub use flow_graph::{BasicBlock, ControlFlowGraph};
+pub use source::{SourceUnit, TextFile};
+pub use span::Span;
+pub use summary::{DependencyEdge, ExpressionTypes, FileSummary, Reference, Symbol};
+pub use syntax::SyntaxNode;

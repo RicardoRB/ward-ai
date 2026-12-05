@@ -1,0 +1,84 @@
+== new-builder-has-builtin-and-module
+module
+references
+== later-declaration-resolves
+module
+  variable later @1:21
+  function @1:1
+references
+  1:11 later read -> module variable later @1:21
+== before-declaration-in-same-body
+module
+  variable x @1:11 [lexical]
+references
+  1:6 x read -> module variable x @1:11 before-declaration
+== hoisted-function-is-never-before
+module
+  function f @1:11 [hoisted]
+references
+  1:6 f read -> module function f @1:11
+== redeclaration-sees-latest
+module
+  variable x @1:2
+  variable x @1:11
+references
+  1:21 x read -> module variable x @1:11
+== skipped-class-scope
+module
+  class @1:1
+    variable member @1:2
+    function @1:4
+references
+  1:3 member read -> class variable member @1:2
+  1:5 member read -> unresolved
+== visible-class-scope
+module
+  class @1:1
+    variable member @1:2
+    function @1:4
+references
+  1:5 member read -> class variable member @1:2
+== global-and-nonlocal
+module
+  variable g @1:2
+  function @1:3
+    variable n @1:4
+    function @1:5
+      variable g @1:6 [global]
+      variable n @1:7 [nonlocal]
+references
+  1:8 g write -> module variable g @1:2
+  1:9 n write -> function variable n @1:4
+== imports-flags-and-delete
+module
+  import os @1:2 from os
+  import path @2:4 [type_only,exported] from os.path
+  constant k @1:5 [const,destructured]
+references
+  1:6 os read -> module import os @1:2
+  1:7 k delete -> module constant k @1:5
+  1:8 ghost read -> unresolved
+== open-scope-keeps-unresolved-open
+module
+  function @1:3 open
+references
+  1:6 dynamic read -> unresolved open
+== builtins-fill-unresolved
+builtin
+  builtin len @1:1
+  builtin print @1:1
+  builtin range @1:1
+  module
+    variable print @1:2
+references
+  1:6 print read -> module variable print @1:2
+  1:7 len read -> builtin builtin len @1:1
+  1:8 other read -> unresolved
+== comprehension-binding
+module
+  comprehension @1:1
+    variable item @1:9
+    lambda @1:2
+references
+  1:3 item read -> comprehension variable item @1:9
+  1:4 item read -> comprehension variable item @1:9
