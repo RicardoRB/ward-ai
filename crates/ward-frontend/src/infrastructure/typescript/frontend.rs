@@ -48,12 +48,48 @@ impl TypeScriptFrontend {
         if plain.is_ok() {
             return plain;
         }
-        let masked = mask_export_type_star(text);
+        let masked = separate_call_from_block(&mask_export_type_star(text));
         if masked == text {
             return plain;
         }
         shape_with(text, &masked, &language, Dialect::TypeScript).or(plain)
     }
+}
+
+/// Returns the text with the space before the `{` of each line that is only `name (args) {` turned
+/// into a `;`: the ANTLR grammar reads such a line, a method cut out of its class in a code
+/// fragment, as a call statement with an empty `eos` followed by a block, which tree-sitter
+/// rejects. The builder ignores the `;` (see `is_semicolon`) and `collect` drops its leaf.
+fn separate_call_from_block(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for line in text.split_inclusive('\n') {
+        let body = line.trim_end();
+        match call_then_block(body) {
+            Some(space) => {
+                out.push_str(&line[..space]);
+                out.push(';');
+                out.push_str(&line[space + 1..]);
+            }
+            None => out.push_str(line),
+        }
+    }
+    out
+}
+
+/// The offset of the space before the final `{` of `line` when it is `name (args) {`.
+fn call_then_block(line: &str) -> Option<usize> {
+    let head = line.strip_suffix('{')?;
+    let call = head.trim_end();
+    if call.len() == head.len() || !call.ends_with(')') {
+        return None;
+    }
+    let open = call.find('(')?;
+    let name = call[..open].trim();
+    let arguments = &call[open + 1..call.len() - 1];
+    let named = name.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_' || c == '$')
+        && name.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '$');
+    let statement = ["if", "for", "while", "switch", "catch", "with"].contains(&name);
+    (named && !statement && !arguments.contains(['(', ')'])).then_some(head.len() - 1)
 }
 
 /// Returns the text with the `type` of each `export type *` overwritten by spaces:
@@ -137,6 +173,8 @@ fn shape_with(
     let mut leaves = Vec::new();
     let mut comments = Vec::new();
     collect(root, &mut leaves, &mut comments);
+    // A leaf over blanks of the source is a `;` a repair put in the parse text.
+    leaves.retain(|&(s, e)| !text[s..e].trim().is_empty());
     leaves.extend(masked_words(text, parse_text));
     leaves.sort_unstable();
     hidden_spaces(text, &leaves, &mut comments);

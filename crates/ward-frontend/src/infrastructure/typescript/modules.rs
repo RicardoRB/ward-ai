@@ -318,6 +318,11 @@ impl B<'_, '_> {
                     }
                     return statement(self.interface_declaration(decl, export));
                 }
+                // `classDeclaration` takes `Export Default?` itself and comes before
+                // `exportStatement` in `statement`, so ANTLR reads `export default class` as one.
+                "class_declaration" | "abstract_class_declaration" if default.is_some() => {
+                    return statement(self.class_declaration_with(decl, &[], export, default));
+                }
                 "type_alias_declaration" => return statement(self.type_alias(decl, export)),
                 "enum_declaration" | "internal_module" | "module" | "ambient_declaration" => {
                     let mut v = Vec::new();

@@ -102,8 +102,8 @@ fn minified(name: &str) -> bool {
     [".min.js", ".min.mjs", ".min.cjs"].iter().any(|suffix| name.ends_with(suffix))
 }
 
-/// Python, Java, Swift, C#, TypeScript and JavaScript have a frontend in the Rust build so far;
-/// each caller picks its languages.
+/// Python, Java, Swift, C#, Rust, TypeScript and JavaScript have a frontend in the Rust build so
+/// far; each caller picks its languages.
 fn language_of(file_name: &str) -> Option<AnalysisLanguage> {
     let (_, extension) = file_name.rsplit_once('.')?;
     match extension.to_lowercase().as_str() {
@@ -111,6 +111,7 @@ fn language_of(file_name: &str) -> Option<AnalysisLanguage> {
         "java" => Some(AnalysisLanguage::Java),
         "swift" => Some(AnalysisLanguage::Swift),
         "cs" => Some(AnalysisLanguage::CSharp),
+        "rs" => Some(AnalysisLanguage::Rust),
         "ts" | "tsx" => Some(AnalysisLanguage::TypeScript),
         "js" | "jsx" | "mjs" | "cjs" => Some(AnalysisLanguage::JavaScript),
         _ => None,

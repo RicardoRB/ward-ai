@@ -2,9 +2,11 @@
 
 mod declaration;
 mod duplicate;
+mod flow_checks;
 mod forbidden_node;
 mod identifier_pattern;
 mod line_length;
+mod lines;
 mod literal;
 mod measured;
 mod metric;
@@ -26,9 +28,11 @@ mod walk;
 
 pub use declaration::previous_siblings;
 pub use duplicate::DuplicateCheck;
+pub use flow_checks::UnreachableCodeCheck;
 pub use forbidden_node::{Condition, ForbiddenNodeCheck, Implicit, Position};
 pub use identifier_pattern::{IdentifierPatternCheck, NameSite, first_descendant};
 pub use line_length::LineLengthCheck;
+pub use lines::LinesCheck;
 pub use literal::LiteralCheck;
 pub use measured::{CountCheck, DepthCheck};
 pub use metric::MetricCheck;

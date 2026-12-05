@@ -5,3 +5,4 @@ pub mod ecma;
 pub mod java;
 pub mod python;
 pub mod swift;
+pub mod rust;

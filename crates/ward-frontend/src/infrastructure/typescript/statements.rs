@@ -86,7 +86,7 @@ impl B<'_, '_> {
     /// `eos` at the end of statement `n`: its `;`, the end of the file, or nothing.
     pub(super) fn eos(&self, n: Node) -> J {
         let last = ch(n).into_iter().last();
-        if let Some(semi) = last.filter(|c| c.kind() == ";")
+        if let Some(semi) = last.filter(|c| self.is_semicolon(*c))
             && !self.consumed.borrow().contains(&semi.start_byte())
         {
             return r("eos", vec![self.lit(semi)]);
@@ -109,8 +109,14 @@ impl B<'_, '_> {
         ch(n)
             .into_iter()
             .last()
-            .filter(|c| c.kind() == ";" && !self.consumed.borrow().contains(&c.start_byte()))
+            .filter(|c| self.is_semicolon(*c) && !self.consumed.borrow().contains(&c.start_byte()))
             .map(|c| self.lit(c))
+    }
+
+    /// Whether `c` is a `;` of the source, not one a repair put in the parse text (see
+    /// `separate_call_from_block`).
+    fn is_semicolon(&self, c: Node) -> bool {
+        c.kind() == ";" && self.src.text(c) == ";"
     }
 
     /// `statement`.
