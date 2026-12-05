@@ -10,6 +10,9 @@ pub enum BuildTool {
     Pnpm,
     Yarn,
     Bun,
+    Uv,
+    Poetry,
+    Pip,
 }
 
 impl BuildTool {
@@ -22,6 +25,9 @@ impl BuildTool {
             BuildTool::Pnpm => "pnpm",
             BuildTool::Yarn => "yarn",
             BuildTool::Bun => "bun",
+            BuildTool::Uv => "uv",
+            BuildTool::Poetry => "poetry",
+            BuildTool::Pip => "pip",
         }
     }
 }

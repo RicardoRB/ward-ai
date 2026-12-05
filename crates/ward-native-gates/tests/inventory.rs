@@ -11,6 +11,7 @@ use ward_native_gates::domain::process::{CommandOutput, CommandRunner};
 use ward_native_gates::domain::project::{BuildTool, Project};
 use ward_native_gates::infrastructure::dependency::maven::MavenDependencySource;
 use ward_native_gates::infrastructure::dependency::node::NodeDependencySource;
+use ward_native_gates::infrastructure::dependency::python::PythonDependencySource;
 
 /// Answers every command with the recorded Maven output of the fixture.
 struct Recorded(String);
@@ -48,5 +49,17 @@ fn node(name: &str, build_tool: BuildTool) -> String {
 fn npm_lockfile_versions_1_to_3_equal_expected() {
     for name in ["npm-v1", "npm-v2", "npm-v3"] {
         assert_eq!(node(name, BuildTool::Npm), expected(name), "{name}");
+    }
+}
+
+fn python(name: &str, build_tool: BuildTool) -> String {
+    let project = Project { root: fixtures().join(name), build_tool, wrapper: false };
+    render(&PythonDependencySource.read(&project).expect("inventory"))
+}
+
+#[test]
+fn python_fixtures_equal_expected() {
+    for (name, tool) in [("pip", BuildTool::Pip), ("pip-includes", BuildTool::Pip), ("poetry", BuildTool::Poetry), ("uv-single", BuildTool::Uv), ("uv-workspace", BuildTool::Uv)] {
+        assert_eq!(python(name, tool), expected(name), "{name}");
     }
 }
