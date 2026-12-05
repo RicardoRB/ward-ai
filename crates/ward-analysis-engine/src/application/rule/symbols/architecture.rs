@@ -3,6 +3,7 @@
 //! depend on each other (`independence`), as 0.12.x's graph rules report them.
 
 use crate::domain::graph::find_cycles;
+use crate::domain::rule::architecture::in_layer;
 use crate::domain::rule::RuleDefinition;
 use ward_analysis_api::domain::ir::{AnalysisFinding, DependencyEdge, FindingDetail, FlowStep, Span};
 
@@ -65,13 +66,6 @@ fn layers(rule: &RuleDefinition, boundaries: &[(Vec<String>, Vec<String>)], edge
             })
         })
         .collect()
-}
-
-/// Whether a folder of `path`, not its file name, is `layer`; Swift folders compare without case.
-fn in_layer(path: &str, layer: &str) -> bool {
-    let fold = path.ends_with(".swift");
-    let segments: Vec<&str> = path.split('/').collect();
-    segments[..segments.len() - 1].iter().any(|segment| if fold { segment.eq_ignore_ascii_case(layer) } else { *segment == layer })
 }
 
 fn is_test_source(path: &str) -> bool {

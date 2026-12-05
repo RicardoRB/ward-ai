@@ -5,11 +5,12 @@
 mod accessibility;
 pub mod architecture;
 mod cyclic;
+mod general;
 mod unused;
 
 use super::body::RuleBody;
 use super::frontend::FrontendSupport;
-use crate::domain::rule::RuleDefinition;
+use crate::domain::rule::{RuleDefinition, RuleExecutionError};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, FileSummary, SourceUnit};
@@ -24,19 +25,20 @@ pub fn is_symbols_rule(rule: &RuleDefinition) -> bool {
 
 /// The findings of the symbols rules among `rules`, over the summaries of `units`; `files` are the
 /// other files of the project (templates) by path.
+/// The general architecture rules also say why one cannot be evaluated.
 pub(super) fn run(
     units: &[SourceUnit],
     frontends: &[FrontendSupport],
     dependencies: &[DependencySupport],
     rules: &[RuleDefinition],
     files: &BTreeMap<String, String>,
-) -> Vec<AnalysisFinding> {
+) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>) {
     let chosen: Vec<&RuleDefinition> = rules
         .iter()
-        .filter(|rule| is_symbols_rule(rule) && has_check(rule) || architecture::is_rule(rule))
+        .filter(|rule| is_symbols_rule(rule) && has_check(rule) || architecture::is_rule(rule) || general::is_rule(rule))
         .collect();
     if chosen.is_empty() {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     }
     let summaries = summaries(units, frontends, dependencies);
     let edges = edges(units, dependencies, &summaries);
@@ -59,7 +61,13 @@ pub(super) fn run(
     for rule in chosen.iter().filter(|rule| architecture::is_rule(rule)) {
         findings.extend(architecture::findings(rule, &edges));
     }
-    findings
+    let project = general::ProjectView::new(units, &summaries, &edges);
+    let mut errors = Vec::new();
+    for rule in chosen.iter().filter(|rule| general::is_rule(rule)) {
+        findings.extend(general::findings(rule, &project));
+        errors.extend(general::errors(rule, &project));
+    }
+    (findings, errors)
 }
 
 /// The rule body names a check that is one of the symbols checks; Swift names its own.

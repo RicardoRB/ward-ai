@@ -19,7 +19,7 @@ const KEYS: [&str; 11] = [
 ];
 /// Keys the check accepts but the Rust build does not honour; a check that sets one is reported
 /// as not available, never run without it.
-const UNSUPPORTED: [&str; 2] = ["java-classpath", "architecture-file"];
+const UNSUPPORTED: [&str; 1] = ["java-classpath"];
 const RULE_PREFIX: &str = "ward:";
 
 pub fn parse(at: &str, gate_type: &str, gate: &Table) -> Result<AnalysisSettings, WardError> {
@@ -35,11 +35,21 @@ pub fn parse(at: &str, gate_type: &str, gate: &Table) -> Result<AnalysisSettings
     Ok(AnalysisSettings {
         rules: rules(at, gate)?,
         rules_file: rules_file(at, gate)?,
+        architecture_file: architecture_file(at, gate)?,
         unsupported: UNSUPPORTED.iter().filter(|key| gate.contains_key(**key)).map(|key| (*key).to_owned()).collect(),
         layers: layers(at, gate)?,
         cycle_roots: cycle_roots(at, gate)?,
         independence: independence(at, gate)?,
     })
+}
+
+/// `architecture-file`, a relative path that stays inside the project.
+fn architecture_file(at: &str, gate: &Table) -> Result<Option<String>, WardError> {
+    let Some(value) = gate.get("architecture-file") else { return Ok(None) };
+    match value.as_str() {
+        Some(path) if !path.trim().is_empty() && !path.starts_with('/') && !path.contains("..") => Ok(Some(path.to_owned())),
+        _ => Err(WardError::new(format!("'{at}.architecture-file' must be a relative path inside the project, such as ward-architecture.toml"))),
+    }
 }
 
 fn tables<'a>(key: &str, value: &'a Value) -> Result<Vec<&'a Table>, WardError> {
@@ -177,7 +187,8 @@ mod tests {
         .unwrap();
         assert_eq!(settings.rules, ["ward:python/a"]);
         assert_eq!(settings.rules_file.as_deref(), Some("cfg/r.toml"));
-        assert_eq!(settings.unsupported, ["java-classpath", "architecture-file"]);
+        assert_eq!(settings.architecture_file.as_deref(), Some("a.toml"));
+        assert_eq!(settings.unsupported, ["java-classpath"]);
     }
 
     #[test]
@@ -201,6 +212,7 @@ mod tests {
         assert_eq!(error("rules = [\"python/a\"]"), "'checks.w.rules' must contain only ward rule ids such as ward:java/method-length");
         for path in ["\"/abs\"", "\"../up\"", "\" \"", "3"] {
             assert_eq!(error(&format!("rules-file = {path}")), "'checks.w.rules-file' must be a relative path inside the project, such as ward-rules.toml");
+            assert_eq!(error(&format!("architecture-file = {path}")), "'checks.w.architecture-file' must be a relative path inside the project, such as ward-architecture.toml");
         }
     }
 }

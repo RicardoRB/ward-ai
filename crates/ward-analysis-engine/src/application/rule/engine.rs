@@ -5,7 +5,7 @@ use super::frontend::FrontendSupport;
 use super::prepared::{Support, prepare_all};
 use super::related::Related;
 use super::unit_run::analyze_unit;
-use crate::domain::rule::{ProjectFiles, RuleDefinition, RuleMatcher, RuleRunResult};
+use crate::domain::rule::{ProjectFiles, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisFinding, SourceUnit};
@@ -210,6 +210,20 @@ impl RuleEngine {
         rules: &[RuleDefinition],
         files: &BTreeMap<String, String>,
     ) -> Vec<AnalysisFinding> {
+        super::symbols::run(units, frontends, dependencies, rules, files).0
+    }
+
+    /// `run_symbols`, and why a general architecture rule of `ward-architecture.toml` cannot be
+    /// evaluated (it selects no file, or a file it relates has no dependency edges).
+    #[must_use]
+    pub fn run_symbols_checked(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        dependencies: &[DependencySupport],
+        rules: &[RuleDefinition],
+        files: &BTreeMap<String, String>,
+    ) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>) {
         super::symbols::run(units, frontends, dependencies, rules, files)
     }
 
