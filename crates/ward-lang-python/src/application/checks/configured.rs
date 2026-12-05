@@ -1,8 +1,9 @@
 //! The checks whose rule body carries a parameter besides the message.
 use super::{with_body, with_limit};
 use crate::domain::checks as c;
+use crate::domain::checks::support::FindCheck;
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
@@ -21,10 +22,42 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             "comparison-operator".to_owned(),
             with_body(comparison_operator),
         ),
+        ("call-signature".to_owned(), with_body(call_signature)),
+        ("class-hierarchy".to_owned(), with_body(class_hierarchy)),
+        ("method-body".to_owned(), with_body(method_body)),
+        ("class-limit".to_owned(), class_limit_factory()),
+        ("strict-call".to_owned(), with_body(strict_call)),
+        ("module-order".to_owned(), with_body(module_order)),
+        ("min-max-builtin".to_owned(), with_body(min_max_builtin)),
+        ("logging-format".to_owned(), with_body(logging_format)),
+        ("logging-args".to_owned(), with_body(logging_args)),
+        ("unused-name".to_owned(), with_body(unused_name)),
+        ("unpacking-count".to_owned(), with_body(unpacking_count)),
+        (
+            "consecutive-statements".to_owned(),
+            with_body(consecutive_statements),
+        ),
+        (
+            "metaclass-argument".to_owned(),
+            with_body(metaclass_argument),
+        ),
         ("else-after-jump".to_owned(), with_body(else_after_jump)),
         (
             "try-body-length".to_owned(),
             with_limit("max-try-statements", c::try_body_length),
+        ),
+        (
+            "modified-iteration".to_owned(),
+            with_body(modified_iteration),
+        ),
+        ("python-import-order".to_owned(), import_order_factory()),
+        (
+            "too-many-locals".to_owned(),
+            with_limit("max-locals", c::too_many_locals),
+        ),
+        (
+            "positional-parameter-count".to_owned(),
+            with_limit("max-positional-arguments", c::positional_parameter_count),
         ),
         (
             "too-many-public-methods".to_owned(),
@@ -128,4 +161,113 @@ fn handler_body(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
     let pattern =
         JavaRegex::new(&body.required("body")?).map_err(|e| BodyError::Invalid(e.to_string()))?;
     Ok(c::handler_body(pattern, body.boolean_or("sole", false)?))
+}
+
+fn call_signature(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::call_signature(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn class_hierarchy(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::class_hierarchy(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn method_body(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::method_body(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+/// The class limits: `min` for public-methods, `max` for the others; the message names both.
+fn class_limit_factory() -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let problem = body.required("problem")?;
+        let key = if problem == "public-methods" {
+            "min"
+        } else {
+            "max"
+        };
+        let limit = body.integer(key)?;
+        let message = body
+            .required("message")?
+            .replace("{min}", &limit.to_string())
+            .replace("{max}", &limit.to_string());
+        let find = c::class_limit(&problem, limit)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))?;
+        Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
+    })
+}
+
+fn module_order(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let value = body.required("problem")?;
+    c::module_order(&value).ok_or_else(|| BodyError::Invalid(format!("unknown problem '{value}'")))
+}
+
+fn logging_format(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let value = body.required("problem")?;
+    c::logging_format(&value)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{value}'")))
+}
+
+fn logging_args(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let value = body.required("problem")?;
+    c::logging_args(&value).ok_or_else(|| BodyError::Invalid(format!("unknown problem '{value}'")))
+}
+
+fn min_max_builtin(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let value = body.required("builtin")?;
+    c::min_max_builtin(&value)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown builtin '{value}'")))
+}
+
+fn strict_call(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let call =
+        JavaRegex::new(&body.required("call")?).map_err(|e| BodyError::Invalid(e.to_string()))?;
+    let target = body.required("target")?;
+    c::strict_call(
+        call,
+        body.integer("minimum-minor")?,
+        body.integer("minimum-arguments")?,
+        &target,
+    )
+    .ok_or_else(|| BodyError::Invalid(format!("target version {target} is not of the form py3NN")))
+}
+
+fn unused_name(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::unused_name(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn unpacking_count(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::unpacking_count(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn consecutive_statements(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::consecutive_statements(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn metaclass_argument(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::metaclass_argument(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn import_order_factory() -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = c::ImportOrderCheck::new(body.required("message")?);
+        Ok(BuiltCheck::Project(Box::new(check)))
+    })
+}
+
+fn modified_iteration(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let kind = body.required("kind")?;
+    c::modified_iteration(&kind).ok_or_else(|| BodyError::Invalid(format!("unknown kind '{kind}'")))
 }

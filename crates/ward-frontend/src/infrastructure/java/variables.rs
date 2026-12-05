@@ -1,0 +1,179 @@
+//! Parameters and variables.
+
+use super::builder::{B, ch, is_annotation};
+use super::node::{J, r};
+use tree_sitter::Node;
+
+impl B<'_, '_> {
+    pub(super) fn formal_parameters(&self, n: Node) -> J {
+        let k = ch(n);
+        let mut c = vec![self.t(k[0])];
+        let items = &k[1..k.len() - 1];
+        if let Some((&head, tail)) = items.split_first() {
+            c.push(self.formal_parameter(head));
+            if let Some((&comma, rest)) = tail.split_first() {
+                c.push(self.t(comma));
+                c.push(self.formal_parameter_list(rest));
+            }
+        }
+        c.push(self.t(k[k.len() - 1]));
+        r("formalParameters", c)
+    }
+
+    pub(super) fn formal_parameter_list(&self, items: &[Node]) -> J {
+        r(
+            "formalParameterList",
+            items
+                .iter()
+                .map(|&p| {
+                    if p.kind() == "," {
+                        self.t(p)
+                    } else {
+                        self.formal_parameter(p)
+                    }
+                })
+                .collect(),
+        )
+    }
+
+    pub(super) fn formal_parameter(&self, p: Node) -> J {
+        if p.kind() == "receiver_parameter" {
+            let mut c = Vec::new();
+            let k = ch(p);
+            let mut annos = Vec::new();
+            let mut seen_type = false;
+            for y in k {
+                match y.kind() {
+                    _ if is_annotation(y) && !seen_type => annos.push(self.annotation(y)),
+                    "identifier" if seen_type => c.push(self.ident(y)),
+                    "." | "this" => c.push(self.t(y)),
+                    _ => {
+                        seen_type = true;
+                        let mut t = std::mem::take(&mut annos);
+                        self.type_into(y, &mut t);
+                        c.push(r("typeType", t));
+                    }
+                }
+            }
+            return r("receiverParameter", c);
+        }
+        let mut c: Vec<J> = self.mods(p).into_iter().map(|m| self.varmod(m)).collect();
+        let mut id = Vec::new();
+        for y in ch(p) {
+            match y.kind() {
+                "modifiers" => {}
+                "..." => c.push(self.t(y)),
+                _ if is_annotation(y) => c.push(self.annotation(y)),
+                "identifier" | "underscore_pattern"
+                    if !c.is_empty()
+                    || p.kind() == "formal_parameter"
+                    && id.is_empty()
+                    && self.has_type_before(p, y) =>
+                {
+                    id.push(self.ident(y))
+                }
+                "dimensions" => self.dims(y, &mut id),
+                "variable_declarator" => {
+                    for v in ch(y) {
+                        if v.kind() == "dimensions" {
+                            self.dims(v, &mut id);
+                        } else {
+                            id.push(self.ident(v));
+                        }
+                    }
+                }
+                _ => c.push(self.type_type(y)),
+            }
+        }
+        c.push(r("variableDeclaratorId", id));
+        r("formalParameter", c)
+    }
+
+    pub(super) fn has_type_before(&self, p: Node, y: Node) -> bool {
+        p.child_by_field_name("type")
+            .is_some_and(|t| t.end_byte() <= y.start_byte())
+    }
+
+    pub(super) fn declarators(&self, k: &[Node]) -> J {
+        let mut c = Vec::new();
+        let mut started = false;
+        for &x in k {
+            match x.kind() {
+                "variable_declarator" => {
+                    started = true;
+                    c.push(self.declarator(x));
+                }
+                "," if started => c.push(self.t(x)),
+                _ => {}
+            }
+        }
+        r("variableDeclarators", c)
+    }
+
+    pub(super) fn declarator(&self, d: Node) -> J {
+        let mut id = Vec::new();
+        let mut c = Vec::new();
+        for v in ch(d) {
+            match v.kind() {
+                "dimensions" => self.dims(v, &mut id),
+                "=" => c.push(self.t(v)),
+                _ if c.is_empty() => id.push(self.ident(v)),
+                _ => c.push(self.var_init(v)),
+            }
+        }
+        c.insert(0, r("variableDeclaratorId", id));
+        r("variableDeclarator", c)
+    }
+
+    pub(super) fn var_init(&self, v: Node) -> J {
+        if v.kind() == "array_initializer" {
+            r("variableInitializer", vec![self.array_initializer(v)])
+        } else {
+            r("variableInitializer", vec![self.ex(v)])
+        }
+    }
+
+    pub(super) fn array_initializer(&self, n: Node) -> J {
+        r(
+            "arrayInitializer",
+            ch(n)
+                .into_iter()
+                .map(|k| {
+                    if matches!(k.kind(), "{" | "}" | ",") {
+                        self.t(k)
+                    } else {
+                        self.var_init(k)
+                    }
+                })
+                .collect(),
+        )
+    }
+
+    /// `localVariableDeclaration` and the `;` after it.
+    pub(super) fn local_var(&self, n: Node) -> (J, J) {
+        let k = ch(n);
+        let mut c: Vec<J> = self.mods(n).into_iter().map(|m| self.varmod(m)).collect();
+        let ty = n.child_by_field_name("type").unwrap();
+        let decls: Vec<Node> = k
+            .iter()
+            .copied()
+            .filter(|x| x.kind() == "variable_declarator")
+            .collect();
+        if self.src.text(ty) == "var" && decls.len() == 1 {
+            c.push(self.t(ty));
+            for v in ch(decls[0]) {
+                match v.kind() {
+                    "=" => c.push(self.t(v)),
+                    "identifier" | "underscore_pattern" if c.len() == 1 + self.mods(n).len() => {
+                        c.push(self.ident(v))
+                    }
+                    _ => c.push(self.ex(v)),
+                }
+            }
+        } else {
+            c.push(self.type_type(ty));
+            c.push(self.declarators(&k));
+        }
+        (r("localVariableDeclaration", c), self.t(k[k.len() - 1]))
+    }
+}

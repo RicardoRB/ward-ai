@@ -9,6 +9,7 @@ use crate::domain::config::WardError;
 use crate::domain::gate::{CheckReport, GateResult, ReportSink};
 use crate::domain::paths;
 use std::io::Write;
+use std::rc::Rc;
 use std::path::{Path, PathBuf};
 
 const OK: i32 = 0;
@@ -18,7 +19,7 @@ const ERROR: i32 = 2;
 /// The use cases and ports of a run.
 pub struct Services {
     pub check: CheckService,
-    pub format: FormatService,
+    pub format: Rc<FormatService>,
     pub sink: Box<dyn ReportSink>,
     pub version: String,
 }
@@ -102,7 +103,7 @@ struct TextProgress<'a>(&'a mut dyn Write);
 
 impl CheckProgress for TextProgress<'_> {
     fn gate_finished(&mut self, result: &GateResult) {
-        emit(self.0, &format!("{}\n", text::gate_line(result)));
+        emit(self.0, &format!("{}\n", text::gate_lines(result)));
     }
 }
 
@@ -138,6 +139,7 @@ fn execute(check: &CheckArgs, env: &Environment, service: &CheckService, progres
         profiles: check.profiles.iter().map(|p| p.trim().to_owned()).collect(),
         fail_fast: check.fail_fast,
         gates: check.gates.iter().map(|g| g.trim().to_owned()).collect(),
+        max_findings: check.max_findings.and_then(|max| usize::try_from(max).ok()),
     };
     let start = check.directory.clone().unwrap_or_else(|| env.directory.clone());
     if check.paths.is_empty() {

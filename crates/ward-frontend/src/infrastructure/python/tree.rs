@@ -1,6 +1,6 @@
 //! The rebuilt tree as the `SyntaxNode` of the analysis API.
 
-use super::source::{N, Src, Tok, rule_span, token_span};
+use crate::infrastructure::source::{N, Src, Tok, rule_span, token_span};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 

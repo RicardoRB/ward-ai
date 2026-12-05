@@ -58,7 +58,14 @@ impl RuleCheck for FindCheck {
     fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
         (self.find)(root, unit)
             .into_iter()
-            .map(|hit| RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value)))
+            .map(|hit| {
+                RuleMatch::at(
+                    hit.span,
+                    self.message
+                        .replace("{value}", &hit.value)
+                        .replace("{method}", &hit.value),
+                )
+            })
             .collect()
     }
 }

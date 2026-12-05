@@ -156,6 +156,13 @@ jobs:
             ward-${{ matrix.platform }}.*.sha256
           if-no-files-found: error
 
+  # The Rust binary of 0.13.0 (#1057). It builds the five targets under the 0.12.x artifact names but
+  # publishes nothing: `publish` does not need it and downloads only the GraalVM `ward-*` artifacts.
+  # #1059 removes the GraalVM job and makes `publish` take these.
+  build-rust:
+    needs: preflight
+    uses: ./.github/workflows/rust-package.yml
+
   publish:
     needs: [verify, build]
     runs-on: ubuntu-24.04

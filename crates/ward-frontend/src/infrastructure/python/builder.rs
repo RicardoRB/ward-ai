@@ -1,6 +1,6 @@
 //! Tree building: the shared helpers and the token level of the rebuilt tree.
 
-use super::source::{N, Src, Tok};
+use crate::infrastructure::source::{N, Src, Tok};
 use std::collections::VecDeque;
 use tree_sitter::Node;
 

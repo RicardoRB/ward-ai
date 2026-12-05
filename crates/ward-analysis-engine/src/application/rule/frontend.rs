@@ -4,7 +4,9 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::port::{FindingSuppression, LanguageFrontend, SuppressionDeclared};
+use ward_analysis_api::domain::port::{
+    FindingSuppression, LanguageFrontend, SuppressionDeclared, TypeFacts,
+};
 
 /// The frontend of a language and the capabilities it provides.
 #[derive(Clone)]
@@ -13,6 +15,7 @@ pub struct FrontendSupport {
     capabilities: BTreeSet<RuleCapability>,
     frontend: Arc<dyn LanguageFrontend>,
     suppression: Arc<dyn FindingSuppression>,
+    type_facts: Option<Arc<dyn TypeFacts>>,
 }
 
 /// A suppression that hides nothing.
@@ -41,6 +44,7 @@ impl FrontendSupport {
             capabilities: BTreeSet::from([RuleCapability::Syntax]),
             frontend,
             suppression: Arc::new(HidesNothing),
+            type_facts: None,
         }
     }
 
@@ -56,6 +60,21 @@ impl FrontendSupport {
     pub fn with_suppression(mut self, suppression: Arc<dyn FindingSuppression>) -> Self {
         self.suppression = suppression;
         self
+    }
+
+    /// The same frontend with the type facts of its language, which gives it the `Types`
+    /// capability.
+    #[must_use]
+    pub fn with_type_facts(mut self, facts: Arc<dyn TypeFacts>) -> Self {
+        self.capabilities.insert(RuleCapability::Types);
+        self.type_facts = Some(facts);
+        self
+    }
+
+    /// The type facts of the language, when the frontend has them.
+    #[must_use]
+    pub fn type_facts(&self) -> Option<&dyn TypeFacts> {
+        self.type_facts.as_deref()
     }
 
     /// What the files declare acceptable.

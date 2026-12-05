@@ -3,11 +3,11 @@ use super::body::{BodyError, RuleBody};
 use super::generic::{filter, position, regex};
 use super::registry::{BuiltCheck, CheckFactory, CheckProvider};
 use crate::domain::check::{
-    CountCheck, DepthCheck, IdentifierPatternCheck, ModifierTable, NameSite, RuleCheck, Target,
-    TextMatchCheck, TextRule,
+    CountCheck, DepthCheck, IdentifierPatternCheck, ModifierTable, NameSite, Narrowing, NodeFilter,
+    Position, RuleCheck, Sources, Target, TextMatchCheck, TextRule,
 };
 use crate::domain::regex::JavaRegex;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The shared checks: the generic kinds a rule body selects with `check = "<kind>"`.
 #[derive(Debug, Clone, Copy, Default)]
@@ -17,8 +17,8 @@ fn unit(check: impl RuleCheck + 'static) -> BuiltCheck {
     BuiltCheck::Unit(Box::new(check))
 }
 
-fn factory(build: fn(&RuleBody) -> Result<BuiltCheck, BodyError>) -> CheckFactory {
-    CheckFactory::new(build)
+fn factory(build: fn(&RuleBody, &ModifierTable) -> Result<BuiltCheck, BodyError>) -> CheckFactory {
+    CheckFactory::with_modifiers(build)
 }
 
 impl CheckProvider for CoreCheckProvider {
@@ -40,9 +40,9 @@ fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
     regex(body, key)?.ok_or_else(|| body.required(key).err().unwrap_or(BodyError::WrongType))
 }
 
-fn count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+fn count(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
     Ok(unit(CountCheck::new(
-        filter(body, ModifierTable::none())?,
+        filter(body, table.clone())?,
         body.strings("counted")?,
         body.optional_strings("skip")?,
         body.integer("max")?,
@@ -50,23 +50,23 @@ fn count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     )))
 }
 
-fn depth(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+fn depth(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
     Ok(unit(DepthCheck::new(
-        filter(body, ModifierTable::none())?,
+        filter(body, table.clone())?,
         body.optional_strings("reset")?,
         body.integer("max")?,
         body.required("message")?,
     )))
 }
 
-fn identifier_pattern(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+fn identifier_pattern(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
     let name = NameSite {
         kind: body.required("name")?,
         skip: body.optional_strings("skip")?,
         position: position(body)?,
     };
     Ok(unit(IdentifierPatternCheck::new(
-        filter(body, ModifierTable::none())?,
+        filter(body, table.clone())?,
         name,
         pattern(body, "pattern")?,
         body.required("message")?,
@@ -88,7 +88,46 @@ fn target(value: &str) -> Result<Target, BodyError> {
     }
 }
 
-fn text_pattern(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+/// `text-pattern` is two checks: the one with a `target` reads text, the legacy one without a
+/// `target` checks the name inside a declaration like `identifier-pattern`.
+fn text_pattern(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    if body.keys().any(|key| key == "target") {
+        text_target(body, table)
+    } else {
+        legacy_name_pattern(body, table)
+    }
+}
+
+/// The legacy form: `modifiers` lists the kinds that hold modifiers (the language table has them),
+/// `required` and `excluded` name one modifier each.
+fn legacy_name_pattern(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    let narrowing = Narrowing {
+        modifiers: body.string("required")?.into_iter().collect(),
+        not_modifiers: body.string("excluded")?.into_iter().collect(),
+        inside: BTreeSet::new(),
+        not_inside: body.optional_strings("not-inside")?,
+    };
+    let filter = NodeFilter::new(
+        body.optional_strings("kinds")?,
+        table.clone(),
+        narrowing,
+        Sources::All,
+    );
+    let name = NameSite {
+        kind: body.required("name")?,
+        skip: body.optional_strings("skip")?,
+        position: Position::default(),
+    };
+    Ok(unit(IdentifierPatternCheck::new(
+        filter,
+        name,
+        pattern(body, "pattern")?,
+        body.required("message")?,
+        None,
+    )))
+}
+
+fn text_target(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
     let required = body.boolean_or("required", false)?;
     let at_match = match body.string_or("position", "line")?.as_str() {
         "line" => false,
@@ -114,7 +153,7 @@ fn text_pattern(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         at_match,
     };
     Ok(unit(TextMatchCheck::new(
-        filter(body, ModifierTable::none())?,
+        filter(body, table.clone())?,
         rule,
         body.required("message")?,
     )))

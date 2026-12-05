@@ -53,7 +53,7 @@ fn nearest_with(name: &str, directory: &Path) -> Option<PathBuf> {
 }
 
 /// The paths git ignores, as `git ls-files` lists them; none when git cannot say.
-fn git_ignored(executor: &dyn CommandExecutor, root: &Path) -> BTreeSet<String> {
+pub(crate) fn git_ignored(executor: &dyn CommandExecutor, root: &Path) -> BTreeSet<String> {
     let command = ["git", "ls-files", "-o", "-i", "--exclude-standard", "--directory", "-z"].map(str::to_owned);
     let result = executor.execute(&command, root);
     if result.execution_error.is_some() || result.exit_code != 0 {
@@ -87,7 +87,7 @@ fn walk(
     Ok(())
 }
 
-fn skips_directory(name: &str) -> bool {
+pub(crate) fn skips_directory(name: &str) -> bool {
     name.starts_with('.') || SKIPPED_DIRECTORIES.contains(&name)
 }
 

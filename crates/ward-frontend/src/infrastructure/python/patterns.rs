@@ -1,7 +1,7 @@
 //! Match statements, patterns, parameters and annotations.
 
 use super::builder::{B, index_of, kids, r, unwrap};
-use super::source::N;
+use crate::infrastructure::source::N;
 use tree_sitter::Node;
 
 impl B<'_, '_> {

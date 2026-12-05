@@ -1,6 +1,14 @@
-//! The in-process gates. The rule engine, the Python checks and the formatter plug in here; until
-//! they exist every native gate reports itself as not available, never as passed.
+//! The in-process gates. The `ward` and `ward-format` gates run on the rule engine and the
+//! formatter; every other native gate reports itself as not available, never as passed.
 
+mod engine_gates;
+mod python_rules;
+mod rule_files;
+mod sources;
 mod unavailable;
 
+pub use engine_gates::EngineNativeGates;
+pub use python_rules::python_toolkit;
+pub use rule_files::FileSystemRuleConfigurations;
+pub use sources::FileSystemSourceUnits;
 pub use unavailable::UnavailableNativeGates;

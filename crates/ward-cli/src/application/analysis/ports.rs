@@ -1,0 +1,39 @@
+//! What the `ward` gate needs from the project and from the engine.
+
+use crate::domain::config::WardError;
+use std::path::Path;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine};
+use ward_analysis_engine::application::selection::RuleConfigFile;
+use ward_analysis_engine::domain::rule::RuleDefinition;
+
+/// The source files of a project.
+pub trait SourceUnits {
+    /// The files under `root` written in one of `languages`, sorted by root-relative path.
+    ///
+    /// # Errors
+    /// Fails when the project cannot be listed.
+    fn read(&self, root: &Path, languages: &[AnalysisLanguage]) -> Result<Vec<SourceUnit>, WardError>;
+}
+
+/// The rule configuration file of a project.
+pub trait RuleConfigurationFiles {
+    /// `file` (default `ward-rules.toml`) under `root`: none when the default file does not exist,
+    /// and a file that only reports a problem when a configured one cannot be used.
+    fn read(&self, root: &Path, file: Option<&str>) -> Option<RuleConfigFile>;
+}
+
+/// The engine of a run with the rules it can choose from and the frontends it can use.
+pub struct RuleToolkit {
+    pub engine: RuleEngine,
+    pub frontends: Vec<FrontendSupport>,
+    pub catalog: Vec<RuleDefinition>,
+    /// The rule files that could not be read, which the gate reports instead of ignoring.
+    pub catalog_errors: Vec<String>,
+}
+
+impl RuleToolkit {
+    pub fn languages(&self) -> Vec<AnalysisLanguage> {
+        self.frontends.iter().map(FrontendSupport::language).collect()
+    }
+}

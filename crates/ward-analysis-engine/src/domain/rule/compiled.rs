@@ -1,8 +1,9 @@
 //! A rule ready to run, and the port that builds it.
-use super::{ProjectMatch, RuleDefinition, RuleMatch};
+use super::{FactNeed, ProjectMatch, RuleDefinition, RuleMatch};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;
+use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// A rule ready to run over syntax trees. A [`RuleMatcher`] builds it from a definition.
 pub trait CompiledRule: Send + Sync {
@@ -18,6 +19,24 @@ pub trait CompiledRule: Send + Sync {
         root: &SyntaxNode,
         unit: &SourceUnit,
     ) -> Result<Vec<RuleMatch>, AnalysisFailed>;
+
+    /// What the rule reads from the type facts; nothing by default.
+    fn needs(&self) -> FactNeed {
+        FactNeed::none()
+    }
+
+    /// The matches in the tree of `unit`, given the type facts the rule asked for.
+    ///
+    /// # Errors
+    /// Fails when the rule cannot run on the tree.
+    fn matches_typed(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+        _types: &UnitTypeFacts,
+    ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+        self.matches(root, unit)
+    }
 
     /// Whether this rule is a fact about the whole project, run once by [`Self::project`].
     fn is_project(&self) -> bool {

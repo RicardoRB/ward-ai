@@ -89,7 +89,7 @@ pub fn argument_order(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     found
 }
 
-fn plain_call(source: &str) -> Option<(&str, &str)> {
+pub(super) fn plain_call(source: &str) -> Option<(&str, &str)> {
     let open = source.find('(')?;
     let callee = &source[..open];
     let word = !callee.is_empty() && callee.chars().all(|c| c.is_alphanumeric() || c == '_');

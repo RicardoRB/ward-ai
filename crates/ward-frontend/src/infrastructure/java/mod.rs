@@ -1,0 +1,18 @@
+//! Java frontend: tree-sitter-java parses, a shape pass rebuilds the tree that Ward 0.12.x made
+//! from `JavaParser.g4`, so every rule sees the same nodes, tokens, comments and spans.
+
+mod annotations;
+mod builder;
+mod creators;
+mod declarations;
+mod expressions;
+mod frontend;
+mod members;
+mod node;
+mod statements;
+mod switch;
+mod types;
+mod units;
+mod variables;
+
+pub use frontend::JavaFrontend;

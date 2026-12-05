@@ -1,7 +1,8 @@
 //! One check of a declarative rule.
-use crate::domain::rule::{ProjectMatch, RuleMatch};
+use crate::domain::rule::{FactNeed, ProjectMatch, RuleMatch};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// One check of a declarative rule, run over the syntax tree of a source unit.
 pub trait RuleCheck: Send + Sync {
@@ -11,6 +12,22 @@ pub trait RuleCheck: Send + Sync {
     /// The node kinds the check reads; none by default.
     fn node_kinds(&self) -> BTreeSet<String> {
         BTreeSet::new()
+    }
+
+    /// What the check reads from the type facts; nothing by default.
+    fn needs(&self) -> FactNeed {
+        FactNeed::none()
+    }
+
+    /// Like [`Self::matches`], given the type facts the check asked for. A fact the resolver could
+    /// not answer is unknown, and a check reports nothing that depends on it.
+    fn matches_typed(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+        _types: &UnitTypeFacts,
+    ) -> Vec<RuleMatch> {
+        self.matches(root, unit)
     }
 }
 

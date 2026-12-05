@@ -6,7 +6,6 @@ mod expressions;
 mod frontend;
 mod layout;
 mod patterns;
-mod source;
 mod statements;
 mod tree;
 

@@ -6,30 +6,30 @@ use ward_analysis_api::domain::ir::Span;
 /// A token with the fields `SyntaxSpans` reads: start line, 0-based code-point column, and code-point
 /// start and stop indexes (stop inclusive, so an empty token has stop = start - 1).
 #[derive(Clone, Debug)]
-pub(super) struct Tok {
-    pub(super) kind: String,
-    pub(super) line: usize,
-    pub(super) col: usize,
-    pub(super) start: i64,
-    pub(super) stop: i64,
-    pub(super) eof: bool,
+pub(crate) struct Tok {
+    pub(crate) kind: String,
+    pub(crate) line: usize,
+    pub(crate) col: usize,
+    pub(crate) start: i64,
+    pub(crate) stop: i64,
+    pub(crate) eof: bool,
 }
 
-pub(super) enum N {
+pub(crate) enum N {
     Rule(String, Vec<N>),
     Tok(Tok),
 }
 
-pub(super) struct Src<'a> {
-    pub(super) text: &'a str,
-    pub(super) u16: Vec<i64>,
+pub(crate) struct Src<'a> {
+    pub(crate) text: &'a str,
+    pub(crate) u16: Vec<i64>,
     line_starts: Vec<usize>,
     /// Byte offset of each code point, plus the length of the text at the end.
     cp_bytes: Vec<usize>,
 }
 
 impl<'a> Src<'a> {
-    pub(super) fn new(text: &'a str) -> Self {
+    pub(crate) fn new(text: &'a str) -> Self {
         let mut u16 = vec![0_i64; text.len() + 1];
         let mut index = 0_i64;
         for (byte, ch) in text.char_indices() {
@@ -61,7 +61,7 @@ impl<'a> Src<'a> {
     }
 
     /// 1-based line and 0-based code-point column of a byte offset.
-    pub(super) fn pos(&self, byte: usize) -> (usize, usize) {
+    pub(crate) fn pos(&self, byte: usize) -> (usize, usize) {
         let line = self.line_starts.partition_point(|&start| start <= byte) - 1;
         (
             line + 1,
@@ -69,7 +69,7 @@ impl<'a> Src<'a> {
         )
     }
 
-    pub(super) fn tok(&self, kind: String, start: usize, end: usize) -> Tok {
+    pub(crate) fn tok(&self, kind: String, start: usize, end: usize) -> Tok {
         let (line, col) = self.pos(start);
         Tok {
             kind,
@@ -82,7 +82,7 @@ impl<'a> Src<'a> {
     }
 
     /// The text of code points `start..=stop`, empty for an empty or out-of-range token.
-    pub(super) fn slice(&self, start: i64, stop: i64) -> &'a str {
+    pub(crate) fn slice(&self, start: i64, stop: i64) -> &'a str {
         let last = self.cp_bytes.len() - 1;
         let from = usize::try_from(start).unwrap_or(0).min(last);
         let to = usize::try_from(stop + 1).unwrap_or(0).min(last);
@@ -93,7 +93,7 @@ impl<'a> Src<'a> {
         }
     }
 
-    pub(super) fn text(&self, node: Node) -> &'a str {
+    pub(crate) fn text(&self, node: Node) -> &'a str {
         &self.text[node.byte_range()]
     }
 }
@@ -107,7 +107,7 @@ fn offset(index: i64) -> usize {
 }
 
 /// The span of one token, as `SyntaxSpans.token` computes it.
-pub(super) fn token_span(t: &Tok) -> Span {
+pub(crate) fn token_span(t: &Tok) -> Span {
     let start = offset(t.start);
     span(
         [t.line, t.col + 1, t.line, t.col + width(t)],
@@ -129,7 +129,7 @@ fn span(lines: [usize; 4], start: usize, end: usize) -> Span {
     .unwrap_or(Span::NOWHERE)
 }
 
-pub(super) fn first(node: &N) -> Option<&Tok> {
+pub(crate) fn first(node: &N) -> Option<&Tok> {
     match node {
         N::Tok(t) => Some(t),
         N::Rule(_, children) => children.iter().find_map(first),
@@ -144,10 +144,15 @@ fn last(node: &N) -> Option<&Tok> {
 }
 
 /// The span of a rule, as `SyntaxSpans.span` computes it from its first and last token.
-pub(super) fn rule_span(node: &N) -> Span {
-    let (Some(start), Some(stop)) = (first(node), last(node)) else {
-        return Span::NOWHERE;
-    };
+pub(crate) fn rule_span(node: &N) -> Span {
+    match (first(node), last(node)) {
+        (Some(start), Some(stop)) => span_between(start, stop),
+        _ => Span::NOWHERE,
+    }
+}
+
+/// The span from `start` to `stop`; a rule that consumed nothing sits on `start`.
+pub(crate) fn span_between(start: &Tok, stop: &Tok) -> Span {
     let from = offset(start.start);
     let zero = span(
         [start.line, start.col + 1, start.line, start.col + 1],

@@ -4,7 +4,7 @@ use crate::application::gates::{GateFactory, SkippedQualityGate, TypedQualityGat
 use crate::application::runner::{self, CheckProgress};
 use crate::application::selection;
 use crate::domain::config::{ConfigurationReader, GateConfiguration, WardConfiguration, WardError, EDIT_PROFILE};
-use crate::domain::gate::{CheckReport, GateScope, QualityGate};
+use crate::domain::gate::{CheckReport, GateResult, GateScope, QualityGate};
 use crate::domain::partial::{GatePlan, PartialCheckPlan, PathExistence, Scope};
 use crate::domain::paths;
 use crate::domain::project::{Project, ProjectInspection};
@@ -16,6 +16,13 @@ pub struct CheckRunOptions {
     pub profiles: Vec<String>,
     pub fail_fast: bool,
     pub gates: Vec<String>,
+    /// `--max-findings`; without it `max-findings` of `ward.toml` decides.
+    pub max_findings: Option<usize>,
+}
+
+/// Caps the findings each gate lists; 0 lists all.
+fn limited(results: Vec<GateResult>, limit: usize) -> Vec<GateResult> {
+    results.into_iter().map(|result| GateResult { findings: result.findings.clone().with_limit(limit), ..result }).collect()
 }
 
 const NOT_AFFECTED: &str = "Not affected by the edited files";
@@ -48,7 +55,7 @@ impl CheckService {
         };
         let gates = self.factory.create(&selected, &[]);
         let results = runner::run(&project, &gates, options.fail_fast, progress);
-        Ok(CheckReport::new(project, results))
+        Ok(CheckReport::new(project, limited(results, options.max_findings.unwrap_or(selected.max_findings))))
     }
 
     /// Runs the selected gates for the edited `paths`, by default the `edit` profile. A check with
@@ -72,6 +79,7 @@ impl CheckService {
         };
         let gates = self.partial_gates(&selected, &plan);
         let results = runner::run(&project, &gates, options.fail_fast, progress);
+        let results = limited(results, options.max_findings.unwrap_or(selected.max_findings));
         Ok(scoped(CheckReport::new(project, results), &plan, paths))
     }
 
@@ -153,6 +161,28 @@ fn scoped(report: CheckReport, plan: &PartialCheckPlan, edited: &[PathBuf]) -> C
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn limited_caps_what_each_gate_lists_and_zero_lists_all() {
+        use crate::domain::finding::{Finding, FindingSeverity, GateFindings};
+        use crate::domain::gate::SeverityThreshold;
+        let finding = Finding {
+            tool: "ward".to_owned(),
+            rule_id: "r".to_owned(),
+            severity: FindingSeverity::Error,
+            message: "m".to_owned(),
+            file: None,
+            line: None,
+            column: None,
+            help_uri: None,
+            path: Vec::new(),
+            confidence: None,
+            assumptions: Vec::new(),
+        };
+        let gate = GateResult { findings: GateFindings::of(vec![finding; 3]), ..GateResult::new("ward", GateStatus::Failed) };
+        let listed = |limit: usize| limited(vec![gate.clone()], limit)[0].findings.visible(SeverityThreshold::Info).items.len();
+        assert_eq!((listed(2), listed(0)), (2, 3));
+    }
+
     use super::*;
     use crate::application::gates::NativeGates;
     use crate::application::runner::NoProgress;
