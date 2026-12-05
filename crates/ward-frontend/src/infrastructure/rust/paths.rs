@@ -175,34 +175,42 @@ impl B<'_, '_> {
         }
     }
 
-    /// `genericArgs` of `type_arguments`, with the alternative ANTLR picks.
+    /// `genericArgs` of `type_arguments`, with the alternative ANTLR picks. tree-sitter gives an
+    /// associated type bound (`Item: Copy`) as a type followed by its `trait_bounds`; they are one
+    /// binding.
     pub(super) fn generic_args(&self, n: Node) -> J {
         let kids = ch(n);
         let open = self.tok_at(n.start_byte());
         let close = self.tok(self.idx(n.end_byte()) - 1);
-        let args: Vec<Node> = kids
-            .iter()
-            .copied()
-            .filter(|c| !matches!(c.kind(), "<" | ">" | ","))
-            .collect();
+        let mut args: Vec<(Node, Option<Node>)> = Vec::new();
+        for c in kids.iter().copied().filter(|c| !matches!(c.kind(), "<" | ">" | ",")) {
+            match args.last_mut() {
+                Some((_, bounds @ None)) if c.kind() == "trait_bounds" => *bounds = Some(c),
+                _ => args.push((c, None)),
+            }
+        }
         if args.is_empty() {
             return r("genericArgs", vec![open, close]);
         }
-        let kinds: Vec<Arg> = args.iter().map(|a| Self::arg_kind(*a)).collect();
+        let kinds: Vec<Arg> = args
+            .iter()
+            .map(|(a, bounds)| if bounds.is_some() { Arg::Binding } else { Self::arg_kind(*a) })
+            .collect();
         let mut out = vec![open];
         if let Some(groups) = Self::grouped(&kinds) {
             self.push_groups(&args, &groups, &mut out);
         } else {
             for (k, a) in args.iter().enumerate() {
                 if k > 0 {
-                    out.push(self.tok(self.idx(a.start_byte()) - 1));
+                    out.push(self.tok(self.idx(a.0.start_byte()) - 1));
                 }
                 out.push(r("genericArg", vec![self.generic_arg(*a, kinds[k])]));
             }
         }
-        let last = args[args.len() - 1];
-        if self.kind_at(last.end_byte()) == "','" {
-            out.push(self.tok_at(last.end_byte()));
+        let (last, bounds) = args[args.len() - 1];
+        let end = bounds.unwrap_or(last).end_byte();
+        if self.kind_at(end) == "','" {
+            out.push(self.tok_at(end));
         }
         out.push(close);
         r("genericArgs", out)
@@ -230,16 +238,16 @@ impl B<'_, '_> {
         ok.then_some(groups)
     }
 
-    fn push_groups(&self, args: &[Node], groups: &[(Arg, usize)], out: &mut Vec<J>) {
+    fn push_groups(&self, args: &[(Node, Option<Node>)], groups: &[(Arg, usize)], out: &mut Vec<J>) {
         let mut at = 0;
         for (g, &(kind, count)) in groups.iter().enumerate() {
             if g > 0 {
-                out.push(self.tok(self.idx(args[at].start_byte()) - 1));
+                out.push(self.tok(self.idx(args[at].0.start_byte()) - 1));
             }
             let mut list = Vec::new();
             for (k, a) in args[at..at + count].iter().enumerate() {
                 if k > 0 {
-                    list.push(self.tok(self.idx(a.start_byte()) - 1));
+                    list.push(self.tok(self.idx(a.0.start_byte()) - 1));
                 }
                 list.push(self.generic_arg(*a, kind));
             }
@@ -253,18 +261,21 @@ impl B<'_, '_> {
         }
     }
 
-    fn generic_arg(&self, a: Node, kind: Arg) -> J {
+    fn generic_arg(&self, (a, bounds): (Node, Option<Node>), kind: Arg) -> J {
         match kind {
             Arg::Lifetime => self.lifetime(a.start_byte()),
-            Arg::Binding => self.binding(a),
+            Arg::Binding => self.binding(a, bounds),
             Arg::Const => r("genericArgsConst", self.const_arg(a)),
             Arg::Type => self.type_(a),
         }
     }
 
-    fn binding(&self, a: Node) -> J {
+    fn binding(&self, a: Node, bounds: Option<Node>) -> J {
         let mut out = vec![self.ident_at(a.start_byte())];
-        if let Some(ty) = field(a, "type") {
+        if let Some(bounds) = bounds {
+            out.push(self.tok_at(bounds.start_byte()));
+            out.push(self.trait_bounds(bounds));
+        } else if let Some(ty) = field(a, "type") {
             out.push(self.tok(self.idx(ty.start_byte()) - 1));
             out.push(self.type_(ty));
         }

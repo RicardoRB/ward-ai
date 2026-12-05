@@ -51,4 +51,15 @@ class RustTestCodeSuppressionTest {
 
     assertThat(hides(LIB, source, UNWRAP)).isFalse();
   }
+
+  @Test
+  void testCodeIsExemptFromTheCommandAndPathInjectionRules() {
+    final String module = "#[cfg(test)]\nmod t { fn f() { x.unwrap(); } }\n";
+    final String library = "fn f() { x.unwrap(); }\n";
+
+    assertThat(hides(LIB, module, "ward:rust/command-injection")).isTrue();
+    assertThat(hides("tests/e2e.rs", library, "ward:rust/path-injection")).isTrue();
+    assertThat(hides(LIB, library, "ward:rust/command-injection")).isFalse();
+    assertThat(hides("tests/e2e.rs", library, "ward:rust/sql-injection")).isFalse();
+  }
 }

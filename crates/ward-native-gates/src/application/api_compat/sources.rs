@@ -1,14 +1,18 @@
 //! The sources of a revision or of the working tree: the modules of the build and the files under
-//! their main source directories, and the C# projects (a directory with a `.csproj`) with the
-//! `.cs` files below them.
+//! their main source directories (`src` for a Cargo crate without a Maven or Gradle build), and the
+//! C# projects (a directory with a `.csproj`) with the `.cs` files below them.
 
-use crate::domain::api_compat::{RevisionReadError, main_roots, modules as listed_modules};
+use crate::domain::api_compat::{
+    CARGO_CHILDREN, CARGO_MANIFEST, RevisionReadError, cargo_members, main_roots, modules as listed_modules,
+};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 
 const POM: &str = "pom.xml";
 const GRADLE_SCRIPTS: [&str; 2] = ["build.gradle.kts", "build.gradle"];
 const GRADLE_SETTINGS: [&str; 2] = ["settings.gradle.kts", "settings.gradle"];
 const JAVA: &str = ".java";
+const RUST: &str = ".rs";
+const CARGO_SOURCES: &str = "src";
 const CSHARP_PROJECT: &str = ".csproj";
 const CSHARP: &str = ".cs";
 
@@ -47,7 +51,39 @@ impl Tree<'_> {
     }
 
     fn has_build_file(&self, module: &str) -> Result<bool, String> {
-        Ok(self.text(&join(module, POM))?.is_some() || self.first(module, &GRADLE_SCRIPTS)?.is_some())
+        Ok(self.text(&join(module, POM))?.is_some()
+            || self.first(module, &GRADLE_SCRIPTS)?.is_some()
+            || self.text(&join(module, CARGO_MANIFEST))?.is_some())
+    }
+
+    /// Whether `dir` is a Cargo crate without a Maven or Gradle build.
+    fn cargo_only(&self, dir: &str) -> Result<bool, String> {
+        Ok(self.text(&join(dir, CARGO_MANIFEST))?.is_some()
+            && self.text(&join(dir, POM))?.is_none()
+            && self.first(dir, &GRADLE_SCRIPTS)?.is_none())
+    }
+
+    /// The workspace members `dir`'s `Cargo.toml` lists, with `parent/*` as each crate below
+    /// `parent`.
+    fn cargo_members(&self, dir: &str) -> Result<Vec<String>, String> {
+        let Some(manifest) = self.text(&join(dir, CARGO_MANIFEST))? else {
+            return Ok(Vec::new());
+        };
+        let suffix = format!("/{CARGO_MANIFEST}");
+        let mut found = Vec::new();
+        for member in cargo_members(&manifest) {
+            let Some(parent) = member.strip_suffix(CARGO_CHILDREN) else {
+                found.push(member);
+                continue;
+            };
+            found.extend(
+                (self.files)(&join(dir, parent))
+                    .into_iter()
+                    .filter_map(|file| file.strip_suffix(&suffix).filter(|name| !name.contains('/')).map(str::to_owned))
+                    .map(|name| format!("{parent}/{name}")),
+            );
+        }
+        Ok(found)
     }
 
     fn modules(&self) -> Result<Vec<String>, String> {
@@ -57,7 +93,9 @@ impl Tree<'_> {
             let directory = pending.remove(0);
             let pom = self.text(&join(&directory, POM))?;
             let settings = self.first(&directory, &GRADLE_SETTINGS)?;
-            for child in listed_modules(pom.as_deref(), settings.as_deref()) {
+            let mut children = listed_modules(pom.as_deref(), settings.as_deref());
+            children.extend(self.cargo_members(&directory)?);
+            for child in children {
                 let module = join(&directory, &child);
                 if !found.contains(&module) && self.has_build_file(&module)? {
                     found.push(module.clone());
@@ -71,13 +109,15 @@ impl Tree<'_> {
     fn source_files(&self, module: &str) -> Result<Vec<String>, String> {
         let pom = self.text(&join(module, POM))?;
         let gradle = self.first(module, &GRADLE_SCRIPTS)?;
+        let roots =
+            if self.cargo_only(module)? { vec![CARGO_SOURCES.to_owned()] } else { main_roots(pom.as_deref(), gradle.as_deref()) };
         let mut files = Vec::new();
-        for root in main_roots(pom.as_deref(), gradle.as_deref()) {
+        for root in roots {
             let directory = join(module, &root);
             files.extend(
                 (self.files)(&directory)
                     .into_iter()
-                    .filter(|file| file.ends_with(JAVA))
+                    .filter(|file| file.ends_with(JAVA) || file.ends_with(RUST))
                     .map(|file| format!("{directory}/{file}")),
             );
         }
@@ -102,11 +142,22 @@ impl Tree<'_> {
             let text = self
                 .text(&path)?
                 .ok_or_else(|| format!("Cannot read {path}{}.", self.where_))?;
-            let language = if path.ends_with(CSHARP) { AnalysisLanguage::CSharp } else { AnalysisLanguage::Java };
+            let language = language_of(&path);
             let unit = SourceUnit::new(path, language, text).map_err(|e| e.to_string())?;
             units.push(unit);
         }
         Ok(Sources { units, modules })
+    }
+}
+
+/// The language of `path`; anything else is Java.
+fn language_of(path: &str) -> AnalysisLanguage {
+    if path.ends_with(RUST) {
+        AnalysisLanguage::Rust
+    } else if path.ends_with(CSHARP) {
+        AnalysisLanguage::CSharp
+    } else {
+        AnalysisLanguage::Java
     }
 }
 

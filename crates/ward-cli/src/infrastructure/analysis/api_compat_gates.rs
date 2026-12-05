@@ -1,4 +1,4 @@
-//! The native `api-compat` gate: Java sources compared with the sources of the latest release.
+//! The native `api-compat` gate: Java, Rust and C# sources compared with the sources of the latest release.
 //! Every other native type goes to the gates behind this one.
 
 use super::core_gates::into_result;
@@ -13,8 +13,10 @@ use ward_analysis_api::domain::api::{ApiSurfaceError, ApiSurfaceReader, ApiType}
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_csharp::domain::api::CSharpApiSurfaceReader;
 use ward_lang_jvm::domain::api::{JavaApiSurfaceReader, JdkClasses};
+use ward_lang_rust::domain::api::RustApiSurfaceReader;
 use ward_native_gates::application::api_compat::ApiCompatGate;
 use ward_native_gates::domain::api_compat::ApiSurfaces;
 use ward_native_gates::infrastructure::api_compat::{FileSystemWorkingFiles, GitRevisionFiles};
@@ -62,7 +64,7 @@ impl QualityGate for ApiCompatQualityGate {
     }
 }
 
-/// Reads the API of Java and C# sources, each with its own reader; Kotlin and Rust files are not
+/// Reads the API of Java, Rust and C# sources, each with its own reader; Kotlin files are not
 /// read yet.
 struct BundledSurfaces {
     jdk: JdkClasses,
@@ -70,10 +72,12 @@ struct BundledSurfaces {
 
 impl ApiSurfaces for BundledSurfaces {
     fn read(&self, _root: &Path, units: &[SourceUnit]) -> Result<Vec<ApiType>, ApiSurfaceError> {
-        let (csharp, java): (Vec<SourceUnit>, Vec<SourceUnit>) =
-            units.iter().cloned().partition(|unit| unit.language() == AnalysisLanguage::CSharp);
-        let mut found = JavaApiSurfaceReader.read(&java, &JavaFrontend, &|name| self.jdk.exists(name))?;
-        found.extend(CSharpApiSurfaceReader.read(&csharp, &CSharpFrontend, &|_| false)?);
+        let of = |language: AnalysisLanguage| -> Vec<SourceUnit> {
+            units.iter().filter(|unit| unit.language() == language).cloned().collect()
+        };
+        let mut found = JavaApiSurfaceReader.read(&of(AnalysisLanguage::Java), &JavaFrontend, &|name| self.jdk.exists(name))?;
+        found.extend(RustApiSurfaceReader.read(&of(AnalysisLanguage::Rust), &RustFrontend, &|_| false)?);
+        found.extend(CSharpApiSurfaceReader.read(&of(AnalysisLanguage::CSharp), &CSharpFrontend, &|_| false)?);
         found.sort_by(|a, b| a.name.cmp(&b.name));
         Ok(found)
     }
@@ -137,6 +141,9 @@ mod tests {
         ];
         let names: Vec<String> = surfaces.read(Path::new("."), &units).expect("readable").into_iter().map(|t| t.name).collect();
         assert_eq!(names, ["N.A", "p.Z"]);
+        let rust = SourceUnit::new("core/src/lib.rs", AnalysisLanguage::Rust, "pub fn stop() {}").expect("unit");
+        let names: Vec<String> = surfaces.read(Path::new("."), &[rust]).expect("readable").into_iter().map(|t| t.name).collect();
+        assert_eq!(names, ["core.<top-level>"]);
         let broken = SourceUnit::new("B.cs", AnalysisLanguage::CSharp, "class B {").expect("unit");
         assert!(matches!(surfaces.read(Path::new("."), &[broken]), Err(ref found) if found.path == "B.cs"));
     }
