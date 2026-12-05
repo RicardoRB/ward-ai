@@ -1,5 +1,6 @@
 //! The Java checks that match calls and operand types by the type facts of a file.
 use crate::domain::checks::call_match::{CallContext, Criteria, finder, need};
+use crate::domain::checks::descendant_count::{CountedKinds, DescendantCountCheck};
 use crate::domain::checks::support::TypedCheck;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
@@ -33,5 +34,26 @@ fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 /// The typed checks, by name.
 pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
-    BTreeMap::from([("call-match".to_owned(), CheckFactory::new(call_match))])
+    BTreeMap::from([
+        ("call-match".to_owned(), CheckFactory::new(call_match)),
+        (
+            "descendant-count".to_owned(),
+            CheckFactory::new(descendant_count),
+        ),
+    ])
+}
+
+fn descendant_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = DescendantCountCheck {
+        kinds: body.strings("kinds")?,
+        counted: CountedKinds {
+            kinds: body.strings("counted")?,
+            requires_sibling: body.string_map("requires-sibling")?,
+            cancelled_by: body.string_map("cancelled-by")?,
+        },
+        base: body.integer_or("base", 0)?,
+        max: body.integer("max")?,
+        message: body.required("message")?,
+    };
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }
