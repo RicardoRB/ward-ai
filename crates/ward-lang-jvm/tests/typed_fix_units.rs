@@ -156,3 +156,36 @@ fn a_field_that_is_not_final_or_literal_or_is_declared_again_is_not_read() {
     assert_eq!(format_constants::value("\"a + b\"").as_deref(), Some("a + b"));
     assert_eq!(format_constants::value("\"a\" + 1"), None);
 }
+
+#[test]
+fn an_ignored_try_lock_is_reported_like_an_ignored_file_call() {
+    let rule = "rv-return-value-ignored-bad-practice";
+    let find = || {
+        let locks = [
+            "java.io.File",
+            "java.util.concurrent.locks.Lock",
+            "java.util.concurrent.locks.ReentrantLock",
+            "java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock",
+            "java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock",
+        ];
+        finder(
+            Criteria {
+                declaring_types: locks.map(str::to_owned).into(),
+                names: ["delete", "mkdir", "mkdirs", "renameTo", "createNewFile", "setReadOnly", "tryLock"]
+                    .map(str::to_owned)
+                    .into(),
+                receiver_types: BTreeSet::new(),
+                receiver_array: false,
+                text: JavaRegex::new("").expect("pattern"),
+                spaced_text: JavaRegex::new("").expect("pattern"),
+                ignored: true,
+                argument_types: BTreeSet::new(),
+                any_argument_types: BTreeSet::new(),
+                argument_primitive_array: false,
+            },
+            CallContext::default(),
+        )
+    };
+    assert_typed(rule, find());
+    assert!(passing(rule, find()).is_empty());
+}
