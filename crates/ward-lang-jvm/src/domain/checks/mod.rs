@@ -35,6 +35,7 @@ pub mod lazy_loops;
 pub mod concurrency;
 pub mod junit_serial;
 pub mod fields_misc;
+pub mod quick_checks;
 pub mod small_syntax;
 pub mod sync_accessor;
 pub mod inherited;

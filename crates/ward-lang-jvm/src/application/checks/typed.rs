@@ -10,6 +10,7 @@ use crate::domain::checks::typed_misc as misc;
 use crate::domain::checks::{enum_switch, typed_scope};
 use crate::domain::checks::call_facts;
 use crate::domain::checks::inherited;
+use crate::domain::checks::quick_checks;
 use crate::domain::checks::small_syntax;
 use crate::domain::checks::operands::{self, Range};
 use crate::domain::checks::blocks;
@@ -163,6 +164,16 @@ fn unsecured_cookie(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn jdk8_api(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let release = body.integer("java-release")?;
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        quick_checks::jdk8_need(),
+        quick_checks::jdk8_api(i64::try_from(release).unwrap_or(i64::MAX)),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 fn static_qualified(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let check = TypedHitCheck::new(
         body.required("message")?,
@@ -235,6 +246,7 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
         ("unnecessary-varargs-array".to_owned(), simple(misc::varargs_need, misc::unnecessary_varargs_array)),
         ("must-invoke-super".to_owned(), simple(misc::super_need, misc::must_invoke_super)),
         ("for-override".to_owned(), CheckFactory::new(for_override)),
+        ("jdk8-api".to_owned(), CheckFactory::new(jdk8_api)),
         ("static-qualified-using-expression".to_owned(), CheckFactory::new(static_qualified)),
         ("close-in-finally".to_owned(), simple(misc::close_need, misc::close_in_finally)),
         ("for-loop-can-be-foreach".to_owned(), CheckFactory::new(for_loop_can_be_foreach)),
