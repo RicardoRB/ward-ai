@@ -1,10 +1,10 @@
 //! More Java checks that read only the shape of the tree.
 use super::members;
 use super::support::{Find, FindBoxed, Hit, all_descendants};
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
-use std::collections::BTreeSet;
 
 fn only<'a>(kind: &str, root: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
     visits(root, &|k| k == kind)
@@ -19,7 +19,8 @@ fn pattern(source: &str) -> JavaRegex {
 
 /// `System.exit` or `Runtime.halt` outside a `main` method.
 pub fn terminate_vm() -> FindBoxed {
-    let terminate = pattern("^(?:(?:java\\.lang\\.)?System|Runtime\\.getRuntime\\(\\))\\.(?:exit|halt)\\(");
+    let terminate =
+        pattern("^(?:(?:java\\.lang\\.)?System|Runtime\\.getRuntime\\(\\))\\.(?:exit|halt)\\(");
     Box::new(move |root, _| {
         visits(root, &|k| k == "expression")
             .into_iter()
@@ -84,7 +85,11 @@ pub fn illegal_catch(illegal: BTreeSet<String>) -> FindBoxed {
         let mut hits = Vec::new();
         for clause in only("catchClause", root) {
             for catch_type in clause.children.iter().filter(|c| c.kind == "catchType") {
-                for name in catch_type.children.iter().filter(|c| c.kind == "qualifiedName") {
+                for name in catch_type
+                    .children
+                    .iter()
+                    .filter(|c| c.kind == "qualifiedName")
+                {
                     let written = text(name);
                     if illegal.contains(&written) {
                         hits.push(Hit::with(clause.span, written));
@@ -178,7 +183,9 @@ pub fn null_assignment() -> FindBoxed {
 fn declares_final(class: &SyntaxNode, name: &str) -> bool {
     field_members(class).into_iter().any(|field| {
         modifier_words(field).iter().any(|m| m == "final")
-            && field_names(members::declaration_of(field)).iter().any(|n| n == name)
+            && field_names(members::declaration_of(field))
+                .iter()
+                .any(|n| n == name)
     })
 }
 

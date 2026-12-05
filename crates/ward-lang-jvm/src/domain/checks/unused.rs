@@ -7,7 +7,13 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
 const FRAMEWORK_ANNOTATIONS: [&str; 4] = ["Deprecated", "PostConstruct", "PreDestroy", "Include"];
-const SERIALIZATION: [&str; 5] = ["readObject", "readObjectNoData", "writeObject", "readResolve", "writeReplace"];
+const SERIALIZATION: [&str; 5] = [
+    "readObject",
+    "readObjectNoData",
+    "writeObject",
+    "readResolve",
+    "writeReplace",
+];
 
 fn called_names(root: &SyntaxNode) -> BTreeSet<String> {
     let nodes = all_descendants(root);
@@ -19,7 +25,11 @@ fn called_names(root: &SyntaxNode) -> BTreeSet<String> {
         .map(text)
         .collect();
     for node in &nodes {
-        let after = node.children.iter().position(|c| c.kind == "'::'").map(|at| &node.children[at + 1..]);
+        let after = node
+            .children
+            .iter()
+            .position(|c| c.kind == "'::'")
+            .map(|at| &node.children[at + 1..]);
         if let Some(name) = after.and_then(|rest| rest.iter().find(|p| p.kind == "identifier")) {
             names.insert(text(name));
         }
@@ -41,13 +51,19 @@ fn method_sources(root: &SyntaxNode) -> BTreeSet<String> {
         .filter(|n| n.kind == "STRING_LITERAL")
         .map(|n| {
             let written = text(n).replace('"', "");
-            written.split_once('#').map_or(written.clone(), |(_, after)| after.to_owned()).replace("()", "")
+            written
+                .split_once('#')
+                .map_or(written.clone(), |(_, after)| after.to_owned())
+                .replace("()", "")
         })
         .collect()
 }
 
 fn is_private(member: &SyntaxNode) -> bool {
-    member.children.iter().any(|c| c.kind == "modifier" && text(c) == "private")
+    member
+        .children
+        .iter()
+        .any(|c| c.kind == "modifier" && text(c) == "private")
 }
 
 /// A private method no call or method reference of the file names.
@@ -59,7 +75,14 @@ pub fn unused_private_method() -> FindBoxed {
             .into_iter()
             .flat_map(|visit| class_members(visit.node))
             .filter(|member| is_private(member))
-            .filter(|member| annotations_of(member).is_disjoint(&FRAMEWORK_ANNOTATIONS.iter().map(|a| (*a).to_owned()).collect()))
+            .filter(|member| {
+                annotations_of(member).is_disjoint(
+                    &FRAMEWORK_ANNOTATIONS
+                        .iter()
+                        .map(|a| (*a).to_owned())
+                        .collect(),
+                )
+            })
             .filter_map(|member| method_of(member))
             .filter(|method| {
                 let name = name_of(method);
@@ -74,11 +97,19 @@ pub fn unused_private_method() -> FindBoxed {
 
 fn identifiers(node: &SyntaxNode, name: &str) -> usize {
     let is_named = |n: &SyntaxNode| n.kind == "identifier" && text(n) == name;
-    usize::from(is_named(node)) + all_descendants(node).into_iter().filter(|n| is_named(n)).count()
+    usize::from(is_named(node))
+        + all_descendants(node)
+            .into_iter()
+            .filter(|n| is_named(n))
+            .count()
 }
 
 /// Whether the file names the field more often than the class's own accesses do.
-fn named_elsewhere(root: &SyntaxNode, name: &str, accesses: &[&super::field_accesses::Access<'_>]) -> bool {
+fn named_elsewhere(
+    root: &SyntaxNode,
+    name: &str,
+    accesses: &[&super::field_accesses::Access<'_>],
+) -> bool {
     let own: usize = accesses.iter().map(|a| identifiers(a.node, name)).sum();
     identifiers(root, name) > own + 1
 }
@@ -92,7 +123,11 @@ pub fn unused_private_field(unread: bool) -> FindBoxed {
                 continue;
             }
             let accesses = FieldAccesses::of(visit.node);
-            for field in accesses.fields.iter().filter(|f| f.is_private && !f.annotated && f.name != "serialVersionUID") {
+            for field in accesses
+                .fields
+                .iter()
+                .filter(|f| f.is_private && !f.annotated && f.name != "serialVersionUID")
+            {
                 let own = accesses.accesses_to(&field.name);
                 let read = own.iter().any(|a| a.usage == Use::Read);
                 let touched = field.initialized || !own.is_empty();

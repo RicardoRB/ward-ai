@@ -68,7 +68,11 @@ impl TypedHitCheck {
     /// A check with the message of the rule, what it reads and its finder.
     #[must_use]
     pub fn new(message: String, need: FactNeed, find: TypedHitFind) -> Self {
-        Self { message, need, find }
+        Self {
+            message,
+            need,
+            find,
+        }
     }
 }
 
@@ -81,7 +85,12 @@ impl RuleCheck for TypedHitCheck {
         self.need.clone()
     }
 
-    fn matches_typed(&self, root: &SyntaxNode, _unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+    fn matches_typed(
+        &self,
+        root: &SyntaxNode,
+        _unit: &SourceUnit,
+        types: &UnitTypeFacts,
+    ) -> Vec<RuleMatch> {
         (self.find)(root, types)
             .into_iter()
             .map(|hit| RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value)))
@@ -183,7 +192,11 @@ impl FindCheck {
 impl FindCheck {
     fn fill(&self, hit: &Hit) -> String {
         let message = self.message.replace("{value}", &hit.value);
-        if hit.limit.is_empty() { message } else { message.replace("{max}", &hit.limit) }
+        if hit.limit.is_empty() {
+            message
+        } else {
+            message.replace("{max}", &hit.limit)
+        }
     }
 }
 

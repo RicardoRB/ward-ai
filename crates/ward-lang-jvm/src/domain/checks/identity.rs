@@ -32,7 +32,11 @@ pub fn synchronized_on_type(types: BTreeSet<String>) -> TypedFind {
         visits(root, &|kind| kind == STATEMENT)
             .into_iter()
             .filter(|visit| {
-                visit.node.children.first().is_some_and(|c| c.kind == SYNCHRONIZED)
+                visit
+                    .node
+                    .children
+                    .first()
+                    .is_some_and(|c| c.kind == SYNCHRONIZED)
                     && visit
                         .node
                         .children

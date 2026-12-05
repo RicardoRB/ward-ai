@@ -12,8 +12,8 @@ use toml::Value;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::{
-    CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
-    parse_modifier_table,
+    CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport, ModifierTables,
+    RuleEngine, RuleFile, parse_modifier_table,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::rule::{
@@ -29,9 +29,8 @@ fn repository() -> PathBuf {
 }
 
 fn rule_files() -> Vec<PathBuf> {
-    let list = repository().join(
-        "ward-lang-jvm/src/main/java/dev/ward/analysis/application/jvm/JvmRuleFiles.java",
-    );
+    let list = repository()
+        .join("ward-lang-jvm/src/main/java/dev/ward/analysis/application/jvm/JvmRuleFiles.java");
     let text = fs::read_to_string(list).expect("the rule file list");
     text.lines()
         .filter_map(|line| line.trim().strip_prefix('"'))
@@ -119,10 +118,20 @@ fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
 /// The path the rule sees: the first line of `filename-<fixture>.txt` or else of `filename.txt`
 /// beside the fixture, if any.
 fn unit_name(file: &Path) -> String {
-    let fixture = file.file_name().expect("name").to_string_lossy().into_owned();
-    let stem = fixture.rsplit_once('.').map_or(fixture.as_str(), |(stem, _)| stem);
+    let fixture = file
+        .file_name()
+        .expect("name")
+        .to_string_lossy()
+        .into_owned();
+    let stem = fixture
+        .rsplit_once('.')
+        .map_or(fixture.as_str(), |(stem, _)| stem);
     let own = file.with_file_name(format!("filename-{stem}.txt"));
-    let named = if own.is_file() { own } else { file.with_file_name("filename.txt") };
+    let named = if own.is_file() {
+        own
+    } else {
+        file.with_file_name("filename.txt")
+    };
     fs::read_to_string(named).map_or(fixture, |text| text.trim().to_owned())
 }
 
@@ -133,8 +142,8 @@ fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path) -> Vec
         return engine.1.clone();
     }
     let json = fs::read_to_string(&types).expect("types.json");
-    let facts = FixtureTypeFacts::parse(&json)
-        .unwrap_or_else(|e| panic!("{}: {e}", types.display()));
+    let facts =
+        FixtureTypeFacts::parse(&json).unwrap_or_else(|e| panic!("{}: {e}", types.display()));
     engine
         .1
         .iter()
@@ -229,7 +238,12 @@ fn every_implemented_java_rule_matches_its_fixtures() {
     let known: Vec<String> = registry
         .names()
         .iter()
-        .filter(|name| !matches!(**name, "duplicate-code" | "unused-definition" | "cyclic-import"))
+        .filter(|name| {
+            !matches!(
+                **name,
+                "duplicate-code" | "unused-definition" | "cyclic-import"
+            )
+        })
         .map(|n| (*n).to_owned())
         .collect();
     let only: Vec<String> = std::env::var("WARD_FIXTURES_CHECK")

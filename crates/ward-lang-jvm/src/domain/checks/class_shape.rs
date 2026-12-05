@@ -1,10 +1,10 @@
 //! Class-level shape checks: case-only method names, class loaders and entry-reusing iterators.
+use super::field_scan::regex;
 use super::jnodes::{field_names, members_of, name, type_text};
 use super::junit_serial::superclass;
 use super::members;
-use ward_analysis_api::domain::ir::SyntaxNode;
 use super::support::{FindBoxed, Hit};
-use super::field_scan::regex;
+use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
 /// What a class is checked for.
@@ -39,7 +39,10 @@ fn case_confusion(class: &SyntaxNode) -> Vec<Hit> {
     let mut hits = Vec::new();
     for method in methods(class) {
         let method_name = name(method);
-        if seen.iter().any(|s| s.eq_ignore_ascii_case(&method_name) && *s != method_name) {
+        if seen
+            .iter()
+            .any(|s| s.eq_ignore_ascii_case(&method_name) && *s != method_name)
+        {
             hits.push(Hit::at(method.span));
         }
         seen.push(method_name);
@@ -66,8 +69,15 @@ fn permissions(class: &SyntaxNode) -> Vec<Hit> {
 
 fn shared_entries(class: &SyntaxNode) -> Vec<String> {
     let mut shared = Vec::new();
-    for member in members_of(class).into_iter().filter(|m| m.node.kind == members::FIELD) {
-        let is_final = member.holder.children.iter().any(|c| c.kind == "modifier" && text(c) == "final");
+    for member in members_of(class)
+        .into_iter()
+        .filter(|m| m.node.kind == members::FIELD)
+    {
+        let is_final = member
+            .holder
+            .children
+            .iter()
+            .any(|c| c.kind == "modifier" && text(c) == "final");
         if type_text(member.node).contains("Entry") && !is_final {
             shared.extend(field_names(member.node));
         }
@@ -88,7 +98,10 @@ fn entry_reuse(class: &SyntaxNode) -> Vec<Hit> {
         .into_iter()
         .filter(|m| name(m) == "next")
         .filter(|m| {
-            returns.captures_all(&text(m)).iter().any(|found| shared.iter().any(|s| s == found.text(1)))
+            returns
+                .captures_all(&text(m))
+                .iter()
+                .any(|found| shared.iter().any(|s| s == found.text(1)))
         })
         .map(|m| Hit::at(m.span))
         .collect()
@@ -112,14 +125,25 @@ pub fn class_shape(mode: Mode) -> FindBoxed {
 pub fn consecutive_appends() -> FindBoxed {
     let append = regex("^(\\w+)\\.append\\((?:[^()]|\\([^()]*\\))*+\\);$");
     Box::new(move |root, _| {
-        let builder = |node: &SyntaxNode| append.captures(&text(node)).map(|found| found.text(1).to_owned());
+        let builder = |node: &SyntaxNode| {
+            append
+                .captures(&text(node))
+                .map(|found| found.text(1).to_owned())
+        };
         let mut hits = Vec::new();
         for block in visits(root, &|k| k == "block") {
-            let statements: Vec<&SyntaxNode> = block.node.children.iter().filter(|n| !n.kind.starts_with('\'')).collect();
+            let statements: Vec<&SyntaxNode> = block
+                .node
+                .children
+                .iter()
+                .filter(|n| !n.kind.starts_with('\''))
+                .collect();
             hits.extend(
                 statements
                     .windows(2)
-                    .filter(|pair| builder(pair[0]).is_some() && builder(pair[0]) == builder(pair[1]))
+                    .filter(|pair| {
+                        builder(pair[0]).is_some() && builder(pair[0]) == builder(pair[1])
+                    })
                     .map(|pair| Hit::at(pair[0].span)),
             );
         }
@@ -128,14 +152,21 @@ pub fn consecutive_appends() -> FindBoxed {
 }
 
 fn implements_generic_comparable(class: &SyntaxNode) -> bool {
-    class.children.windows(2).any(|pair| pair[0].kind == "'implements'" && text(&pair[1]).contains("Comparable<"))
+    class
+        .children
+        .windows(2)
+        .any(|pair| pair[0].kind == "'implements'" && text(&pair[1]).contains("Comparable<"))
 }
 
 fn declares_covariant_only(class: &SyntaxNode) -> bool {
     let own = name(class);
-    let signatures: Vec<Vec<String>> =
-        methods(class).into_iter().filter(|m| name(m) == "compareTo").map(super::jnodes::parameter_types).collect();
-    signatures.iter().any(|p| *p == [own.clone()]) && !signatures.iter().any(|p| *p == ["Object".to_owned()])
+    let signatures: Vec<Vec<String>> = methods(class)
+        .into_iter()
+        .filter(|m| name(m) == "compareTo")
+        .map(super::jnodes::parameter_types)
+        .collect();
+    signatures.iter().any(|p| *p == [own.clone()])
+        && !signatures.iter().any(|p| *p == ["Object".to_owned()])
 }
 
 /// A class with only a `compareTo` of its own type and no generic `Comparable`.
@@ -143,7 +174,12 @@ pub fn covariant_compare_to(abstract_class: bool) -> FindBoxed {
     Box::new(move |root, _| {
         visits(root, &|k| k == "classDeclaration")
             .into_iter()
-            .filter(|visit| super::jnodes::modifiers(visit).iter().any(|m| m == "abstract") == abstract_class)
+            .filter(|visit| {
+                super::jnodes::modifiers(visit)
+                    .iter()
+                    .any(|m| m == "abstract")
+                    == abstract_class
+            })
             .map(|visit| visit.node)
             .filter(|class| {
                 superclass(class).is_none()

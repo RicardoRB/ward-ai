@@ -12,12 +12,17 @@ const STATEMENT: &str = "statement";
 const ACCESS: [&str; 3] = ["public", "protected", "private"];
 
 fn access(words: &[String]) -> String {
-    words.iter().find(|w| ACCESS.contains(&w.as_str())).cloned().unwrap_or_default()
+    words
+        .iter()
+        .find(|w| ACCESS.contains(&w.as_str()))
+        .cloned()
+        .unwrap_or_default()
 }
 
 fn only_constructor(body: &SyntaxNode) -> Option<&SyntaxNode> {
     let mut found = body.children.iter().filter(|member| {
-        member.kind == members::MEMBER && members::declaration(member).is_some_and(|d| d.kind == members::CONSTRUCTOR)
+        member.kind == members::MEMBER
+            && members::declaration(member).is_some_and(|d| d.kind == members::CONSTRUCTOR)
     });
     let first = found.next()?;
     found.next().is_none().then_some(first)
@@ -32,9 +37,15 @@ fn is_default(member: &SyntaxNode, type_kind: &str, wrapper: &[String]) -> bool 
         return false;
     };
     let rest = &written[open..];
-    let plain = rest.strip_prefix("()").is_some_and(|body| body == "{}" || body == "{super();}");
+    let plain = rest
+        .strip_prefix("()")
+        .is_some_and(|body| body == "{}" || body == "{super();}");
     let own = access(&holder_modifiers(member));
-    let matches = if type_kind == "enumDeclaration" { own.is_empty() || own == "private" } else { own == access(wrapper) };
+    let matches = if type_kind == "enumDeclaration" {
+        own.is_empty() || own == "private"
+    } else {
+        own == access(wrapper)
+    };
     plain && annotations_of(member).is_empty() && matches
 }
 
@@ -44,31 +55,52 @@ pub fn unnecessary_constructor() -> FindBoxed {
         visits(root, &|k| k == "classDeclaration" || k == "enumDeclaration")
             .into_iter()
             .filter_map(|visit| {
-                let body = visit.node.children.iter().find(|c| c.kind == "classBody" || c.kind == "enumBodyDeclarations")?;
+                let body = visit
+                    .node
+                    .children
+                    .iter()
+                    .find(|c| c.kind == "classBody" || c.kind == "enumBodyDeclarations")?;
                 let member = only_constructor(body)?;
-                is_default(member, &visit.node.kind, &type_modifiers(&visit)).then(|| Hit::at(member.span))
+                is_default(member, &visit.node.kind, &type_modifiers(&visit))
+                    .then(|| Hit::at(member.span))
             })
             .collect()
     })
 }
 
 fn unwrapped(declaration: &SyntaxNode) -> &SyntaxNode {
-    if declaration.kind.starts_with("generic") { declaration.children.last().unwrap_or(declaration) } else { declaration }
+    if declaration.kind.starts_with("generic") {
+        declaration.children.last().unwrap_or(declaration)
+    } else {
+        declaration
+    }
 }
 
 fn is_utility(type_node: &SyntaxNode) -> bool {
     let all = members_of(type_node);
-    let static_member = |m: &super::jnodes::Member| holder_modifiers(m.holder).iter().any(|w| w == "static");
+    let static_member =
+        |m: &super::jnodes::Member| holder_modifiers(m.holder).iter().any(|w| w == "static");
     let kind = |m: &super::jnodes::Member| unwrapped(m.node).kind.as_str().to_owned();
-    let code: Vec<_> = all.iter().filter(|m| matches!(kind(m).as_str(), "methodDeclaration" | "fieldDeclaration")).collect();
+    let code: Vec<_> = all
+        .iter()
+        .filter(|m| matches!(kind(m).as_str(), "methodDeclaration" | "fieldDeclaration"))
+        .collect();
     let has_static = code.iter().any(|m| static_member(m));
     let has_instance = code.iter().any(|m| !static_member(m));
-    let constructors: Vec<_> = all.iter().filter(|m| kind(m) == members::CONSTRUCTOR).collect();
-    let inner = all.iter().any(|m| kind(m) == "classDeclaration" && !static_member(m));
+    let constructors: Vec<_> = all
+        .iter()
+        .filter(|m| kind(m) == members::CONSTRUCTOR)
+        .collect();
+    let inner = all
+        .iter()
+        .any(|m| kind(m) == "classDeclaration" && !static_member(m));
     has_static
         && !has_instance
         && !inner
-        && (constructors.is_empty() || constructors.iter().any(|c| !holder_modifiers(c.holder).iter().any(|w| w == "private")))
+        && (constructors.is_empty()
+            || constructors
+                .iter()
+                .any(|c| !holder_modifiers(c.holder).iter().any(|w| w == "private")))
 }
 
 /// A utility class whose constructor is not hidden.
@@ -79,8 +111,14 @@ pub fn hide_utility_class_constructor(ignored: BTreeSet<String>) -> FindBoxed {
             .filter(|v| v.node.kind == "classDeclaration")
             .filter(|v| {
                 let words = type_modifiers(v);
-                let annotated = words.iter().filter(|w| w.starts_with('@')).any(|w| ignored.contains(annotation_simple_name(w)));
-                !annotated && kid(v.node, "'extends'").is_none() && !words.iter().any(|w| w == "private") && is_utility(v.node)
+                let annotated = words
+                    .iter()
+                    .filter(|w| w.starts_with('@'))
+                    .any(|w| ignored.contains(annotation_simple_name(w)));
+                !annotated
+                    && kid(v.node, "'extends'").is_none()
+                    && !words.iter().any(|w| w == "private")
+                    && is_utility(v.node)
             })
             .map(|v| Hit::with(v.node.span, name(v.node)))
             .collect()
@@ -95,7 +133,10 @@ pub fn loop_ends_with_branch() -> FindBoxed {
             .map(|v| v.node)
             .filter(|node| {
                 let parts = &node.children;
-                if !parts.first().is_some_and(|p| matches!(p.kind.as_str(), "'for'" | "'while'" | "'do'")) {
+                if !parts
+                    .first()
+                    .is_some_and(|p| matches!(p.kind.as_str(), "'for'" | "'while'" | "'do'"))
+                {
                     return false;
                 }
                 let Some(body) = parts.iter().find(|p| p.kind == STATEMENT) else {
@@ -106,8 +147,17 @@ pub fn loop_ends_with_branch() -> FindBoxed {
                 };
                 kids(block, "blockStatement")
                     .last()
-                    .and_then(|last| last.children.iter().find(|c| c.kind == STATEMENT && !c.children.is_empty()))
-                    .is_some_and(|inner| matches!(inner.children[0].kind.as_str(), "'break'" | "'continue'" | "'return'"))
+                    .and_then(|last| {
+                        last.children
+                            .iter()
+                            .find(|c| c.kind == STATEMENT && !c.children.is_empty())
+                    })
+                    .is_some_and(|inner| {
+                        matches!(
+                            inner.children[0].kind.as_str(),
+                            "'break'" | "'continue'" | "'return'"
+                        )
+                    })
             })
             .map(|node| Hit::at(node.span))
             .collect()
@@ -115,10 +165,19 @@ pub fn loop_ends_with_branch() -> FindBoxed {
 }
 
 fn broad(clause: &SyntaxNode) -> bool {
-    const BROAD: [&str; 7] =
-        ["Throwable", "Exception", "RuntimeException", "Error", "IOException", "ReflectiveOperationException", "SQLException"];
+    const BROAD: [&str; 7] = [
+        "Throwable",
+        "Exception",
+        "RuntimeException",
+        "Error",
+        "IOException",
+        "ReflectiveOperationException",
+        "SQLException",
+    ];
     kid(clause, "catchType").is_some_and(|ty| {
-        kids(ty, "qualifiedName").into_iter().any(|n| BROAD.contains(&text(n).rsplit('.').next().unwrap_or("")))
+        kids(ty, "qualifiedName")
+            .into_iter()
+            .any(|n| BROAD.contains(&text(n).rsplit('.').next().unwrap_or("")))
     })
 }
 
@@ -137,9 +196,14 @@ pub fn identical_catch_branches() -> FindBoxed {
                     continue;
                 }
                 let body = catch_body(clause);
-                let earlier = clauses[..index].iter().find(|e| !broad(e) && catch_body(e) == body);
+                let earlier = clauses[..index]
+                    .iter()
+                    .find(|e| !broad(e) && catch_body(e) == body);
                 if let Some(earlier) = earlier {
-                    hits.push(Hit::with(clause.span, kid(earlier, "catchType").map(text).unwrap_or_default()));
+                    hits.push(Hit::with(
+                        clause.span,
+                        kid(earlier, "catchType").map(text).unwrap_or_default(),
+                    ));
                 }
             }
         }
@@ -152,7 +216,8 @@ fn overwrites_first(body: &str, parameter: &str) -> bool {
     if !body.starts_with(&start) || body.starts_with(&format!("{start}=")) {
         return false;
     }
-    body.find(';').is_some_and(|end| end > start.len() && !body[start.len()..end].contains(parameter))
+    body.find(';')
+        .is_some_and(|end| end > start.len() && !body[start.len()..end].contains(parameter))
 }
 
 /// A method that starts by assigning a parameter without reading it.
@@ -163,10 +228,15 @@ pub fn overwritten_parameter() -> FindBoxed {
             .map(|v| v.node)
             .filter(|method| {
                 let body = kid(method, "methodBody").map(text).unwrap_or_default();
-                all_descendants(method).into_iter().filter(|n| n.kind == "formalParameter").any(|parameter| {
-                    let last = all_descendants(parameter).into_iter().rfind(|n| n.kind == "identifier");
-                    last.is_some_and(|id| overwrites_first(&body, &text(id)))
-                })
+                all_descendants(method)
+                    .into_iter()
+                    .filter(|n| n.kind == "formalParameter")
+                    .any(|parameter| {
+                        let last = all_descendants(parameter)
+                            .into_iter()
+                            .rfind(|n| n.kind == "identifier");
+                        last.is_some_and(|id| overwrites_first(&body, &text(id)))
+                    })
             })
             .map(|method| Hit::at(method.span))
             .collect()
@@ -174,20 +244,29 @@ pub fn overwritten_parameter() -> FindBoxed {
 }
 
 fn nearest_callable<'a>(up: &[&'a SyntaxNode]) -> Option<&'a SyntaxNode> {
-    up.iter().rev().find(|a| a.kind == members::METHOD || a.kind == members::CONSTRUCTOR).copied()
+    up.iter()
+        .rev()
+        .find(|a| a.kind == members::METHOD || a.kind == members::CONSTRUCTOR)
+        .copied()
 }
 
 /// An assignment to a parameter of the method or constructor it is in.
 pub fn parameter_assignment() -> FindBoxed {
-    let plain = JavaRegex::new("[A-Za-z_$][\\w$]*").unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    let plain = JavaRegex::new("[A-Za-z_$][\\w$]*")
+        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
     Box::new(move |root, _| {
         let mut parameters = Vec::new();
         for list in visits(root, &|k| k == "formalParameters") {
             let Some(callable) = nearest_callable(&list.ancestors) else {
                 continue;
             };
-            for parameter in all_descendants(list.node).into_iter().filter(|n| n.kind == "formalParameter") {
-                if let Some(id) = first_descendant(parameter, "variableDeclaratorId", &BTreeSet::new()) {
+            for parameter in all_descendants(list.node)
+                .into_iter()
+                .filter(|n| n.kind == "formalParameter")
+            {
+                if let Some(id) =
+                    first_descendant(parameter, "variableDeclaratorId", &BTreeSet::new())
+                {
                     parameters.push((text(id), callable.span));
                 }
             }
@@ -198,7 +277,10 @@ pub fn parameter_assignment() -> FindBoxed {
             .filter_map(|visit| {
                 let callable = nearest_callable(&visit.ancestors)?;
                 let target = assignment_target(visit.node);
-                let known = plain.is_whole_match(&target) && parameters.iter().any(|(n, s)| *n == target && *s == callable.span);
+                let known = plain.is_whole_match(&target)
+                    && parameters
+                        .iter()
+                        .any(|(n, s)| *n == target && *s == callable.span);
                 known.then(|| Hit::with(visit.node.children[1].span, target))
             })
             .collect()
@@ -208,7 +290,11 @@ pub fn parameter_assignment() -> FindBoxed {
 fn is_zero(value: &str) -> bool {
     let cleaned = value.replace('_', "");
     let hex = cleaned.len() > 1 && cleaned[..2].eq_ignore_ascii_case("0x");
-    let digits = if hex { cleaned.trim_end_matches(['l', 'L']) } else { cleaned.trim_end_matches(['l', 'L', 'f', 'F', 'd', 'D']) };
+    let digits = if hex {
+        cleaned.trim_end_matches(['l', 'L'])
+    } else {
+        cleaned.trim_end_matches(['l', 'L', 'f', 'F', 'd', 'D'])
+    };
     let radix = |prefix: &str, base: u32| i64::from_str_radix(&digits[prefix.len()..], base).ok();
     let parsed = if hex {
         radix("0x", 16).map(|n| n as f64)
@@ -254,11 +340,17 @@ pub fn explicit_initialization(only_objects: bool) -> FindBoxed {
     Box::new(move |root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == "fieldDeclaration") {
-            let wrapper = visit.ancestors.iter().rev().find(|a| a.kind == "typeDeclaration" || a.kind == members::MEMBER);
+            let wrapper = visit
+                .ancestors
+                .iter()
+                .rev()
+                .find(|a| a.kind == "typeDeclaration" || a.kind == members::MEMBER);
             if wrapper.is_some_and(|w| w.children.iter().any(|c| text(c) == "final")) {
                 continue;
             }
-            let declared = first_descendant(visit.node, "typeType", &BTreeSet::new()).map(text).unwrap_or_default();
+            let declared = first_descendant(visit.node, "typeType", &BTreeSet::new())
+                .map(text)
+                .unwrap_or_default();
             for declarator in declarators(visit.node) {
                 let value = kid(declarator, "variableInitializer").map(text);
                 if value.is_some_and(|v| default_value(&declared, &v, only_objects)) {

@@ -10,16 +10,26 @@ fn regex(source: &str) -> JavaRegex {
 }
 
 fn char_index(whole: &str, part: &str) -> usize {
-    whole.find(part).map_or(0, |byte| whole[..byte].chars().count())
+    whole
+        .find(part)
+        .map_or(0, |byte| whole[..byte].chars().count())
 }
 
 fn javadocs(root: &SyntaxNode) -> Vec<&SyntaxNode> {
-    all_descendants(root).into_iter().filter(|n| is_javadoc(n)).collect()
+    all_descendants(root)
+        .into_iter()
+        .filter(|n| is_javadoc(n))
+        .collect()
 }
 
 // ---- paragraphs ----
 
-fn paragraph_problem(rows: &[Row], index: usize, content: bool, markdown: bool) -> Option<&'static str> {
+fn paragraph_problem(
+    rows: &[Row],
+    index: usize,
+    content: bool,
+    markdown: bool,
+) -> Option<&'static str> {
     let written = rows[index].content();
     let previous_empty = rows[index - 1].content().is_empty();
     if written.starts_with("<p>") {
@@ -49,7 +59,12 @@ fn paragraph_hits(comment: &SyntaxNode, markdown: bool) -> Vec<Hit> {
 
 /// A paragraph tag after a text line, or a text line after an empty line without one.
 pub fn javadoc_paragraph(markdown: bool) -> FindBoxed {
-    Box::new(move |root, _| javadocs(root).into_iter().flat_map(|c| paragraph_hits(c, markdown)).collect())
+    Box::new(move |root, _| {
+        javadocs(root)
+            .into_iter()
+            .flat_map(|c| paragraph_hits(c, markdown))
+            .collect()
+    })
 }
 
 // ---- layout ----
@@ -101,7 +116,8 @@ pub fn javadoc_content_location() -> FindBoxed {
                     position += 1;
                 }
                 let closes = chars[position.min(chars.len())..].starts_with(&['*', '/']);
-                (position < chars.len() && !closes).then(|| Hit::at(rows[0].at(position, comment.span)))
+                (position < chars.len() && !closes)
+                    .then(|| Hit::at(rows[0].at(position, comment.span)))
             })
             .collect()
     })
@@ -145,11 +161,18 @@ fn asterisk_hits(comment: &SyntaxNode, mode: Asterisk) -> Vec<Hit> {
             Asterisk::Align => asterisk && lead != comment.span.start_column(),
             Asterisk::Missing => !asterisk,
             Asterisk::Whitespace => {
-                asterisk && chars.get(lead + 1).is_some_and(|next| !next.is_whitespace() && *next != '/')
+                asterisk
+                    && chars
+                        .get(lead + 1)
+                        .is_some_and(|next| !next.is_whitespace() && *next != '/')
             }
         };
         if flagged {
-            let at = if mode == Asterisk::Whitespace { lead + 1 } else { lead };
+            let at = if mode == Asterisk::Whitespace {
+                lead + 1
+            } else {
+                lead
+            };
             hits.push(Hit::at(row.at(at, comment.span)));
         }
     }
@@ -157,7 +180,12 @@ fn asterisk_hits(comment: &SyntaxNode, mode: Asterisk) -> Vec<Hit> {
 }
 
 fn asterisk(mode: Asterisk) -> FindBoxed {
-    Box::new(move |root, _| javadocs(root).into_iter().flat_map(|c| asterisk_hits(c, mode)).collect())
+    Box::new(move |root, _| {
+        javadocs(root)
+            .into_iter()
+            .flat_map(|c| asterisk_hits(c, mode))
+            .collect()
+    })
 }
 
 /// A leading asterisk that is not under the first one.
@@ -177,14 +205,19 @@ pub fn javadoc_missing_whitespace_after_asterisk() -> FindBoxed {
 
 fn is_block_comment(node: &SyntaxNode) -> bool {
     let written = comment_text(node);
-    node.kind == "comment" && written.starts_with("/*") && (!written.starts_with("/**") || written == "/**/")
+    node.kind == "comment"
+        && written.starts_with("/*")
+        && (!written.starts_with("/**") || written == "/**/")
 }
 
 /// A line of a block comment with no leading asterisk.
 pub fn multiline_comment_leading_asterisk_presence() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
-        for comment in all_descendants(root).into_iter().filter(|n| is_block_comment(n)) {
+        for comment in all_descendants(root)
+            .into_iter()
+            .filter(|n| is_block_comment(n))
+        {
             for row in rows_of(comment).into_iter().filter(|r| r.index > 0) {
                 let chars: Vec<char> = row.text.chars().collect();
                 let lead = row.lead();

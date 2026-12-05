@@ -11,11 +11,24 @@ fn pattern(source: &str) -> JavaRegex {
     JavaRegex::new(source).expect("a valid built-in pattern")
 }
 
-const CONTAINERS: [&str; 4] = ["classBody", "classBodyDeclaration", "memberDeclaration", "enumBodyDeclarations"];
+const CONTAINERS: [&str; 4] = [
+    "classBody",
+    "classBodyDeclaration",
+    "memberDeclaration",
+    "enumBodyDeclarations",
+];
 
 /// The methods of a type with the member declaration that holds each.
-fn type_methods<'a>(node: &'a SyntaxNode, scope: Option<&'a SyntaxNode>, out: &mut Vec<(Option<&'a SyntaxNode>, &'a SyntaxNode)>) {
-    let here = if node.kind == "classBodyDeclaration" { Some(node) } else { scope };
+fn type_methods<'a>(
+    node: &'a SyntaxNode,
+    scope: Option<&'a SyntaxNode>,
+    out: &mut Vec<(Option<&'a SyntaxNode>, &'a SyntaxNode)>,
+) {
+    let here = if node.kind == "classBodyDeclaration" {
+        Some(node)
+    } else {
+        scope
+    };
     for child in &node.children {
         if child.kind == members::METHOD {
             out.push((here, child));
@@ -32,14 +45,22 @@ fn find_method<'a>(
 ) -> Option<(Option<&'a SyntaxNode>, &'a SyntaxNode)> {
     all.iter().copied().find(|(_, method)| {
         let types = parameter_types(method);
-        name(method) == wanted && if with_object { types.len() == 1 && is_object(&types[0]) } else { types.is_empty() }
+        name(method) == wanted
+            && if with_object {
+                types.len() == 1 && is_object(&types[0])
+            } else {
+                types.is_empty()
+            }
     })
 }
 
 /// A type that declares `equals(Object)` without `hashCode()` or the other way round.
 pub fn equals_hash_code(kinds: BTreeSet<String>, at_type: bool) -> FindBoxed {
     let kinds: BTreeSet<String> = if kinds.is_empty() {
-        ["classDeclaration", "enumDeclaration", "recordDeclaration"].iter().map(|s| (*s).to_owned()).collect()
+        ["classDeclaration", "enumDeclaration", "recordDeclaration"]
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect()
     } else {
         kinds
     };
@@ -64,8 +85,26 @@ pub fn equals_hash_code(kinds: BTreeSet<String>, at_type: bool) -> FindBoxed {
 }
 
 const COLLECTIONS: [&str; 20] = [
-    "Collection", "List", "Set", "Map", "SortedSet", "SortedMap", "NavigableSet", "NavigableMap", "Queue", "Deque", "ArrayList",
-    "LinkedList", "HashSet", "LinkedHashSet", "TreeSet", "HashMap", "LinkedHashMap", "TreeMap", "Vector", "ArrayDeque",
+    "Collection",
+    "List",
+    "Set",
+    "Map",
+    "SortedSet",
+    "SortedMap",
+    "NavigableSet",
+    "NavigableMap",
+    "Queue",
+    "Deque",
+    "ArrayList",
+    "LinkedList",
+    "HashSet",
+    "LinkedHashSet",
+    "TreeSet",
+    "HashMap",
+    "LinkedHashMap",
+    "TreeMap",
+    "Vector",
+    "ArrayDeque",
 ];
 
 fn returns_collection(method: &SyntaxNode) -> bool {
@@ -112,7 +151,9 @@ pub fn return_empty_collection() -> FindBoxed {
 }
 
 fn is_impure(node: &SyntaxNode) -> bool {
-    all_descendants(node).iter().any(|n| n.kind == "arguments" || n.kind == "'new'")
+    all_descendants(node)
+        .iter()
+        .any(|n| n.kind == "arguments" || n.kind == "'new'")
 }
 
 fn leaf_tokens(statement: &SyntaxNode) -> String {
@@ -127,8 +168,22 @@ fn leaf_tokens(statement: &SyntaxNode) -> String {
         })
 }
 
-fn exit_before_use(following: &[&SyntaxNode], name: &str, exit: &JavaRegex, throw: &JavaRegex) -> bool {
-    let quoted: String = name.chars().flat_map(|c| if c.is_alphanumeric() || c == '_' { vec![c] } else { vec!['\\', c] }).collect();
+fn exit_before_use(
+    following: &[&SyntaxNode],
+    name: &str,
+    exit: &JavaRegex,
+    throw: &JavaRegex,
+) -> bool {
+    let quoted: String = name
+        .chars()
+        .flat_map(|c| {
+            if c.is_alphanumeric() || c == '_' {
+                vec![c]
+            } else {
+                vec!['\\', c]
+            }
+        })
+        .collect();
     let used = pattern(&format!("(?<![\\w$.]){quoted}(?![\\w$])"));
     let mut exited = false;
     for statement in following {
@@ -157,14 +212,20 @@ pub fn premature_declaration() -> FindBoxed {
                     continue;
                 };
                 let inside = all_descendants(declaration);
-                let declarators: Vec<&&SyntaxNode> = inside.iter().filter(|n| n.kind == "variableDeclarator").collect();
+                let declarators: Vec<&&SyntaxNode> = inside
+                    .iter()
+                    .filter(|n| n.kind == "variableDeclarator")
+                    .collect();
                 let [declarator] = declarators.as_slice() else {
                     continue;
                 };
                 if is_impure(declarator) {
                     continue;
                 }
-                let variable = all_descendants(declarator).first().map(|n| name(n)).unwrap_or_default();
+                let variable = all_descendants(declarator)
+                    .first()
+                    .map(|n| name(n))
+                    .unwrap_or_default();
                 if exit_before_use(&statements[index + 1..], &variable, &exit, &throw) {
                     found.push(Hit::with(declaration.span, variable));
                 }

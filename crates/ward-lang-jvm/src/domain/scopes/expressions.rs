@@ -4,7 +4,9 @@ use super::walk::{Walk, identifier_of, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::{BindingKind, ReferenceAccess};
 
-const ASSIGNMENTS: [&str; 12] = ["=", "+=", "-=", "*=", "/=", "&=", "|=", "^=", ">>=", ">>>=", "<<=", "%="];
+const ASSIGNMENTS: [&str; 12] = [
+    "=", "+=", "-=", "*=", "/=", "&=", "|=", "^=", ">>=", ">>>=", "<<=", "%=",
+];
 const UPDATES: [&str; 2] = ["++", "--"];
 const IDENTIFIER: &str = "identifier";
 const EXPRESSION: &str = "expression";
@@ -37,7 +39,11 @@ impl Walk {
             self.target(&parts[0], text(&parts[1]) != "=");
             self.visit(&parts[2]);
         } else if parts.len() == 2 && updates(parts) {
-            let target = if parts[0].kind == EXPRESSION { &parts[0] } else { &parts[1] };
+            let target = if parts[0].kind == EXPRESSION {
+                &parts[0]
+            } else {
+                &parts[1]
+            };
             self.target(target, true);
         } else if parts.len() == TRIPLE && text(&parts[1]) == "instanceof" {
             self.visit(&parts[0]);
@@ -53,16 +59,30 @@ impl Walk {
         };
         let written = text(name);
         if compound {
-            self.builder.reference(&written, name.span, ReferenceAccess::Read);
+            self.builder
+                .reference(&written, name.span, ReferenceAccess::Read);
         }
-        self.builder.reference(&written, name.span, ReferenceAccess::Write);
+        self.builder
+            .reference(&written, name.span, ReferenceAccess::Write);
     }
 
     fn pattern_binding(&mut self, ty: &SyntaxNode) {
-        let Some(pattern) = find_kind(ty, "classType") else { return };
-        let names: Vec<&SyntaxNode> = pattern.children.iter().filter(|c| c.kind == "typeIdentifier").collect();
+        let Some(pattern) = find_kind(ty, "classType") else {
+            return;
+        };
+        let names: Vec<&SyntaxNode> = pattern
+            .children
+            .iter()
+            .filter(|c| c.kind == "typeIdentifier")
+            .collect();
         if names.len() > 1 {
-            self.declare_opt(names.last().copied(), BindingKind::Variable, false, false, true);
+            self.declare_opt(
+                names.last().copied(),
+                BindingKind::Variable,
+                false,
+                false,
+                true,
+            );
         }
     }
 
@@ -74,15 +94,24 @@ impl Walk {
     }
 
     pub(super) fn primary(&mut self, node: &SyntaxNode) {
-        let name = if node.children.len() == 1 { identifier_of(node) } else { None };
+        let name = if node.children.len() == 1 {
+            identifier_of(node)
+        } else {
+            None
+        };
         match name {
-            Some(name) => self.builder.reference(&text(name), name.span, ReferenceAccess::Read),
+            Some(name) => self
+                .builder
+                .reference(&text(name), name.span, ReferenceAccess::Read),
             None => self.generic(node),
         }
     }
 
     pub(super) fn method_call(&mut self, node: &SyntaxNode) {
-        node.children.iter().filter(|p| p.kind != IDENTIFIER).for_each(|p| self.visit(p));
+        node.children
+            .iter()
+            .filter(|p| p.kind != IDENTIFIER)
+            .for_each(|p| self.visit(p));
     }
 
     pub(super) fn switch_rule(&mut self, node: &SyntaxNode) {

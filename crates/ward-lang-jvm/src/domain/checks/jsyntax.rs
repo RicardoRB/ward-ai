@@ -173,7 +173,8 @@ pub fn type_modifiers(visit: &Visit) -> Vec<String> {
 }
 
 const ASSIGNMENT_OPERATORS: [&str; 12] = [
-    "'='", "'+='", "'-='", "'*='", "'/='", "'%='", "'&='", "'|='", "'^='", "'<<='", "'>>='", "'>>>='",
+    "'='", "'+='", "'-='", "'*='", "'/='", "'%='", "'&='", "'|='", "'^='", "'<<='", "'>>='",
+    "'>>>='",
 ];
 const ASSIGNMENT_PARTS: usize = 3;
 
@@ -188,7 +189,10 @@ pub fn is_assignment(node: &SyntaxNode) -> bool {
 /// The assignment expressions below `root`.
 #[must_use]
 pub fn assignments(root: &SyntaxNode) -> Vec<&SyntaxNode> {
-    all_descendants(root).into_iter().filter(|node| is_assignment(node)).collect()
+    all_descendants(root)
+        .into_iter()
+        .filter(|node| is_assignment(node))
+        .collect()
 }
 
 /// The text of the target of an assignment.

@@ -1,5 +1,5 @@
 //! Typed checks over the calls and annotations inside members.
-use super::members::{CONSTRUCTOR, METHOD, declaration_of, MEMBER};
+use super::members::{CONSTRUCTOR, MEMBER, METHOD, declaration_of};
 use super::support::{TypedFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::types::{CallTarget, FactKind};
@@ -18,7 +18,10 @@ pub fn repeated_need() -> FactNeed {
 ///
 /// # Panics
 /// Panics when the names make an invalid pattern.
-pub fn repeated_call_argument(declaring_types: BTreeSet<String>, names: &BTreeSet<String>) -> TypedFind {
+pub fn repeated_call_argument(
+    declaring_types: BTreeSet<String>,
+    names: &BTreeSet<String>,
+) -> TypedFind {
     let call = JavaRegex::new(&format!(
         "^(?:[\\w.]+\\.)?(?:{})\\((\\w+)[,)]",
         names.iter().cloned().collect::<Vec<_>>().join("|")

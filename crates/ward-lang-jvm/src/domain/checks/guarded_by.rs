@@ -1,5 +1,7 @@
 //! Access to a `@GuardedBy` field from a method that holds no lock.
-use super::jnodes::{annotation_simple_name, annotation_texts, field_names, holder_modifiers, members_of, Member};
+use super::jnodes::{
+    Member, annotation_simple_name, annotation_texts, field_names, holder_modifiers, members_of,
+};
 use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
@@ -7,13 +9,23 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
-const LOCK_CALLS: [&str; 6] = ["lock", "lockInterruptibly", "tryLock", "readLock", "writeLock", "synchronized"];
+const LOCK_CALLS: [&str; 6] = [
+    "lock",
+    "lockInterruptibly",
+    "tryLock",
+    "readLock",
+    "writeLock",
+    "synchronized",
+];
 
 fn guarded_fields(all: &[Member<'_>]) -> BTreeMap<String, String> {
-    let lock = JavaRegex::new("\"([^\"]*)\"").unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    let lock = JavaRegex::new("\"([^\"]*)\"")
+        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
     let mut guarded = BTreeMap::new();
     for member in all.iter().filter(|m| m.node.kind == members::FIELD) {
-        let Some(annotation) = annotation_texts(member.holder).into_iter().find(|a| annotation_simple_name(a) == "GuardedBy")
+        let Some(annotation) = annotation_texts(member.holder)
+            .into_iter()
+            .find(|a| annotation_simple_name(a) == "GuardedBy")
         else {
             continue;
         };
@@ -31,8 +43,12 @@ fn unlocked(method: &Member<'_>) -> bool {
         .iter()
         .any(|a| matches!(annotation_simple_name(a), "GuardedBy" | "HoldsLock"));
     !annotated
-        && !holder_modifiers(method.holder).iter().any(|m| m == "synchronized")
-        && !leaves(method.node).into_iter().any(|l| LOCK_CALLS.contains(&leaf_text(l)))
+        && !holder_modifiers(method.holder)
+            .iter()
+            .any(|m| m == "synchronized")
+        && !leaves(method.node)
+            .into_iter()
+            .any(|l| LOCK_CALLS.contains(&leaf_text(l)))
 }
 
 fn own_access(all: &[&SyntaxNode], index: usize) -> bool {
@@ -42,14 +58,19 @@ fn own_access(all: &[&SyntaxNode], index: usize) -> bool {
 
 fn accesses(method: &SyntaxNode, guarded: &BTreeMap<String, String>) -> Vec<Hit> {
     let all = leaves(method);
-    let declared: BTreeSet<String> =
-        all_descendants(method).into_iter().filter(|n| n.kind == "variableDeclaratorId").map(text).collect();
+    let declared: BTreeSet<String> = all_descendants(method)
+        .into_iter()
+        .filter(|n| n.kind == "variableDeclaratorId")
+        .map(text)
+        .collect();
     all.iter()
         .enumerate()
         .filter(|(_, leaf)| leaf.kind == "IDENTIFIER")
         .filter_map(|(index, leaf)| {
             let name = leaf_text(leaf);
-            let lock = guarded.get(name).filter(|_| !declared.contains(name) && own_access(&all, index))?;
+            let lock = guarded
+                .get(name)
+                .filter(|_| !declared.contains(name) && own_access(&all, index))?;
             Some(Hit::with_limit(leaf.span, name, lock.as_str()))
         })
         .collect()
@@ -66,7 +87,9 @@ pub fn guarded_by(skip_private: bool) -> FindBoxed {
                 continue;
             }
             for method in all.iter().filter(|m| m.node.kind == members::METHOD) {
-                let private = holder_modifiers(method.holder).iter().any(|m| m == "private");
+                let private = holder_modifiers(method.holder)
+                    .iter()
+                    .any(|m| m == "private");
                 if (!skip_private || !private) && unlocked(method) {
                     hits.extend(accesses(method.node, &guarded));
                 }

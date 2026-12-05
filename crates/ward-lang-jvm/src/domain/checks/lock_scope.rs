@@ -33,11 +33,19 @@ impl Presence {
 }
 
 fn first_is(node: &SyntaxNode, keywords: &[&str]) -> bool {
-    node.kind == "statement" && node.children.first().is_some_and(|c| keywords.contains(&c.kind.as_str()))
+    node.kind == "statement"
+        && node
+            .children
+            .first()
+            .is_some_and(|c| keywords.contains(&c.kind.as_str()))
 }
 
 fn synchronized_member(node: &SyntaxNode) -> bool {
-    node.kind == "classBodyDeclaration" && node.children.iter().any(|c| c.kind == "modifier" && text(c) == "synchronized")
+    node.kind == "classBodyDeclaration"
+        && node
+            .children
+            .iter()
+            .any(|c| c.kind == "modifier" && text(c) == "synchronized")
 }
 
 /// A call matching `call`, inside or outside a lock and a loop.
@@ -46,8 +54,22 @@ pub fn lock_scope_call(call: JavaRegex, lock: Presence, looped: Presence) -> Fin
         visits(root, &|k| k == "expression")
             .into_iter()
             .filter(|visit| call.is_match(&text(visit.node)))
-            .filter(|visit| lock.admits(visit.ancestors.iter().any(|a| first_is(a, &["'synchronized'"]) || synchronized_member(a))))
-            .filter(|visit| looped.admits(visit.ancestors.iter().any(|a| first_is(a, &["'for'", "'while'", "'do'"]))))
+            .filter(|visit| {
+                lock.admits(
+                    visit
+                        .ancestors
+                        .iter()
+                        .any(|a| first_is(a, &["'synchronized'"]) || synchronized_member(a)),
+                )
+            })
+            .filter(|visit| {
+                looped.admits(
+                    visit
+                        .ancestors
+                        .iter()
+                        .any(|a| first_is(a, &["'for'", "'while'", "'do'"])),
+                )
+            })
             .map(|visit| Hit::at(visit.node.span))
             .collect()
     })

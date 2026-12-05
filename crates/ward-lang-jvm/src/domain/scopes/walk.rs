@@ -3,12 +3,22 @@
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::{
-    BindingFlag, BindingKind, ImportOrigin, MODULE_ID, ReferenceAccess, ScopeBuilder, ScopeKind, UnitScopes,
+    BindingFlag, BindingKind, ImportOrigin, MODULE_ID, ReferenceAccess, ScopeBuilder, ScopeKind,
+    UnitScopes,
 };
 
-const TYPE_DECLARATIONS: [&str; 4] = ["classDeclaration", "interfaceDeclaration", "enumDeclaration", "recordDeclaration"];
-const METHODS: [&str; 4] =
-    ["methodDeclaration", "interfaceCommonBodyDeclaration", "constructorDeclaration", "compactConstructorDeclaration"];
+const TYPE_DECLARATIONS: [&str; 4] = [
+    "classDeclaration",
+    "interfaceDeclaration",
+    "enumDeclaration",
+    "recordDeclaration",
+];
+const METHODS: [&str; 4] = [
+    "methodDeclaration",
+    "interfaceCommonBodyDeclaration",
+    "constructorDeclaration",
+    "compactConstructorDeclaration",
+];
 const DECLARATOR_ID: &str = "variableDeclaratorId";
 const IDENTIFIER: &str = "identifier";
 const EXPRESSION: &str = "expression";
@@ -27,7 +37,9 @@ pub(super) fn identifier_of(node: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 fn has_terminal(node: &SyntaxNode, written: &str) -> bool {
-    node.children.iter().any(|c| c.children.is_empty() && c.fields.get("text").is_some_and(|t| t == written))
+    node.children
+        .iter()
+        .any(|c| c.children.is_empty() && c.fields.get("text").is_some_and(|t| t == written))
 }
 
 /// The state of one walk: the builder and what the enclosing declarations say.
@@ -40,7 +52,12 @@ pub(super) struct Walk {
 
 impl Walk {
     pub(super) fn new(builder: ScopeBuilder) -> Self {
-        Self { builder, final_member: false, final_local: false, in_pattern: false }
+        Self {
+            builder,
+            final_member: false,
+            final_local: false,
+            in_pattern: false,
+        }
     }
 
     pub(super) fn finish(self) -> UnitScopes {
@@ -62,7 +79,13 @@ impl Walk {
             "variableDeclarator" => self.declarator(node),
             "constantDeclarator" => self.constant(node),
             "localVariableDeclaration" => self.local_variable(node),
-            "recordComponent" => self.declare_opt(identifier_of(node), BindingKind::Variable, true, false, false),
+            "recordComponent" => self.declare_opt(
+                identifier_of(node),
+                BindingKind::Variable,
+                true,
+                false,
+                false,
+            ),
             _ => self.visit_more(node),
         }
     }
@@ -98,24 +121,37 @@ impl Walk {
     }
 
     fn import_declaration(&mut self, node: &SyntaxNode) {
-        let Some(name) = child(node, "qualifiedName") else { return };
+        let Some(name) = child(node, "qualifiedName") else {
+            return;
+        };
         if has_terminal(node, "*") {
             if has_terminal(node, "static") {
                 self.builder.mark_open(MODULE_ID);
             }
             return;
         }
-        let Some(last) = name.children.iter().rev().find(|c| c.kind == IDENTIFIER) else { return };
-        let origin = ImportOrigin { specifier: text(name), member: text(last), site: node.span };
-        self.builder.declare_import(&text(last), last.span, origin, BTreeSet::new());
+        let Some(last) = name.children.iter().rev().find(|c| c.kind == IDENTIFIER) else {
+            return;
+        };
+        let origin = ImportOrigin {
+            specifier: text(name),
+            member: text(last),
+            site: node.span,
+        };
+        self.builder
+            .declare_import(&text(last), last.span, origin, BTreeSet::new());
     }
 
     fn type_declaration(&mut self, node: &SyntaxNode) {
         if let Some(name) = identifier_of(node) {
-            self.builder.declare(&text(name), BindingKind::Class, name.span, BTreeSet::new());
+            self.builder
+                .declare(&text(name), BindingKind::Class, name.span, BTreeSet::new());
         }
         let scope = self.builder.open(ScopeKind::Class, node.span);
-        let supertype = node.children.iter().any(|c| c.kind == "typeList" || c.kind == "typeType");
+        let supertype = node
+            .children
+            .iter()
+            .any(|c| c.kind == "typeList" || c.kind == "typeType");
         if node.kind != "classDeclaration" || supertype {
             self.builder.mark_open(scope);
         }
@@ -124,7 +160,10 @@ impl Walk {
     }
 
     fn member(&mut self, node: &SyntaxNode) {
-        self.final_member = node.children.iter().any(|c| c.kind == "modifier" && text(c) == "final");
+        self.final_member = node
+            .children
+            .iter()
+            .any(|c| c.kind == "modifier" && text(c) == "final");
         self.generic(node);
         self.final_member = false;
     }
@@ -132,15 +171,31 @@ impl Walk {
     fn declarator(&mut self, node: &SyntaxNode) {
         let name = child(node, DECLARATOR_ID).and_then(identifier_of);
         let constant = self.final_member || self.final_local;
-        let kind = if constant { BindingKind::Constant } else { BindingKind::Variable };
+        let kind = if constant {
+            BindingKind::Constant
+        } else {
+            BindingKind::Variable
+        };
         let pattern = self.in_pattern;
         self.declare_opt(name, kind, constant, node.children.len() > 1, pattern);
-        node.children.iter().filter(|p| p.kind != DECLARATOR_ID).for_each(|p| self.visit(p));
+        node.children
+            .iter()
+            .filter(|p| p.kind != DECLARATOR_ID)
+            .for_each(|p| self.visit(p));
     }
 
     fn constant(&mut self, node: &SyntaxNode) {
-        self.declare_opt(identifier_of(node), BindingKind::Constant, true, true, false);
-        node.children.iter().filter(|p| p.kind != IDENTIFIER).for_each(|p| self.visit(p));
+        self.declare_opt(
+            identifier_of(node),
+            BindingKind::Constant,
+            true,
+            true,
+            false,
+        );
+        node.children
+            .iter()
+            .filter(|p| p.kind != IDENTIFIER)
+            .for_each(|p| self.visit(p));
     }
 
     pub(super) fn declare_opt(
@@ -162,15 +217,26 @@ impl Walk {
         let written_name = text(name);
         self.builder.declare(&written_name, kind, name.span, flags);
         if written {
-            self.builder.reference(&written_name, name.span, ReferenceAccess::Write);
+            self.builder
+                .reference(&written_name, name.span, ReferenceAccess::Write);
         }
     }
 
     fn local_variable(&mut self, node: &SyntaxNode) {
-        self.final_local = node.children.iter().any(|c| c.kind == "variableModifier" && text(c) == "final");
+        self.final_local = node
+            .children
+            .iter()
+            .any(|c| c.kind == "variableModifier" && text(c) == "final");
         if let Some(name) = identifier_of(node) {
-            node.children.iter().filter(|c| c.kind == EXPRESSION).for_each(|c| self.visit(c));
-            let kind = if self.final_local { BindingKind::Constant } else { BindingKind::Variable };
+            node.children
+                .iter()
+                .filter(|c| c.kind == EXPRESSION)
+                .for_each(|c| self.visit(c));
+            let kind = if self.final_local {
+                BindingKind::Constant
+            } else {
+                BindingKind::Variable
+            };
             let constant = self.final_local;
             self.declare_opt(Some(name), kind, constant, true, false);
         } else {
@@ -180,8 +246,17 @@ impl Walk {
     }
 
     fn enum_constant(&mut self, node: &SyntaxNode) {
-        self.declare_opt(identifier_of(node), BindingKind::Constant, true, false, false);
-        node.children.iter().filter(|c| c.kind != IDENTIFIER).for_each(|c| self.visit(c));
+        self.declare_opt(
+            identifier_of(node),
+            BindingKind::Constant,
+            true,
+            false,
+            false,
+        );
+        node.children
+            .iter()
+            .filter(|c| c.kind != IDENTIFIER)
+            .for_each(|c| self.visit(c));
     }
 
     fn anonymous_class(&mut self, node: &SyntaxNode) {
@@ -200,13 +275,21 @@ impl Walk {
     fn parameter(&mut self, node: &SyntaxNode) {
         let id = child(node, DECLARATOR_ID);
         if let Some(id) = id {
-            self.declare_opt(identifier_of(id), BindingKind::Parameter, false, false, false);
+            self.declare_opt(
+                identifier_of(id),
+                BindingKind::Parameter,
+                false,
+                false,
+                false,
+            );
         }
     }
 
     fn statement(&mut self, node: &SyntaxNode) {
         let parts = &node.children;
-        let scoped = parts.iter().any(|p| p.kind == "forControl" || p.kind == "resourceSpecification")
+        let scoped = parts
+            .iter()
+            .any(|p| p.kind == "forControl" || p.kind == "resourceSpecification")
             || parts.first().is_some_and(|p| text(p) == "switch");
         if scoped {
             self.scoped(node, ScopeKind::Block);
@@ -216,21 +299,36 @@ impl Walk {
     }
 
     fn enhanced_for(&mut self, node: &SyntaxNode) {
-        node.children.iter().filter(|p| p.kind == EXPRESSION).for_each(|p| self.visit(p));
+        node.children
+            .iter()
+            .filter(|p| p.kind == EXPRESSION)
+            .for_each(|p| self.visit(p));
         let id = child(node, DECLARATOR_ID).and_then(identifier_of);
         self.declare_opt(id, BindingKind::Variable, false, true, true);
     }
 
     fn catch_clause(&mut self, node: &SyntaxNode) {
         self.builder.open(ScopeKind::Block, node.span);
-        self.declare_opt(identifier_of(node), BindingKind::Parameter, false, false, false);
-        node.children.iter().filter(|p| p.kind == "block").for_each(|p| self.visit(p));
+        self.declare_opt(
+            identifier_of(node),
+            BindingKind::Parameter,
+            false,
+            false,
+            false,
+        );
+        node.children
+            .iter()
+            .filter(|p| p.kind == "block")
+            .for_each(|p| self.visit(p));
         self.builder.close();
     }
 
     fn resource(&mut self, node: &SyntaxNode) {
         let name = child(node, DECLARATOR_ID).map_or_else(|| identifier_of(node), identifier_of);
-        node.children.iter().filter(|p| p.kind == EXPRESSION).for_each(|p| self.visit(p));
+        node.children
+            .iter()
+            .filter(|p| p.kind == EXPRESSION)
+            .for_each(|p| self.visit(p));
         self.declare_opt(name, BindingKind::Variable, false, true, true);
     }
 
@@ -258,7 +356,13 @@ impl Walk {
 
     fn lambda_typed(&mut self, node: &SyntaxNode) {
         if node.kind == DECLARATOR_ID || node.kind == "lambdaLVTIParameter" {
-            self.declare_opt(identifier_of(node), BindingKind::Parameter, false, false, false);
+            self.declare_opt(
+                identifier_of(node),
+                BindingKind::Parameter,
+                false,
+                false,
+                false,
+            );
         } else {
             node.children.iter().for_each(|c| self.lambda_typed(c));
         }

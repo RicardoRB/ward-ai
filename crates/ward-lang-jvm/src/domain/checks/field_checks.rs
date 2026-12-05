@@ -1,5 +1,7 @@
 //! Checks over how the members of a class use its fields.
-use super::field_accesses::{Access, Field, FieldAccesses, MemberKind, Use, lombok_annotations, writes_fields};
+use super::field_accesses::{
+    Access, Field, FieldAccesses, MemberKind, Use, lombok_annotations, writes_fields,
+};
 use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
@@ -40,11 +42,20 @@ fn eligible(field: &Field<'_>) -> bool {
 }
 
 fn never_written(field: &Field<'_>, accesses: &FieldAccesses<'_>) -> bool {
-    eligible(field) && !field.initialized && accesses.accesses_to(&field.name).iter().all(|a| a.usage == Use::Read)
+    eligible(field)
+        && !field.initialized
+        && accesses
+            .accesses_to(&field.name)
+            .iter()
+            .all(|a| a.usage == Use::Read)
 }
 
 fn reads<'b, 'a>(field: &Field<'_>, accesses: &'b FieldAccesses<'a>) -> Vec<&'b Access<'a>> {
-    accesses.accesses_to(&field.name).into_iter().filter(|a| a.usage == Use::Read).collect()
+    accesses
+        .accesses_to(&field.name)
+        .into_iter()
+        .filter(|a| a.usage == Use::Read)
+        .collect()
 }
 
 fn unwritten(accesses: &FieldAccesses<'_>) -> Vec<Hit> {
@@ -60,8 +71,10 @@ fn null_only(accesses: &FieldAccesses<'_>) -> Vec<Hit> {
     let mut hits = Vec::new();
     for field in &accesses.fields {
         let uses = accesses.accesses_to(&field.name);
-        let writes_value = uses.iter().any(|u| u.usage == Use::Write) || (field.initialized && !field.initialized_with_null);
-        let writes_null = field.initialized_with_null || uses.iter().any(|u| u.usage == Use::WriteNull);
+        let writes_value = uses.iter().any(|u| u.usage == Use::Write)
+            || (field.initialized && !field.initialized_with_null);
+        let writes_null =
+            field.initialized_with_null || uses.iter().any(|u| u.usage == Use::WriteNull);
         if eligible(field) && writes_null && !writes_value && !reads(field, accesses).is_empty() {
             hits.push(Hit::with(field.declarator.span, field.name.clone()));
         }
@@ -71,9 +84,16 @@ fn null_only(accesses: &FieldAccesses<'_>) -> Vec<Hit> {
 
 fn dereferenced(accesses: &FieldAccesses<'_>) -> Vec<Hit> {
     let mut hits = Vec::new();
-    for field in accesses.fields.iter().filter(|f| never_written(f, accesses)) {
+    for field in accesses
+        .fields
+        .iter()
+        .filter(|f| never_written(f, accesses))
+    {
         hits.extend(
-            reads(field, accesses).into_iter().filter(|a| a.dereferenced).map(|a| Hit::with(a.node.span, field.name.clone())),
+            reads(field, accesses)
+                .into_iter()
+                .filter(|a| a.dereferenced)
+                .map(|a| Hit::with(a.node.span, field.name.clone())),
         );
     }
     hits
@@ -104,7 +124,10 @@ fn first_reads(accesses: &[Access<'_>], candidates: &BTreeSet<String>) -> Vec<Hi
     let mut seen = BTreeSet::new();
     let mut hits = Vec::new();
     for access in accesses {
-        if candidates.contains(&access.field) && seen.insert(access.field.clone()) && access.usage == Use::Read {
+        if candidates.contains(&access.field)
+            && seen.insert(access.field.clone())
+            && access.usage == Use::Read
+        {
             hits.push(Hit::with(access.node.span, access.field.clone()));
         }
     }
@@ -126,7 +149,12 @@ fn local_masks(type_node: &SyntaxNode, accesses: &FieldAccesses<'_>) -> Vec<Hit>
         .fields
         .iter()
         .filter(|f| !f.initialized && !f.annotated)
-        .filter(|f| accesses.accesses_to(&f.name).iter().all(|a| a.usage == Use::Read))
+        .filter(|f| {
+            accesses
+                .accesses_to(&f.name)
+                .iter()
+                .all(|a| a.usage == Use::Read)
+        })
         .map(|f| f.name.as_str())
         .collect();
     all_descendants(type_node)
@@ -135,8 +163,13 @@ fn local_masks(type_node: &SyntaxNode, accesses: &FieldAccesses<'_>) -> Vec<Hit>
         .flat_map(all_descendants)
         .filter(|n| n.kind == "variableDeclarator")
         .filter_map(|declarator| {
-            let name = all_descendants(declarator).into_iter().find(|n| n.kind == "variableDeclaratorId").map(text)?;
-            unwritten.contains(name.as_str()).then(|| Hit::with(declarator.span, name))
+            let name = all_descendants(declarator)
+                .into_iter()
+                .find(|n| n.kind == "variableDeclaratorId")
+                .map(text)?;
+            unwritten
+                .contains(name.as_str())
+                .then(|| Hit::with(declarator.span, name))
         })
         .collect()
 }
@@ -164,8 +197,15 @@ pub fn field_access(mode: Mode) -> FindBoxed {
 }
 
 fn lock_of(statement: &SyntaxNode) -> String {
-    let written = statement.children.iter().find(|c| c.kind == "expression").map(text).unwrap_or_default();
-    written.strip_prefix("this.").map_or(written.clone(), str::to_owned)
+    let written = statement
+        .children
+        .iter()
+        .find(|c| c.kind == "expression")
+        .map(text)
+        .unwrap_or_default();
+    written
+        .strip_prefix("this.")
+        .map_or(written.clone(), str::to_owned)
 }
 
 fn assigns(written: &str, lock: &str) -> bool {
@@ -175,11 +215,16 @@ fn assigns(written: &str, lock: &str) -> bool {
     };
     after.starts_with("++")
         || after.starts_with("--")
-        || after.strip_prefix('=').is_some_and(|tail| !tail.is_empty() && !tail.starts_with('='))
+        || after
+            .strip_prefix('=')
+            .is_some_and(|tail| !tail.is_empty() && !tail.starts_with('='))
 }
 
 fn assigns_inside(statement: &SyntaxNode, lock: &str) -> bool {
-    all_descendants(statement).into_iter().filter(|n| n.kind == "expression").any(|n| assigns(&text(n), lock))
+    all_descendants(statement)
+        .into_iter()
+        .filter(|n| n.kind == "expression")
+        .any(|n| assigns(&text(n), lock))
 }
 
 fn synchronized_hits(class: &SyntaxNode, guarding_only: bool) -> Vec<Hit> {
@@ -197,7 +242,8 @@ fn synchronized_hits(class: &SyntaxNode, guarding_only: bool) -> Vec<Hit> {
                     .filter(|m| m.kind != MemberKind::Constructor)
                     .flat_map(|m| m.accesses.iter())
                     .any(|a| a.field == lock && a.usage != Use::Read);
-            (updated && (!guarding_only || assigns_inside(statement, &lock))).then(|| Hit::with(statement.span, lock))
+            (updated && (!guarding_only || assigns_inside(statement, &lock)))
+                .then(|| Hit::with(statement.span, lock))
         })
         .collect()
 }
@@ -213,7 +259,10 @@ pub fn synchronized_on_updated_field(guarding_only: bool) -> FindBoxed {
 }
 
 fn name_of(node: &SyntaxNode) -> Option<String> {
-    node.children.iter().find(|c| c.kind == "identifier").map(text)
+    node.children
+        .iter()
+        .find(|c| c.kind == "identifier")
+        .map(text)
 }
 
 fn simple_name(written: &str) -> String {
@@ -233,7 +282,9 @@ fn call_on_this(node: &SyntaxNode) -> Option<String> {
     let parts = &node.children;
     let bare = parts.len() == 1 && parts[0].kind == "methodCall";
     let on_this = parts.len() == 3 && text(&parts[0]) == "this" && parts[2].kind == "methodCall";
-    (bare || on_this).then(|| name_of(&parts[parts.len() - 1])).flatten()
+    (bare || on_this)
+        .then(|| name_of(&parts[parts.len() - 1]))
+        .flatten()
 }
 
 fn constructor_calls(class: &SyntaxNode) -> BTreeSet<String> {
@@ -265,7 +316,10 @@ fn super_reads(class: &SyntaxNode, called: &BTreeSet<String>) -> Vec<Hit> {
 /// of the same file calls it.
 pub fn super_constructor_read() -> FindBoxed {
     Box::new(|root, _| {
-        let classes: Vec<&SyntaxNode> = visits(root, &|k| k == "classDeclaration").into_iter().map(|v| v.node).collect();
+        let classes: Vec<&SyntaxNode> = visits(root, &|k| k == "classDeclaration")
+            .into_iter()
+            .map(|v| v.node)
+            .collect();
         let mut by_name: BTreeMap<String, &SyntaxNode> = BTreeMap::new();
         for class in &classes {
             if let Some(name) = name_of(class) {

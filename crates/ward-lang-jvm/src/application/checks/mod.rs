@@ -25,5 +25,9 @@ impl CheckProvider for JvmCheckProvider {
 /// Every provider a run over Java files registers: the shared checks, then the Java ones.
 #[must_use]
 pub fn java_providers() -> Vec<Box<dyn CheckProvider>> {
-    vec![Box::new(CoreCheckProvider), Box::new(JvmCheckProvider), Box::new(taint::java_taint_provider())]
+    vec![
+        Box::new(CoreCheckProvider),
+        Box::new(JvmCheckProvider),
+        Box::new(taint::java_taint_provider()),
+    ]
 }
