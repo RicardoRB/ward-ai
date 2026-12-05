@@ -163,7 +163,6 @@ impl PythonSetup {
         }
         Ok(change)
     }
-
 }
 
 impl ToolchainSetup for PythonSetup {

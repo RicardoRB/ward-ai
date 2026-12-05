@@ -164,7 +164,7 @@ fn maven_edit(project: &Project, selected: &[&str], findings: &[Finding], warnin
         let declaration = if presetted { snippet.replace("</plugin>\n", PIT_THRESHOLD) } else { (*snippet).to_owned() };
         let version = found.and_then(|found| found.selected.clone());
         let declaration = match &version {
-            Some(chosen) => Regex::new("<version>[^<]+</version>").map(|pattern| pattern.replace(&declaration, format!("<version>{chosen}</version>").as_str()).into_owned()).unwrap_or(declaration),
+            Some(chosen) => with_version(&declaration, chosen),
             None => declaration,
         };
         edit.content = pom::add_plugin(&edit.content, &declaration)?;
@@ -188,6 +188,12 @@ fn update_version(edit: &mut Edit, artifact: &str, found: &Finding) -> Result<()
         None => edit.warnings.push(format!("Compatibility update skipped for {artifact} because it is not declared in the project-level build; selected gate was not reconfigured.")),
     }
     Ok(())
+}
+
+/// The declaration with its first `<version>` element set to `version`.
+fn with_version(declaration: &str, version: &str) -> String {
+    let (Some(start), Some(end)) = (declaration.find("<version>"), declaration.find("</version>")) else { return declaration.to_owned() };
+    format!("{}<version>{version}{}", &declaration[..start], &declaration[end..])
 }
 
 fn snippet_version(declaration: &str) -> String {
