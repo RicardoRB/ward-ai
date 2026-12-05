@@ -67,7 +67,9 @@ pub fn avoid_nested_blocks(allow_in_switch_case: bool) -> FindBoxed {
 
 fn nested(up: &[&SyntaxNode]) -> bool {
     let parent = up[up.len() - 1];
-    parent.kind == STATEMENT && parent.children.len() == 1 && up[up.len() - 2].kind == "blockStatement"
+    parent.kind == STATEMENT
+        && parent.children.len() == 1
+        && up[up.len() - 2].kind == "blockStatement"
 }
 
 fn only_in_case(up: &[&SyntaxNode]) -> bool {
@@ -94,7 +96,11 @@ fn body_blocks(node: &SyntaxNode) -> Vec<&SyntaxNode> {
             .children
             .iter()
             .filter_map(|child| {
-                let inner = if child.kind == STATEMENT { child.children.first() } else { Some(child) };
+                let inner = if child.kind == STATEMENT {
+                    child.children.first()
+                } else {
+                    Some(child)
+                };
                 inner.filter(|c| direct(c))
             })
             .collect();
@@ -156,7 +162,8 @@ pub fn empty_catch(comment: JavaRegex, variable: JavaRegex) -> FindBoxed {
                     return false;
                 };
                 let empty = !block.children.iter().any(|c| c.kind == "blockStatement");
-                let excused = first_comment(inner_text(block, unit.text())).is_some_and(|c| comment.is_match(c));
+                let excused = first_comment(inner_text(block, unit.text()))
+                    .is_some_and(|c| comment.is_match(c));
                 let exempt = clause
                     .children
                     .iter()
@@ -169,7 +176,12 @@ pub fn empty_catch(comment: JavaRegex, variable: JavaRegex) -> FindBoxed {
     })
 }
 
-fn terminators<'a>(node: &'a SyntaxNode, in_resources: bool, treat_resources: bool, out: &mut Vec<&'a SyntaxNode>) {
+fn terminators<'a>(
+    node: &'a SyntaxNode,
+    in_resources: bool,
+    treat_resources: bool,
+    out: &mut Vec<&'a SyntaxNode>,
+) {
     match node.kind.as_str() {
         "forControl" => {}
         "resource" => {
@@ -184,8 +196,15 @@ fn terminators<'a>(node: &'a SyntaxNode, in_resources: bool, treat_resources: bo
         }
         kind => {
             let resources = in_resources || matches!(kind, "resourceSpecification" | "resources");
-            let members = matches!(kind, "classBodyDeclaration" | "interfaceBodyDeclaration" | "enumBodyDeclarations");
-            for child in node.children.iter().filter(|c| !(members && c.kind == SEMICOLON)) {
+            let members = matches!(
+                kind,
+                "classBodyDeclaration" | "interfaceBodyDeclaration" | "enumBodyDeclarations"
+            );
+            for child in node
+                .children
+                .iter()
+                .filter(|c| !(members && c.kind == SEMICOLON))
+            {
                 terminators(child, resources, treat_resources, out);
             }
         }

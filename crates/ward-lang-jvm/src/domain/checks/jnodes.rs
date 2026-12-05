@@ -51,7 +51,11 @@ pub fn modifiers(visit: &Visit<'_>) -> Vec<String> {
     let Some(parent) = up.last() else {
         return Vec::new();
     };
-    let holder = if parent.kind == "memberDeclaration" && up.len() > 1 { up[up.len() - 2] } else { parent };
+    let holder = if parent.kind == "memberDeclaration" && up.len() > 1 {
+        up[up.len() - 2]
+    } else {
+        parent
+    };
     holder
         .children
         .iter()
@@ -81,7 +85,11 @@ pub fn parameter_types(method: &SyntaxNode) -> Vec<String> {
         .filter_map(|visit| {
             let ty = kid(visit.node, "typeType")?;
             let varargs = visit.node.children.iter().any(|c| c.kind == "'...'");
-            Some(format!("{}{}", type_text(ty), if varargs { "..." } else { "" }))
+            Some(format!(
+                "{}{}",
+                type_text(ty),
+                if varargs { "..." } else { "" }
+            ))
         })
         .collect()
 }
@@ -93,7 +101,12 @@ pub fn is_object(written: &str) -> bool {
 
 /// The methods declared in the body of a type, enum constants' bodies not included.
 pub fn methods_of(type_node: &SyntaxNode) -> Vec<&SyntaxNode> {
-    const CONTAINERS: [&str; 4] = ["classBody", "classBodyDeclaration", "memberDeclaration", "enumBodyDeclarations"];
+    const CONTAINERS: [&str; 4] = [
+        "classBody",
+        "classBodyDeclaration",
+        "memberDeclaration",
+        "enumBodyDeclarations",
+    ];
     let mut found = Vec::new();
     let mut pending = vec![type_node];
     while let Some(node) = pending.pop() {
@@ -135,8 +148,10 @@ fn field_declarations(body: &SyntaxNode) -> Vec<&SyntaxNode> {
 
 /// The names of the fields of a class body that are declared as non-empty arrays.
 pub fn array_names(body: &SyntaxNode) -> BTreeSet<String> {
-    let empty = JavaRegex::new("=(?:new[\\w.<>?]+(?:\\[])*\\[0](?:\\[])*|new[\\w.<>?]+\\[]\\{}|\\{})[,;]?$")
-        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    let empty = JavaRegex::new(
+        "=(?:new[\\w.<>?]+(?:\\[])*\\[0](?:\\[])*|new[\\w.<>?]+\\[]\\{}|\\{})[,;]?$",
+    )
+    .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
     field_declarations(body)
         .into_iter()
         .filter(|field| {
@@ -152,7 +167,12 @@ pub fn annotation_texts(declaration: &SyntaxNode) -> Vec<String> {
     declaration
         .children
         .iter()
-        .filter(|c| matches!(c.kind.as_str(), "modifier" | "classOrInterfaceModifier" | "variableModifier"))
+        .filter(|c| {
+            matches!(
+                c.kind.as_str(),
+                "modifier" | "classOrInterfaceModifier" | "variableModifier"
+            )
+        })
         .map(text)
         .filter(|t| t.starts_with('@'))
         .collect()
@@ -165,7 +185,11 @@ pub fn imported(root: &SyntaxNode) -> BTreeSet<String> {
         .filter(|d| kid(d, "'static'").is_none())
         .filter_map(|d| {
             let written = text(kid(d, "qualifiedName")?);
-            Some(if kid(d, "'*'").is_some() { format!("{written}.*") } else { written })
+            Some(if kid(d, "'*'").is_some() {
+                format!("{written}.*")
+            } else {
+                written
+            })
         })
         .collect()
 }
@@ -178,7 +202,10 @@ pub fn resolves(imports: &BTreeSet<String>, simple: &str, qualified: &str) -> bo
 
 /// The leaves' text of a node, for matching whole constructs.
 pub fn flat(node: &SyntaxNode) -> String {
-    leaves(node).into_iter().map(|l| leaf_text(l).to_owned()).collect()
+    leaves(node)
+        .into_iter()
+        .map(|l| leaf_text(l).to_owned())
+        .collect()
 }
 
 /// The simple name of an annotation written as text, such as `@a.B(1)` giving `B`.

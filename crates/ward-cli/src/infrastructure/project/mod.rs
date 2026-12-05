@@ -16,3 +16,4 @@ mod swift;
 pub use discovery::FileSystemProjectDiscovery;
 pub use existence::FilePathExistence;
 pub use filesystem::FileSystemProjectInspection;
+pub use python::source_roots as python_source_roots;

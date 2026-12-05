@@ -28,7 +28,9 @@ pub(super) struct Entry<'a> {
 
 impl Entry<'_> {
     pub(super) fn name(&self) -> String {
-        child(self.declaration, "identifier").map(text).unwrap_or_default()
+        child(self.declaration, "identifier")
+            .map(text)
+            .unwrap_or_default()
     }
 
     /// Whether the modifiers hold the keyword `word` (an annotation is not a keyword).
@@ -95,6 +97,11 @@ fn entry_of(member: &SyntaxNode) -> Option<Entry<'_>> {
 /// The names of the class variables a declaration lists.
 pub(super) fn variable_names(declaration: &SyntaxNode) -> Vec<String> {
     child(declaration, "typeParameters")
-        .map(|list| children(list, "typeParameter").into_iter().map(name_of).collect())
+        .map(|list| {
+            children(list, "typeParameter")
+                .into_iter()
+                .map(name_of)
+                .collect()
+        })
         .unwrap_or_default()
 }

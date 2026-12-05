@@ -95,13 +95,14 @@ fn relative(root: &Path, path: &Path) -> String {
     path.strip_prefix(root).unwrap_or(path).to_string_lossy().replace('\\', "/")
 }
 
-/// Python, Java and Swift have a native formatter so far; other extensions are not listed.
+/// Python, Java, Swift and C# have a native formatter so far; other extensions are not listed.
 fn language_of(file_name: &str) -> Option<AnalysisLanguage> {
     let (_, extension) = file_name.rsplit_once('.')?;
     match extension.to_lowercase().as_str() {
         "py" => Some(AnalysisLanguage::Python),
         "java" => Some(AnalysisLanguage::Java),
         "swift" => Some(AnalysisLanguage::Swift),
+        "cs" => Some(AnalysisLanguage::CSharp),
         _ => None,
     }
 }
@@ -218,6 +219,20 @@ mod tests {
         assert!(none.iter().any(|t| t.relative_path == "ign.py"));
         let failed = targets(CommandResult::finished(128, "", "", Duration::ZERO)).select(&dir, &declared()).unwrap();
         assert!(failed.iter().any(|t| t.relative_path == "gen/g.py"));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn csharp_files_are_selected_when_the_csharp_formatter_is_declared() {
+        use ward_analysis_api::domain::format::SourceFormatter;
+        let dir = directory("csharp");
+        write(&dir, "A.cs", "class A {}\n");
+        write(&dir, "b.py", "x = 1\n");
+        let mut languages = declared();
+        languages.insert(AnalysisLanguage::CSharp, ward_frontend::infrastructure::format::csharp::CSharpFormatter.options());
+        let found = targets(ok("")).select(&dir, &languages).unwrap();
+        let paths: Vec<&str> = found.iter().map(|t| t.relative_path.as_str()).collect();
+        assert_eq!(paths, ["A.cs", "b.py"]);
         let _ = fs::remove_dir_all(dir);
     }
 

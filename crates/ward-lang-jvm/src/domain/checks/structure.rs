@@ -26,12 +26,19 @@ pub fn unused_label() -> FindBoxed {
         visits(root, &|k| k == STATEMENT)
             .into_iter()
             .map(|v| v.node)
-            .filter(|n| n.children.len() >= 2 && n.children[0].kind == "identifier" && n.children[n.children.len() - 1].kind == STATEMENT)
+            .filter(|n| {
+                n.children.len() >= 2
+                    && n.children[0].kind == "identifier"
+                    && n.children[n.children.len() - 1].kind == STATEMENT
+            })
             .filter_map(|labeled| {
                 let label = text(&labeled.children[0]);
                 let used = all_descendants(labeled).into_iter().any(|node| {
                     (has_child(node, "'break'") || has_child(node, "'continue'"))
-                        && node.children.iter().any(|c| c.kind == "identifier" && text(c) == label)
+                        && node
+                            .children
+                            .iter()
+                            .any(|c| c.kind == "identifier" && text(c) == label)
                 });
                 (!used).then(|| Hit::with(labeled.span, label))
             })
@@ -61,7 +68,10 @@ pub fn default_label_not_last() -> FindBoxed {
             .filter_map(|switch| {
                 let all = labels(switch);
                 let early = &all[..all.len().saturating_sub(1)];
-                early.iter().find(|l| has_child(l, "'default'")).map(|l| Hit::at(l.span))
+                early
+                    .iter()
+                    .find(|l| has_child(l, "'default'"))
+                    .map(|l| Hit::at(l.span))
             })
             .collect()
     })
@@ -75,9 +85,9 @@ pub fn missing_switch_default() -> FindBoxed {
             .map(|v| v.node)
             .filter_map(|switch| {
                 let keyword = kid(switch, "'switch'")?;
-                let covered = labels(switch)
-                    .into_iter()
-                    .any(|l| text(l) == "casenull" || has_child(l, "'default'") || has_child(l, "typeType"));
+                let covered = labels(switch).into_iter().any(|l| {
+                    text(l) == "casenull" || has_child(l, "'default'") || has_child(l, "typeType")
+                });
                 (!covered).then(|| Hit::at(keyword.span))
             })
             .collect()
@@ -85,7 +95,10 @@ pub fn missing_switch_default() -> FindBoxed {
 }
 
 fn type_body(type_node: &SyntaxNode) -> Option<&SyntaxNode> {
-    type_node.children.iter().find(|c| c.kind == "classBody" || c.kind == "interfaceBody")
+    type_node
+        .children
+        .iter()
+        .find(|c| c.kind == "classBody" || c.kind == "interfaceBody")
 }
 
 fn inner_type(wrapper: &SyntaxNode) -> Option<&SyntaxNode> {
@@ -106,7 +119,9 @@ pub fn inner_type_last() -> FindBoxed {
                 continue;
             };
             let mut inner_name: Option<String> = None;
-            for wrapper in body.children.iter().filter(|w| w.kind == "classBodyDeclaration" || w.kind == "interfaceBodyDeclaration") {
+            for wrapper in body.children.iter().filter(|w| {
+                w.kind == "classBodyDeclaration" || w.kind == "interfaceBodyDeclaration"
+            }) {
                 if text(wrapper) == ";" {
                     continue;
                 }
@@ -122,7 +137,8 @@ pub fn inner_type_last() -> FindBoxed {
 }
 
 fn is_field(member: &SyntaxNode) -> bool {
-    member.kind == members::MEMBER && members::declaration(member).is_some_and(|d| d.kind == members::FIELD)
+    member.kind == members::MEMBER
+        && members::declaration(member).is_some_and(|d| d.kind == members::FIELD)
 }
 
 fn allowed_first(member: &SyntaxNode) -> bool {
@@ -137,7 +153,11 @@ fn allowed_first(member: &SyntaxNode) -> bool {
 
 fn anonymous_initializer(member: &SyntaxNode) -> bool {
     let below = all_descendants(member);
-    below.iter().filter(|n| n.kind == "variableDeclarator").count() == 1
+    below
+        .iter()
+        .filter(|n| n.kind == "variableDeclarator")
+        .count()
+        == 1
         && below.iter().any(|n| n.kind == "'new'")
         && below.iter().any(|n| n.kind == "classBody")
 }
@@ -167,22 +187,35 @@ fn constructor_of(member: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 fn arity(constructor: &SyntaxNode) -> usize {
-    first_descendant(constructor, "formalParameters", &skip())
-        .map_or(0, |formals| all_descendants(formals).into_iter().filter(|n| n.kind == "formalParameter").count())
+    first_descendant(constructor, "formalParameters", &skip()).map_or(0, |formals| {
+        all_descendants(formals)
+            .into_iter()
+            .filter(|n| n.kind == "formalParameter")
+            .count()
+    })
 }
 
 fn is_empty_member(member: &SyntaxNode) -> bool {
     member.kind == SEMICOLON
-        || (member.kind == members::MEMBER && member.children.len() == 1 && member.children[0].kind == SEMICOLON)
+        || (member.kind == members::MEMBER
+            && member.children.len() == 1
+            && member.children[0].kind == SEMICOLON)
 }
 
 /// A constructor that is apart from the others, or out of parameter-count order.
 pub fn constructors_declaration_grouping(by_arity: bool) -> FindBoxed {
     Box::new(move |root, _| {
         let mut hits = Vec::new();
-        for body in visits(root, &|k| matches!(k, "classBody" | "recordBody" | "enumBodyDeclarations")) {
+        for body in visits(root, &|k| {
+            matches!(k, "classBody" | "recordBody" | "enumBodyDeclarations")
+        }) {
             let (mut seen, mut separated, mut previous) = (false, false, None::<usize>);
-            for member in body.node.children.iter().filter(|m| !is_empty_member(m) && m.kind != COMMENT_KIND) {
+            for member in body
+                .node
+                .children
+                .iter()
+                .filter(|m| !is_empty_member(m) && m.kind != COMMENT_KIND)
+            {
                 let Some(constructor) = constructor_of(member) else {
                     separated |= seen;
                     continue;
@@ -217,12 +250,20 @@ pub fn final_class() -> FindBoxed {
             .filter(|v| v.node.kind == "classDeclaration")
             .filter(|v| {
                 let words = type_modifiers(v);
-                !words.iter().any(|w| w == "final" || w == "abstract") && !extended.contains(&name(v.node))
+                !words.iter().any(|w| w == "final" || w == "abstract")
+                    && !extended.contains(&name(v.node))
             })
             .filter(|v| {
-                let constructors: Vec<_> = members_of(v.node).into_iter().filter(|m| m.node.kind == members::CONSTRUCTOR).collect();
+                let constructors: Vec<_> = members_of(v.node)
+                    .into_iter()
+                    .filter(|m| m.node.kind == members::CONSTRUCTOR)
+                    .collect();
                 !constructors.is_empty()
-                    && constructors.iter().all(|c| super::jnodes::holder_modifiers(c.holder).iter().any(|m| m == "private"))
+                    && constructors.iter().all(|c| {
+                        super::jnodes::holder_modifiers(c.holder)
+                            .iter()
+                            .any(|m| m == "private")
+                    })
             })
             .map(|v| Hit::with(v.node.span, name(v.node)))
             .collect()
@@ -255,7 +296,11 @@ pub fn abstract_class_without_abstract_method() -> FindBoxed {
             .filter_map(class_of)
             .filter(|class| !(child_says(class, "extends") || child_says(class, "implements")))
             .filter(|class| {
-                !kid(class, "classBody").is_some_and(|body| kids(body, members::MEMBER).into_iter().any(|m| child_says(m, "abstract")))
+                !kid(class, "classBody").is_some_and(|body| {
+                    kids(body, members::MEMBER)
+                        .into_iter()
+                        .any(|m| child_says(m, "abstract"))
+                })
             })
             .map(|class| Hit::at(class.span))
             .collect()
@@ -276,14 +321,28 @@ fn names_declared(field: &SyntaxNode) -> Vec<String> {
 pub fn mutable_exception(format: JavaRegex, extended: JavaRegex) -> FindBoxed {
     Box::new(move |root, _| {
         let mut hits = Vec::new();
-        for visit in types(root).into_iter().filter(|v| v.node.kind == "classDeclaration") {
-            let exception = format.is_match(&name(visit.node)) && superclass_name(visit.node).is_some_and(|s| extended.is_match(&s));
+        for visit in types(root)
+            .into_iter()
+            .filter(|v| v.node.kind == "classDeclaration")
+        {
+            let exception = format.is_match(&name(visit.node))
+                && superclass_name(visit.node).is_some_and(|s| extended.is_match(&s));
             if !exception {
                 continue;
             }
-            for member in members_of(visit.node).into_iter().filter(|m| m.node.kind == members::FIELD) {
-                if !super::jnodes::holder_modifiers(member.holder).iter().any(|m| m == "final") {
-                    hits.extend(names_declared(member.node).into_iter().map(|n| Hit::with(member.node.span, n)));
+            for member in members_of(visit.node)
+                .into_iter()
+                .filter(|m| m.node.kind == members::FIELD)
+            {
+                if !super::jnodes::holder_modifiers(member.holder)
+                    .iter()
+                    .any(|m| m == "final")
+                {
+                    hits.extend(
+                        names_declared(member.node)
+                            .into_iter()
+                            .map(|n| Hit::with(member.node.span, n)),
+                    );
                 }
             }
         }

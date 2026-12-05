@@ -5,6 +5,7 @@ use super::spec::TaintSpec;
 use super::summary::summarized;
 use super::unfollowed::Unfollowed;
 use super::{analysis, fields};
+use super::{bound_getters, guarded_calls};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{
     Confidence, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep,
@@ -53,21 +54,27 @@ pub fn run(
 pub(super) fn prepare(
     graphs: &[ControlFlowGraph],
     related: &[ControlFlowGraph],
-    spec: &TaintSpec,
+    declared: &TaintSpec,
 ) -> (Vec<ControlFlowGraph>, TaintSpec) {
+    let spec = &bound_getters::extend(declared, &bound_getters::types_of(graphs, related));
     let called = call_keys(graphs);
     let mut methods = LocalMethod::index(graphs);
     methods.retain(|key, _| called.contains(key));
     methods.extend(reachable(related, &called, graphs));
     let unfollowed = Unfollowed::of(graphs, related, &methods, spec);
+    let checked = methods.clone();
+    let guards = |graph: &ControlFlowGraph| guarded_calls::apply(graph, &checked);
     let methods: BTreeMap<String, LocalMethod> = methods
         .into_iter()
         .map(|(key, method)| {
-            let marked = unfollowed.apply(&method.graph);
+            let marked = unfollowed.apply(&guards(&method.graph));
             (key, method.with_graph(marked))
         })
         .collect();
-    let own: Vec<ControlFlowGraph> = graphs.iter().map(|graph| unfollowed.apply(graph)).collect();
+    let own: Vec<ControlFlowGraph> = graphs
+        .iter()
+        .map(|graph| unfollowed.apply(&guards(graph)))
+        .collect();
     if methods.is_empty() {
         return (own, spec.clone());
     }

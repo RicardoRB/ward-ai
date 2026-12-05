@@ -11,8 +11,17 @@ fn regex(source: &str) -> JavaRegex {
 
 // ---- inherit-doc ----
 
-const TYPES: [&str; 4] = ["classDeclaration", "enumDeclaration", "recordDeclaration", "interfaceDeclaration"];
-const ALWAYS: [&str; 3] = ["fieldDeclaration", "constructorDeclaration", "compactConstructorDeclaration"];
+const TYPES: [&str; 4] = [
+    "classDeclaration",
+    "enumDeclaration",
+    "recordDeclaration",
+    "interfaceDeclaration",
+];
+const ALWAYS: [&str; 3] = [
+    "fieldDeclaration",
+    "constructorDeclaration",
+    "compactConstructorDeclaration",
+];
 const KINDS: [&str; 9] = [
     "classDeclaration",
     "enumDeclaration",
@@ -27,7 +36,10 @@ const KINDS: [&str; 9] = [
 const OBJECT_METHODS: [&str; 5] = ["toString", "equals", "hashCode", "clone", "finalize"];
 
 fn has_supertype(class: &SyntaxNode) -> bool {
-    class.children.iter().any(|c| c.kind == "'extends'" || c.kind == "'implements'")
+    class
+        .children
+        .iter()
+        .any(|c| c.kind == "'extends'" || c.kind == "'implements'")
 }
 
 fn enclosing_type<'a>(ancestors: &[&'a SyntaxNode]) -> Option<&'a SyntaxNode> {
@@ -43,8 +55,16 @@ fn enclosing_type<'a>(ancestors: &[&'a SyntaxNode]) -> Option<&'a SyntaxNode> {
 }
 
 fn method_name(method: &SyntaxNode) -> String {
-    let skipped = kinds_of(&["typeTypeOrVoid", "typeType", "typeParameters", "formalParameters", "annotation"]);
-    first_descendant(method, "identifier", &skipped).map(text).unwrap_or_default()
+    let skipped = kinds_of(&[
+        "typeTypeOrVoid",
+        "typeType",
+        "typeParameters",
+        "formalParameters",
+        "annotation",
+    ]);
+    first_descendant(method, "identifier", &skipped)
+        .map(text)
+        .unwrap_or_default()
 }
 
 /// A `{@inheritDoc}` in the Javadoc of a declaration that inherits nothing.
@@ -54,7 +74,9 @@ pub fn inherit_doc() -> FindBoxed {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| KINDS.contains(&k)) {
             let declaration = Declaration::of(&visit, &modifier_kinds);
-            let Some(comment) = declaration.previous_sibling().filter(|c| is_javadoc(c)) else { continue };
+            let Some(comment) = declaration.previous_sibling().filter(|c| is_javadoc(c)) else {
+                continue;
+            };
             if !comment_text(comment).contains("{@inheritDoc}") {
                 continue;
             }
@@ -65,11 +87,21 @@ pub fn inherit_doc() -> FindBoxed {
                 !has_supertype(visit.node)
             } else {
                 enclosing_type(&visit.ancestors).is_some_and(|t| !has_supertype(t))
-                    && !declaration.modifiers(visit.node, &modifier_kinds).iter().any(|m| m == "Override")
-                    && !OBJECT_METHODS.contains(&method_name(visit.node).as_str())
+                    && !declaration
+                        .modifiers(visit.node, &modifier_kinds)
+                        .iter()
+                        .any(|m| m == "Override")
+                        && !OBJECT_METHODS.contains(&method_name(visit.node).as_str())
             };
-            if lacks && let Some(row) = rows_of(comment).into_iter().find(|r| r.text.contains("{@inheritDoc}")) {
-                let at = row.text.find("{@inheritDoc}").map_or(0, |byte| row.text[..byte].chars().count());
+            if lacks
+                && let Some(row) = rows_of(comment)
+                    .into_iter()
+                    .find(|r| r.text.contains("{@inheritDoc}"))
+            {
+                let at = row
+                    .text
+                    .find("{@inheritDoc}")
+                    .map_or(0, |byte| row.text[..byte].chars().count());
                 hits.push(Hit::at(row.at(at, comment.span)));
             }
         }
@@ -79,7 +111,11 @@ pub fn inherit_doc() -> FindBoxed {
 
 // ---- missing-deprecated ----
 
-const METHOD_KINDS: [&str; 3] = ["methodDeclaration", "interfaceMethodDeclaration", "genericMethodDeclaration"];
+const METHOD_KINDS: [&str; 3] = [
+    "methodDeclaration",
+    "interfaceMethodDeclaration",
+    "genericMethodDeclaration",
+];
 
 fn javadoc_before(offset: usize, written: &str) -> Option<&str> {
     let before = written[..offset.min(written.len())].trim_end();
@@ -99,7 +135,10 @@ fn has_annotation(child: &SyntaxNode, annotation: &str) -> bool {
 /// A declaration whose Javadoc has `tag` but that lacks `annotation`.
 pub fn missing_deprecated(tag: &str, annotation: String, methods_only: bool) -> FindBoxed {
     let pattern = if tag.starts_with('@') {
-        regex(&format!("(?<!\\{{@code )(?<!\\{{@literal )(?<![\\w{{]){}(?!\\w)", quote(tag)))
+        regex(&format!(
+            "(?<!\\{{@code )(?<!\\{{@literal )(?<![\\w{{]){}(?!\\w)",
+            quote(tag)
+        ))
     } else {
         regex(&quote(tag))
     };
@@ -110,11 +149,22 @@ pub fn missing_deprecated(tag: &str, annotation: String, methods_only: bool) -> 
             .filter(|n| n.kind == "classBodyDeclaration" || n.kind == "interfaceBodyDeclaration")
             .filter(|member| !member.children.is_empty())
             .filter(|member| {
-                let start = member.children[0].span.byte_range(source).map_or(0, |r| r.start);
-                let Some(javadoc) = javadoc_before(start, source) else { return false };
+                let start = member.children[0]
+                    .span
+                    .byte_range(source)
+                    .map_or(0, |r| r.start);
+                let Some(javadoc) = javadoc_before(start, source) else {
+                    return false;
+                };
                 pattern.is_match(javadoc)
-                    && (!methods_only || all_descendants(member).into_iter().any(|n| METHOD_KINDS.contains(&n.kind.as_str())))
-                    && !member.children.iter().any(|c| has_annotation(c, &annotation))
+                    && (!methods_only
+                        || all_descendants(member)
+                        .into_iter()
+                        .any(|n| METHOD_KINDS.contains(&n.kind.as_str())))
+                    && !member
+                        .children
+                        .iter()
+                        .any(|c| has_annotation(c, &annotation))
             })
             .map(|member| Hit::at(member.children[0].span))
             .collect()

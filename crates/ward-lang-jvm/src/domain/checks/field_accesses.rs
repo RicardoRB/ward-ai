@@ -16,10 +16,25 @@ const THIS: &str = "this.";
 const NULL: &str = "null";
 const STEPS: [&str; 2] = ["'++'", "'--'"];
 const HOLDERS: [&str; 3] = ["modifier", "classOrInterfaceModifier", "variableModifier"];
-const CONSTRUCTORS: [&str; 7] =
-    ["AllArgsConstructor", "RequiredArgsConstructor", "NoArgsConstructor", "Data", "Value", "Builder", "SuperBuilder"];
-const WRITERS: [&str; 8] =
-    ["AllArgsConstructor", "RequiredArgsConstructor", "Data", "Value", "Builder", "SuperBuilder", "Setter", "With"];
+const CONSTRUCTORS: [&str; 7] = [
+    "AllArgsConstructor",
+    "RequiredArgsConstructor",
+    "NoArgsConstructor",
+    "Data",
+    "Value",
+    "Builder",
+    "SuperBuilder",
+];
+const WRITERS: [&str; 8] = [
+    "AllArgsConstructor",
+    "RequiredArgsConstructor",
+    "Data",
+    "Value",
+    "Builder",
+    "SuperBuilder",
+    "Setter",
+    "With",
+];
 const READERS: [&str; 5] = ["Getter", "Data", "Value", "ToString", "EqualsAndHashCode"];
 
 /// What a member of the class is.
@@ -97,19 +112,29 @@ pub struct FieldAccesses<'a> {
 impl<'a> FieldAccesses<'a> {
     /// Every access to `name`, in source order across the members.
     pub fn accesses_to(&self, name: &str) -> Vec<&Access<'a>> {
-        self.members.iter().flat_map(|m| m.accesses.iter()).filter(|a| a.field == name).collect()
+        self.members
+            .iter()
+            .flat_map(|m| m.accesses.iter())
+            .filter(|a| a.field == name)
+            .collect()
     }
 
     /// Reads the fields and the accesses of `class`.
     pub fn of(class: &'a SyntaxNode) -> Self {
         let Some(body) = members::body(class) else {
-            return Self { fields: Vec::new(), members: Vec::new() };
+            return Self {
+                fields: Vec::new(),
+                members: Vec::new(),
+            };
         };
         let declarations = members::members(body);
         let fields: Vec<Field<'a>> = declarations.iter().flat_map(|d| fields_of(d)).collect();
         let names: BTreeSet<String> = fields.iter().map(|f| f.name.clone()).collect();
         let uses = declarations.iter().map(|d| member(d, &names)).collect();
-        Self { fields, members: uses }
+        Self {
+            fields,
+            members: uses,
+        }
     }
 }
 
@@ -126,9 +151,16 @@ fn fields_of(declaration: &SyntaxNode) -> Vec<Field<'_>> {
     let Some(field) = field_declaration(declaration) else {
         return Vec::new();
     };
-    let modifiers: Vec<String> =
-        declaration.children.iter().filter(|c| c.kind == "modifier").map(text).collect();
-    descendants(field, "variableDeclarator").into_iter().map(|d| field_of(d, &modifiers)).collect()
+    let modifiers: Vec<String> = declaration
+        .children
+        .iter()
+        .filter(|c| c.kind == "modifier")
+        .map(text)
+        .collect();
+    descendants(field, "variableDeclarator")
+        .into_iter()
+        .map(|d| field_of(d, &modifiers))
+        .collect()
 }
 
 fn field_of<'a>(declarator: &'a SyntaxNode, modifiers: &[String]) -> Field<'a> {
@@ -150,7 +182,11 @@ fn field_of<'a>(declarator: &'a SyntaxNode, modifiers: &[String]) -> Field<'a> {
 }
 
 fn member<'a>(declaration: &'a SyntaxNode, names: &BTreeSet<String>) -> MemberUse<'a> {
-    let locals = if field_declaration(declaration).is_some() { BTreeSet::new() } else { local_names(declaration) };
+    let locals = if field_declaration(declaration).is_some() {
+        BTreeSet::new()
+    } else {
+        local_names(declaration)
+    };
     let mut accesses = Vec::new();
     walk(declaration, None, names, &locals, &mut accesses);
     let name = declaration
@@ -162,7 +198,11 @@ fn member<'a>(declaration: &'a SyntaxNode, names: &BTreeSet<String>) -> MemberUs
         .and_then(|method| kid(method, "identifier"))
         .map(text)
         .unwrap_or_default();
-    MemberUse { kind: kind_of(declaration), name, accesses }
+    MemberUse {
+        kind: kind_of(declaration),
+        name,
+        accesses,
+    }
 }
 
 fn kind_of(declaration: &SyntaxNode) -> MemberKind {
@@ -181,7 +221,11 @@ fn kind_of(declaration: &SyntaxNode) -> MemberKind {
 }
 
 fn local_names(declaration: &SyntaxNode) -> BTreeSet<String> {
-    all_descendants(declaration).into_iter().filter(|n| n.kind == "variableDeclaratorId").map(text).collect()
+    all_descendants(declaration)
+        .into_iter()
+        .filter(|n| n.kind == "variableDeclaratorId")
+        .map(text)
+        .collect()
 }
 
 /// The field that `written` names, as `x` or `this.x`.
@@ -195,8 +239,11 @@ fn named(written: &str, names: &BTreeSet<String>, locals: &BTreeSet<String>) -> 
 fn is_step(node: &SyntaxNode) -> bool {
     node.kind == EXPRESSION
         && node.children.len() == 2
-        && node.children.iter().any(|c| STEPS.contains(&c.kind.as_str()))
-        && node.children.iter().any(|c| c.kind == EXPRESSION)
+        && node
+            .children
+            .iter()
+            .any(|c| STEPS.contains(&c.kind.as_str()))
+            && node.children.iter().any(|c| c.kind == EXPRESSION)
 }
 
 fn selects_member(node: &SyntaxNode, parent: Option<&SyntaxNode>) -> bool {
@@ -209,7 +256,12 @@ fn selects_member(node: &SyntaxNode, parent: Option<&SyntaxNode>) -> bool {
 }
 
 fn access<'a>(field: String, node: &'a SyntaxNode, usage: Use, dereferenced: bool) -> Access<'a> {
-    Access { field, node, usage, dereferenced }
+    Access {
+        field,
+        node,
+        usage,
+        dereferenced,
+    }
 }
 
 fn walk<'a>(
@@ -223,7 +275,10 @@ fn walk<'a>(
         assignment(node, names, locals, out);
     } else if is_step(node) {
         step(node, names, locals, out);
-    } else if let Some(field) = (node.kind == EXPRESSION).then(|| named(&text(node), names, locals)).flatten() {
+    } else if let Some(field) = (node.kind == EXPRESSION)
+        .then(|| named(&text(node), names, locals))
+        .flatten()
+    {
         out.push(access(field, node, Use::Read, selects_member(node, parent)));
     } else {
         for child in &node.children {
@@ -233,10 +288,19 @@ fn walk<'a>(
 }
 
 fn write_use(value: &SyntaxNode) -> Use {
-    if text(value) == NULL { Use::WriteNull } else { Use::Write }
+    if text(value) == NULL {
+        Use::WriteNull
+    } else {
+        Use::Write
+    }
 }
 
-fn assignment<'a>(node: &'a SyntaxNode, names: &BTreeSet<String>, locals: &BTreeSet<String>, out: &mut Vec<Access<'a>>) {
+fn assignment<'a>(
+    node: &'a SyntaxNode,
+    names: &BTreeSet<String>,
+    locals: &BTreeSet<String>,
+    out: &mut Vec<Access<'a>>,
+) {
     let target = &node.children[0];
     let value = &node.children[2];
     let Some(name) = named(&text(target), names, locals) else {
@@ -253,9 +317,17 @@ fn assignment<'a>(node: &'a SyntaxNode, names: &BTreeSet<String>, locals: &BTree
 }
 
 /// Records `other.x = v` as a write of the field `x`, as a static factory does.
-fn other_instance<'a>(target: &'a SyntaxNode, value: &SyntaxNode, names: &BTreeSet<String>, out: &mut Vec<Access<'a>>) {
+fn other_instance<'a>(
+    target: &'a SyntaxNode,
+    value: &SyntaxNode,
+    names: &BTreeSet<String>,
+    out: &mut Vec<Access<'a>>,
+) {
     let written = text(target);
-    let Some(dot) = written.rfind('.').filter(|&at| at > 0 && written.find('.') == Some(at)) else {
+    let Some(dot) = written
+        .rfind('.')
+        .filter(|&at| at > 0 && written.find('.') == Some(at))
+    else {
         return;
     };
     let field = &written[dot + 1..];
@@ -264,7 +336,12 @@ fn other_instance<'a>(target: &'a SyntaxNode, value: &SyntaxNode, names: &BTreeS
     }
 }
 
-fn step<'a>(node: &'a SyntaxNode, names: &BTreeSet<String>, locals: &BTreeSet<String>, out: &mut Vec<Access<'a>>) {
+fn step<'a>(
+    node: &'a SyntaxNode,
+    names: &BTreeSet<String>,
+    locals: &BTreeSet<String>,
+    out: &mut Vec<Access<'a>>,
+) {
     let Some(operand) = node.children.iter().find(|c| c.kind == EXPRESSION) else {
         return;
     };
@@ -300,8 +377,15 @@ pub fn lombok_annotations(visit: &Visit<'_>) -> BTreeSet<String> {
     let Some(wrapper) = up.last() else {
         return BTreeSet::new();
     };
-    let holder = if wrapper.kind == "memberDeclaration" && up.len() > 1 { up[up.len() - 2] } else { wrapper };
-    annotation_nodes(holder).into_iter().map(annotation_name).collect()
+    let holder = if wrapper.kind == "memberDeclaration" && up.len() > 1 {
+        up[up.len() - 2]
+    } else {
+        wrapper
+    };
+    annotation_nodes(holder)
+        .into_iter()
+        .map(annotation_name)
+        .collect()
 }
 
 fn any_of(annotations: &BTreeSet<String>, names: &[&str]) -> bool {

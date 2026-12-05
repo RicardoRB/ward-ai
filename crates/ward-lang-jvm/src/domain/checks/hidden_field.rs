@@ -7,8 +7,12 @@ use ward_analysis_engine::domain::check::{leaves, text, visits};
 
 const CONTAINERS: [&str; 2] = ["classBody", "enumBodyDeclarations"];
 const NOT_ENTERED: [&str; 2] = ["classBody", "block"];
-const IMPLICITLY_STATIC: [&str; 4] =
-    ["interfaceDeclaration", "enumDeclaration", "recordDeclaration", "annotationTypeDeclaration"];
+const IMPLICITLY_STATIC: [&str; 4] = [
+    "interfaceDeclaration",
+    "enumDeclaration",
+    "recordDeclaration",
+    "annotationTypeDeclaration",
+];
 const OPENERS: [&str; 3] = ["(", "{", "="];
 const MEMBER: &str = "classBodyDeclaration";
 const PARAMETER: &str = "formalParameter";
@@ -36,7 +40,11 @@ pub struct HiddenOptions {
 }
 
 fn container<'a>(ancestors: &[&'a SyntaxNode]) -> Option<&'a SyntaxNode> {
-    ancestors.iter().rev().find(|a| CONTAINERS.contains(&a.kind.as_str())).copied()
+    ancestors
+        .iter()
+        .rev()
+        .find(|a| CONTAINERS.contains(&a.kind.as_str()))
+        .copied()
 }
 
 fn static_before_opener(member: &SyntaxNode) -> bool {
@@ -53,7 +61,11 @@ fn static_before_opener(member: &SyntaxNode) -> bool {
 }
 
 fn static_context(ancestors: &[&SyntaxNode]) -> bool {
-    ancestors.iter().rev().find(|a| a.kind == MEMBER).is_some_and(|m| static_before_opener(m))
+    ancestors
+        .iter()
+        .rev()
+        .find(|a| a.kind == MEMBER)
+        .is_some_and(|m| static_before_opener(m))
 }
 
 fn is_same(node: &SyntaxNode, other: &SyntaxNode) -> bool {
@@ -67,9 +79,10 @@ fn static_path(ancestors: &[&SyntaxNode], container: &SyntaxNode) -> bool {
     let Some(index) = ancestors.iter().rposition(|a| is_same(a, container)) else {
         return false;
     };
-    ancestors[index + 1..]
-        .iter()
-        .any(|node| IMPLICITLY_STATIC.contains(&node.kind.as_str()) || (node.kind == MEMBER && static_before_opener(node)))
+    ancestors[index + 1..].iter().any(|node| {
+        IMPLICITLY_STATIC.contains(&node.kind.as_str())
+            || (node.kind == MEMBER && static_before_opener(node))
+    })
 }
 
 fn declarators(node: &SyntaxNode) -> Vec<&SyntaxNode> {
@@ -93,7 +106,11 @@ fn is_setter_of(method: &SyntaxNode, parameter: &str) -> bool {
         return false;
     }
     let all = leaves(method);
-    let Some(open) = all.iter().position(|l| text(l) == "(").filter(|&at| at >= 1) else {
+    let Some(open) = all
+        .iter()
+        .position(|l| text(l) == "(")
+        .filter(|&at| at >= 1)
+    else {
         return false;
     };
     let returns_void = all[..open - 1].iter().any(|l| text(l) == "void");
@@ -111,7 +128,11 @@ fn fields(root: &SyntaxNode) -> Vec<Field<'_>> {
         let container = container(&visit.ancestors);
         let is_static = static_context(&visit.ancestors);
         for declarator in declarators(visit.node) {
-            found.push(Field { name: text(first_leaf(declarator)), is_static, container });
+            found.push(Field {
+                name: text(first_leaf(declarator)),
+                is_static,
+                container,
+            });
         }
     }
     found
@@ -121,7 +142,12 @@ fn candidates(root: &SyntaxNode) -> Vec<Candidate<'_>> {
     let mut found = Vec::new();
     for visit in visits(root, &|k| k == "variableDeclarator" || k == PARAMETER) {
         let parameter = visit.node.kind == PARAMETER;
-        if !parameter && !visit.ancestors.iter().any(|a| a.kind == "localVariableDeclaration") {
+        if !parameter
+            && !visit
+                .ancestors
+                .iter()
+                .any(|a| a.kind == "localVariableDeclaration")
+        {
             continue;
         }
         let name = if parameter {
@@ -132,9 +158,18 @@ fn candidates(root: &SyntaxNode) -> Vec<Candidate<'_>> {
         } else {
             first_leaf(visit.node)
         };
-        let callable =
-            visit.ancestors.iter().rev().find(|a| a.kind == "methodDeclaration" || a.kind == "constructorDeclaration").copied();
-        found.push(Candidate { name, parameter, callable, ancestors: visit.ancestors });
+        let callable = visit
+            .ancestors
+            .iter()
+            .rev()
+            .find(|a| a.kind == "methodDeclaration" || a.kind == "constructorDeclaration")
+            .copied();
+        found.push(Candidate {
+            name,
+            parameter,
+            callable,
+            ancestors: visit.ancestors,
+        });
     }
     found
 }
@@ -153,7 +188,10 @@ fn hides_field(candidate: &Candidate<'_>, name: &str, fields: &[Field<'_>]) -> b
             return false;
         };
         (field.is_static || !static_path(&candidate.ancestors, container))
-            && candidate.ancestors.iter().any(|a| std::ptr::eq(*a, container))
+            && candidate
+                .ancestors
+                .iter()
+                .any(|a| std::ptr::eq(*a, container))
     })
 }
 

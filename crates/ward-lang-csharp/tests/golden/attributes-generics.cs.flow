@@ -1,0 +1,91 @@
+module
+  class MarkerAttribute @9:21
+  class Target @15:14
+  class @9:15 open
+    type T @9:37
+    function @11:12
+      parameter name @11:35
+      parameter values @11:54
+      block @11:62
+  class @15:8
+    function Convert @18:14 [hoisted]
+    function Max @20:21 [hoisted]
+    function Params @22:17 [hoisted]
+    function Local @24:24 [hoisted]
+    function @18:12
+      parameter input @18:54
+    function @20:19
+      parameter a @20:30
+      parameter b @20:35
+    function @22:12
+      parameter values @22:49
+      block @22:57
+    function @24:19
+      block @25:5
+        function Inner @27:20 [hoisted]
+        constant Constant @28:19
+        variable list @29:13
+        variable boxed @30:16
+        variable any @31:13
+        variable generic @32:13
+        function @26:9
+          parameter x @27:30
+references
+  8:17 AttributeTargets read -> unresolved
+  8:42 AttributeTargets read -> unresolved
+  18:67 input read -> function parameter input @18:54
+  20:66 a read -> function parameter a @20:30
+  20:78 b read -> function parameter b @20:35
+  20:87 a read -> function parameter a @20:30
+  20:91 b read -> function parameter b @20:35
+  27:36 x read -> function parameter x @27:30
+  28:19 Constant write -> block constant Constant @28:19
+  29:13 list write -> block variable list @29:13
+  30:16 boxed write -> block variable boxed @30:16
+  30:24 list read -> block variable list @29:13
+  31:13 any write -> block variable any @31:13
+  31:19 boxed read -> block variable boxed @30:16
+  31:28 List read -> unresolved
+  32:13 generic write -> block variable generic @32:13
+  32:23 Max read -> class function Max @20:21
+  32:32 Inner read -> block function Inner @27:20
+  32:38 Constant read -> block constant Constant @28:19
+  33:9 System read -> unresolved
+  33:34 any read -> block variable any @31:13
+  33:40 generic read -> block variable generic @32:13
+== MarkerAttribute#.ctor(2)
+graph MarkerAttribute#.ctor(2)
+B0 [entry] -> B1
+  p:name p:values
+B1 [exit]
+== Target#Convert<T>(1)
+graph Target#Convert<T>(1)
+B0 [expression@18] -> B1
+  p:input r:input
+B1 [exit]
+== Target#Max<T>(2)
+graph Target#Max<T>(2)
+B0 [expression@20] -> B1
+  p:a p:b r:a r:b r:a r:b
+  s:call CompareTo@a:T(1)
+B1 [exit]
+== Target#Params(1)
+graph Target#Params(1)
+B0 [entry] -> B1
+  p:values
+B1 [exit]
+== Target#Local(0)
+graph Target#Local(0)
+B0 [declaration_statement@28, declaration_statement@29, declaration_statement@30, declaration_statement@31, declaration_statement@32, expression_statement@33] -> B1
+  w:Constant w:list r:list w:boxed r:boxed w:any r:Constant w:generic r:any r:generic
+  s:call List(0)
+  s:call Inner(1)
+  s:call Max(2)
+  s:member Console@System:System(1)
+  s:call WriteLine@System.Console:Console(1)
+B1 [exit]
+== Target#Inner(1)
+graph Target#Inner(1)
+B0 [expression@27] -> B1
+  p:x r:x
+B1 [exit]

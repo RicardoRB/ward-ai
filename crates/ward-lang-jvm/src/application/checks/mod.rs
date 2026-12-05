@@ -1,4 +1,5 @@
 //! The declarative checks that only Java rules use, and the providers a Java run registers.
+mod flowed;
 mod statements;
 pub mod taint;
 mod typed;
@@ -18,6 +19,7 @@ impl CheckProvider for JvmCheckProvider {
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
         let mut all = BTreeMap::new();
         all.extend(typed::checks());
+        all.extend(flowed::checks());
         all
     }
 }
@@ -25,5 +27,9 @@ impl CheckProvider for JvmCheckProvider {
 /// Every provider a run over Java files registers: the shared checks, then the Java ones.
 #[must_use]
 pub fn java_providers() -> Vec<Box<dyn CheckProvider>> {
-    vec![Box::new(CoreCheckProvider), Box::new(JvmCheckProvider), Box::new(taint::java_taint_provider())]
+    vec![
+        Box::new(CoreCheckProvider),
+        Box::new(JvmCheckProvider),
+        Box::new(taint::java_taint_provider()),
+    ]
 }
