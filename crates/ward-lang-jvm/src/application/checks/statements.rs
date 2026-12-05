@@ -12,6 +12,7 @@ use crate::domain::checks::fields_misc;
 use crate::domain::checks::guarded_by;
 use crate::domain::checks::hidden_field;
 use crate::domain::checks::initialization;
+use crate::domain::checks::inverted_length_guard;
 use crate::domain::checks::javadoc;
 use crate::domain::checks::javadoc_layout;
 use crate::domain::checks::javadoc_more;
@@ -40,7 +41,7 @@ use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody}
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 81] = [
+    let table: [Plain; 82] = [
         (
             "implicit-functional-interface",
             design::implicit_functional_interface,
@@ -155,6 +156,10 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ),
         ("equals-wrong-thing", classes_more::equals_wrong_thing),
         ("shift-of-sum", shift_of_sum::shift_of_sum),
+        (
+            "inverted-length-guard",
+            inverted_length_guard::inverted_length_guard,
+        ),
         ("google-right-curly", curly::google_right_curly),
         ("self-recursive-method", curly::self_recursive_method),
         ("infinite-recursion", curly::infinite_recursion),
