@@ -1,5 +1,6 @@
 //! The Java checks ported from the declaration and exposure families.
 use super::typed::built;
+use crate::domain::checks::always_throws;
 use crate::domain::checks::annotation_structure::{self, Criteria as AnnotationCriteria};
 use crate::domain::checks::class_coupling::{self, Counting, Coupling};
 use crate::domain::checks::close_resource::{self, Resources};
@@ -74,6 +75,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "import-control".to_owned(),
             CheckFactory::new(import_control),
+        ),
+        (
+            "always-throws".to_owned(),
+            CheckFactory::new(always_throws),
         ),
         (
             "inconsistent-sync".to_owned(),
@@ -372,4 +377,13 @@ fn law_of_demeter(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 fn inconsistent_sync(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     built(body, inconsistent_sync::inconsistent_sync())
+}
+
+fn always_throws(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        always_throws::need(),
+        always_throws::always_throws(),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }

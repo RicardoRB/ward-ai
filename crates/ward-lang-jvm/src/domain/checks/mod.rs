@@ -1,5 +1,6 @@
 //! The checks only Java rules use.
 pub mod accessors;
+pub mod always_throws;
 pub mod annotation_structure;
 pub mod arrays;
 pub mod blocks;
@@ -92,6 +93,7 @@ pub mod structure;
 pub mod support;
 pub mod sync_accessor;
 pub mod sync_model;
+pub mod time_parse;
 pub mod type_state;
 pub mod typed_misc;
 pub mod typed_scope;
