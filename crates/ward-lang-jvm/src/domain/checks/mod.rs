@@ -114,6 +114,7 @@ pub mod result_checks;
 pub mod serialization;
 pub mod shape;
 pub mod shared_variable;
+pub mod shift_of_sum;
 pub mod simple;
 pub mod small_syntax;
 pub mod snippets;

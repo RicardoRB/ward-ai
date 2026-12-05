@@ -29,6 +29,7 @@ use crate::domain::checks::parameters;
 use crate::domain::checks::quick_checks;
 use crate::domain::checks::serialization;
 use crate::domain::checks::shared_variable;
+use crate::domain::checks::shift_of_sum;
 use crate::domain::checks::small_syntax;
 use crate::domain::checks::snippets;
 use crate::domain::checks::statements as find;
@@ -39,7 +40,7 @@ use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody}
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 80] = [
+    let table: [Plain; 81] = [
         (
             "implicit-functional-interface",
             design::implicit_functional_interface,
@@ -153,6 +154,7 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             classes_more::assignment_to_non_final_static,
         ),
         ("equals-wrong-thing", classes_more::equals_wrong_thing),
+        ("shift-of-sum", shift_of_sum::shift_of_sum),
         ("google-right-curly", curly::google_right_curly),
         ("self-recursive-method", curly::self_recursive_method),
         ("infinite-recursion", curly::infinite_recursion),
