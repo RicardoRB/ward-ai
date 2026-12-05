@@ -12,9 +12,13 @@ use ward_analysis_engine::application::rule::{
 };
 use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::rule::RuleDefinition;
+use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::python::PythonFrontend;
 use ward_frontend::infrastructure::swift::SwiftFrontend;
+use ward_lang_csharp::application::checks::csharp_providers;
+use ward_lang_csharp::application::checks::taint::csharp_spec_source;
+use ward_lang_csharp::infrastructure::support::csharp_support;
 use ward_lang_jvm::application::checks::taint::java_spec_source;
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
@@ -23,10 +27,11 @@ use ward_lang_python::application::checks::taint::python_spec_source;
 use ward_lang_swift::application::checks::swift_providers;
 
 use super::rule_catalog;
-use super::rule_files_bundled::{JVM_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, SWIFT_RULE_FILES};
+use super::rule_files_bundled::{CSHARP_RULE_FILES, JVM_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, SWIFT_RULE_FILES};
 
 const JAVA_MODIFIERS: &str = include_str!("../../../../../ward-lang-jvm/src/main/resources/rules/modifiers/java.toml");
 const SWIFT_MODIFIERS: &str = include_str!("../../../../../ward-lang-swift/src/main/resources/rules/modifiers/swift.toml");
+const CSHARP_MODIFIERS: &str = include_str!("../../../../../ward-lang-csharp/src/main/resources/rules/modifiers/csharp.toml");
 
 /// The core provider's name: each language lists it, the registry takes it once.
 const CORE: &str = "core";
@@ -36,14 +41,14 @@ const TAINT: &str = "taint";
 
 /// The taint specification files of every bundled language; their paths name the language.
 fn taint_specs() -> SpecSource {
-    let sources = [python_spec_source(), java_spec_source()];
+    let sources = [python_spec_source(), java_spec_source(), csharp_spec_source()];
     Arc::new(move |path: &str| sources.iter().find_map(|source| source(path)))
 }
 
 /// The check providers of every bundled language, the core ones first and once, then one taint
 /// provider over the specifications of all languages.
 fn providers() -> Vec<Box<dyn CheckProvider>> {
-    let languages = [python_providers(), openapi_providers(), java_providers(), swift_providers()];
+    let languages = [python_providers(), openapi_providers(), java_providers(), swift_providers(), csharp_providers()];
     let own = languages.into_iter().flatten().filter(|provider| provider.name() != CORE && provider.name() != TAINT);
     std::iter::once(Box::new(CoreCheckProvider) as Box<dyn CheckProvider>)
         .chain(own)
@@ -55,6 +60,7 @@ fn providers() -> Vec<Box<dyn CheckProvider>> {
 struct BundledModifiers {
     java: ModifierTable,
     swift: ModifierTable,
+    csharp: ModifierTable,
 }
 
 impl ModifierTables for BundledModifiers {
@@ -62,6 +68,7 @@ impl ModifierTables for BundledModifiers {
         match language {
             AnalysisLanguage::Java => self.java.clone(),
             AnalysisLanguage::Swift => self.swift.clone(),
+            AnalysisLanguage::CSharp => self.csharp.clone(),
             _ => ModifierTable::none(),
         }
     }
@@ -74,11 +81,15 @@ fn modifiers(errors: &mut Vec<String>) -> BundledModifiers {
             ModifierTable::none()
         })
     };
-    BundledModifiers { java: table("modifiers/java.toml", JAVA_MODIFIERS), swift: table("modifiers/swift.toml", SWIFT_MODIFIERS) }
+    BundledModifiers {
+        java: table("modifiers/java.toml", JAVA_MODIFIERS),
+        swift: table("modifiers/swift.toml", SWIFT_MODIFIERS),
+        csharp: table("modifiers/csharp.toml", CSHARP_MODIFIERS),
+    }
 }
 
 fn rule_files() -> Vec<(&'static str, &'static str)> {
-    PYTHON_RULE_FILES.iter().chain(OPENAPI_RULE_FILES).chain(JVM_RULE_FILES).chain(SWIFT_RULE_FILES).copied().collect()
+    PYTHON_RULE_FILES.iter().chain(OPENAPI_RULE_FILES).chain(JVM_RULE_FILES).chain(SWIFT_RULE_FILES).chain(CSHARP_RULE_FILES).copied().collect()
 }
 
 /// The engine with every bundled frontend and rule. A rule whose check is not ported yet stays in
@@ -106,6 +117,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             support(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),
             support(AnalysisLanguage::Java, Arc::new(JavaFrontend)),
             support(AnalysisLanguage::Swift, Arc::new(SwiftFrontend)),
+            csharp_support(Arc::new(CSharpFrontend)),
         ],
         catalog,
         catalog_errors,

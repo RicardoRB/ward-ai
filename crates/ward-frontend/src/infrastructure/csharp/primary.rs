@@ -631,7 +631,8 @@ impl B<'_, '_> {
         for c in ch(n) {
             match c.kind() {
                 "async" | "delegate" => out.push(self.t(c)),
-                "modifier" => out.push(self.t(ch(c)[0])),
+                // `async` is the modifier node itself, `static` its child.
+                "modifier" => out.push(self.t(ch(c).first().copied().unwrap_or(c))),
                 "parameter_list" => out.push(self.explicit_signature(c)),
                 "block" => out.push(self.block(c)),
                 _ => {}
@@ -641,6 +642,8 @@ impl B<'_, '_> {
     }
 
     fn stackalloc(&self, n: Node) -> J {
+        // With an initializer the grammar reads the size as a `constant_expression`.
+        let initialized = ch(n).iter().any(|c| c.kind() == "initializer_expression");
         let mut out = Vec::new();
         for c in ch(n) {
             match c.kind() {
@@ -651,7 +654,8 @@ impl B<'_, '_> {
                     let rank = ch(parts[1]);
                     out.push(self.t(rank[0]));
                     if rank.len() > 2 {
-                        out.push(self.expr_at(rank[1], Lv::Expr));
+                        let size = self.expr_at(rank[1], Lv::Expr);
+                        out.push(if initialized { r("constant_expression", vec![size]) } else { size });
                     }
                     out.push(self.t(rank[rank.len() - 1]));
                 }
