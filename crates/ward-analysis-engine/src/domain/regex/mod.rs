@@ -69,6 +69,36 @@ impl JavaRegex {
         self.whole.is_match(text).unwrap_or(false)
     }
 
+    /// The first match of the pattern in `text`, with its groups, like `Matcher#find`.
+    #[must_use]
+    pub fn captures(&self, text: &str) -> Option<Captures> {
+        self.regex
+            .captures(text)
+            .ok()
+            .flatten()
+            .map(|found| Captures::of(text, &found))
+    }
+
+    /// Every match with its groups, like repeated `Matcher#find`.
+    #[must_use]
+    pub fn captures_all(&self, text: &str) -> Vec<Captures> {
+        self.regex
+            .captures_iter(text)
+            .map_while(Result::ok)
+            .map(|found| Captures::of(text, &found))
+            .collect()
+    }
+
+    /// The groups of the match when the pattern matches all of `text`, like `Matcher#matches`.
+    #[must_use]
+    pub fn whole_captures(&self, text: &str) -> Option<Captures> {
+        self.whole
+            .captures(text)
+            .ok()
+            .flatten()
+            .map(|found| Captures::of(text, &found))
+    }
+
     /// The Java text the regex was compiled from.
     #[must_use]
     pub fn pattern(&self) -> &str {
@@ -96,5 +126,49 @@ impl JavaRegex {
             .map_while(Result::ok)
             .map(|found| (advance(found.start()), advance(found.end())))
             .collect()
+    }
+}
+
+/// The groups of one match: the text of each, and where it starts and ends in code points.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Captures {
+    groups: Vec<Option<(usize, usize, String)>>,
+}
+
+impl Captures {
+    fn of(text: &str, found: &fancy_regex::Captures<'_>) -> Self {
+        let points = |byte: usize| text[..byte].chars().count();
+        let groups = (0..found.len())
+            .map(|index| {
+                found
+                    .get(index)
+                    .map(|m| (points(m.start()), points(m.end()), m.as_str().to_owned()))
+            })
+            .collect();
+        Self { groups }
+    }
+
+    /// The text of group `index` (0 is the whole match), or `None` when it did not take part.
+    #[must_use]
+    pub fn get(&self, index: usize) -> Option<&str> {
+        self.groups
+            .get(index)
+            .and_then(|group| group.as_ref())
+            .map(|(_, _, text)| text.as_str())
+    }
+
+    /// The text of group `index`, empty when it did not take part.
+    #[must_use]
+    pub fn text(&self, index: usize) -> &str {
+        self.get(index).unwrap_or_default()
+    }
+
+    /// Where group `index` starts and ends, in code points.
+    #[must_use]
+    pub fn range(&self, index: usize) -> Option<(usize, usize)> {
+        self.groups
+            .get(index)
+            .and_then(|group| group.as_ref())
+            .map(|(start, end, _)| (*start, *end))
     }
 }

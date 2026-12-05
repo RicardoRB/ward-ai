@@ -19,3 +19,4 @@ pub use node_filter::{Narrowing, NodeFilter};
 pub use rule_check::{ProjectCheck, RuleCheck};
 pub use sources::Sources;
 pub use text_match::{Target, TextMatchCheck, TextRule};
+pub use walk::{COMMENT_KIND, Visit, first_leaf, leaf_text, leaves, spaced_text, text, visits};
