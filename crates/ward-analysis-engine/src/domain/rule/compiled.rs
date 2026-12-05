@@ -38,5 +38,5 @@ pub trait RuleMatcher: Send + Sync {
     /// # Errors
     /// Fails when the body is malformed.
     fn compile(&self, definition: &RuleDefinition)
-    -> Result<Box<dyn CompiledRule>, AnalysisFailed>;
+        -> Result<Box<dyn CompiledRule>, AnalysisFailed>;
 }

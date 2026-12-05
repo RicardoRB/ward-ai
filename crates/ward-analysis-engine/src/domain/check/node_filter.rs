@@ -96,9 +96,9 @@ impl NodeFilter {
             .iter()
             .all(|name| self.table.has(&present, name))
             && !self
-                .not_modifiers
-                .iter()
-                .any(|name| self.table.has(&present, name))
+            .not_modifiers
+            .iter()
+            .any(|name| self.table.has(&present, name))
     }
 }
 
