@@ -316,3 +316,85 @@ pub fn compare_to_zero() -> TypedFind {
 pub fn compare_need() -> FactNeed {
     FactNeed::of(&[EXPRESSION], &[FactKind::Call, FactKind::Type])
 }
+
+const CREATOR: &str = "creator";
+const STRING_TYPE: &str = "java.lang.String";
+
+fn copies_a_string(creator: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let string = creator
+        .children
+        .iter()
+        .any(|part| part.kind == "createdName" && matches!(text(part).as_str(), "String" | STRING_TYPE));
+    let arguments: Vec<&SyntaxNode> = creator
+        .children
+        .iter()
+        .filter(|part| part.kind == "classCreatorRest")
+        .flat_map(all_descendants)
+        .find(|node| node.kind == "expressionList")
+        .map(|list| list.children.iter().filter(|c| c.kind == EXPRESSION).collect())
+        .unwrap_or_default();
+    string && arguments.len() == 1 && is_string(arguments[0], types)
+}
+
+fn is_string(argument: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    text(argument).starts_with('"')
+        || types.type_of(&argument.span).is_some_and(|ty| ty.name == STRING_TYPE && ty.array_depth == 0)
+}
+
+/// Reports `new String(x)` where `x` is already a string; it starts at `new`.
+pub fn string_instantiation() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == CREATOR)
+            .into_iter()
+            .filter(|visit| copies_a_string(visit.node, types))
+            .map(|visit| visit.ancestors.last().map_or(visit.node.span, |up| up.span))
+            .collect()
+    })
+}
+
+/// What `string-instantiation` reads.
+#[must_use]
+pub fn string_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Type])
+}
+
+const PRIMITIVES: [&str; 8] = ["boolean", "byte", "char", "short", "int", "long", "float", "double"];
+
+fn same_array(element: &str, depth: usize, expected: &ward_analysis_api::domain::types::TypeRef) -> bool {
+    depth == expected.array_depth && (!PRIMITIVES.contains(&element) || element == expected.name)
+}
+
+fn varargs_array_creator<'a>(
+    call: &'a SyntaxNode,
+    types: &UnitTypeFacts,
+    array: &JavaRegex,
+) -> Option<&'a SyntaxNode> {
+    let target = types.call_target(&call.span).filter(|t| t.is_varargs)?;
+    let arguments = super::call_match::call_arguments(call);
+    if arguments.len() != target.parameters.len() {
+        return None;
+    }
+    let expected = target.parameters.last()?;
+    let last = arguments.last()?;
+    let found = array.captures(&text(last))?;
+    same_array(found.text(1), found.text(2).len() / 2, expected)
+        .then(|| last.children.iter().find(|child| child.kind == CREATOR))?
+}
+
+/// Reports an array with an initializer passed as the variadic argument.
+pub fn unnecessary_varargs_array() -> TypedFind {
+    let array = pattern("^new([^\\[(]+)((?:\\[\\])+)\\{");
+    Box::new(move |root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .filter_map(|visit| varargs_array_creator(visit.node, types, &array))
+            .map(|creator| creator.span)
+            .collect()
+    })
+}
+
+/// What `unnecessary-varargs-array` reads.
+#[must_use]
+pub fn varargs_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Call])
+}
