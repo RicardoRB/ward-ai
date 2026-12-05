@@ -1,0 +1,574 @@
+//! Command line parsing with the rules of Picocli, which the 0.12.x CLI uses: long options as
+//! `--name value` or `--name=value`, short options as `-C dir`, `-Cdir` or `-hV`, repeatable and
+//! comma-separated options, and the same messages for a wrong command line. Not copied: Picocli's
+//! "Did you mean" suggestions.
+
+use crate::domain::gate::SeverityThreshold;
+use std::path::PathBuf;
+
+/// The commands of the 0.12.x CLI, in the order of its help.
+pub const COMMANDS: [&str; 12] = [
+    "detect",
+    "init",
+    "check",
+    "integrate",
+    "hook",
+    "doctor",
+    "format",
+    "loop",
+    "rules",
+    "vulnerabilities",
+    "sbom",
+    "licenses",
+];
+
+/// The command whose help a message or a request shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Topic {
+    Root,
+    Check,
+    Format,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Format {
+    Text,
+    Json,
+    Sarif,
+}
+
+/// The options of `ward check`, converted and checked one by one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckArgs {
+    pub directory: Option<PathBuf>,
+    pub format: Format,
+    pub severity: SeverityThreshold,
+    pub profiles: Vec<String>,
+    pub gates: Vec<String>,
+    pub paths: Vec<PathBuf>,
+    pub fail_fast: bool,
+    /// Threads wanted; 0 is `auto`. The runner is serial, so this changes nothing yet.
+    pub jobs: usize,
+    pub learn_after: Option<i32>,
+    pub offline: bool,
+    pub output: Option<PathBuf>,
+    pub max_findings: Option<i32>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Action {
+    Help(Topic),
+    Version,
+    /// No command was given: the usage goes to stderr.
+    Usage(Topic),
+    Error { message: String, topic: Topic },
+    Check(CheckArgs),
+    Format,
+    Other(String),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Parsed {
+    pub verbose: bool,
+    pub action: Action,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Arity {
+    Flag,
+    One,
+    Many,
+}
+
+#[derive(Clone, Copy)]
+enum Convert {
+    Text,
+    Format,
+    Severity,
+    Jobs,
+    MaxFindings,
+    LearnAfter,
+}
+
+struct Opt {
+    long: &'static str,
+    short: Option<char>,
+    arity: Arity,
+    label: &'static str,
+    convert: Convert,
+}
+
+const fn flag(long: &'static str, short: Option<char>) -> Opt {
+    Opt { long, short, arity: Arity::Flag, label: "", convert: Convert::Text }
+}
+
+const fn one(long: &'static str, short: Option<char>, label: &'static str, convert: Convert) -> Opt {
+    Opt { long, short, arity: Arity::One, label, convert }
+}
+
+const fn many(long: &'static str, label: &'static str) -> Opt {
+    Opt { long, short: None, arity: Arity::Many, label, convert: Convert::Text }
+}
+
+const HELP: &str = "--help";
+const VERSION: &str = "--version";
+const VERBOSE: &str = "--verbose";
+
+static ROOT_OPTIONS: [Opt; 3] = [flag(HELP, Some('h')), flag(VERSION, Some('V')), flag(VERBOSE, None)];
+
+static CHECK_OPTIONS: [Opt; 14] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    flag("--fail-fast", None),
+    flag("--offline", None),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--format", None, "<format>", Convert::Format),
+    one("--severity", None, "<severity>", Convert::Severity),
+    one("--jobs", None, "<n>", Convert::Jobs),
+    one("--learn-after", None, "<n>", Convert::LearnAfter),
+    one("--max-findings", None, "<n>", Convert::MaxFindings),
+    one("--output", None, "<path>", Convert::Text),
+    many("--gate", "<name>"),
+    many("--path", "<path>"),
+];
+
+static PROFILE: Opt = many("--profile", "<profiles>");
+
+static FORMAT_OPTIONS: [Opt; 6] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    flag("--check", None),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--format", None, "<format>", Convert::Text),
+];
+
+/// What a scan of one command's arguments found.
+#[derive(Default)]
+struct Found {
+    flags: Vec<&'static str>,
+    values: Vec<(&'static str, String)>,
+    positionals: bool,
+}
+
+impl Found {
+    fn has(&self, flag: &str) -> bool {
+        self.flags.contains(&flag)
+    }
+
+    fn all(&self, long: &str) -> Vec<&str> {
+        self.values.iter().filter(|(name, _)| *name == long).map(|(_, value)| value.as_str()).collect()
+    }
+
+    fn last(&self, long: &str) -> Option<&str> {
+        self.all(long).last().copied()
+    }
+}
+
+struct Scanner<'a> {
+    options: Vec<&'a Opt>,
+    args: &'a [String],
+    base: usize,
+    at: usize,
+    plain_only: bool,
+    allow_positionals: bool,
+    found: Found,
+}
+
+impl<'a> Scanner<'a> {
+    fn new(options: Vec<&'a Opt>, args: &'a [String], base: usize, allow_positionals: bool) -> Self {
+        Scanner { options, args, base, at: 0, plain_only: false, allow_positionals, found: Found::default() }
+    }
+
+    fn scan(mut self) -> Result<Found, String> {
+        while self.at < self.args.len() {
+            let arg = self.args[self.at].clone();
+            self.at += 1;
+            self.token(&arg)?;
+        }
+        Ok(self.found)
+    }
+
+    fn token(&mut self, arg: &str) -> Result<(), String> {
+        if self.plain_only || !arg.starts_with('-') || arg == "-" {
+            return self.positional(arg);
+        }
+        if arg == "--" {
+            self.plain_only = true;
+            return Ok(());
+        }
+        match arg.strip_prefix("--") {
+            Some(long) => self.long(arg, long),
+            None => self.short(arg),
+        }
+    }
+
+    fn positional(&mut self, arg: &str) -> Result<(), String> {
+        if self.allow_positionals {
+            self.found.positionals = true;
+            return Ok(());
+        }
+        Err(format!("Unmatched argument at index {}: '{}'", self.base + self.at - 1, arg))
+    }
+
+    fn long(&mut self, arg: &str, long: &str) -> Result<(), String> {
+        let (name, inline) = match long.split_once('=') {
+            Some((name, value)) => (name, Some(value.to_owned())),
+            None => (long, None),
+        };
+        let option = self.options.iter().copied().find(|o| o.long.trim_start_matches('-') == name);
+        let Some(option) = option.filter(|o| inline.is_none() || o.arity != Arity::Flag) else {
+            return Err(format!("Unknown option: '{arg}'"));
+        };
+        self.apply(option, &format!("--{name}"), inline)
+    }
+
+    fn short(&mut self, arg: &str) -> Result<(), String> {
+        let letters = &arg[1..];
+        for (offset, letter) in letters.char_indices() {
+            let Some(option) = self.options.iter().copied().find(|o| o.short == Some(letter)) else {
+                return Err(format!("Unknown option: '{arg}'"));
+            };
+            if option.arity == Arity::Flag {
+                self.apply(option, &format!("-{letter}"), None)?;
+                continue;
+            }
+            let rest = &letters[offset + letter.len_utf8()..];
+            let inline = (!rest.is_empty()).then(|| rest.strip_prefix('=').unwrap_or(rest).to_owned());
+            return self.apply(option, &format!("-{letter}"), inline);
+        }
+        Ok(())
+    }
+
+    fn apply(&mut self, option: &'a Opt, typed: &str, inline: Option<String>) -> Result<(), String> {
+        if option.arity == Arity::Flag {
+            self.found.flags.push(option.long);
+            return Ok(());
+        }
+        let value = match inline {
+            Some(value) => value,
+            None => self.next_value(option, typed)?,
+        };
+        convert(option, typed, &value)?;
+        if option.arity == Arity::One && self.found.values.iter().any(|(name, _)| *name == option.long) {
+            return Err(format!("option '{typed}' ({}) should be specified only once", option.label));
+        }
+        self.found.values.push((option.long, value));
+        Ok(())
+    }
+
+    fn next_value(&mut self, option: &Opt, typed: &str) -> Result<String, String> {
+        let missing = || format!("Missing required parameter for option '{typed}' ({})", option.label);
+        let next = self.args.get(self.at).ok_or_else(missing)?;
+        let looks_like_option = self.options.iter().any(|o| o.long == next.as_str() || o.short.is_some_and(|s| *next == format!("-{s}")));
+        if looks_like_option {
+            return Err(missing());
+        }
+        self.at += 1;
+        Ok(next.clone())
+    }
+}
+
+/// Checks a value the way its Java converter does, with the same message.
+fn convert(option: &Opt, typed: &str, value: &str) -> Result<(), String> {
+    let invalid = |detail: String| format!("Invalid value for option '{typed}': {detail}");
+    let cannot = |to: &str, cause: &str| invalid(format!("cannot convert '{value}' to {to} ({cause})"));
+    match option.convert {
+        Convert::Text => Ok(()),
+        Convert::Format => parse_format(value).map(|_| ()).ok_or_else(|| cannot("Format", "java.lang.IllegalArgumentException: expected text, json or sarif")),
+        Convert::Severity => SeverityThreshold::parse(value).map(|_| ()).map_err(|m| cannot("SeverityThreshold", &format!("java.lang.IllegalArgumentException: {m}"))),
+        Convert::Jobs => parse_jobs(value).map(|_| ()).map_err(|cause| cannot("int", &cause)),
+        Convert::MaxFindings => parse_max_findings(value).map(|_| ()).map_err(|cause| cannot("Integer", &cause)),
+        Convert::LearnAfter => value.parse::<i32>().map(|_| ()).map_err(|_| invalid(format!("'{value}' is not an int"))),
+    }
+}
+
+fn parse_format(value: &str) -> Option<Format> {
+    match value.to_lowercase().as_str() {
+        "text" => Some(Format::Text),
+        "json" => Some(Format::Json),
+        "sarif" => Some(Format::Sarif),
+        _ => None,
+    }
+}
+
+fn number(value: &str) -> Result<i32, String> {
+    value.parse::<i32>().map_err(|_| format!("java.lang.NumberFormatException: For input string: \"{value}\""))
+}
+
+fn parse_jobs(value: &str) -> Result<usize, String> {
+    if value.eq_ignore_ascii_case("auto") {
+        return Ok(0);
+    }
+    usize::try_from(number(value)?)
+        .ok()
+        .filter(|jobs| *jobs >= 1)
+        .ok_or_else(|| "java.lang.IllegalArgumentException: expected a number of at least 1, or auto".to_owned())
+}
+
+fn parse_max_findings(value: &str) -> Result<i32, String> {
+    Some(number(value)?)
+        .filter(|max| *max >= 0)
+        .ok_or_else(|| "java.lang.IllegalArgumentException: expected 0 (no limit) or a positive number".to_owned())
+}
+
+/// Parses the process arguments. `jobs_default` is `$WARD_JOBS`, converted like `--jobs`.
+pub fn parse(args: &[String], jobs_default: Option<&str>) -> Parsed {
+    let root = match scan_root(args) {
+        Ok(root) => root,
+        Err(message) => return Parsed { verbose: false, action: Action::Error { message, topic: Topic::Root } },
+    };
+    let action = root_action(args, &root, jobs_default);
+    Parsed { verbose: args.iter().any(|arg| arg == VERBOSE), action }
+}
+
+struct Root {
+    help: bool,
+    version: bool,
+    command: Option<usize>,
+}
+
+fn scan_root(args: &[String]) -> Result<Root, String> {
+    let mut root = Root { help: false, version: false, command: None };
+    for (at, arg) in args.iter().enumerate() {
+        if !arg.starts_with('-') || arg == "-" {
+            root.command = Some(at);
+            break;
+        }
+        let found = Scanner::new(ROOT_OPTIONS.iter().collect(), std::slice::from_ref(arg), at, false).scan();
+        let found = found.map_err(|_| format!("Unknown option: '{arg}'"))?;
+        root.help |= found.has(HELP);
+        root.version |= found.has(VERSION);
+    }
+    Ok(root)
+}
+
+fn root_action(args: &[String], root: &Root, jobs_default: Option<&str>) -> Action {
+    let Some(at) = root.command else {
+        return if root.help {
+            Action::Help(Topic::Root)
+        } else if root.version {
+            Action::Version
+        } else {
+            Action::Usage(Topic::Root)
+        };
+    };
+    if root.help {
+        return Action::Help(Topic::Root);
+    }
+    let name = args[at].as_str();
+    if !COMMANDS.contains(&name) {
+        return Action::Error { message: format!("Unmatched argument at index {at}: '{name}'"), topic: Topic::Root };
+    }
+    if root.version {
+        return Action::Version;
+    }
+    command_action(name, &args[at + 1..], at + 1, jobs_default)
+}
+
+fn command_action(name: &str, rest: &[String], base: usize, jobs_default: Option<&str>) -> Action {
+    match name {
+        "check" => check_action(rest, base, jobs_default),
+        "format" => format_action(rest, base),
+        other => Action::Other(other.to_owned()),
+    }
+}
+
+fn format_action(rest: &[String], base: usize) -> Action {
+    match Scanner::new(FORMAT_OPTIONS.iter().collect(), rest, base, true).scan() {
+        Err(message) => Action::Error { message, topic: Topic::Format },
+        Ok(found) if found.has(HELP) => Action::Help(Topic::Format),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(_) => Action::Format,
+    }
+}
+
+fn check_action(rest: &[String], base: usize, jobs_default: Option<&str>) -> Action {
+    let options: Vec<&Opt> = CHECK_OPTIONS.iter().chain(std::iter::once(&PROFILE)).collect();
+    match Scanner::new(options, rest, base, false).scan() {
+        Err(message) => Action::Error { message, topic: Topic::Check },
+        Ok(found) if found.has(HELP) => Action::Help(Topic::Check),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) => match check_args(&found, jobs_default) {
+            Ok(args) => Action::Check(args),
+            Err(message) => Action::Error { message, topic: Topic::Check },
+        },
+    }
+}
+
+fn split(values: Vec<&str>) -> Vec<String> {
+    values.iter().flat_map(|value| value.split(',')).map(str::to_owned).collect()
+}
+
+fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, String> {
+    let jobs_text = found.last("--jobs").or(jobs_default).unwrap_or("1");
+    let jobs = parse_jobs(jobs_text)
+        .map_err(|cause| format!("Invalid value for option '--jobs': cannot convert '{jobs_text}' to int ({cause})"))?;
+    Ok(CheckArgs {
+        directory: found.last("--directory").map(PathBuf::from),
+        format: found.last("--format").and_then(parse_format).unwrap_or(Format::Text),
+        severity: found.last("--severity").and_then(|v| SeverityThreshold::parse(v).ok()).unwrap_or(SeverityThreshold::Warning),
+        profiles: split(found.all("--profile")),
+        gates: split(found.all("--gate")),
+        paths: found.all("--path").into_iter().map(PathBuf::from).collect(),
+        fail_fast: found.has("--fail-fast"),
+        jobs,
+        learn_after: found.last("--learn-after").and_then(|v| v.parse().ok()),
+        offline: found.has("--offline"),
+        output: found.last("--output").map(PathBuf::from),
+        max_findings: found.last("--max-findings").and_then(|v| parse_max_findings(v).ok()),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn words(line: &str) -> Vec<String> {
+        line.split_whitespace().map(str::to_owned).collect()
+    }
+
+    fn action(line: &str) -> Action {
+        parse(&words(line), None).action
+    }
+
+    fn message(line: &str) -> String {
+        match action(line) {
+            Action::Error { message, .. } => message,
+            other => panic!("not an error: {other:?}"),
+        }
+    }
+
+    fn check(line: &str) -> CheckArgs {
+        match action(line) {
+            Action::Check(args) => args,
+            other => panic!("not a check: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn the_root_takes_help_version_verbose_and_a_command() {
+        assert_eq!(action(""), Action::Usage(Topic::Root));
+        assert_eq!(action("-h"), Action::Help(Topic::Root));
+        assert_eq!(action("--help check"), Action::Help(Topic::Root));
+        assert_eq!(action("-V"), Action::Version);
+        assert_eq!(action("-hV"), Action::Help(Topic::Root));
+        assert_eq!(action("--version check"), Action::Version);
+        assert!(parse(&words("--verbose check"), None).verbose);
+        assert!(parse(&words("check --verbose"), None).verbose);
+        assert!(!parse(&words("check"), None).verbose);
+        assert_eq!(action("doctor --anything"), Action::Other("doctor".to_owned()));
+    }
+
+    #[test]
+    fn root_mistakes_name_the_argument() {
+        assert_eq!(message("bogus"), "Unmatched argument at index 0: 'bogus'");
+        assert_eq!(message("--verbose bogus"), "Unmatched argument at index 1: 'bogus'");
+        assert_eq!(message("--nope"), "Unknown option: '--nope'");
+        assert_eq!(message("-x"), "Unknown option: '-x'");
+    }
+
+    #[test]
+    fn long_options_take_a_value_after_a_space_or_an_equals_sign() {
+        let args = check("check --format=json --severity error --output=r.json");
+        assert_eq!((args.format, args.severity), (Format::Json, SeverityThreshold::Error));
+        assert_eq!(args.output, Some(PathBuf::from("r.json")));
+    }
+
+    #[test]
+    fn the_directory_has_three_short_forms() {
+        for line in ["check -C d", "check -Cd", "check -C=d", "check --directory d", "check --directory=d"] {
+            assert_eq!(check(line).directory, Some(PathBuf::from("d")), "{line}");
+        }
+    }
+
+    #[test]
+    fn repeatable_options_collect_and_split_on_commas() {
+        let args = check("check --gate a,b --gate c --profile x,y --profile z --path p --path q");
+        assert_eq!(args.gates, ["a", "b", "c"]);
+        assert_eq!(args.profiles, ["x", "y", "z"]);
+        assert_eq!(args.paths, [PathBuf::from("p"), PathBuf::from("q")]);
+    }
+
+    #[test]
+    fn flags_and_numbers_are_read_with_their_defaults() {
+        let args = check("check --fail-fast --offline --learn-after 3 --max-findings 0 --jobs auto");
+        assert!(args.fail_fast && args.offline);
+        assert_eq!((args.learn_after, args.max_findings, args.jobs), (Some(3), Some(0), 0));
+        let plain = check("check");
+        assert_eq!((plain.format, plain.severity, plain.jobs), (Format::Text, SeverityThreshold::Warning, 1));
+        assert_eq!(parse(&words("check"), Some("4")).action, Action::Check(CheckArgs { jobs: 4, ..plain }));
+    }
+
+    #[test]
+    fn a_wrong_value_gets_the_message_of_its_converter() {
+        assert_eq!(
+            message("check --format xml"),
+            "Invalid value for option '--format': cannot convert 'xml' to Format (java.lang.IllegalArgumentException: expected text, json or sarif)"
+        );
+        assert_eq!(
+            message("check --severity loud"),
+            "Invalid value for option '--severity': cannot convert 'loud' to SeverityThreshold (java.lang.IllegalArgumentException: expected error, warning or info)"
+        );
+        assert_eq!(
+            message("check --jobs 0"),
+            "Invalid value for option '--jobs': cannot convert '0' to int (java.lang.IllegalArgumentException: expected a number of at least 1, or auto)"
+        );
+        assert_eq!(
+            message("check --jobs abc"),
+            "Invalid value for option '--jobs': cannot convert 'abc' to int (java.lang.NumberFormatException: For input string: \"abc\")"
+        );
+        assert_eq!(
+            message("check --max-findings -1"),
+            "Invalid value for option '--max-findings': cannot convert '-1' to Integer (java.lang.IllegalArgumentException: expected 0 (no limit) or a positive number)"
+        );
+        assert_eq!(
+            message("check --max-findings x"),
+            "Invalid value for option '--max-findings': cannot convert 'x' to Integer (java.lang.NumberFormatException: For input string: \"x\")"
+        );
+        assert_eq!(message("check --learn-after abc"), "Invalid value for option '--learn-after': 'abc' is not an int");
+    }
+
+    #[test]
+    fn a_bad_jobs_environment_value_is_reported_like_the_option() {
+        let parsed = parse(&words("check"), Some("many"));
+        assert_eq!(
+            parsed.action,
+            Action::Error {
+                message: "Invalid value for option '--jobs': cannot convert 'many' to int (java.lang.NumberFormatException: For input string: \"many\")".to_owned(),
+                topic: Topic::Check
+            }
+        );
+    }
+
+    #[test]
+    fn structural_mistakes_name_the_option_or_the_argument() {
+        assert_eq!(message("check --format"), "Missing required parameter for option '--format' (<format>)");
+        assert_eq!(message("check --gate --fail-fast"), "Missing required parameter for option '--gate' (<name>)");
+        assert_eq!(message("check -C"), "Missing required parameter for option '-C' (<dir>)");
+        assert_eq!(message("check --format=json --format=text"), "option '--format' (<format>) should be specified only once");
+        assert_eq!(message("check --bogus"), "Unknown option: '--bogus'");
+        assert_eq!(message("check -x"), "Unknown option: '-x'");
+        assert_eq!(message("check --fail-fast=yes"), "Unknown option: '--fail-fast=yes'");
+        assert_eq!(message("check extra"), "Unmatched argument at index 1: 'extra'");
+        assert!(matches!(action("check --"), Action::Check(_)));
+        assert_eq!(message("check -- --x"), "Unmatched argument at index 2: '--x'");
+    }
+
+    #[test]
+    fn help_and_version_win_over_the_command_that_follows() {
+        assert_eq!(action("check -h"), Action::Help(Topic::Check));
+        assert_eq!(action("check --help --format json"), Action::Help(Topic::Check));
+        assert_eq!(action("check -V"), Action::Version);
+        assert_eq!(action("format -h"), Action::Help(Topic::Format));
+        assert_eq!(action("format -V"), Action::Version);
+    }
+
+    #[test]
+    fn format_takes_paths_and_its_own_options() {
+        assert_eq!(action("format --check -C d a.py src"), Action::Format);
+        assert_eq!(action("format -- -odd"), Action::Format);
+        assert_eq!(message("format --bogus"), "Unknown option: '--bogus'");
+    }
+}

@@ -1,1 +1,12 @@
-//! Infrastructure layer: adapters that implement domain ports.
+//! Infrastructure layer: the command line adapter and the adapters that implement domain ports.
+
+pub mod analysis;
+pub mod cli;
+pub mod config;
+pub mod process;
+pub mod project;
+pub mod report;
+
+mod bootstrap;
+
+pub use bootstrap::run_process;

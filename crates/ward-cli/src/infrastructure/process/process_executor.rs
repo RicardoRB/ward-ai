@@ -1,0 +1,137 @@
+//! Runs a command directly with `std::process::Command`, without a shell. The argument vector goes
+//! to the OS as is, so `;`, `&&`, `|` and `$()` have no special meaning. That does not make a
+//! configured command safe: whoever controls `ward.toml` controls what runs with the user's
+//! privileges.
+
+use crate::domain::process::{CommandExecutor, CommandResult};
+use std::io::Read;
+use std::path::Path;
+use std::process::{Command, Stdio};
+use std::thread;
+use std::time::Instant;
+
+#[derive(Default)]
+pub struct ProcessCommandExecutor;
+
+impl CommandExecutor for ProcessCommandExecutor {
+    fn execute(&self, command: &[String], working_directory: &Path) -> CommandResult {
+        let start = Instant::now();
+        let executable = command.first().map_or("empty", String::as_str);
+        match spawn(command, working_directory) {
+            Ok(mut child) => finish(&mut child, start),
+            Err(error) => CommandResult::could_not_start(executable, &error.to_string(), start.elapsed()),
+        }
+    }
+}
+
+fn spawn(command: &[String], working_directory: &Path) -> std::io::Result<std::process::Child> {
+    let Some((executable, arguments)) = command.split_first() else {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "empty command"));
+    };
+    Command::new(resolve(executable, working_directory))
+        .args(arguments)
+        .current_dir(working_directory)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+}
+
+/// A relative executable that contains a path separator (`./tool`) is resolved against the working
+/// directory, so the behaviour does not depend on the directory Ward itself runs in.
+fn resolve(executable: &str, working_directory: &Path) -> std::path::PathBuf {
+    let path = Path::new(executable);
+    if executable.contains('/') && !path.is_absolute() {
+        working_directory.join(path)
+    } else {
+        path.to_path_buf()
+    }
+}
+
+fn finish(child: &mut std::process::Child, start: Instant) -> CommandResult {
+    let stdout = reader(child.stdout.take());
+    let stderr = reader(child.stderr.take());
+    let status = child.wait();
+    let (stdout, stderr) = (collect(stdout), collect(stderr));
+    match status {
+        Ok(status) => CommandResult::finished(status.code().unwrap_or(-1), &stdout, &stderr, start.elapsed()),
+        Err(error) => CommandResult {
+            execution_error: Some("PROCESS_WAIT_FAILURE".to_owned()),
+            ..CommandResult::finished(-1, &stdout, &error.to_string(), start.elapsed())
+        },
+    }
+}
+
+/// Reads a stream on its own thread, so a full pipe never blocks the child.
+fn reader<R: Read + Send + 'static>(stream: Option<R>) -> thread::JoinHandle<String> {
+    thread::spawn(move || {
+        let mut bytes = Vec::new();
+        if let Some(mut stream) = stream {
+            let _ = stream.read_to_end(&mut bytes);
+        }
+        String::from_utf8_lossy(&bytes).into_owned()
+    })
+}
+
+fn collect(handle: thread::JoinHandle<String>) -> String {
+    handle.join().unwrap_or_default()
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    fn run(command: &[&str]) -> CommandResult {
+        let command: Vec<String> = command.iter().map(|part| (*part).to_owned()).collect();
+        ProcessCommandExecutor.execute(&command, &std::env::temp_dir())
+    }
+
+    #[test]
+    fn output_and_the_exit_code_are_captured() {
+        let result = run(&["sh", "-c", "echo out; echo err >&2; exit 3"]);
+        assert_eq!((result.exit_code, result.stdout.as_str(), result.stderr.as_str()), (3, "out\n", "err\n"));
+        assert!(result.execution_error.is_none());
+    }
+
+    #[test]
+    fn shell_syntax_is_passed_as_plain_text() {
+        assert_eq!(run(&["echo", "a;", "b", "&&", "$HOME"]).stdout, "a; b && $HOME\n");
+    }
+
+    #[test]
+    fn the_command_gets_no_stdin_and_runs_in_the_working_directory() {
+        assert_eq!(run(&["sh", "-c", "cat; pwd -P"]).stdout.trim_end(), std::fs::canonicalize(std::env::temp_dir()).unwrap().to_string_lossy());
+    }
+
+    #[test]
+    fn a_missing_executable_could_not_start() {
+        let result = run(&["no-such-binary-xyz", "a"]);
+        assert_eq!(result.exit_code, -1);
+        assert!(result.stderr.starts_with("Could not start no-such-binary-xyz: "));
+        assert_eq!(result.execution_error.as_deref(), Some("PROCESS_START_FAILURE"));
+    }
+
+    #[test]
+    fn an_empty_command_could_not_start() {
+        let result = run(&[]);
+        assert_eq!(result.stderr, "Could not start empty: empty command");
+    }
+
+    #[test]
+    fn a_relative_executable_with_a_separator_is_resolved_against_the_working_directory() {
+        let dir = std::env::temp_dir().join(format!("ward-cli-exec-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let script = dir.join("tool.sh");
+        std::fs::write(&script, "#!/bin/sh\necho ran\n").unwrap();
+        std::os::unix::fs::PermissionsExt::set_mode(&mut std::fs::metadata(&script).unwrap().permissions(), 0o755);
+        std::process::Command::new("chmod").arg("+x").arg(&script).status().unwrap();
+        let result = ProcessCommandExecutor.execute(&["./tool.sh".to_owned()], &dir);
+        assert_eq!(result.stdout, "ran\n");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_signalled_process_has_no_exit_code() {
+        assert_eq!(run(&["sh", "-c", "kill -9 $$"]).exit_code, -1);
+    }
+}

@@ -1,0 +1,280 @@
+//! Scenarios of #1046 run through the real binary against golden files that the 0.12.x jar wrote
+//! (`tests/golden/regenerate.sh`); `tests/golden/compare.sh <ward.jar>` runs the jar beside the binary.
+#![forbid(unsafe_code)]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+struct Project(PathBuf);
+
+impl Project {
+    /// A copy of a fixture in a fresh directory, so the project root differs per test.
+    fn from(fixture: &str) -> Project {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
+        let dir = std::env::temp_dir()
+            .join(format!("ward-cli-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
+        copy(&tests.join("fixtures").join(fixture), &dir);
+        Project(fs::canonicalize(dir).expect("temp dir"))
+    }
+
+    fn ward(&self, args: &[&str]) -> Output {
+        Command::new(env!("CARGO_BIN_EXE_ward"))
+            .args(args)
+            .current_dir(&self.0)
+            .env_remove("WARD_JOBS")
+            .output()
+            .expect("run ward")
+    }
+
+    /// The stdout of a run with the project directory and the run times normalised.
+    fn normalised(&self, args: &[&str]) -> (String, i32) {
+        let out = self.ward(args);
+        (normalise(&stdout(&out), &self.0), out.status.code().expect("exit code"))
+    }
+}
+
+impl Drop for Project {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn copy(from: &Path, to: &Path) {
+    fs::create_dir_all(to).expect("create");
+    for entry in fs::read_dir(from).expect("read") {
+        let entry = entry.expect("entry");
+        let target = to.join(entry.file_name());
+        if entry.file_type().expect("type").is_dir() {
+            copy(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), target).expect("copy");
+        }
+    }
+}
+
+fn stdout(out: &Output) -> String {
+    String::from_utf8(out.stdout.clone()).expect("utf-8 stdout")
+}
+
+fn stderr(out: &Output) -> String {
+    String::from_utf8(out.stderr.clone()).expect("utf-8 stderr")
+}
+
+/// The normalisation of crates/ward-parity: `<ROOT>` for the directory, zero for every `durationMs`.
+fn normalise(text: &str, root: &Path) -> String {
+    let text = text.replace(root.to_str().expect("utf-8 path"), "<ROOT>");
+    let mut result = String::new();
+    let mut rest = text.as_str();
+    while let Some(at) = rest.find("\"durationMs\":") {
+        let (head, tail) = rest.split_at(at + "\"durationMs\":".len());
+        result.push_str(head);
+        result.push('0');
+        rest = tail.trim_start_matches(|c: char| c.is_ascii_digit());
+    }
+    result + rest
+}
+
+/// A golden file with the version of the jar that wrote it replaced by this binary's version.
+fn golden(name: &str) -> String {
+    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden").join(name))
+        .unwrap_or_else(|e| panic!("golden {name}: {e}"))
+        .replace("0.12.4", env!("CARGO_PKG_VERSION"))
+}
+
+fn assert_run(args: &[&str], golden_file: &str, exit: i32) {
+    let (text, code) = Project::from("commands").normalised(args);
+    assert_eq!(text, golden(golden_file), "stdout of ward {args:?}");
+    assert_eq!(code, exit, "exit code of ward {args:?}");
+}
+
+#[test]
+fn help_texts_equal_the_jar() {
+    let project = Project::from("commands");
+    for (args, file) in [
+        (vec!["--help"], "help-root.txt"),
+        (vec!["check", "--help"], "help-check.txt"),
+        (vec!["format", "--help"], "help-format.txt"),
+        (vec!["-h"], "help-root.txt"),
+        (vec!["check", "-h"], "help-check.txt"),
+    ] {
+        let out = project.ward(&args);
+        assert_eq!(stdout(&out), golden(file), "ward {args:?}");
+        assert_eq!(out.status.code(), Some(0));
+        assert_eq!(stderr(&out), "");
+    }
+}
+
+#[test]
+fn version_is_printed_like_the_jar_with_the_binary_version() {
+    let out = Project::from("commands").ward(&["--version"]);
+    assert_eq!(stdout(&out), golden("version.txt"));
+}
+
+#[test]
+fn default_profile_text_report_with_a_failing_gate() {
+    assert_run(&["check"], "check-default.txt", 1);
+}
+
+#[test]
+fn pre_push_profile_text_report() {
+    assert_run(&["check", "--profile", "pre-push"], "check-pre-push.txt", 1);
+}
+
+#[test]
+fn json_of_a_project_of_command_gates_equals_the_jar() {
+    assert_run(&["check", "--format", "json"], "check-default.json", 1);
+}
+
+#[test]
+fn json_goes_to_stdout_only() {
+    let out = Project::from("commands").ward(&["check", "--format", "json"]);
+    assert_eq!(stderr(&out), "");
+    assert!(stdout(&out).starts_with("{\"schemaVersion\":2,"));
+}
+
+#[test]
+fn partial_check_narrows_skips_and_runs_in_full() {
+    assert_run(
+        &["check", "--profile", "edit", "--path", "src/app.py", "--format", "json"],
+        "check-edit-one-path.json",
+        0,
+    );
+    assert_run(
+        &["check", "--profile", "edit", "--path", "docs/index.md", "--path", "docs/b.md"],
+        "check-edit-docs.txt",
+        0,
+    );
+    assert_run(
+        &["check", "--profile", "edit", "--path", "lint.cfg", "--format", "json"],
+        "check-edit-full.json",
+        0,
+    );
+}
+
+#[test]
+fn named_gates_ignore_profiles_and_the_enabled_flag() {
+    assert_run(&["check", "--gate", "lint,off", "--format", "json"], "check-named.json", 0);
+}
+
+#[test]
+fn fail_fast_reports_the_gates_after_the_failure_as_not_run() {
+    assert_run(&["check", "--fail-fast", "--format", "json"], "check-fail-fast.json", 1);
+}
+
+#[test]
+fn severity_info_shows_the_captured_output() {
+    assert_run(&["check", "--severity", "info"], "check-severity-info.txt", 1);
+    assert_run(&["check", "--severity", "info", "--format", "json"], "check-severity-info.json", 1);
+}
+
+#[test]
+fn unknown_profile_is_an_error_with_json_on_stdout_and_the_message_on_stderr() {
+    let project = Project::from("commands");
+    let out = project.ward(&["check", "--profile", "nope", "--format", "json"]);
+    assert_eq!(normalise(&stdout(&out), &project.0), golden("check-unknown-profile.json"));
+    assert_eq!(
+        stderr(&out),
+        "ward: Unknown profiles [nope]. Available profiles: [default, pre-push, edit]\n"
+    );
+    assert_eq!(out.status.code(), Some(2));
+}
+
+#[test]
+fn unknown_gate_is_an_error() {
+    let project = Project::from("commands");
+    let out = project.ward(&["check", "--gate", "nope"]);
+    assert_eq!(stdout(&out), golden("check-unknown-gate.txt"));
+    assert_eq!(
+        stderr(&out),
+        "ward: Unknown gates [nope]. Available checks: [ok, bad, off, lint, docs]\n"
+    );
+    assert_eq!(out.status.code(), Some(2));
+}
+
+#[test]
+fn usage_errors_print_the_message_and_the_usage_on_stderr_and_exit_2() {
+    let project = Project::from("commands");
+    for (args, message) in [
+        (vec!["check", "--bogus"], "Unknown option: '--bogus'"),
+        (vec!["check", "extra"], "Unmatched argument at index 1: 'extra'"),
+        (vec!["check", "--format"], "Missing required parameter for option '--format' (<format>)"),
+        (
+            vec!["check", "--gate", "ok", "--profile", "default"],
+            "--gate cannot be combined with --profile",
+        ),
+        (vec!["check", "--learn-after", "0"], "--learn-after must be at least 1"),
+        (vec!["check", "--output", "x.json"], "--output requires --format json or --format sarif"),
+    ] {
+        let out = project.ward(&args);
+        let err = stderr(&out);
+        assert!(err.starts_with(&format!("{message}\nUsage: ward check ")), "{args:?}: {err}");
+        assert!(err.ends_with(&golden("help-check.txt").split_once("Usage: ward check ")
+            .map(|(_, rest)| rest.to_owned()).expect("usage")));
+        assert_eq!(stdout(&out), "");
+        assert_eq!(out.status.code(), Some(2));
+    }
+}
+
+#[test]
+fn a_command_that_cannot_start_is_unavailable_with_a_prerequisite() {
+    let project = Project::from("unavailable");
+    let out = project.ward(&["check", "--format", "json"]);
+    let json = stdout(&out);
+    assert!(json.contains("\"name\":\"missing\",\"type\":\"missing\",\"status\":\"UNAVAILABLE\""), "{json}");
+    assert!(json.contains(
+        "\"prerequisite\":{\"kind\":\"executable\",\"executable\":\"no-such-binary-xyz\",\
+         \"remediation\":\"Install no-such-binary-xyz or add it to PATH.\"}"
+    ));
+    assert_eq!(out.status.code(), Some(1));
+    let text = stdout(&project.ward(&["check"]));
+    assert!(text.contains("✗ missing — unavailable\n"), "{text}");
+    assert!(text.contains("Command:\nno-such-binary-xyz\nInstall no-such-binary-xyz or add it to PATH.\n"));
+}
+
+#[test]
+fn native_gates_are_reported_as_not_available_yet_and_never_pass() {
+    let project = Project::from("native");
+    let out = project.ward(&["check", "--format", "json"]);
+    let json = stdout(&out);
+    for gate in ["ward", "format", "secrets"] {
+        assert!(json.contains(&format!("\"name\":\"{gate}\"")), "{json}");
+    }
+    assert!(json.contains("\"status\":\"UNAVAILABLE\""));
+    assert!(json.contains("not available in the Rust build yet"), "{json}");
+    assert!(!json.contains("\"status\":\"PASSED\""));
+    assert_eq!(out.status.code(), Some(1));
+}
+
+#[test]
+fn output_writes_the_json_to_a_file_and_the_text_to_stdout() {
+    let project = Project::from("commands");
+    let file = project.0.join("report.json");
+    let out = project.ward(&["check", "--format", "json", "--output", "report.json"]);
+    assert_eq!(normalise(&stdout(&out), &project.0), golden("check-default.txt"));
+    let json = normalise(&fs::read_to_string(file).expect("report"), &project.0);
+    assert_eq!(json, golden("check-default.json"));
+}
+
+#[test]
+fn a_directory_without_a_project_is_an_error() {
+    let dir = std::env::temp_dir().join(format!("ward-cli-empty-{}", std::process::id()));
+    fs::create_dir_all(&dir).expect("dir");
+    let out = Command::new(env!("CARGO_BIN_EXE_ward"))
+        .args(["check", "-C"])
+        .arg(&dir)
+        .output()
+        .expect("run");
+    assert_eq!(stderr(&out), format!("ward: No supported project detected in {}.\n", dir.display()));
+    assert_eq!(out.status.code(), Some(2));
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn commands_that_the_rust_build_does_not_have_yet_say_so() {
+    let out = Project::from("commands").ward(&["doctor"]);
+    assert_eq!(stderr(&out), "ward doctor: not available in the Rust build yet\n");
+    assert_eq!(out.status.code(), Some(2));
+}

@@ -1,0 +1,37 @@
+Usage: ward check [-hV] [--fail-fast] [--offline] [--verbose] [-C=<dir>]
+                  [--format=<format>] [--jobs=<n>] [--learn-after=<n>]
+                  [--max-findings=<n>] [--output=<path>]
+                  [--severity=<severity>] [--gate=<name>[,<name>...]]...
+                  [--path=<path>]... [--profile=<profiles>[,<profiles>...]]...
+Run all enabled quality gates from ward.toml.
+  -C, --directory=<dir>    Run as if started in <dir> (default: current
+                             directory).
+      --fail-fast          Stop after the first gate that does not pass.
+      --format=<format>    Output format: text, json, sarif (default: text).
+      --gate=<name>[,<name>...]
+                           Run only the check(s) with this name from ward.toml,
+                             ignoring profiles and the enabled flag; may be
+                             repeated or comma-separated. Cannot be combined
+                             with --profile.
+  -h, --help               Show this help message and exit.
+      --jobs=<n>           Work on up to n threads at once (checks, and the
+                             files the ward check analyzes), or 'auto' for one
+                             per processor (default: $WARD_JOBS, or 1).
+      --learn-after=<n>    Learn recurring failures after n occurrences.
+      --max-findings=<n>   List at most n findings per gate; 0 lists all
+                             (default: max-findings of ward.toml, or 50).
+      --offline            Make no network request; the vulnerabilities check
+                             reads its stored databases.
+      --output=<path>      Write the json or sarif report to this file and
+                             print the text report on stdout.
+      --path=<path>        Edited path to check partially; may be repeated.
+      --profile=<profiles>[,<profiles>...]
+                           Gate profile(s), comma-separated or repeated
+                             (default: default).
+      --severity=<severity>
+                           Minimum finding severity: error, warning, info
+                             (default: warning).
+  -V, --version            Print version information and exit.
+      --verbose            Enable diagnostic logs on stderr.
+
+Exit codes: 0 = all gates passed, 1 = at least one gate failed, 2 = error
