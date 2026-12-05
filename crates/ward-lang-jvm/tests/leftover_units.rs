@@ -6,6 +6,7 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use std::collections::BTreeSet;
 use ward_lang_jvm::domain::checks::annotated_member::{Criteria, annotated_member};
+use ward_lang_jvm::domain::checks::compact_accessor::compact_constructor_accessor;
 use ward_lang_jvm::domain::checks::loop_allocation::loop_allocation;
 use ward_lang_jvm::domain::checks::partial_construction::partial_construction;
 use ward_lang_jvm::domain::checks::string_buffer_capacity::insufficient_string_buffer;
@@ -98,4 +99,14 @@ fn an_annotated_member_with_a_forbidden_modifier_or_missing_annotation_is_report
     assert!(run(annotated_member(criteria()), "class A { @Inject B b; }").is_empty());
     assert!(run(annotated_member(criteria()), "class A { final B b; }").is_empty());
     assert!(run(annotated_member(criteria()), "class A { @Inject @Nullable final B b; }").is_empty());
+}
+
+#[test]
+fn a_component_accessor_called_in_a_compact_constructor_is_reported() {
+    let bad = "record R(int a, int b) { R { if (a() > 1) { b = 2; } } }";
+    assert_eq!(run(compact_constructor_accessor(), bad).len(), 1);
+    let this = "record R(int a) { R { use(this.a()); } }";
+    assert_eq!(run(compact_constructor_accessor(), this).len(), 1);
+    let fine = "record R(int a) { R { use(a); } int twice() { return a() * 2; } }";
+    assert!(run(compact_constructor_accessor(), fine).is_empty());
 }
