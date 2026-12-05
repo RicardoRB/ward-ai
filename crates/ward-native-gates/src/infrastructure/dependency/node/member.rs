@@ -28,6 +28,16 @@ impl NodeMember {
         self.declared.iter().any(|dependency| !dependency.peer)
     }
 
+    /// The root member and every workspace member below it.
+    pub fn read_all(root: &Path) -> Vec<NodeMember> {
+        let mut members = vec![NodeMember::read(root, "")];
+        for dir in super::workspaces::members(root) {
+            let path = dir.strip_prefix(root).map(|rest| rest.to_string_lossy().replace('\\', "/")).unwrap_or_default();
+            members.push(NodeMember::read(&dir, &path));
+        }
+        members
+    }
+
     /// The member at `dir`; an unreadable or invalid `package.json` is an empty manifest.
     pub fn read(dir: &Path, path: &str) -> NodeMember {
         let manifest = std::fs::read_to_string(dir.join("package.json")).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).unwrap_or(Value::Null);

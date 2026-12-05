@@ -1,6 +1,6 @@
 //! The members of a uv workspace: the directories under the root that `tool.uv.workspace` selects.
 
-use ward_analysis_engine::domain::rule::exclude_glob;
+use crate::infrastructure::dependency::globs::matches_any;
 use std::path::{Path, PathBuf};
 use toml::{Table, Value};
 
@@ -14,7 +14,7 @@ pub fn members(root: &Path) -> Vec<PathBuf> {
     let exclude = globs(&pyproject, "exclude");
     let mut found = Vec::new();
     collect(root, 1, &mut |dir| {
-        if dir.join("pyproject.toml").is_file() && matches(&include, root, dir) && !matches(&exclude, root, dir) {
+        if dir.join("pyproject.toml").is_file() && matches_any(&include, root, dir) && !matches_any(&exclude, root, dir) {
             found.push(dir.to_path_buf());
         }
     });
@@ -43,11 +43,6 @@ fn pyproject(root: &Path) -> Option<Table> {
 fn globs(pyproject: &Table, key: &str) -> Vec<String> {
     let workspace = pyproject.get("tool").and_then(Value::as_table).and_then(|tool| tool.get("uv")).and_then(Value::as_table).and_then(|uv| uv.get("workspace")).and_then(Value::as_table);
     workspace.and_then(|table| table.get(key)).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect()
-}
-
-fn matches(patterns: &[String], root: &Path, candidate: &Path) -> bool {
-    let relative = candidate.strip_prefix(root).map(|rest| rest.to_string_lossy().replace('\\', "/")).unwrap_or_default();
-    patterns.iter().map(|pattern| pattern.strip_prefix("./").unwrap_or(pattern).trim_end_matches('/')).any(|glob| exclude_glob(glob).is_ok_and(|regex| regex.is_match(&relative)))
 }
 
 #[cfg(test)]

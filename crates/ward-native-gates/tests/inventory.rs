@@ -63,3 +63,22 @@ fn python_fixtures_equal_expected() {
         assert_eq!(python(name, tool), expected(name), "{name}");
     }
 }
+
+#[test]
+fn node_fixtures_of_every_package_manager_equal_expected() {
+    let cases = [
+        ("npm-workspace", BuildTool::Npm),
+        ("pnpm-v6", BuildTool::Pnpm),
+        ("pnpm-v9", BuildTool::Pnpm),
+        ("pnpm-workspace", BuildTool::Pnpm),
+        ("yarn-classic", BuildTool::Yarn),
+        ("yarn-classic-workspace", BuildTool::Yarn),
+        ("yarn-berry", BuildTool::Yarn),
+        ("yarn-berry-workspace", BuildTool::Yarn),
+        ("bun", BuildTool::Bun),
+        ("bun-workspace", BuildTool::Bun),
+    ];
+    for (name, tool) in cases {
+        assert_eq!(node(name, tool), expected(name), "{name}");
+    }
+}
