@@ -138,6 +138,10 @@ pub struct InitArgs {
     /// The CI provider whose workflow init writes.
     pub ci: Option<String>,
     pub agent_rules: bool,
+    pub quality_hooks: bool,
+    pub remove_quality_hooks: bool,
+    /// The tracked folder of shared quality hooks; `.githooks` when the option has no value.
+    pub shared_hooks: Option<String>,
     pub unported: Option<&'static str>,
 }
 
@@ -191,6 +195,8 @@ pub struct Parsed {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Arity {
     Flag,
+    /// A flag that may take a value: inline, or the next argument when it is not an option.
+    Optional,
     One,
     Many,
 }
@@ -220,6 +226,10 @@ const fn flag(long: &'static str, short: Option<char>) -> Opt {
 
 const fn one(long: &'static str, short: Option<char>, label: &'static str, convert: Convert) -> Opt {
     Opt { long, short, arity: Arity::One, label, convert }
+}
+
+const fn optional(long: &'static str, label: &'static str) -> Opt {
+    Opt { long, short: None, arity: Arity::Optional, label, convert: Convert::Text }
 }
 
 const fn many(long: &'static str, label: &'static str) -> Opt {
@@ -317,7 +327,7 @@ static INIT_OPTIONS: [Opt; 22] = [
     flag("--remove-quality-hooks", None),
     flag("--replace-scripts", None),
     flag("--yes", None),
-    flag("--shared-hooks", None),
+    optional("--shared-hooks", "<dir>"),
     one("--architecture", None, "<architecture>", Convert::Text),
     one("--directory", Some('C'), "<dir>", Convert::Text),
     one("--ci", None, "<ci>", Convert::Text),
@@ -330,7 +340,6 @@ static INIT_OPTIONS: [Opt; 22] = [
 ];
 
 /// The `ward init` options whose files this build does not write yet.
-const INIT_UNPORTED_FLAGS: [&str; 3] = ["--quality-hooks", "--remove-quality-hooks", "--shared-hooks"];
 const INIT_UNPORTED_VALUES: [&str; 1] = ["--project"];
 
 static HOOK_CLAUDE_OPTIONS: [Opt; 4] = [
@@ -462,6 +471,14 @@ impl<'a> Scanner<'a> {
     fn apply(&mut self, option: &'a Opt, typed: &str, inline: Option<String>) -> Result<(), String> {
         if option.arity == Arity::Flag {
             self.found.flags.push(option.long);
+            return Ok(());
+        }
+        if option.arity == Arity::Optional {
+            self.found.flags.push(option.long);
+            let next = self.args.get(self.at).filter(|next| !next.starts_with('-')).cloned();
+            if let Some(value) = inline.or_else(|| next.inspect(|_| self.at += 1)) {
+                self.found.values.push((option.long, value));
+            }
             return Ok(());
         }
         let value = match inline {
@@ -684,6 +701,9 @@ fn init_action(rest: &[String], base: usize) -> Action {
             architecture: found.last("--architecture").map(str::to_owned),
             ci: found.last("--ci").map(str::to_owned),
             agent_rules: found.has("--agent-rules"),
+            quality_hooks: found.has("--quality-hooks"),
+            remove_quality_hooks: found.has("--remove-quality-hooks"),
+            shared_hooks: found.has("--shared-hooks").then(|| found.last("--shared-hooks").unwrap_or(".githooks").to_owned()),
             dry_run: found.has("--dry-run"),
             overwrite: found.has("--overwrite"),
             yes: found.has("--yes"),
@@ -691,7 +711,7 @@ fn init_action(rest: &[String], base: usize) -> Action {
             accept_compatibility_updates: found.has("--accept-compatibility-updates"),
             replace_scripts: found.has("--replace-scripts"),
             scheme: found.last("--scheme").map(str::to_owned),
-            unported: INIT_UNPORTED_FLAGS.iter().find(|option| found.has(option)).or_else(|| INIT_UNPORTED_VALUES.iter().find(|option| found.last(option).is_some())).copied(),
+            unported: INIT_UNPORTED_VALUES.iter().find(|option| found.last(option).is_some()).copied(),
         }),
     }
 }

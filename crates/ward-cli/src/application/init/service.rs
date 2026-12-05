@@ -13,6 +13,7 @@ use super::templates::{architecture_file, configuration, editorconfig, ward_rule
 use crate::application::agent::AgentIntegration;
 use crate::domain::agent::{agent_ids, FileAction, IntegrationRequest, IntegrationResult, IntegrationStatus, PlannedFileChange};
 use crate::domain::gate_definitions;
+use crate::domain::init::hooks::{HookChange, HookPlacement, QualityHooks};
 use crate::domain::init::{layers, Approval, BuildFileChange, ConfigTarget, GateOption, InitEnvironment, InitFiles, InitSelection, OwnedSection, OwnedSectionChange, OwnedSectionGeneration, Preset, ToolchainSetup, WardArchitecture, ARCHITECTURES};
 use crate::domain::project::{BuildTool, Framework, Project, TaskRunner, Toolchain};
 use std::path::{Path, PathBuf};
@@ -54,12 +55,14 @@ pub struct InitService {
     integrations: Rc<Vec<Box<dyn AgentIntegration>>>,
     /// The Ward release a CI workflow installs.
     version: String,
+    hooks: Box<dyn QualityHooks>,
 }
 
 /// The changes a run made so far, undone in reverse order when a later step fails.
 #[derive(Default)]
 struct Applied {
     integrations: Vec<(String, IntegrationStatus)>,
+    hooks: Option<HookChange>,
     build: Option<BuildFileChange>,
     rule_files: Vec<(PathBuf, Option<String>)>,
     /// The members' files and the workspace files of a Turborepo root, restored after the root's build.
@@ -68,8 +71,31 @@ struct Applied {
 }
 
 impl InitService {
-    pub fn new(setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)>, environment: Box<dyn InitEnvironment>, files: Box<dyn InitFiles>, sections: Box<dyn OwnedSectionGeneration>, integrations: Rc<Vec<Box<dyn AgentIntegration>>>) -> InitService {
-        InitService { setups, environment, files, sections, integrations, version: "dev".to_owned() }
+    pub fn new(setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)>, environment: Box<dyn InitEnvironment>, files: Box<dyn InitFiles>, sections: Box<dyn OwnedSectionGeneration>, integrations: Rc<Vec<Box<dyn AgentIntegration>>>, hooks: Box<dyn QualityHooks>) -> InitService {
+        InitService { setups, environment, files, sections, integrations, version: "dev".to_owned(), hooks }
+    }
+
+    /// The quality-hook files an install at `placement` would change.
+    pub fn plan_quality_hooks(&self, project: &Project, placement: &HookPlacement) -> Vec<PlannedFileChange> {
+        self.hooks.plan(project, placement)
+    }
+
+    pub fn install_quality_hooks(&self, project: &Project, placement: &HookPlacement) -> Result<HookChange, String> {
+        self.hooks.apply(project, placement)
+    }
+
+    pub fn rollback_quality_hooks(&self, change: &HookChange) {
+        self.hooks.rollback(change);
+    }
+
+    /// Removes the project's quality-hook sections, or with `dry_run` lists the files.
+    pub fn remove_quality_hooks(&self, project: &Project, dry_run: bool) -> Result<IntegrationResult, String> {
+        self.hooks.remove(project, dry_run)
+    }
+
+    /// This clone's `core.hooksPath`, when it is set.
+    pub fn hooks_path(&self, project: &Project) -> Option<String> {
+        self.hooks.hooks_path(project)
     }
 
     /// The service with the Ward release a CI workflow installs.
@@ -339,6 +365,9 @@ impl InitService {
         for adapter in self.adapters(selection) {
             changes.extend(adapter.plan(project.install_root(adapter.installs_at_repository_root()), &Self::request(project, adapter, selection.prompt_hook))?);
         }
+        if selection.quality_hooks {
+            changes.extend(self.hooks.plan(project, &HookPlacement::default()));
+        }
         changes.extend(self.plan_workspace(project, selection, &gates, approved)?);
         changes.extend(self.setup(project)?.plan_build(project, &gates, selection.preset, &mut |_| approved)?);
         let rule_files = self.rule_files(project, selection.preset, &gates);
@@ -450,6 +479,10 @@ impl InitService {
                 return Err(format!("Cannot initialize {}: selected integration conflicts with user-owned content.", project.root.display()));
             }
         }
+        if selection.quality_hooks {
+            // 0.12.x installs the hooks without listing them among the results.
+            applied.hooks = Some(self.hooks.apply(project, &HookPlacement::default())?);
+        }
         let kept = self.apply_workspace(project, selection, gates, applied, &mut *approve)?;
         let build = self.setup(project)?.apply_build(project, gates, selection.preset, approve)?;
         result.tools_heading.clone_from(&build.heading);
@@ -502,6 +535,9 @@ impl InitService {
         }
         for (file, original) in applied.members.iter().rev() {
             let _ = self.files.restore(file, original.as_deref());
+        }
+        if let Some(change) = &applied.hooks {
+            self.hooks.rollback(change);
         }
         for (id, status) in &applied.integrations {
             if *status != IntegrationStatus::Changed {

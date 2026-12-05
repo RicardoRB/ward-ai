@@ -10,6 +10,7 @@ use crate::application::init::service::{relative, InitResult, InitService, NO_IN
 use crate::domain::agent::{agent_ids, FileAction, PlannedFileChange, PROMPT_HOOK_IDS};
 use crate::application::agent::Console;
 use crate::domain::init::compatibility::Finding;
+use crate::domain::init::hooks::HookPlacement;
 use crate::domain::init::{InitSelection, Preset};
 use crate::domain::project::{BuildTool, Project};
 use std::io::Write;
@@ -30,15 +31,30 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
         return fail(err, &not_found());
     };
     project.xcode_scheme.clone_from(&args.scheme);
+    let service = &services.init;
+    if args.remove_quality_hooks {
+        return match service.remove_quality_hooks(&project, args.dry_run) {
+            Ok(result) => {
+                let files: String = if args.dry_run { result.changed.iter().map(|file| format!("  {file}\n")).collect() } else { String::new() };
+                emit(out, &format!("{}\n{files}", result.message));
+                OK
+            }
+            Err(message) => fail(err, &message),
+        };
+    }
     if matches!(project.build_tool, BuildTool::Pdm | BuildTool::Hatch | BuildTool::Tuist | BuildTool::XcodeGen | BuildTool::Go) {
         return fail(err, &format!("Ward init supports Maven, Gradle, TypeScript, JavaScript, Python (uv, Poetry, pip), Rust (Cargo), Swift (SwiftPM, Xcode) and C# (.NET) projects; {} projects are not supported yet.", project.build_tool.display_name()));
     }
-    let service = &services.init;
     if !service.supports(&project) {
         return fail(err, &format!("ward init in the Rust build configures Python, Maven, Gradle, Cargo, .NET, Swift and Node projects only so far; use Ward 0.12.x for this {} project.", project.build_tool.display_name()));
     }
     if !service.handles(&project) {
         return fail(err, &not_found());
+    }
+    let setup_given = args.preset.is_some() || !args.gates.is_empty() || !args.integrations.is_empty() || args.ci.is_some() || args.agent_rules || args.architecture.is_some();
+    let hooks_asked = args.quality_hooks || args.shared_hooks.is_some();
+    if hooks_asked && !setup_given && !args.overwrite && service.configuration_exists(&project) {
+        return finish_hooks(run_hooks(service, &project, args, services.agents.console.as_ref(), out), err);
     }
     if service.configuration_exists(&project) && !args.overwrite {
         emit(out, "Kept existing ward.toml. No changes were made.\n");
@@ -63,7 +79,7 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
         return fail(err, &format!("Cannot initialize {}: the selected changes conflict with user-owned content ({}). No files were changed.", project.root.display(), reasons.join(", ")));
     }
     if args.dry_run {
-        return OK;
+        return shared_hooks(service, &project, args, services.agents.console.as_ref(), out, err);
     }
     let console = &services.agents.console;
     if !selection.replace_scripts {
@@ -78,7 +94,7 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
     match outcome {
         Ok(result) => {
             emit(out, &result_text(&result));
-            OK
+            shared_hooks(service, &project, args, console.as_ref(), out, err)
         }
         Err(message) => {
             emit(err, ROLLBACK);
@@ -111,7 +127,7 @@ fn selection(args: &InitArgs, project: &Project, service: &InitService, interact
         return Err(unported(option, "its files"));
     }
     let integrations = if args.integrations.is_empty() { vec![NO_INTEGRATION.to_owned()] } else { args.integrations.clone() };
-    Ok(InitSelection { preset, gates, integrations, architecture: args.architecture.clone().unwrap_or_else(|| DEFAULT_ARCHITECTURE.to_owned()), architecture_chosen: args.architecture.is_some(), ci: args.ci.clone(), agent_rules: args.agent_rules, prompt_hook: args.prompt_hook, replace_scripts: args.yes || args.replace_scripts })
+    Ok(InitSelection { preset, gates, integrations, architecture: args.architecture.clone().unwrap_or_else(|| DEFAULT_ARCHITECTURE.to_owned()), architecture_chosen: args.architecture.is_some(), quality_hooks: args.quality_hooks && args.shared_hooks.is_none(), ci: args.ci.clone(), agent_rules: args.agent_rules, prompt_hook: args.prompt_hook, replace_scripts: args.yes || args.replace_scripts })
 }
 
 /// Without a preset, a gate or `--yes`, 0.12.x starts the wizard, which ends at once without input.
@@ -131,6 +147,65 @@ fn confirm_update(finding: &Finding, console: &dyn Console, out: &mut dyn Write)
     let (current, selected) = (finding.current.as_deref().unwrap_or_default(), finding.selected.as_deref().unwrap_or_default());
     emit(out, &format!("Compatibility update proposed for {}: {current} -> {selected}\nReason: {}\nApply this Maven plugin update? [y/N]: ", finding.tool, finding.message));
     console.read_line().is_some_and(|answer| matches!(answer.trim().to_lowercase().as_str(), "y" | "yes"))
+}
+
+/// After a run, installs the hooks in the shared folder `--shared-hooks` names.
+fn shared_hooks(service: &InitService, project: &Project, args: &InitArgs, console: &dyn Console, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    if args.shared_hooks.is_none() {
+        return OK;
+    }
+    finish_hooks(run_hooks(service, project, args, console, out), err)
+}
+
+fn finish_hooks(outcome: Result<(), String>, err: &mut dyn Write) -> i32 {
+    match outcome {
+        Ok(()) => OK,
+        Err(message) => fail(err, &message),
+    }
+}
+
+/// Installs the quality hooks on their own, where Git runs them or in the shared folder; a
+/// conflict changes nothing.
+fn run_hooks(service: &InitService, project: &Project, args: &InitArgs, console: &dyn Console, out: &mut dyn Write) -> Result<(), String> {
+    let placement = match &args.shared_hooks {
+        None => HookPlacement::default(),
+        Some(folder) => {
+            let shared = HookPlacement::shared(folder, false)?;
+            let set = !args.dry_run && set_hooks_path(shared.shared_folder.as_deref().unwrap_or_default(), service.hooks_path(project), args.yes, console, out);
+            log::info!("event=shared-hooks hooks-path-set={set}");
+            HookPlacement::shared(folder, set)?
+        }
+    };
+    let plan = service.plan_quality_hooks(project, &placement);
+    if let Some(conflict) = plan.iter().find(|change| change.action == FileAction::Conflict) {
+        return Err(format!("{}. No files were changed.", conflict.details.join("; ")));
+    }
+    if args.dry_run {
+        let shown: String = plan.iter().filter(|change| change.action != FileAction::Unchanged).map(|change| file_line(&project.root, change)).collect();
+        emit(out, if shown.is_empty() { "No files would change.\n" } else { &shown });
+    } else {
+        let change = service.install_quality_hooks(project, &placement)?;
+        let files: String = change.result.changed.iter().map(|file| format!("  {file}\n")).collect();
+        emit(out, &format!("{}\n{files}", change.result.message));
+    }
+    if placement.shared_folder.is_some() {
+        emit(out, &format!("Teammates run once after cloning: {}\n", placement.teammate_command()));
+    }
+    Ok(())
+}
+
+/// Never replaces a different `core.hooksPath` unasked; `--yes` only fills an unset one.
+fn set_hooks_path(folder: &str, current: Option<String>, yes: bool, console: &dyn Console, out: &mut dyn Write) -> bool {
+    let interactive = console.interactive() && !yes;
+    let mut ask = |question: String| {
+        emit(out, &question);
+        console.read_line().is_some_and(|answer| matches!(answer.trim().to_lowercase().as_str(), "y" | "yes"))
+    };
+    match current {
+        Some(current) if current == folder => false,
+        Some(current) => interactive && ask(format!("core.hooksPath points to {current}. Replace it with {folder}? [y/N]: ")),
+        None => yes || interactive && ask(format!("Set core.hooksPath to {folder} for this clone? [y/N]: ")),
+    }
 }
 
 /// Asks whether the member scripts that run another command may be replaced; only `y` agrees.
@@ -177,6 +252,20 @@ fn report_prompt_hook(selection: &InitSelection, out: &mut dyn Write) {
     emit(out, &text);
 }
 
+/// One file of a plan, with its details below it.
+fn file_line(root: &Path, change: &PlannedFileChange) -> String {
+    let (verb, note) = match change.action {
+        FileAction::Create => ("create", ""),
+        FileAction::Modify => ("modify", ""),
+        FileAction::Remove => ("remove", ""),
+        FileAction::PreserveUserOwned => ("keep", "  (user-owned, not changed)"),
+        FileAction::Conflict => ("conflict", "  (user-owned, blocks initialization)"),
+        FileAction::Unchanged => ("unchanged", ""),
+    };
+    let details: String = change.details.iter().map(|detail| format!("{DETAIL_INDENT}{detail}\n")).collect();
+    format!("  {verb:<10} {}{note}\n{details}", relative(root, &change.file))
+}
+
 fn plan_text(root: &Path, plan: &[PlannedFileChange]) -> String {
     let shown: Vec<&PlannedFileChange> = plan.iter().filter(|change| change.action != FileAction::Unchanged).collect();
     if shown.is_empty() {
@@ -184,16 +273,7 @@ fn plan_text(root: &Path, plan: &[PlannedFileChange]) -> String {
     }
     let mut text = String::from("Ward will make these changes:\n\n");
     for change in shown {
-        let (verb, note) = match change.action {
-            FileAction::Create => ("create", ""),
-            FileAction::Modify => ("modify", ""),
-            FileAction::Remove => ("remove", ""),
-            FileAction::PreserveUserOwned => ("keep", "  (user-owned, not changed)"),
-            FileAction::Conflict => ("conflict", "  (user-owned, blocks initialization)"),
-            FileAction::Unchanged => ("unchanged", ""),
-        };
-        text.push_str(&format!("  {verb:<10} {}{note}\n", relative(root, &change.file)));
-        change.details.iter().for_each(|detail| text.push_str(&format!("{DETAIL_INDENT}{detail}\n")));
+        text.push_str(&file_line(root, change));
     }
     text.push('\n');
     text

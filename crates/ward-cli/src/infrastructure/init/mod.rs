@@ -2,6 +2,7 @@
 
 mod dotnet;
 mod environment;
+mod hooks;
 mod jvm;
 mod node;
 mod python;
@@ -10,6 +11,7 @@ mod sections;
 mod swift;
 
 pub use environment::GitInitEnvironment;
+pub use hooks::GitQualityHooks;
 pub use dotnet::DotnetSetup;
 pub use jvm::JvmSetup;
 pub use node::NodeSetup;

@@ -136,6 +136,22 @@ fn agent_rules_write_the_limits_of_the_gates_into_agents_md() {
 }
 
 #[test]
+fn quality_hooks_install_on_a_configured_project_and_remove_only_their_section() {
+    let repository = Repository::uv(SUCCEEDS);
+    repository.write("ward.toml", "version = 2\n");
+    assert_eq!(repository.init(&["--quality-hooks", "--dry-run"]).0, "  create     .git/hooks/pre-commit\n               Ward pre-commit section\n  create     .git/hooks/pre-push\n               Ward pre-push section\n");
+    assert_eq!(repository.init(&["--quality-hooks"]), ("Installed Ward quality hooks.\n  ROOT/.git/hooks/pre-commit\n  ROOT/.git/hooks/pre-push\n".to_owned(), String::new(), Some(0)));
+    let hook = repository.read(".git/hooks/pre-commit").unwrap_or_default();
+    assert!(hook.starts_with("# ward-owned: quality-hooks v1 begin\nif ! (\n") && hook.contains("ward check --profile pre-commit --format json"), "{hook}");
+    repository.write(".git/hooks/pre-push", &format!("{}echo mine\n", repository.read(".git/hooks/pre-push").unwrap_or_default()));
+    assert_eq!(repository.init(&["--remove-quality-hooks"]).0, "Removed Ward quality hooks.\n");
+    assert_eq!((repository.read(".git/hooks/pre-commit"), repository.read(".git/hooks/pre-push").as_deref()), (None, Some("echo mine\n")));
+    let (out, _, code) = repository.init(&["--shared-hooks", "--yes"]);
+    assert_eq!((out.as_str(), code), ("Installed Ward quality hooks.\n  ROOT/.githooks/pre-commit\n  ROOT/.githooks/pre-push\n  core.hooksPath\nTeammates run once after cloning: git config core.hooksPath .githooks\n", Some(0)));
+    assert_eq!(repository.init(&["--shared-hooks", ".git/x"]).1, "ward: The shared hooks folder must be a repository-relative folder outside .git: .git/x\n");
+}
+
+#[test]
 fn a_dry_run_lists_a_conflict_and_changes_nothing() {
     let repository = Repository::empty();
     repository.write("requirements.txt", "requests==2.32.0\n");

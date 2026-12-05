@@ -4,6 +4,7 @@ use crate::domain::agent::PlannedFileChange;
 use crate::domain::project::Project;
 
 pub mod compatibility;
+pub mod hooks;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -176,6 +177,8 @@ pub struct InitSelection {
     pub gates: Vec<String>,
     pub integrations: Vec<String>,
     pub architecture: String,
+    /// Whether init installs the quality hooks where Git runs them.
+    pub quality_hooks: bool,
     /// Whether init writes the gates' rules into a Ward-owned section of `AGENTS.md`.
     pub agent_rules: bool,
     /// The CI provider whose workflow init writes, if any.
