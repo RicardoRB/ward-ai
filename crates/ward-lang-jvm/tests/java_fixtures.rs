@@ -16,5 +16,6 @@ fn every_implemented_java_rule_matches_its_fixtures() {
         frontend: Arc::new(JavaFrontend),
         files: |name| !name.contains("/kotlin/") && !name.contains("modifiers"),
         providers: java_providers,
+        scopes: None,
     });
 }

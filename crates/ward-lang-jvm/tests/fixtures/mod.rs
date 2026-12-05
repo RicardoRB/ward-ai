@@ -11,10 +11,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_analysis_api::domain::port::{LanguageFrontend, ScopeAnalysis};
 use ward_analysis_engine::application::rule::{
-    CheckProvider, CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
-    parse_modifier_table,
+    CheckProvider, CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport,
+    ModifierTables, RuleEngine, RuleFile, parse_modifier_table,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::rule::{
@@ -38,12 +38,13 @@ pub struct Language {
     /// Whether an entry of `JvmRuleFiles` holds rules of this language.
     pub files: fn(&str) -> bool,
     pub providers: fn() -> Vec<Box<dyn CheckProvider>>,
+    /// The scope analysis of the language, if the rules read scopes.
+    pub scopes: Option<Arc<dyn ScopeAnalysis>>,
 }
 
 fn rule_files(language: &Language) -> Vec<PathBuf> {
-    let list = repository().join(
-        "ward-lang-jvm/src/main/java/dev/ward/analysis/application/jvm/JvmRuleFiles.java",
-    );
+    let list = repository()
+        .join("ward-lang-jvm/src/main/java/dev/ward/analysis/application/jvm/JvmRuleFiles.java");
     let text = fs::read_to_string(list).expect("the rule file list");
     text.lines()
         .filter_map(|line| line.trim().strip_prefix('"'))
@@ -108,9 +109,13 @@ fn engine(language: &Language, registry: CheckRegistry) -> Engine {
     let text = fs::read_to_string(&path).expect("the modifier table");
     let table = parse_modifier_table(language.modifiers, &text).expect("modifier table");
     let matcher = DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(Modifiers(table)));
+    let mut support = FrontendSupport::new(language.language, language.frontend.clone());
+    if let Some(scopes) = &language.scopes {
+        support = support.with_scopes(scopes.clone());
+    }
     Engine {
         rules: RuleEngine::new(Arc::new(matcher)),
-        supports: vec![FrontendSupport::new(language.language, language.frontend.clone())],
+        supports: vec![support],
         language: language.language,
         extension: language.extension,
     }
@@ -140,10 +145,20 @@ fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
 /// The path the rule sees: the first line of `filename-<fixture>.txt` or else of `filename.txt`
 /// beside the fixture, if any.
 fn unit_name(file: &Path) -> String {
-    let fixture = file.file_name().expect("name").to_string_lossy().into_owned();
-    let stem = fixture.rsplit_once('.').map_or(fixture.as_str(), |(stem, _)| stem);
+    let fixture = file
+        .file_name()
+        .expect("name")
+        .to_string_lossy()
+        .into_owned();
+    let stem = fixture
+        .rsplit_once('.')
+        .map_or(fixture.as_str(), |(stem, _)| stem);
     let own = file.with_file_name(format!("filename-{stem}.txt"));
-    let named = if own.is_file() { own } else { file.with_file_name("filename.txt") };
+    let named = if own.is_file() {
+        own
+    } else {
+        file.with_file_name("filename.txt")
+    };
     fs::read_to_string(named).map_or(fixture, |text| text.trim().to_owned())
 }
 
@@ -154,8 +169,8 @@ fn supports_for(engine: &Engine, file: &Path) -> Vec<FrontendSupport> {
         return engine.supports.clone();
     }
     let json = fs::read_to_string(&types).expect("types.json");
-    let facts = FixtureTypeFacts::parse(&json)
-        .unwrap_or_else(|e| panic!("{}: {e}", types.display()));
+    let facts =
+        FixtureTypeFacts::parse(&json).unwrap_or_else(|e| panic!("{}: {e}", types.display()));
     engine
         .supports
         .iter()
@@ -163,16 +178,14 @@ fn supports_for(engine: &Engine, file: &Path) -> Vec<FrontendSupport> {
         .collect()
 }
 
-fn positions(
-    engine: &Engine,
-    rule: &RuleDefinition,
-    file: &Path,
-) -> Result<Vec<String>, String> {
+fn positions(engine: &Engine, rule: &RuleDefinition, file: &Path) -> Result<Vec<String>, String> {
     let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
     let name = unit_name(file);
     let unit = SourceUnit::new(&name, engine.language, &text).expect("unit");
     let supports = supports_for(engine, file);
-    let result = engine.rules.run(&[unit], &supports, std::slice::from_ref(rule));
+    let result = engine
+        .rules
+        .run(&[unit], &supports, std::slice::from_ref(rule));
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
         return Err("not run".to_owned());
     }
