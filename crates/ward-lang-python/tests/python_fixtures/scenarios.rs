@@ -1,6 +1,6 @@
 //! The scenarios of the Java `PythonWebFrameworkScenariosTest`, and the whole-run symbols rules.
 
-use super::common::{lines, repository, symbol_places};
+use super::common::{lines, project_lines, repository, symbol_places};
 use std::fs;
 
 #[test]
@@ -45,5 +45,35 @@ fn an_import_under_type_checking_is_no_cycle() {
     let sources = [("first.py", first), ("second.py", second)];
     assert!(symbol_places("cyclic-import", &sources, &[]).is_empty());
     let ring = [("first.py", first), ("second.py", "import first\n")];
-    assert_eq!(symbol_places("cyclic-import", &ring, &[]), vec!["first.py:1"]);
+    assert_eq!(
+        symbol_places("cyclic-import", &ring, &[]),
+        vec!["first.py:1"]
+    );
+}
+
+const CHECKS: &str = "from urllib.parse import urljoin, urlparse\nfrom flask import request\n\n\ndef _same_host(target):\n    ref = urlparse(request.host_url)\n    test = urlparse(urljoin(request.host_url, target))\n    return ref.netloc == test.netloc\n\n\ndef is_safe_url(target):\n    if not target:\n        return False\n    return _same_host(target)\n";
+
+#[test]
+fn a_validator_of_another_file_proves_the_redirect() {
+    let user = "from flask import redirect, request\nfrom pkg import checks\n\n\ndef go():\n    if checks.is_safe_url(request.args.get(\"next\")):\n        return redirect(request.args.get(\"next\"))\n    return None\n\n\ndef bad():\n    return redirect(request.args.get(\"next\"))\n";
+    let sources = [
+        ("pkg/__init__.py", ""),
+        ("pkg/checks.py", CHECKS),
+        ("pkg/views.py", user),
+    ];
+    assert_eq!(
+        project_lines("untrusted-redirect", &sources),
+        vec!["pkg/views.py:12"]
+    );
+}
+
+#[test]
+fn a_later_handler_of_a_base_class_declared_in_another_file_hides_the_finding() {
+    let errors = "class Base(Exception):\n    pass\n\n\nclass Sub(Base):\n    pass\n";
+    let caught = "from errors import Base, Sub\n\n\ndef run():\n    try:\n        go()\n    except Sub:\n        raise\n    except Base:\n        log()\n";
+    let wrong_way = "from errors import Base, Sub\n\n\ndef run():\n    try:\n        go()\n    except Base:\n        raise\n    except Sub:\n        log()\n";
+    let first = [("errors.py", errors), ("caught.py", caught)];
+    assert!(project_lines("try-except-raise", &first).is_empty());
+    let second = [("errors.py", errors), ("wrong.py", wrong_way)];
+    assert_eq!(project_lines("try-except-raise", &second), vec!["wrong.py:7"]);
 }

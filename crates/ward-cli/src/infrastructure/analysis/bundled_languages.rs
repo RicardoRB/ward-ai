@@ -8,16 +8,18 @@ use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::{
     CheckProvider, CheckRegistry, CoreCheckProvider, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine,
-    parse_modifier_table,
+    SpecSource, TaintCheckProvider, parse_modifier_table,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::rule::RuleDefinition;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::python::PythonFrontend;
 use ward_frontend::infrastructure::swift::SwiftFrontend;
+use ward_lang_jvm::application::checks::taint::java_spec_source;
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
 use ward_lang_python::application::checks::python_providers;
+use ward_lang_python::application::checks::taint::python_spec_source;
 use ward_lang_swift::application::checks::swift_providers;
 use ward_lang_swift::domain::scopes::SwiftScopes;
 use ward_lang_swift::infrastructure::builtins::SwiftBuiltins;
@@ -31,11 +33,24 @@ const SWIFT_MODIFIERS: &str = include_str!("../../../../../ward-lang-swift/src/m
 /// The core provider's name: each language lists it, the registry takes it once.
 const CORE: &str = "core";
 
-/// The check providers of every bundled language, the core ones first and once.
+/// The name of the taint provider: each language lists its own, the registry takes one.
+const TAINT: &str = "taint";
+
+/// The taint specification files of every bundled language; their paths name the language.
+fn taint_specs() -> SpecSource {
+    let sources = [python_spec_source(), java_spec_source()];
+    Arc::new(move |path: &str| sources.iter().find_map(|source| source(path)))
+}
+
+/// The check providers of every bundled language, the core ones first and once, then one taint
+/// provider over the specifications of all languages.
 fn providers() -> Vec<Box<dyn CheckProvider>> {
     let languages = [python_providers(), openapi_providers(), java_providers(), swift_providers()];
-    let own = languages.into_iter().flatten().filter(|provider| provider.name() != CORE);
-    std::iter::once(Box::new(CoreCheckProvider) as Box<dyn CheckProvider>).chain(own).collect()
+    let own = languages.into_iter().flatten().filter(|provider| provider.name() != CORE && provider.name() != TAINT);
+    std::iter::once(Box::new(CoreCheckProvider) as Box<dyn CheckProvider>)
+        .chain(own)
+        .chain(std::iter::once(Box::new(TaintCheckProvider::new(taint_specs())) as Box<dyn CheckProvider>))
+        .collect()
 }
 
 /// The modifier table of each language that has one. Python keeps none, as its toolkit did.

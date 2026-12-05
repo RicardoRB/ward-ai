@@ -745,3 +745,75 @@ pub fn array_equals(arrays_vs_other: bool) -> TypedFind {
             .collect()
     })
 }
+
+const COMPILE_TIME_CONSTANT: &str = "com.google.errorprone.annotations.CompileTimeConstant";
+const BOXES: [&str; 7] = [
+    "java.lang.Byte",
+    "java.lang.Short",
+    "java.lang.Character",
+    "java.lang.Integer",
+    "java.lang.Long",
+    "java.lang.Float",
+    "java.lang.Double",
+];
+const CONDITIONAL_PARTS: usize = 5;
+
+fn cannot_be_constant(argument: &SyntaxNode) -> bool {
+    let non_constant = |node: &SyntaxNode| matches!(node.kind.as_str(), "methodCall" | "creator");
+    non_constant(argument)
+        || all_descendants(argument)
+            .into_iter()
+            .any(|node| non_constant(node) || (node.kind == EXPRESSION && text(node).starts_with("new")))
+}
+
+/// Reports an argument that cannot be constant for a `@CompileTimeConstant` parameter.
+pub fn compile_time_constant() -> TypedFind {
+    Box::new(|root, types| {
+        let mut found = Vec::new();
+        for visit in visits(root, &|kind| kind == EXPRESSION) {
+            let Some(target) = types.call_target(&visit.node.span) else { continue };
+            for (index, argument) in super::call_match::call_arguments(visit.node).into_iter().enumerate() {
+                let required = target
+                    .parameter_annotations
+                    .get(index)
+                    .is_some_and(|annotations| annotations.iter().any(|a| a == COMPILE_TIME_CONSTANT));
+                if required && cannot_be_constant(argument) {
+                    found.push(argument.span);
+                }
+            }
+        }
+        found
+    })
+}
+
+/// What `compile-time-constant` reads.
+#[must_use]
+pub fn constant_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Call])
+}
+
+fn box_of<'a>(result: &SyntaxNode, types: &'a UnitTypeFacts) -> Option<&'a str> {
+    types
+        .type_of(&result.span)
+        .filter(|ty| ty.array_depth == 0 && !ty.primitive)
+        .map(|ty| ty.name.as_str())
+        .filter(|name| BOXES.contains(name))
+}
+
+/// Reports `c ? boxedA : boxedB` with boxed numbers of different types.
+pub fn conditional_promotion() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|node| {
+                let parts = &node.children;
+                parts.len() == CONDITIONAL_PARTS && text(&parts[1]) == "?" && text(&parts[3]) == ":" && {
+                    let (then, otherwise) = (box_of(&parts[2], types), box_of(&parts[4], types));
+                    then.is_some() && otherwise.is_some() && then != otherwise
+                }
+            })
+            .map(|node| node.span)
+            .collect()
+    })
+}

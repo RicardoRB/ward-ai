@@ -8,6 +8,11 @@ use crate::domain::checks::identity::{
 use crate::domain::checks::typed_misc as misc;
 use crate::domain::checks::{enum_switch, typed_scope};
 use crate::domain::checks::call_facts;
+use crate::domain::checks::class_rules;
+use crate::domain::checks::inherited;
+use crate::domain::checks::more_small;
+use crate::domain::checks::quick_checks;
+use crate::domain::checks::small_syntax;
 use crate::domain::checks::operands::{self, Range};
 use crate::domain::checks::blocks;
 use crate::domain::checks::bodies;
@@ -131,6 +136,40 @@ fn unsecured_cookie(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn jdk8_api(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let release = body.integer("java-release")?;
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        quick_checks::jdk8_need(),
+        quick_checks::jdk8_api(i64::try_from(release).unwrap_or(i64::MAX)),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn extends_auto_value(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        more_small::auto_value_need(),
+        more_small::extends_auto_value(),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn cast_types(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let find = class_rules::cast_types(body.strings("from")?.into_iter().collect(), body.strings("to")?.into_iter().collect());
+    let check = TypedCheck::new(body.required("message")?, class_rules::cast_need(), find);
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn static_qualified(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        small_syntax::static_qualified_need(),
+        small_syntax::static_qualified_using_expression(),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 fn for_override(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let check = TypedHitCheck::new(body.required("message")?, misc::calls_need(), misc::for_override());
     Ok(BuiltCheck::Unit(Box::new(check)))
@@ -165,6 +204,26 @@ fn array_equals(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn call_super(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let position = body.required("position")?;
+    let first = match position.as_str() {
+        "first" => true,
+        "last" => false,
+        other => return Err(BodyError::Invalid(format!("unknown call-super position '{other}'"))),
+    };
+    let find = crate::domain::checks::lifecycle::call_super(first, body.strings("methods")?, body.strings("ancestors")?);
+    let check = TypedHitCheck::new(body.required("message")?, crate::domain::checks::lifecycle::call_super_need(), find);
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn inherited_member(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let name = body.required("mode")?;
+    let mode = inherited::Mode::named(&name)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown inherited-member mode '{name}'")))?;
+    let check = TypedCheck::new(body.required("message")?, inherited::need(), inherited::inherited_member(mode));
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 fn misc_checks() -> Vec<(String, CheckFactory)> {
     vec![
         ("array-receiver-call".to_owned(), CheckFactory::new(array_receiver_call)),
@@ -174,14 +233,24 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
         ("unnecessary-varargs-array".to_owned(), simple(misc::varargs_need, misc::unnecessary_varargs_array)),
         ("must-invoke-super".to_owned(), simple(misc::super_need, misc::must_invoke_super)),
         ("for-override".to_owned(), CheckFactory::new(for_override)),
+        ("jdk8-api".to_owned(), CheckFactory::new(jdk8_api)),
+        ("cast-types".to_owned(), CheckFactory::new(cast_types)),
+        ("use-correct-exception-logging".to_owned(), simple(class_rules::logging_need, class_rules::use_correct_exception_logging)),
+        ("extends-auto-value".to_owned(), CheckFactory::new(extends_auto_value)),
+        ("static-qualified-using-expression".to_owned(), CheckFactory::new(static_qualified)),
         ("close-in-finally".to_owned(), simple(misc::close_need, misc::close_in_finally)),
         ("for-loop-can-be-foreach".to_owned(), CheckFactory::new(for_loop_can_be_foreach)),
         ("string-range".to_owned(), simple(misc::string_range_need, misc::string_range)),
         ("time-from-int".to_owned(), simple(misc::byte_need, misc::time_from_int)),
         ("floating-compare-to".to_owned(), simple(misc::byte_need, misc::floating_compare_to)),
         ("array-equals".to_owned(), CheckFactory::new(array_equals)),
+        ("compile-time-constant".to_owned(), simple(misc::constant_need, misc::compile_time_constant)),
+        ("conditional-promotion".to_owned(), simple(misc::byte_need, misc::conditional_promotion)),
         ("byte-add".to_owned(), simple(misc::byte_need, misc::byte_add)),
         ("redundant-instanceof".to_owned(), simple(misc::instanceof_need, misc::redundant_instanceof)),
+        ("call-super".to_owned(), CheckFactory::new(call_super)),
+        ("inherited-member".to_owned(), CheckFactory::new(inherited_member)),
+        ("inferred-ignored-result".to_owned(), simple(inherited::ignored_need, inherited::inferred_ignored_result)),
         ("format-string".to_owned(), CheckFactory::new(format_string)),
         ("check-result-set".to_owned(), simple(misc::calls_need, misc::check_result_set)),
         ("enum-comparison".to_owned(), simple(misc::calls_and_shapes_need, misc::enum_comparison)),

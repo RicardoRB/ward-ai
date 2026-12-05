@@ -44,6 +44,9 @@ impl ScopeView {
 pub struct FlowView {
     /// One graph for each body.
     pub graphs: Vec<ControlFlowGraph>,
+    /// The graphs of the files the unit depends on, directly or not, when the engine was given the
+    /// dependency analysis of the language.
+    pub related: std::sync::Arc<Vec<ControlFlowGraph>>,
 }
 
 /// The views of one unit that its frontend provides.
