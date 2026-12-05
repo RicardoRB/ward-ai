@@ -1,5 +1,6 @@
 //! The factories of the loop, parameter, condition and throws checks.
 use super::typed::{Plain, built, plain, with_limit};
+use crate::domain::checks::arrays;
 use crate::domain::checks::branches;
 use crate::domain::checks::classes_more;
 use crate::domain::checks::curly;
@@ -72,6 +73,12 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             hash_code: body.boolean_or("ignore-hash-code-method", false)?,
         };
         built(body, numbers::magic_number(options))
+    })));
+    all.push(("array-range".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let name = body.required("mode")?;
+        let mode = arrays::Mode::named(&name)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown array-range mode '{name}'")))?;
+        built(body, arrays::array_range(mode))
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))
