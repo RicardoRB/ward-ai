@@ -4,4 +4,5 @@ pub mod bootstrap;
 pub mod dependency;
 pub mod license;
 pub mod process;
+pub mod vulnerability;
 pub mod xml;

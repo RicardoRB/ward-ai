@@ -5,6 +5,7 @@
 pub enum Severity {
     Error,
     Warning,
+    Note,
 }
 
 /// One finding. `line` and `column` are 1-based when set.
