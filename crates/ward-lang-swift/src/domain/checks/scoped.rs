@@ -35,7 +35,6 @@ pub fn plain_function(function: &Scope, unit: &SourceUnit) -> bool {
     looking_at(&PLAIN_FUNCTION, function, unit)
 }
 
-
 /// `swift-unused-closure-parameter`: a closure parameter that is never read and not named `_…`.
 pub struct UnusedClosureParameter {
     /// The rule's message.
