@@ -2,7 +2,8 @@
 use crate::domain::checks::layout::{self, DeploymentTarget};
 use crate::domain::checks::support::{Find, FindCheck};
 use crate::domain::checks::types::{self, FinalTestCase};
-use crate::domain::checks::{access, conditions, declarations, members};
+use crate::domain::checks::expressions::{self, WeakRandom};
+use crate::domain::checks::{access, accessors, comments, conditions, declarations, members};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
     BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider,
@@ -55,6 +56,18 @@ const FINDERS: &[(&str, Find)] = &[
         "swift-closure-parameter-position",
         layout::closure_parameter_position,
     ),
+    (
+        "swift-anonymous-argument-in-multiline-closure",
+        expressions::anonymous_argument,
+    ),
+    (
+        "swift-void-function-in-ternary",
+        expressions::void_function_in_ternary,
+    ),
+    ("swift-unused-setter-value", accessors::unused_setter_value),
+    ("swift-valid-ibinspectable", accessors::valid_ibinspectable),
+    ("swift-orphaned-doc-comment", comments::orphaned_doc_comment),
+    ("swift-parameter-alignment", layout::parameter_alignment),
 ];
 
 fn finder(find: Find) -> CheckFactory {
@@ -85,6 +98,13 @@ impl CheckProvider for SwiftCheckProvider {
             CheckFactory::new(|body| {
                 let message = body.required("message")?;
                 Ok(BuiltCheck::Project(Box::new(FinalTestCase { message })))
+            }),
+        );
+        checks.insert(
+            "swift-weak-random".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(WeakRandom { message })))
             }),
         );
         checks.insert(

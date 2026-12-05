@@ -724,6 +724,7 @@ version = "0.13.0-SNAPSHOT"
 name = "ward-lang-swift"
 version = "0.13.0-SNAPSHOT"
 dependencies = [
+ "regex",
  "toml",
  "ward-analysis-api",
  "ward-analysis-engine",

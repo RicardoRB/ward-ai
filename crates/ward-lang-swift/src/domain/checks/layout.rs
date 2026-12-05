@@ -217,6 +217,40 @@ impl ward_analysis_engine::domain::check::RuleCheck for DeploymentTarget {
     }
 }
 
+/// `swift-parameter-alignment`: a parameter on a later line of a function or initializer header
+/// that does not start in the column of the first parameter.
+#[must_use]
+pub fn parameter_alignment(root: &SyntaxNode) -> Vec<Span> {
+    let mut found = Vec::new();
+    for kind in ["function_declaration", "initializer_declaration"] {
+        for function in std::iter::once(root).filter(|node| node.kind == kind).chain(descendants(root, kind)) {
+            let mut parameters = Vec::new();
+            header_parameters(function, &mut parameters);
+            let Some(first) = parameters.first().map(|p| p.span.start_column()) else {
+                continue;
+            };
+            for pair in parameters.windows(2) {
+                let (previous, parameter) = (pair[0].span, pair[1].span);
+                if parameter.start_line() != previous.start_line() && parameter.start_column() != first {
+                    found.push(parameter);
+                }
+            }
+        }
+    }
+    found.sort_by_key(Span::start_offset);
+    found
+}
+
+fn header_parameters<'a>(node: &'a SyntaxNode, out: &mut Vec<&'a SyntaxNode>) {
+    for child in &node.children {
+        if child.kind == "parameter" {
+            out.push(child);
+        } else if !matches!(child.kind.as_str(), "function_body" | "initializer_body" | "code_block") {
+            header_parameters(child, out);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{case_insensitive, compare};
