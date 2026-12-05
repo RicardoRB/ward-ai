@@ -39,6 +39,10 @@ pub enum Topic {
     RulesShow,
     RulesEnable,
     RulesDisable,
+    Integrate,
+    Hook,
+    HookClaudeCode,
+    HookNative,
 }
 
 /// The arguments of `ward sbom` and `ward licenses`; the scopes are checked when the command runs.
@@ -101,7 +105,29 @@ pub enum Action {
     Rules(RulesArgs),
     /// `ward vulnerabilities update`, with its `--directory`.
     VulnerabilitiesUpdate(Option<PathBuf>),
+    Integrate(IntegrateArgs),
+    Hook(HookArgs),
+    /// Nothing is printed and the run exits with the code, as 0.12.x does for `ward hook` alone.
+    Silent(i32),
     Other(String),
+}
+
+/// The arguments of `ward integrate`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct IntegrateArgs {
+    pub directory: Option<PathBuf>,
+    pub agent: Option<String>,
+    pub remove: bool,
+    pub prompt_hook: bool,
+}
+
+/// The arguments of `ward hook claude-code` (`agent` is `None`) and `ward hook native`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct HookArgs {
+    pub directory: Option<PathBuf>,
+    pub agent: Option<String>,
+    pub event_stdin: bool,
+    pub learn_after: i32,
 }
 
 /// A `ward rules` subcommand with its options.
@@ -239,6 +265,32 @@ static RULES_LIST_OPTIONS: [Opt; 9] = [
 static RULES_SHOW_OPTIONS: [Opt; 4] = [flag(HELP, Some('h')), flag(VERSION, Some('V')), flag(VERBOSE, None), one("--format", None, "<format>", Convert::Text)];
 
 static RULES_EDIT_OPTIONS: [Opt; 4] = [flag(HELP, Some('h')), flag(VERSION, Some('V')), flag(VERBOSE, None), one("--directory", Some('C'), "<dir>", Convert::Text)];
+
+static INTEGRATE_OPTIONS: [Opt; 6] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    flag("--prompt-hook", None),
+    flag("--remove", None),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+];
+
+static HOOK_CLAUDE_OPTIONS: [Opt; 4] = [
+    flag(VERBOSE, None),
+    flag("--event-stdin", None),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--learn-after", None, "<threshold>", Convert::LearnAfter),
+];
+
+static HOOK_NATIVE_OPTIONS: [Opt; 4] = [
+    flag(VERBOSE, None),
+    flag("--event-stdin", None),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--agent", None, "<agent>", Convert::Text),
+];
+
+/// The `--learn-after` of `ward hook claude-code` without the option.
+const DEFAULT_LEARN_AFTER: i32 = 3;
 
 static FORMAT_OPTIONS: [Opt; 6] = [
     flag(HELP, Some('h')),
@@ -485,8 +537,57 @@ fn command_action(name: &str, rest: &[String], base: usize, jobs_default: Option
         "loop" => loop_action(rest, base),
         "vulnerabilities" => vulnerabilities_action(rest, base),
         "rules" => rules_action(rest, base),
+        "integrate" => integrate_action(rest, base),
+        "hook" => hook_action(rest, base),
         other => Action::Other(other.to_owned()),
     }
+}
+
+fn integrate_action(rest: &[String], base: usize) -> Action {
+    let topic = Topic::Integrate;
+    match Scanner::new(INTEGRATE_OPTIONS.iter().collect(), rest, base, true).scan() {
+        Err(message) => Action::Error { message, topic },
+        Ok(found) if found.has(HELP) => Action::Help(topic),
+        // 0.12.x declares no version for the command, so `-V` prints nothing.
+        Ok(found) if found.has(VERSION) => Action::Silent(0),
+        Ok(found) if found.positionals.len() > 1 => Action::Error { message: format!("Unmatched argument at index {}: '{}'", found.positional_at[1], found.positionals[1]), topic },
+        Ok(found) => Action::Integrate(IntegrateArgs {
+            directory: found.last("--directory").map(PathBuf::from),
+            agent: found.positionals.first().cloned(),
+            remove: found.has("--remove"),
+            prompt_hook: found.has("--prompt-hook"),
+        }),
+    }
+}
+
+fn hook_action(rest: &[String], base: usize) -> Action {
+    let words: Vec<(usize, &String)> = rest.iter().enumerate().filter(|(_, word)| word.as_str() != VERBOSE).collect();
+    let Some(&(at, word)) = words.first() else { return Action::Silent(2) };
+    let tail = &rest[at + 1..];
+    match word.as_str() {
+        "claude-code" => hook_subcommand(tail, base + at + 1, false),
+        "native" => hook_subcommand(tail, base + at + 1, true),
+        other if other.starts_with('-') => Action::Error { message: format!("Unknown option: '{other}'"), topic: Topic::Hook },
+        other => Action::Error { message: format!("Unmatched argument at index {}: '{other}'", base + at), topic: Topic::Hook },
+    }
+}
+
+fn hook_subcommand(rest: &[String], base: usize, native: bool) -> Action {
+    let (options, topic): (&[Opt], Topic) = if native { (&HOOK_NATIVE_OPTIONS, Topic::HookNative) } else { (&HOOK_CLAUDE_OPTIONS, Topic::HookClaudeCode) };
+    let found = match Scanner::new(options.iter().collect(), rest, base, false).scan() {
+        Err(message) => return Action::Error { message, topic },
+        Ok(found) => found,
+    };
+    let agent = found.last("--agent").map(str::to_owned);
+    if native && agent.is_none() {
+        return Action::Error { message: "Missing required option: '--agent=<agent>'".to_owned(), topic };
+    }
+    Action::Hook(HookArgs {
+        directory: found.last("--directory").map(PathBuf::from),
+        agent,
+        event_stdin: found.has("--event-stdin"),
+        learn_after: found.last("--learn-after").and_then(|value| value.parse().ok()).unwrap_or(DEFAULT_LEARN_AFTER),
+    })
 }
 
 fn detect_action(rest: &[String], base: usize) -> Action {

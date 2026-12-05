@@ -17,6 +17,10 @@ const RULES_LIST: &str = include_str!("help/rules-list.txt");
 const RULES_SHOW: &str = include_str!("help/rules-show.txt");
 const RULES_ENABLE: &str = include_str!("help/rules-enable.txt");
 const RULES_DISABLE: &str = include_str!("help/rules-disable.txt");
+const INTEGRATE: &str = include_str!("help/integrate.txt");
+const HOOK: &str = include_str!("help/hook.txt");
+const HOOK_CLAUDE_CODE: &str = include_str!("help/hook-claude-code.txt");
+const HOOK_NATIVE: &str = include_str!("help/hook-native.txt");
 
 pub fn text(topic: Topic) -> &'static str {
     match topic {
@@ -34,6 +38,10 @@ pub fn text(topic: Topic) -> &'static str {
         Topic::RulesShow => RULES_SHOW,
         Topic::RulesEnable => RULES_ENABLE,
         Topic::RulesDisable => RULES_DISABLE,
+        Topic::Integrate => INTEGRATE,
+        Topic::Hook => HOOK,
+        Topic::HookClaudeCode => HOOK_CLAUDE_CODE,
+        Topic::HookNative => HOOK_NATIVE,
     }
 }
 

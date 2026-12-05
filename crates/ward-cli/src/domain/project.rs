@@ -124,12 +124,13 @@ pub struct Project {
     /// Every language of the project, the primary one first.
     pub languages: Vec<Language>,
     pub task_runner: TaskRunner,
+    /// The nearest enclosing directory with a `.git` entry, else the project root.
+    pub repository_root: PathBuf,
 }
 
 impl Project {
     pub fn new(root: PathBuf, language: Language, build_tool: BuildTool, framework: Framework) -> Project {
         Project {
-            root,
             language,
             build_tool,
             framework,
@@ -137,14 +138,68 @@ impl Project {
             wrapper: false,
             languages: vec![language],
             task_runner: TaskRunner::None,
+            repository_root: root.clone(),
+            root,
         }
     }
+
+    /// The `/`-separated path of the project below its repository root; empty at the root.
+    pub fn project_path(&self) -> String {
+        self.root.strip_prefix(&self.repository_root).map(|path| path.to_string_lossy().replace('\\', "/")).unwrap_or_default()
+    }
+
+    /// Whether the project sits below the repository root rather than at it.
+    pub fn nested(&self) -> bool {
+        !self.project_path().is_empty()
+    }
+
+    /// Where a tool that installs `at_repository_root` puts its files for this project.
+    pub fn install_root(&self, at_repository_root: bool) -> &Path {
+        if at_repository_root && self.nested() { &self.repository_root } else { &self.root }
+    }
+
+    /// The project path a tool installed at [`Project::install_root`] needs, or empty.
+    pub fn install_path(&self, at_repository_root: bool) -> String {
+        if at_repository_root && self.nested() { self.project_path() } else { String::new() }
+    }
+}
+
+/// `path` as a file-name fragment: lower case, runs of other characters as one `-`.
+pub fn slug(path: &str) -> String {
+    let mut out = String::new();
+    for character in path.to_lowercase().chars() {
+        if character.is_ascii_lowercase() || character.is_ascii_digit() {
+            out.push(character);
+        } else if !out.ends_with('-') {
+            out.push('-');
+        }
+    }
+    out.trim_matches('-').to_owned()
 }
 
 /// The projects nested below a project root, each with a build file of its own.
 pub trait ProjectDiscovery {
     /// The projects below `root`, not `root` itself, sorted by path.
     fn nested(&self, root: &Path) -> Vec<Project>;
+
+    /// Every project of the repository containing `start`, each rooted at its outermost build, with
+    /// how many build modules were grouped under it; empty when the discovery cannot scan.
+    fn discover(&self, _start: &Path) -> Vec<DiscoveredProject> {
+        Vec::new()
+    }
+}
+
+/// A project found by repository discovery, with the build modules grouped under it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiscoveredProject {
+    pub project: Project,
+    pub module_count: usize,
+}
+
+/// Whether a path is a directory or a regular file.
+pub trait PathKinds {
+    fn is_directory(&self, path: &Path) -> bool;
+    fn is_file(&self, path: &Path) -> bool;
 }
 
 /// Finds the project that contains a directory.

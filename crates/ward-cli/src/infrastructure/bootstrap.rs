@@ -2,7 +2,7 @@
 //! 0.12.x Dagger component is explicit too.
 
 use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, bundled_catalog, python_toolkit};
-use super::cli::{self, Environment, Services};
+use super::cli::{self, AgentServices, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::openapi::{GitRevisionFiles, OpenApiNativeGates};
 use crate::application::openapi::OpenApiPreflight;
@@ -18,6 +18,14 @@ use crate::application::gates::GateFactory;
 use crate::application::quality_loop::QualityLoop;
 use crate::application::prompt_guard::PromptGuard;
 use crate::application::rules::RulesService;
+use crate::application::agent::{AgentIntegration, HookScope, IntegrationService};
+use crate::application::init::prompt_hook::PromptHookConfiguration;
+use crate::application::learning::LearningService;
+use crate::domain::project::ProjectInspection;
+use super::agent::integrations;
+use super::init::{FileConfigurationStorage, OwnedSectionWriter};
+use super::learning::{system_instant, JsonLearningStore};
+use super::process::{GitProjectChanges, ProcessConsole};
 use std::rc::Rc;
 use ward_analysis_engine::domain::format::{FormatterEntry, FormatterRegistry};
 use ward_frontend::infrastructure::format::java::{JavaFormatSyntax, JavaFormatter};
@@ -64,6 +72,20 @@ pub fn run_process() -> i32 {
     .with_preflight(Box::new(OpenApiPreflight::new(Rc::new(GitRevisionFiles::new(executor.clone())))));
     let quality_loop = QualityLoop::new(Box::new(ProcessAgentRunners), Box::new(GitWorkingTree::new(executor.clone())));
     let prompts = PromptGuard::new(Box::new(FileSystemProjectInspection), Box::new(TomlConfigurationReader), Box::new(FilePathExistence), Box::new(NativePromptScans::new(executor.clone(), Rc::clone(&configurations))));
-    let services = Services { check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
+    let agents = agent_services(&executor);
+    let services = Services { agents, check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
     cli::run(&args, &environment, &services, &mut std::io::stdout().lock(), &mut std::io::stderr().lock())
+}
+
+/// The use cases of `ward integrate` and `ward hook`.
+fn agent_services(executor: &Rc<ProcessCommandExecutor>) -> AgentServices {
+    let detector: Rc<dyn ProjectInspection> = Rc::new(FileSystemProjectInspection);
+    let adapters: Rc<Vec<Box<dyn AgentIntegration>>> = Rc::new(integrations());
+    AgentServices {
+        integrations: IntegrationService::new(Rc::clone(&detector), adapters),
+        prompt_tables: PromptHookConfiguration::new(Rc::clone(&detector), Box::new(FileConfigurationStorage), Rc::new(OwnedSectionWriter)),
+        scope: HookScope::new(Rc::clone(&detector), Rc::new(FileSystemProjectDiscovery), Box::new(GitProjectChanges::new(executor.clone())), Box::new(FilePathExistence)),
+        learning: LearningService::new(Box::new(JsonLearningStore), Box::new(system_instant)),
+        console: Box::new(ProcessConsole),
+    }
 }

@@ -5,6 +5,8 @@ mod args;
 pub(super) mod check_command;
 mod format_command;
 mod help;
+mod hook_command;
+mod integrate_command;
 mod detect_command;
 mod document_command;
 mod json;
@@ -16,6 +18,7 @@ mod vulnerabilities_command;
 
 pub use args::{parse, Action, CheckArgs, DocumentArgs, Format, FormatArgs, Parsed, Topic};
 pub use check_command::{run, Environment, Services};
+pub use integrate_command::AgentServices;
 
 use std::io::Write;
 
