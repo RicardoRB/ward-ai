@@ -8,7 +8,9 @@ use crate::domain::checks::identity::{
 use crate::domain::checks::typed_misc as misc;
 use crate::domain::checks::{enum_switch, typed_scope};
 use crate::domain::checks::call_facts;
+use crate::domain::checks::class_rules;
 use crate::domain::checks::inherited;
+use crate::domain::checks::more_small;
 use crate::domain::checks::quick_checks;
 use crate::domain::checks::small_syntax;
 use crate::domain::checks::operands::{self, Range};
@@ -144,6 +146,21 @@ fn jdk8_api(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn extends_auto_value(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        more_small::auto_value_need(),
+        more_small::extends_auto_value(),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn cast_types(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let find = class_rules::cast_types(body.strings("from")?.into_iter().collect(), body.strings("to")?.into_iter().collect());
+    let check = TypedCheck::new(body.required("message")?, class_rules::cast_need(), find);
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 fn static_qualified(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let check = TypedHitCheck::new(
         body.required("message")?,
@@ -217,6 +234,9 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
         ("must-invoke-super".to_owned(), simple(misc::super_need, misc::must_invoke_super)),
         ("for-override".to_owned(), CheckFactory::new(for_override)),
         ("jdk8-api".to_owned(), CheckFactory::new(jdk8_api)),
+        ("cast-types".to_owned(), CheckFactory::new(cast_types)),
+        ("use-correct-exception-logging".to_owned(), simple(class_rules::logging_need, class_rules::use_correct_exception_logging)),
+        ("extends-auto-value".to_owned(), CheckFactory::new(extends_auto_value)),
         ("static-qualified-using-expression".to_owned(), CheckFactory::new(static_qualified)),
         ("close-in-finally".to_owned(), simple(misc::close_need, misc::close_in_finally)),
         ("for-loop-can-be-foreach".to_owned(), CheckFactory::new(for_loop_can_be_foreach)),
