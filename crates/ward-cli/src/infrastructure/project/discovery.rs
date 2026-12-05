@@ -1,7 +1,8 @@
 //! The projects nested below a project root, found with the detection of every toolchain.
 
-use super::filesystem::projects_below;
-use crate::domain::project::{Project, ProjectDiscovery};
+use super::filesystem::{in_repository, projects_below, scan};
+use crate::domain::paths;
+use crate::domain::project::{DiscoveredProject, Project, ProjectDiscovery};
 use std::path::Path;
 
 #[derive(Default)]
@@ -13,6 +14,30 @@ impl ProjectDiscovery for FileSystemProjectDiscovery {
     fn nested(&self, root: &Path) -> Vec<Project> {
         projects_below(root).into_iter().filter(|project| project.root != root).collect()
     }
+
+    /// Scans from the nearest directory above `start` with `.git` or `pom.xml`, else `start`.
+    fn discover(&self, start: &Path) -> Vec<DiscoveredProject> {
+        let from = paths::normalize(&std::path::absolute(start).unwrap_or_else(|_| start.to_path_buf()));
+        let root = from.ancestors().find(|dir| dir.join(".git").exists() || dir.join("pom.xml").exists()).unwrap_or(&from).to_path_buf();
+        let (candidates, kept) = scan(&root);
+        kept.iter()
+            .map(|project| DiscoveredProject { project: in_repository(project.clone()), module_count: module_count(project, &candidates, &kept) })
+            .collect()
+    }
+}
+
+/// The grouped modules whose nearest kept project is `project`.
+fn module_count(project: &Project, candidates: &[Project], kept: &[Project]) -> usize {
+    candidates
+        .iter()
+        .filter(|candidate| !kept.contains(candidate))
+        .filter(|candidate| owner(candidate, kept) == Some(project))
+        .count()
+}
+
+fn owner<'a>(module: &Project, kept: &'a [Project]) -> Option<&'a Project> {
+    // Java keeps the first of equal maxima, `max_by_key` the last.
+    kept.iter().filter(|project| module.root.starts_with(&project.root)).rev().max_by_key(|project| project.root.components().count())
 }
 
 #[cfg(test)]

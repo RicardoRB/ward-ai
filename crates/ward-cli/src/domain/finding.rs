@@ -91,6 +91,16 @@ impl GateFindings {
         self.items.is_empty()
     }
 
+    /// Every finding, in report order.
+    pub fn items(&self) -> &[Finding] {
+        &self.items
+    }
+
+    /// The listing limit; 0 lists all.
+    pub fn limit(&self) -> usize {
+        self.limit
+    }
+
     /// The findings at or above `threshold`, capped at the limit when it is set.
     pub fn visible(&self, threshold: SeverityThreshold) -> Visible<'_> {
         let matching: Vec<&Finding> = self.items.iter().filter(|finding| threshold.includes(finding.severity)).collect();

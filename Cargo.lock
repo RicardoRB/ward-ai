@@ -663,6 +663,7 @@ dependencies = [
  "regex",
  "serde_json",
  "toml",
+ "ureq",
  "ward-analysis-api",
  "ward-analysis-engine",
  "ward-frontend",
@@ -740,6 +741,13 @@ version = "0.13.0-SNAPSHOT"
 [[package]]
 name = "ward-lang-swift"
 version = "0.13.0-SNAPSHOT"
+dependencies = [
+ "regex",
+ "toml",
+ "ward-analysis-api",
+ "ward-analysis-engine",
+ "ward-frontend",
+]
 
 [[package]]
 name = "ward-native-gates"
