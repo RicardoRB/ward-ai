@@ -5,7 +5,7 @@ use super::registry::{BuiltCheck, CheckFactory, CheckProvider};
 use crate::domain::check::{
     CountCheck, DepthCheck, IdentifierPatternCheck, GroupBy, LineLengthCheck, LiteralCheck, ModifierTable, OrderCheck, PrecedingCommentCheck, NameSite, Narrowing, NodeFilter,
     Position, RequiredNodeCheck, Requirement, RuleCheck, Sources, Target, TextMatchCheck, TextRule, UndefinedNameCheck,
-    UnusedBindingCheck,
+    UnusedAssignmentCheck, UnusedBindingCheck,
 };
 use crate::domain::regex::JavaRegex;
 use crate::domain::rule::RuleMatch;
@@ -37,6 +37,7 @@ impl CheckProvider for CoreCheckProvider {
             ("identifier-pattern".to_owned(), factory(identifier_pattern)),
             ("undefined-name".to_owned(), factory(undefined_name)),
             ("unused-binding".to_owned(), factory(unused_binding)),
+            ("unused-assignment".to_owned(), factory(unused_assignment)),
             ("line-length".to_owned(), factory(line_length)),
             ("required-node".to_owned(), factory(required_node)),
             ("literal".to_owned(), factory(literal)),
@@ -151,6 +152,10 @@ fn undefined_name(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck,
         body.required("message")?,
         body.optional_strings("environments")?,
     )))
+}
+
+fn unused_assignment(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(UnusedAssignmentCheck::new(body.required("message")?)))
 }
 
 fn unused_binding(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {

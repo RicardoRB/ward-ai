@@ -94,7 +94,11 @@ fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
         vec![
             FrontendSupport::new(AnalysisLanguage::Java, frontend)
                 .with_flow(Arc::new(JavaControlFlow))
-                .with_capabilities([RuleCapability::Taint]),
+                .with_capabilities([
+                    RuleCapability::Taint,
+                    RuleCapability::Dataflow,
+                    RuleCapability::Cfg,
+                ]),
         ],
     )
 }
