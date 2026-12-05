@@ -11,9 +11,7 @@ use super::origins;
 use super::spans::{has_source, source_of};
 use super::spec::TaintSpec;
 use crate::domain::flow::ReachingDefinitions;
-use ward_analysis_api::domain::ir::{
-    AccessKind, BasicBlock, ControlFlowGraph, FlowSite, Span,
-};
+use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, Span};
 
 const NEUTRAL: &str = "ward:other-origin";
 
@@ -70,11 +68,13 @@ pub fn of(
     };
     let mut widened = spec.clone();
     widened.sources.extend(extra.iter().cloned());
-    let (prepared, effective) = prepare(&own, &widened);
+    let (prepared, effective) = prepare(&own, &[], &widened);
     let mut found = Found::default();
     for (index, graph) in prepared.iter().enumerate() {
         if has_source(graph, &effective) {
-            found.origins.extend(origins_of(index, graph, spec, &effective));
+            found
+                .origins
+                .extend(origins_of(index, graph, spec, &effective));
             found.reads.extend(reads_of(index, graph, &effective));
         }
     }
@@ -143,8 +143,14 @@ fn neutral(graph: &ControlFlowGraph, spec: &TaintSpec, span: Span) -> ControlFlo
             ..block.clone()
         })
         .collect();
-    ControlFlowGraph::new(graph.body(), graph.span(), blocks, graph.entry(), graph.exit())
-        .unwrap_or_else(|_| graph.clone())
+    ControlFlowGraph::new(
+        graph.body(),
+        graph.span(),
+        blocks,
+        graph.entry(),
+        graph.exit(),
+    )
+    .unwrap_or_else(|_| graph.clone())
 }
 
 fn neutral_site(site: &FlowSite, spec: &TaintSpec, span: Span) -> FlowSite {

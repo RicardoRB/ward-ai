@@ -21,6 +21,7 @@ use ward_analysis_engine::domain::rule::{
 };
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_lang_jvm::application::checks::java_providers;
+use ward_lang_jvm::domain::flow::JavaControlFlow;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -90,7 +91,11 @@ fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
     let frontend = Arc::new(JavaFrontend) as Arc<dyn LanguageFrontend>;
     (
         engine,
-        vec![FrontendSupport::new(AnalysisLanguage::Java, frontend)],
+        vec![
+            FrontendSupport::new(AnalysisLanguage::Java, frontend)
+                .with_flow(Arc::new(JavaControlFlow))
+                .with_capabilities([RuleCapability::Taint]),
+        ],
     )
 }
 
