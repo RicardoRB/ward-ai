@@ -12,6 +12,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("percent-format".to_owned(), with_body(percent_format)),
         ("dot-format".to_owned(), with_body(dot_format)),
         ("ancestor-check".to_owned(), with_body(ancestor_check)),
+        ("class-protocol".to_owned(), with_body(class_protocol)),
         ("else-after-jump".to_owned(), with_body(else_after_jump)),
         (
             "try-body-length".to_owned(),
@@ -78,4 +79,10 @@ fn ancestor_check(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
         inside,
         pattern,
     ))
+}
+
+fn class_protocol(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::class_protocol(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
 }
