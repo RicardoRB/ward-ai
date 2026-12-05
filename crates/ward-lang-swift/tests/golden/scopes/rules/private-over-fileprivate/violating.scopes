@@ -1,0 +1,15 @@
+module
+  class MyClass @1:19
+  class MyActor @4:19
+  function f @7:18
+  variable x @8:17
+  class @1:1
+    variable myInt @2:24
+  class @4:1
+    constant myInt @5:19
+  function @7:1
+    block @7:22
+references
+  2:24 myInt write -> class variable myInt @2:24
+  5:19 myInt write -> class constant myInt @5:19
+  8:17 x write -> module variable x @8:17

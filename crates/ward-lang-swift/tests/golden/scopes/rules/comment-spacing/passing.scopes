@@ -1,0 +1,4 @@
+module
+  constant a @3:5
+references
+  3:5 a write -> module constant a @3:5

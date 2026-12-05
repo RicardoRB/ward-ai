@@ -1,0 +1,29 @@
+module
+  function describe @1:6
+  function named @9:6
+  function @1:1
+    parameter value @1:17
+    parameter pair @1:31
+    block @1:59
+      block @3:3
+      block @4:3
+        constant other @4:12
+      block @5:3
+  function @9:1
+    parameter value @9:14
+    block @9:37
+      block @11:3
+      block @12:3
+        constant text @12:18
+      block @13:3
+        constant text @13:18
+      block @15:3
+references
+  2:10 value read -> function parameter value @1:17
+  4:12 other write -> block constant other @4:12
+  4:26 other read -> block constant other @4:12
+  10:10 value read -> function parameter value @9:14
+  12:18 text write -> block constant text @12:18
+  12:30 text read -> block constant text @12:18
+  13:18 text write -> block constant text @13:18
+  14:11 text read -> block constant text @13:18

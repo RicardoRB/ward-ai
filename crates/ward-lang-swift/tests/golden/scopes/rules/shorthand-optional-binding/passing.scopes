@@ -1,0 +1,13 @@
+module
+  function show @1:6
+  function @1:1
+    parameter name @1:11
+    block @1:26
+      block @2:5
+        constant title @2:12
+        block @2:25
+references
+  2:12 title write -> block constant title @2:12
+  2:20 name read -> function parameter name @1:11
+  2:27 print read -> unresolved
+  2:33 title read -> block constant title @2:12

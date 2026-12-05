@@ -1,0 +1,54 @@
+module
+  function classify @1:6
+  function @1:1
+    parameter value @1:15
+    block @1:34
+      variable total @2:9
+      block @3:5
+        block @3:18
+      block @4:5
+        block @4:18
+      block @5:5
+        block @5:18
+      block @6:5
+        block @6:18
+      block @7:5
+        block @7:18
+      block @8:5
+        block @8:18
+      block @9:5
+        block @9:18
+      block @10:5
+        block @10:18
+      block @11:5
+        block @11:18
+references
+  2:9 total write -> block variable total @2:9
+  3:8 value read -> function parameter value @1:15
+  3:20 total read -> block variable total @2:9
+  3:20 total write -> block variable total @2:9
+  4:8 value read -> function parameter value @1:15
+  4:20 total read -> block variable total @2:9
+  4:20 total write -> block variable total @2:9
+  5:8 value read -> function parameter value @1:15
+  5:20 total read -> block variable total @2:9
+  5:20 total write -> block variable total @2:9
+  6:8 value read -> function parameter value @1:15
+  6:20 total read -> block variable total @2:9
+  6:20 total write -> block variable total @2:9
+  7:8 value read -> function parameter value @1:15
+  7:20 total read -> block variable total @2:9
+  7:20 total write -> block variable total @2:9
+  8:8 value read -> function parameter value @1:15
+  8:20 total read -> block variable total @2:9
+  8:20 total write -> block variable total @2:9
+  9:8 value read -> function parameter value @1:15
+  9:20 total read -> block variable total @2:9
+  9:20 total write -> block variable total @2:9
+  10:8 value read -> function parameter value @1:15
+  10:20 total read -> block variable total @2:9
+  10:20 total write -> block variable total @2:9
+  11:8 value read -> function parameter value @1:15
+  11:20 total read -> block variable total @2:9
+  11:20 total write -> block variable total @2:9
+  12:12 total read -> block variable total @2:9

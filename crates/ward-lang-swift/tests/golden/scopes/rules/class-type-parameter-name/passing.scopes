@@ -1,0 +1,8 @@
+module
+  class Box @1:7
+  class Request @2:8
+  class Adapter @3:8
+  class @1:1
+  class @2:1
+  class @3:1
+references

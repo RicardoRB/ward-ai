@@ -1,0 +1,12 @@
+module
+  function fail @1:6
+  function @1:1
+    parameter message @1:16
+    parameter file @1:52
+    parameter line @1:82
+    block @1:111
+references
+  2:5 fatalError read -> unresolved
+  2:16 message read -> function parameter message @1:16
+  2:33 file read -> function parameter file @1:52
+  2:45 line read -> function parameter line @1:82

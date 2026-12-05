@@ -1,0 +1,27 @@
+module
+  variable aValue @1:5
+  variable bValue @9:5
+  variable cached @17:5
+  block @2:9
+  function @5:5
+    parameter newValue @5:5
+    block @5:9
+  block @10:9
+  function @13:5
+    parameter value @13:9
+    block @13:16
+  block @18:9
+  function @19:5
+    parameter v @19:9
+    block @19:12
+  lambda @21:11 open
+references
+  3:16 Persister read -> unresolved
+  6:9 Persister read -> unresolved
+  6:35 newValue read -> function parameter newValue @5:5
+  11:16 Persister read -> unresolved
+  14:9 Persister read -> unresolved
+  14:35 value read -> function parameter value @13:9
+  19:14 _ write -> unresolved
+  19:18 v read -> function parameter v @19:9
+  21:1 cache read -> unresolved

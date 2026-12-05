@@ -1,0 +1,15 @@
+module
+  constant a @1:5
+  constant b @2:5
+  constant c @3:5
+  lambda @1:25 open
+  lambda @2:22 open
+references
+  1:5 a write -> module constant a @1:5
+  1:9 myList read -> unresolved
+  1:27 $0 read -> unresolved open
+  2:5 b write -> module constant b @2:5
+  2:9 myList read -> unresolved
+  2:24 $0 read -> unresolved open
+  3:5 c write -> module constant c @3:5
+  3:9 myList read -> unresolved

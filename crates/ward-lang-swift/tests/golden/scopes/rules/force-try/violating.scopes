@@ -1,0 +1,8 @@
+module
+  function load @1:6
+  function @1:1
+    block @1:13
+      constant data @2:9
+references
+  2:9 data write -> block constant data @2:9
+  2:21 read read -> unresolved

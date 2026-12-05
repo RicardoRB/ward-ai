@@ -10,6 +10,7 @@ mod integrate_command;
 mod detect_command;
 mod doctor_command;
 mod init_command;
+mod init_wizard;
 mod document_command;
 mod json;
 mod loop_command;

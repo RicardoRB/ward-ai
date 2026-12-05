@@ -1,0 +1,7 @@
+module
+  constant area @1:5
+references
+  1:5 area write -> module constant area @1:5
+  1:12 radius read -> unresolved
+  1:21 radius read -> unresolved
+  1:30 CGFloat read -> unresolved

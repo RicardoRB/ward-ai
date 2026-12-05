@@ -1,0 +1,27 @@
+module
+  class S @1:8
+  class T @9:8
+  class U @15:8
+  class @1:1
+    constant a @2:7
+    variable b @3:7
+    function @4:3
+      parameter a @4:8
+      parameter c @4:16
+      block @4:27
+  class @9:1
+    constant a @10:7
+    function @11:3
+      parameter a @11:8
+      block @11:16
+  class @15:1
+    constant a @16:7
+    function @17:3
+      parameter a @17:9
+      block @17:17
+references
+  5:14 a read -> function parameter a @4:8
+  6:14 c read -> function parameter c @4:16
+  10:7 a write -> class constant a @10:7
+  12:14 a read -> function parameter a @11:8
+  18:14 a read -> function parameter a @17:9

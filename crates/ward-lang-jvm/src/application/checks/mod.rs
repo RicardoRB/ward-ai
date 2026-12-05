@@ -1,4 +1,5 @@
 //! The declarative checks that only Java rules use, and the providers a Java run registers.
+mod declared_state;
 mod flowed;
 mod kotlin;
 pub mod kotlin_taint;
@@ -26,6 +27,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(typed::checks());
         all.extend(flowed::checks());
         all.extend(kotlin::checks());
+        all.extend(declared_state::checks());
         all
     }
 }

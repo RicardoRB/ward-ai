@@ -1,0 +1,11 @@
+module
+  constant allowList @1:5
+  constant link @3:5
+  class CardType @4:6
+  constant id @5:5
+  class @4:1 open
+    constant mastercard @4:30
+references
+  1:5 allowList write -> module constant allowList @1:5
+  3:5 link write -> module constant link @3:5
+  5:5 id write -> module constant id @5:5

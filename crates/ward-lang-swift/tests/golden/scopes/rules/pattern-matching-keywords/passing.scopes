@@ -1,0 +1,13 @@
+module
+  function f @1:6
+  function @1:1
+    parameter x @1:8
+    block @1:14
+      block @3:5
+        constant a @3:19 [destructured]
+        constant b @3:22 [destructured]
+      block @4:5
+references
+  2:12 x read -> function parameter x @1:8
+  3:19 a write -> block constant a @3:19
+  3:22 b write -> block constant b @3:22

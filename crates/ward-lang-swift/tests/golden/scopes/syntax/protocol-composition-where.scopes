@@ -1,0 +1,10 @@
+module
+  class Named @1:10
+  class Ranked @2:10
+  class Entry @4:10
+  class Store @7:10
+  class @1:1 open
+  class @2:1 open
+  class @4:1 open
+  class @7:1 open
+references

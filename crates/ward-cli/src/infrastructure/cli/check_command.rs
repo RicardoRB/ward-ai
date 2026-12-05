@@ -14,6 +14,7 @@ use crate::application::runner::{CheckProgress, NoProgress};
 use crate::application::vulnerabilities::VulnerabilityDatabases;
 use crate::domain::config::WardError;
 use crate::domain::gate::{CheckReport, GateResult, ReportSink};
+use crate::domain::learning::LearningOutcome;
 use crate::domain::paths;
 use std::io::Write;
 use std::rc::Rc;
@@ -179,11 +180,16 @@ fn execute(check: &CheckArgs, env: &Environment, service: &CheckService, progres
 }
 
 fn finish(check: &CheckArgs, report: &CheckReport, shows_text: bool, services: &Services, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let learning = check.learn_after.and_then(|n| u32::try_from(n).ok()).map(|threshold| (services.agents.learning.learn(report, threshold), threshold));
+    if let Some((outcome, _)) = &learning {
+        outcome.warnings.iter().for_each(|warning| emit(err, &format!("{warning}\n")));
+    }
+    let learning = learning.as_ref().map(|(outcome, threshold)| (outcome, *threshold));
     if shows_text {
-        emit(out, &text::summary(report, check.severity));
+        emit(out, &text::summary(report, check.severity, learning.map(|(outcome, _)| outcome)));
     }
     if check.format != Format::Text {
-        let document = document(check, report);
+        let document = document(check, report, learning);
         if let Err(code) = publish(&document, check.output.as_deref(), services.sink.as_ref(), out, err) {
             return code;
         }
@@ -191,12 +197,12 @@ fn finish(check: &CheckArgs, report: &CheckReport, shows_text: bool, services: &
     if report.passed() { OK } else { FAILED }
 }
 
-fn document(check: &CheckArgs, report: &CheckReport) -> String {
+fn document(check: &CheckArgs, report: &CheckReport, learning: Option<(&LearningOutcome, u32)>) -> String {
     if check.format == Format::Sarif {
         return sarif::render(report, check.severity);
     }
     let strict = check.profiles.iter().any(|profile| profile.trim() == "strict");
-    json::render(report, strict, check.fail_fast, check.severity)
+    json::render(report, strict, check.fail_fast, check.severity, learning)
 }
 
 fn publish(document: &str, output: Option<&Path>, sink: &dyn ReportSink, out: &mut dyn Write, err: &mut dyn Write) -> Result<(), i32> {

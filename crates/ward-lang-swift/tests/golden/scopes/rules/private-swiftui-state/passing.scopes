@@ -1,0 +1,13 @@
+module
+  class Counter @1:8
+  class Model @5:8
+  class @1:1
+    variable count @2:24
+  class @5:1
+    variable store @6:30
+    variable open @7:28
+references
+  2:24 count write -> class variable count @2:24
+  6:30 store write -> class variable store @6:30
+  6:38 Store read -> unresolved
+  7:28 open write -> class variable open @7:28

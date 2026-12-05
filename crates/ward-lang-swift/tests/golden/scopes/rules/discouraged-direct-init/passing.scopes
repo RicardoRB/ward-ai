@@ -1,0 +1,19 @@
+module
+  constant foo @1:5
+  constant foo @2:5
+  constant foo @3:5
+  constant foo @4:5
+  constant foo @5:5
+  function testNSError @6:6
+  function @6:1
+references
+  1:5 foo write -> module constant foo @1:5
+  1:11 UIDevice read -> unresolved
+  2:5 foo write -> module constant foo @2:5
+  2:11 Bundle read -> unresolved
+  3:5 foo write -> module constant foo @3:5
+  3:11 Bundle read -> unresolved
+  4:5 foo write -> module constant foo @4:5
+  4:11 Bundle read -> unresolved
+  5:5 foo write -> module constant foo @5:5
+  5:11 NSError read -> unresolved

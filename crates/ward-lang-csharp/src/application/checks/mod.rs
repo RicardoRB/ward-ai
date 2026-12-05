@@ -2,7 +2,7 @@
 //! `identifier-pattern`, `text-pattern`, `duplicate-code`) and the taint check over the bundled
 //! C# specifications; `forbidden-node` is the declarative matcher's own.
 
-mod taint;
+pub mod taint;
 
 use ward_analysis_engine::application::rule::{CheckProvider, CoreCheckProvider};
 

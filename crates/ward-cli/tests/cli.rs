@@ -612,6 +612,49 @@ fn vulnerabilities_without_a_subcommand_prints_its_usage_like_the_jar() {
     }
 }
 
+/// The violating and passing fixture of a C# rule, read where the Java build keeps it.
+fn csharp_fixture(rule: &str, file: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-cli/src/test/resources/rules/csharp").join(rule).join(file);
+    fs::read_to_string(path).expect("C# rule fixture")
+}
+
+#[test]
+fn the_ward_gate_runs_the_csharp_rules_with_taint_pragma_suppressions_and_syntax_errors() {
+    let project = Project::from("detect/dotnet-sln");
+    let write = |path: &str, text: &str| fs::write(project.0.join(path), text).expect("write");
+    write("ward.toml", "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n");
+    write(
+        "ward-rules.toml",
+        "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"csharp.sql-injection\", \"csharp.field-not-private\"]\n",
+    );
+    write("src/A/Orders.cs", &csharp_fixture("sql-injection", "violating.cs"));
+    write("src/A/Safe.cs", &csharp_fixture("sql-injection", "passing.cs"));
+    write("src/A/Fields.cs", &csharp_fixture("field-not-private", "violating.cs"));
+    write("src/A/Suppressed.cs", &csharp_fixture("field-not-private", "passing.cs"));
+    write("src/A/Broken.cs", "class Broken { int x = ; }\n");
+    let out = project.ward(&["check", "--format", "json", "--max-findings", "0"]);
+    let report: serde_json::Value = serde_json::from_str(&stdout(&out)).expect("JSON report");
+    let ward = &report["checks"][0];
+    assert_eq!(ward["name"], "ward", "{report}");
+    let found: Vec<String> = ward["findings"]
+        .as_array()
+        .expect("findings")
+        .iter()
+        .map(|f| format!("{} {}:{}:{}", f["rule"].as_str().unwrap_or(""), f["file"].as_str().unwrap_or(""), f["line"], f["column"]))
+        .collect();
+    let mut expected: Vec<String> = ["9:23", "17:9", "25:16"].iter().map(|at| format!("ward:csharp/sql-injection src/A/Orders.cs:{at}")).collect();
+    expected.extend(["3:5", "4:5", "5:5", "9:5", "10:5", "15:5", "18:5"].iter().map(|at| format!("ward:csharp/field-not-private src/A/Fields.cs:{at}")));
+    // A file that does not parse gets one syntax finding and no rule finding; its column and
+    // message come from tree-sitter, not ANTLR, as in every Rust frontend.
+    let (broken, mut sorted): (Vec<String>, Vec<String>) = found.into_iter().partition(|f| f.contains("Broken.cs"));
+    assert_eq!(broken.len(), 1, "{broken:?}");
+    assert!(broken[0].starts_with("syntax src/A/Broken.cs:1:"), "{broken:?}");
+    sorted.sort();
+    expected.sort();
+    assert_eq!(sorted, expected, "{report}");
+    assert_eq!(out.status.code(), Some(1));
+}
+
 #[test]
 fn the_ward_gate_reads_the_exception_classes_of_the_other_modules() {
     let out = Project::from("python-project").ward(&["check"]);
@@ -631,6 +674,24 @@ fn the_gate_reports_duplicates_unused_definitions_and_taint_that_crosses_files()
     // `read_file` opens the path in files.py; the value comes from a request in web.py.
     assert!(text.contains("web.py:10:12 ward:python/path-injection"), "{text}");
     assert!(!text.contains("files.py:"), "{text}");
+}
+
+#[test]
+fn the_gate_reports_swift_definitions_that_no_file_or_no_other_module_reads() {
+    let out = Project::from("swift-pipeline").ward(&["check", "--format", "json"]);
+    let json = stdout(&out);
+    assert_eq!(out.status.code(), Some(0), "{json}");
+    for expected in [
+        "unused function 'helper' is not used in any file",
+        "unused function 'reset' is not used in any file",
+        "property 'count' is assigned but never read in any file",
+        "protocol 'Drawable' is only used to conform to, never as a type",
+        "public declaration 'Box' is used only within module 'Core'; it can be internal",
+    ] {
+        assert!(json.contains(expected), "{expected}: {json}");
+    }
+    // App reads Shared, so it stays public.
+    assert!(!json.contains("'Shared'"), "{json}");
 }
 
 #[test]

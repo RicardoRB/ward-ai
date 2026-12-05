@@ -1,0 +1,13 @@
+module
+  class Cache @1:7
+  class Socket @5:8
+  class @1:1
+    constant size @2:9
+    constant limit @3:16
+  class @5:1
+    constant `protocol` @6:9
+    variable `default` @7:9
+    block @7:24
+references
+  2:9 size write -> class constant size @2:9
+  3:16 limit write -> class constant limit @3:16
