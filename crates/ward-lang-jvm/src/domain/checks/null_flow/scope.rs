@@ -75,11 +75,12 @@ impl NullScope {
 }
 
 /// The key of a method: the simple name of its type, its name and parameter count.
-pub(super) fn key(type_name: &str, name: &str, count: usize) -> String {
+pub(crate) fn key(type_name: &str, name: &str, count: usize) -> String {
     format!("{}#{name}({count})", after_dot(type_name))
 }
 
-fn method_key(visit: &Visit<'_>) -> String {
+/// The key of the method or constructor that `visit` reaches.
+pub(crate) fn method_key(visit: &Visit<'_>) -> String {
     let node = visit.node;
     let name = if node.kind == CONSTRUCTOR {
         "<init>".to_owned()
@@ -104,7 +105,8 @@ fn inside_body(method: &SyntaxNode, part: &SyntaxNode) -> bool {
         })
 }
 
-fn type_of(ancestors: &[&SyntaxNode]) -> String {
+/// The simple name of the innermost class, enum or record among `ancestors`, or empty.
+pub(crate) fn type_of(ancestors: &[&SyntaxNode]) -> String {
     ancestors
         .iter()
         .rev()
