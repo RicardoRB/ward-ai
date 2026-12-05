@@ -1,7 +1,7 @@
 //! Wires the object graph of the process, explicitly: Rust has no runtime container and the
 //! 0.12.x Dagger component is explicit too.
 
-use super::analysis::{CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, UnavailableNativeGates, bundled_catalog, python_toolkit};
+use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, UnavailableNativeGates, bundled_catalog, python_toolkit};
 use super::cli::{self, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::format::{EditorConfigFormatTargets, FileSystemSourceFiles};
@@ -46,7 +46,7 @@ pub fn run_process() -> i32 {
         Rc::new(python_toolkit()),
         (Rc::clone(&sources), configurations),
         Rc::clone(&format),
-        Box::new(CoverageNativeGates::new(executor.clone(), Rc::clone(&sources), Box::new(CoreNativeGates::new(executor.clone(), Box::new(dependencies))))),
+        Box::new(CoverageNativeGates::new(executor.clone(), Rc::clone(&sources), Box::new(ApiCompatNativeGates::new(Box::new(CoreNativeGates::new(executor.clone(), Box::new(dependencies))))))),
     );
     let factory = GateFactory::new(executor.clone(), Box::new(native));
     let check = CheckService::new(

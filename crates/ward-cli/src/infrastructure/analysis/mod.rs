@@ -1,6 +1,7 @@
 //! The in-process gates. The `ward` and `ward-format` gates run on the rule engine and the
 //! formatter; every other native gate reports itself as not available, never as passed.
 
+mod api_compat_gates;
 mod core_gates;
 mod coverage_gates;
 mod dependency_gates;
@@ -14,6 +15,7 @@ mod rule_files;
 mod sources;
 mod unavailable;
 
+pub use api_compat_gates::ApiCompatNativeGates;
 pub use core_gates::{into_result, CoreNativeGates};
 pub use coverage_gates::CoverageNativeGates;
 pub use dependency_gates::{DependencyNativeGates, Locations};
