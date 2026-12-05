@@ -1,0 +1,110 @@
+//! The allow-list guards of Kotlin: an `if` that leaves unless a value is in a constant
+//! collection, and a `require` or `check` of the same; the value counts as clean after them.
+
+use super::syntax::{child, children, unwrap};
+use std::collections::HashSet;
+use std::sync::LazyLock;
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_engine::domain::regex::JavaRegex;
+
+static NOT_CONTAINS: LazyLock<JavaRegex> = LazyLock::new(|| regex(r"^! (\w+) \. contains \( (\w+) \)$"));
+static NOT_IN: LazyLock<JavaRegex> = LazyLock::new(|| regex(r"^(\w+) !in (\w+)$"));
+static NEGATED_IN: LazyLock<JavaRegex> = LazyLock::new(|| regex(r"^! \( (\w+) in (\w+) \)$"));
+static CONTAINS: LazyLock<JavaRegex> = LazyLock::new(|| regex(r"^(\w+) \. contains \( (\w+) \)$"));
+static IN: LazyLock<JavaRegex> = LazyLock::new(|| regex(r"^(\w+) in (\w+)$"));
+static REQUIRE: LazyLock<JavaRegex> =
+    LazyLock::new(|| regex(r"^(?:require|check) \( (.*?)(?: , .*?)? \)(?: \{.*\})?$"));
+
+fn regex(source: &str) -> JavaRegex {
+    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+}
+
+/// The guards over the allow-list collections of a file.
+pub(super) struct AllowListGuards {
+    allow_lists: HashSet<String>,
+}
+
+impl AllowListGuards {
+    pub(super) const fn new(allow_lists: HashSet<String>) -> Self {
+        Self { allow_lists }
+    }
+
+    /// The value an `if` without `else` lets past, when its body leaves unless the value is listed.
+    pub(super) fn of_if(&self, condition: &SyntaxNode, then: &SyntaxNode) -> Option<String> {
+        if !exits(then) {
+            return None;
+        }
+        let text = without_parentheses(&tokens(unwrap(condition))).join(" ");
+        self.matched(&NOT_CONTAINS, &text, true)
+            .or_else(|| self.matched(&NOT_IN, &text, false))
+            .or_else(|| self.matched(&NEGATED_IN, &text, false))
+    }
+
+    /// The value a `require` or `check` statement asserts is listed.
+    pub(super) fn of_check(&self, statement: &SyntaxNode) -> Option<String> {
+        let call = REQUIRE.whole_captures(&tokens(statement).join(" "))?;
+        let condition = call.text(1);
+        self.matched(&CONTAINS, condition, true)
+            .or_else(|| self.matched(&IN, condition, false))
+    }
+
+    fn matched(&self, pattern: &JavaRegex, text: &str, collection_first: bool) -> Option<String> {
+        let found = pattern.whole_captures(text)?;
+        let (value, collection) = if collection_first {
+            (found.text(2), found.text(1))
+        } else {
+            (found.text(1), found.text(2))
+        };
+        self.allow_lists.contains(collection).then(|| value.to_owned())
+    }
+}
+
+fn without_parentheses(tokens: &[String]) -> &[String] {
+    if tokens.len() < 2 || tokens[0] != "(" {
+        return tokens;
+    }
+    let mut depth = 0_i64;
+    for (index, token) in tokens.iter().enumerate() {
+        if token == "(" {
+            depth += 1;
+        } else if token == ")" {
+            depth -= 1;
+        }
+        if depth == 0 {
+            return if index == tokens.len() - 1 { &tokens[1..index] } else { tokens };
+        }
+    }
+    tokens
+}
+
+fn exits(body: &SyntaxNode) -> bool {
+    let Some(block) = child(body, "block") else {
+        return exits_statement(body);
+    };
+    let all = child(block, "statements").map_or_else(Vec::new, |list| children(list, "statement"));
+    all.last().is_some_and(|last| exits_statement(last))
+}
+
+fn exits_statement(statement: &SyntaxNode) -> bool {
+    tokens(statement)
+        .first()
+        .is_some_and(|first| first == "throw" || first == "return" || first.starts_with("return@"))
+}
+
+/// The non-blank tokens under `node`, in order.
+fn tokens(node: &SyntaxNode) -> Vec<String> {
+    let mut found = Vec::new();
+    collect(node, &mut found);
+    found
+}
+
+fn collect(node: &SyntaxNode, found: &mut Vec<String>) {
+    if node.children.is_empty() {
+        let text = node.fields.get("text").map_or("", |text| text.trim());
+        if !text.is_empty() {
+            found.push(text.to_owned());
+        }
+        return;
+    }
+    node.children.iter().for_each(|child| collect(child, found));
+}

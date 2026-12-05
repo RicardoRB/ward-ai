@@ -3,7 +3,7 @@ use super::body::{BodyError, RuleBody};
 use super::generic::{filter, position, regex};
 use super::registry::{BuiltCheck, CheckFactory, CheckProvider};
 use crate::domain::check::{
-    CountCheck, DepthCheck, DuplicateCheck, ReassignedBindingCheck, UnresolvedNameCheck, IdentifierPatternCheck, GroupBy, LineLengthCheck, LinesCheck, LiteralCheck, ModifierTable, OrderCheck, PrecedingCommentCheck, NameSite, Narrowing, NodeFilter,
+    CognitiveComplexityCheck, CountCheck, CountedKinds, UnreferencedNameCheck, DepthCheck, DuplicateCheck, ReassignedBindingCheck, UnresolvedNameCheck, IdentifierPatternCheck, GroupBy, LineLengthCheck, LinesCheck, LiteralCheck, ModifierTable, OrderCheck, PrecedingCommentCheck, NameSite, Narrowing, NodeFilter,
     Position, RequiredNodeCheck, Requirement, RuleCheck, Sources, Target, TextMatchCheck, TextRule, UndefinedNameCheck,
     UnreachableCodeCheck, UnusedAssignmentCheck, UnusedBindingCheck,
 };
@@ -47,6 +47,8 @@ impl CheckProvider for CoreCheckProvider {
             ("reassigned-binding".to_owned(), factory(reassigned_binding)),
             ("unresolved-name".to_owned(), factory(unresolved_name)),
             ("preceding-comment".to_owned(), factory(preceding_comment)),
+            ("cognitive-complexity".to_owned(), factory(cognitive_complexity)),
+            ("unreferenced-name".to_owned(), factory(unreferenced_name)),
             ("unreachable-code".to_owned(), factory(unreachable_code)),
             ("unused-definition".to_owned(), factory(whole_run)),
             ("cyclic-import".to_owned(), factory(whole_run)),
@@ -67,6 +69,25 @@ impl RuleCheck for WholeRunCheck {
     fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         Vec::new()
     }
+}
+
+fn cognitive_complexity(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(CognitiveComplexityCheck {
+        kinds: body.strings("kinds")?,
+        structures: CountedKinds {
+            kinds: body.strings("structures")?,
+            requires_sibling: body.string_map("requires-sibling")?,
+            cancelled_by: body.string_map("cancelled-by")?,
+        },
+        flat: body.strings("flat")?,
+        chaining: body.optional_strings("chaining")?,
+        max: body.integer("max")?,
+        message: body.required("message")?,
+    }))
+}
+
+fn unreferenced_name(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(UnreferencedNameCheck { message: body.required("message")?, kotlin: body.string_or("dialect", "java")? == "kotlin" }))
 }
 
 fn unreachable_code(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {

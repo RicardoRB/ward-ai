@@ -1,5 +1,7 @@
 //! The generic checks a declarative rule body selects with `check = "<kind>"`.
 
+mod cognitive;
+mod counted;
 mod declaration;
 mod duplicate;
 mod flow_checks;
@@ -20,12 +22,15 @@ mod scoped;
 mod sources;
 mod taint;
 mod text_match;
+mod unreferenced_name;
 mod unused_parameter;
 mod variable_distance;
 mod unused_assignment;
 mod views;
 mod walk;
 
+pub use cognitive::CognitiveComplexityCheck;
+pub use counted::CountedKinds;
 pub use declaration::previous_siblings;
 pub use duplicate::DuplicateCheck;
 pub use flow_checks::UnreachableCodeCheck;
@@ -49,6 +54,7 @@ pub use scoped::{
 pub use sources::Sources;
 pub use taint::TaintCheck;
 pub use text_match::{Target, TextMatchCheck, TextRule};
+pub use unreferenced_name::UnreferencedNameCheck;
 pub use unused_parameter::{FunctionFilter, UnusedParameterCheck, is_unused_parameter};
 pub use variable_distance::VariableDistanceCheck;
 pub use unused_assignment::UnusedAssignmentCheck;

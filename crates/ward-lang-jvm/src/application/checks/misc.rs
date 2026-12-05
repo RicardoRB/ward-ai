@@ -7,7 +7,6 @@ use crate::domain::checks::junit_checks;
 use crate::domain::checks::misc_checks as misc;
 use crate::domain::checks::pure_calls;
 use crate::domain::checks::unlock_checks;
-use crate::domain::checks::unreferenced;
 use crate::domain::checks::unwritten_public_field::UnwrittenPublicField;
 use crate::domain::checks::wildcard_checks;
 use crate::domain::checks::support::{FindCheck, TypedCheck, TypedHitCheck};
@@ -52,7 +51,6 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
                 ))))
             }),
         ),
-        ("unreferenced-name".to_owned(), CheckFactory::new(unreferenced_name)),
         (
             "unwritten-public-field".to_owned(),
             CheckFactory::new(unwritten_public_field),
@@ -91,14 +89,6 @@ fn missing_annotation(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(FindCheck::new(
         body.required("message")?,
         find,
-    ))))
-}
-
-fn unreferenced_name(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let kotlin = body.string_or("dialect", "java")? == "kotlin";
-    Ok(BuiltCheck::Unit(Box::new(FindCheck::new(
-        body.required("message")?,
-        unreferenced::unreferenced_name(kotlin),
     ))))
 }
 

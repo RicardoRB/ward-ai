@@ -5,7 +5,7 @@ use super::spec::TaintSpec;
 use super::summary::summarized;
 use super::unfollowed::Unfollowed;
 use super::{analysis, fields};
-use super::{bound_getters, guarded_calls};
+use super::{bound_getters, dispatched, guarded_calls};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{
     Confidence, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep,
@@ -57,6 +57,7 @@ pub(super) fn prepare(
     declared: &TaintSpec,
 ) -> (Vec<ControlFlowGraph>, TaintSpec) {
     let spec = &bound_getters::extend(declared, &bound_getters::types_of(graphs, related));
+    let graphs = &dispatched::apply(graphs, related, spec);
     let called = call_keys(graphs);
     let mut methods = LocalMethod::index(graphs);
     methods.retain(|key, _| called.contains(key));

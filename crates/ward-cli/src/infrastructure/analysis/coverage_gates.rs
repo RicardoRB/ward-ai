@@ -1,4 +1,5 @@
-//! The `coverage` and `crap` gates over the file system and the Python, Java and Swift frontends.
+//! The `coverage` and `crap` gates over the file system and the Python, Java, Kotlin and Swift
+//! frontends.
 
 use crate::application::analysis::SourceUnits;
 use crate::application::command_gate::CommandQualityGate;
@@ -8,7 +9,7 @@ use crate::domain::gate::{GateResult, GateStatus, QualityGate};
 use crate::domain::process::CommandExecutor;
 use crate::domain::project::{BuildTool, Project};
 use crate::infrastructure::analysis::core_gates::into_result;
-use crate::infrastructure::analysis::{java_functions, swift_functions};
+use crate::infrastructure::analysis::{java_functions, kotlin_functions, swift_functions};
 use crate::infrastructure::analysis::minimum_gates::{self, CoverageMinimumGate};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -16,6 +17,7 @@ use std::time::{Duration, SystemTime};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_frontend::infrastructure::python::PythonFrontend;
 use ward_frontend::infrastructure::swift::SwiftFrontend;
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
@@ -56,14 +58,15 @@ impl CoverageFiles for FileSystemCoverage {
     }
 }
 
-/// The Python, Java, Swift, TypeScript and JavaScript files of the project, and their functions.
+/// The Python, Java, Kotlin, Swift, TypeScript and JavaScript files of the project, and their
+/// functions.
 pub struct ProjectSources {
     units: Rc<dyn SourceUnits>,
 }
 
 impl SourceListing for ProjectSources {
     fn sources(&self, root: &Path) -> Vec<SourceFile> {
-        let languages = [AnalysisLanguage::Python, AnalysisLanguage::Java, AnalysisLanguage::Swift, AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript];
+        let languages = [AnalysisLanguage::Python, AnalysisLanguage::Java, AnalysisLanguage::Kotlin, AnalysisLanguage::Swift, AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript];
         let units = self.units.read(root, &languages).unwrap_or_default();
         units.iter().map(|unit| SourceFile { path: unit.path().to_owned(), text: unit.text().to_owned() }).collect()
     }
@@ -75,6 +78,8 @@ impl FunctionMeasures for ProjectSources {
             (AnalysisLanguage::Python, &PythonFrontend)
         } else if file.path.ends_with(".java") {
             (AnalysisLanguage::Java, &JavaFrontend)
+        } else if file.path.ends_with(".kt") {
+            (AnalysisLanguage::Kotlin, &KotlinFrontend)
         } else if file.path.ends_with(".swift") {
             (AnalysisLanguage::Swift, &SwiftFrontend)
         } else if [".ts", ".tsx"].iter().any(|suffix| file.path.ends_with(suffix)) {
@@ -92,6 +97,7 @@ impl FunctionMeasures for ProjectSources {
         let mut found = Vec::new();
         match language {
             AnalysisLanguage::Java => java_functions::measure(&parsed.tree, &mut found),
+            AnalysisLanguage::Kotlin => kotlin_functions::measure(&parsed.tree, &mut found),
             AnalysisLanguage::Swift => swift_functions::measure(&parsed.tree, &mut found),
             AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript => node_functions(&parsed.tree, &mut found),
             _ => measure(&parsed.tree, &mut found),

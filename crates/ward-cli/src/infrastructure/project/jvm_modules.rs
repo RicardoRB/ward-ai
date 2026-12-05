@@ -1,0 +1,70 @@
+//! The module folders of a JVM project, as 0.12.x lists them for its source layout: the root, each
+//! Maven module with Java sources, and each Gradle module that applies Kotlin or (with Java sources)
+//! Java; buildSrc and nested settings builds are left out.
+
+use super::{gradle, jvm, maven};
+use regex::Regex;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+const JAVA_SOURCES: [&str; 2] = ["src/main/java", "src/test/java"];
+
+fn kotlin_jvm() -> &'static Regex {
+    static PATTERN: OnceLock<Regex> = OnceLock::new();
+    PATTERN.get_or_init(|| Regex::new(r#"org\.jetbrains\.kotlin\.jvm|kotlin\(\s*"jvm"\s*\)|alias\s*\([^)]*kotlin[.-]jvm"#).expect("kotlin pattern"))
+}
+
+fn java() -> &'static Regex {
+    static PATTERN: OnceLock<Regex> = OnceLock::new();
+    PATTERN.get_or_init(|| Regex::new(r#"[`'"](java|java-library)[`'"]|apply\s+plugin:\s*['"]java['"]"#).expect("java pattern"))
+}
+
+fn has_java_sources(dir: &Path) -> bool {
+    JAVA_SOURCES.iter().any(|source| dir.join(source).is_dir())
+}
+
+fn placed(dir: &Path) -> bool {
+    let script = gradle::script_text(dir);
+    kotlin_jvm().is_match(&script) || (java().is_match(&script) && has_java_sources(dir))
+}
+
+/// The module folders below `root`, the root first, each once.
+pub fn jvm_modules(root: &Path) -> Vec<PathBuf> {
+    let mut modules = vec![root.to_path_buf()];
+    let maven = maven::modules(root).into_iter().filter(|dir| dir.join("pom.xml").is_file() && has_java_sources(dir));
+    let gradle = jvm::directories_below(root, jvm::MAX_SEARCH_DEPTH).into_iter().filter(|dir| dir != root && !gradle::nested(root, dir) && placed(dir));
+    for module in maven.chain(gradle) {
+        if !modules.contains(&module) {
+            modules.push(module);
+        }
+    }
+    modules
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn maven_modules_with_java_sources_and_kotlin_gradle_modules_are_listed() {
+        let root = std::env::temp_dir().join(format!("ward-jvm-modules-{}", std::process::id()));
+        let files = [
+            ("pom.xml", "<project><modules><module>core</module><module>docs</module></modules></project>"),
+            ("core/pom.xml", "<project/>"),
+            ("docs/pom.xml", "<project/>"),
+            ("app/build.gradle.kts", "plugins { kotlin(\"jvm\") }"),
+            ("lib/build.gradle", "plugins { id 'java' }"),
+            ("buildSrc/build.gradle.kts", "plugins { kotlin(\"jvm\") }"),
+        ];
+        for (file, text) in files {
+            let path = root.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        }
+        fs::create_dir_all(root.join("core/src/main/java")).unwrap();
+        let found: Vec<String> = jvm_modules(&root).iter().map(|dir| dir.strip_prefix(&root).unwrap().display().to_string()).collect();
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(found, ["", "core", "app"]);
+    }
+}
