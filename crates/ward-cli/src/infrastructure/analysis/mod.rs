@@ -6,6 +6,7 @@ mod coverage_gates;
 mod dependency_gates;
 mod documents;
 mod engine_gates;
+mod java_functions;
 mod minimum_gates;
 mod python_rules;
 mod rule_catalog;
