@@ -26,18 +26,25 @@ const NESTED_SCOPES: [&str; 10] = [
     "classExpression",
 ];
 
-/// Collects every constructor of a class that extends a base.
-fn derived_constructors<'t>(node: &'t SyntaxNode, derived: bool, found: &mut Vec<&'t SyntaxNode>) {
+/// Collects every constructor of a class that extends a base; with `bodied`, only those with a
+/// body, since an overload signature or an ambient constructor never runs.
+fn derived_constructors<'t>(
+    node: &'t SyntaxNode,
+    derived: bool,
+    bodied: bool,
+    found: &mut Vec<&'t SyntaxNode>,
+) {
     let in_derived = if is_class(node) {
         extends_something(node)
     } else {
         derived
     };
-    if in_derived && is_constructor(node) {
+    let body = !bodied || node.children.iter().any(|child| child.kind == "functionBody");
+    if in_derived && is_constructor(node) && body {
         found.push(node);
     }
     for child in &node.children {
-        derived_constructors(child, in_derived, found);
+        derived_constructors(child, in_derived, bodied, found);
     }
 }
 
@@ -83,7 +90,7 @@ impl NodeConstructorSuperCheck {
 
     fn found(&self, root: &SyntaxNode, graphs: &[ControlFlowGraph]) -> Vec<RuleMatch> {
         let mut constructors = Vec::new();
-        derived_constructors(root, false, &mut constructors);
+        derived_constructors(root, false, true, &mut constructors);
         let mut found = Vec::new();
         for constructor in constructors {
             self.check_constructor(constructor, graphs, &mut found);
@@ -204,7 +211,7 @@ impl NodeThisBeforeSuperCheck {
 
     fn found(&self, root: &SyntaxNode, graphs: &[ControlFlowGraph]) -> Vec<RuleMatch> {
         let mut constructors = Vec::new();
-        derived_constructors(root, false, &mut constructors);
+        derived_constructors(root, false, false, &mut constructors);
         let mut found = Vec::new();
         for constructor in constructors {
             if let Some(graph) = graph_of(graphs, constructor) {

@@ -2,6 +2,7 @@
 //! type references are reads, and type parameters, `infer` names, mapped keys and the parameters of
 //! a function type are type-only declarations.
 
+use super::functions::is_declared;
 use super::names::{is_name, name_of};
 use super::walk::Walk;
 use crate::domain::syntax::{all_of, first_of, leaves, parts, text};
@@ -80,11 +81,14 @@ impl Walk {
             self.builder
                 .declare(&text(leaf), BindingKind::Type, leaf.span, BTreeSet::new());
         }
+        let ambient = usize::from(is_declared(&found));
+        self.ambient += ambient;
         self.builder.open(ScopeKind::Block, node.span);
         for part in found.into_iter().filter(|part| !is_same(part, name)) {
             self.visit(part);
         }
         self.builder.close();
+        self.ambient -= ambient;
     }
 
     pub(super) fn export_statement(&mut self, node: &SyntaxNode) {

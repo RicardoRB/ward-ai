@@ -50,6 +50,8 @@ pub(super) struct Walk {
     pub(super) signature: bool,
     /// The scope of the innermost conditional type being read.
     pub(super) conditional_scope: Option<usize>,
+    /// How many `declare` module or global blocks enclose the node being walked.
+    pub(super) ambient: usize,
     imports: Vec<Span>,
 }
 
@@ -61,6 +63,7 @@ impl Walk {
             expression_function: false,
             signature: false,
             conditional_scope: None,
+            ambient: 0,
             imports,
         }
     }

@@ -196,6 +196,9 @@ impl UnassignedVarsCheck {
     }
 
     fn collect(node: &SyntaxNode, out: &mut BTreeMap<usize, Span>) {
+        if Self::is_ambient(node) {
+            return;
+        }
         let listed = matches!(node.kind.as_str(), VARIABLE_LIST | "variableStatement");
         if listed && Self::is_variable_node(node) {
             for declaration in Self::declarations(node) {
@@ -207,6 +210,15 @@ impl UnassignedVarsCheck {
         for child in &node.children {
             Self::collect(child, out);
         }
+    }
+
+    /// A `declare` variable, module or global block holds names that are never assigned here.
+    fn is_ambient(node: &SyntaxNode) -> bool {
+        matches!(node.kind.as_str(), "variableStatement" | "namespaceDeclaration")
+            && node
+                .children
+                .iter()
+                .any(|child| child.children.is_empty() && text(child) == "declare")
     }
 
     /// The declarations of a list, or of a statement's lists; the modifier may sit on either.
@@ -270,10 +282,12 @@ impl UnassignedVarsCheck {
 }
 
 impl ViewedCheck for UnassignedVarsCheck {
-    fn scoped(&self, root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
+    fn scoped(&self, root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
         let scopes = view.scopes();
         let mut declarators = BTreeMap::new();
-        Self::collect(root, &mut declarators);
+        if !unit.path().ends_with(".d.ts") {
+            Self::collect(root, &mut declarators);
+        }
         declarators
             .values()
             .filter_map(|identifier| {
