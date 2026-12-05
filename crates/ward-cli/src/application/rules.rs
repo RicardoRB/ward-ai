@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
-use ward_analysis_engine::application::selection::{select, RuleConfigFile, Select};
+use ward_analysis_engine::application::selection::{select, RuleConfigFile, RuleSet, Select};
 use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
 use ward_native_gates::domain::build_policy::BuildRule;
 
@@ -120,6 +120,17 @@ pub struct RulesService {
 impl RulesService {
     pub fn new(catalog: Vec<RuleDefinition>, configurations: Rc<dyn RuleConfigurationFiles>, store: Box<dyn RuleSelectionStore>) -> RulesService {
         RulesService { catalog, configurations, store }
+    }
+
+    /// Whether the rule file of check `check` is usable, for `ward doctor`: the number of rules it
+    /// selects, or its problems; none when the check reads no rule file.
+    pub fn configuration_of(&self, root: &Path, check: &str, rules_file: Option<&str>, listed: bool) -> Option<Result<usize, Vec<String>>> {
+        let file = self.configurations.read(root, rules_file)?;
+        if listed {
+            return Some(Err(vec![super::analysis::listed_with_file(check, file.name())]));
+        }
+        let set = RuleSet::resolve(&file, &self.catalog, 0, &[]);
+        Some(if set.problems().is_empty() { Ok(set.rules().len()) } else { Err(set.problems().to_vec()) })
     }
 
     /// The bundled rules the filter keeps, then the build policy rules.

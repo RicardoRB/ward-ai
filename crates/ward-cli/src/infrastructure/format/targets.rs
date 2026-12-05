@@ -95,12 +95,13 @@ fn relative(root: &Path, path: &Path) -> String {
     path.strip_prefix(root).unwrap_or(path).to_string_lossy().replace('\\', "/")
 }
 
-/// Python and Java have a native formatter so far; other extensions are not listed.
+/// Python, Java and Swift have a native formatter so far; other extensions are not listed.
 fn language_of(file_name: &str) -> Option<AnalysisLanguage> {
     let (_, extension) = file_name.rsplit_once('.')?;
     match extension.to_lowercase().as_str() {
         "py" => Some(AnalysisLanguage::Python),
         "java" => Some(AnalysisLanguage::Java),
+        "swift" => Some(AnalysisLanguage::Swift),
         _ => None,
     }
 }

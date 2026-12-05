@@ -22,7 +22,7 @@ fn repository() -> PathBuf {
 }
 
 fn resources() -> PathBuf {
-    repository().join("ward-lang-openapi/src/main/resources")
+    Path::new(ROOT).join("resources")
 }
 
 /// The rule files, in the order of `OpenApiRuleFiles.java`.
@@ -149,4 +149,19 @@ fn every_openapi_rule_matches_its_fixtures() {
     eprintln!("openapi rules with fixtures: {checked}");
     assert!(checked >= 73, "only {checked} rules have fixtures");
     assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
+}
+
+#[test]
+fn the_bundled_copies_equal_the_resources_of_the_java_module() {
+    let java = repository().join("ward-lang-openapi/src/main/resources");
+    for directory in ["openapi/schemas", "rules/openapi"] {
+        for entry in fs::read_dir(resources().join(directory)).expect("directory") {
+            let name = entry.expect("entry").file_name();
+            let relative = Path::new(directory).join(name);
+            let ours = fs::read(resources().join(&relative)).expect("crate copy");
+            if let Ok(theirs) = fs::read(java.join(&relative)) {
+                assert_eq!(ours, theirs, "{}", relative.display());
+            }
+        }
+    }
 }

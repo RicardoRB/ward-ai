@@ -2,7 +2,6 @@
 use crate::domain::checks::call_match::{CallContext, Criteria, finder, need};
 use crate::domain::checks::descendant_count::{CountedKinds, DescendantCountCheck};
 use crate::domain::checks::lines::LinesCheck;
-use crate::domain::checks::required_node::{Requirement, RequiredNodeCheck};
 use crate::domain::checks::identity::{
     equality_need, reference_equality, synchronized_need, synchronized_on_type,
 };
@@ -29,9 +28,8 @@ use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
 use crate::domain::checks::support::{TypedCheck, TypedFind, TypedHitCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
-    BodyError, BuiltCheck, CheckFactory, RuleBody, node_filter,
+    BodyError, BuiltCheck, CheckFactory, RuleBody,
 };
-use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::rule::FactNeed;
 use std::collections::BTreeSet;
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -77,10 +75,6 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
             identity(equality_need, reference_equality),
         ),
         (
-            "required-node".to_owned(),
-            CheckFactory::with_modifiers(required_node),
-        ),
-        (
             "descendant-count".to_owned(),
             CheckFactory::new(descendant_count),
         ),
@@ -109,30 +103,6 @@ fn lines(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         message: body.required("message")?,
         count_empty: body.boolean_or("count-empty", true)?,
         body_kind: body.string_or("body-kind", "")?,
-    };
-    Ok(BuiltCheck::Unit(Box::new(check)))
-}
-
-fn required_node(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
-    let requirement = Requirement {
-        child: body.optional_strings("child")?,
-        descendant: body.optional_strings("descendant")?,
-        skip: body.optional_strings("skip")?,
-        sibling: body.optional_strings("sibling")?,
-        empty_body: body.optional_strings("empty-body")?,
-    };
-    if requirement.child.is_empty()
-        && requirement.descendant.is_empty()
-        && requirement.sibling.is_empty()
-    {
-        return Err(BodyError::Invalid(
-            "a requirement needs a child, descendant or sibling".to_owned(),
-        ));
-    }
-    let check = RequiredNodeCheck {
-        filter: node_filter(body, table.clone())?,
-        requirement,
-        message: body.required("message")?,
     };
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
@@ -626,11 +596,6 @@ fn block_checks() -> Vec<(String, CheckFactory)> {
         })),
         ("one-statement-per-line".to_owned(), CheckFactory::new(|body: &RuleBody| {
             built(body, blocks::one_statement_per_line(body.boolean_or("treat-try-resources-as-statement", false)?))
-        })),
-        ("line-length".to_owned(), CheckFactory::new(|body: &RuleBody| {
-            let find = blocks::line_length(body.integer("max")?, body.integer("tab-width")?, pattern_or(body, "ignore-pattern", "")?);
-            let message = body.required("message")?.replace("{max}", &body.integer("max")?.to_string());
-            Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
         })),
     ]
 }

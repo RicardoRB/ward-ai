@@ -12,6 +12,7 @@ mod node;
 mod statements;
 mod switch;
 mod types;
+mod varargs;
 mod units;
 mod variables;
 

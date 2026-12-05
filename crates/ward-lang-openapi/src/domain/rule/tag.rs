@@ -59,21 +59,46 @@ pub(super) fn alphabetical(document: &OpenApiDocument) -> Vec<OpenApiFinding> {
     }
 }
 
-/// A comparison like `Collator.getInstance(Locale.ENGLISH)`: letters ignore case first, spaces and
-/// punctuation sort before digits and digits before letters, and a lower case letter sorts before
-/// the same upper case one.
+/// A comparison like `Collator.getInstance(Locale.ENGLISH)`: letters ignore case and accents first,
+/// spaces and punctuation sort before digits and digits before letters, then the accents decide,
+/// and a lower case letter sorts before the same upper case one.
 ///
-/// shortcut: accents are not folded and punctuation sorts by code point; upgrade when a tag name
-/// needs the full locale rules.
+/// shortcut: accents are folded for the Latin letters of Latin-1 and Latin Extended-A, and
+/// punctuation sorts by code point; upgrade when a tag name needs the full locale rules.
 fn collate(left: &str, right: &str) -> Ordering {
     let primary = |text: &str| -> Vec<(u8, char)> {
-        text.chars()
-            .map(|c| (class(c), c.to_lowercase().next().unwrap_or(c)))
-            .collect()
+        text.chars().map(|c| (class(c), base(c).to_lowercase().next().unwrap_or(c))).collect()
+    };
+    let secondary = |text: &str| -> Vec<bool> { text.chars().map(|c| base(c) != c).collect() };
+    let accents = |text: &str| -> Vec<char> {
+        text.chars().map(|c| if base(c) == c { '\0' } else { c.to_lowercase().next().unwrap_or(c) }).collect()
     };
     primary(left)
         .cmp(&primary(right))
+        .then_with(|| secondary(left).cmp(&secondary(right)))
+        .then_with(|| accents(left).cmp(&accents(right)))
         .then_with(|| right.cmp(left))
+}
+
+/// The letter an accented Latin letter is made of, or the character itself.
+fn base(character: char) -> char {
+    const FOLDS: [(&str, char); 14] = [
+        ("àáâãäåāăą", 'a'),
+        ("ÀÁÂÃÄÅĀĂĄ", 'A'),
+        ("çćĉċč", 'c'),
+        ("ÇĆĈĊČ", 'C'),
+        ("èéêëēĕėęě", 'e'),
+        ("ÈÉÊËĒĔĖĘĚ", 'E'),
+        ("ìíîïĩīĭį", 'i'),
+        ("ÌÍÎÏĨĪĬĮ", 'I'),
+        ("ñńņň", 'n'),
+        ("ÑŃŅŇ", 'N'),
+        ("òóôõöøōŏő", 'o'),
+        ("ÒÓÔÕÖØŌŎŐ", 'O'),
+        ("ùúûüũūŭůűų", 'u'),
+        ("ÙÚÛÜŨŪŬŮŰŲ", 'U'),
+    ];
+    FOLDS.iter().find(|(accented, _)| accented.contains(character)).map_or(character, |(_, plain)| *plain)
 }
 
 fn class(character: char) -> u8 {
@@ -173,4 +198,19 @@ fn tags_of<'a>(document: &'a OpenApiDocument, operation: &'a DocNode) -> &'a [Do
         .get(operation, TAGS, View::Resolved)
         .filter(|tags| tags.kind == Kind::Array)
         .map_or(&[], |tags| tags.items.as_slice())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::collate;
+    use std::cmp::Ordering;
+
+    #[test]
+    fn accents_sort_with_their_letter_and_after_the_plain_one() {
+        assert_eq!(collate("é", "f"), Ordering::Less);
+        assert_eq!(collate("e", "é"), Ordering::Less);
+        assert_eq!(collate("éa", "eb"), Ordering::Less);
+        assert_eq!(collate("a", "B"), Ordering::Less);
+        assert_eq!(collate("a", "A"), Ordering::Less);
+    }
 }

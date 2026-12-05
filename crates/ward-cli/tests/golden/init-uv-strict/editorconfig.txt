@@ -1,0 +1,13 @@
+# ward-owned: editorconfig v1 begin
+root = true
+
+[*]
+max_line_length = 100
+indent_style = space
+insert_final_newline = true
+ward_max_blank_lines = 1
+
+[*.py]
+indent_size = 4
+ward_max_blank_lines = 2
+# ward-owned: editorconfig v1 end
