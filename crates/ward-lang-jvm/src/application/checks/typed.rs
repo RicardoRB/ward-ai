@@ -11,6 +11,7 @@ use crate::domain::checks::{enum_switch, typed_scope};
 use crate::domain::checks::call_facts;
 use crate::domain::checks::operands::{self, Range};
 use crate::domain::checks::blocks;
+use crate::domain::checks::bodies;
 use crate::domain::checks::classes;
 use crate::domain::checks::declared;
 use crate::domain::checks::imports::{self, IllegalImports};
@@ -350,6 +351,7 @@ fn syntax_checks() -> Vec<(String, CheckFactory)> {
     all.extend(class_checks());
     all.extend(declared_checks());
     all.extend(structure_checks());
+    all.extend(body_checks());
     all
 }
 
@@ -585,6 +587,25 @@ fn structure_checks() -> Vec<(String, CheckFactory)> {
             pattern_or(body, "extended-class-name-format", "^.*Exception$|^.*Error$|^.*Throwable$")?,
         );
         built(body, find)
+    })));
+    all
+}
+
+fn body_checks() -> Vec<(String, CheckFactory)> {
+    let table: [Plain; 5] = [
+        ("unnecessary-constructor", bodies::unnecessary_constructor),
+        ("loop-ends-with-branch", bodies::loop_ends_with_branch),
+        ("identical-catch-branches", bodies::identical_catch_branches),
+        ("overwritten-parameter", bodies::overwritten_parameter),
+        ("parameter-assignment", bodies::parameter_assignment),
+    ];
+    let mut all: Vec<(String, CheckFactory)> =
+        table.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect();
+    all.push(("hide-utility-class-constructor".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, bodies::hide_utility_class_constructor(body.optional_strings("ignore-annotated-by")?))
+    })));
+    all.push(("explicit-initialization".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, bodies::explicit_initialization(body.boolean_or("only-object-references", false)?))
     })));
     all
 }

@@ -177,17 +177,18 @@ const ASSIGNMENT_OPERATORS: [&str; 12] = [
 ];
 const ASSIGNMENT_PARTS: usize = 3;
 
+/// Whether a node is an assignment expression.
+#[must_use]
+pub fn is_assignment(node: &SyntaxNode) -> bool {
+    node.kind == "expression"
+        && node.children.len() == ASSIGNMENT_PARTS
+        && ASSIGNMENT_OPERATORS.contains(&node.children[1].kind.as_str())
+}
+
 /// The assignment expressions below `root`.
 #[must_use]
 pub fn assignments(root: &SyntaxNode) -> Vec<&SyntaxNode> {
-    all_descendants(root)
-        .into_iter()
-        .filter(|node| {
-            node.kind == "expression"
-                && node.children.len() == ASSIGNMENT_PARTS
-                && ASSIGNMENT_OPERATORS.contains(&node.children[1].kind.as_str())
-        })
-        .collect()
+    all_descendants(root).into_iter().filter(|node| is_assignment(node)).collect()
 }
 
 /// The text of the target of an assignment.
