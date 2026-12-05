@@ -5,6 +5,7 @@
 //! [`crate::infrastructure::csharp::CSharpFrontend`] shapes, and the rule kinds that tree keeps
 //! from `CSharpParser.g4`.
 
+mod directives;
 mod formatter;
 mod layout;
 mod parse;

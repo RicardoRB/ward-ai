@@ -65,6 +65,59 @@ impl ScopeAnalysis for CachedScopes {
     }
 }
 
+/// A [`ScopeAnalysis`] that remembers the scopes it built last on each thread, so two analyses of
+/// the same file in a row (the scope rules, then the flow lowering) build them once; unlike
+/// [`CachedScopes`] it holds one file per thread, not every file of the run.
+pub struct LastScopes {
+    delegate: Arc<dyn ScopeAnalysis>,
+    last: Mutex<HashMap<std::thread::ThreadId, (String, Arc<UnitScopes>)>>,
+}
+
+impl LastScopes {
+    /// A memory of one file per thread in front of `delegate`.
+    #[must_use]
+    pub fn new(delegate: Arc<dyn ScopeAnalysis>) -> Self {
+        Self {
+            delegate,
+            last: Mutex::new(HashMap::new()),
+        }
+    }
+}
+
+impl ScopeAnalysis for LastScopes {
+    fn analyze(&self, unit: &SourceUnit, tree: &SyntaxNode) -> Arc<UnitScopes> {
+        let key = format!("{:?}|{}|{}", unit.language(), unit.path(), sha256(unit.text()));
+        let thread = std::thread::current().id();
+        let known = self.last.lock().unwrap_or_else(PoisonError::into_inner).get(&thread).cloned();
+        if let Some((_, scopes)) = known.filter(|(last, _)| *last == key) {
+            return scopes;
+        }
+        let fresh = self.delegate.analyze(unit, tree);
+        self.last
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(thread, (key, Arc::clone(&fresh)));
+        fresh
+    }
+
+    fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {
+        self.delegate.builtins(environments)
+    }
+
+    fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ScopeAnalysis>> {
+        let scoped = self.delegate.for_project(project)?;
+        Some(Arc::new(Self::new(scoped)))
+    }
+
+    fn project_digest(&self) -> String {
+        self.delegate.project_digest()
+    }
+
+    fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
+        self.delegate.project_class_bases()
+    }
+}
+
 /// A [`TypeFacts`] that asks once for the same path, text, classpath, spans and kinds.
 pub struct CachedTypeFacts {
     delegate: Arc<dyn TypeFacts>,

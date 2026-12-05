@@ -2,3 +2,5 @@
 
 mod common;
 mod fixtures;
+mod corpus;
+mod dependency;

@@ -1,0 +1,11 @@
+== QueryTests#setUp(0)
+graph QueryTests#setUp(0)
+B0 [expression@7] -> B1
+  s:call make@Application:Application(1)
+B1 [exit]
+== QueryTests#testAsync(0)
+graph QueryTests#testAsync(0)
+B0 [declaration@10, expression@11] -> B1
+  w:async r:async
+  s:call XCTAssertTrue(1)
+B1 [exit]

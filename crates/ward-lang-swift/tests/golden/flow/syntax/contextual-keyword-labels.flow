@@ -1,0 +1,20 @@
+== bind(2)
+graph bind(2)
+B0 [expression@4] -> B1
+  p:owner p:setter r:setter
+  s:call setter(1)
+B1 [exit]
+== access(4)
+graph access(4)
+B0 [expression@8] -> B1
+  p:get p:set p:willSet p:didSet r:get r:set r:willSet r:didSet
+B1 [exit]
+== start(1)
+graph start(1)
+B0 [expression@12, expression@15] -> B1
+  p:owner r:owner r:owner r:owner r:value
+  s:call print(2)
+  s:call bind(2)
+  s:call access(4)
+  s:call print(1)
+B1 [exit]

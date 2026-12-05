@@ -1,0 +1,5 @@
+== consumeToken(1)
+graph consumeToken(1)
+B0 [entry] -> B1
+  p:value
+B1 [exit]

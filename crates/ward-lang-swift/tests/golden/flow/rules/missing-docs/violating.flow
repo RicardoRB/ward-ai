@@ -1,0 +1,25 @@
+== a(0)
+graph a(0)
+B0 [entry] -> B1
+B1 [exit]
+== b(0)
+graph b(0)
+B0 [entry] -> B1
+B1 [exit]
+== C#init(1)
+graph C#init(1)
+B0 [entry] -> B1
+  p:argument
+B1 [exit]
+== P#g(0)
+graph P#g(0)
+B0 [entry] -> B1
+B1 [exit]
+== T#skipped(0)
+graph T#skipped(0)
+B0 [entry] -> B1
+B1 [exit]
+== Plain#exposed(0)
+graph Plain#exposed(0)
+B0 [entry] -> B1
+B1 [exit]

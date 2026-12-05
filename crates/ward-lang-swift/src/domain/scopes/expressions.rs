@@ -27,6 +27,12 @@ pub(crate) fn assignment(operators: &SyntaxNode) -> String {
     }
 }
 
+/// Whether the first operation assigns, plainly or compounded.
+pub(crate) fn assigns_to(operators: &SyntaxNode) -> bool {
+    let operator = assignment(operators);
+    operator == "=" || COMPOUND.contains(&operator.as_str())
+}
+
 /// The identifier a chain of single-child expressions wraps, if it is just a name.
 pub(crate) fn plain_name(node: &SyntaxNode) -> Option<&SyntaxNode> {
     let mut current = node;

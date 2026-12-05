@@ -1,0 +1,5 @@
+== run(2)
+graph run(2)
+B0 [entry] -> B1
+  p:first p:second
+B1 [exit]

@@ -3,7 +3,13 @@ mod declared_state;
 mod flowed;
 mod kotlin;
 pub mod kotlin_taint;
+mod leftovers;
+mod modules;
+mod nullness;
+mod serial_types;
+mod singles;
 mod statements;
+mod targets;
 pub mod taint;
 mod typed;
 
@@ -28,6 +34,12 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(flowed::checks());
         all.extend(kotlin::checks());
         all.extend(declared_state::checks());
+        all.extend(nullness::checks());
+        all.extend(serial_types::checks());
+        all.extend(singles::checks());
+        all.extend(modules::checks());
+        all.extend(leftovers::checks());
+        all.extend(targets::checks());
         all
     }
 }

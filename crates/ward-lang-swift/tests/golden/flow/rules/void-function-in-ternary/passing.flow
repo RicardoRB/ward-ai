@@ -1,0 +1,7 @@
+== compute(1)
+graph compute(1)
+B0 [expression@9] -> B1
+  p:data r:data r:data
+  s:member isEmpty@data:Int(1)
+  s:call expensiveComputation(1)
+B1 [exit]

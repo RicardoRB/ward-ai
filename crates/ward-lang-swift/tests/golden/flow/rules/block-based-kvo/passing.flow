@@ -1,0 +1,5 @@
+== Watcher#start(0)
+graph Watcher#start(0)
+B0 [expression@2] -> B1
+  s:call observe(1)
+B1 [exit]

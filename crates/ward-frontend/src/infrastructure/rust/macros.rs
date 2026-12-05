@@ -2,7 +2,7 @@
 //! std macros whose arguments are expressions are parsed again, as `RustMacroArguments` does.
 
 use super::builder::{B, named};
-use crate::infrastructure::java::node::{J, r};
+use crate::infrastructure::java::node::{J, UNPLACED, r};
 use tree_sitter::{Node, Parser};
 
 /// The macros of std whose arguments are expressions.
@@ -63,6 +63,14 @@ impl B<'_, '_> {
         let mut out = self.macro_head(n);
         if let Some(tt) = self.token_tree_of(n) {
             match self.arguments_of(n, tt) {
+                // 0.12.x leaves the comments among the arguments of a statement macro for the closing delimiter.
+                Some(mut args) if args.len() > 2 => {
+                    let close = args.pop();
+                    let open = args.remove(0);
+                    out.push(open);
+                    out.push(r(UNPLACED, args));
+                    out.extend(close);
+                }
                 Some(args) => out.extend(args),
                 None => out.extend(self.delimited(tt.start_byte(), tt.end_byte())),
             }
@@ -205,10 +213,12 @@ impl B<'_, '_> {
     /// The children of `macroArguments`: expressions, named arguments, `,` and `;`.
     fn macro_arguments(&self, array: Node) -> Vec<J> {
         let mut out = Vec::new();
+        let mut attrs = Vec::new();
         let mut cursor = array.walk();
         for c in array.children(&mut cursor) {
             match c.kind() {
                 "[" | "]" | "line_comment" | "block_comment" => {}
+                "attribute_item" => attrs.push(self.outer_attr(c)),
                 "," | ";" => out.push(self.tok_at(c.start_byte())),
                 "assignment_expression" if self.named_argument(c) => {
                     let mut arg = Vec::new();
@@ -219,7 +229,7 @@ impl B<'_, '_> {
                     }
                     out.push(r("macroNamedArgument", arg));
                 }
-                _ => out.push(self.expr(c)),
+                _ => out.push(self.attributed(std::mem::take(&mut attrs), c)),
             }
         }
         out
@@ -329,8 +339,6 @@ impl B<'_, '_> {
         }
         let name = if self.is_ident(i + 1) {
             r("identifier", vec![self.tok(i + 1)])
-        } else if self.kind(i + 1) == "'self'" {
-            self.tok(i + 1)
         } else {
             r("keyword", vec![self.tok(i + 1)])
         };

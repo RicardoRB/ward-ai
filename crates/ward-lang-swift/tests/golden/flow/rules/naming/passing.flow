@@ -1,0 +1,21 @@
+== UserStore#_loadConfig(0)
+graph UserStore#_loadConfig(0)
+B0 [entry] -> B1
+B1 [exit]
+== UserStore#`default`(0)
+graph UserStore#`default`(0)
+B0 [entry] -> B1
+B1 [exit]
+== match(1)
+graph match(1)
+B0 [expression@9] -> B3:true B4:true
+  p:code r:code
+B1 [exit]
+B2 [empty] -> B1
+B3 [case_label@10, break_statement@10] -> B2
+B4 [default_label@11, break_statement@11] -> B2
+== ==(2)
+graph ==(2)
+B0 [expression@15] -> B1
+  p:lhs p:rhs
+B1 [exit]

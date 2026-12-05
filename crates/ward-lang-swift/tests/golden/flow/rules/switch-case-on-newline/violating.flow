@@ -1,0 +1,23 @@
+== describe(2)
+graph describe(2)
+B0 [expression@2] -> B2:true B3:true B4:true
+  p:value p:pair r:value
+B1 [exit]
+B2 [case_label@3, return_statement@3] -> B1
+B3 [case_label@4, return_statement@4] -> B1
+  w:other r:other
+B4 [default_label@5, return_statement@5] -> B1
+== named(1)
+graph named(1)
+B0 [expression@10] -> B3:true B4:true B5:true B6:true B2:false
+  p:value r:value
+B1 [exit]
+B2 [empty] -> B1
+B3 [case_label@11, return_statement@11] -> B1
+B4 [case_label@12, return_statement@12] -> B1
+  w:text r:text
+  s:member isEmpty@text(1)
+B5 [case_label@13, return_statement@14] -> B1
+  w:text r:text
+  s:member count@text(1)
+B6 [case_label@15, return_statement@16] -> B1

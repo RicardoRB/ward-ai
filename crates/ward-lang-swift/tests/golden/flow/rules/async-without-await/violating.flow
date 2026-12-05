@@ -1,0 +1,43 @@
+== load(0)
+graph load(0)
+B0 [return_statement@2] -> B1
+B1 [exit]
+== Other#load(0)
+graph Other#load(0)
+B0 [expression@8] -> B1
+B1 [exit]
+== Other#load(1)
+graph Other#load(1)
+B0 [expression@9] -> B1
+  p:again
+B1 [exit]
+== Other#nested(0)
+graph Other#nested(0)
+B0 [return_statement@12] -> B1
+B1 [exit]
+== Other#inner(0)
+graph Other#inner(0)
+B0 [expression@11] -> B1
+B1 [exit]
+== Plain#load(0)
+graph Plain#load(0)
+B0 [expression@16] -> B1
+B1 [exit]
+== Fetcher#urlSession(3)
+graph Fetcher#urlSession(3)
+B0 [expression@20] -> B1
+  p:session p:dataTask p:response
+B1 [exit]
+== Fetcher#perform(0)
+graph Fetcher#perform(0)
+B0 [entry] -> B1
+B1 [exit]
+== NotAnIntent#perform(0)
+graph NotAnIntent#perform(0)
+B0 [entry] -> B1
+B1 [exit]
+== NotAnIntent#urlSession(3)
+graph NotAnIntent#urlSession(3)
+B0 [expression@26] -> B1
+  p:session p:dataTask p:response
+B1 [exit]

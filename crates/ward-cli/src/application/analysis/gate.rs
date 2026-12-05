@@ -12,7 +12,7 @@ use std::rc::Rc;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit, finding_order};
 use ward_analysis_api::domain::port::DependencySupport;
-use ward_analysis_engine::application::rule::FrontendSupport;
+use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine};
 use ward_analysis_engine::application::selection::RuleSet;
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleRunResult};
 
@@ -91,6 +91,7 @@ impl AnalysisGate {
         findings.extend(engine.run_project(units, &frontends, rules));
         findings.extend(engine.run_symbols(units, &frontends, &dependencies, rules, &files));
         findings.extend(engine.run_duplicates(units, &frontends, rules));
+        let mut findings = RuleEngine::without_declared(findings, units, &frontends);
         findings.sort_by(finding_order);
         findings.dedup();
         let kept = self.focused(excluded(findings, set));
@@ -140,7 +141,8 @@ fn project_version(engine: &str, frontends: &[FrontendSupport]) -> String {
         .iter()
         .map(|support| {
             let scopes = support.scopes().map(|scopes| scopes.project_digest()).unwrap_or_default();
-            scopes + &support.flow().map(|flow| flow.project_digest()).unwrap_or_default()
+            let facts = support.type_facts().map(|facts| facts.project_digest()).unwrap_or_default();
+            scopes + &support.flow().map(|flow| flow.project_digest()).unwrap_or_default() + &facts
         })
         .collect();
     if digest.iter().all(String::is_empty) { engine.to_owned() } else { format!("{engine}+{}", sha256(&digest.join("|"))) }

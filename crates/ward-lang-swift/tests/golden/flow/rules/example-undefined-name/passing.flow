@@ -1,0 +1,23 @@
+== Sizes#total(2)
+graph Sizes#total(2)
+B0 [declaration@7] -> B2
+  p:items p:bound r:bound w:sum
+B1 [exit]
+B2 [empty] -> B3:true B4:false
+B3 [for_header@8, expression@9] -> B2
+  r:items w:item r:sum r:item w:sum
+B4 [condition@11] -> B6:true B5:false
+  r:items w:first
+  s:member first@items:Int(1)
+B5 [return_statement@11] -> B1
+  r:sum
+B6 [declaration@12, expression@13, return_statement@14] -> B1
+  r:items w:doubled r:doubled r:first r:sum
+  s:call map@items:Int(1)
+  s:call Date(0)
+  s:call print(3)
+== Child#read(0)
+graph Child#read(0)
+B0 [expression@19] -> B1
+  s:call inherited(0)
+B1 [exit]

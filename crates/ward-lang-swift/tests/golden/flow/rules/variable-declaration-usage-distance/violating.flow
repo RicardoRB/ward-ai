@@ -1,0 +1,6 @@
+== load(0)
+graph load(0)
+B0 [declaration@2, declaration@3, declaration@4, declaration@5, declaration@6, expression@7] -> B1
+  w:total w:a w:b w:c w:d r:total
+  s:call print(1)
+B1 [exit]

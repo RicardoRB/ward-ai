@@ -1,0 +1,5 @@
+== pick(1)
+graph pick(1)
+B0 [expression@1] -> B1
+  p:value r:value
+B1 [exit]

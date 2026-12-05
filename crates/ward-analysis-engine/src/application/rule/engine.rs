@@ -81,10 +81,38 @@ impl RuleEngine {
             analyze_unit(unit, &support, &prepared, self.file_work.as_ref(), &related)
         });
         runs.into_iter().for_each(|run| collector.add_all(run));
-        collector.result()
+        let result = collector.result();
+        let findings = Self::without_declared(result.findings().to_vec(), units, frontends);
+        RuleRunResult::new(findings, result.execution_errors().to_vec(), result.not_run().to_vec())
     }
 
-    /// Like [`Self::run`], reading each unit's outcome from `cache` when neither the unit, the rules
+    /// `findings` without those that the units of their language declare hidden together (see
+    /// `FindingSuppression::project`), such as a file a parent module declares as test code. A
+    /// cached run leaves this to the caller, which applies it once over every finding it gathers.
+    #[must_use]
+    pub fn without_declared(
+        findings: Vec<AnalysisFinding>,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+    ) -> Vec<AnalysisFinding> {
+        let hides: Vec<_> = frontends
+            .iter()
+            .map(|support| {
+                let own: Vec<SourceUnit> = units
+                    .iter()
+                    .filter(|unit| unit.language() == support.language())
+                    .cloned()
+                    .collect();
+                support.suppression().project(&own)
+            })
+            .collect();
+        findings
+            .into_iter()
+            .filter(|finding| !hides.iter().any(|hidden| hidden(finding)))
+            .collect()
+    }
+
+    /// Like [`Self::run`] (without [`Self::without_declared`]), reading each unit's outcome from `cache` when neither the unit, the rules
     /// nor `version` changed, and writing what it analyses.
     #[must_use]
     pub fn run_cached(

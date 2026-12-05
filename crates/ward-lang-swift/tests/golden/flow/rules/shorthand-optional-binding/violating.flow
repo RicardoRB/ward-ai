@@ -1,0 +1,10 @@
+== show(1)
+graph show(1)
+B0 [condition@2] -> B4:true B3:false
+  p:name r:name r:name r:name w:name
+B1 [exit]
+B2 [empty] -> B1
+B3 [empty] -> B2
+B4 [expression@2] -> B2
+  r:name
+  s:call print(1)

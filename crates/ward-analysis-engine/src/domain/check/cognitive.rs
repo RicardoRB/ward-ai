@@ -71,4 +71,8 @@ impl RuleCheck for CognitiveComplexityCheck {
             })
             .collect()
     }
+
+    fn node_kinds(&self) -> BTreeSet<String> {
+        self.kinds.clone()
+    }
 }

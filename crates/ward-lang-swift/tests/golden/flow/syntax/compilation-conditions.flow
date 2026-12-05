@@ -1,0 +1,8 @@
+== describe(1)
+graph describe(1)
+B0 [expression@21] -> B3:true B4:true B2:false
+  p:failure r:failure
+B1 [exit]
+B2 [empty] -> B1
+B3 [case_label@22, return_statement@22] -> B1
+B4 [case_label@27, return_statement@27] -> B1

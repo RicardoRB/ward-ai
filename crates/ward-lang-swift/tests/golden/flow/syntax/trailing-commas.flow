@@ -1,0 +1,24 @@
+== total(2)
+graph total(2)
+B0 [expression@5] -> B1
+  p:first p:second r:first r:second
+B1 [exit]
+== run(2)
+graph run(2)
+B0 [expression@9] -> B1
+  p:times p:body r:body r:times
+  s:call body(1)
+B1 [exit]
+== start(1)
+graph start(1)
+B0 [expression@31, declaration@36, expression@39, declaration@40, expression@41, declaration@42, expression@43] -> B1
+  p:owner r:value r:owner r:owner w:action r:action w:items r:items r:a r:b w:join r:join
+  s:call run(1)
+  s:call print(1)
+  s:call print(1)
+  s:call action(0)
+  s:call print(3)
+  s:call join(2)
+  s:call Table(0)
+  s:call print(3)
+B1 [exit]

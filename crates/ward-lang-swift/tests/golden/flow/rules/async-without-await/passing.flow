@@ -1,0 +1,27 @@
+== load(0)
+graph load(0)
+B0 [return_statement@2] -> B1
+  s:call fetch(0)
+B1 [exit]
+== Fixed#load(0)
+graph Fixed#load(0)
+B0 [expression@10] -> B1
+B1 [exit]
+== Store#load(0)
+graph Store#load(0)
+B0 [expression@14] -> B1
+B1 [exit]
+== Store#save(2)
+graph Store#save(2)
+B0 [entry] -> B1
+  p:value p:target
+B1 [exit]
+== Session#urlSession(3)
+graph Session#urlSession(3)
+B0 [expression@19] -> B1
+  p:session p:dataTask p:response
+B1 [exit]
+== OpenThing#perform(0)
+graph OpenThing#perform(0)
+B0 [expression@24] -> B1
+B1 [exit]

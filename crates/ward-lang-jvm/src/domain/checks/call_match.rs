@@ -173,7 +173,7 @@ fn is_statement(call: &SyntaxNode, visit: &Visit) -> bool {
 }
 
 /// Whether the statement gives the value of a switch expression, not of a switch statement.
-fn yields(ancestors: &[&SyntaxNode]) -> bool {
+pub(super) fn yields(ancestors: &[&SyntaxNode]) -> bool {
     ancestors.len() >= SWITCH_VALUE_PATH.len()
         && SWITCH_VALUE_PATH
             .iter()

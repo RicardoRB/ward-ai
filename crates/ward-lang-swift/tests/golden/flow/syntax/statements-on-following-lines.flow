@@ -1,0 +1,38 @@
+== Cache#init(1)
+graph Cache#init(1)
+B0 [expression@7] -> B1
+  p:request r:request
+  s:write request@this(1)
+B1 [exit]
+== Cache#load(0)
+graph Cache#load(0)
+B0 [declaration@11, declaration@13, expression@14, expression@15, return_statement@16] -> B1
+  w:total r:total w:value r:value r:value
+  s:member size@request(1)
+  s:member overhead@request(1)
+  s:call load@(owneras?Loader)(0)
+  s:call print(1)
+  s:call forEach@[value](1)
+B1 [exit]
+== Cache#check(0)
+graph Cache#check(0)
+B0 [condition@20] -> B4:true B3:false
+  s:member isEmpty@$0(1)
+  s:call contains@items(1)
+B1 [exit]
+B2 [empty] -> B5
+B3 [empty] -> B2
+B4 [expression@21] -> B2
+  s:call print(1)
+B5 [condition@23] -> B7:true B6:false
+  w:next
+  s:call next@iterator(0)
+B6 [empty] -> B8
+B7 [expression@24] -> B5
+  r:next
+  s:call print(1)
+B8 [empty] -> B9:true B10:false
+B9 [for_header@26, expression@27] -> B8
+  w:item r:item
+  s:call print(1)
+B10 [empty] -> B1

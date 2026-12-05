@@ -1,4 +1,6 @@
 //! The declarative checks that only Swift rules use, and the providers a Swift run registers.
+pub mod taint;
+
 use crate::domain::checks::layout::{self, DeploymentTarget};
 use crate::domain::checks::{contents, documentation, redundant};
 use crate::domain::checks::support::{Find, FindCheck, ValueCheck, ValueFind};
@@ -225,5 +227,5 @@ impl CheckProvider for SwiftCheckProvider {
 /// Every provider a run over Swift files registers: the shared checks, then the Swift ones.
 #[must_use]
 pub fn swift_providers() -> Vec<Box<dyn CheckProvider>> {
-    vec![Box::new(CoreCheckProvider), Box::new(SwiftCheckProvider)]
+    vec![Box::new(CoreCheckProvider), Box::new(SwiftCheckProvider), Box::new(taint::swift_taint_provider())]
 }

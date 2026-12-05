@@ -114,7 +114,8 @@ record CSharpSpacing(String prev, CSharpRole prevRole, String next, CSharpRole n
    * @return the spacing
    */
   Kind spacing() {
-    if (noSpaceBefore() || noSpaceAfter()) {
+    final boolean shift = prevRole == CSharpRole.SHIFT_PART && nextRole == CSharpRole.SHIFT_PART;
+    if (shift || noSpaceBefore() || noSpaceAfter()) {
       return Kind.NONE;
     }
     if (spaceRequired()) {

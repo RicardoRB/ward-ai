@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use ward_analysis_api::application::{CachedScopes, CachedTypeFacts, sha256};
+use ward_analysis_api::application::{CachedScopes, CachedTypeFacts, LastScopes, sha256};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{
     AnalysisFailed, FilePhase, FileWork, LanguageFrontend, NoScopes, ParseResult, ProjectContext,
@@ -71,6 +71,20 @@ fn scopes_are_built_once_for_the_same_language_path_and_text() {
 }
 
 #[test]
+fn the_last_scopes_are_remembered_until_another_file_is_analysed() {
+    let inner = Arc::new(Counting::default());
+    let last = LastScopes::new(inner.clone());
+    let first = last.analyze(&unit("x = 1"), &tree());
+    assert!(Arc::ptr_eq(&first, &last.analyze(&unit("x = 1"), &tree())));
+    last.analyze(&unit("x = 2"), &tree());
+    last.analyze(&unit("x = 1"), &tree());
+    assert_eq!(inner.calls.load(Ordering::SeqCst), 3);
+    assert_eq!(last.builtins(&BTreeSet::new()).len(), 1);
+    assert_eq!(last.project_digest(), "digest");
+    assert_eq!(last.project_class_bases()["A"], ["B"]);
+}
+
+#[test]
 fn a_cache_over_a_project_free_analysis_stays_as_it_is() {
     let project = ProjectContext {
         units: vec![unit("x")],
@@ -78,6 +92,7 @@ fn a_cache_over_a_project_free_analysis_stays_as_it_is() {
         frontend: Arc::new(Frontend),
     };
     assert!(CachedScopes::new(Arc::new(Counting::default())).for_project(&project).is_none());
+    assert!(LastScopes::new(Arc::new(Counting::default())).for_project(&project).is_none());
     assert!(NoScopes.for_project(&project).is_none());
     assert_eq!(NoScopes.project_digest(), "");
     assert!(NoScopes.project_class_bases().is_empty());
@@ -111,6 +126,8 @@ fn a_cache_over_a_project_analysis_caches_the_project_one() {
     };
     let scoped = CachedScopes::new(Arc::new(Projected)).for_project(&project).unwrap();
     assert_eq!(scoped.project_digest(), "digest");
+    let last = LastScopes::new(Arc::new(Projected)).for_project(&project).unwrap();
+    assert_eq!(last.project_digest(), "digest");
 }
 
 struct Facts {

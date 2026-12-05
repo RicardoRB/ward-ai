@@ -1,0 +1,7 @@
+== S#init(2)
+graph S#init(2)
+B0 [expression@5, expression@6] -> B1
+  p:a p:b r:a r:b
+  s:write a@this(1)
+  s:write b@this(1)
+B1 [exit]
