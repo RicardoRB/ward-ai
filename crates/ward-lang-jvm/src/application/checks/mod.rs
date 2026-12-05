@@ -4,6 +4,7 @@ mod compat;
 mod declared_state;
 mod flowed;
 mod leftovers;
+mod misc;
 mod modules;
 mod nullness;
 mod numeric;
@@ -40,6 +41,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(compat::checks());
         all.extend(numeric::checks());
         all.extend(api::checks());
+        all.extend(misc::checks());
         all
     }
 }
