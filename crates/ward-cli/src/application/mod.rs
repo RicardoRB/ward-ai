@@ -8,6 +8,7 @@ pub mod format;
 pub mod gates;
 pub mod openapi;
 pub mod prerequisites;
+pub mod prompt_guard;
 pub mod run_mode;
 pub mod quality_loop;
 pub mod rules;

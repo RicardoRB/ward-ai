@@ -1,6 +1,7 @@
 //! A secret rule and the position of a match it reports.
 
 use super::allowlist::Allowlist;
+use crate::domain::gate::Severity;
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 #[derive(Debug, Clone)]
@@ -15,6 +16,7 @@ pub struct SecretRule {
     pub multiline: bool,
     pub allowlists: Vec<Allowlist>,
     pub message: String,
+    pub severity: Severity,
 }
 
 /// Where a match begins: 1-based line and column (in UTF-16 units, as Java counts).

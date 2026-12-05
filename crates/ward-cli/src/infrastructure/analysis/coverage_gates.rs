@@ -23,7 +23,8 @@ use ward_native_gates::application::coverage::{
 use ward_native_gates::domain::coverage::{Function, LineHits};
 use ward_native_gates::infrastructure::coverage as reports;
 
-const CONVENTIONAL: &str = "coverage.lcov";
+const PYTHON_REPORT: &str = "coverage.lcov";
+const NODE_REPORT: &str = "coverage/lcov.info";
 
 /// The check types this module runs.
 const TYPES: [&str; 2] = ["coverage", "crap"];
@@ -146,8 +147,17 @@ struct ReportGate {
     executor: Rc<dyn CommandExecutor>,
 }
 
+/// Where the coverage tool of each build tool writes its per-line report, relative to a module; a
+/// tool without a conventional location (Swift, Cargo, .NET, Go, sources only) needs `report`.
 fn conventional(tool: BuildTool) -> Result<String, String> {
-    if tool == BuildTool::None { Err(tool.display_name().to_owned()) } else { Ok(CONVENTIONAL.to_owned()) }
+    let path = match tool {
+        BuildTool::Maven => "target/site/jacoco/jacoco.xml",
+        BuildTool::Gradle => "build/reports/jacoco/test/jacocoTestReport.xml",
+        BuildTool::Npm | BuildTool::Pnpm | BuildTool::Yarn | BuildTool::Bun => NODE_REPORT,
+        BuildTool::Uv | BuildTool::Poetry | BuildTool::Pdm | BuildTool::Hatch | BuildTool::Pip => PYTHON_REPORT,
+        _ => return Err(tool.display_name().to_owned()),
+    };
+    Ok(path.to_owned())
 }
 
 /// What the command of the check did before the reports are read.
@@ -250,6 +260,13 @@ mod tests {
         let executor: Rc<dyn CommandExecutor> = Rc::new(ProcessCommandExecutor);
         let units: Rc<dyn SourceUnits> = Rc::new(FileSystemSourceUnits::new(Rc::clone(&executor)));
         CoverageNativeGates::new(executor, units, Box::new(UnavailableNativeGates))
+    }
+
+    #[test]
+    fn each_build_tool_has_the_conventional_report_of_its_coverage_tool() {
+        let path = |tool| conventional(tool).unwrap();
+        assert_eq!([path(BuildTool::Maven), path(BuildTool::Gradle), path(BuildTool::Pnpm), path(BuildTool::Poetry)], ["target/site/jacoco/jacoco.xml", "build/reports/jacoco/test/jacocoTestReport.xml", "coverage/lcov.info", "coverage.lcov"]);
+        assert_eq!([BuildTool::SwiftPm, BuildTool::Cargo, BuildTool::None].map(|tool| conventional(tool).unwrap_err()), ["SwiftPM", "Cargo", "sources only"]);
     }
 
     #[test]

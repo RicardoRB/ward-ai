@@ -45,10 +45,11 @@ impl PromptScan<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::gate::Severity;
     use ward_analysis_engine::domain::regex::JavaRegex;
 
     fn rules() -> Vec<SecretRule> {
-        let rule = |id: &str, pattern: &str, path: Option<&str>| SecretRule { id: id.to_owned(), regex: JavaRegex::new(pattern).ok(), path: path.and_then(|text| JavaRegex::new(text).ok()), keywords: Vec::new(), entropy: None, secret_group: 0, multiline: false, allowlists: Vec::new(), message: String::new() };
+        let rule = |id: &str, pattern: &str, path: Option<&str>| SecretRule { id: id.to_owned(), regex: JavaRegex::new(pattern).ok(), path: path.and_then(|text| JavaRegex::new(text).ok()), keywords: Vec::new(), entropy: None, secret_group: 0, multiline: false, allowlists: Vec::new(), message: String::new(), severity: Severity::Error };
         vec![rule("ward:secrets/token", "TOKEN-[0-9]{4}", None), rule("ward:secrets/in-env", "TOKEN-[0-9]{4}", Some(r"\.env$"))]
     }
 

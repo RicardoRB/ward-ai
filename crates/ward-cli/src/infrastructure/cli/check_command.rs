@@ -5,6 +5,7 @@ use super::{detect_command, document_command, emit, format_command, loop_command
 use crate::application::check_service::{CheckRunOptions, CheckService};
 use crate::application::documents::Documents;
 use crate::application::format::FormatService;
+use crate::application::prompt_guard::PromptGuard;
 use crate::application::quality_loop::QualityLoop;
 use crate::application::rules::RulesService;
 use crate::application::runner::{CheckProgress, NoProgress};
@@ -26,6 +27,8 @@ pub struct Services {
     pub documents: Box<dyn Documents>,
     pub vulnerabilities: Box<dyn VulnerabilityDatabases>,
     pub quality_loop: QualityLoop,
+    /// The guard of the agent prompt hooks.
+    pub prompts: PromptGuard,
     pub rules: RulesService,
     pub format: Rc<FormatService>,
     pub sink: Box<dyn ReportSink>,

@@ -114,6 +114,23 @@ impl RuleConfigFile {
         &self.problems
     }
 
+    /// The file cut to the rule tables whose id `rule` accepts and the `[select]` include and
+    /// exclude entries `entry` accepts; the shape problems stay.
+    #[must_use]
+    pub fn restricted(&self, rule: impl Fn(&str) -> bool, entry: impl Fn(&str) -> bool) -> Self {
+        let keep = |names: &[String]| names.iter().filter(|name| entry(name)).cloned().collect();
+        Self {
+            name: self.name.clone(),
+            select: Select {
+                include: keep(&self.select.include),
+                exclude: keep(&self.select.exclude),
+                ..self.select.clone()
+            },
+            rules: self.rules.iter().filter(|(id, _)| rule(id)).cloned().collect(),
+            problems: self.problems.clone(),
+        }
+    }
+
     /// The table header of rule `id`, such as `[rules.java.method-length]`.
     #[must_use]
     pub fn header(id: &str) -> String {

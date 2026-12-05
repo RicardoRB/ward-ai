@@ -1,6 +1,7 @@
 //! The `secrets` gate: runs the secret rules over the text files of a project.
 
 use crate::domain::gate::{Finding, GateOutcome, Severity, Status};
+use ward_analysis_engine::domain::regex::JavaRegex;
 use super::secrets_history::{History, HistoryFindings};
 use crate::domain::secrets::cache::{self, ResultCache};
 use crate::domain::secrets::{exclude_glob, OVER_BUDGET, Allowlist, SecretMatch, SecretRule, TextFile};
@@ -24,6 +25,8 @@ pub struct SecretsGate<'a> {
     pub history: Option<History<'a>>,
     /// The root of the project, where the history is read.
     pub root: std::path::PathBuf,
+    /// By rule id, the patterns of the paths that rule leaves out in `ward-rules.toml`.
+    pub rule_excludes: &'a [(String, Vec<JavaRegex>)],
 }
 
 /// The hits of one file and the rules the regex engine gave up on.
@@ -54,7 +57,8 @@ impl SecretsGate<'_> {
             Some(Ok(found)) => found,
             None => HistoryFindings::default(),
         };
-        findings.extend(past.hits.iter().map(|hit| self.finding(&hit.rule, Severity::Error, &format!("{} in commit {}", hit.message, hit.commit), Some(&hit.path), (hit.line, hit.column))));
+        findings.extend(past.hits.iter().map(|hit| self.finding(&hit.rule, self.severity_of(&hit.rule), &format!("{} in commit {}", hit.message, hit.commit), Some(&hit.path), (hit.line, hit.column))));
+        findings.retain(|found| !self.excluded(found));
         findings.sort_by(|left, right| (&left.file, left.line, left.column, &left.rule).cmp(&(&right.file, right.line, right.column, &right.rule)));
         let skipped = input.too_large.len() + over_budget.len() + past.gave_up.len();
         findings.extend(input.too_large.iter().map(|path| self.finding("not-scanned", Severity::Warning, "the file is larger than 8 MiB, so it was not scanned", Some(path), (0, 0))));
@@ -106,7 +110,17 @@ impl SecretsGate<'_> {
 
     fn hit(&self, file: &TextFile, rule: &str, hit: SecretMatch) -> Finding {
         let message = self.rules.iter().find(|candidate| candidate.id == rule).map_or("", |candidate| candidate.message.as_str());
-        self.finding(rule, Severity::Error, message, Some(&file.path), (hit.line, hit.column))
+        self.finding(rule, self.severity_of(rule), message, Some(&file.path), (hit.line, hit.column))
+    }
+
+    fn severity_of(&self, rule: &str) -> Severity {
+        self.rules.iter().find(|candidate| candidate.id == rule).map_or(Severity::Error, |candidate| candidate.severity)
+    }
+
+    /// Whether `ward-rules.toml` leaves the finding's path out for its rule.
+    fn excluded(&self, found: &Finding) -> bool {
+        let Some(path) = found.file.as_deref() else { return false };
+        self.rule_excludes.iter().any(|(id, patterns)| *id == found.rule && patterns.iter().any(|pattern| pattern.is_whole_match(path)))
     }
 
     fn finding(&self, rule: &str, severity: Severity, message: &str, file: Option<&String>, at: (u32, u32)) -> Finding {
@@ -132,6 +146,7 @@ mod tests {
             multiline: false,
             allowlists: Vec::new(),
             message: "found".to_owned(),
+            severity: Severity::Error,
         }]
     }
 
@@ -140,9 +155,19 @@ mod tests {
     }
 
     #[test]
+    fn a_rule_leaves_out_the_paths_ward_rules_names_and_its_severity_is_kept() {
+        let mut rules = gate_rules();
+        rules[0].severity = Severity::Warning;
+        let excludes = vec![("ward:secrets/t".to_owned(), vec![JavaRegex::new("gen/.*").unwrap()])];
+        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: None, history: None, root: std::path::PathBuf::new(), rule_excludes: &excludes };
+        let outcome = gate.execute(&input(&[("gen/a.txt", "TOKEN-0000"), ("src/b.txt", "TOKEN-1111")]));
+        assert_eq!(outcome.findings.iter().map(|f| (f.file.clone().unwrap(), f.severity)).collect::<Vec<_>>(), [("src/b.txt".to_owned(), Severity::Warning)]);
+    }
+
+    #[test]
     fn findings_name_file_line_and_column_in_report_order() {
         let rules = gate_rules();
-        let gate = SecretsGate { name: "secrets".to_owned(), rules: &rules, global: &[], cache: None, history: None, root: std::path::PathBuf::new() };
+        let gate = SecretsGate { name: "secrets".to_owned(), rules: &rules, global: &[], cache: None, history: None, root: std::path::PathBuf::new(), rule_excludes: &[] };
         let outcome = gate.execute(&input(&[("b.txt", "x\n  TOKEN-1234"), ("a.txt", "TOKEN-0000"), ("c.txt", "clean")]));
         assert_eq!((outcome.status, outcome.errors), (Status::Failed, 2));
         let places: Vec<(Option<String>, Option<u32>, Option<u32>)> = outcome.findings.iter().map(|f| (f.file.clone(), f.line, f.column)).collect();
@@ -153,7 +178,7 @@ mod tests {
     #[test]
     fn an_unreadable_file_is_an_execution_error_and_a_large_one_a_warning() {
         let rules = gate_rules();
-        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: None, history: None, root: std::path::PathBuf::new() };
+        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: None, history: None, root: std::path::PathBuf::new(), rule_excludes: &[] };
         let broken = ScanInput { errors: vec!["x: the file could not be read".to_owned()], ..input(&[]) };
         assert_eq!(gate.execute(&broken).status, Status::ExecutionError);
         let large = ScanInput { too_large: vec!["big.bin".to_owned()], ..input(&[("a", "")]) };
@@ -192,7 +217,7 @@ mod cache_tests {
     }
 
     fn rule(pattern: &str) -> SecretRule {
-        SecretRule { id: "ward:secrets/t".to_owned(), regex: JavaRegex::new(pattern).ok(), path: None, keywords: Vec::new(), entropy: None, secret_group: 0, multiline: false, allowlists: Vec::new(), message: "found".to_owned() }
+        SecretRule { id: "ward:secrets/t".to_owned(), regex: JavaRegex::new(pattern).ok(), path: None, keywords: Vec::new(), entropy: None, secret_group: 0, multiline: false, allowlists: Vec::new(), message: "found".to_owned(), severity: Severity::Error }
     }
 
     fn files(text: &str) -> ScanInput {
@@ -203,7 +228,7 @@ mod cache_tests {
     fn a_stored_result_is_reused_and_a_changed_file_runs_again() {
         let rules = [rule("TOKEN-[0-9]{4}")];
         let memory = Memory::default();
-        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: Some(&memory), history: None, root: std::path::PathBuf::new() };
+        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: Some(&memory), history: None, root: std::path::PathBuf::new(), rule_excludes: &[] };
         let first = gate.execute(&files("TOKEN-1234"));
         assert_eq!(memory.0.borrow().len(), 1);
         // A poisoned entry shows the second run reads the store instead of scanning.
@@ -220,7 +245,7 @@ mod cache_tests {
     fn a_rule_the_engine_gives_up_on_is_not_scanned_and_nothing_is_stored() {
         let rules = [rule(r"(?:a+)+\bX")];
         let memory = Memory::default();
-        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: Some(&memory), history: None, root: std::path::PathBuf::new() };
+        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: Some(&memory), history: None, root: std::path::PathBuf::new(), rule_excludes: &[] };
         let outcome = gate.execute(&files(&"a".repeat(64)));
         assert_eq!((outcome.status, outcome.warnings), (Status::Passed, 1));
         assert!(outcome.summary.ends_with("1 not scanned"));
@@ -250,13 +275,13 @@ mod history_tests {
     }
 
     fn rules() -> Vec<SecretRule> {
-        vec![SecretRule { id: "ward:secrets/t".to_owned(), regex: JavaRegex::new("TOKEN-[0-9]{4}").ok(), path: None, keywords: Vec::new(), entropy: None, secret_group: 0, multiline: false, allowlists: Vec::new(), message: "found".to_owned() }]
+        vec![SecretRule { id: "ward:secrets/t".to_owned(), regex: JavaRegex::new("TOKEN-[0-9]{4}").ok(), path: None, keywords: Vec::new(), entropy: None, secret_group: 0, multiline: false, allowlists: Vec::new(), message: "found".to_owned(), severity: Severity::Error }]
     }
 
     fn outcome(git: &Fake, excluded: &[regex::Regex]) -> GateOutcome {
         let rules = rules();
         let history = History { git, since: Some("2026-01-01".to_owned()), excluded };
-        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: None, history: Some(history), root: std::path::PathBuf::new() };
+        let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: None, history: Some(history), root: std::path::PathBuf::new(), rule_excludes: &[] };
         gate.execute(&ScanInput { files: Vec::new(), errors: Vec::new(), too_large: Vec::new() })
     }
 
