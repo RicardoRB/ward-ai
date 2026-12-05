@@ -5,6 +5,7 @@ use crate::domain::checks::close_resource::{self, Resources};
 use crate::domain::checks::declaration_facts::Declared;
 use crate::domain::checks::equals_inheritance::{self, Mode};
 use crate::domain::checks::exposed_state::{self, Criteria};
+use crate::domain::checks::inner_class_use;
 use crate::domain::checks::related_types::{self, Comparison, Pair};
 use crate::domain::checks::support::{TypedCheck, TypedHitCheck};
 use std::collections::BTreeMap;
@@ -19,6 +20,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             CheckFactory::new(equals_inheritance),
         ),
         ("related-types".to_owned(), CheckFactory::new(related_types)),
+        (
+            "inner-class-use".to_owned(),
+            CheckFactory::new(inner_class_use),
+        ),
         (
             "close-resource".to_owned(),
             CheckFactory::new(close_resource),
@@ -139,4 +144,12 @@ fn related_types(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         related_types::related_types(comparison, pair),
     );
     Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn inner_class_use(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let find = inner_class_use::inner_class_use(
+        body.boolean_or("anonymous", false)?,
+        body.boolean_or("constructor-only", false)?,
+    );
+    built(body, find)
 }

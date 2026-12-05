@@ -35,6 +35,7 @@ pub mod identity;
 pub mod imports;
 pub mod inherited;
 pub mod initialization;
+pub mod inner_class_use;
 pub mod javadoc;
 pub mod javadoc_layout;
 pub mod javadoc_more;
