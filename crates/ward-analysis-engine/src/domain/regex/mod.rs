@@ -157,6 +157,12 @@ impl Captures {
             .map(|(_, _, text)| text.as_str())
     }
 
+    /// The number of groups after the whole match.
+    #[must_use]
+    pub fn group_count(&self) -> usize {
+        self.groups.len().saturating_sub(1)
+    }
+
     /// The text of group `index`, empty when it did not take part.
     #[must_use]
     pub fn text(&self, index: usize) -> &str {

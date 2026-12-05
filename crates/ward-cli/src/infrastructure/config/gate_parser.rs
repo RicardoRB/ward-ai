@@ -31,6 +31,7 @@ pub fn parse(name: &str, gate: &Table) -> Result<GateConfiguration, WardError> {
         partial: partial(&at, gate)?,
         minimum: minimum(&at, &gate_type, gate)?,
         analysis: analysis_parser::parse(&at, &gate_type, gate)?,
+        exclude_paths: exclude_paths(&at, &gate_type, gate)?,
         gate_type,
         command,
     })
@@ -131,6 +132,18 @@ fn profiles(at: &str, gate: &Table) -> Result<Vec<String>, WardError> {
         }
     }
     Ok(profiles)
+}
+
+/// `exclude-paths` of a `secrets` check; other types do not read it.
+fn exclude_paths(at: &str, gate_type: &str, gate: &Table) -> Result<Vec<String>, WardError> {
+    let Some(value) = gate.get("exclude-paths").filter(|_| gate_type == "secrets") else {
+        return Ok(Vec::new());
+    };
+    let message = format!("'{at}.exclude-paths' must be an array of glob strings");
+    match value {
+        Value::Array(items) => strings_of(items, &message),
+        _ => Err(WardError::new(message)),
+    }
 }
 
 fn minimum(at: &str, gate_type: &str, gate: &Table) -> Result<Option<i64>, WardError> {
