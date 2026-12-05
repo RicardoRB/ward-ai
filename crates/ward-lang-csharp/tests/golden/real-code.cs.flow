@@ -1,0 +1,49 @@
+module
+  import Alias @1:7 from System.Collections.Generic
+  class CountChanged @3:14
+  class Wrapper @5:14
+  class @3:8 open
+    parameter count @3:31
+  class @5:8 open
+    variable Descriptor @7:47
+    function Run @11:17 [hoisted]
+    function @8:9
+      variable field @8:9
+      block @8:13
+    function @11:12
+      parameter n @11:25
+      block @12:5
+        variable values @13:19
+        variable handler @14:13
+        variable other @15:13
+        variable plain @17:13
+        lambda @14:23
+          parameter value @14:81
+          parameter other @14:92
+        lambda @15:21
+          parameter id @16:17
+        lambda @17:21
+          parameter x @17:30
+references
+  3:50 count read -> class parameter count @3:31
+  13:19 values write -> block variable values @13:19
+  13:40 n read -> function parameter n @11:25
+  14:13 handler write -> block variable handler @14:13
+  14:68 key read -> unresolved open
+  14:102 Ok read -> unresolved open
+  15:13 other write -> block variable other @15:13
+  16:30 Load read -> unresolved open
+  16:35 id read -> lambda parameter id @16:17
+  17:13 plain write -> block variable plain @17:13
+  17:36 x read -> lambda parameter x @17:30
+== Wrapper#.get(0)
+graph Wrapper#.get(0)
+B0 [return_statement@8] -> B1
+B1 [exit]
+== Wrapper#Run(1)
+graph Wrapper#Run(1)
+B0 [declaration_statement@13, declaration_statement@14, declaration_statement@15, declaration_statement@17] -> B1
+  p:n r:n w:values w:handler r:id w:other r:x w:plain
+  s:call Ok(0)
+  s:call Load(1)
+B1 [exit]

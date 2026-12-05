@@ -536,6 +536,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tree-sitter-c-sharp"
+version = "0.24.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "54b3cdb7aeae9018e60908aa18937708de29338c83ecf3701de534b23d365c30"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
 name = "tree-sitter-java"
 version = "0.23.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -669,6 +679,7 @@ name = "ward-frontend"
 version = "0.13.0-SNAPSHOT"
 dependencies = [
  "tree-sitter",
+ "tree-sitter-c-sharp",
  "tree-sitter-java",
  "tree-sitter-python",
  "ward-analysis-api",
@@ -682,6 +693,12 @@ version = "0.13.0-SNAPSHOT"
 [[package]]
 name = "ward-lang-csharp"
 version = "0.13.0-SNAPSHOT"
+dependencies = [
+ "toml",
+ "ward-analysis-api",
+ "ward-analysis-engine",
+ "ward-frontend",
+]
 
 [[package]]
 name = "ward-lang-jvm"

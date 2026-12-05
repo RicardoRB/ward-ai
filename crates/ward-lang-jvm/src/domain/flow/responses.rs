@@ -27,7 +27,7 @@ fn collect<'a>(node: &'a SyntaxNode, calls: &mut Vec<&'a SyntaxNode>) {
 }
 
 fn json_type(argument: &str) -> bool {
-    regex(r#"^"application/(?:[\w.-]+\+)?json(?:;[^"]*)?"$"#).is_whole_match(argument)
+    regex("^\"application/(?:[\\w.-]+\\+)?json(?:;[^\"]*)?\"$").is_whole_match(argument)
         || regex(r"^(?:[\w.]*\.)?MediaType\.APPLICATION_(?:PROBLEM_)?JSON(?:_UTF8)?(?:_VALUE)?$")
             .is_whole_match(argument)
 }

@@ -60,7 +60,8 @@ pub(super) fn prepare(
     let called = call_keys(graphs);
     let mut methods = LocalMethod::index(graphs);
     methods.retain(|key, _| called.contains(key));
-    let unfollowed = Unfollowed::of(graphs, &methods, spec);
+    methods.extend(reachable(related, &called, graphs));
+    let unfollowed = Unfollowed::of(graphs, related, &methods, spec);
     let checked = methods.clone();
     let guards = |graph: &ControlFlowGraph| guarded_calls::apply(graph, &checked);
     let methods: BTreeMap<String, LocalMethod> = methods
@@ -79,6 +80,40 @@ pub(super) fn prepare(
     }
     let effective = summarized(spec, &methods, &own);
     (own, effective)
+}
+
+/// The methods of the related files that the file calls, directly or through each other, keyed
+/// `owner#name/arity`. A name that two related files declare with one owner is left out.
+fn reachable(
+    related: &[ControlFlowGraph],
+    called: &BTreeSet<String>,
+    own: &[ControlFlowGraph],
+) -> BTreeMap<String, LocalMethod> {
+    let declared = LocalMethod::index_external(related);
+    let mut found: BTreeMap<String, LocalMethod> = BTreeMap::new();
+    let mut pending: BTreeSet<String> = called.clone();
+    let mut visited: BTreeSet<String> = BTreeSet::new();
+    let own_keys: BTreeSet<String> = own
+        .iter()
+        .filter_map(LocalMethod::parse)
+        .map(|method| method.key())
+        .collect();
+    while let Some(name) = pending.pop_first() {
+        if !visited.insert(name.clone()) {
+            continue;
+        }
+        for (key, method) in declared
+            .iter()
+            .filter(|(_, method)| method.name_key() == name)
+        {
+            if found.contains_key(key) || own_keys.contains(key) {
+                continue;
+            }
+            pending.extend(call_keys(std::slice::from_ref(&method.graph)));
+            found.insert(key.clone(), method.clone());
+        }
+    }
+    found
 }
 
 /// The `name/arity` of every call of the graphs.
