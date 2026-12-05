@@ -39,12 +39,6 @@ detect_platform() {
     arm64 | aarch64) arch=aarch64 ;;
     *) fail "unsupported architecture: $arch" ;;
   esac
-  if [ "$os" = linux ] && [ "$arch" = aarch64 ]; then
-    fail "no Linux aarch64 binary is published yet; build from source: https://github.com/$REPO#development"
-  fi
-  if [ "$os" = macos ] && [ "$arch" = x86_64 ]; then
-    fail "no macOS Intel binary is published; build the JAR from source and run it on JDK 25: https://github.com/$REPO#development"
-  fi
   if [ "$os" = windows ] && [ "$arch" = aarch64 ]; then
     info "no Windows ARM64 binary is published; installing x86_64, which runs under emulation"
     arch=x86_64
@@ -113,7 +107,9 @@ main() {
   trap 'rm -rf "$tmp"' EXIT INT TERM
 
   info "downloading $asset ($VERSION)"
-  download "$base_url/$archive" "$tmp/$archive" || fail "download failed: $base_url/$archive"
+  # Linux aarch64 and macOS Intel exist from 0.13.0; older releases have no such archive.
+  download "$base_url/$archive" "$tmp/$archive" \
+    || fail "download failed: $base_url/$archive (releases before 0.13.0 publish no $asset)"
   download "$base_url/$archive.sha256" "$tmp/$archive.sha256" \
     || fail "checksum download failed: $base_url/$archive.sha256"
   verify "$tmp/$archive" "$tmp/$archive.sha256"

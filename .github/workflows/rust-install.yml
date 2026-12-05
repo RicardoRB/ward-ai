@@ -1,0 +1,113 @@
+name: Rust install
+
+# Install scenarios of #1057: each target installs the locally built Rust artifact with the
+# current install script and prints `ward --version`; the Linux binaries also run in Alpine, which
+# has no glibc; the artifact names equal those of 0.12.x. The scripts download from a local HTTP
+# server through WARD_BASE_URL, so the scenario is the real script path with no release needed.
+
+on:
+  pull_request:
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "install.sh", "install.ps1", ".github/workflows/rust-package.yml", ".github/workflows/rust-install.yml"]
+  push:
+    branches: [main, "0.*"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "install.sh", "install.ps1", ".github/workflows/rust-package.yml", ".github/workflows/rust-install.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    uses: ./.github/workflows/rust-package.yml
+
+  names:
+    name: artifact names equal those of 0.12.x
+    needs: package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: rust-ward-*
+          path: assets
+          merge-multiple: true
+      - name: Compare with the 0.12.x names
+        run: |
+          set -euo pipefail
+          printf '%s\n' \
+            ward-linux-aarch64.tar.gz ward-linux-aarch64.tar.gz.sha256 \
+            ward-linux-x86_64.tar.gz ward-linux-x86_64.tar.gz.sha256 \
+            ward-macos-aarch64.tar.gz ward-macos-aarch64.tar.gz.sha256 \
+            ward-macos-x86_64.tar.gz ward-macos-x86_64.tar.gz.sha256 \
+            ward-windows-x86_64.zip ward-windows-x86_64.zip.sha256 | sort > expected.txt
+          ls assets | sort > actual.txt
+          diff expected.txt actual.txt
+          # The checksum files read `<hash>  <archive name>`, as shasum writes them.
+          for sum in assets/*.sha256; do
+            test "$(cut -d ' ' -f 3 "$sum")" = "$(basename "$sum" .sha256)"
+          done
+
+  install:
+    name: install (${{ matrix.platform }})
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, platform: linux-x86_64, alpine: true }
+          - { os: ubuntu-24.04-arm, platform: linux-aarch64, alpine: true }
+          - { os: macos-15, platform: macos-aarch64, alpine: false }
+          - { os: macos-15-intel, platform: macos-x86_64, alpine: false }
+          - { os: windows-2025, platform: windows-x86_64, alpine: false }
+    runs-on: ${{ matrix.os }}
+    env:
+      WARD_BASE_URL: http://127.0.0.1:8099
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            Cargo.toml
+            install.sh
+            install.ps1
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: rust-ward-${{ matrix.platform }}
+          path: assets
+
+      - name: Serve the artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          py="$(command -v python3 || command -v python)"
+          nohup "$py" -m http.server 8099 --bind 127.0.0.1 --directory assets >/dev/null 2>&1 &
+          sleep 2
+
+      - name: Install with install.sh
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          export WARD_INSTALL_DIR="$RUNNER_TEMP/ward-sh/bin"
+          sh install.sh
+          exe=ward
+          [ "${{ runner.os }}" = Windows ] && exe=ward.exe
+          out="$("$WARD_INSTALL_DIR/$exe" --version)"
+          echo "$out"
+          case "$out" in *"$expected"*) ;; *) echo "expected version $expected" >&2; exit 1 ;; esac
+          test -f "$RUNNER_TEMP/ward-sh/share/doc/ward/LICENSE"
+
+      - name: Install with install.ps1 (Windows PowerShell 5.1, as irm | iex)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:WARD_INSTALL_DIR = "$env:RUNNER_TEMP\ward-ps\bin"
+          Get-Content install.ps1 -Raw | Invoke-Expression
+          & "$env:WARD_INSTALL_DIR\ward.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw 'ward --version failed' }
+
+      - name: Run in Alpine, which has no glibc
+        if: matrix.alpine
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$RUNNER_TEMP/ward-sh/bin:/w:ro" alpine:3.22.2 /w/ward --version
