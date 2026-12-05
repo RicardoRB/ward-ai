@@ -79,7 +79,9 @@ fn append_command(content: &mut String, gate: &GateOption) {
 
 fn append_ward(content: &mut String, architecture: &WardArchitecture) {
     content.push_str(&format!("\n[checks.ward]\nenabled = true\nprofiles = [{EVERY_PROFILE}]\nuses = \"ward\"\n"));
-    content.push_str(&format!("\n[[checks.ward.layers]]\nfrom = {}\nforbidden = {}\n", names(&architecture.from), names(&architecture.forbidden)));
+    if !architecture.from.is_empty() {
+        content.push_str(&format!("\n[[checks.ward.layers]]\nfrom = {}\nforbidden = {}\n", names(&architecture.from), names(&architecture.forbidden)));
+    }
     if !architecture.cycle_roots.is_empty() {
         content.push_str(&format!("\n[checks.ward.cycles]\nroots = {}\n", names(&architecture.cycle_roots)));
     }

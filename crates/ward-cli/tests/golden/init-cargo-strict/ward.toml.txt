@@ -1,0 +1,37 @@
+version = 2
+
+[checks.cargo-clippy]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "cargo clippy --workspace --all-targets --all-features -- -D warnings"
+
+[checks.cargo-test]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "cargo test --workspace --all-features"
+
+[checks.coverage]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "cargo llvm-cov --workspace --all-features --lcov --output-path .ward/reports/coverage.lcov"
+report = ".ward/reports/coverage.lcov"
+minimum = 85
+
+[checks.cargo-mutants]
+enabled = true
+profiles = ["ci"]
+command = "cargo mutants --workspace"
+minimum = 60
+
+[checks.ward-format]
+enabled = true
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward-format"
+
+[checks.ward]
+enabled = true
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward"
+
+[checks.ward.cycles]
+roots = ["src"]

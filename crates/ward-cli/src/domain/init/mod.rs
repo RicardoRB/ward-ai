@@ -214,6 +214,10 @@ pub type Approval<'a> = &'a mut dyn FnMut(&compatibility::Finding) -> bool;
 pub trait ToolchainSetup {
     /// Whether the gates' executable runner (`uv`, `mvn` or a wrapper, ...) can run.
     fn runner_available(&self, project: &Project) -> bool;
+    /// Whether a gate's own tool, such as `cargo-llvm-cov`, is on the path.
+    fn tool_available(&self, _executable: &str) -> bool {
+        false
+    }
     /// The build files the gates change: the project's own first, then its modules'. `approve`
     /// answers whether a declared tool may move to the version the toolchain needs.
     fn plan_build(&self, project: &Project, gates: &[GateOption], preset: Option<Preset>, approve: Approval) -> Result<Vec<PlannedFileChange>, String>;

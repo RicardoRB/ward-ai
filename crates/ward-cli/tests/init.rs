@@ -154,7 +154,7 @@ fn what_this_build_does_not_write_yet_is_refused() {
     assert_eq!(repository.init(&["--yes", "--ci", "github"]).1, "ward: ward init --ci is not available in the Rust build yet: it would write its files. Use Ward 0.12.x for it.\n");
     let node = Repository::empty();
     node.write("package.json", "{}\n");
-    assert_eq!(node.init(&["--yes"]).1, "ward: ward init in the Rust build configures Python, Maven and Gradle projects only so far; use Ward 0.12.x for this npm project.\n");
+    assert_eq!(node.init(&["--yes"]).1, "ward: ward init in the Rust build configures Python, Maven, Gradle, Cargo and .NET projects only so far; use Ward 0.12.x for this npm project.\n");
     assert_eq!(Repository::empty().init(&["--yes"]).1, "ward: No supported project detected in ..\n");
 }
 
@@ -198,4 +198,38 @@ fn the_toolchain_decides_which_jvm_gates_init_can_place() {
     assert_eq!((err.as_str(), code), ("ward: Build tool version could not be determined; install Maven or Gradle, or provide a wrapper.\n", Some(2)));
     let modules = Repository::jvm("pom.xml", &POM.replace("</project>", "  <modules><module>a</module></modules>\n</project>"), "mvn", MAVEN_VERSION);
     assert_eq!(modules.init(&["--yes"]).1, "ward: ward init for a multi-module Maven build is not available in the Rust build yet; use Ward 0.12.x for it.\n");
+}
+
+#[test]
+fn a_cargo_workspace_gets_the_gates_and_cycle_roots_of_0_12_4() {
+    let repository = Repository::empty();
+    repository.write("Cargo.toml", "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[workspace]\nmembers = [\"crates/*\"]\n");
+    repository.write("src/main.rs", "fn main() {}\n");
+    repository.write("crates/core/Cargo.toml", "[package]\nname = \"core\"\nversion = \"0.1.0\"\n");
+    repository.write("crates/core/src/lib.rs", "\n");
+    for tool in ["cargo", "cargo-llvm-cov"] {
+        repository.executable(tool, SUCCEEDS);
+    }
+    let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
+    let expected = "Selected quality gate 'cargo-clippy': AVAILABLE\nSelected quality gate 'cargo-test': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'cargo-mutants': UNAVAILABLE - cargo-mutants is not on PATH; run `cargo install --locked cargo-mutants`.\nCreated ROOT/ward.toml\nWarning: The coverage tool of this project measures no branches (Bun), so the coverage check has a line minimum and no minimum-branches.\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
+    assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
+    assert_eq!(repository.read("ward.toml"), Some(golden("init-cargo-strict/ward.toml.txt").replace("roots = [\"src\"]", "roots = [\"src\", \"crates/core/src\"]")));
+    assert_eq!(repository.read(".gitignore").as_deref(), Some("# ward-owned: gitignore v1 begin\n.ward/reports/\nmutants.out/\nmutants.out.old/\n.ward/cache/\n# ward-owned: gitignore v1 end\n"));
+    assert_eq!(repository.init(&["--preset", "agent", "--overwrite"]).1, "ward: agent is not available yet for Cargo projects; it supports Java, Kotlin, TypeScript, JavaScript, Python and Swift projects; use --preset standard.\n");
+}
+
+#[test]
+fn a_strict_dotnet_project_pins_stryker_in_a_tool_manifest() {
+    let repository = Repository::empty();
+    repository.write("App.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
+    repository.write("A.cs", "class A {}\n");
+    let (out, _, code) = repository.init_with_path(&["--preset", "strict", "--dry-run"], "/usr/bin:/bin");
+    assert_eq!(code, Some(0));
+    assert!(out.contains("  create     .config/dotnet-tools.json\n               pin dotnet-stryker for the stryker-net gate\n"), "{out}");
+    let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
+    assert_eq!((err.as_str(), code), ("", Some(0)));
+    assert!(out.starts_with("Selected quality gate 'dotnet-build': UNAVAILABLE - dotnet is unavailable; install the .NET SDK from https://dotnet.microsoft.com/download before running this gate.\n"), "{out}");
+    assert!(out.contains("Updated .config/dotnet-tools.json with .NET tools:\n- dotnet-stryker\n"), "{out}");
+    assert_eq!(repository.read("ward.toml"), Some(golden("init-dotnet-strict/ward.toml.txt")));
+    assert_eq!(repository.read(".config/dotnet-tools.json"), Some(golden("init-dotnet-strict/dotnet-tools.json.txt")));
 }

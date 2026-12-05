@@ -30,7 +30,7 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
     };
     let service = &services.init;
     if !service.supports(&project) {
-        return fail(err, &format!("ward init in the Rust build configures Python, Maven and Gradle projects only so far; use Ward 0.12.x for this {} project.", project.build_tool.display_name()));
+        return fail(err, &format!("ward init in the Rust build configures Python, Maven, Gradle, Cargo and .NET projects only so far; use Ward 0.12.x for this {} project.", project.build_tool.display_name()));
     }
     if service.configuration_exists(&project) && !args.overwrite {
         emit(out, "Kept existing ward.toml. No changes were made.\n");

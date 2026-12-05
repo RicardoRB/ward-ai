@@ -1,8 +1,10 @@
 //! `ward init` for one project: the gates a selection resolves to, the plan of the files it changes,
 //! and the run that writes them, restoring every file when a step fails.
 
+use super::dotnet::{self, DotnetTools};
 use super::jvm::{self, JvmTools};
 use super::python::{self, PythonTools};
+use super::rust::{self, RustTools};
 use super::templates::{configuration, editorconfig, ward_rules, EDITORCONFIG, WARD_FORMAT};
 use crate::application::agent::AgentIntegration;
 use crate::domain::agent::{agent_ids, FileAction, IntegrationRequest, IntegrationResult, IntegrationStatus, PlannedFileChange};
@@ -21,6 +23,7 @@ const EDITORCONFIG_END: &str = "# ward-owned: editorconfig v1 end";
 const OWNED_MARKERS: [&str; 3] = ["# managed-by: ward", "// managed-by: ward", "<!-- managed-by: ward preset="];
 const NO_SPEC_NOTE: &str = " Git tracks no OpenAPI spec, so openapi-lint and openapi-diff are not offered. Commit openapi.yml or openapi.json under src/main/resources or the project root, then run init again to add them.";
 const RUNS_INSIDE: &str = "Runs inside Ward; nothing to install.";
+const NO_BRANCH_MINIMUM: &str = "The coverage tool of this project measures no branches (Bun), so the coverage check has a line minimum and no minimum-branches.";
 const SKIPPED_MODULES: &str = "These modules are left out of the gates that init places per module, because they have no Java sources or apply no Java or Kotlin JVM plugin: ";
 
 /// What a successful run changed, as the result lines show it.
@@ -78,6 +81,8 @@ impl InitService {
         let setup = self.setup(project)?;
         let mut gates = match project.build_tool.toolchain() {
             Toolchain::Jvm => JvmTools { project, preset, available: setup.runner_available(project), release_tag: self.environment.has_release_tag(&project.root) }.gates(),
+            Toolchain::Rust => RustTools { preset, cargo: setup.runner_available(project), llvm_cov: setup.tool_available("cargo-llvm-cov"), mutants: setup.tool_available("cargo-mutants") }.gates(),
+            Toolchain::Dotnet => DotnetTools { preset, available: setup.runner_available(project) }.gates(),
             _ => PythonTools {
                 project,
                 preset,
@@ -107,6 +112,8 @@ impl InitService {
     fn toolchain_preset_gates(project: &Project, preset: Preset) -> Vec<String> {
         let gates = match project.build_tool.toolchain() {
             Toolchain::Jvm => jvm::preset_gates(preset),
+            Toolchain::Rust => rust::preset_gates(preset),
+            Toolchain::Dotnet => dotnet::preset_gates(preset),
             _ => python::preset_gates(preset, project.framework),
         };
         gates.iter().map(|gate| (*gate).to_owned()).collect()
@@ -115,6 +122,9 @@ impl InitService {
     /// The gate ids a preset selects, without those the toolchain cannot run, with the explicit
     /// ones after them.
     pub fn preset_gates(&self, preset: Preset, project: &Project, explicit: &[String]) -> Result<Vec<String>, String> {
+        if preset == Preset::Agent && !layered(project) {
+            return Err(format!("agent is not available yet for {} projects; it supports Java, Kotlin, TypeScript, JavaScript, Python and Swift projects; use --preset standard.", project.build_tool.display_name()));
+        }
         let mut gates = Self::toolchain_preset_gates(project, preset);
         let omitted: Vec<String> = self.setup(project)?.omissions(project, &gates).into_iter().map(|omission| omission.gate).collect();
         gates.retain(|gate| !omitted.contains(gate));
@@ -153,6 +163,9 @@ impl InitService {
         if http && !self.tracked_openapi_spec(project) {
             notes.push(format!("The {} project serves HTTP.{NO_SPEC_NOTE}", project.framework.display_name()));
         }
+        if Preset::strict_gates(preset) && self.catalog(project, preset)?.iter().any(|gate| gate.id == "coverage" && !gate.settings.iter().any(|(key, _)| key == "minimum-branches")) {
+            notes.push(NO_BRANCH_MINIMUM.to_owned());
+        }
         let setup = self.setup(project)?;
         let skipped = setup.skipped_modules(project);
         if !skipped.is_empty() {
@@ -182,7 +195,7 @@ impl InitService {
     }
 
     fn architecture(&self, project: &Project, selection: &InitSelection) -> Result<WardArchitecture, String> {
-        let (from, forbidden) = layers(&selection.architecture, project.framework == Framework::FastApi);
+        let (from, forbidden) = if layered(project) { layers(&selection.architecture, project.framework == Framework::FastApi) } else { (Vec::new(), Vec::new()) };
         let (cycle_roots, independence) = if Preset::architecture_cycles(selection.preset) { self.setup(project)?.architecture(project, &selection.architecture)? } else { (Vec::new(), Vec::new()) };
         Ok(WardArchitecture { from, forbidden, cycle_roots, independence })
     }
@@ -355,8 +368,15 @@ impl InitService {
 fn gitignore(project: &Project) -> &'static str {
     match project.build_tool.toolchain() {
         Toolchain::Python => ".ward/reports/\nmutants/\n.coverage\n.ward/cache/\n",
+        Toolchain::Rust => ".ward/reports/\nmutants.out/\nmutants.out.old/\n.ward/cache/\n",
+        Toolchain::Dotnet => ".ward/reports/\n.ward/stryker/\nbin/\nobj/\n.ward/cache/\n",
         _ => ".ward/cache/\n",
     }
+}
+
+/// Whether the `ward` gate gets layer tables; Rust and C# rules have none, nor an agent preset.
+fn layered(project: &Project) -> bool {
+    !matches!(project.build_tool.toolchain(), Toolchain::Rust | Toolchain::Dotnet)
 }
 
 fn detail(target: &ConfigTarget) -> Vec<String> {

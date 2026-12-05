@@ -13,6 +13,7 @@ mod node;
 mod python;
 mod swift;
 
+pub use cargo::members as cargo_members;
 pub use discovery::FileSystemProjectDiscovery;
 pub use existence::FilePathExistence;
 pub use filesystem::FileSystemProjectInspection;

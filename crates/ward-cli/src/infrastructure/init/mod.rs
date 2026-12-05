@@ -1,12 +1,16 @@
 //! The adapters of `ward init`: the files it reads and writes.
 
+mod dotnet;
 mod environment;
 mod jvm;
 mod python;
+mod rust;
 mod sections;
 
 pub use environment::GitInitEnvironment;
+pub use dotnet::DotnetSetup;
 pub use jvm::JvmSetup;
+pub use rust::RustSetup;
 
 pub use python::PythonSetup;
 pub use sections::{FileConfigurationStorage, OwnedSectionWriter};
