@@ -8,7 +8,9 @@ use crate::domain::check::{
     UnusedBindingCheck,
 };
 use crate::domain::regex::JavaRegex;
+use crate::domain::rule::RuleMatch;
 use std::collections::{BTreeMap, BTreeSet};
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 
 /// The shared checks: the generic kinds a rule body selects with `check = "<kind>"`.
 #[derive(Debug, Clone, Copy, Default)]
@@ -35,7 +37,24 @@ impl CheckProvider for CoreCheckProvider {
             ("identifier-pattern".to_owned(), factory(identifier_pattern)),
             ("undefined-name".to_owned(), factory(undefined_name)),
             ("unused-binding".to_owned(), factory(unused_binding)),
+            ("unused-definition".to_owned(), factory(whole_run)),
+            ("cyclic-import".to_owned(), factory(whole_run)),
+            ("duplicate-code".to_owned(), factory(whole_run)),
         ])
+    }
+}
+
+/// A check of the whole run (`RuleEngine::run_symbols` and `run_duplicates` read the project): over one unit it
+/// finds nothing, so a per-unit run may compile it.
+fn whole_run(_body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(WholeRunCheck))
+}
+
+struct WholeRunCheck;
+
+impl RuleCheck for WholeRunCheck {
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
     }
 }
 
