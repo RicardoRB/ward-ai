@@ -1,0 +1,182 @@
+//! Lowers a Rust file to one control-flow graph for each function and each closure or async
+//! block, named by the modules, traits and types around it.
+
+mod accesses;
+mod body;
+mod sites;
+
+use super::scopes::scopes_of;
+use crate::domain::trees::{all, child, children, find, name, text};
+use accesses::{DEFERRED, Lowered, RustAccesses, parameters, write_ends};
+use body::BodyLowering;
+use sites::{RustFlowSites, locals};
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+use ward_analysis_api::domain::ir::{
+    AnalysisFinding, AnalysisSeverity, ControlFlowBuilder, FindingDetail, SourceUnit, Span,
+    SyntaxNode,
+};
+use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult};
+use ward_analysis_api::domain::scope::{NameReference, UnitScopes};
+
+const OTHER_BODIES: [&str; 8] = [
+    "function_",
+    "structStruct",
+    "tupleStruct",
+    "enumeration",
+    "union_",
+    "trait_",
+    "inherentImpl",
+    "traitImpl",
+];
+
+/// The control-flow lowering of Rust.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RustControlFlow;
+
+impl ControlFlowLowering for RustControlFlow {
+    fn lower(&self, _unit: &SourceUnit, tree: &SyntaxNode) -> ControlFlowResult {
+        let scopes = scopes_of(tree);
+        let mut collector = Collector {
+            references: Rc::new(scopes.references().to_vec()),
+            scopes: &scopes,
+            write_ends: Rc::new(write_ends(tree)),
+            never: never_functions(tree),
+            result: ControlFlowResult {
+                graphs: Vec::new(),
+                failures: Vec::new(),
+            },
+        };
+        collector.visit(tree, "");
+        collector.result
+    }
+}
+
+/// The functions of the file declared to return `!`.
+fn never_functions(tree: &SyntaxNode) -> HashSet<String> {
+    all(tree, "function_")
+        .into_iter()
+        .filter(|f| child(f, "functionReturnType").is_some_and(|r| text(r) == "->!"))
+        .filter_map(|f| child(f, "identifier").map(name))
+        .collect()
+}
+
+struct Collector<'a> {
+    references: Rc<Vec<NameReference>>,
+    scopes: &'a UnitScopes,
+    write_ends: Rc<HashMap<usize, usize>>,
+    never: HashSet<String>,
+    result: ControlFlowResult,
+}
+
+impl Collector<'_> {
+    fn visit(&mut self, node: &SyntaxNode, owner: &str) {
+        if node.kind == "function_" {
+            self.function(node, owner);
+        } else if DEFERRED.contains(&node.kind.as_str()) {
+            self.deferred(node, owner);
+        }
+        let inner = owner_of(node, owner);
+        node.children.iter().for_each(|c| self.visit(c, &inner));
+    }
+
+    fn function(&mut self, node: &SyntaxNode, owner: &str) {
+        let (Some(body), Some(identifier)) = (child(node, "blockExpression"), child(node, "identifier"))
+        else {
+            return;
+        };
+        let params = child(node, "functionParameters");
+        let arity = params.map_or(0, |p| children(p, "functionParam").count());
+        let graph = format!("{}{}({arity})", prefix(owner), name(identifier));
+        self.lower(&graph, params, body, node.span);
+    }
+
+    fn deferred(&mut self, node: &SyntaxNode, owner: &str) {
+        let body = if node.kind == "asyncBlockExpression" {
+            child(node, "blockExpression")
+        } else {
+            children(node, "expression").last()
+        };
+        let Some(body) = body else {
+            return;
+        };
+        let graph = format!("{}closure@{}(0)", prefix(owner), node.span.start_offset());
+        self.lower(&graph, child(node, "closureParameters"), body, node.span);
+    }
+
+    fn lower(&mut self, graph: &str, params: Option<&SyntaxNode>, body: &SyntaxNode, span: Span) {
+        let lowered: Lowered = Lowered::default();
+        let accesses = RustAccesses {
+            references: Rc::clone(&self.references),
+            body: span,
+            nested: nested(body),
+            write_ends: Rc::clone(&self.write_ends),
+            lowered: Rc::clone(&lowered),
+        };
+        let sites = RustFlowSites {
+            types: locals(params, body),
+            lowered: Rc::clone(&lowered),
+        };
+        let lowering = BodyLowering {
+            flow: ControlFlowBuilder::with(Box::new(accesses), Box::new(sites)),
+            lowered,
+            never: &self.never,
+        };
+        let entry = params.map_or_else(Vec::new, |p| parameters(self.scopes, p.span));
+        match lowering.lower(graph, entry, body, span) {
+            Ok(found) => self.result.graphs.push(found),
+            Err(error) => self.result.failures.extend(AnalysisFinding::new(
+                FindingDetail {
+                    rule_id: "control-flow".to_owned(),
+                    severity: AnalysisSeverity::Error,
+                    message: error.to_string(),
+                },
+                None,
+                None,
+            )),
+        }
+    }
+}
+
+fn prefix(owner: &str) -> String {
+    if owner.is_empty() {
+        String::new()
+    } else {
+        format!("{owner}#")
+    }
+}
+
+/// The items inside `body` that are bodies of their own.
+fn nested(body: &SyntaxNode) -> Vec<Span> {
+    let mut found = Vec::new();
+    collect_nested(body, &mut found);
+    found
+}
+
+fn collect_nested(node: &SyntaxNode, found: &mut Vec<Span>) {
+    if OTHER_BODIES.contains(&node.kind.as_str()) {
+        found.push(node.span);
+    } else {
+        node.children.iter().for_each(|c| collect_nested(c, found));
+    }
+}
+
+fn owner_of(node: &SyntaxNode, owner: &str) -> String {
+    let written = match node.kind.as_str() {
+        "module" | "trait_" => identifier_of(Some(node)),
+        "inherentImpl" | "traitImpl" => child(node, "type_")
+            .and_then(|t| find(t, "typePathSegment"))
+            .map(|segment| identifier_of(child(segment, "pathIdentSegment")))
+            .unwrap_or_default(),
+        _ => String::new(),
+    };
+    match (written.is_empty(), owner.is_empty()) {
+        (true, _) => owner.to_owned(),
+        (false, true) => written,
+        (false, false) => format!("{owner}::{written}"),
+    }
+}
+
+fn identifier_of(node: Option<&SyntaxNode>) -> String {
+    node.and_then(|n| child(n, "identifier")).map(name).unwrap_or_default()
+}

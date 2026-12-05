@@ -37,6 +37,7 @@ use ward_frontend::infrastructure::format::java::{JavaFormatSyntax, JavaFormatte
 use ward_frontend::infrastructure::format::kotlin::{KotlinFormatSyntax, KotlinFormatter};
 use ward_frontend::infrastructure::format::python::{PythonFormatSyntax, PythonFormatter};
 use ward_frontend::infrastructure::format::swift::{SwiftFormatSyntax, SwiftFormatter};
+use ward_frontend::infrastructure::format::rust::{RustFormatSyntax, RustFormatter};
 
 /// Runs `ward` with the arguments, directory and streams of this process; returns its exit code.
 pub fn run_process() -> i32 {
@@ -50,6 +51,7 @@ pub fn run_process() -> i32 {
         .with(FormatterEntry { formatter: Box::new(JavaFormatter), syntax: Box::new(JavaFormatSyntax) })
         .with(FormatterEntry { formatter: Box::new(KotlinFormatter), syntax: Box::new(KotlinFormatSyntax) })
         .with(FormatterEntry { formatter: Box::new(PythonFormatter), syntax: Box::new(PythonFormatSyntax) })
+        .with(FormatterEntry { formatter: Box::new(RustFormatter), syntax: Box::new(RustFormatSyntax) })
         .with(FormatterEntry { formatter: Box::new(SwiftFormatter), syntax: Box::new(SwiftFormatSyntax) })
         .with(FormatterEntry { formatter: Box::new(CSharpFormatter), syntax: Box::new(CSharpFormatSyntax) });
     let format = Rc::new(FormatService::new(

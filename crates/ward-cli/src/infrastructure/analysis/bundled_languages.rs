@@ -7,8 +7,8 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::{
-    CheckProvider, CheckRegistry, CoreCheckProvider, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine,
-    SpecSource, TaintCheckProvider, parse_modifier_table,
+    CheckProvider, CheckRegistry, CoreCheckProvider, DeclarativeRuleMatcher, FrontendSupport, ModifierTables,
+    RuleEngine, SpecSource, TaintCheckProvider, parse_modifier_table,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition};
@@ -16,6 +16,7 @@ use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_frontend::infrastructure::python::PythonFrontend;
+use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_frontend::infrastructure::swift::SwiftFrontend;
 use ward_lang_csharp::application::checks::csharp_providers;
 use ward_lang_csharp::application::checks::taint::csharp_spec_source;
@@ -32,16 +33,23 @@ use ward_lang_python::domain::flow::PythonControlFlow;
 use ward_lang_python::domain::scopes::PythonScopes;
 use ward_lang_python::infrastructure::builtins::PythonBuiltins;
 use ward_lang_python::application::checks::taint::python_spec_source;
+use ward_lang_rust::application::checks::rust_providers;
+use ward_lang_rust::application::checks::taint::rust_spec_source;
+use ward_lang_rust::domain::flow::RustControlFlow;
+use ward_lang_rust::domain::scopes::RustScopes;
+use ward_lang_rust::domain::suppression::RustSuppression;
+use ward_lang_rust::infrastructure::builtins::RustBuiltins;
 use ward_lang_swift::application::checks::swift_providers;
 use ward_lang_swift::domain::scopes::SwiftScopes;
 use ward_lang_swift::infrastructure::builtins::SwiftBuiltins;
 
 use super::file_cache::FileAnalysisCaches;
+use super::csharp_dependencies::CSharpDependencyAdapters;
 use super::jvm_dependencies::JvmDependencyAdapters;
 use super::python_dependencies::PythonDependencyAdapters;
 use super::swift::SwiftDependencyAdapters;
 use super::rule_catalog;
-use super::rule_files_bundled::{CSHARP_RULE_FILES, JVM_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, SWIFT_RULE_FILES};
+use super::rule_files_bundled::{CSHARP_RULE_FILES, JVM_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, RUST_RULE_FILES, SWIFT_RULE_FILES};
 
 const JAVA_MODIFIERS: &str = include_str!("../../../../../ward-lang-jvm/src/main/resources/rules/modifiers/java.toml");
 const KOTLIN_MODIFIERS: &str = include_str!("../../../../../ward-lang-jvm/src/main/resources/rules/modifiers/kotlin.toml");
@@ -59,14 +67,14 @@ const TAINT: &str = "taint";
 
 /// The taint specification files of every bundled language; their paths name the language.
 fn taint_specs() -> SpecSource {
-    let sources = [python_spec_source(), java_spec_source(), kotlin_spec_source(), csharp_spec_source()];
+    let sources = [python_spec_source(), java_spec_source(), kotlin_spec_source(), csharp_spec_source(), rust_spec_source()];
     Arc::new(move |path: &str| sources.iter().find_map(|source| source(path)))
 }
 
 /// The check providers of every bundled language, the core ones first and once, then one taint
 /// provider over the specifications of all languages.
 fn providers() -> Vec<Box<dyn CheckProvider>> {
-    let languages = [python_providers(), openapi_providers(), java_providers(), swift_providers(), csharp_providers()];
+    let languages = [python_providers(), openapi_providers(), java_providers(), swift_providers(), csharp_providers(), rust_providers()];
     let own = languages.into_iter().flatten().filter(|provider| provider.name() != CORE && provider.name() != TAINT);
     std::iter::once(Box::new(CoreCheckProvider) as Box<dyn CheckProvider>)
         .chain(own)
@@ -110,7 +118,7 @@ fn modifiers(errors: &mut Vec<String>) -> BundledModifiers {
 }
 
 fn rule_files() -> Vec<(&'static str, &'static str)> {
-    PYTHON_RULE_FILES.iter().chain(OPENAPI_RULE_FILES).chain(JVM_RULE_FILES).chain(SWIFT_RULE_FILES).chain(CSHARP_RULE_FILES).copied().collect()
+    PYTHON_RULE_FILES.iter().chain(OPENAPI_RULE_FILES).chain(JVM_RULE_FILES).chain(SWIFT_RULE_FILES).chain(CSHARP_RULE_FILES).chain(RUST_RULE_FILES).copied().collect()
 }
 
 /// The engine with every bundled frontend and rule. A rule whose check is not ported yet stays in
@@ -145,10 +153,20 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
                 .with_scopes(Arc::new(SwiftScopes::new(Arc::new(SwiftBuiltins))))
                 .with_capabilities([RuleCapability::Symbols]),
             csharp_support(Arc::new(CSharpFrontend)),
+            support(AnalysisLanguage::Rust, Arc::new(RustFrontend))
+                .with_suppression(Arc::new(RustSuppression))
+                .with_scopes(Arc::new(RustScopes::new(Arc::new(RustBuiltins))))
+                .with_flow(Arc::new(RustControlFlow))
+                .with_capabilities([RuleCapability::Dataflow, RuleCapability::Taint]),
         ],
         catalog,
         catalog_errors,
-        dependencies: vec![Box::new(PythonDependencyAdapters), Box::new(SwiftDependencyAdapters), Box::new(JvmDependencyAdapters)],
+        dependencies: vec![
+            Box::new(PythonDependencyAdapters),
+            Box::new(SwiftDependencyAdapters),
+            Box::new(CSharpDependencyAdapters),
+            Box::new(JvmDependencyAdapters),
+        ],
         caches: Box::new(FileAnalysisCaches),
         version: env!("CARGO_PKG_VERSION").to_owned(),
     }

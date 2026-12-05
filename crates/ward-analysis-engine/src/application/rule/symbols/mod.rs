@@ -78,7 +78,9 @@ pub(in crate::application::rule) fn summaries(
         let (Some(support), Some(frontend)) = (support, frontend) else {
             continue;
         };
-        let parsed = frontend.frontend().parse(unit);
+        let Some(parsed) = frontend.parse(unit) else {
+            continue;
+        };
         if parsed.diagnostics.is_empty() {
             summaries.insert(
                 unit.path().to_owned(),

@@ -13,7 +13,6 @@ use crate::domain::checks::identity::{
 use crate::domain::checks::imports::{self, IllegalImports};
 use crate::domain::checks::inherited;
 use crate::domain::checks::limits;
-use crate::domain::checks::lines::LinesCheck;
 use crate::domain::checks::more_small;
 use crate::domain::checks::names::{self, IllegalThrows};
 use crate::domain::checks::operands::{self, Range};
@@ -68,7 +67,6 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
             .chain(syntax_checks())
             .chain([
                 ("call-match".to_owned(), CheckFactory::new(call_match)),
-                ("lines".to_owned(), CheckFactory::new(lines)),
                 ("call-facts".to_owned(), CheckFactory::new(call_facts)),
                 (
                     "synchronized-on-type".to_owned(),
@@ -97,17 +95,6 @@ fn descendant_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         base: body.integer_or("base", 0)?,
         max: body.integer("max")?,
         message: body.required("message")?,
-    };
-    Ok(BuiltCheck::Unit(Box::new(check)))
-}
-
-fn lines(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let check = LinesCheck {
-        kinds: body.strings("kinds")?,
-        max: body.integer("max")?,
-        message: body.required("message")?,
-        count_empty: body.boolean_or("count-empty", true)?,
-        body_kind: body.string_or("body-kind", "")?,
     };
     Ok(BuiltCheck::Unit(Box::new(check)))
 }

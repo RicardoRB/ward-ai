@@ -3,7 +3,6 @@
 use super::node::{Comment, J, r};
 use crate::infrastructure::source::{Src, Tok};
 use tree_sitter::Node;
-use ward_analysis_api::domain::ir::Span;
 
 /// Identifiers the Java lexer reads as keyword tokens.
 pub(super) const CONTEXTUAL: &[&str] = &[
@@ -92,33 +91,9 @@ pub(super) struct B<'s, 'a> {
 }
 
 impl B<'_, '_> {
-    /// A comment between `s` and `e`, with the span `SyntaxSpans.comment` gives it (columns count
-    /// UTF-16 units, as Java's `String.length` does).
+    /// A comment between `s` and `e`.
     pub(super) fn comment(&self, s: usize, e: usize) -> Comment {
-        // LINE_COMMENT stops before \r; tree-sitter keeps it.
-        let text = self.src.text[s..e].trim_end_matches('\r');
-        let (line, col) = self.src.pos(s);
-        let newlines = text.matches('\n').count();
-        let end_col = match text.rfind('\n') {
-            None => col + text.encode_utf16().count(),
-            Some(after) => text[after + 1..].encode_utf16().count().max(1),
-        };
-        let start = self.src.u16[s];
-        let end = start + i64::try_from(text.chars().count()).unwrap_or(0);
-        let span = Span::new(
-            line,
-            col + 1,
-            line + newlines,
-            end_col,
-            usize::try_from(start).unwrap_or(0),
-            usize::try_from(end).unwrap_or(0),
-        )
-        .unwrap_or(Span::NOWHERE);
-        Comment {
-            start,
-            span,
-            text: text.to_string(),
-        }
+        super::node::comment(self.src, s, e)
     }
 
     pub(super) fn eof(&self) -> Tok {

@@ -22,6 +22,35 @@ pub(crate) enum J {
     E(&'static str, Tok),
 }
 
+/// A comment between bytes `s` and `e`, with the span `SyntaxSpans.comment` gives it (columns
+/// count UTF-16 units, as Java's `String.length` does).
+pub(crate) fn comment(src: &Src, s: usize, e: usize) -> Comment {
+    // LINE_COMMENT stops before \r; tree-sitter keeps it.
+    let text = src.text[s..e].trim_end_matches('\r');
+    let (line, col) = src.pos(s);
+    let newlines = text.matches('\n').count();
+    let end_col = match text.rfind('\n') {
+        None => col + text.encode_utf16().count(),
+        Some(after) => text[after + 1..].encode_utf16().count().max(1),
+    };
+    let start = src.u16[s];
+    let end = start + i64::try_from(text.chars().count()).unwrap_or(0);
+    let span = Span::new(
+        line,
+        col + 1,
+        line + newlines,
+        end_col,
+        usize::try_from(start).unwrap_or(0),
+        usize::try_from(end).unwrap_or(0),
+    )
+    .unwrap_or(Span::NOWHERE);
+    Comment {
+        start,
+        span,
+        text: text.to_string(),
+    }
+}
+
 pub(crate) fn r(kind: &'static str, children: Vec<J>) -> J {
     J::R(kind, children)
 }

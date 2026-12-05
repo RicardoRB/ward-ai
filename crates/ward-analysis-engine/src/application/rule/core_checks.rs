@@ -3,9 +3,9 @@ use super::body::{BodyError, RuleBody};
 use super::generic::{filter, position, regex};
 use super::registry::{BuiltCheck, CheckFactory, CheckProvider};
 use crate::domain::check::{
-    CognitiveComplexityCheck, CountCheck, CountedKinds, UnreferencedNameCheck, DepthCheck, IdentifierPatternCheck, GroupBy, LineLengthCheck, LiteralCheck, ModifierTable, OrderCheck, PrecedingCommentCheck, NameSite, Narrowing, NodeFilter,
+    CognitiveComplexityCheck, CountCheck, CountedKinds, UnreferencedNameCheck, DepthCheck, IdentifierPatternCheck, GroupBy, LineLengthCheck, LinesCheck, LiteralCheck, ModifierTable, OrderCheck, PrecedingCommentCheck, NameSite, Narrowing, NodeFilter,
     Position, RequiredNodeCheck, Requirement, RuleCheck, Sources, Target, TextMatchCheck, TextRule, UndefinedNameCheck,
-    UnusedAssignmentCheck, UnusedBindingCheck,
+    UnreachableCodeCheck, UnusedAssignmentCheck, UnusedBindingCheck,
 };
 use crate::domain::regex::JavaRegex;
 use crate::domain::rule::RuleMatch;
@@ -39,12 +39,14 @@ impl CheckProvider for CoreCheckProvider {
             ("unused-binding".to_owned(), factory(unused_binding)),
             ("unused-assignment".to_owned(), factory(unused_assignment)),
             ("line-length".to_owned(), factory(line_length)),
+            ("lines".to_owned(), factory(lines)),
             ("required-node".to_owned(), factory(required_node)),
             ("literal".to_owned(), factory(literal)),
             ("order".to_owned(), factory(order)),
             ("preceding-comment".to_owned(), factory(preceding_comment)),
             ("cognitive-complexity".to_owned(), factory(cognitive_complexity)),
             ("unreferenced-name".to_owned(), factory(unreferenced_name)),
+            ("unreachable-code".to_owned(), factory(unreachable_code)),
             ("unused-definition".to_owned(), factory(whole_run)),
             ("cyclic-import".to_owned(), factory(whole_run)),
             ("duplicate-code".to_owned(), factory(whole_run)),
@@ -85,6 +87,13 @@ fn unreferenced_name(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltChe
     Ok(unit(UnreferencedNameCheck { message: body.required("message")?, kotlin: body.string_or("dialect", "java")? == "kotlin" }))
 }
 
+fn unreachable_code(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(UnreachableCodeCheck::new(
+        body.required("message")?,
+        regex(body, "exempt")?,
+    )))
+}
+
 fn line_length(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
     let max = body.integer("max")?;
     let ignore = body.string_or("ignore-pattern", "")?;
@@ -93,6 +102,16 @@ fn line_length(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, Bo
         tab_width: body.integer("tab-width")?,
         ignore: JavaRegex::new(&ignore).map_err(|error| BodyError::Invalid(format!("'ignore-pattern': {error}")))?,
         message: body.required("message")?.replace("{max}", &max.to_string()),
+    }))
+}
+
+fn lines(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(LinesCheck {
+        kinds: body.strings("kinds")?,
+        max: body.integer("max")?,
+        message: body.required("message")?,
+        count_empty: body.boolean_or("count-empty", true)?,
+        body_kind: body.string_or("body-kind", "")?,
     }))
 }
 

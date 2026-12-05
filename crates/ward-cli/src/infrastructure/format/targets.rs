@@ -95,7 +95,7 @@ fn relative(root: &Path, path: &Path) -> String {
     path.strip_prefix(root).unwrap_or(path).to_string_lossy().replace('\\', "/")
 }
 
-/// Python, Java, Kotlin, Swift and C# have a native formatter so far; other extensions are not listed.
+/// Python, Java, Kotlin, Swift, C# and Rust have a native formatter so far; other extensions are not listed.
 fn language_of(file_name: &str) -> Option<AnalysisLanguage> {
     let (_, extension) = file_name.rsplit_once('.')?;
     match extension.to_lowercase().as_str() {
@@ -104,6 +104,7 @@ fn language_of(file_name: &str) -> Option<AnalysisLanguage> {
         "kt" => Some(AnalysisLanguage::Kotlin),
         "swift" => Some(AnalysisLanguage::Swift),
         "cs" => Some(AnalysisLanguage::CSharp),
+        "rs" => Some(AnalysisLanguage::Rust),
         _ => None,
     }
 }

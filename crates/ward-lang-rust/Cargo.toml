@@ -7,3 +7,11 @@ license.workspace = true
 publish = false
 
 [dependencies]
+ward-analysis-api = { path = "../ward-analysis-api" }
+ward-analysis-engine = { path = "../ward-analysis-engine" }
+# The attribute and `mod x;` patterns of the suppression, as the Java module spells them.
+regex = "1"
+
+[dev-dependencies]
+toml = "0.9"
+ward-frontend = { path = "../ward-frontend" }
