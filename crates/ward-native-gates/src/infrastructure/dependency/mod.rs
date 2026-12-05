@@ -7,7 +7,9 @@ pub mod maven;
 pub mod node;
 pub mod python;
 pub mod swift;
+pub use toolchains::ToolchainDependencies;
 
 mod globs;
 mod locked;
 mod tool_run;
+mod toolchains;

@@ -1,0 +1,167 @@
+//! The keys of a `license` check (`deny`, `allow`, `exceptions`, `scopes`, `unknown`) and of a
+//! `vulnerabilities` check (`minimum-severity`, `max-age-days`).
+
+use crate::domain::config::{DependencySettings, LicenseOptions, VulnerabilityOptions, WardError};
+use toml::{Table, Value};
+use ward_native_gates::domain::license::LicenseSettings;
+use ward_native_gates::domain::vulnerability::severity::AdvisorySeverity;
+
+const SCOPES: [&str; 4] = ["development", "provided", "runtime", "test"];
+const SEVERITY: &str = "minimum-severity";
+const AGE: &str = "max-age-days";
+
+pub fn parse(at: &str, gate_type: &str, gate: &Table, command: &[String]) -> Result<DependencySettings, WardError> {
+    let mut settings = DependencySettings::default();
+    match gate_type {
+        "license" => settings.license = license(at, gate, command)?,
+        "vulnerabilities" => settings.vulnerabilities = vulnerabilities(at, gate)?,
+        _ => {
+            if let Some(key) = [SEVERITY, AGE].into_iter().find(|key| gate.contains_key(*key)) {
+                return Err(WardError::new(format!("'{at}.{key}' is only supported for the vulnerabilities check")));
+            }
+        }
+    }
+    Ok(settings)
+}
+
+fn license(at: &str, gate: &Table, command: &[String]) -> Result<LicenseOptions, WardError> {
+    if !command.is_empty() {
+        return Err(WardError::new(format!("'{at}.command' is not supported: the license gate is native and takes no command; remove it and set 'uses = \"license\"'")));
+    }
+    if gate.contains_key("deny") && gate.contains_key("allow") {
+        return Err(WardError::new(format!("'{at}.deny' and '{at}.allow' cannot both be set; choose one")));
+    }
+    let defaults = LicenseOptions::default();
+    let allow = gate.contains_key("allow");
+    let listed = if allow {
+        patterns(at, gate, "allow")?
+    } else if gate.contains_key("deny") {
+        patterns(at, gate, "deny")?
+    } else {
+        defaults.patterns
+    };
+    let exceptions = if gate.contains_key("exceptions") { patterns(at, gate, "exceptions")? } else { defaults.exceptions };
+    Ok(LicenseOptions { allow, patterns: listed, exceptions, scopes: scopes(at, gate)?, unknown_fails: unknown_fails(at, gate)? })
+}
+
+fn patterns(at: &str, gate: &Table, name: &str) -> Result<Vec<String>, WardError> {
+    let key = format!("{at}.{name}");
+    let Some(items) = gate.get(name).and_then(Value::as_array) else {
+        return Err(WardError::new(format!("'{key}' must be an array of SPDX license identifiers")));
+    };
+    items
+        .iter()
+        .map(|item| {
+            item.as_str()
+                .filter(|text| LicenseSettings::valid_pattern(text))
+                .map(str::to_owned)
+                .ok_or_else(|| WardError::new(format!("'{key}' must contain only SPDX identifiers, optionally ending in '*'")))
+        })
+        .collect()
+}
+
+fn scopes(at: &str, gate: &Table) -> Result<Vec<String>, WardError> {
+    let Some(value) = gate.get("scopes") else { return Ok(Vec::new()) };
+    let key = format!("{at}.scopes");
+    let valid = SCOPES.join(", ");
+    let Some(items) = value.as_array() else {
+        return Err(WardError::new(format!("'{key}' must be an array of scope names: [{valid}]")));
+    };
+    let mut found: Vec<String> = Vec::new();
+    for item in items {
+        let scope = item.as_str().filter(|text| SCOPES.contains(text)).ok_or_else(|| WardError::new(format!("'{key}' must contain only: [{valid}]")))?;
+        if !found.iter().any(|known| known == scope) {
+            found.push(scope.to_owned());
+        }
+    }
+    Ok(found)
+}
+
+fn unknown_fails(at: &str, gate: &Table) -> Result<bool, WardError> {
+    match gate.get("unknown") {
+        None => Ok(true),
+        Some(Value::String(text)) if text == "fail" => Ok(true),
+        Some(Value::String(text)) if text == "warn" => Ok(false),
+        Some(_) => Err(WardError::new(format!("'{at}.unknown' must be \"fail\" or \"warn\""))),
+    }
+}
+
+fn vulnerabilities(at: &str, gate: &Table) -> Result<VulnerabilityOptions, WardError> {
+    let defaults = VulnerabilityOptions::default();
+    let minimum_severity = match gate.get(SEVERITY) {
+        None => defaults.minimum_severity,
+        Some(value) => value
+            .as_str()
+            .filter(|text| AdvisorySeverity::parse(text).is_some())
+            .map(|text| text.trim().to_lowercase())
+            .ok_or_else(|| WardError::new(format!("'{at}.{SEVERITY}' must be one of low, moderate, high and critical")))?,
+    };
+    let max_age_days = match gate.get(AGE) {
+        None => defaults.max_age_days,
+        Some(value) => value
+            .as_integer()
+            .and_then(|days| u32::try_from(days).ok())
+            .filter(|days| *days >= 1)
+            .ok_or_else(|| WardError::new(format!("'{at}.{AGE}' must be a positive whole number")))?,
+    };
+    Ok(VulnerabilityOptions { minimum_severity, max_age_days })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn table(text: &str) -> Table {
+        text.parse().expect("test TOML parses")
+    }
+
+    fn message(result: Result<DependencySettings, WardError>) -> String {
+        result.expect_err("an error").0
+    }
+
+    #[test]
+    fn a_license_check_without_keys_denies_the_gpl_family() {
+        let settings = parse("checks.l", "license", &table(""), &[]).unwrap().license;
+        assert_eq!(settings, LicenseOptions::default());
+        assert!(!settings.allow && settings.unknown_fails);
+    }
+
+    #[test]
+    fn a_license_policy_reads_lists_scopes_and_unknown() {
+        let allow = parse("checks.l", "license", &table("allow = [\"MIT\", \"Apache-2.0\"]\nscopes = [\"runtime\", \"runtime\", \"test\"]\nunknown = \"warn\"\nexceptions = []"), &[]).unwrap().license;
+        assert_eq!((allow.allow, allow.patterns, allow.scopes, allow.unknown_fails, allow.exceptions), (true, vec!["MIT".to_owned(), "Apache-2.0".to_owned()], vec!["runtime".to_owned(), "test".to_owned()], false, Vec::new()));
+        let deny = parse("checks.l", "license", &table("deny = [\"LGPL-*\"]"), &[]).unwrap().license;
+        assert_eq!((deny.allow, deny.patterns), (false, vec!["LGPL-*".to_owned()]));
+    }
+
+    #[test]
+    fn license_mistakes_name_the_key() {
+        let check = |text: &str, command: &[String]| message(parse("checks.l", "license", &table(text), command));
+        assert!(check("", &["x".to_owned()]).contains("'checks.l.command' is not supported"));
+        assert_eq!(check("deny = []\nallow = []", &[]), "'checks.l.deny' and 'checks.l.allow' cannot both be set; choose one");
+        assert_eq!(check("deny = \"GPL\"", &[]), "'checks.l.deny' must be an array of SPDX license identifiers");
+        assert_eq!(check("allow = [\"not valid\"]", &[]), "'checks.l.allow' must contain only SPDX identifiers, optionally ending in '*'");
+        assert_eq!(check("allow = [3]", &[]), "'checks.l.allow' must contain only SPDX identifiers, optionally ending in '*'");
+        assert_eq!(check("scopes = \"runtime\"", &[]), "'checks.l.scopes' must be an array of scope names: [development, provided, runtime, test]");
+        assert_eq!(check("scopes = [\"all\"]", &[]), "'checks.l.scopes' must contain only: [development, provided, runtime, test]");
+        assert_eq!(check("unknown = \"ignore\"", &[]), "'checks.l.unknown' must be \"fail\" or \"warn\"");
+    }
+
+    #[test]
+    fn vulnerability_options_have_defaults_and_validate() {
+        assert_eq!(parse("checks.v", "vulnerabilities", &table(""), &[]).unwrap().vulnerabilities, VulnerabilityOptions::default());
+        let set = parse("checks.v", "vulnerabilities", &table("minimum-severity = \" High \"\nmax-age-days = 3"), &[]).unwrap().vulnerabilities;
+        assert_eq!((set.minimum_severity.as_str(), set.max_age_days), ("high", 3));
+        let check = |text: &str| message(parse("checks.v", "vulnerabilities", &table(text), &[]));
+        assert_eq!(check("minimum-severity = \"huge\""), "'checks.v.minimum-severity' must be one of low, moderate, high and critical");
+        assert_eq!(check("max-age-days = 0"), "'checks.v.max-age-days' must be a positive whole number");
+        assert_eq!(check("max-age-days = \"x\""), "'checks.v.max-age-days' must be a positive whole number");
+    }
+
+    #[test]
+    fn the_vulnerability_keys_are_refused_on_other_checks() {
+        assert_eq!(message(parse("checks.w", "ward", &table("max-age-days = 3"), &[])), "'checks.w.max-age-days' is only supported for the vulnerabilities check");
+        assert_eq!(message(parse("checks.w", "ward", &table("minimum-severity = \"low\""), &[])), "'checks.w.minimum-severity' is only supported for the vulnerabilities check");
+        assert_eq!(parse("checks.w", "ward", &table(""), &[]).unwrap(), DependencySettings::default());
+    }
+}

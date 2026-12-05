@@ -1,6 +1,7 @@
 //! Use cases of the native gates: orchestrate the domain ports, no I/O.
 
 pub mod build_policy;
+pub mod build_policy_config;
 pub mod license;
 pub mod vulnerability;
 pub mod secrets;

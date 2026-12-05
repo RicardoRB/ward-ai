@@ -29,6 +29,18 @@ pub enum Topic {
     Check,
     Format,
     Detect,
+    Sbom,
+    Licenses,
+}
+
+/// The arguments of `ward sbom` and `ward licenses`; the scopes are checked when the command runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocumentArgs {
+    pub directory: Option<PathBuf>,
+    pub output: Option<PathBuf>,
+    pub scopes: Vec<String>,
+    /// `--name` of `ward sbom`.
+    pub name: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,6 +87,8 @@ pub enum Action {
     Check(CheckArgs),
     Format(FormatArgs),
     Detect(Option<PathBuf>),
+    Sbom(DocumentArgs),
+    Licenses(DocumentArgs),
     Other(String),
 }
 
@@ -151,6 +165,16 @@ static DETECT_OPTIONS: [Opt; 4] = [
     flag(VERSION, Some('V')),
     flag(VERBOSE, None),
     one("--directory", Some('C'), "<dir>", Convert::Text),
+];
+
+static SBOM_OPTIONS: [Opt; 7] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--output", Some('o'), "<file>", Convert::Text),
+    many("--scopes", "<scope>"),
+    one("--name", None, "<name>", Convert::Text),
 ];
 
 static FORMAT_OPTIONS: [Opt; 6] = [
@@ -390,6 +414,8 @@ fn command_action(name: &str, rest: &[String], base: usize, jobs_default: Option
         "check" => check_action(rest, base, jobs_default),
         "format" => format_action(rest, base),
         "detect" => detect_action(rest, base),
+        "sbom" => document_action(rest, base, Topic::Sbom),
+        "licenses" => document_action(rest, base, Topic::Licenses),
         other => Action::Other(other.to_owned()),
     }
 }
@@ -400,6 +426,26 @@ fn detect_action(rest: &[String], base: usize) -> Action {
         Ok(found) if found.has(HELP) => Action::Help(Topic::Detect),
         Ok(found) if found.has(VERSION) => Action::Version,
         Ok(found) => Action::Detect(found.last("--directory").map(PathBuf::from)),
+    }
+}
+
+/// `ward licenses` has no `--name`; Picocli rejects it as an unknown option.
+fn document_action(rest: &[String], base: usize, topic: Topic) -> Action {
+    let sbom = topic == Topic::Sbom;
+    let options: Vec<&Opt> = SBOM_OPTIONS.iter().filter(|option| sbom || option.long != "--name").collect();
+    match Scanner::new(options, rest, base, false).scan() {
+        Err(message) => Action::Error { message, topic },
+        Ok(found) if found.has(HELP) => Action::Help(topic),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) => {
+            let args = DocumentArgs {
+                directory: found.last("--directory").map(PathBuf::from),
+                output: found.last("--output").map(PathBuf::from),
+                scopes: split(found.all("--scopes")),
+                name: found.last("--name").map(str::to_owned),
+            };
+            if sbom { Action::Sbom(args) } else { Action::Licenses(args) }
+        }
     }
 }
 
@@ -457,6 +503,19 @@ fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_document_commands_read_directory_output_scopes_and_the_sbom_name() {
+        let Action::Sbom(sbom) = action("sbom -C /p -o out.json --scopes runtime,test --scopes provided --name app") else { panic!("an sbom action") };
+        assert_eq!(sbom.directory, Some(PathBuf::from("/p")));
+        assert_eq!((sbom.output, sbom.name), (Some(PathBuf::from("out.json")), Some("app".to_owned())));
+        assert_eq!(sbom.scopes, ["runtime", "test", "provided"]);
+        let Action::Licenses(licenses) = action("licenses --output=n.txt") else { panic!("a licenses action") };
+        assert_eq!((licenses.output, licenses.name, licenses.scopes), (Some(PathBuf::from("n.txt")), None, Vec::new()));
+        assert!(matches!(action("licenses --name x"), Action::Error { topic: Topic::Licenses, .. }));
+        assert!(matches!(action("sbom --nope"), Action::Error { topic: Topic::Sbom, .. }));
+        assert_eq!(action("sbom -V"), Action::Version);
+    }
 
     fn words(line: &str) -> Vec<String> {
         line.split_whitespace().map(str::to_owned).collect()
@@ -600,6 +659,8 @@ mod tests {
         assert_eq!(action("check --help --format json"), Action::Help(Topic::Check));
         assert_eq!(action("check -V"), Action::Version);
         assert_eq!(action("format -h"), Action::Help(Topic::Format));
+        assert_eq!(action("sbom -h"), Action::Help(Topic::Sbom));
+        assert_eq!(action("licenses --help"), Action::Help(Topic::Licenses));
         assert_eq!(action("format -V"), Action::Version);
     }
 

@@ -3,8 +3,10 @@
 pub mod analysis;
 pub mod check_service;
 pub mod command_gate;
+pub mod documents;
 pub mod format;
 pub mod gates;
 pub mod prerequisites;
+pub mod run_mode;
 pub mod runner;
 pub mod selection;
