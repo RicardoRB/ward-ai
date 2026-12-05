@@ -30,7 +30,15 @@ impl ProjectInspection for FileSystemProjectInspection {
             })
             .find_map(detected_at)?;
         log::debug!("event=project-detection status=found");
-        Some(aggregator_of(project, limit.as_deref()))
+        Some(in_repository(aggregator_of(project, limit.as_deref())))
+    }
+}
+
+/// Records the nearest enclosing directory with a `.git` entry as the repository root.
+pub(super) fn in_repository(project: Project) -> Project {
+    match repository_root(&project.root) {
+        Some(repository_root) => Project { repository_root, ..project },
+        None => project,
     }
 }
 
@@ -157,6 +165,12 @@ fn sources_only(dir: &Path) -> Option<Project> {
 /// The projects at most four directories below `root`, without the modules of another project, by
 /// root and language name.
 pub(super) fn projects_below(root: &Path) -> Vec<Project> {
+    scan(root).1
+}
+
+/// The candidate projects at most four directories below `root`, `root` included, and those that
+/// are no module of another candidate, by root and language name.
+pub(super) fn scan(root: &Path) -> (Vec<Project>, Vec<Project>) {
     let mut candidates: Vec<Project> = Vec::new();
     for dir in jvm::directories_below(root, jvm::MAX_SEARCH_DEPTH) {
         if let Some(project) = project_at(&dir) {
@@ -167,9 +181,9 @@ pub(super) fn projects_below(root: &Path) -> Vec<Project> {
     }
     candidates.dedup();
     let roots: Vec<PathBuf> = candidates.iter().map(|project| project.root.clone()).collect();
-    let mut kept: Vec<Project> = candidates.into_iter().filter(|project| !roots.iter().any(|other| is_module_of(other, &project.root))).collect();
+    let mut kept: Vec<Project> = candidates.iter().filter(|project| !roots.iter().any(|other| is_module_of(other, &project.root))).cloned().collect();
     kept.sort_by(|left, right| left.root.cmp(&right.root).then(left.language.name().cmp(right.language.name())));
-    kept
+    (candidates, kept)
 }
 
 #[cfg(test)]

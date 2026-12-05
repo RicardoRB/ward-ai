@@ -114,7 +114,9 @@ class SwiftFormatDumpTest {
 
   private static List<Path> sources(final Path root) throws IOException {
     try (Stream<Path> walk = Files.walk(root)) {
-      return walk.filter(file -> file.getFileName().toString().endsWith(".swift")).sorted().toList();
+      return walk.filter(
+          file -> file.getFileName().toString().endsWith(".swift")
+      ).sorted().toList();
     }
   }
 }

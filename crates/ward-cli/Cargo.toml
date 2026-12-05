@@ -27,3 +27,5 @@ regex = "1"
 toml = { version = "0.9", features = ["preserve_order"] }
 # The `--format json` document: `preserve_order` keeps the field order of the 0.12.x schema.
 serde_json = { version = "1", features = ["preserve_order"] }
+# The latest-release check of `ward doctor` reads the redirect of one HEAD request.
+ureq = "3"

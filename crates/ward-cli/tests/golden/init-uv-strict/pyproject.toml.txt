@@ -1,0 +1,12 @@
+[project]
+name = "x"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[dependency-groups]
+ward = [
+    "mypy==2.4.0",
+    "pytest==9.1.1",
+    "coverage==7.16.2",
+    "mutmut==3.8.0",
+]

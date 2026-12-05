@@ -29,7 +29,12 @@ class SpikeTreeDumpTest {
   private static final long NANOS_PER_MILLI = 1_000_000L;
   private static final Map<String, AnalysisLanguage> LANGUAGES =
       Map.of(
-          ".py", AnalysisLanguage.PYTHON, ".java", AnalysisLanguage.JAVA, ".swift", AnalysisLanguage.SWIFT
+          ".py",
+          AnalysisLanguage.PYTHON,
+          ".java",
+          AnalysisLanguage.JAVA,
+          ".swift",
+          AnalysisLanguage.SWIFT
       );
 
   private static final Logger LOG = Logger.getLogger(SpikeTreeDumpTest.class.getName());
