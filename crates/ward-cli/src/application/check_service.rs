@@ -1,6 +1,6 @@
 //! The `check` use case: detect the project, select the gates, run them and report.
 
-use crate::application::gates::{GateFactory, SkippedQualityGate, TypedQualityGate};
+use crate::application::gates::{GateFactory, GatePreflight, SkippedQualityGate, TypedQualityGate};
 use crate::application::run_mode::RunMode;
 use crate::application::runner::{self, CheckProgress};
 use crate::application::selection;
@@ -37,6 +37,7 @@ pub struct CheckService {
     factory: GateFactory,
     existence: Box<dyn PathExistence>,
     mode: Rc<RunMode>,
+    preflight: Option<Box<dyn GatePreflight>>,
 }
 
 impl CheckService {
@@ -46,7 +47,20 @@ impl CheckService {
         factory: GateFactory,
         existence: Box<dyn PathExistence>,
     ) -> CheckService {
-        CheckService { inspection, reader, factory, existence, mode: Rc::new(RunMode::default()) }
+        CheckService { inspection, reader, factory, existence, mode: Rc::new(RunMode::default()), preflight: None }
+    }
+
+    /// Checks the enabled gates against the project before any of them is created.
+    pub fn with_preflight(mut self, preflight: Box<dyn GatePreflight>) -> CheckService {
+        self.preflight = Some(preflight);
+        self
+    }
+
+    fn verify<'a>(&self, project: &Project, checks: impl Iterator<Item = &'a GateConfiguration>) -> Result<(), WardError> {
+        let Some(preflight) = &self.preflight else {
+            return Ok(());
+        };
+        checks.filter(|check| check.enabled).try_for_each(|check| preflight.verify(check, project))
     }
 
     /// Shares the mode that the gates read with the service, which sets it from the options.
@@ -70,6 +84,7 @@ impl CheckService {
         let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &options.profiles, &options.gates)? else {
             return Ok(CheckReport::new(project, Vec::new()));
         };
+        self.verify(&project, selected.checks.iter())?;
         let gates = self.factory.create(&selected, &[]);
         let results = runner::run(&project, &gates, options.fail_fast, progress);
         Ok(CheckReport::new(project, limited(results, options.max_findings.unwrap_or(selected.max_findings))))
@@ -95,6 +110,7 @@ impl CheckService {
         } else {
             PartialCheckPlan::create(&project.root, &selected.checks, paths, self.existence.as_ref())
         };
+        self.verify(&project, selected.checks.iter().filter(|check| !skipped(check, &plan)))?;
         let gates = self.partial_gates(&selected, &plan);
         let results = runner::run(&project, &gates, options.fail_fast, progress);
         let results = limited(results, options.max_findings.unwrap_or(selected.max_findings));

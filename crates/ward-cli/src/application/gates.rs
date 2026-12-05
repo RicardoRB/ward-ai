@@ -1,11 +1,19 @@
 //! Creates one gate per configured check: command gates here, in-process gates through a port.
 
 use crate::application::command_gate::CommandQualityGate;
-use crate::domain::config::{GateConfiguration, WardConfiguration};
+use crate::domain::config::{GateConfiguration, WardConfiguration, WardError};
 use crate::domain::gate::{GateResult, GateStatus, QualityGate};
 use crate::domain::process::CommandExecutor;
 use crate::domain::project::Project;
 use std::rc::Rc;
+
+/// A check of a gate's configuration against the project, made before any gate runs; an error
+/// stops the whole run, as a configuration error does.
+pub trait GatePreflight {
+    /// # Errors
+    /// Fails when the enabled `check` cannot run in `project`.
+    fn verify(&self, check: &GateConfiguration, project: &Project) -> Result<(), WardError>;
+}
 
 /// The gates that run inside Ward (`ward`, `ward-format`, `secrets` and the other native types).
 /// The rule engine, the Python checks and the formatter plug in behind this port.

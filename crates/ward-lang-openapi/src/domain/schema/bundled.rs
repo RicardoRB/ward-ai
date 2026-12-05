@@ -9,21 +9,21 @@ const DIRECTORY: &str = "/openapi/schemas/";
 
 /// The bundled files in the order they are read: the name and the text.
 const FILES: [(&str, &str); 15] = [
-    ("oas-3.0.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/oas-3.0.json")),
-    ("oas-3.1.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/oas-3.1.json")),
-    ("oas-3.1-dialect.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/oas-3.1-dialect.json")),
-    ("oas-3.1-meta.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/oas-3.1-meta.json")),
-    ("stoplight-2020-12.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/stoplight-2020-12.json")),
-    ("stoplight-2020-12-validation.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/stoplight-2020-12-validation.json")),
-    ("json-schema-2020-12.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/json-schema-2020-12.json")),
-    ("json-schema-2020-12-core.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/json-schema-2020-12-core.json")),
-    ("json-schema-2020-12-validation.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/json-schema-2020-12-validation.json")),
-    ("json-schema-draft-04.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/json-schema-draft-04.json")),
-    ("json-schema-2020-12-applicator.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/json-schema-2020-12-applicator.json")),
-    ("json-schema-2020-12-unevaluated.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/json-schema-2020-12-unevaluated.json")),
-    ("json-schema-2020-12-meta-data.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/json-schema-2020-12-meta-data.json")),
-    ("json-schema-2020-12-format-annotation.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/json-schema-2020-12-format-annotation.json")),
-    ("json-schema-2020-12-content.json", include_str!("../../../../../ward-lang-openapi/src/main/resources/openapi/schemas/json-schema-2020-12-content.json")),
+    ("oas-3.0.json", include_str!("../../../resources/openapi/schemas/oas-3.0.json")),
+    ("oas-3.1.json", include_str!("../../../resources/openapi/schemas/oas-3.1.json")),
+    ("oas-3.1-dialect.json", include_str!("../../../resources/openapi/schemas/oas-3.1-dialect.json")),
+    ("oas-3.1-meta.json", include_str!("../../../resources/openapi/schemas/oas-3.1-meta.json")),
+    ("stoplight-2020-12.json", include_str!("../../../resources/openapi/schemas/stoplight-2020-12.json")),
+    ("stoplight-2020-12-validation.json", include_str!("../../../resources/openapi/schemas/stoplight-2020-12-validation.json")),
+    ("json-schema-2020-12.json", include_str!("../../../resources/openapi/schemas/json-schema-2020-12.json")),
+    ("json-schema-2020-12-core.json", include_str!("../../../resources/openapi/schemas/json-schema-2020-12-core.json")),
+    ("json-schema-2020-12-validation.json", include_str!("../../../resources/openapi/schemas/json-schema-2020-12-validation.json")),
+    ("json-schema-draft-04.json", include_str!("../../../resources/openapi/schemas/json-schema-draft-04.json")),
+    ("json-schema-2020-12-applicator.json", include_str!("../../../resources/openapi/schemas/json-schema-2020-12-applicator.json")),
+    ("json-schema-2020-12-unevaluated.json", include_str!("../../../resources/openapi/schemas/json-schema-2020-12-unevaluated.json")),
+    ("json-schema-2020-12-meta-data.json", include_str!("../../../resources/openapi/schemas/json-schema-2020-12-meta-data.json")),
+    ("json-schema-2020-12-format-annotation.json", include_str!("../../../resources/openapi/schemas/json-schema-2020-12-format-annotation.json")),
+    ("json-schema-2020-12-content.json", include_str!("../../../resources/openapi/schemas/json-schema-2020-12-content.json")),
 ];
 
 struct Registry {

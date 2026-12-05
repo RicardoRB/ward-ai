@@ -211,16 +211,7 @@ pub const CSHARP_RULE_FILES: &[(&str, &str)] = &[
     ("rules/duplication-csharp.toml", include_str!("../../../../../ward-lang-csharp/src/main/resources/rules/duplication-csharp.toml")),
 ];
 
-pub const OPENAPI_RULE_FILES: &[(&str, &str)] = &[
-    ("rules/openapi/descriptions.toml", include_str!("../../../../../ward-lang-openapi/src/main/resources/rules/openapi/descriptions.toml")),
-    ("rules/openapi/information.toml", include_str!("../../../../../ward-lang-openapi/src/main/resources/rules/openapi/information.toml")),
-    ("rules/openapi/operations.toml", include_str!("../../../../../ward-lang-openapi/src/main/resources/rules/openapi/operations.toml")),
-    ("rules/openapi/owasp.toml", include_str!("../../../../../ward-lang-openapi/src/main/resources/rules/openapi/owasp.toml")),
-    ("rules/openapi/schemas.toml", include_str!("../../../../../ward-lang-openapi/src/main/resources/rules/openapi/schemas.toml")),
-    ("rules/openapi/security.toml", include_str!("../../../../../ward-lang-openapi/src/main/resources/rules/openapi/security.toml")),
-    ("rules/openapi/tags.toml", include_str!("../../../../../ward-lang-openapi/src/main/resources/rules/openapi/tags.toml")),
-    ("rules/openapi/validation.toml", include_str!("../../../../../ward-lang-openapi/src/main/resources/rules/openapi/validation.toml")),
-];
+pub use ward_lang_openapi::application::OPENAPI_RULE_FILES;
 
 pub const ANDROID_RULE_FILES: &[(&str, &str)] = &[
     ("rules/android/manifest.toml", include_str!("../../../../../ward-lang-android/src/main/resources/rules/android/manifest.toml")),
