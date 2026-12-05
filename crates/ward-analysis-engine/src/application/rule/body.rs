@@ -93,6 +93,56 @@ impl RuleBody {
         Ok(self.string(key)?.unwrap_or_else(|| fallback.to_owned()))
     }
 
+    /// A required whole number that is not negative.
+    ///
+    /// # Errors
+    /// Fails when the key is missing, is not an integer, or is negative or too large.
+    pub fn integer(&self, key: &str) -> Result<usize, BodyError> {
+        match self.table.get(key) {
+            Some(Value::Integer(value)) => usize::try_from(*value)
+                .map_err(|_| BodyError::missing(format!("'{key}' is out of range"))),
+            _ => Err(BodyError::missing(format!("'{key}' must be an integer"))),
+        }
+    }
+
+    /// A whole number, or `fallback` when the key is absent.
+    ///
+    /// # Errors
+    /// Fails when the value is not a usable integer.
+    pub fn integer_or(&self, key: &str, fallback: usize) -> Result<usize, BodyError> {
+        if self.contains(key) {
+            self.integer(key)
+        } else {
+            Ok(fallback)
+        }
+    }
+
+    /// A boolean, or `fallback` when the key is absent.
+    ///
+    /// # Errors
+    /// Fails when the value is not a boolean.
+    pub fn boolean_or(&self, key: &str, fallback: bool) -> Result<bool, BodyError> {
+        match self.table.get(key) {
+            None => Ok(fallback),
+            Some(Value::Boolean(value)) => Ok(*value),
+            Some(_) => Err(BodyError::WrongType),
+        }
+    }
+
+    /// A required list of strings as a set.
+    ///
+    /// # Errors
+    /// Fails when the key is missing or is not a list of strings.
+    pub fn strings(&self, key: &str) -> Result<BTreeSet<String>, BodyError> {
+        if self.contains(key) {
+            self.optional_strings(key)
+        } else {
+            Err(BodyError::missing(format!(
+                "'{key}' must be a list of strings"
+            )))
+        }
+    }
+
     /// A list of strings as a set, empty when the key is absent.
     ///
     /// # Errors

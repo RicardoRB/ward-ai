@@ -73,7 +73,7 @@ pub fn forbidden_node(
     ))
 }
 
-fn filter(body: &RuleBody, table: ModifierTable) -> Result<NodeFilter, BodyError> {
+pub(super) fn filter(body: &RuleBody, table: ModifierTable) -> Result<NodeFilter, BodyError> {
     let sources = Sources::parse(&body.string_or("sources", "all")?).map_err(BodyError::Invalid)?;
     let narrowing = Narrowing {
         modifiers: body.optional_strings("modifiers")?,
@@ -89,7 +89,7 @@ fn filter(body: &RuleBody, table: ModifierTable) -> Result<NodeFilter, BodyError
     ))
 }
 
-fn regex(body: &RuleBody, key: &str) -> Result<Option<JavaRegex>, BodyError> {
+pub(super) fn regex(body: &RuleBody, key: &str) -> Result<Option<JavaRegex>, BodyError> {
     body.string(key)?
         .map(|pattern| {
             JavaRegex::new(&pattern).map_err(|error| BodyError::Invalid(error.to_string()))
@@ -123,7 +123,7 @@ fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
     })
 }
 
-fn position(body: &RuleBody) -> Result<Position, BodyError> {
+pub(super) fn position(body: &RuleBody) -> Result<Position, BodyError> {
     Ok(Position {
         spaced_text: regex(body, "spaced-text")?,
         last_in: body.string_or("last-in", "")?,

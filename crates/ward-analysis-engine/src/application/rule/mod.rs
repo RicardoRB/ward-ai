@@ -19,8 +19,8 @@ mod unit_run;
 
 pub use body::{BodyError, RuleBody};
 pub use cache::CachedRun;
-pub use core_checks::CoreCheckProvider;
 pub use catalog::{RuleLoad, RuleSource, load_rules, require_unique};
+pub use core_checks::CoreCheckProvider;
 pub use engine::RuleEngine;
 pub use frontend::FrontendSupport;
 pub use generic::FORBIDDEN_NODE;

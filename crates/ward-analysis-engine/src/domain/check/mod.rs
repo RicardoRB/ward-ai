@@ -2,14 +2,20 @@
 
 mod declaration;
 mod forbidden_node;
+mod identifier_pattern;
+mod measured;
 mod modifier;
 mod node_filter;
 mod rule_check;
 mod sources;
+mod text_match;
 mod walk;
 
 pub use forbidden_node::{Condition, ForbiddenNodeCheck, Implicit, Position};
+pub use identifier_pattern::{IdentifierPatternCheck, NameSite, first_descendant};
+pub use measured::{CountCheck, DepthCheck};
 pub use modifier::ModifierTable;
 pub use node_filter::{Narrowing, NodeFilter};
 pub use rule_check::{ProjectCheck, RuleCheck};
 pub use sources::Sources;
+pub use text_match::{Target, TextMatchCheck, TextRule};

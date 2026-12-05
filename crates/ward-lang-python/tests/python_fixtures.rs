@@ -25,13 +25,18 @@ fn repository() -> PathBuf {
 }
 
 fn rule_files() -> Vec<PathBuf> {
-    let list = repository()
-        .join("ward-lang-python/src/main/java/dev/ward/analysis/application/python/PythonRuleFiles.java");
+    let list = repository().join(
+        "ward-lang-python/src/main/java/dev/ward/analysis/application/python/PythonRuleFiles.java",
+    );
     let text = fs::read_to_string(list).expect("the rule file list");
     text.lines()
         .filter_map(|line| line.trim().strip_prefix('"'))
         .filter_map(|line| line.split('"').next())
-        .map(|name| repository().join("ward-lang-python/src/main/resources").join(name))
+        .map(|name| {
+            repository()
+                .join("ward-lang-python/src/main/resources")
+                .join(name)
+        })
         .collect()
 }
 
@@ -58,7 +63,9 @@ fn check_of(rule: &RuleDefinition) -> String {
 
 fn fixtures_of(rule: &RuleDefinition) -> PathBuf {
     let name = rule.id().strip_prefix("ward:").expect("ward id");
-    repository().join("ward-cli/src/test/resources/rules").join(name)
+    repository()
+        .join("ward-cli/src/test/resources/rules")
+        .join(name)
 }
 
 fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
@@ -85,7 +92,10 @@ fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
         return Vec::new();
     };
     let table: toml::Table = text.parse().expect("options");
-    table.iter().map(|(k, v)| (k.clone(), option_value(v))).collect()
+    table
+        .iter()
+        .map(|(k, v)| (k.clone(), option_value(v)))
+        .collect()
 }
 
 fn positions(
@@ -94,7 +104,11 @@ fn positions(
     file: &Path,
 ) -> Result<Vec<String>, String> {
     let text = fs::read_to_string(file).expect("fixture");
-    let name = file.file_name().expect("name").to_string_lossy().into_owned();
+    let name = file
+        .file_name()
+        .expect("name")
+        .to_string_lossy()
+        .into_owned();
     let unit = SourceUnit::new(&name, AnalysisLanguage::Python, &text).expect("unit");
     let result = engine.0.run(&[unit], &engine.1, std::slice::from_ref(rule));
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
@@ -136,13 +150,20 @@ fn run_case(
     directory: &Path,
     case: &str,
 ) -> Option<String> {
-    let suffix = if case.is_empty() { String::new() } else { format!("-{case}") };
+    let suffix = if case.is_empty() {
+        String::new()
+    } else {
+        format!("-{case}")
+    };
     let configured = apply_options(rule, &options_of(directory, &suffix)).expect("options");
     let violating = directory.join(format!("violating{suffix}.py"));
     match positions(engine, &configured, &violating) {
         Err(reason) => return Some(reason),
         Ok(found) if found != expected(directory, &suffix) => {
-            return Some(format!("violating{suffix}: {found:?} != {:?}", expected(directory, &suffix)));
+            return Some(format!(
+                "violating{suffix}: {found:?} != {:?}",
+                expected(directory, &suffix)
+            ));
         }
         Ok(_) => {}
     }
@@ -185,7 +206,10 @@ fn every_implemented_python_rule_matches_its_fixtures() {
         }
         let entry = tally.entry(check).or_default();
         entry.1 += 1;
-        match cases(&directory).iter().find_map(|c| run_case(&engine, &rule, &directory, c)) {
+        match cases(&directory)
+            .iter()
+            .find_map(|c| run_case(&engine, &rule, &directory, c))
+        {
             None => entry.0 += 1,
             Some(why) => failures.push(format!("{}: {why}", rule.id())),
         }
@@ -194,5 +218,10 @@ fn every_implemented_python_rule_matches_its_fixtures() {
         eprintln!("fixtures {check}: {passed}/{total}");
     }
     eprintln!("fixtures pending (check not ported): {pending}; other matchers: {other}");
-    assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} failing:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }

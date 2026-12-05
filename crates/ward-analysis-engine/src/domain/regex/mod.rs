@@ -40,6 +40,7 @@ impl std::error::Error for RegexError {}
 pub struct JavaRegex {
     pattern: String,
     regex: Regex,
+    whole: Regex,
 }
 
 impl JavaRegex {
@@ -48,15 +49,24 @@ impl JavaRegex {
     /// # Errors
     /// Fails when the pattern is not valid, or uses a construct `fancy-regex` lacks.
     pub fn new(pattern: &str) -> Result<Self, RegexError> {
-        Regex::new(&java_compat(pattern))
-            .map(|regex| Self {
-                pattern: pattern.to_owned(),
-                regex,
-            })
-            .map_err(|error| RegexError {
-                pattern: pattern.to_owned(),
-                reason: error.to_string(),
-            })
+        let compiled = java_compat(pattern);
+        let failed = |error: fancy_regex::Error| RegexError {
+            pattern: pattern.to_owned(),
+            reason: error.to_string(),
+        };
+        let regex = Regex::new(&compiled).map_err(failed)?;
+        let whole = Regex::new(&format!("\\A(?:{compiled})\\z")).map_err(failed)?;
+        Ok(Self {
+            pattern: pattern.to_owned(),
+            regex,
+            whole,
+        })
+    }
+
+    /// Whether the pattern matches all of `text`, like `Matcher#matches`.
+    #[must_use]
+    pub fn is_whole_match(&self, text: &str) -> bool {
+        self.whole.is_match(text).unwrap_or(false)
     }
 
     /// The Java text the regex was compiled from.

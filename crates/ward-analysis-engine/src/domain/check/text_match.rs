@@ -1,0 +1,284 @@
+//! `text-pattern` (generic): looks for a pattern in the lines, code, comments, strings, file name
+//! or header of a file.
+use super::node_filter::NodeFilter;
+use super::rule_check::RuleCheck;
+use super::walk::{COMMENT_KIND, text, visits};
+use crate::domain::regex::JavaRegex;
+use crate::domain::rule::RuleMatch;
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+
+const TEXT_FIELD: &str = "text";
+const SKIPPED: &str = "skipped";
+
+/// What a text pattern is looked for in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Target {
+    /// Each line.
+    Lines,
+    /// Each line with comments and string literals blanked.
+    Code,
+    /// Each comment node, or the nodes of the filter's kinds.
+    Comments,
+    /// The nodes of the filter's kinds.
+    Strings,
+    /// The name of the file.
+    Filename,
+    /// The first lines of the file, as one text.
+    Header,
+}
+
+/// The parameters of a text pattern.
+#[derive(Debug, Clone)]
+pub struct TextRule {
+    /// What the pattern is looked for in.
+    pub target: Target,
+    /// The pattern, found anywhere in an item.
+    pub pattern: JavaRegex,
+    /// Whether at least `limit` items must match, instead of at most `limit`.
+    pub required: bool,
+    /// How many matches are allowed, or required.
+    pub limit: usize,
+    /// How many lines make the header.
+    pub header_lines: usize,
+    /// Whether a match is reported at the matched text instead of the line.
+    pub at_match: bool,
+}
+
+/// Reports the items of a file that match, or the file when too few do.
+#[derive(Debug, Clone)]
+pub struct TextMatchCheck {
+    filter: NodeFilter,
+    rule: TextRule,
+    message: String,
+}
+
+struct Item {
+    text: String,
+    span: Span,
+}
+
+impl TextMatchCheck {
+    /// A check over `filter` (kinds and sources) with `rule`; `{value}` in `message` is the item's
+    /// text, stripped, and `{max}` the limit.
+    #[must_use]
+    pub const fn new(filter: NodeFilter, rule: TextRule, message: String) -> Self {
+        Self {
+            filter,
+            rule,
+            message,
+        }
+    }
+
+    fn items(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<Item> {
+        match self.rule.target {
+            Target::Lines => line_items(&lines_of(unit.text())),
+            Target::Code => line_items(&code_lines(root, unit.text())),
+            Target::Filename => vec![Item {
+                text: unit
+                    .path()
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned(),
+                span: file_start(),
+            }],
+            Target::Header => vec![self.header(unit.text())],
+            Target::Comments | Target::Strings => self.node_items(root),
+        }
+    }
+
+    fn node_items(&self, root: &SyntaxNode) -> Vec<Item> {
+        let kinds = if self.rule.target == Target::Comments && self.filter.plain_kinds().is_empty()
+        {
+            BTreeSet::from([COMMENT_KIND.to_owned()])
+        } else {
+            self.filter.plain_kinds()
+        };
+        visits(root, &|kind| kinds.contains(kind))
+            .into_iter()
+            .map(|visit| Item {
+                text: visit
+                    .node
+                    .fields
+                    .get(TEXT_FIELD)
+                    .cloned()
+                    .unwrap_or_else(|| text(visit.node)),
+                span: visit.node.span,
+            })
+            .collect()
+    }
+
+    fn header(&self, source: &str) -> Item {
+        let lines = lines_of(source);
+        let count = self.rule.header_lines.min(lines.len());
+        Item {
+            text: lines[..count].join("\n"),
+            span: file_start(),
+        }
+    }
+
+    fn report(&self, hit: &Item) -> RuleMatch {
+        let span = if self.rule.at_match {
+            self.match_span(hit)
+        } else {
+            hit.span
+        };
+        let message = self
+            .message
+            .replace("{value}", hit.text.trim())
+            .replace("{max}", &self.rule.limit.to_string());
+        RuleMatch::at(span, message)
+    }
+
+    fn match_span(&self, hit: &Item) -> Span {
+        let Some(&(start, end)) = self.rule.pattern.find_all(&hit.text).first() else {
+            return hit.span;
+        };
+        let line = hit.span;
+        Span::new(
+            line.start_line(),
+            start + 1,
+            line.start_line(),
+            (end + 1).max(start + 1),
+            line.start_offset() + start,
+            line.start_offset() + end,
+        )
+        .unwrap_or(line)
+    }
+}
+
+impl RuleCheck for TextMatchCheck {
+    fn node_kinds(&self) -> BTreeSet<String> {
+        self.filter.plain_kinds()
+    }
+
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        if !self.filter.admits(unit.path()) {
+            return Vec::new();
+        }
+        let items = self.items(root, unit);
+        let hits: Vec<&Item> = items
+            .iter()
+            .filter(|item| self.rule.pattern.is_match(&item.text))
+            .collect();
+        if self.rule.required {
+            return if hits.len() >= self.rule.limit {
+                Vec::new()
+            } else {
+                vec![RuleMatch::at(file_start(), self.message.clone())]
+            };
+        }
+        hits.iter()
+            .skip(self.rule.limit)
+            .map(|hit| self.report(hit))
+            .collect()
+    }
+}
+
+fn file_start() -> Span {
+    Span::new(1, 1, 1, 1, 0, 0).unwrap_or(Span::NOWHERE)
+}
+
+/// The lines of a text, split at `\r\n`, `\n` or `\r`; no line for an empty text.
+fn lines_of(source: &str) -> Vec<String> {
+    if source.is_empty() {
+        return Vec::new();
+    }
+    let mut lines = vec![String::new()];
+    let mut chars = source.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\r' => {
+                if chars.peek() == Some(&'\n') {
+                    chars.next();
+                }
+                lines.push(String::new());
+            }
+            '\n' => lines.push(String::new()),
+            other => lines.last_mut().unwrap_or(&mut String::new()).push(other),
+        }
+    }
+    lines
+}
+
+fn line_items(lines: &[String]) -> Vec<Item> {
+    let mut offset = 0;
+    lines
+        .iter()
+        .enumerate()
+        .map(|(index, line)| {
+            let length = line.chars().count();
+            let span = Span::new(index + 1, 1, index + 1, length + 1, offset, offset + length)
+                .unwrap_or(Span::NOWHERE);
+            offset += length + 1;
+            Item {
+                text: line.clone(),
+                span,
+            }
+        })
+        .collect()
+}
+
+/// The lines of the file with the text of comments and string literals replaced by blanks.
+fn code_lines(root: &SyntaxNode, source: &str) -> Vec<String> {
+    let mut lines: Vec<Vec<char>> = lines_of(source)
+        .iter()
+        .map(|line| line.chars().collect())
+        .collect();
+    blank_node(root, &mut lines);
+    lines
+        .into_iter()
+        .map(|line| line.into_iter().collect())
+        .collect()
+}
+
+fn blank_node(node: &SyntaxNode, lines: &mut Vec<Vec<char>>) {
+    if node.kind == SKIPPED {
+        blank_span(
+            node.span,
+            node.fields.get(SKIPPED).map_or("", String::as_str),
+            lines,
+        );
+    } else if node.children.is_empty() && is_text(node) {
+        blank_span(
+            node.span,
+            node.fields.get(TEXT_FIELD).map_or("", String::as_str),
+            lines,
+        );
+    }
+    node.children
+        .iter()
+        .for_each(|child| blank_node(child, lines));
+}
+
+fn is_text(node: &SyntaxNode) -> bool {
+    let own = node.fields.get(TEXT_FIELD).map_or("", String::as_str);
+    node.kind == COMMENT_KIND
+        || own.starts_with('"')
+        || own.starts_with('\'')
+        || own.starts_with("#\"")
+}
+
+fn blank_span(span: Span, text: &str, lines: &mut [Vec<char>]) {
+    let count = text.split('\n').count();
+    let last = (span.start_line() + count - 1).min(lines.len());
+    let tail = text
+        .rsplit('\n')
+        .next()
+        .map_or(0, |part| part.chars().count());
+    for number in span.start_line()..=last {
+        let line = &mut lines[number - 1];
+        let from = if number == span.start_line() {
+            span.start_column().saturating_sub(1)
+        } else {
+            0
+        };
+        let ends = number == span.start_line() + count - 1;
+        let to = if ends { from + tail } else { line.len() };
+        let stop = to.min(line.len());
+        for slot in line.iter_mut().take(stop).skip(from) {
+            *slot = ' ';
+        }
+    }
+}
