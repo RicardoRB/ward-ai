@@ -104,6 +104,17 @@ fn the_strict_preset_writes_the_files_of_0_12_4() {
 }
 
 #[test]
+fn a_chosen_architecture_writes_its_file_once() {
+    let repository = Repository::uv(SUCCEEDS);
+    let (out, _, code) = repository.init(&["--yes", "--architecture", "hexagonal"]);
+    assert!(out.contains("Wrote Ward section: ROOT/ward-architecture.toml\n") && code == Some(0), "{out}");
+    assert_eq!(repository.read("ward-architecture.toml"), Some(golden("init-architecture/hexagonal.toml.txt")));
+    repository.write("ward-architecture.toml", "version = 1\n");
+    let (out, _, _) = repository.init(&["--yes", "--overwrite", "--architecture", "clean", "--dry-run"]);
+    assert!(out.contains("  keep       ward-architecture.toml  (user-owned, not changed)\n"), "{out}");
+}
+
+#[test]
 fn a_dry_run_lists_a_conflict_and_changes_nothing() {
     let repository = Repository::empty();
     repository.write("requirements.txt", "requests==2.32.0\n");

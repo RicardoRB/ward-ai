@@ -191,6 +191,31 @@ fn build_rules(maven: bool) -> String {
     format!("include = [{}]\n", rules.join(", "))
 }
 
+pub const ARCHITECTURE_FILE: &str = "ward-architecture.toml";
+pub const ARCHITECTURE_BEGIN: &str = "#:schema https://ricardorb.github.io/ward-ai/schemas/ward-architecture.schema.json";
+pub const ARCHITECTURE_END: &str = "# because = \"the domain must not know the framework\"";
+const ARCHITECTURE_TESTS: &str = "[\"src/test/**\", \"**/src/test/**\", \"Tests/**\", \"**/Tests/**\"]";
+const ARCHITECTURE_EXTERNAL: &str = "# `external` names code outside the project by the package or module it is imported with.\n# Remove the `# ` to use it, with your own names:\n# [[rule]]\n# name = \"domain-is-framework-free\"\n# select = { directories = [\"domain\"] }\n# must-not-depend-on = { external = [\"org.springframework\", \"express\", \"django\"] }\n";
+
+/// The body of the `ward-architecture.toml` init writes once for `style`: one rule the layer table
+/// of the style does not state, pointing inward, and an example of the `external` selector.
+/// `layers` is the style's boundary, empty for a project without layer tables.
+pub fn architecture_file(style: &str, layers: &(Vec<String>, Vec<String>)) -> String {
+    let header = format!("# Architecture rules of this project, checked by the ward gate. `ward init` wrote this file\n# once for the {style} style; it is yours now, and init never changes it again. The boundary of\n# the style itself is in [[checks.ward.layers]] of ward.toml.\nversion = 1\n\n");
+    let (from, forbidden) = layers;
+    if from.is_empty() {
+        return format!("{header}{ARCHITECTURE_EXTERNAL}");
+    }
+    let owned = |names: &[&str]| names.iter().map(|name| (*name).to_owned()).collect::<Vec<_>>();
+    let (name, select, avoid, because) = match style {
+        "hexagonal" => ("domain-is-innermost", owned(&["domain"]), owned(&["application"]), "the application calls the domain, and the domain calls nothing above it"),
+        "clean" => ("entities-do-not-know-use-cases", from.clone(), owned(&["usecase", "usecases", "application"]), "use cases call the entities, not the reverse"),
+        _ => ("lower-layers-do-not-call-controllers", std::iter::once("service".to_owned()).chain(forbidden.iter().cloned()).collect(), from.clone(), "a controller calls the layers below it, not the reverse"),
+    };
+    let quoted = |names: &[String]| names.iter().map(|name| format!("\"{name}\"")).collect::<Vec<_>>().join(", ");
+    format!("{header}[[rule]]\nname = \"{name}\"\nselect = {{ directories = [{}], exclude-paths = {ARCHITECTURE_TESTS} }}\nmust-not-depend-on = {{ directories = [{}] }}\nbecause = \"{because}\"\nallow-empty = true\n\n{ARCHITECTURE_EXTERNAL}", quoted(&select), quoted(&avoid))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

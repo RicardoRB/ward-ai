@@ -106,13 +106,12 @@ fn selection(args: &InitArgs, project: &Project, service: &InitService, interact
     }
     if let Some(architecture) = &args.architecture {
         InitService::validate_architecture(architecture)?;
-        return Err(unported("--architecture", "ward-architecture.toml"));
     }
     if let Some(option) = args.unported {
         return Err(unported(option, "its files"));
     }
     let integrations = if args.integrations.is_empty() { vec![NO_INTEGRATION.to_owned()] } else { args.integrations.clone() };
-    Ok(InitSelection { preset, gates, integrations, architecture: DEFAULT_ARCHITECTURE.to_owned(), prompt_hook: args.prompt_hook, replace_scripts: args.yes || args.replace_scripts })
+    Ok(InitSelection { preset, gates, integrations, architecture: args.architecture.clone().unwrap_or_else(|| DEFAULT_ARCHITECTURE.to_owned()), architecture_chosen: args.architecture.is_some(), prompt_hook: args.prompt_hook, replace_scripts: args.yes || args.replace_scripts })
 }
 
 /// Without a preset, a gate or `--yes`, 0.12.x starts the wizard, which ends at once without input.

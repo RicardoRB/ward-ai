@@ -174,6 +174,8 @@ pub struct InitSelection {
     pub gates: Vec<String>,
     pub integrations: Vec<String>,
     pub architecture: String,
+    /// Whether the user chose the style, so init writes `ward-architecture.toml` once.
+    pub architecture_chosen: bool,
     pub prompt_hook: bool,
     /// Whether a workspace member's script that runs another command is replaced.
     pub replace_scripts: bool,

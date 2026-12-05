@@ -8,7 +8,7 @@ use super::python::{self, PythonTools};
 use super::rust::{self, RustTools};
 use super::swift::{self, SwiftTools};
 use super::turbo::{self, Member};
-use super::templates::{configuration, editorconfig, ward_rules, EDITORCONFIG, WARD_FORMAT};
+use super::templates::{architecture_file, configuration, editorconfig, ward_rules, ARCHITECTURE_BEGIN, ARCHITECTURE_END, ARCHITECTURE_FILE, EDITORCONFIG, WARD_FORMAT};
 use crate::application::agent::AgentIntegration;
 use crate::domain::agent::{agent_ids, FileAction, IntegrationRequest, IntegrationResult, IntegrationStatus, PlannedFileChange};
 use crate::domain::gate_definitions;
@@ -335,11 +335,14 @@ impl InitService {
         changes.extend(self.setup(project)?.plan_build(project, &gates, selection.preset, &mut |_| approved)?);
         let rule_files = self.rule_files(project, selection.preset, &gates);
         changes.extend(rule_files.iter().map(|(target, action)| PlannedFileChange { file: target.file().to_path_buf(), action: *action, details: detail(target) }));
-        for section in self.owned_sections(project, &gates) {
+        for section in self.owned_sections(project, selection, &gates) {
             changes.push(self.sections.plan(&section)?);
         }
         if self.files.read(&project.root.join(EDITORCONFIG)).is_some() {
             changes.push(PlannedFileChange { file: project.root.join(EDITORCONFIG), action: FileAction::PreserveUserOwned, details: vec!["Ward formats with this .editorconfig; init leaves it byte for byte, and keys it leaves unset use Ward's defaults.".to_owned()] });
+        }
+        if selection.architecture_chosen && self.files.read(&project.root.join(ARCHITECTURE_FILE)).is_some() {
+            changes.push(PlannedFileChange { file: project.root.join(ARCHITECTURE_FILE), action: FileAction::PreserveUserOwned, details: vec!["Your architecture rules; init wrote or found this file and never changes it, so edit it by hand if the style changed.".to_owned()] });
         }
         Ok(changes)
     }
@@ -367,10 +370,15 @@ impl InitService {
             .collect()
     }
 
-    fn owned_sections(&self, project: &Project, gates: &[GateOption]) -> Vec<OwnedSection> {
+    fn owned_sections(&self, project: &Project, selection: &InitSelection, gates: &[GateOption]) -> Vec<OwnedSection> {
         let mut sections = vec![OwnedSection { file: project.root.join(".gitignore"), begin: GITIGNORE_BEGIN.to_owned(), end: GITIGNORE_END.to_owned(), body: gitignore(project, gates), whole_file: false }];
         if gates.iter().any(|gate| gate.id == WARD_FORMAT) && self.files.read(&project.root.join(EDITORCONFIG)).is_none() {
             sections.push(OwnedSection { file: project.root.join(EDITORCONFIG), begin: EDITORCONFIG_BEGIN.to_owned(), end: EDITORCONFIG_END.to_owned(), body: editorconfig(&project.languages), whole_file: true });
+        }
+        let file = project.root.join(ARCHITECTURE_FILE);
+        if selection.architecture_chosen && self.files.read(&file).is_none() {
+            let boundary = if layered(project) { layers(&selection.architecture, project.framework == Framework::FastApi) } else { (Vec::new(), Vec::new()) };
+            sections.push(OwnedSection { file, begin: ARCHITECTURE_BEGIN.to_owned(), end: ARCHITECTURE_END.to_owned(), body: architecture_file(&selection.architecture, &boundary), whole_file: true });
         }
         sections
     }
@@ -431,7 +439,7 @@ impl InitService {
         result.warnings.extend(self.notes(project, selection.preset)?);
         result.warnings.extend(kept);
         self.write_rule_files(project, selection.preset, gates, &mut applied.rule_files, &mut result.preserved)?;
-        for section in self.owned_sections(project, gates) {
+        for section in self.owned_sections(project, selection, gates) {
             let change = self.sections.apply(&section)?;
             if change.changed {
                 result.sections.push(change.file.clone());
