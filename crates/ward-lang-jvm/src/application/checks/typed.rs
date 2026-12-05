@@ -1,37 +1,35 @@
 //! The Java checks that match calls and operand types by the type facts of a file.
+use crate::domain::checks::blocks;
+use crate::domain::checks::bodies;
+use crate::domain::checks::call_facts;
 use crate::domain::checks::call_match::{CallContext, Criteria, finder, need};
+use crate::domain::checks::class_rules;
+use crate::domain::checks::classes;
+use crate::domain::checks::declared;
 use crate::domain::checks::descendant_count::{CountedKinds, DescendantCountCheck};
 use crate::domain::checks::identity::{
     equality_need, reference_equality, synchronized_need, synchronized_on_type,
 };
-use crate::domain::checks::typed_misc as misc;
-use crate::domain::checks::{enum_switch, typed_scope};
-use crate::domain::checks::call_facts;
-use crate::domain::checks::class_rules;
-use crate::domain::checks::inherited;
-use crate::domain::checks::more_small;
-use crate::domain::checks::quick_checks;
-use crate::domain::checks::small_syntax;
-use crate::domain::checks::operands::{self, Range};
-use crate::domain::checks::blocks;
-use crate::domain::checks::bodies;
-use crate::domain::checks::classes;
-use crate::domain::checks::declared;
 use crate::domain::checks::imports::{self, IllegalImports};
+use crate::domain::checks::inherited;
 use crate::domain::checks::limits;
+use crate::domain::checks::more_small;
 use crate::domain::checks::names::{self, IllegalThrows};
+use crate::domain::checks::operands::{self, Range};
+use crate::domain::checks::quick_checks;
 use crate::domain::checks::shape;
-use crate::domain::checks::structure;
 use crate::domain::checks::simple as syntax;
+use crate::domain::checks::small_syntax;
+use crate::domain::checks::structure;
 use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
 use crate::domain::checks::support::{TypedCheck, TypedFind, TypedHitCheck};
+use crate::domain::checks::typed_misc as misc;
+use crate::domain::checks::{enum_switch, typed_scope};
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::{
-    BodyError, BuiltCheck, CheckFactory, RuleBody,
-};
-use ward_analysis_engine::domain::rule::FactNeed;
 use std::collections::BTreeSet;
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::rule::FactNeed;
 
 fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
     let text = body.string_or(key, "")?;
@@ -61,22 +59,29 @@ fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 /// The typed checks, by name.
 pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
-    BTreeMap::from_iter(misc_checks().into_iter().chain(scope_checks()).chain(operand_checks()).chain(syntax_checks()).chain([
-        ("call-match".to_owned(), CheckFactory::new(call_match)),
-        ("call-facts".to_owned(), CheckFactory::new(call_facts)),
-        (
-            "synchronized-on-type".to_owned(),
-            identity(synchronized_need, synchronized_on_type),
-        ),
-        (
-            "reference-equality".to_owned(),
-            identity(equality_need, reference_equality),
-        ),
-        (
-            "descendant-count".to_owned(),
-            CheckFactory::new(descendant_count),
-        ),
-    ]))
+    BTreeMap::from_iter(
+        misc_checks()
+            .into_iter()
+            .chain(scope_checks())
+            .chain(operand_checks())
+            .chain(syntax_checks())
+            .chain([
+                ("call-match".to_owned(), CheckFactory::new(call_match)),
+                ("call-facts".to_owned(), CheckFactory::new(call_facts)),
+                (
+                    "synchronized-on-type".to_owned(),
+                    identity(synchronized_need, synchronized_on_type),
+                ),
+                (
+                    "reference-equality".to_owned(),
+                    identity(equality_need, reference_equality),
+                ),
+                (
+                    "descendant-count".to_owned(),
+                    CheckFactory::new(descendant_count),
+                ),
+            ]),
+    )
 }
 
 fn descendant_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
@@ -94,12 +99,13 @@ fn descendant_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
-fn identity(
-    need: fn() -> FactNeed,
-    find: fn(BTreeSet<String>) -> TypedFind,
-) -> CheckFactory {
+fn identity(need: fn() -> FactNeed, find: fn(BTreeSet<String>) -> TypedFind) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
-        let check = TypedCheck::new(body.required("message")?, need(), find(body.strings("types")?));
+        let check = TypedCheck::new(
+            body.required("message")?,
+            need(),
+            find(body.strings("types")?),
+        );
         Ok(BuiltCheck::Unit(Box::new(check)))
     })
 }
@@ -143,7 +149,10 @@ fn extends_auto_value(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 }
 
 fn cast_types(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let find = class_rules::cast_types(body.strings("from")?.into_iter().collect(), body.strings("to")?.into_iter().collect());
+    let find = class_rules::cast_types(
+        body.strings("from")?.into_iter().collect(),
+        body.strings("to")?.into_iter().collect(),
+    );
     let check = TypedCheck::new(body.required("message")?, class_rules::cast_need(), find);
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
@@ -158,7 +167,11 @@ fn static_qualified(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 }
 
 fn for_override(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let check = TypedHitCheck::new(body.required("message")?, misc::calls_need(), misc::for_override());
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        misc::calls_need(),
+        misc::for_override(),
+    );
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
@@ -185,9 +198,17 @@ fn array_equals(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let arrays_vs_other = match mismatch.as_str() {
         "array-and-non-array" => true,
         "incompatible-arrays" => false,
-        other => return Err(BodyError::Invalid(format!("unknown array-equals mismatch '{other}'"))),
+        other => {
+            return Err(BodyError::Invalid(format!(
+                "unknown array-equals mismatch '{other}'"
+            )));
+        }
     };
-    let check = TypedCheck::new(body.required("message")?, misc::byte_need(), misc::array_equals(arrays_vs_other));
+    let check = TypedCheck::new(
+        body.required("message")?,
+        misc::byte_need(),
+        misc::array_equals(arrays_vs_other),
+    );
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
@@ -196,10 +217,22 @@ fn call_super(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let first = match position.as_str() {
         "first" => true,
         "last" => false,
-        other => return Err(BodyError::Invalid(format!("unknown call-super position '{other}'"))),
+        other => {
+            return Err(BodyError::Invalid(format!(
+                "unknown call-super position '{other}'"
+            )));
+        }
     };
-    let find = crate::domain::checks::lifecycle::call_super(first, body.strings("methods")?, body.strings("ancestors")?);
-    let check = TypedHitCheck::new(body.required("message")?, crate::domain::checks::lifecycle::call_super_need(), find);
+    let find = crate::domain::checks::lifecycle::call_super(
+        first,
+        body.strings("methods")?,
+        body.strings("ancestors")?,
+    );
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        crate::domain::checks::lifecycle::call_super_need(),
+        find,
+    );
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
@@ -207,42 +240,121 @@ fn inherited_member(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let name = body.required("mode")?;
     let mode = inherited::Mode::named(&name)
         .ok_or_else(|| BodyError::Invalid(format!("unknown inherited-member mode '{name}'")))?;
-    let check = TypedCheck::new(body.required("message")?, inherited::need(), inherited::inherited_member(mode));
+    let check = TypedCheck::new(
+        body.required("message")?,
+        inherited::need(),
+        inherited::inherited_member(mode),
+    );
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
 fn misc_checks() -> Vec<(String, CheckFactory)> {
     vec![
-        ("array-receiver-call".to_owned(), CheckFactory::new(array_receiver_call)),
-        ("unsecured-cookie".to_owned(), CheckFactory::new(unsecured_cookie)),
-        ("compare-to-zero".to_owned(), simple(misc::compare_need, misc::compare_to_zero)),
-        ("string-instantiation".to_owned(), simple(misc::string_need, misc::string_instantiation)),
-        ("unnecessary-varargs-array".to_owned(), simple(misc::varargs_need, misc::unnecessary_varargs_array)),
-        ("must-invoke-super".to_owned(), simple(misc::super_need, misc::must_invoke_super)),
+        (
+            "array-receiver-call".to_owned(),
+            CheckFactory::new(array_receiver_call),
+        ),
+        (
+            "unsecured-cookie".to_owned(),
+            CheckFactory::new(unsecured_cookie),
+        ),
+        (
+            "compare-to-zero".to_owned(),
+            simple(misc::compare_need, misc::compare_to_zero),
+        ),
+        (
+            "string-instantiation".to_owned(),
+            simple(misc::string_need, misc::string_instantiation),
+        ),
+        (
+            "unnecessary-varargs-array".to_owned(),
+            simple(misc::varargs_need, misc::unnecessary_varargs_array),
+        ),
+        (
+            "must-invoke-super".to_owned(),
+            simple(misc::super_need, misc::must_invoke_super),
+        ),
         ("for-override".to_owned(), CheckFactory::new(for_override)),
         ("jdk8-api".to_owned(), CheckFactory::new(jdk8_api)),
         ("cast-types".to_owned(), CheckFactory::new(cast_types)),
-        ("use-correct-exception-logging".to_owned(), simple(class_rules::logging_need, class_rules::use_correct_exception_logging)),
-        ("extends-auto-value".to_owned(), CheckFactory::new(extends_auto_value)),
-        ("static-qualified-using-expression".to_owned(), CheckFactory::new(static_qualified)),
-        ("close-in-finally".to_owned(), simple(misc::close_need, misc::close_in_finally)),
-        ("for-loop-can-be-foreach".to_owned(), CheckFactory::new(for_loop_can_be_foreach)),
-        ("string-range".to_owned(), simple(misc::string_range_need, misc::string_range)),
-        ("time-from-int".to_owned(), simple(misc::byte_need, misc::time_from_int)),
-        ("floating-compare-to".to_owned(), simple(misc::byte_need, misc::floating_compare_to)),
+        (
+            "use-correct-exception-logging".to_owned(),
+            simple(
+                class_rules::logging_need,
+                class_rules::use_correct_exception_logging,
+            ),
+        ),
+        (
+            "extends-auto-value".to_owned(),
+            CheckFactory::new(extends_auto_value),
+        ),
+        (
+            "static-qualified-using-expression".to_owned(),
+            CheckFactory::new(static_qualified),
+        ),
+        (
+            "close-in-finally".to_owned(),
+            simple(misc::close_need, misc::close_in_finally),
+        ),
+        (
+            "for-loop-can-be-foreach".to_owned(),
+            CheckFactory::new(for_loop_can_be_foreach),
+        ),
+        (
+            "string-range".to_owned(),
+            simple(misc::string_range_need, misc::string_range),
+        ),
+        (
+            "time-from-int".to_owned(),
+            simple(misc::byte_need, misc::time_from_int),
+        ),
+        (
+            "floating-compare-to".to_owned(),
+            simple(misc::byte_need, misc::floating_compare_to),
+        ),
         ("array-equals".to_owned(), CheckFactory::new(array_equals)),
-        ("compile-time-constant".to_owned(), simple(misc::constant_need, misc::compile_time_constant)),
-        ("conditional-promotion".to_owned(), simple(misc::byte_need, misc::conditional_promotion)),
-        ("byte-add".to_owned(), simple(misc::byte_need, misc::byte_add)),
-        ("redundant-instanceof".to_owned(), simple(misc::instanceof_need, misc::redundant_instanceof)),
+        (
+            "compile-time-constant".to_owned(),
+            simple(misc::constant_need, misc::compile_time_constant),
+        ),
+        (
+            "conditional-promotion".to_owned(),
+            simple(misc::byte_need, misc::conditional_promotion),
+        ),
+        (
+            "byte-add".to_owned(),
+            simple(misc::byte_need, misc::byte_add),
+        ),
+        (
+            "redundant-instanceof".to_owned(),
+            simple(misc::instanceof_need, misc::redundant_instanceof),
+        ),
         ("call-super".to_owned(), CheckFactory::new(call_super)),
-        ("inherited-member".to_owned(), CheckFactory::new(inherited_member)),
-        ("inferred-ignored-result".to_owned(), simple(inherited::ignored_need, inherited::inferred_ignored_result)),
+        (
+            "inherited-member".to_owned(),
+            CheckFactory::new(inherited_member),
+        ),
+        (
+            "inferred-ignored-result".to_owned(),
+            simple(inherited::ignored_need, inherited::inferred_ignored_result),
+        ),
         ("format-string".to_owned(), CheckFactory::new(format_string)),
-        ("check-result-set".to_owned(), simple(misc::calls_need, misc::check_result_set)),
-        ("enum-comparison".to_owned(), simple(misc::calls_and_shapes_need, misc::enum_comparison)),
-        ("use-enum-collections".to_owned(), simple(misc::shapes_need, misc::use_enum_collections)),
-        ("guard-log-statement".to_owned(), simple(misc::calls_need, misc::guard_log_statement)),
+        (
+            "check-result-set".to_owned(),
+            simple(misc::calls_need, misc::check_result_set),
+        ),
+        (
+            "enum-comparison".to_owned(),
+            simple(misc::calls_and_shapes_need, misc::enum_comparison),
+        ),
+        (
+            "use-enum-collections".to_owned(),
+            simple(misc::shapes_need, misc::use_enum_collections),
+        ),
+        (
+            "guard-log-statement".to_owned(),
+            simple(misc::calls_need, misc::guard_log_statement),
+        ),
     ]
 }
 
@@ -251,7 +363,11 @@ fn repeated_call_argument(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         body.strings("declaring-types")?,
         &body.strings("names")?,
     );
-    let check = TypedCheck::new(body.required("message")?, typed_scope::repeated_need(), find);
+    let check = TypedCheck::new(
+        body.required("message")?,
+        typed_scope::repeated_need(),
+        find,
+    );
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
@@ -264,8 +380,14 @@ fn method_outside_scope(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 fn scope_checks() -> Vec<(String, CheckFactory)> {
     vec![
-        ("repeated-call-argument".to_owned(), CheckFactory::new(repeated_call_argument)),
-        ("method-outside-scope".to_owned(), CheckFactory::new(method_outside_scope)),
+        (
+            "repeated-call-argument".to_owned(),
+            CheckFactory::new(repeated_call_argument),
+        ),
+        (
+            "method-outside-scope".to_owned(),
+            CheckFactory::new(method_outside_scope),
+        ),
         (
             "exhaustive-switch-has-default".to_owned(),
             simple(enum_switch::need, enum_switch::exhaustive_has_default),
@@ -299,13 +421,19 @@ fn call_facts(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 fn optional_pattern(body: &RuleBody, key: &str) -> Result<Option<JavaRegex>, BodyError> {
     body.string(key)?
-        .map(|text| JavaRegex::new(&text).map_err(|error| BodyError::Invalid(format!("{key}: {}", error.reason()))))
+        .map(|text| {
+            JavaRegex::new(&text)
+                .map_err(|error| BodyError::Invalid(format!("{key}: {}", error.reason())))
+        })
         .transpose()
 }
 
 fn bound(body: &RuleBody, key: &str) -> Result<Option<i128>, BodyError> {
     body.string(key)?
-        .map(|text| text.parse().map_err(|_| BodyError::Invalid(format!("{key} is not a number"))))
+        .map(|text| {
+            text.parse()
+                .map_err(|_| BodyError::Invalid(format!("{key} is not a number")))
+        })
         .transpose()
 }
 
@@ -322,10 +450,21 @@ fn binary_operand_type(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     for entry in body.optional_strings("type-ranges")? {
         let parts: Vec<&str> = entry.split(':').collect();
         let [name, min, max] = parts[..] else {
-            return Err(BodyError::Invalid("type-ranges entries are type:min:max".to_owned()));
+            return Err(BodyError::Invalid(
+                "type-ranges entries are type:min:max".to_owned(),
+            ));
         };
-        let number = |text: &str| text.parse::<i128>().map_err(|_| BodyError::Invalid("type-ranges holds a bad number".to_owned()));
-        ranges.insert(name.to_owned(), Range { min: Some(number(min)?), max: Some(number(max)?) });
+        let number = |text: &str| {
+            text.parse::<i128>()
+                .map_err(|_| BodyError::Invalid("type-ranges holds a bad number".to_owned()))
+        };
+        ranges.insert(
+            name.to_owned(),
+            Range {
+                min: Some(number(min)?),
+                max: Some(number(max)?),
+            },
+        );
     }
     let find = operands::binary_operand_type(
         body.strings("operators")?,
@@ -376,9 +515,15 @@ fn call_arguments(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 fn operand_checks() -> Vec<(String, CheckFactory)> {
     vec![
-        ("binary-operand-type".to_owned(), CheckFactory::new(binary_operand_type)),
+        (
+            "binary-operand-type".to_owned(),
+            CheckFactory::new(binary_operand_type),
+        ),
         ("typed-call".to_owned(), CheckFactory::new(typed_call)),
-        ("call-arguments".to_owned(), CheckFactory::new(call_arguments)),
+        (
+            "call-arguments".to_owned(),
+            CheckFactory::new(call_arguments),
+        ),
     ]
 }
 
@@ -393,7 +538,10 @@ pub(super) fn with_limit(key: &'static str, build: fn(usize) -> FindBoxed) -> Ch
     CheckFactory::new(move |body: &RuleBody| {
         let max = body.integer(key)?;
         let message = body.required("message")?.replace("{max}", &max.to_string());
-        Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, build(max)))))
+        Ok(BuiltCheck::Unit(Box::new(FindCheck::new(
+            message,
+            build(max),
+        ))))
     })
 }
 
@@ -404,20 +552,41 @@ fn syntax_checks() -> Vec<(String, CheckFactory)> {
         ("unit-test-without-assert", syntax::UNIT_TEST_WITHOUT_ASSERT),
         ("control-flow-in-test", syntax::CONTROL_FLOW_IN_TEST),
         ("no-enum-trailing-comma", syntax::NO_ENUM_TRAILING_COMMA),
-        ("sealed-should-have-permits-list", syntax::SEALED_SHOULD_HAVE_PERMITS_LIST),
-        ("avoid-reassigning-catch-variables", syntax::AVOID_REASSIGNING_CATCH_VARIABLES),
-        ("suspicious-hashcode-name", syntax::SUSPICIOUS_HASH_CODE_NAME),
+        (
+            "sealed-should-have-permits-list",
+            syntax::SEALED_SHOULD_HAVE_PERMITS_LIST,
+        ),
+        (
+            "avoid-reassigning-catch-variables",
+            syntax::AVOID_REASSIGNING_CATCH_VARIABLES,
+        ),
+        (
+            "suspicious-hashcode-name",
+            syntax::SUSPICIOUS_HASH_CODE_NAME,
+        ),
         ("single-method-singleton", syntax::SINGLE_METHOD_SINGLETON),
-        ("unnecessary-warning-suppression", syntax::UNNECESSARY_WARNING_SUPPRESSION),
+        (
+            "unnecessary-warning-suppression",
+            syntax::UNNECESSARY_WARNING_SUPPRESSION,
+        ),
         ("protected-in-final", syntax::PROTECTED_IN_FINAL),
     ];
     let mut all: Vec<(String, CheckFactory)> = table
         .into_iter()
         .map(|(name, find)| (name.to_owned(), message_only(find)))
         .collect();
-    all.push(("static-import-count".to_owned(), with_limit("max", syntax::static_import_count_limit)));
-    all.push(("import-count".to_owned(), with_limit("minimum", syntax::import_count)));
-    all.push(("unit-test-assert-count".to_owned(), with_limit("max", syntax::unit_test_assert_count)));
+    all.push((
+        "static-import-count".to_owned(),
+        with_limit("max", syntax::static_import_count_limit),
+    ));
+    all.push((
+        "import-count".to_owned(),
+        with_limit("minimum", syntax::import_count),
+    ));
+    all.push((
+        "unit-test-assert-count".to_owned(),
+        with_limit("max", syntax::unit_test_assert_count),
+    ));
     all.extend(shape_checks());
     all.extend(limit_checks());
     all.extend(name_checks());
@@ -454,11 +623,26 @@ fn limit_checks() -> Vec<(String, CheckFactory)> {
         .map(|(name, key, build)| (name.to_owned(), with_limit(key, build)))
         .collect();
     all.push(("utility-class".to_owned(), plain(limits::utility_class)));
-    all.push(("public-in-non-public".to_owned(), plain(limits::public_in_non_public)));
-    all.push(("no-clone".to_owned(), plain(|| limits::object_method("clone", false))));
-    all.push(("no-finalizer".to_owned(), plain(|| limits::object_method("finalize", false))));
-    all.push(("super-clone".to_owned(), plain(|| limits::object_method("clone", true))));
-    all.push(("super-finalize".to_owned(), plain(|| limits::object_method("finalize", true))));
+    all.push((
+        "public-in-non-public".to_owned(),
+        plain(limits::public_in_non_public),
+    ));
+    all.push((
+        "no-clone".to_owned(),
+        plain(|| limits::object_method("clone", false)),
+    ));
+    all.push((
+        "no-finalizer".to_owned(),
+        plain(|| limits::object_method("finalize", false)),
+    ));
+    all.push((
+        "super-clone".to_owned(),
+        plain(|| limits::object_method("clone", true)),
+    ));
+    all.push((
+        "super-finalize".to_owned(),
+        plain(|| limits::object_method("finalize", true)),
+    ));
     all
 }
 
@@ -466,26 +650,46 @@ fn shape_checks() -> Vec<(String, CheckFactory)> {
     let table: [(&str, Find); 3] = [
         ("constants-in-interface", shape::CONSTANTS_IN_INTERFACE),
         ("transient-in-plain-class", shape::TRANSIENT_IN_PLAIN_CLASS),
-        ("terminate-vm", |root, unit| shape::terminate_vm()(root, unit)),
+        ("terminate-vm", |root, unit| {
+            shape::terminate_vm()(root, unit)
+        }),
     ];
     let mut all: Vec<(String, CheckFactory)> = table
         .into_iter()
         .map(|(name, find)| (name.to_owned(), message_only(find)))
         .collect();
-    all.push(("null-assignment".to_owned(), CheckFactory::new(|body: &RuleBody| {
-        let check = FindCheck::new(body.required("message")?, shape::null_assignment());
-        Ok(BuiltCheck::Unit(Box::new(check)))
-    })));
-    all.push(("anonymous-lines".to_owned(), with_limit("max", shape::anonymous_lines)));
-    all.push(("array-trailing-comma".to_owned(), CheckFactory::new(|body: &RuleBody| {
-        let demand = body.boolean_or("always-demand-trailing-comma", false)?;
-        let check = FindCheck::new(body.required("message")?, shape::array_trailing_comma(demand));
-        Ok(BuiltCheck::Unit(Box::new(check)))
-    })));
-    all.push(("illegal-catch".to_owned(), CheckFactory::new(|body: &RuleBody| {
-        let check = FindCheck::new(body.required("message")?, shape::illegal_catch(body.strings("illegal-classes")?));
-        Ok(BuiltCheck::Unit(Box::new(check)))
-    })));
+    all.push((
+        "null-assignment".to_owned(),
+        CheckFactory::new(|body: &RuleBody| {
+            let check = FindCheck::new(body.required("message")?, shape::null_assignment());
+            Ok(BuiltCheck::Unit(Box::new(check)))
+        }),
+    ));
+    all.push((
+        "anonymous-lines".to_owned(),
+        with_limit("max", shape::anonymous_lines),
+    ));
+    all.push((
+        "array-trailing-comma".to_owned(),
+        CheckFactory::new(|body: &RuleBody| {
+            let demand = body.boolean_or("always-demand-trailing-comma", false)?;
+            let check = FindCheck::new(
+                body.required("message")?,
+                shape::array_trailing_comma(demand),
+            );
+            Ok(BuiltCheck::Unit(Box::new(check)))
+        }),
+    ));
+    all.push((
+        "illegal-catch".to_owned(),
+        CheckFactory::new(|body: &RuleBody| {
+            let check = FindCheck::new(
+                body.required("message")?,
+                shape::illegal_catch(body.strings("illegal-classes")?),
+            );
+            Ok(BuiltCheck::Unit(Box::new(check)))
+        }),
+    ));
     all
 }
 
@@ -505,7 +709,10 @@ const ILLEGAL_TYPES: [&str; 12] = [
 ];
 
 pub(super) fn built(body: &RuleBody, find: FindBoxed) -> Result<BuiltCheck, BodyError> {
-    Ok(BuiltCheck::Unit(Box::new(FindCheck::new(body.required("message")?, find))))
+    Ok(BuiltCheck::Unit(Box::new(FindCheck::new(
+        body.required("message")?,
+        find,
+    ))))
 }
 
 fn illegal_import(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
@@ -514,7 +721,10 @@ fn illegal_import(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         classes: body.optional_strings("illegal-classes")?,
         regexp: body.boolean_or("regexp", false)?,
     };
-    built(body, imports::illegal_import(config).map_err(BodyError::Invalid)?)
+    built(
+        body,
+        imports::illegal_import(config).map_err(BodyError::Invalid)?,
+    )
 }
 
 fn illegal_type(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
@@ -536,20 +746,44 @@ fn illegal_throws(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 fn name_checks() -> Vec<(String, CheckFactory)> {
     vec![
-        ("static-import".to_owned(), CheckFactory::new(|body: &RuleBody| {
-            built(body, imports::static_import(body.optional_strings("excludes")?))
-        })),
-        ("illegal-import".to_owned(), CheckFactory::new(illegal_import)),
-        ("redundant-import".to_owned(), plain(imports::redundant_import)),
-        ("illegal-instantiation".to_owned(), CheckFactory::new(|body: &RuleBody| {
-            built(body, names::illegal_instantiation(body.optional_strings("classes")?))
-        })),
+        (
+            "static-import".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    imports::static_import(body.optional_strings("excludes")?),
+                )
+            }),
+        ),
+        (
+            "illegal-import".to_owned(),
+            CheckFactory::new(illegal_import),
+        ),
+        (
+            "redundant-import".to_owned(),
+            plain(imports::redundant_import),
+        ),
+        (
+            "illegal-instantiation".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    names::illegal_instantiation(body.optional_strings("classes")?),
+                )
+            }),
+        ),
         ("illegal-type".to_owned(), CheckFactory::new(illegal_type)),
-        ("illegal-throws".to_owned(), CheckFactory::new(illegal_throws)),
-        ("return-count".to_owned(), CheckFactory::new(|body: &RuleBody| {
-            let find = names::return_count(body.integer("max")?, body.integer("max-for-void")?);
-            built(body, find)
-        })),
+        (
+            "illegal-throws".to_owned(),
+            CheckFactory::new(illegal_throws),
+        ),
+        (
+            "return-count".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let find = names::return_count(body.integer("max")?, body.integer("max-for-void")?);
+                built(body, find)
+            }),
+        ),
     ]
 }
 
@@ -560,30 +794,60 @@ fn pattern_or(body: &RuleBody, key: &str, fallback: &str) -> Result<JavaRegex, B
 
 fn block_checks() -> Vec<(String, CheckFactory)> {
     vec![
-        ("need-braces".to_owned(), CheckFactory::new(|body: &RuleBody| {
-            built(body, blocks::need_braces(body.boolean_or("allow-empty-loop-body", false)?))
-        })),
-        ("avoid-nested-blocks".to_owned(), CheckFactory::new(|body: &RuleBody| {
-            built(body, blocks::avoid_nested_blocks(body.boolean_or("allow-in-switch-case", false)?))
-        })),
-        ("empty-block".to_owned(), CheckFactory::new(|body: &RuleBody| {
-            let text_allowed = match body.required("option")?.as_str() {
-                "text" => true,
-                "statement" => false,
-                other => return Err(BodyError::Invalid(format!("option must be statement or text, not {other}"))),
-            };
-            built(body, blocks::empty_block(text_allowed))
-        })),
-        ("empty-catch-block".to_owned(), CheckFactory::new(|body: &RuleBody| {
-            let find = blocks::empty_catch(
-                pattern_or(body, "comment-format", ".*")?,
-                pattern_or(body, "exception-variable-name", "^$")?,
-            );
-            built(body, find)
-        })),
-        ("one-statement-per-line".to_owned(), CheckFactory::new(|body: &RuleBody| {
-            built(body, blocks::one_statement_per_line(body.boolean_or("treat-try-resources-as-statement", false)?))
-        })),
+        (
+            "need-braces".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    blocks::need_braces(body.boolean_or("allow-empty-loop-body", false)?),
+                )
+            }),
+        ),
+        (
+            "avoid-nested-blocks".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    blocks::avoid_nested_blocks(body.boolean_or("allow-in-switch-case", false)?),
+                )
+            }),
+        ),
+        (
+            "empty-block".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let text_allowed = match body.required("option")?.as_str() {
+                    "text" => true,
+                    "statement" => false,
+                    other => {
+                        return Err(BodyError::Invalid(format!(
+                            "option must be statement or text, not {other}"
+                        )));
+                    }
+                };
+                built(body, blocks::empty_block(text_allowed))
+            }),
+        ),
+        (
+            "empty-catch-block".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                let find = blocks::empty_catch(
+                    pattern_or(body, "comment-format", ".*")?,
+                    pattern_or(body, "exception-variable-name", "^$")?,
+                );
+                built(body, find)
+            }),
+        ),
+        (
+            "one-statement-per-line".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(
+                    body,
+                    blocks::one_statement_per_line(
+                        body.boolean_or("treat-try-resources-as-statement", false)?,
+                    ),
+                )
+            }),
+        ),
     ]
 }
 
@@ -592,46 +856,84 @@ pub(super) type Plain = (&'static str, fn() -> FindBoxed);
 
 fn class_checks() -> Vec<(String, CheckFactory)> {
     let table: [Plain; 11] = [
-        ("call-super-in-constructor", classes::call_super_in_constructor),
+        (
+            "call-super-in-constructor",
+            classes::call_super_in_constructor,
+        ),
         ("suspicious-equals-name", classes::suspicious_equals_name),
         ("more-than-one-logger", classes::more_than_one_logger),
-        ("empty-method-in-abstract-class", classes::empty_method_in_abstract_class),
-        ("inject-on-member-and-constructor", classes::inject_on_member_and_constructor),
+        (
+            "empty-method-in-abstract-class",
+            classes::empty_method_in_abstract_class,
+        ),
+        (
+            "inject-on-member-and-constructor",
+            classes::inject_on_member_and_constructor,
+        ),
         ("misplaced-scope", classes::misplaced_scope),
-        ("method-returns-internal-array", classes::method_returns_internal_array),
+        (
+            "method-returns-internal-array",
+            classes::method_returns_internal_array,
+        ),
         ("enclosed-runner-tests", classes::enclosed_runner_tests),
         ("iterable-path-parameter", classes::iterable_path_parameter),
         ("covariant-equals", classes::covariant_equals),
-        ("type-parameter-qualifier", classes::type_parameter_qualifier),
+        (
+            "type-parameter-qualifier",
+            classes::type_parameter_qualifier,
+        ),
     ];
-    let mut all: Vec<(String, CheckFactory)> =
-        table.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect();
-    all.push(("avoid-module-import".to_owned(), CheckFactory::new(|body: &RuleBody| {
-        let max = body.integer_or("max-allowed-module-imports", 0)?;
-        built(body, imports::avoid_module_import(body.optional_strings("excludes")?, max))
-    })));
+    let mut all: Vec<(String, CheckFactory)> = table
+        .into_iter()
+        .map(|(name, build)| (name.to_owned(), plain(build)))
+        .collect();
+    all.push((
+        "avoid-module-import".to_owned(),
+        CheckFactory::new(|body: &RuleBody| {
+            let max = body.integer_or("max-allowed-module-imports", 0)?;
+            built(
+                body,
+                imports::avoid_module_import(body.optional_strings("excludes")?, max),
+            )
+        }),
+    ));
     all
 }
 
 fn declared_checks() -> Vec<(String, CheckFactory)> {
     let table: [Plain; 5] = [
-        ("non-final-compile-time-constant", declared::non_final_compile_time_constant),
+        (
+            "non-final-compile-time-constant",
+            declared::non_final_compile_time_constant,
+        ),
         ("empty-if", declared::empty_if),
         ("thread-safe-fields", declared::thread_safe_fields),
         ("useless-qualified-this", declared::useless_qualified_this),
         ("type-name-mismatch", declared::type_name_mismatch),
     ];
-    let mut all: Vec<(String, CheckFactory)> =
-        table.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect();
-    all.push(("interface-is-type".to_owned(), CheckFactory::new(|body: &RuleBody| {
-        built(body, declared::interface_is_type(body.boolean_or("allow-marker-interfaces", false)?))
-    })));
-    all.push(("throws-count".to_owned(), CheckFactory::new(|body: &RuleBody| {
-        let max = body.integer("max")?;
-        let find = declared::throws_count(max, body.boolean_or("ignore-private-methods", false)?);
-        let message = body.required("message")?.replace("{max}", &max.to_string());
-        Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
-    })));
+    let mut all: Vec<(String, CheckFactory)> = table
+        .into_iter()
+        .map(|(name, build)| (name.to_owned(), plain(build)))
+        .collect();
+    all.push((
+        "interface-is-type".to_owned(),
+        CheckFactory::new(|body: &RuleBody| {
+            built(
+                body,
+                declared::interface_is_type(body.boolean_or("allow-marker-interfaces", false)?),
+            )
+        }),
+    ));
+    all.push((
+        "throws-count".to_owned(),
+        CheckFactory::new(|body: &RuleBody| {
+            let max = body.integer("max")?;
+            let find =
+                declared::throws_count(max, body.boolean_or("ignore-private-methods", false)?);
+            let message = body.required("message")?.replace("{max}", &max.to_string());
+            Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
+        }),
+    ));
     all
 }
 
@@ -643,21 +945,36 @@ fn structure_checks() -> Vec<(String, CheckFactory)> {
         ("inner-type-last", structure::inner_type_last),
         ("fields-at-start", structure::fields_at_start),
         ("final-class", structure::final_class),
-        ("abstract-class-without-abstract-method", structure::abstract_class_without_abstract_method),
+        (
+            "abstract-class-without-abstract-method",
+            structure::abstract_class_without_abstract_method,
+        ),
     ];
-    let mut all: Vec<(String, CheckFactory)> =
-        table.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect();
-    all.push(("constructors-declaration-grouping".to_owned(), CheckFactory::new(|body: &RuleBody| {
-        let by_arity = body.boolean_or("order-by-increasing-parameter-count", false)?;
-        built(body, structure::constructors_declaration_grouping(by_arity))
-    })));
-    all.push(("mutable-exception".to_owned(), CheckFactory::new(|body: &RuleBody| {
-        let find = structure::mutable_exception(
-            pattern_or(body, "format", "^.*Exception$|^.*Error$|^.*Throwable$")?,
-            pattern_or(body, "extended-class-name-format", "^.*Exception$|^.*Error$|^.*Throwable$")?,
-        );
-        built(body, find)
-    })));
+    let mut all: Vec<(String, CheckFactory)> = table
+        .into_iter()
+        .map(|(name, build)| (name.to_owned(), plain(build)))
+        .collect();
+    all.push((
+        "constructors-declaration-grouping".to_owned(),
+        CheckFactory::new(|body: &RuleBody| {
+            let by_arity = body.boolean_or("order-by-increasing-parameter-count", false)?;
+            built(body, structure::constructors_declaration_grouping(by_arity))
+        }),
+    ));
+    all.push((
+        "mutable-exception".to_owned(),
+        CheckFactory::new(|body: &RuleBody| {
+            let find = structure::mutable_exception(
+                pattern_or(body, "format", "^.*Exception$|^.*Error$|^.*Throwable$")?,
+                pattern_or(
+                    body,
+                    "extended-class-name-format",
+                    "^.*Exception$|^.*Error$|^.*Throwable$",
+                )?,
+            );
+            built(body, find)
+        }),
+    ));
     all
 }
 
@@ -669,13 +986,29 @@ fn body_checks() -> Vec<(String, CheckFactory)> {
         ("overwritten-parameter", bodies::overwritten_parameter),
         ("parameter-assignment", bodies::parameter_assignment),
     ];
-    let mut all: Vec<(String, CheckFactory)> =
-        table.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect();
-    all.push(("hide-utility-class-constructor".to_owned(), CheckFactory::new(|body: &RuleBody| {
-        built(body, bodies::hide_utility_class_constructor(body.optional_strings("ignore-annotated-by")?))
-    })));
-    all.push(("explicit-initialization".to_owned(), CheckFactory::new(|body: &RuleBody| {
-        built(body, bodies::explicit_initialization(body.boolean_or("only-object-references", false)?))
-    })));
+    let mut all: Vec<(String, CheckFactory)> = table
+        .into_iter()
+        .map(|(name, build)| (name.to_owned(), plain(build)))
+        .collect();
+    all.push((
+        "hide-utility-class-constructor".to_owned(),
+        CheckFactory::new(|body: &RuleBody| {
+            built(
+                body,
+                bodies::hide_utility_class_constructor(
+                    body.optional_strings("ignore-annotated-by")?,
+                ),
+            )
+        }),
+    ));
+    all.push((
+        "explicit-initialization".to_owned(),
+        CheckFactory::new(|body: &RuleBody| {
+            built(
+                body,
+                bodies::explicit_initialization(body.boolean_or("only-object-references", false)?),
+            )
+        }),
+    ));
     all
 }

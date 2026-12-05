@@ -20,6 +20,9 @@ use ward_lang_jvm::application::checks::taint::java_spec_source;
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
 use ward_lang_python::application::checks::python_providers;
+use ward_lang_python::domain::flow::PythonControlFlow;
+use ward_lang_python::domain::scopes::PythonScopes;
+use ward_lang_python::infrastructure::builtins::PythonBuiltins;
 use ward_lang_python::application::checks::taint::python_spec_source;
 use ward_lang_rust::application::checks::rust_providers;
 use ward_lang_rust::application::checks::taint::rust_spec_source;
@@ -29,11 +32,16 @@ use ward_lang_rust::domain::suppression::RustSuppression;
 use ward_lang_rust::infrastructure::builtins::RustBuiltins;
 use ward_lang_swift::application::checks::swift_providers;
 
+use super::file_cache::FileAnalysisCaches;
+use super::python_dependencies::PythonDependencyAdapters;
 use super::rule_catalog;
 use super::rule_files_bundled::{JVM_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, RUST_RULE_FILES, SWIFT_RULE_FILES};
 
 const JAVA_MODIFIERS: &str = include_str!("../../../../../ward-lang-jvm/src/main/resources/rules/modifiers/java.toml");
 const SWIFT_MODIFIERS: &str = include_str!("../../../../../ward-lang-swift/src/main/resources/rules/modifiers/swift.toml");
+
+/// The templates that name the members of a Python project's objects, read as a source of used names.
+const PYTHON_TEMPLATES: [&str; 5] = ["*.html", "*.jinja", "*.jinja2", "*.j2", "*.txt"];
 
 /// The core provider's name: each language lists it, the registry takes it once.
 const CORE: &str = "core";
@@ -109,7 +117,11 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
     RuleToolkit {
         engine: RuleEngine::new(Arc::new(DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(tables)))),
         frontends: vec![
-            support(AnalysisLanguage::Python, Arc::new(PythonFrontend)),
+            support(AnalysisLanguage::Python, Arc::new(PythonFrontend))
+                .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins))))
+                .with_flow(Arc::new(PythonControlFlow))
+                .with_capabilities([RuleCapability::Symbols, RuleCapability::Taint])
+                .with_manifests(PYTHON_TEMPLATES.map(str::to_owned)),
             support(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),
             support(AnalysisLanguage::Java, Arc::new(JavaFrontend)),
             support(AnalysisLanguage::Swift, Arc::new(SwiftFrontend)),
@@ -121,6 +133,9 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
         ],
         catalog,
         catalog_errors,
+        dependencies: vec![Box::new(PythonDependencyAdapters)],
+        caches: Box::new(FileAnalysisCaches),
+        version: env!("CARGO_PKG_VERSION").to_owned(),
     }
 }
 

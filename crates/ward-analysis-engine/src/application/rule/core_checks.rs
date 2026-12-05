@@ -37,13 +37,13 @@ impl CheckProvider for CoreCheckProvider {
             ("identifier-pattern".to_owned(), factory(identifier_pattern)),
             ("undefined-name".to_owned(), factory(undefined_name)),
             ("unused-binding".to_owned(), factory(unused_binding)),
+            ("unused-assignment".to_owned(), factory(unused_assignment)),
             ("line-length".to_owned(), factory(line_length)),
             ("lines".to_owned(), factory(lines)),
             ("required-node".to_owned(), factory(required_node)),
             ("literal".to_owned(), factory(literal)),
             ("order".to_owned(), factory(order)),
             ("preceding-comment".to_owned(), factory(preceding_comment)),
-            ("unused-assignment".to_owned(), factory(unused_assignment)),
             ("unreachable-code".to_owned(), factory(unreachable_code)),
             ("unused-definition".to_owned(), factory(whole_run)),
             ("cyclic-import".to_owned(), factory(whole_run)),
@@ -64,10 +64,6 @@ impl RuleCheck for WholeRunCheck {
     fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         Vec::new()
     }
-}
-
-fn unused_assignment(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
-    Ok(unit(UnusedAssignmentCheck::new(body.required("message")?)))
 }
 
 fn unreachable_code(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
@@ -175,6 +171,10 @@ fn undefined_name(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck,
         body.required("message")?,
         body.optional_strings("environments")?,
     )))
+}
+
+fn unused_assignment(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(UnusedAssignmentCheck::new(body.required("message")?)))
 }
 
 fn unused_binding(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {

@@ -18,7 +18,8 @@ use ward_native_gates::domain::gate::{GateOutcome, Status};
 const ROOT: &str = "/project";
 const CLIENT_PATH: &str = "src/main/java/p/Client.java";
 const BASE: &str = "commit-v1.0.0";
-const CLIENT: &str = "package p;\npublic class Client {\n  public void close() {}\n  public void open() {}\n}\n";
+const CLIENT: &str =
+    "package p;\npublic class Client {\n  public void close() {}\n  public void open() {}\n}\n";
 const WITHOUT_CLOSE: &str = "package p;\npublic class Client {\n  public void open() {}\n}\n";
 const BROKEN: &str = "package p;\npublic class Client { void m( }\n";
 
@@ -37,8 +38,16 @@ impl RevisionSnapshot for Snapshot {
     }
 
     fn files(&self, directory: &str) -> Vec<String> {
-        let prefix = if directory.is_empty() { String::new() } else { format!("{directory}/") };
-        self.0.keys().filter_map(|n| n.strip_prefix(&prefix)).map(str::to_owned).collect()
+        let prefix = if directory.is_empty() {
+            String::new()
+        } else {
+            format!("{directory}/")
+        };
+        self.0
+            .keys()
+            .filter_map(|n| n.strip_prefix(&prefix))
+            .map(str::to_owned)
+            .collect()
     }
 }
 
@@ -68,7 +77,11 @@ struct Working(Rc<BTreeMap<String, String>>);
 
 impl WorkingFiles for Working {
     fn files(&self, root: &Path, directory: &str) -> Vec<String> {
-        Snapshot((*self.0).clone()).files(directory).into_iter().inspect(|_| assert!(root.is_absolute())).collect()
+        Snapshot((*self.0).clone())
+            .files(directory)
+            .into_iter()
+            .inspect(|_| assert!(root.is_absolute()))
+            .collect()
     }
 
     fn read(&self, _: &Path, path: &str) -> Option<String> {
@@ -94,13 +107,20 @@ impl Fixture {
     fn new() -> Self {
         let mut repository = Repository::default();
         repository.refs.insert("HEAD".to_owned(), "head".to_owned());
-        repository.refs.insert("refs/tags/v1.0.0".to_owned(), BASE.to_owned());
+        repository
+            .refs
+            .insert("refs/tags/v1.0.0".to_owned(), BASE.to_owned());
         repository.tags.push("v1.0.0".to_owned());
-        Self { repository, working: BTreeMap::new() }
+        Self {
+            repository,
+            working: BTreeMap::new(),
+        }
     }
 
     fn baseline(&mut self, path: &str, text: &str) {
-        self.repository.files.insert(path.to_owned(), text.to_owned());
+        self.repository
+            .files
+            .insert(path.to_owned(), text.to_owned());
     }
 
     fn work(&mut self, path: &str, text: &str) {
@@ -148,23 +168,41 @@ fn a_removed_method_fails_at_the_enclosing_type() {
     let finding = &outcome.findings[0];
     assert_eq!(finding.rule, "api-compat:member-removed");
     assert!(finding.message.contains("p.Client#close") && finding.message.ends_with("removed"));
-    assert_eq!((finding.file.as_deref(), finding.line), (Some(CLIENT_PATH), Some(2)));
+    assert_eq!(
+        (finding.file.as_deref(), finding.line),
+        (Some(CLIENT_PATH), Some(2))
+    );
 }
 
 #[test]
 fn new_uncommitted_sources_and_test_sources_are_not_breaking() {
     let mut fixture = with_client();
-    fixture.work("src/main/java/p/Added.java", "package p;\npublic class Added {}\n");
-    fixture.baseline("src/test/java/p/Helper.java", "package p;\npublic class Helper {}\n");
+    fixture.work(
+        "src/main/java/p/Added.java",
+        "package p;\npublic class Added {}\n",
+    );
+    fixture.baseline(
+        "src/test/java/p/Helper.java",
+        "package p;\npublic class Helper {}\n",
+    );
     assert_eq!(fixture.run().status, Status::Passed);
 }
 
 #[test]
 fn include_limits_the_api() {
     let mut fixture = with_client();
-    fixture.baseline("src/main/java/q/Internal.java", "package q;\npublic class Internal {}\n");
-    let only_p = ApiCompatOptions { include: vec!["p".to_owned()], ..ApiCompatOptions::default() };
-    assert_eq!(fixture.run_with(only_p, &fixture.repository).status, Status::Passed);
+    fixture.baseline(
+        "src/main/java/q/Internal.java",
+        "package q;\npublic class Internal {}\n",
+    );
+    let only_p = ApiCompatOptions {
+        include: vec!["p".to_owned()],
+        ..ApiCompatOptions::default()
+    };
+    assert_eq!(
+        fixture.run_with(only_p, &fixture.repository).status,
+        Status::Passed
+    );
     assert_eq!(fixture.run().status, Status::Failed);
 }
 
@@ -182,7 +220,10 @@ fn a_custom_source_directory_at_the_baseline_is_read() {
 #[test]
 fn an_include_that_matches_nothing_is_an_execution_error() {
     let fixture = with_client();
-    let options = ApiCompatOptions { include: vec!["p.apii".to_owned()], ..ApiCompatOptions::default() };
+    let options = ApiCompatOptions {
+        include: vec!["p.apii".to_owned()],
+        ..ApiCompatOptions::default()
+    };
     let outcome = fixture.run_with(options, &fixture.repository);
     assert_eq!(outcome.status, Status::ExecutionError);
     assert!(outcome.summary.contains("p.apii"));
@@ -191,8 +232,16 @@ fn an_include_that_matches_nothing_is_an_execution_error() {
 #[test]
 fn a_module_that_is_not_a_module_is_an_execution_error() {
     let fixture = with_client();
-    let options = ApiCompatOptions { modules: vec!["core".to_owned()], ..ApiCompatOptions::default() };
-    assert!(fixture.run_with(options, &fixture.repository).summary.contains("'core'"));
+    let options = ApiCompatOptions {
+        modules: vec!["core".to_owned()],
+        ..ApiCompatOptions::default()
+    };
+    assert!(
+        fixture
+            .run_with(options, &fixture.repository)
+            .summary
+            .contains("'core'")
+    );
 }
 
 #[test]
@@ -226,7 +275,10 @@ fn a_missing_baseline_or_head_names_the_cause() {
     assert!(outcome.summary.contains("no release tag") && outcome.summary.contains("'base'"));
     let outcome = fixture.run_with(ApiCompatOptions::default(), &Repository::default());
     assert!(outcome.summary.contains("needs a Git repository"));
-    let base = ApiCompatOptions { base: Some("main".to_owned()), ..ApiCompatOptions::default() };
+    let base = ApiCompatOptions {
+        base: Some("main".to_owned()),
+        ..ApiCompatOptions::default()
+    };
     assert!(fixture.run_with(base, &no_tag).summary.contains("'main'"));
 }
 
@@ -237,7 +289,11 @@ fn tree(directory: &Path) -> BTreeMap<String, String> {
             if path.is_dir() {
                 walk(base, &path, found);
             } else {
-                let name = path.strip_prefix(base).expect("inside").to_string_lossy().replace('\\', "/");
+                let name = path
+                    .strip_prefix(base)
+                    .expect("inside")
+                    .to_string_lossy()
+                    .replace('\\', "/");
                 found.insert(name, fs::read_to_string(&path).expect("text"));
             }
         }
@@ -272,7 +328,15 @@ fn an_incompatible_multi_module_revision_names_the_module_and_the_method() {
         let outcome = modules(build, "incompatible");
         assert_eq!(outcome.status, Status::Failed, "{build}");
         assert_eq!(outcome.findings.len(), 1, "{build}");
-        assert!(outcome.findings[0].message.starts_with("[core] shop.core.Cart#clear"), "{build}");
-        assert_eq!(outcome.findings[0].file.as_deref(), Some("core/src/main/java/shop/core/Cart.java"));
+        assert!(
+            outcome.findings[0]
+                .message
+                .starts_with("[core] shop.core.Cart#clear"),
+            "{build}"
+        );
+        assert_eq!(
+            outcome.findings[0].file.as_deref(),
+            Some("core/src/main/java/shop/core/Cart.java")
+        );
     }
 }

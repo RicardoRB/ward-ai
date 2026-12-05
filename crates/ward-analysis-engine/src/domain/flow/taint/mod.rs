@@ -1,10 +1,13 @@
 //! Taint analysis over control-flow graphs: values from a source that reach a sink argument.
 
 mod analysis;
+mod bound_getters;
+mod carried;
 mod entry;
 mod fields;
 mod file;
 mod guarded;
+mod guarded_calls;
 mod local;
 mod origins;
 mod returns;
@@ -14,7 +17,6 @@ mod spans;
 mod spec;
 mod stores;
 mod summary;
-mod carried;
 mod unfollowed;
 pub mod uses;
 mod validating;

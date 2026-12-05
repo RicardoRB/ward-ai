@@ -35,10 +35,11 @@ pub(super) fn rules_digest(rules: &[RuleDefinition]) -> String {
     digest(&parts.iter().map(String::as_str).collect::<Vec<_>>())
 }
 
-/// The key of a unit: the engine version, the rules, and the path, language and text of the unit.
-pub(super) fn unit_key(version: &str, rules: &str, unit: &SourceUnit) -> String {
+/// The key of a unit: the engine version, the rules, the path, language and text of the unit, and
+/// the digest of the files it reads (empty when it reads none).
+pub(super) fn unit_key(version: &str, rules: &str, unit: &SourceUnit, related: &str) -> String {
     let language = format!("{:?}", unit.language());
-    digest(&[version, rules, unit.path(), &language, &sha256(unit.text())])
+    digest(&[version, rules, unit.path(), &language, &sha256(unit.text()), related])
 }
 
 /// The outcome for `key`: the cached one, else `analyse`, which is written when it can be read back.

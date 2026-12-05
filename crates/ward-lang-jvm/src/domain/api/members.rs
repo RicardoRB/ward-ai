@@ -53,12 +53,20 @@ pub(super) fn flags(modifiers: &[&SyntaxNode]) -> u32 {
 pub(super) fn visibility(access: u32, top_level: bool, in_interface: bool) -> ApiVisibility {
     let private = access & PRIVATE != 0;
     if access & PUBLIC != 0 || !top_level && in_interface {
-        return if private { ApiVisibility::Private } else { ApiVisibility::Public };
+        return if private {
+            ApiVisibility::Private
+        } else {
+            ApiVisibility::Public
+        };
     }
     if access & PROTECTED != 0 {
         return ApiVisibility::Protected;
     }
-    if private { ApiVisibility::Private } else { ApiVisibility::Package }
+    if private {
+        ApiVisibility::Private
+    } else {
+        ApiVisibility::Package
+    }
 }
 
 /// Reads the members of one class: its scope and refs, and where it is.
@@ -133,7 +141,9 @@ impl MemberReader<'_, '_> {
             .unwrap_or_default();
         for constant in listed {
             let name = name_of(constant);
-            found.fields.push(self.field(&name, access, &self_type, constant));
+            found
+                .fields
+                .push(self.field(&name, access, &self_type, constant));
         }
     }
 
@@ -142,13 +152,18 @@ impl MemberReader<'_, '_> {
             return;
         }
         let list = child(type_node, "recordHeader").and_then(|h| child(h, "recordComponentList"));
-        for component in list.map(|l| children(l, "recordComponent")).unwrap_or_default() {
+        for component in list
+            .map(|l| children(l, "recordComponent"))
+            .unwrap_or_default()
+        {
             let Some(type_) = child(component, "typeType").and_then(|t| type_of(t, self.scope))
             else {
                 continue;
             };
             let name = name_of(component);
-            found.fields.push(self.field(&name, PRIVATE | FINAL, &type_, component));
+            found
+                .fields
+                .push(self.field(&name, PRIVATE | FINAL, &type_, component));
             found.components.push((name, type_));
         }
     }
@@ -206,7 +221,9 @@ impl MemberReader<'_, '_> {
         let has_body = if constructor {
             child(core, "block").is_some()
         } else {
-            child(core, "methodBody").and_then(|b| child(b, "block")).is_some()
+            child(core, "methodBody")
+                .and_then(|b| child(b, "block"))
+                .is_some()
         };
         let access = method_flags(flags(&modifiers), self.kind, has_body, varargs);
         let name = if constructor {
@@ -215,13 +232,16 @@ impl MemberReader<'_, '_> {
             name_of(core)
         };
         Some(ApiMember {
-            kind: if constructor { ApiMemberKind::Constructor } else { ApiMemberKind::Method },
+            kind: if constructor {
+                ApiMemberKind::Constructor
+            } else {
+                ApiMemberKind::Method
+            },
             visibility: self.method_visibility(constructor, access),
             is_static: access & STATIC != 0,
             is_final: access & FINAL != 0,
             is_abstract: access & ABSTRACT != 0,
-            is_default: self.kind.in_interface()
-                && access & (ABSTRACT | STATIC | PRIVATE) == 0,
+            is_default: self.kind.in_interface() && access & (ABSTRACT | STATIC | PRIVATE) == 0,
             is_varargs: access & VARARGS != 0,
             type_parameters: refs.parameters_of(&declared),
             parameters,
@@ -266,12 +286,26 @@ impl MemberReader<'_, '_> {
         (found, resolved, varargs)
     }
 
-    fn implicit_method(&self, name: &str, extra: u32, parameters: &[JType], returns: &JType) -> ApiMember {
+    fn implicit_method(
+        &self,
+        name: &str,
+        extra: u32,
+        parameters: &[JType],
+        returns: &JType,
+    ) -> ApiMember {
         let constructor = name == ApiMember::CONSTRUCTOR;
         ApiMember {
-            kind: if constructor { ApiMemberKind::Constructor } else { ApiMemberKind::Method },
+            kind: if constructor {
+                ApiMemberKind::Constructor
+            } else {
+                ApiMemberKind::Method
+            },
             name: name.to_owned(),
-            visibility: if constructor { self.type_visibility } else { ApiVisibility::Public },
+            visibility: if constructor {
+                self.type_visibility
+            } else {
+                ApiVisibility::Public
+            },
             is_static: extra & STATIC != 0,
             is_final: false,
             is_abstract: false,
@@ -280,7 +314,10 @@ impl MemberReader<'_, '_> {
             type_parameters: Vec::new(),
             parameters: parameters
                 .iter()
-                .map(|p| ApiParameter { type_ref: self.refs.of(p), has_default: false })
+                .map(|p| ApiParameter {
+                    type_ref: self.refs.of(p),
+                    has_default: false,
+                })
                 .collect(),
             type_ref: self.refs.of(returns),
             location: self.type_location.clone(),
@@ -294,14 +331,20 @@ impl MemberReader<'_, '_> {
             .iter()
             .any(|m| m.kind == ApiMemberKind::Constructor);
         if self.kind == Kind::Class && !has_constructor {
-            found.methods.push(self.implicit_method(ApiMember::CONSTRUCTOR, 0, &[], &void));
+            found
+                .methods
+                .push(self.implicit_method(ApiMember::CONSTRUCTOR, 0, &[], &void));
         }
         if self.kind == Kind::Enum {
             let own = JType::class(self.owner);
             let values = JType::Array(Box::new(own.clone()));
-            found.methods.push(self.implicit_method("values", STATIC, &[], &values));
+            found
+                .methods
+                .push(self.implicit_method("values", STATIC, &[], &values));
             let string = [JType::class(STRING)];
-            found.methods.push(self.implicit_method("valueOf", STATIC, &string, &own));
+            found
+                .methods
+                .push(self.implicit_method("valueOf", STATIC, &string, &own));
         }
         if self.kind == Kind::Record {
             self.record_members(found, &void);
@@ -315,7 +358,9 @@ impl MemberReader<'_, '_> {
                 .iter()
                 .any(|m| &m.name == name && m.parameters.is_empty());
             if !declared {
-                found.methods.push(self.implicit_method(name, 0, &[], type_));
+                found
+                    .methods
+                    .push(self.implicit_method(name, 0, &[], type_));
             }
         }
         let types: Vec<JType> = found.components.iter().map(|(_, t)| t.clone()).collect();
@@ -325,7 +370,9 @@ impl MemberReader<'_, '_> {
                 && m.parameters.iter().map(|p| &p.type_ref.key).eq(keys.iter())
         });
         if !canonical {
-            found.methods.push(self.implicit_method(ApiMember::CONSTRUCTOR, 0, &types, void));
+            found
+                .methods
+                .push(self.implicit_method(ApiMember::CONSTRUCTOR, 0, &types, void));
         }
     }
 }
@@ -356,9 +403,10 @@ fn unwrap(node: &SyntaxNode) -> Option<&SyntaxNode> {
         "methodDeclaration" | "constructorDeclaration" | "interfaceCommonBodyDeclaration" => {
             Some(node)
         }
-        "genericMethodDeclaration" | "genericConstructorDeclaration" => {
-            node.children.iter().find(|c| c.kind.ends_with("Declaration"))
-        }
+        "genericMethodDeclaration" | "genericConstructorDeclaration" => node
+            .children
+            .iter()
+            .find(|c| c.kind.ends_with("Declaration")),
         "interfaceMethodDeclaration" | "genericInterfaceMethodDeclaration" => {
             child(node, "interfaceCommonBodyDeclaration")
         }

@@ -16,13 +16,16 @@ struct Class<'a> {
 impl Class<'_> {
     fn uses(&self, other: &Class<'_>) -> bool {
         let name = &other.name;
-        JavaRegex::new(&format!("(?<![\\w.])new\\Q{name}\\E[(<]|(?<![\\w.])\\Q{name}\\E\\."))
-            .is_ok_and(|pattern| pattern.is_match(&self.initializers))
+        JavaRegex::new(&format!(
+            "(?<![\\w.])new\\Q{name}\\E[(<]|(?<![\\w.])\\Q{name}\\E\\."
+        ))
+        .is_ok_and(|pattern| pattern.is_match(&self.initializers))
     }
 }
 
 fn is_static_block(member: &SyntaxNode) -> bool {
-    member.children.iter().any(|c| c.kind == "'static'") && member.children.iter().any(|c| c.kind == "block")
+    member.children.iter().any(|c| c.kind == "'static'")
+        && member.children.iter().any(|c| c.kind == "block")
 }
 
 fn is_static_field(member: &SyntaxNode) -> bool {
@@ -76,23 +79,34 @@ fn class_of(node: &SyntaxNode) -> Class<'_> {
         .filter(|member| is_static_block(member) || is_static_field(member))
         .map(text)
         .collect();
-    Class { node, name: name(node), superclass: superclass(node), initializers }
+    Class {
+        node,
+        name: name(node),
+        superclass: superclass(node),
+        initializers,
+    }
 }
 
 /// A class whose static initializer uses another class that uses it back (`circular`), or uses
 /// one of its own subclasses.
 pub fn static_initialization(circular: bool) -> FindBoxed {
     Box::new(move |root, _| {
-        let classes: Vec<Class<'_>> =
-            visits(root, &|k| k == "classDeclaration").into_iter().map(|v| class_of(v.node)).collect();
+        let classes: Vec<Class<'_>> = visits(root, &|k| k == "classDeclaration")
+            .into_iter()
+            .map(|v| class_of(v.node))
+            .collect();
         classes
             .iter()
             .enumerate()
             .filter(|(index, class)| {
                 if circular {
-                    classes[index + 1..].iter().any(|other| class.uses(other) && other.uses(class))
+                    classes[index + 1..]
+                        .iter()
+                        .any(|other| class.uses(other) && other.uses(class))
                 } else {
-                    classes.iter().any(|other| class.name == other.superclass && class.uses(other))
+                    classes
+                        .iter()
+                        .any(|other| class.name == other.superclass && class.uses(other))
                 }
             })
             .map(|(_, class)| Hit::at(class.node.span))

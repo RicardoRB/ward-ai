@@ -5,7 +5,7 @@ use crate::application::analysis::SourceUnits;
 use crate::domain::config::WardError;
 use crate::domain::process::CommandExecutor;
 use crate::infrastructure::format::{git_ignored, skips_directory};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -33,6 +33,37 @@ impl SourceUnits for FileSystemSourceUnits {
         units.sort_by(|left, right| left.path().cmp(right.path()));
         Ok(units)
     }
+
+    fn manifests(&self, root: &Path, names: &BTreeSet<String>) -> BTreeMap<String, String> {
+        let mut texts = BTreeMap::new();
+        if !names.is_empty() {
+            let ignored = git_ignored(self.executor.as_ref(), root);
+            // A folder that cannot be listed leaves out its files, as a file that is not text does.
+            let _ = walk_manifests(root, root, names, &ignored, &mut texts);
+        }
+        texts
+    }
+}
+
+fn walk_manifests(root: &Path, directory: &Path, names: &BTreeSet<String>, ignored: &BTreeSet<String>, texts: &mut BTreeMap<String, String>) -> io::Result<()> {
+    for entry in fs::read_dir(directory)? {
+        let path = entry?.path();
+        let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+        let relative = path.strip_prefix(root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
+        if path.is_dir() {
+            if !skips_directory(&name) && !ignored.contains(&format!("{relative}/")) {
+                walk_manifests(root, &path, names, ignored, texts)?;
+            }
+        } else if wanted(names, &name) && !ignored.contains(&relative) && let Ok(text) = fs::read_to_string(&path) {
+            texts.insert(relative, text);
+        }
+    }
+    Ok(())
+}
+
+/// Whether `name` is named exactly, or matches a `*suffix` pattern of `names`.
+fn wanted(names: &BTreeSet<String>, name: &str) -> bool {
+    names.contains(name) || names.iter().any(|pattern| pattern.strip_prefix('*').is_some_and(|suffix| name.ends_with(suffix)))
 }
 
 fn walk(root: &Path, directory: &Path, languages: &[AnalysisLanguage], ignored: &BTreeSet<String>, units: &mut Vec<SourceUnit>) -> io::Result<()> {
@@ -74,5 +105,33 @@ fn language_of(file_name: &str) -> Option<AnalysisLanguage> {
         "swift" => Some(AnalysisLanguage::Swift),
         "rs" => Some(AnalysisLanguage::Rust),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::process::CommandResult;
+
+    struct NoGit;
+
+    impl CommandExecutor for NoGit {
+        fn execute(&self, _: &[String], _: &Path) -> CommandResult {
+            CommandResult::could_not_start("git", "no git", std::time::Duration::ZERO)
+        }
+    }
+
+    #[test]
+    fn manifests_are_the_files_whose_names_are_selected_outside_skipped_folders() {
+        let root = std::env::temp_dir().join(format!("ward-manifests-{}", std::process::id()));
+        for file in ["page.html", "app/mail.txt", "app/code.py", "node_modules/x/skip.html", ".hidden/skip.html"] {
+            let path = root.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, file).unwrap();
+        }
+        let names: BTreeSet<String> = ["*.html", "*.txt"].map(str::to_owned).into();
+        let found = FileSystemSourceUnits::new(Rc::new(NoGit)).manifests(&root, &names);
+        assert_eq!(found.keys().map(String::as_str).collect::<Vec<_>>(), ["app/mail.txt", "page.html"]);
+        fs::remove_dir_all(root).unwrap();
     }
 }

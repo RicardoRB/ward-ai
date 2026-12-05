@@ -1,9 +1,9 @@
 //! Counts the descendants of each node of the given kinds, adds a base, and reports a total above
 //! the limit.
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, visits};
 use ward_analysis_engine::domain::rule::RuleMatch;
-use std::collections::{BTreeMap, BTreeSet};
 
 /// The kinds a count adds up; a kind counts only when its parent passes the sibling rules.
 #[derive(Debug, Clone, Default)]

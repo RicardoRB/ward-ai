@@ -27,8 +27,12 @@ fn loop_variable(statement: &SyntaxNode) -> Option<(String, bool)> {
         let id = kid(enhanced, "variableDeclaratorId")?.children.first()?;
         return Some((text(id), true));
     }
-    let declarator = all_descendants(control).into_iter().find(|n| n.kind == "variableDeclarator")?;
-    let id = all_descendants(declarator).into_iter().find(|n| n.kind == "identifier")?;
+    let declarator = all_descendants(control)
+        .into_iter()
+        .find(|n| n.kind == "variableDeclarator")?;
+    let id = all_descendants(declarator)
+        .into_iter()
+        .find(|n| n.kind == "identifier")?;
     Some((text(id), false))
 }
 
@@ -36,7 +40,11 @@ fn in_first_statement(body: &SyntaxNode, assignment: &SyntaxNode) -> bool {
     all_descendants(body)
         .into_iter()
         .find(|n| n.kind == "blockStatement")
-        .is_some_and(|first| all_descendants(first).into_iter().any(|n| std::ptr::eq(n, assignment)))
+        .is_some_and(|first| {
+            all_descendants(first)
+                .into_iter()
+                .any(|n| std::ptr::eq(n, assignment))
+        })
 }
 
 fn reassigned_in_loop(statement: &SyntaxNode, modes: (&str, &str)) -> Vec<Hit> {
@@ -44,12 +52,18 @@ fn reassigned_in_loop(statement: &SyntaxNode, modes: (&str, &str)) -> Vec<Hit> {
         return Vec::new();
     };
     let mode = if enhanced { modes.1 } else { modes.0 };
-    let Some(body) = statement.children.last().filter(|_| mode == DENY || mode == FIRST_ONLY) else {
+    let Some(body) = statement
+        .children
+        .last()
+        .filter(|_| mode == DENY || mode == FIRST_ONLY)
+    else {
         return Vec::new();
     };
     assignments(body)
         .into_iter()
-        .filter(|a| assignment_target(a) == name && !(mode == FIRST_ONLY && in_first_statement(body, a)))
+        .filter(|a| {
+            assignment_target(a) == name && !(mode == FIRST_ONLY && in_first_statement(body, a))
+        })
         .map(|a| Hit::with(a.span, name.clone()))
         .collect()
 }
@@ -66,7 +80,10 @@ pub fn avoid_reassigning_loop_variables(for_mode: String, foreach_mode: String) 
 
 fn is_main(parameters: &SyntaxNode, owner: Option<&SyntaxNode>) -> bool {
     let named = owner.is_some_and(|m| {
-        m.kind == members::METHOD && m.children.iter().any(|c| c.kind == "identifier" && text(c) == "main")
+        m.kind == members::METHOD
+            && m.children
+                .iter()
+                .any(|c| c.kind == "identifier" && text(c) == "main")
     });
     named && all_descendants(parameters).iter().all(|n| n.kind != "','")
 }
@@ -78,7 +95,9 @@ pub fn array_last_parameter() -> FindBoxed {
         visits(root, &|k| k == "formalParameters")
             .into_iter()
             .filter_map(|visit| {
-                let last = all_descendants(visit.node).into_iter().rfind(|n| n.kind == "formalParameter")?;
+                let last = all_descendants(visit.node)
+                    .into_iter()
+                    .rfind(|n| n.kind == "formalParameter")?;
                 let owner = visit.parent();
                 (array.is_match(&text(last)) && !is_main(visit.node, owner))
                     .then(|| Hit::with(last.span, spaced_text(last).replace(" [ ]", "[]")))
@@ -92,7 +111,12 @@ fn extended(type_node: &SyntaxNode) -> Option<String> {
     type_node.children.get(at + 1).map(text)
 }
 
-const NEEDS_STUB: [&str; 4] = ["getParameter", "getCodeBase", "getDocumentBase", "getAppletContext"];
+const NEEDS_STUB: [&str; 4] = [
+    "getParameter",
+    "getCodeBase",
+    "getDocumentBase",
+    "getAppletContext",
+];
 
 fn needs_stub(call: &SyntaxNode) -> bool {
     kid(call, "identifier").is_some_and(|id| NEEDS_STUB.contains(&text(id).as_str()))
@@ -105,7 +129,12 @@ pub fn applet_constructor() -> FindBoxed {
         visits(root, &|k| k == CLASS)
             .into_iter()
             .filter(|v| extended(v.node).is_some_and(|name| applet.is_match(&name)))
-            .flat_map(|v| all_descendants(v.node).into_iter().filter(|n| n.kind == members::CONSTRUCTOR).collect::<Vec<_>>())
+            .flat_map(|v| {
+                all_descendants(v.node)
+                    .into_iter()
+                    .filter(|n| n.kind == members::CONSTRUCTOR)
+                    .collect::<Vec<_>>()
+            })
             .flat_map(all_descendants)
             .filter(|n| n.kind == "methodCall" && needs_stub(n))
             .map(|call| Hit::at(call.span))
@@ -148,7 +177,8 @@ pub fn if_literal(ignored: BTreeSet<String>) -> FindBoxed {
             .filter_map(literal_of)
             .filter(|literal| {
                 let written = text(literal);
-                !matches!(written.as_str(), "null" | "true" | "false") && !ignored.contains(&written)
+                !matches!(written.as_str(), "null" | "true" | "false")
+                    && !ignored.contains(&written)
             })
             .map(|literal| Hit::with(literal.span, text(literal)))
             .collect()
@@ -156,15 +186,31 @@ pub fn if_literal(ignored: BTreeSet<String>) -> FindBoxed {
 }
 
 const IGNORED_ANNOTATIONS: [&str; 14] = [
-    "Override", "Test", "RepeatedTest", "ParameterizedTest", "TestFactory", "TestTemplate", "BeforeEach", "AfterEach",
-    "BeforeAll", "AfterAll", "Before", "After", "BeforeClass", "AfterClass",
+    "Override",
+    "Test",
+    "RepeatedTest",
+    "ParameterizedTest",
+    "TestFactory",
+    "TestTemplate",
+    "BeforeEach",
+    "AfterEach",
+    "BeforeAll",
+    "AfterAll",
+    "Before",
+    "After",
+    "BeforeClass",
+    "AfterClass",
 ];
 
 fn is_ignored_member(ancestors: &[&SyntaxNode]) -> bool {
     ancestors
         .iter()
         .rfind(|n| n.kind == members::MEMBER)
-        .is_some_and(|member| annotations_of(member).iter().any(|a| IGNORED_ANNOTATIONS.contains(&a.as_str())))
+        .is_some_and(|member| {
+            annotations_of(member)
+                .iter()
+                .any(|a| IGNORED_ANNOTATIONS.contains(&a.as_str()))
+        })
 }
 
 /// A method or constructor that declares `Exception` in its throws clause.
@@ -174,7 +220,11 @@ pub fn throws_exception() -> FindBoxed {
             .into_iter()
             .filter(|v| !is_ignored_member(&v.ancestors))
             .flat_map(|v| kids(v.node, "qualifiedNameList"))
-            .filter(|list| list.children.iter().any(|c| matches!(text(c).as_str(), "Exception" | "java.lang.Exception")))
+            .filter(|list| {
+                list.children
+                    .iter()
+                    .any(|c| matches!(text(c).as_str(), "Exception" | "java.lang.Exception"))
+            })
             .map(|list| Hit::at(list.span))
             .collect()
     })
@@ -190,14 +240,22 @@ fn init_names(control: &SyntaxNode) -> BTreeSet<String> {
 }
 
 fn updated_names(control: &SyntaxNode, write: &JavaRegex) -> Vec<String> {
-    let Some(list) = control.children.last().filter(|c| c.kind == "expressionList") else {
+    let Some(list) = control
+        .children
+        .last()
+        .filter(|c| c.kind == "expressionList")
+    else {
         return Vec::new();
     };
     text(list)
         .split(',')
         .filter_map(|part| {
             let found = write.captures(part)?;
-            let name = if found.text(1).is_empty() { found.text(2) } else { found.text(1) };
+            let name = if found.text(1).is_empty() {
+                found.text(2)
+            } else {
+                found.text(1)
+            };
             Some(name.to_owned())
         })
         .collect()
@@ -205,15 +263,19 @@ fn updated_names(control: &SyntaxNode, write: &JavaRegex) -> Vec<String> {
 
 /// A `for` loop whose update changes the variable of an enclosing `for` loop.
 pub fn jumbled_incrementer() -> FindBoxed {
-    let write = pattern("^(?:(?:\\+\\+|--)(\\w+)|(\\w+)(?:\\+\\+|--|(?:[-+*/%&|^]|<<|>>>?)?=(?!=)))");
+    let write =
+        pattern("^(?:(?:\\+\\+|--)(\\w+)|(\\w+)(?:\\+\\+|--|(?:[-+*/%&|^]|<<|>>>?)?=(?!=)))");
     Box::new(move |root, _| {
         visits(root, &|k| k == FOR_CONTROL)
             .into_iter()
             .filter_map(|visit| {
                 let own = init_names(visit.node);
                 let (loop_node, enclosing) = visit.ancestors.split_last()?;
-                let outer: BTreeSet<String> =
-                    enclosing.iter().flat_map(|a| kids(a, FOR_CONTROL)).flat_map(init_names).collect();
+                let outer: BTreeSet<String> = enclosing
+                    .iter()
+                    .flat_map(|a| kids(a, FOR_CONTROL))
+                    .flat_map(init_names)
+                    .collect();
                 updated_names(visit.node, &write)
                     .iter()
                     .any(|name| outer.contains(name) && !own.contains(name))
@@ -223,12 +285,21 @@ pub fn jumbled_incrementer() -> FindBoxed {
     })
 }
 
-const NAME_SKIPPED: [&str; 5] = ["typeTypeOrVoid", "typeType", "typeParameters", "formalParameters", "annotation"];
+const NAME_SKIPPED: [&str; 5] = [
+    "typeTypeOrVoid",
+    "typeType",
+    "typeParameters",
+    "formalParameters",
+    "annotation",
+];
 
 fn is_run_without_parameters(method: &SyntaxNode) -> bool {
     let skip: BTreeSet<String> = NAME_SKIPPED.iter().map(|s| (*s).to_owned()).collect();
     let name = first_descendant(method, "identifier", &skip);
-    all_descendants(method).iter().all(|n| n.kind != "formalParameter") && name.is_some_and(|n| text(n) == "run")
+    all_descendants(method)
+        .iter()
+        .all(|n| n.kind != "formalParameter")
+        && name.is_some_and(|n| text(n) == "run")
 }
 
 /// A `run` method declared in a subclass of `Thread`.
@@ -273,12 +344,20 @@ pub fn assert_on_parameter() -> FindBoxed {
         visits(root, &|k| k == STATEMENT)
             .into_iter()
             .filter(|v| v.node.children.len() > 1 && v.node.children[0].kind == ASSERT)
-            .filter(|v| declares_modifier(&v.ancestors, "public") || declares_modifier(&v.ancestors, "protected"))
             .filter(|v| {
-                let callable = v.ancestors.iter().rfind(|a| a.kind == members::METHOD || a.kind == members::CONSTRUCTOR);
+                declares_modifier(&v.ancestors, "public")
+                    || declares_modifier(&v.ancestors, "protected")
+            })
+            .filter(|v| {
+                let callable = v
+                    .ancestors
+                    .iter()
+                    .rfind(|a| a.kind == members::METHOD || a.kind == members::CONSTRUCTOR);
                 callable.is_some_and(|callable| {
                     let names = parameter_names(callable);
-                    all_descendants(&v.node.children[1]).iter().any(|n| n.kind == "identifier" && names.contains(&text(n)))
+                    all_descendants(&v.node.children[1])
+                        .iter()
+                        .any(|n| n.kind == "identifier" && names.contains(&text(n)))
                 })
             })
             .map(|v| Hit::at(v.node.span))
@@ -290,7 +369,10 @@ fn type_identifier(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
     if declaration.kind != "typeDeclaration" {
         return None;
     }
-    let skip: BTreeSet<String> = ["classOrInterfaceModifier", "annotation"].iter().map(|s| (*s).to_owned()).collect();
+    let skip: BTreeSet<String> = ["classOrInterfaceModifier", "annotation"]
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect();
     first_descendant(declaration, "identifier", &skip)
 }
 
@@ -302,10 +384,17 @@ pub fn outer_type_filename() -> FindBoxed {
         let Some(expected) = file.strip_suffix(".java") else {
             return Vec::new();
         };
-        let types: Vec<&SyntaxNode> = root.children.iter().filter(|t| type_identifier(t).is_some()).collect();
+        let types: Vec<&SyntaxNode> = root
+            .children
+            .iter()
+            .filter(|t| type_identifier(t).is_some())
+            .collect();
         let mut candidates = Vec::new();
         for (index, declaration) in types.iter().enumerate() {
-            let public = declaration.children.iter().any(|c| c.kind == "classOrInterfaceModifier" && text(c) == "public");
+            let public = declaration
+                .children
+                .iter()
+                .any(|c| c.kind == "classOrInterfaceModifier" && text(c) == "public");
             if index == 0 || public {
                 if type_identifier(declaration).is_some_and(|id| text(id) == expected) {
                     return Vec::new();
@@ -331,14 +420,19 @@ fn modifiers_in(annotation: &str) -> BTreeSet<String> {
         .collect()
 }
 
-fn required_modifiers_by_annotation(root: &SyntaxNode) -> std::collections::BTreeMap<String, BTreeSet<String>> {
+fn required_modifiers_by_annotation(
+    root: &SyntaxNode,
+) -> std::collections::BTreeMap<String, BTreeSet<String>> {
     let mut required = std::collections::BTreeMap::new();
     for visit in visits(root, &|k| k == "annotationTypeDeclaration") {
         let name = kid(visit.node, "identifier").map(text).unwrap_or_default();
         let Some(holder) = visit.ancestors.last() else {
             continue;
         };
-        for written in annotation_texts(holder).iter().filter(|t| annotation_simple_name(t) == "RequiredModifiers") {
+        for written in annotation_texts(holder)
+            .iter()
+            .filter(|t| annotation_simple_name(t) == "RequiredModifiers")
+        {
             required.insert(name.clone(), modifiers_in(written));
         }
     }
@@ -378,14 +472,16 @@ fn open_parenthesis(node: &SyntaxNode) -> ward_analysis_api::domain::ir::Span {
 
 /// A call such as `value.equals("literal")`, which reads better as `"literal".equals(value)`.
 pub fn equals_avoid_null(ignore_case: bool) -> FindBoxed {
-    let call = pattern("(?s)[^\"]*\\.(equals|equalsIgnoreCase)\\((?:\"(?:[^\"\\\\]|\\\\.)*+\"\\+?)+\\)");
+    let call =
+        pattern("(?s)[^\"]*\\.(equals|equalsIgnoreCase)\\((?:\"(?:[^\"\\\\]|\\\\.)*+\"\\+?)+\\)");
     Box::new(move |root, _| {
         visits(root, &|k| k == EXPRESSION)
             .into_iter()
             .map(|v| v.node)
             .filter(|n| n.children.iter().any(|c| c.kind == "'.'"))
             .filter(|n| {
-                call.whole_captures(&text(n)).is_some_and(|found| !(ignore_case && found.text(1) == "equalsIgnoreCase"))
+                call.whole_captures(&text(n))
+                    .is_some_and(|found| !(ignore_case && found.text(1) == "equalsIgnoreCase"))
             })
             .map(|n| Hit::at(open_parenthesis(n)))
             .collect()
@@ -396,7 +492,10 @@ const CONTROLS: [&str; 4] = ["'if'", "'for'", "'while'", "'do'"];
 
 fn before_body(children: &[SyntaxNode], index: usize) -> usize {
     let mut before = index.saturating_sub(1);
-    while before > 0 && !children[before].kind.starts_with('\'') && children[before].kind != STATEMENT {
+    while before > 0
+        && !children[before].kind.starts_with('\'')
+        && children[before].kind != STATEMENT
+    {
         before -= 1;
     }
     before
@@ -414,29 +513,56 @@ fn allowed_body(children: &[SyntaxNode], index: usize, else_if: bool) -> bool {
 
 fn has_bare_body(node: &SyntaxNode) -> bool {
     let children = &node.children;
-    let Some(first) = children.first().filter(|f| CONTROLS.contains(&f.kind.as_str())) else {
+    let Some(first) = children
+        .first()
+        .filter(|f| CONTROLS.contains(&f.kind.as_str()))
+    else {
         return false;
     };
     let else_if = first.kind == "'if'";
-    (0..children.len()).any(|i| children[i].kind == STATEMENT && !allowed_body(children, i, else_if))
+    (0..children.len())
+        .any(|i| children[i].kind == STATEMENT && !allowed_body(children, i, else_if))
 }
 
 /// A control statement whose body is not a block.
 pub fn control_body_braces() -> FindBoxed {
     Box::new(|root, _| {
-        visits(root, &|k| k == STATEMENT).into_iter().map(|v| v.node).filter(|n| has_bare_body(n)).map(|n| Hit::at(n.span)).collect()
+        visits(root, &|k| k == STATEMENT)
+            .into_iter()
+            .map(|v| v.node)
+            .filter(|n| has_bare_body(n))
+            .map(|n| Hit::at(n.span))
+            .collect()
     })
 }
 
 fn escaped(name: &str) -> String {
-    name.chars().flat_map(|c| if c.is_alphanumeric() || c == '_' { vec![c] } else { vec!['\\', c] }).collect()
+    name.chars()
+        .flat_map(|c| {
+            if c.is_alphanumeric() || c == '_' {
+                vec![c]
+            } else {
+                vec!['\\', c]
+            }
+        })
+        .collect()
 }
 
 fn volatile_names(root: &SyntaxNode) -> BTreeSet<String> {
     visits(root, &|k| k == "classBody")
         .into_iter()
-        .flat_map(|v| v.node.children.iter().filter(|m| m.kind == members::MEMBER).collect::<Vec<_>>())
-        .filter(|m| m.children.iter().any(|c| c.kind == "modifier" && text(c) == "volatile"))
+        .flat_map(|v| {
+            v.node
+                .children
+                .iter()
+                .filter(|m| m.kind == members::MEMBER)
+                .collect::<Vec<_>>()
+        })
+        .filter(|m| {
+            m.children
+                .iter()
+                .any(|c| c.kind == "modifier" && text(c) == "volatile")
+        })
         .flat_map(all_descendants)
         .filter(|n| n.kind == "variableDeclaratorId")
         .map(text)
@@ -450,7 +576,11 @@ pub fn volatile_increment() -> FindBoxed {
         if names.is_empty() {
             return Vec::new();
         }
-        let alternatives = names.iter().map(|n| escaped(n)).collect::<Vec<_>>().join("|");
+        let alternatives = names
+            .iter()
+            .map(|n| escaped(n))
+            .collect::<Vec<_>>()
+            .join("|");
         let update = pattern(&format!(
             "^(?:(?:this\\.)?(?:{alternatives})(?:\\+\\+|--|[-+*/]=)|(?:\\+\\+|--)(?:this\\.)?(?:{alternatives}))$"
         ));
@@ -468,12 +598,23 @@ const SCOPES: [&str; 2] = ["lambdaExpression", "classBody"];
 fn operators(node: &SyntaxNode) -> usize {
     node.children
         .iter()
-        .map(|c| usize::from(LOGICAL.contains(&c.kind.as_str())) + if SCOPES.contains(&c.kind.as_str()) { 0 } else { operators(c) })
+        .map(|c| {
+            usize::from(LOGICAL.contains(&c.kind.as_str()))
+                + if SCOPES.contains(&c.kind.as_str()) {
+                    0
+                } else {
+                    operators(c)
+                }
+        })
         .sum()
 }
 
 fn is_chain(node: &SyntaxNode) -> bool {
-    node.kind == EXPRESSION && node.children.iter().any(|c| LOGICAL.contains(&c.kind.as_str()))
+    node.kind == EXPRESSION
+        && node
+            .children
+            .iter()
+            .any(|c| LOGICAL.contains(&c.kind.as_str()))
 }
 
 fn chains(node: &SyntaxNode, in_chain: bool, max: usize, found: &mut Vec<Hit>) {

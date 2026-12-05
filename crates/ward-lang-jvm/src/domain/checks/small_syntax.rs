@@ -12,7 +12,10 @@ fn regex(source: &str) -> JavaRegex {
 }
 
 fn used_after(later: &[&ward_analysis_api::domain::ir::SyntaxNode], variable: &str) -> bool {
-    later.iter().flat_map(|statement| all_descendants(statement)).any(|node| node.kind == "identifier" && text(node) == variable)
+    later
+        .iter()
+        .flat_map(|statement| all_descendants(statement))
+        .any(|node| node.kind == "identifier" && text(node) == variable)
 }
 
 /// A `putIfAbsent` whose value is read afterwards as if it had been stored.
@@ -23,7 +26,9 @@ pub fn put_if_absent_ignored() -> FindBoxed {
         for visit in visits(root, &|k| k == "block") {
             let statements = kids(visit.node, "blockStatement");
             for (index, statement) in statements.iter().enumerate() {
-                let Some(found) = put.captures(&text(statement)) else { continue };
+                let Some(found) = put.captures(&text(statement)) else {
+                    continue;
+                };
                 let variable = found.text(1);
                 if used_after(&statements[index + 1..], variable) {
                     hits.push(Hit::with(statement.span, variable.to_owned()));
@@ -35,16 +40,23 @@ pub fn put_if_absent_ignored() -> FindBoxed {
 }
 
 fn overridable(member: &Member<'_>) -> bool {
-    !holder_modifiers(member.holder).iter().any(|m| ["private", "final", "static"].contains(&m.as_str()))
+    !holder_modifiers(member.holder)
+        .iter()
+        .any(|m| ["private", "final", "static"].contains(&m.as_str()))
 }
 
 /// A security check in a method of a non-final class that a subclass can override.
 pub fn overridable_security_check() -> FindBoxed {
-    let check = regex("System\\.getSecurityManager\\(\\)\\.check\\w+\\(|AccessController\\.checkPermission\\(");
+    let check = regex(
+        "System\\.getSecurityManager\\(\\)\\.check\\w+\\(|AccessController\\.checkPermission\\(",
+    );
     Box::new(move |root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == "classDeclaration") {
-            if super::jnodes::modifiers(&visit).iter().any(|m| m == "final") {
+            if super::jnodes::modifiers(&visit)
+                .iter()
+                .any(|m| m == "final")
+            {
                 continue;
             }
             hits.extend(

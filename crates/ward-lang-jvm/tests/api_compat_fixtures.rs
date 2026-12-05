@@ -33,8 +33,12 @@ fn read(side: &Path) -> Vec<ApiType> {
         .map(|path| {
             let relative = path.strip_prefix(side).expect("inside the side");
             let text = fs::read_to_string(path).expect("source");
-            SourceUnit::new(relative.to_string_lossy().replace('\\', "/"), AnalysisLanguage::Java, text)
-                .expect("unit")
+            SourceUnit::new(
+                relative.to_string_lossy().replace('\\', "/"),
+                AnalysisLanguage::Java,
+                text,
+            )
+            .expect("unit")
         })
         .collect();
     let jdk = JdkClasses::bundled();
@@ -54,12 +58,23 @@ fn every_fixture_matches_its_expected_changes() {
     dirs.sort();
     assert!(!dirs.is_empty());
     for dir in dirs {
-        let changes = compare(&read(&dir.join("baseline")), &read(&dir.join("revision")), &|_| true);
+        let changes = compare(
+            &read(&dir.join("baseline")),
+            &read(&dir.join("revision")),
+            &|_| true,
+        );
         let actual: Vec<String> = changes
             .iter()
             .map(|c| {
                 let at = &c.location;
-                format!("{}:{}:{} api-compat:{} {}", at.path, at.line, at.column, c.kind, c.message())
+                format!(
+                    "{}:{}:{} api-compat:{} {}",
+                    at.path,
+                    at.line,
+                    at.column,
+                    c.kind,
+                    c.message()
+                )
             })
             .collect();
         let expected = fs::read_to_string(dir.join("expected.txt")).expect("expected.txt");

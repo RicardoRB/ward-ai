@@ -42,7 +42,9 @@ impl EnumSwitch<'_> {
             .filter(|c| c.kind == EXPRESSION)
             .map(text)
             .collect();
-        self.constants.iter().all(|constant| covered.contains(constant))
+        self.constants
+            .iter()
+            .all(|constant| covered.contains(constant))
     }
 }
 

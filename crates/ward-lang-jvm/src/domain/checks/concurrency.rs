@@ -8,9 +8,16 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 
 const STATEMENT: &str = "statement";
 const EXPRESSION: &str = "expression";
-const PRIMITIVES: [&str; 8] = ["int", "long", "short", "byte", "char", "boolean", "float", "double"];
+const PRIMITIVES: [&str; 8] = [
+    "int", "long", "short", "byte", "char", "boolean", "float", "double",
+];
 const BRANCHES: [&str; 5] = ["'if'", "'while'", "'for'", "'do'", "'switch'"];
-const STOPS: [&str; 4] = ["methodDeclaration", "constructorDeclaration", "lambdaExpression", "classBody"];
+const STOPS: [&str; 4] = [
+    "methodDeclaration",
+    "constructorDeclaration",
+    "lambdaExpression",
+    "classBody",
+];
 const MAX_ARGUMENTS: usize = 2;
 
 fn regex(source: &str) -> JavaRegex {
@@ -66,7 +73,9 @@ fn lazy_fields(class: &SyntaxNode) -> BTreeSet<String> {
 }
 
 fn locked(ancestors: &[&SyntaxNode]) -> bool {
-    ancestors.iter().any(|a| a.kind == STATEMENT && first_is(a, "'synchronized'"))
+    ancestors
+        .iter()
+        .any(|a| a.kind == STATEMENT && first_is(a, "'synchronized'"))
 }
 
 fn lazy_assignment(branch: &SyntaxNode, field: &str, mode: LazyMode, out: &mut Vec<Hit>) {
@@ -78,7 +87,9 @@ fn lazy_assignment(branch: &SyntaxNode, field: &str, mode: LazyMode, out: &mut V
         if locked(&inner.ancestors) || !store.is_whole_match(&stored) {
             continue;
         }
-        let after = whole.find(&stored).map_or("", |at| &whole[at + stored.len()..]);
+        let after = whole
+            .find(&stored)
+            .map_or("", |at| &whole[at + stored.len()..]);
         if used.is_match(after) == (mode == LazyMode::StoreThenUpdate) {
             out.push(Hit::at(inner.node.span));
         }
@@ -96,7 +107,10 @@ fn scan_method(method: &SyntaxNode, fields: &BTreeSet<String>, mode: LazyMode, o
             continue;
         };
         let written = text(condition);
-        for field in fields.iter().filter(|f| written == format!("{f}==null") || written == format!("null=={f}")) {
+        for field in fields
+            .iter()
+            .filter(|f| written == format!("{f}==null") || written == format!("null=={f}"))
+        {
             lazy_assignment(branch, field, mode, out);
         }
     }
@@ -111,8 +125,14 @@ pub fn lazy_static_init(mode: LazyMode) -> FindBoxed {
             if fields.is_empty() {
                 continue;
             }
-            for member in members_of(visit.node).into_iter().filter(|m| m.node.kind == "methodDeclaration") {
-                if !holder_modifiers(member.holder).iter().any(|m| m == "synchronized") {
+            for member in members_of(visit.node)
+                .into_iter()
+                .filter(|m| m.node.kind == "methodDeclaration")
+            {
+                if !holder_modifiers(member.holder)
+                    .iter()
+                    .any(|m| m == "synchronized")
+                {
                     scan_method(member.node, &fields, mode, &mut hits);
                 }
             }
@@ -161,7 +181,11 @@ fn static_receiver(call: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
         && regex("(?:\\w+\\.)*[A-Z]\\w*[a-z]\\w*").is_whole_match(&text(&parts[0]))
 }
 
-fn block_lock<'a>(node: &'a SyntaxNode, locks: &mut BTreeSet<String>, region: Option<&'a SyntaxNode>) -> Option<&'a SyntaxNode> {
+fn block_lock<'a>(
+    node: &'a SyntaxNode,
+    locks: &mut BTreeSet<String>,
+    region: Option<&'a SyntaxNode>,
+) -> Option<&'a SyntaxNode> {
     let parts = &node.children;
     if node.kind == STATEMENT && parts.len() > 2 && parts[0].kind == "'synchronized'" {
         locks.insert(text(&parts[2]));
@@ -182,7 +206,14 @@ fn method_lock<'a>(
     }
     let modifiers = holder_modifiers(ancestors[index - 2]);
     if modifiers.iter().any(|m| m == "synchronized") {
-        locks.insert(if modifiers.iter().any(|m| m == "static") { "<class>" } else { "this" }.to_owned());
+        locks.insert(
+            if modifiers.iter().any(|m| m == "static") {
+                "<class>"
+            } else {
+                "this"
+            }
+            .to_owned(),
+        );
         return region.or(Some(stop));
     }
     region
@@ -199,7 +230,10 @@ fn is_branch(node: &SyntaxNode) -> bool {
 }
 
 fn branch_before(region: &SyntaxNode, call: &SyntaxNode) -> bool {
-    all_descendants(region).into_iter().filter(|n| n.span.start_offset() < call.span.start_offset()).any(is_branch)
+    all_descendants(region)
+        .into_iter()
+        .filter(|n| n.span.start_offset() < call.span.start_offset())
+        .any(is_branch)
 }
 
 fn wait_reported(call: &SyntaxNode, ancestors: &[&SyntaxNode], mode: WaitMode) -> bool {
@@ -224,7 +258,11 @@ pub fn wait_context(mode: WaitMode) -> FindBoxed {
     Box::new(move |root, _| {
         visits(root, &|k| k == "methodCall")
             .into_iter()
-            .filter(|v| is_wait(v.node) && !static_receiver(v.node, &v.ancestors) && wait_reported(v.node, &v.ancestors, mode))
+            .filter(|v| {
+                is_wait(v.node)
+                    && !static_receiver(v.node, &v.ancestors)
+                    && wait_reported(v.node, &v.ancestors, mode)
+            })
             .map(|v| Hit::at(v.node.span))
             .collect()
     })

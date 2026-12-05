@@ -53,7 +53,10 @@ fn segments(node: &SyntaxNode) -> Vec<String> {
 }
 
 fn last_arguments(node: &SyntaxNode, scope: &TypeScope) -> Vec<JType> {
-    let last_name = node.children.iter().rposition(|c| c.kind == "typeIdentifier");
+    let last_name = node
+        .children
+        .iter()
+        .rposition(|c| c.kind == "typeIdentifier");
     let skip = last_name.map_or(0, |index| index + 1);
     node.children
         .iter()

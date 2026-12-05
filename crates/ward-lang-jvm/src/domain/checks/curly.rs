@@ -3,7 +3,9 @@ use super::jnodes::{kid, kids};
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{COMMENT_KIND, leaves, leaf_text, spaced_text, text, visits};
+use ward_analysis_engine::domain::check::{
+    COMMENT_KIND, leaf_text, leaves, spaced_text, text, visits,
+};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 const CLOSE: &str = "'}'";
@@ -49,23 +51,38 @@ fn address(node: &SyntaxNode) -> usize {
 }
 
 fn closing_brace_of(child: &SyntaxNode) -> Option<&SyntaxNode> {
-    let block = if child.kind == STATEMENT && !child.children.is_empty() { &child.children[0] } else { child };
+    let block = if child.kind == STATEMENT && !child.children.is_empty() {
+        &child.children[0]
+    } else {
+        child
+    };
     let last = block.children.last().filter(|_| block.kind == BLOCK)?;
     (last.kind == CLOSE).then_some(last)
 }
 
 fn starts_with_if_or_try(statement: &SyntaxNode) -> bool {
-    statement.children.first().is_some_and(|c| c.kind == "'if'" || c.kind == "'try'")
+    statement
+        .children
+        .first()
+        .is_some_and(|c| c.kind == "'if'" || c.kind == "'try'")
 }
 
 /// The closing braces of the blocks of `if`, `try`, `catch` and `finally` (by address).
 fn closing_braces(root: &SyntaxNode) -> BTreeSet<usize> {
-    visits(root, &|k| matches!(k, STATEMENT | "catchClause" | "finallyBlock"))
-        .into_iter()
-        .map(|v| v.node)
-        .filter(|n| n.kind != STATEMENT || starts_with_if_or_try(n))
-        .flat_map(|n| n.children.iter().filter_map(closing_brace_of).map(address).collect::<Vec<_>>())
-        .collect()
+    visits(root, &|k| {
+        matches!(k, STATEMENT | "catchClause" | "finallyBlock")
+    })
+    .into_iter()
+    .map(|v| v.node)
+    .filter(|n| n.kind != STATEMENT || starts_with_if_or_try(n))
+    .flat_map(|n| {
+        n.children
+            .iter()
+            .filter_map(closing_brace_of)
+            .map(address)
+            .collect::<Vec<_>>()
+    })
+    .collect()
 }
 
 /// An opening brace that is not on the line of the token before it.
@@ -75,10 +92,14 @@ pub fn left_curly(ignore_enums: bool) -> FindBoxed {
         (0..all.len())
             .filter(|&i| all[i].node.kind == OPEN)
             .filter(|&i| {
-                !matches!(all[i].parent, "arrayInitializer" | "elementValueArrayInitializer" | "annotationValue")
-                    && !(ignore_enums && all[i].parent == "enumDeclaration")
+                !matches!(
+                    all[i].parent,
+                    "arrayInitializer" | "elementValueArrayInitializer" | "annotationValue"
+                ) && !(ignore_enums && all[i].parent == "enumDeclaration")
             })
-            .filter(|&i| before(&all, i).is_some_and(|b| b.span.end_line() != all[i].node.span.start_line()))
+            .filter(|&i| {
+                before(&all, i).is_some_and(|b| b.span.end_line() != all[i].node.span.start_line())
+            })
             .map(|i| Hit::at(all[i].node.span))
             .collect()
     })
@@ -119,7 +140,8 @@ pub fn google_right_curly() -> FindBoxed {
                 let close = all[i].node;
                 let previous = before(&all, i);
                 let empty = previous.is_some_and(|b| b.kind == OPEN);
-                let shares_line = previous.is_some_and(|b| b.span.end_line() == close.span.start_line());
+                let shares_line =
+                    previous.is_some_and(|b| b.span.end_line() == close.span.start_line());
                 let breaks_after = after(&all, i).is_some_and(|n| {
                     matches!(n.kind.as_str(), "'else'" | "'catch'" | "'finally'" | "','")
                         && n.span.start_line() != close.span.end_line()
@@ -134,7 +156,11 @@ pub fn google_right_curly() -> FindBoxed {
 fn declared_parameters(method: &SyntaxNode) -> Vec<String> {
     kids(method, "formalParameters")
         .into_iter()
-        .flat_map(|list| visits(list, &|k| matches!(k, "formalParameter" | "lastFormalParameter")))
+        .flat_map(|list| {
+            visits(list, &|k| {
+                matches!(k, "formalParameter" | "lastFormalParameter")
+            })
+        })
         .filter_map(|v| leaves(v.node).last().map(|l| leaf_text(l).to_owned()))
         .collect()
 }
@@ -169,7 +195,10 @@ fn call_arguments(statement: &str, name: &str) -> Vec<String> {
 }
 
 fn is_varargs(method: &SyntaxNode) -> bool {
-    kids(method, "formalParameters").into_iter().flat_map(leaves).any(|l| leaf_text(l) == "...")
+    kids(method, "formalParameters")
+        .into_iter()
+        .flat_map(leaves)
+        .any(|l| leaf_text(l) == "...")
 }
 
 fn accepts(other: &SyntaxNode, count: usize) -> bool {
@@ -178,9 +207,12 @@ fn accepts(other: &SyntaxNode, count: usize) -> bool {
 }
 
 fn has_overload(ancestors: &[&SyntaxNode], method: &SyntaxNode, name: &str, count: usize) -> bool {
-    let body = ancestors
-        .iter()
-        .rfind(|a| matches!(a.kind.as_str(), "classBody" | "interfaceBody" | "enumBodyDeclarations" | "recordBody"));
+    let body = ancestors.iter().rfind(|a| {
+        matches!(
+            a.kind.as_str(),
+            "classBody" | "interfaceBody" | "enumBodyDeclarations" | "recordBody"
+        )
+    });
     body.is_some_and(|body| {
         visits(body, &|k| k == METHOD)
             .into_iter()
@@ -191,7 +223,12 @@ fn has_overload(ancestors: &[&SyntaxNode], method: &SyntaxNode, name: &str, coun
     })
 }
 
-fn reaches_itself(ancestors: &[&SyntaxNode], method: &SyntaxNode, name: &str, statement: &str) -> bool {
+fn reaches_itself(
+    ancestors: &[&SyntaxNode],
+    method: &SyntaxNode,
+    name: &str,
+    statement: &str,
+) -> bool {
     let parameters = declared_parameters(method);
     let arguments = call_arguments(statement, name);
     arguments.len() == parameters.len()
@@ -205,9 +242,12 @@ pub fn self_recursive_method() -> FindBoxed {
             .into_iter()
             .filter(|v| {
                 let name = kid(v.node, "identifier").map(text).unwrap_or_default();
-                let body = kid(v.node, "methodBody").map(spaced_text).unwrap_or_default();
+                let body = kid(v.node, "methodBody")
+                    .map(spaced_text)
+                    .unwrap_or_default();
                 !name.is_empty()
-                    && (body.starts_with(&format!("{{ {name} (")) || body.starts_with(&format!("{{ return {name} (")))
+                    && (body.starts_with(&format!("{{ {name} ("))
+                        || body.starts_with(&format!("{{ return {name} (")))
                     && reaches_itself(&v.ancestors, v.node, &name, &body)
             })
             .map(|v| Hit::at(v.node.span))
@@ -221,10 +261,18 @@ pub fn infinite_recursion() -> FindBoxed {
         visits(root, &|k| k == METHOD)
             .into_iter()
             .filter_map(|v| {
-                let name = kid(v.node, "identifier").map(text).filter(|n| !n.is_empty())?;
+                let name = kid(v.node, "identifier")
+                    .map(text)
+                    .filter(|n| !n.is_empty())?;
                 let call = JavaRegex::new(&format!(
                     "^(?:return )?(?:this \\. )?{} \\([^;{{}}?&|]*\\) ;$",
-                    name.chars().flat_map(|c| if c.is_alphanumeric() || c == '_' { vec![c] } else { vec!['\\', c] }).collect::<String>()
+                    name.chars()
+                        .flat_map(|c| if c.is_alphanumeric() || c == '_' {
+                            vec![c]
+                        } else {
+                            vec!['\\', c]
+                        })
+                        .collect::<String>()
                 ))
                 .expect("a valid pattern");
                 let block = kid(kid(v.node, "methodBody")?, BLOCK)?;
@@ -233,7 +281,8 @@ pub fn infinite_recursion() -> FindBoxed {
                     return None;
                 };
                 let written = spaced_text(only);
-                (call.is_whole_match(&written) && reaches_itself(&v.ancestors, v.node, &name, &written))
+                (call.is_whole_match(&written)
+                    && reaches_itself(&v.ancestors, v.node, &name, &written))
                     .then(|| Hit::with(v.node.span, name))
             })
             .collect()
@@ -248,7 +297,9 @@ pub fn variable_can_be_inlined() -> FindBoxed {
             let statements = kids(visit.node, "blockStatement");
             for pair in statements.windows(2) {
                 let name = declared_name(pair[0]);
-                let exits = ["return", "throw", "yield"].iter().any(|w| text(pair[1]) == format!("{w}{name};"));
+                let exits = ["return", "throw", "yield"]
+                    .iter()
+                    .any(|w| text(pair[1]) == format!("{w}{name};"));
                 if !name.is_empty() && exits {
                     found.push(Hit::with(pair[0].span, name));
                 }
@@ -263,7 +314,10 @@ fn declared_name(statement: &SyntaxNode) -> String {
         return String::new();
     };
     let inside = all_descendants(declaration);
-    let declarators: Vec<&&SyntaxNode> = inside.iter().filter(|n| n.kind == "variableDeclarator").collect();
+    let declarators: Vec<&&SyntaxNode> = inside
+        .iter()
+        .filter(|n| n.kind == "variableDeclarator")
+        .collect();
     let annotated = inside.iter().any(|n| n.kind == "annotation");
     match declarators.as_slice() {
         [only] if !annotated && only.children.iter().any(|c| c.kind == "'='") => {

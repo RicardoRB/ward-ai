@@ -1,5 +1,6 @@
-//! Scenarios of #1056 for `ward init`, run through the real binary with a fake `uv` on the path; the
-//! golden files are what 0.12.4 prints and writes for the same projects (`tests/golden/init-*`).
+//! Scenarios of #1056 for `ward init`, run through the real binary with a fake `uv`, `mvn` or
+//! `gradle` on the path; the golden files are what 0.12.4 prints and writes for the same projects
+//! (`tests/golden/init-*`).
 #![forbid(unsafe_code)]
 // The fake `uv` is a shell script.
 #![cfg(unix)]
@@ -11,6 +12,10 @@ use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 const PYPROJECT: &str = "[project]\nname = \"x\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\n";
+const POM: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\">\n  <modelVersion>4.0.0</modelVersion>\n  <groupId>com.acme</groupId>\n  <artifactId>app</artifactId>\n  <version>1.0.0</version>\n  <properties>\n    <maven.compiler.release>21</maven.compiler.release>\n  </properties>\n</project>\n";
+const GRADLE_KTS: &str = "plugins {\n    java\n}\n\njava {\n    toolchain {\n        languageVersion = JavaLanguageVersion.of(21)\n    }\n}\n";
+const MAVEN_VERSION: &str = "#!/bin/sh\necho 'Apache Maven 3.9.11 (x)'\necho 'Java version: 25.0.5, vendor: Eclipse Adoptium'\n";
+const GRADLE_VERSION: &str = "#!/bin/sh\nprintf '\\nGradle 9.2.1\\n\\nLauncher JVM:  25.0.5 (Eclipse Adoptium)\\n'\n";
 
 struct Repository(PathBuf);
 
@@ -23,9 +28,22 @@ impl Repository {
         for file in ["x/__init__.py", "x/billing/__init__.py", "x/orders/__init__.py"] {
             repository.write(file, "");
         }
-        repository.write("bin/uv", uv_script);
-        fs::set_permissions(repository.0.join("bin/uv"), fs::Permissions::from_mode(0o755)).expect("chmod");
+        repository.executable("uv", uv_script);
         repository
+    }
+
+    /// A Java project with the package `com.acme.app`, built by `tool` with the fake `bin/tool`.
+    fn jvm(build_file: &str, text: &str, tool: &str, script: &str) -> Repository {
+        let repository = Repository::empty();
+        repository.write(build_file, text);
+        repository.write("src/main/java/com/acme/app/App.java", "package com.acme.app;\npublic class App {}\n");
+        repository.executable(tool, script);
+        repository
+    }
+
+    fn executable(&self, name: &str, script: &str) {
+        self.write(&format!("bin/{name}"), script);
+        fs::set_permissions(self.0.join("bin").join(name), fs::Permissions::from_mode(0o755)).expect("chmod");
     }
 
     fn empty() -> Repository {
@@ -38,8 +56,25 @@ impl Repository {
     }
 
     fn init(&self, args: &[&str]) -> (String, String, Option<i32>) {
-        let path = format!("{}:{}", self.0.join("bin").display(), std::env::var("PATH").unwrap_or_default());
+        self.init_with_path(args, &std::env::var("PATH").unwrap_or_default())
+    }
+
+    /// `ward init` with `bin/` before `path`.
+    fn init_with_path(&self, args: &[&str], path: &str) -> (String, String, Option<i32>) {
+        let path = format!("{}:{path}", self.0.join("bin").display());
         let out: Output = Command::new(env!("CARGO_BIN_EXE_ward")).arg("init").args(args).current_dir(&self.0).env("PATH", path).stdin(Stdio::null()).output().expect("run");
+        self.texts(out)
+    }
+
+    /// `ward init` answering the wizard with the lines of `input`.
+    fn init_answering(&self, args: &[&str], input: &str) -> (String, String, Option<i32>) {
+        let path = format!("{}:{}", self.0.join("bin").display(), std::env::var("PATH").unwrap_or_default());
+        let mut child = Command::new(env!("CARGO_BIN_EXE_ward")).arg("init").args(args).current_dir(&self.0).env("PATH", path).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().expect("run");
+        std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), input.as_bytes()).expect("answers");
+        self.texts(child.wait_with_output().expect("wait"))
+    }
+
+    fn texts(&self, out: Output) -> (String, String, Option<i32>) {
         let root = self.0.display().to_string();
         let text = |bytes: Vec<u8>| String::from_utf8(bytes).expect("utf-8").replace(&root, "ROOT");
         (text(out.stdout), text(out.stderr), out.status.code())
@@ -81,6 +116,54 @@ fn the_strict_preset_writes_the_files_of_0_12_4() {
 }
 
 #[test]
+fn a_chosen_architecture_writes_its_file_once() {
+    let repository = Repository::uv(SUCCEEDS);
+    let (out, _, code) = repository.init(&["--yes", "--architecture", "hexagonal"]);
+    assert!(out.contains("Wrote Ward section: ROOT/ward-architecture.toml\n") && code == Some(0), "{out}");
+    assert_eq!(repository.read("ward-architecture.toml"), Some(golden("init-architecture/hexagonal.toml.txt")));
+    repository.write("ward-architecture.toml", "version = 1\n");
+    let (out, _, _) = repository.init(&["--yes", "--overwrite", "--architecture", "clean", "--dry-run"]);
+    assert!(out.contains("  keep       ward-architecture.toml  (user-owned, not changed)\n"), "{out}");
+}
+
+#[test]
+fn ci_github_writes_a_workflow_that_installs_this_release() {
+    let repository = Repository::uv(SUCCEEDS);
+    assert_eq!(repository.init(&["--yes", "--ci", "gitlab"]).1, "ward: Unknown CI provider 'gitlab'. Supported providers: github\n");
+    let (out, _, code) = repository.init(&["--yes", "--ci", "github"]);
+    assert!(out.contains("Wrote Ward section: ROOT/.github/workflows/ward.yml\n") && code == Some(0), "{out}");
+    let workflow = repository.read(".github/workflows/ward.yml").unwrap_or_default();
+    assert!(workflow.starts_with("# ward-owned: github-ci v1 begin\nname: Ward\n"), "{workflow}");
+    assert!(workflow.contains("        run: uv sync --locked --group ward\n") && workflow.contains(&format!("WARD_VERSION: v{}\n", env!("CARGO_PKG_VERSION"))), "{workflow}");
+}
+
+#[test]
+fn agent_rules_write_the_limits_of_the_gates_into_agents_md() {
+    let repository = Repository::uv(SUCCEEDS);
+    let (out, _, code) = repository.init(&["--preset", "strict", "--agent-rules"]);
+    assert!(out.contains("Wrote Ward section: ROOT/AGENTS.md\n") && code == Some(0), "{out}");
+    let rules = repository.read("AGENTS.md").unwrap_or_default();
+    assert!(rules.starts_with("<!-- ward-owned: agent-rules v1 begin -->\n## Ward quality gates\n\n`ward.toml` defines the checks: `mypy`, "), "{rules}");
+    assert!(rules.contains("coverage minimum in `ward.toml`; do not lower it.\n") && rules.ends_with("<!-- ward-owned: agent-rules v1 end -->\n"), "{rules}");
+}
+
+#[test]
+fn quality_hooks_install_on_a_configured_project_and_remove_only_their_section() {
+    let repository = Repository::uv(SUCCEEDS);
+    repository.write("ward.toml", "version = 2\n");
+    assert_eq!(repository.init(&["--quality-hooks", "--dry-run"]).0, "  create     .git/hooks/pre-commit\n               Ward pre-commit section\n  create     .git/hooks/pre-push\n               Ward pre-push section\n");
+    assert_eq!(repository.init(&["--quality-hooks"]), ("Installed Ward quality hooks.\n  ROOT/.git/hooks/pre-commit\n  ROOT/.git/hooks/pre-push\n".to_owned(), String::new(), Some(0)));
+    let hook = repository.read(".git/hooks/pre-commit").unwrap_or_default();
+    assert!(hook.starts_with("# ward-owned: quality-hooks v1 begin\nif ! (\n") && hook.contains("ward check --profile pre-commit --format json"), "{hook}");
+    repository.write(".git/hooks/pre-push", &format!("{}echo mine\n", repository.read(".git/hooks/pre-push").unwrap_or_default()));
+    assert_eq!(repository.init(&["--remove-quality-hooks"]).0, "Removed Ward quality hooks.\n");
+    assert_eq!((repository.read(".git/hooks/pre-commit"), repository.read(".git/hooks/pre-push").as_deref()), (None, Some("echo mine\n")));
+    let (out, _, code) = repository.init(&["--shared-hooks", "--yes"]);
+    assert_eq!((out.as_str(), code), ("Installed Ward quality hooks.\n  ROOT/.githooks/pre-commit\n  ROOT/.githooks/pre-push\n  core.hooksPath\nTeammates run once after cloning: git config core.hooksPath .githooks\n", Some(0)));
+    assert_eq!(repository.init(&["--shared-hooks", ".git/x"]).1, "ward: The shared hooks folder must be a repository-relative folder outside .git: .git/x\n");
+}
+
+#[test]
 fn a_dry_run_lists_a_conflict_and_changes_nothing() {
     let repository = Repository::empty();
     repository.write("requirements.txt", "requests==2.32.0\n");
@@ -114,6 +197,23 @@ fn without_a_selection_the_wizard_ends_at_once() {
 }
 
 #[test]
+fn the_wizard_reads_its_answers_line_by_line() {
+    let repository = Repository::uv(SUCCEEDS);
+    let (out, err, code) = repository.init_answering(&[], "3\n3\n1 5\nn\n");
+    assert_eq!((err.as_str(), code), ("", Some(0)), "{out}");
+    assert!(out.contains("> [ ] 5) secrets - Detects committed secrets with Ward's native secret rules (no install needed).\n"), "{out}");
+    assert!(out.contains("Step 4 of 4\nInstall Ward pre-commit and pre-push quality hooks? [y/N]: Selected quality gate 'mypy': AVAILABLE\n"), "{out}");
+    let toml = repository.read("ward.toml").expect("ward.toml");
+    assert!(toml.contains("[checks.mypy]") && toml.contains("[checks.secrets]") && !toml.contains("[checks.pytest]"), "{toml}");
+    assert!(repository.read(".claude/settings.json").is_some());
+    let (kept, _, _) = repository.init_answering(&[], "n\n");
+    assert_eq!(kept, "ROOT/ward.toml already exists. Overwrite it? [y/N]: Kept existing ward.toml. No changes were made.\n");
+    let (prefilled, _, _) = repository.init_answering(&["--dry-run"], "y\n3\n1\n");
+    assert!(prefilled.contains("> [x] 1) mypy") && prefilled.contains("> [ ] 2) pytest"), "{prefilled}");
+    assert_eq!(Repository::uv(SUCCEEDS).init_answering(&[], "9\n").1, "ward: Invalid preset selection. Choose 1, 2, or 3.\n");
+}
+
+#[test]
 fn wrong_options_name_the_supported_values() {
     let repository = Repository::uv(SUCCEEDS);
     assert_eq!(repository.init(&["--preset", "none"]).1, "ward: Unknown preset 'none'. Supported presets: standard, strict, agent\n");
@@ -126,11 +226,226 @@ fn wrong_options_name_the_supported_values() {
 }
 
 #[test]
-fn what_this_build_does_not_write_yet_is_refused() {
+fn the_crap_gate_follows_the_gate_that_writes_its_coverage_data() {
     let repository = Repository::uv(SUCCEEDS);
-    assert_eq!(repository.init(&["--yes", "--ci", "github"]).1, "ward: ward init --ci is not available in the Rust build yet: it would write its files. Use Ward 0.12.x for it.\n");
-    let maven = Repository::empty();
-    maven.write("pom.xml", "<project/>\n");
-    assert_eq!(maven.init(&["--yes"]).1, "ward: ward init in the Rust build configures Python projects only so far; use Ward 0.12.x for this Maven project.\n");
+    let (out, err, code) = repository.init(&["--yes", "--gate", "coverage", "--gate", "crap", "--gate", "mypy"]);
+    assert_eq!((out.as_str(), err.as_str(), code), ("Selected quality gate 'coverage': AVAILABLE\nSelected quality gate 'crap': AVAILABLE\nSelected quality gate 'mypy': AVAILABLE\n", "ward: The crap gate needs the 'pytest' gate, which produces its coverage data. Select both gates.\n", Some(2)));
+    assert_eq!(repository.init(&["--yes", "--gate", "pytest", "--gate", "crap", "--gate", "coverage"]).2, Some(0));
+    let configuration = repository.read("ward.toml").unwrap_or_default();
+    let order: Vec<&str> = configuration.lines().filter(|line| line.starts_with("[checks.")).collect();
+    assert_eq!(order[..3], ["[checks.pytest]", "[checks.coverage]", "[checks.crap]"]);
+    assert!(configuration.contains("[checks.crap]\nenabled = true\nprofiles = [\"pre-push\", \"ci\"]\nuses = \"crap\"\nreport = \".ward/reports/coverage.lcov\"\n"), "{configuration}");
+}
+
+#[test]
+fn projects_below_the_start_are_discovered_or_named_with_project() {
+    let repository = Repository::empty();
+    repository.executable("uv", SUCCEEDS);
+    for name in ["work/svc", "work/api"] {
+        repository.write(&format!("{name}/pyproject.toml"), PYPROJECT);
+        repository.write(&format!("{name}/uv.lock"), "");
+    }
+    let several = "ward: Found several Maven or Gradle projects. Choose them with --project: --project api --project svc. No files were changed.\n";
+    assert_eq!(repository.init(&["-C", "work", "--yes"]).1, several);
+    assert_eq!(repository.init(&["-C", "work", "--yes", "--project", "svc/x"]).1, "ward: 'svc/x' is inside the project 'svc'; use --project svc.\n");
+    assert_eq!(repository.init(&["-C", "work", "--yes", "--project", "nope"]).1, "ward: 'nope' is not inside a Maven, Gradle, TypeScript or JavaScript project.\n");
+    let (out, _, code) = repository.init(&["-C", "work", "--yes", "--dry-run", "--project", "svc", "--project", "api", "--integration", "claude-code"]);
+    assert_eq!(code, Some(0));
+    assert!(out.starts_with("Project ROOT/work/svc:\nSelected quality gate 'mypy': AVAILABLE\n"), "{out}");
+    assert!(out.contains("\nProject svc:\n  create     ward.toml\n") && out.contains("\nProject api:\n"), "{out}");
+    assert!(out.ends_with("\nRepository root:\n  create     .claude/settings.json\n  create     .claude/hooks/ward-edit-write-work-svc\n  create     .claude/hooks/ward-edit-write-work-api\n\n"), "{out}");
+    fs::remove_dir_all(repository.0.join("work/api")).expect("remove");
+    let (out, _, code) = repository.init(&["-C", "work", "--yes"]);
+    assert_eq!((code, out.starts_with("Discovered project svc.\n")), (Some(0), true), "{out}");
     assert_eq!(Repository::empty().init(&["--yes"]).1, "ward: No supported project detected in ..\n");
+}
+
+#[test]
+fn a_strict_maven_project_gets_the_pom_of_0_12_4() {
+    let repository = Repository::jvm("pom.xml", POM, "mvn", MAVEN_VERSION);
+    let (out, err, code) = repository.init(&["--preset", "strict"]);
+    let expected = "Selected quality gate 'compile': AVAILABLE\nSelected quality gate 'tests': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'build-policy': AVAILABLE\nSelected quality gate 'mutation': AVAILABLE\nCreated ROOT/ward.toml\nUpdated pom.xml with Maven tools:\n- jacoco-maven-plugin 0.8.13\n- pitest-maven 1.30.1\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
+    assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
+    for file in ["ward.toml", "ward-rules.toml", "pom.xml"] {
+        assert_eq!(repository.read(file), Some(golden(&format!("init-maven-strict/{file}.txt"))), "{file}");
+    }
+    assert_eq!(repository.read(".gitignore").as_deref(), Some("# ward-owned: gitignore v1 begin\n.ward/cache/\n# ward-owned: gitignore v1 end\n"));
+}
+
+#[test]
+fn a_kotlin_dsl_gradle_build_gets_the_blocks_of_0_12_4() {
+    let repository = Repository::jvm("build.gradle.kts", GRADLE_KTS, "gradle", GRADLE_VERSION);
+    repository.write("settings.gradle.kts", "rootProject.name = \"app\"\n");
+    let (out, _, code) = repository.init(&["--preset", "strict", "--dry-run"]);
+    assert_eq!(code, Some(0));
+    assert!(out.contains("  modify     build.gradle.kts\n               + jacoco\n               + info.solidsoft.pitest 1.19.0\n               + jacoco-coverage-data\n               + jacoco-xml-report\n               + pitest-junit5\n"), "{out}");
+    let (out, err, code) = repository.init(&["--preset", "strict"]);
+    assert_eq!((err.as_str(), code), ("", Some(0)));
+    assert!(out.contains("Updated the Gradle build with tools:\n- jacoco\n- info.solidsoft.pitest\n- jacoco-coverage-data\n- jacoco-xml-report\n- pitest-junit5\n"), "{out}");
+    assert_eq!(repository.read("build.gradle.kts"), Some(golden("init-gradle-kts-strict/build.gradle.kts.txt")));
+    assert_eq!(repository.read("ward.toml"), Some(golden("init-gradle-kts-strict/ward.toml.txt")));
+}
+
+#[test]
+fn the_toolchain_decides_which_jvm_gates_init_can_place() {
+    let old_gradle = Repository::jvm("build.gradle", "plugins {\n    id 'java'\n}\n", "gradle", "#!/bin/sh\nprintf 'Gradle 8.3\\nLauncher JVM:  21.0.2 (x)\\n'\n");
+    let (out, _, code) = old_gradle.init(&["--preset", "strict", "--dry-run"]);
+    assert_eq!(code, Some(0));
+    assert!(!out.contains("'mutation'"), "{out}");
+    assert!(out.contains("  create     ward.toml\n               mutation omitted: info.solidsoft.pitest needs build tool version 8.4+ on JDK 21; this project uses 8.3\n"), "{out}");
+    assert_eq!(old_gradle.init(&["--gate", "mutation"]).1, "ward: Quality gate 'mutation' cannot run on this project's JDK: info.solidsoft.pitest needs build tool version 8.4+ on JDK 21; this project uses 8.3.\n");
+    let without_maven = Repository::jvm("pom.xml", POM, "git", "#!/bin/sh\nexec /usr/bin/git \"$@\"\n");
+    let (out, err, code) = without_maven.init_with_path(&["--yes"], "/nonexistent");
+    assert!(out.starts_with("Selected quality gate 'compile': UNAVAILABLE - Maven is unavailable; install Maven or add a Maven Wrapper before running this gate.\n"), "{out}");
+    assert_eq!((err.as_str(), code), ("ward: Build tool version could not be determined; install Maven or Gradle, or provide a wrapper.\n", Some(2)));
+    let modules = Repository::jvm("pom.xml", &POM.replace("</project>", "  <modules><module>a</module></modules>\n</project>"), "mvn", MAVEN_VERSION);
+    assert_eq!(modules.init(&["--yes"]).1, "ward: ward init for a multi-module Maven build is not available in the Rust build yet; use Ward 0.12.x for it.\n");
+}
+
+#[test]
+fn a_cargo_workspace_gets_the_gates_and_cycle_roots_of_0_12_4() {
+    let repository = Repository::empty();
+    repository.write("Cargo.toml", "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[workspace]\nmembers = [\"crates/*\"]\n");
+    repository.write("src/main.rs", "fn main() {}\n");
+    repository.write("crates/core/Cargo.toml", "[package]\nname = \"core\"\nversion = \"0.1.0\"\n");
+    repository.write("crates/core/src/lib.rs", "\n");
+    for tool in ["cargo", "cargo-llvm-cov"] {
+        repository.executable(tool, SUCCEEDS);
+    }
+    let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
+    let expected = "Selected quality gate 'cargo-clippy': AVAILABLE\nSelected quality gate 'cargo-test': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'cargo-mutants': UNAVAILABLE - cargo-mutants is not on PATH; run `cargo install --locked cargo-mutants`.\nCreated ROOT/ward.toml\nWarning: The coverage tool of this project measures no branches (Bun), so the coverage check has a line minimum and no minimum-branches.\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
+    assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
+    assert_eq!(repository.read("ward.toml"), Some(golden("init-cargo-strict/ward.toml.txt").replace("roots = [\"src\"]", "roots = [\"src\", \"crates/core/src\"]")));
+    assert_eq!(repository.read(".gitignore").as_deref(), Some("# ward-owned: gitignore v1 begin\n.ward/reports/\nmutants.out/\nmutants.out.old/\n.ward/cache/\n# ward-owned: gitignore v1 end\n"));
+    assert_eq!(repository.init(&["--preset", "agent", "--overwrite"]).1, "ward: agent is not available yet for Cargo projects; it supports Java, Kotlin, TypeScript, JavaScript, Python and Swift projects; use --preset standard.\n");
+}
+
+#[test]
+fn a_strict_dotnet_project_pins_stryker_in_a_tool_manifest() {
+    let repository = Repository::empty();
+    repository.write("App.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
+    repository.write("A.cs", "class A {}\n");
+    let (out, _, code) = repository.init_with_path(&["--preset", "strict", "--dry-run"], "/usr/bin:/bin");
+    assert_eq!(code, Some(0));
+    assert!(out.contains("  create     .config/dotnet-tools.json\n               pin dotnet-stryker for the stryker-net gate\n"), "{out}");
+    let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
+    assert_eq!((err.as_str(), code), ("", Some(0)));
+    assert!(out.starts_with("Selected quality gate 'dotnet-build': UNAVAILABLE - dotnet is unavailable; install the .NET SDK from https://dotnet.microsoft.com/download before running this gate.\n"), "{out}");
+    assert!(out.contains("Updated .config/dotnet-tools.json with .NET tools:\n- dotnet-stryker\n"), "{out}");
+    assert_eq!(repository.read("ward.toml"), Some(golden("init-dotnet-strict/ward.toml.txt")));
+    assert_eq!(repository.read(".config/dotnet-tools.json"), Some(golden("init-dotnet-strict/dotnet-tools.json.txt")));
+}
+
+#[test]
+fn a_tracked_openapi_spec_adds_the_openapi_gates_of_the_preset() {
+    let repository = Repository::uv(SUCCEEDS);
+    repository.write("openapi.yaml", "openapi: 3.0.3\ninfo:\n  title: x\n  version: 1.0.0\npaths: {}\n");
+    assert!(Command::new("git").args(["add", "openapi.yaml"]).current_dir(&repository.0).status().expect("git").success());
+    let (_, err, code) = repository.init(&["--preset", "strict"]);
+    assert_eq!((err.as_str(), code), ("", Some(0)));
+    let configuration = repository.read("ward.toml").expect("ward.toml");
+    assert!(configuration.contains("[checks.openapi-lint]\nenabled = true\nprofiles = [\"default\", \"pre-commit\", \"pre-push\", \"ci\", \"edit\"]\nuses = \"openapi-lint\"\nspec = \"openapi.yaml\"\n\n[checks.openapi-lint.paths]\nmatch = [\"openapi.yaml\"]\n"), "{configuration}");
+    assert!(configuration.contains("uses = \"openapi-compat\"\nspec = \"openapi.yaml\"\nbase = \"origin/main\"\n"), "{configuration}");
+    let fastapi = Repository::uv(SUCCEEDS);
+    fastapi.write("pyproject.toml", &PYPROJECT.replace("requires-python", "dependencies = [\"fastapi\"]\nrequires-python"));
+    fastapi.write("app/main.py", "from fastapi import FastAPI\napi = FastAPI()\n");
+    assert_eq!(fastapi.init(&["--gate", "openapi-diff"]).1, "ward: openapi-diff checks a committed OpenAPI spec, so it is offered only when Git tracks openapi.yml, openapi.yaml, or openapi.json in src/main/resources or the project root. For a FastAPI app, export its document to openapi.json with: python -c \"import json; from app.main import api; print(json.dumps(api.openapi()))\" > openapi.json\n");
+}
+
+const XCODEBUILD: &str = "#!/bin/sh\nif [ \"$1\" = \"-version\" ]; then echo \"Xcode $XCODE_VERSION\"; echo 'Build version 17B1'; exit 0; fi\nexit 1\n";
+
+fn swift_package() -> Repository {
+    let repository = Repository::empty();
+    repository.write("Package.swift", "// swift-tools-version:5.9\nimport PackageDescription\nlet package = Package(name: \"App\", targets: [.target(name: \"App\"), .testTarget(name: \"AppTests\", dependencies: [\"App\"])])\n");
+    repository.write("Sources/App/A.swift", "struct A {}\n");
+    repository.write("Tests/AppTests/T.swift", "import XCTest\n");
+    repository.write(".swiftlint.yml", "# managed-by: ward\nx: 1\n");
+    repository.write(".ward/swift-tools/Package.swift", "// managed-by: ward\n");
+    repository.write(".ward/swiftlint-strict.yml", "user\n");
+    repository.write("bin/xcodebuild-version", "26.1\n");
+    repository.executable("xcodebuild", &XCODEBUILD.replace("$XCODE_VERSION", "$(cat \"$(dirname \"$0\")/xcodebuild-version\")"));
+    repository.executable("swift", SUCCEEDS);
+    repository
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_swift_package_retires_the_swiftlint_files_of_earlier_versions() {
+    let repository = swift_package();
+    let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
+    let expected = "Selected quality gate 'swift-build': AVAILABLE\nSelected quality gate 'swift-test': AVAILABLE\nSelected quality gate 'swift-coverage': AVAILABLE\nCreated ROOT/ward.toml\nPreserved user-owned rule file: ROOT/.ward/swiftlint-strict.yml\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
+    assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
+    assert!(!repository.0.join(".swiftlint.yml").exists());
+    assert!(!repository.0.join(".ward/swift-tools").exists());
+    assert_eq!(repository.read(".ward/swiftlint-strict.yml").as_deref(), Some("user\n"));
+    assert_eq!(repository.read("ward.toml"), Some(golden("init-swiftpm-strict/ward.toml.txt")));
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn an_old_xcode_stops_swift_init_before_it_writes() {
+    let repository = swift_package();
+    repository.write("bin/xcodebuild-version", "16.4\n");
+    let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
+    assert!(out.contains("  conflict   Package.swift  (user-owned, blocks initialization)\n               Xcode 16.4 is INCOMPATIBLE; Ward needs Xcode 26.0 or newer.\n"), "{out}");
+    assert_eq!((err.as_str(), code), ("ward: Cannot initialize ROOT: the selected changes conflict with user-owned content (Xcode 16.4 is INCOMPATIBLE; Ward needs Xcode 26.0 or newer.). No files were changed.\n", Some(2)));
+    assert!(repository.read("ward.toml").is_none());
+    assert!(repository.0.join(".swiftlint.yml").exists());
+}
+
+#[test]
+fn a_strict_typescript_package_gets_its_dev_dependencies_and_configs() {
+    let repository = Repository::empty();
+    repository.write("package.json", "{\n  \"name\": \"app\",\n  \"devDependencies\": {\n    \"typescript\": \"^5.9.3\"\n  }\n}\n");
+    repository.write("tsconfig.json", "{}\n");
+    repository.write("src/a.ts", "export const a = 1;\n");
+    repository.executable("npm", "#!/bin/sh\necho \"$@\" >> calls.log\nexit 0\n");
+    let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
+    let expected = "Selected quality gate 'tsc': AVAILABLE\nSelected quality gate 'vitest': AVAILABLE\nSelected quality gate 'coverage': AVAILABLE\nSelected quality gate 'stryker': AVAILABLE\nCreated ROOT/ward.toml\nUpdated package.json with dev dependencies:\n- vitest\n- @vitest/coverage-v8\n- @stryker-mutator/core\n- @stryker-mutator/vitest-runner\nWrote Ward section: ROOT/.gitignore\nWrote Ward section: ROOT/.editorconfig\nNo agent integration installed.\n";
+    assert_eq!((out.as_str(), err.as_str(), code), (expected, "", Some(0)));
+    assert_eq!(repository.read("calls.log").as_deref(), Some("install\n"));
+    assert_eq!(repository.read("package.json").as_deref(), Some("{\n  \"name\": \"app\",\n  \"devDependencies\": {\n    \"typescript\": \"^5.9.3\",\n    \"vitest\": \"4.0.18\",\n    \"@vitest/coverage-v8\": \"4.0.18\",\n    \"@stryker-mutator/core\": \"10.1.1\",\n    \"@stryker-mutator/vitest-runner\": \"10.1.1\"\n  }\n}\n"));
+    for file in ["ward.toml", "stryker.config.mjs", "vitest.config.mjs"] {
+        assert_eq!(repository.read(file), Some(golden(&format!("init-npm-strict/{file}.txt"))), "{file}");
+    }
+}
+
+#[test]
+fn a_turborepo_workspace_gets_member_scripts_and_root_tasks() {
+    let repository = Repository::empty();
+    repository.write("package.json", "{\n  \"name\": \"mono\",\n  \"private\": true,\n  \"workspaces\": [\"apps/*\", \"packages/*\"],\n  \"devDependencies\": {\n    \"typescript\": \"^5.9.3\"\n  }\n}\n");
+    repository.write("turbo.json", "{\n  \"$schema\": \"https://turbo.build/schema.json\",\n  \"tasks\": {\n    \"build\": {}\n  }\n}\n");
+    let web = "{\n  \"name\": \"web\",\n  \"scripts\": {\n    \"test\": \"vitest\"\n  },\n  \"devDependencies\": {\n    \"vitest\": \"^4.0.0\"\n  }\n}\n";
+    repository.write("apps/web/package.json", web);
+    repository.write("packages/core/package.json", "{\n  \"name\": \"core\"\n}\n");
+    repository.write("apps/flat/package.json", "{\n  \"name\": \"flat\"\n}\n");
+    repository.write("apps/flat/f.ts", "export const f = 1;\n");
+    for member in ["apps/web", "packages/core"] {
+        repository.write(&format!("{member}/tsconfig.json"), "{}\n");
+        repository.write(&format!("{member}/src/a.ts"), "export const a = 1;\n");
+    }
+    repository.executable("npm", "#!/bin/sh\necho \"$@\" >> calls.log\nexit 0\n");
+    let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
+    assert_eq!((err.as_str(), code), ("", Some(0)));
+    assert!(out.contains("These member scripts already run a different command:\n  web test: vitest -> vitest run --coverage\nReplace them? [y/n]: Created ROOT/ward.toml\nUpdated package.json with dev dependencies:\n- turbo\n"), "{out}");
+    assert!(out.contains("Warning: web keeps its test script\n"), "{out}");
+    assert_eq!(repository.read("calls.log").as_deref(), Some("install\n"));
+    assert!(repository.read("apps/web/package.json").is_some_and(|text| text.contains("\"test\": \"vitest\",\n    \"mutation\": \"stryker run\"")));
+    assert!(repository.read("apps/flat/ward-rules.toml").is_none() && repository.read("apps/web/stryker.config.mjs").is_some());
+    for (file, golden_file) in [("ward.toml", "ward.toml"), ("turbo.json", "turbo.json"), ("packages/core/package.json", "core-package.json")] {
+        assert_eq!(repository.read(file), Some(golden(&format!("init-turbo-strict/{golden_file}.txt"))), "{file}");
+    }
+}
+
+#[test]
+fn a_failed_npm_install_restores_package_json() {
+    let repository = Repository::empty();
+    let manifest = "{\n  \"name\": \"app\"\n}\n";
+    repository.write("package.json", manifest);
+    repository.write("src/a.js", "export const a = 1;\n");
+    repository.executable("npm", "#!/bin/sh\nexit 4\n");
+    let (_, err, code) = repository.init_with_path(&["--preset", "standard"], "/usr/bin:/bin");
+    assert_eq!((err.as_str(), code), ("[WARNING] dev.ward.application.init.InitService: event=initialization-rollback status=applied\nward: `npm install` failed with exit code 4; package.json and package-lock.json were restored.\n", Some(2)));
+    assert_eq!(repository.read("package.json").as_deref(), Some(manifest));
+    assert!(repository.read("package-lock.json").is_none() && repository.read("ward.toml").is_none());
 }

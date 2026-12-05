@@ -1,5 +1,8 @@
 //! Unlocked writes of shared fields, and fields shared with a thread the class starts.
-use super::field_scan::{Access, Field, FieldAccessScan, Kind, Lock, declared_names, imports_of, multi_threaded, not_thread_safe, regex};
+use super::field_scan::{
+    Access, Field, FieldAccessScan, Kind, Lock, declared_names, imports_of, multi_threaded,
+    not_thread_safe, regex,
+};
 use super::jnodes::{imported, kid, kids, members_of, modifiers, resolves};
 use super::members;
 use super::support::{FindBoxed, Hit};
@@ -31,8 +34,19 @@ impl Mode {
     }
 }
 
-const PRIMITIVES: [&str; 8] = ["byte", "short", "int", "long", "float", "double", "char", "boolean"];
-const BOXED: [&str; 8] = ["Byte", "Short", "Integer", "Long", "Float", "Double", "Character", "Boolean"];
+const PRIMITIVES: [&str; 8] = [
+    "byte", "short", "int", "long", "float", "double", "char", "boolean",
+];
+const BOXED: [&str; 8] = [
+    "Byte",
+    "Short",
+    "Integer",
+    "Long",
+    "Float",
+    "Double",
+    "Character",
+    "Boolean",
+];
 
 fn classify(write: &Access<'_>, field: &Field) -> Option<Mode> {
     let ty = field.ty.as_str();
@@ -43,11 +57,17 @@ fn classify(write: &Access<'_>, field: &Field) -> Option<Mode> {
     if field.has("volatile") || !primitive || write.arithmetic {
         return None;
     }
-    Some(if ["long", "double"].contains(&ty) { Mode::Wide } else { Mode::Stale })
+    Some(if ["long", "double"].contains(&ty) {
+        Mode::Wide
+    } else {
+        Mode::Stale
+    })
 }
 
 fn reported(scan: &FieldAccessScan<'_>, write: &Access<'_>, mode: Mode) -> bool {
-    let Some(field) = scan.fields.get(&write.field) else { return false };
+    let Some(field) = scan.fields.get(&write.field) else {
+        return false;
+    };
     write.kind == Kind::Write
         && write.lock == Lock::None
         && !field.has("final")
@@ -95,12 +115,20 @@ struct Region<'a> {
 
 fn methods_of<'a>(class: &'a SyntaxNode) -> BTreeMap<String, Region<'a>> {
     let mut found = BTreeMap::new();
-    for member in members_of(class).into_iter().filter(|m| m.node.kind == members::METHOD) {
+    for member in members_of(class)
+        .into_iter()
+        .filter(|m| m.node.kind == members::METHOD)
+    {
         let key = super::jnodes::name(member.node);
-        let synced = super::jnodes::holder_modifiers(member.holder).iter().any(|m| m == "synchronized");
-        found
-            .entry(key.clone())
-            .or_insert_with(|| Region { key, node: member.node, shadow: declared_names(member.node), synced });
+        let synced = super::jnodes::holder_modifiers(member.holder)
+            .iter()
+            .any(|m| m == "synchronized");
+        found.entry(key.clone()).or_insert_with(|| Region {
+            key,
+            node: member.node,
+            shadow: declared_names(member.node),
+            synced,
+        });
     }
     found
 }
@@ -108,17 +136,25 @@ fn methods_of<'a>(class: &'a SyntaxNode) -> BTreeMap<String, Region<'a>> {
 fn is_thread(visit: &ward_analysis_engine::domain::check::Visit<'_>) -> bool {
     let created = kid(visit.node, "createdName").map(text).unwrap_or_default();
     let hook = visit.ancestors.iter().any(|n| {
-        n.kind == "methodCall" && kid(n, "identifier").is_some_and(|id| text(id) == "addShutdownHook")
+        n.kind == "methodCall"
+            && kid(n, "identifier").is_some_and(|id| text(id) == "addShutdownHook")
     });
     (created == "Thread" || created == "java.lang.Thread") && !hook
 }
 
 fn first_argument(creator: &SyntaxNode) -> Option<&SyntaxNode> {
-    let list = kid(kid(kid(creator, "classCreatorRest")?, "arguments")?, "expressionList")?;
+    let list = kid(
+        kid(kid(creator, "classCreatorRest")?, "arguments")?,
+        "expressionList",
+    )?;
     kids(list, "expression").into_iter().next()
 }
 
-fn seed<'a>(argument: &'a SyntaxNode, shadow: &BTreeSet<String>, methods: &BTreeMap<String, Region<'a>>) -> Option<Region<'a>> {
+fn seed<'a>(
+    argument: &'a SyntaxNode,
+    shadow: &BTreeSet<String>,
+    methods: &BTreeMap<String, Region<'a>>,
+) -> Option<Region<'a>> {
     if argument.children.len() == 1 && argument.children[0].kind == "lambdaExpression" {
         let lambda = &argument.children[0];
         let body = lambda.children.last()?;
@@ -135,10 +171,17 @@ fn seed<'a>(argument: &'a SyntaxNode, shadow: &BTreeSet<String>, methods: &BTree
 
 fn seeds<'a>(class: &'a SyntaxNode, methods: &BTreeMap<String, Region<'a>>) -> Vec<Region<'a>> {
     let mut found = Vec::new();
-    for member in members_of(class).into_iter().filter(|m| m.node.kind == members::METHOD) {
+    for member in members_of(class)
+        .into_iter()
+        .filter(|m| m.node.kind == members::METHOD)
+    {
         let shadow = declared_names(member.node);
         for visit in visits(member.node, &|k| k == "creator") {
-            if let Some(region) = is_thread(&visit).then(|| first_argument(visit.node)).flatten().and_then(|a| seed(a, &shadow, methods)) {
+            if let Some(region) = is_thread(&visit)
+                .then(|| first_argument(visit.node))
+                .flatten()
+                .and_then(|a| seed(a, &shadow, methods))
+            {
                 found.push(region);
             }
         }
@@ -151,8 +194,16 @@ fn shared(field: &Field, imports: &BTreeSet<String>, class_text: &str) -> bool {
     let simple = bare.rsplit('.').next().unwrap_or_default();
     let atomic = simple.starts_with("Atomic")
         && (bare.starts_with("java.util.concurrent.atomic.")
-            || resolves(imports, simple, &format!("java.util.concurrent.atomic.{simple}")));
-    let wrapped = regex(&format!("(?:this\\.)?\\Q{}\\E=Collections\\.synchronized", field.name)).is_match(class_text);
+            || resolves(
+                imports,
+                simple,
+                &format!("java.util.concurrent.atomic.{simple}"),
+            ));
+    let wrapped = regex(&format!(
+        "(?:this\\.)?\\Q{}\\E=Collections\\.synchronized",
+        field.name
+    ))
+    .is_match(class_text);
     !atomic && !wrapped
 }
 
@@ -173,7 +224,11 @@ fn report(class: &SyntaxNode, imports: &BTreeSet<String>) -> Vec<Hit> {
         if !seen.insert(region.key.clone()) {
             continue;
         }
-        let base = if region.synced { Lock::This } else { Lock::None };
+        let base = if region.synced {
+            Lock::This
+        } else {
+            Lock::None
+        };
         scan.scan_region(region.node, base, &region.key, &region.shadow);
         for callee in scan.callees(&region.key) {
             if let Some(next) = methods.get(&callee) {
@@ -183,14 +238,22 @@ fn report(class: &SyntaxNode, imports: &BTreeSet<String>) -> Vec<Hit> {
     }
     let class_text = text(class);
     let mut hits = Vec::new();
-    for field in scan.fields.values().filter(|f| shared(f, imports, &class_text)) {
+    for field in scan
+        .fields
+        .values()
+        .filter(|f| shared(f, imports, &class_text))
+    {
         let accesses: Vec<&Access<'_>> = scan
             .accesses
             .iter()
             .filter(|a| a.field == field.name && (a.kind == Kind::Write || a.receiver))
             .collect();
         if unsafe_accesses(&accesses) {
-            hits.extend(accesses.iter().map(|a| Hit::with(a.node.span, field.name.clone())));
+            hits.extend(
+                accesses
+                    .iter()
+                    .map(|a| Hit::with(a.node.span, field.name.clone())),
+            );
         }
     }
     hits
@@ -200,6 +263,9 @@ fn report(class: &SyntaxNode, imports: &BTreeSet<String>) -> Vec<Hit> {
 pub fn thread_resource() -> FindBoxed {
     Box::new(|root, _| {
         let imports = imported(root);
-        visits(root, &|k| k == "classDeclaration").into_iter().flat_map(|visit| report(visit.node, &imports)).collect()
+        visits(root, &|k| k == "classDeclaration")
+            .into_iter()
+            .flat_map(|visit| report(visit.node, &imports))
+            .collect()
     })
 }

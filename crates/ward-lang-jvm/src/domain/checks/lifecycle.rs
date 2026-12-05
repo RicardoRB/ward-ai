@@ -21,18 +21,34 @@ pub fn call_super_need() -> FactNeed {
     FactNeed::of(&[CLASS], &[FactKind::Type, FactKind::Members])
 }
 
-fn is_lifecycle_class(class: &SyntaxNode, ancestors: &BTreeSet<String>, types: &UnitTypeFacts) -> bool {
-    types.type_of(&class.span).is_some_and(|ty| ancestors.contains(&ty.name))
+fn is_lifecycle_class(
+    class: &SyntaxNode,
+    ancestors: &BTreeSet<String>,
+    types: &UnitTypeFacts,
+) -> bool {
+    types
+        .type_of(&class.span)
+        .is_some_and(|ty| ancestors.contains(&ty.name))
         || types
-            .members_of(&class.span)
-            .is_some_and(|m| m.ancestors.iter().any(|ty| ancestors.contains(&ty.name)))
+        .members_of(&class.span)
+        .is_some_and(|m| m.ancestors.iter().any(|ty| ancestors.contains(&ty.name)))
 }
 
 fn calls_super(method: &SyntaxNode, first: bool) -> bool {
     let statements: Vec<&SyntaxNode> = first_descendant(method, "block", &BTreeSet::new())
-        .map(|block| block.children.iter().filter(|c| c.kind == "blockStatement").collect())
+        .map(|block| {
+            block
+                .children
+                .iter()
+                .filter(|c| c.kind == "blockStatement")
+                .collect()
+        })
         .unwrap_or_default();
-    let wanted = if first { statements.first() } else { statements.last() };
+    let wanted = if first {
+        statements.first()
+    } else {
+        statements.last()
+    };
     wanted.is_some_and(|statement| {
         let written = text(statement);
         written.starts_with(&format!("super.{}(", name(method))) && written.ends_with(';')
@@ -40,7 +56,11 @@ fn calls_super(method: &SyntaxNode, first: bool) -> bool {
 }
 
 /// A lifecycle method of an Android-style class that does not call `super` first or last.
-pub fn call_super(first: bool, methods: BTreeSet<String>, ancestors: BTreeSet<String>) -> TypedHitFind {
+pub fn call_super(
+    first: bool,
+    methods: BTreeSet<String>,
+    ancestors: BTreeSet<String>,
+) -> TypedHitFind {
     Box::new(move |root, types| {
         visits(root, &|k| k == CLASS)
             .into_iter()
@@ -48,7 +68,9 @@ pub fn call_super(first: bool, methods: BTreeSet<String>, ancestors: BTreeSet<St
             .filter(|class| is_lifecycle_class(class, &ancestors, types))
             .flat_map(members_of)
             .map(|member| member.node)
-            .filter(|d| d.kind == members::METHOD && methods.contains(&name(d)) && !calls_super(d, first))
+            .filter(|d| {
+                d.kind == members::METHOD && methods.contains(&name(d)) && !calls_super(d, first)
+            })
             .map(|d| Hit::with(d.span, name(d)))
             .collect()
     })
@@ -66,25 +88,45 @@ pub struct LoggerNames {
 
 fn assigned_by_constructor(class: &SyntaxNode, logger: &str) -> bool {
     let assignment = pattern(&format!("^(?:this\\.)?\\Q{logger}\\E=(\\w+)$"));
-    members_of(class).into_iter().map(|m| m.node).filter(|d| d.kind == members::CONSTRUCTOR).any(|constructor| {
-        let parameters: Vec<String> = visits(constructor, &|k| k == "formalParameter")
-            .into_iter()
-            .flat_map(|v| field_names(v.node))
-            .collect();
-        visits(constructor, &|k| k == "expression").into_iter().any(|v| {
-            assignment.whole_captures(&text(v.node)).is_some_and(|found| parameters.iter().any(|p| p == found.text(1)))
+    members_of(class)
+        .into_iter()
+        .map(|m| m.node)
+        .filter(|d| d.kind == members::CONSTRUCTOR)
+        .any(|constructor| {
+            let parameters: Vec<String> = visits(constructor, &|k| k == "formalParameter")
+                .into_iter()
+                .flat_map(|v| field_names(v.node))
+                .collect();
+            visits(constructor, &|k| k == "expression")
+                .into_iter()
+                .any(|v| {
+                    assignment
+                        .whole_captures(&text(v.node))
+                        .is_some_and(|found| parameters.iter().any(|p| p == found.text(1)))
+                })
         })
-    })
 }
 
-fn improper(member: &super::jnodes::Member<'_>, class: &SyntaxNode, names: &LoggerNames, literal: &JavaRegex) -> bool {
+fn improper(
+    member: &super::jnodes::Member<'_>,
+    class: &SyntaxNode,
+    names: &LoggerNames,
+    literal: &JavaRegex,
+) -> bool {
     let modifiers = holder_modifiers(member.holder);
     let has = |word: &str| modifiers.iter().any(|m| m == word);
     let is_static = has("static");
-    let expected = if is_static { &names.static_name } else { &names.instance_name };
+    let expected = if is_static {
+        &names.static_name
+    } else {
+        &names.instance_name
+    };
     let written = text(member.node);
     let class_name = name(class);
-    let foreign = literal.captures_all(&written).iter().any(|found| found.text(1) != class_name);
+    let foreign = literal
+        .captures_all(&written)
+        .iter()
+        .any(|found| found.text(1) != class_name);
     !has("private")
         || !has("final")
         || field_names(member.node).iter().any(|n| n != expected)
@@ -95,7 +137,12 @@ fn improper(member: &super::jnodes::Member<'_>, class: &SyntaxNode, names: &Logg
 /// A logger field that is not private static final, wrongly named or made for another class.
 pub fn proper_logger(names: LoggerNames) -> FindBoxed {
     let literal = pattern("(\\w+)\\.class");
-    let simple = names.class.rsplit('.').next().unwrap_or(&names.class).to_owned();
+    let simple = names
+        .class
+        .rsplit('.')
+        .next()
+        .unwrap_or(&names.class)
+        .to_owned();
     Box::new(move |root, _| {
         visits(root, &|k| k == CLASS)
             .into_iter()
@@ -105,7 +152,9 @@ pub fn proper_logger(names: LoggerNames) -> FindBoxed {
                     .into_iter()
                     .filter(|m| m.node.kind == members::FIELD)
                     .filter(|m| {
-                        kid(m.node, "typeType").map(text).is_some_and(|t| t == names.class || t == simple)
+                        kid(m.node, "typeType")
+                            .map(text)
+                            .is_some_and(|t| t == names.class || t == simple)
                     })
                     .filter(|m| improper(m, class, &names, &literal))
                     .map(|m| Hit::at(m.node.span))
@@ -142,8 +191,12 @@ fn chained_arguments(call: &SyntaxNode) -> Vec<&SyntaxNode> {
 
 fn ignores(own: &Parameters, target: &Parameters, args: &[&SyntaxNode]) -> bool {
     target.iter().zip(args).any(|((name, ty), argument)| {
-        own.iter().find(|(n, _)| n == name).is_some_and(|(_, own_type)| own_type == ty)
-            && !super::support::all_descendants(argument).into_iter().any(|n| n.kind == "identifier" && text(n) == *name)
+        own.iter()
+            .find(|(n, _)| n == name)
+            .is_some_and(|(_, own_type)| own_type == ty)
+            && !super::support::all_descendants(argument)
+            .into_iter()
+            .any(|n| n.kind == "identifier" && text(n) == *name)
     })
 }
 
@@ -152,16 +205,24 @@ pub fn chaining_constructor() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == CLASS) {
-            let constructors: Vec<&SyntaxNode> =
-                members_of(visit.node).into_iter().map(|m| m.node).filter(|d| d.kind == members::CONSTRUCTOR).collect();
+            let constructors: Vec<&SyntaxNode> = members_of(visit.node)
+                .into_iter()
+                .map(|m| m.node)
+                .filter(|d| d.kind == members::CONSTRUCTOR)
+                .collect();
             for caller in &constructors {
                 let own = parameters_of(caller);
-                let calls = super::support::all_descendants(caller).into_iter().filter(|n| {
-                    n.kind == "methodCall" && n.children.first().is_some_and(|c| c.kind == "'this'")
-                });
+                let calls = super::support::all_descendants(caller)
+                    .into_iter()
+                    .filter(|n| {
+                        n.kind == "methodCall"
+                            && n.children.first().is_some_and(|c| c.kind == "'this'")
+                    });
                 for call in calls {
                     let arguments = chained_arguments(call);
-                    let mut fits = constructors.iter().filter(|c| parameters_of(c).len() == arguments.len());
+                    let mut fits = constructors
+                        .iter()
+                        .filter(|c| parameters_of(c).len() == arguments.len());
                     let target = fits.next().filter(|_| fits.next().is_none());
                     if target.is_some_and(|t| ignores(&own, &parameters_of(t), &arguments)) {
                         hits.push(Hit::at(call.span));

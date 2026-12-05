@@ -4,9 +4,10 @@ use super::ToolchainPorts;
 use crate::domain::doctor::{android, java_warning, node_warning, python_incompatibility, xcode_incompatibility, EnvironmentFacts, Finding};
 use crate::domain::project::{BuildTool, Framework, Project, Toolchain};
 
-pub fn findings(project: &Project, facts: &EnvironmentFacts, ports: &ToolchainPorts) -> Vec<Finding> {
+/// `gates` are the gate types ward.toml enables.
+pub fn findings(project: &Project, facts: &EnvironmentFacts, ports: &ToolchainPorts, gates: &[String]) -> Vec<Finding> {
     match project.build_tool.toolchain() {
-        Toolchain::Jvm => jvm(project, facts, ports),
+        Toolchain::Jvm => jvm(project, facts, ports, gates),
         Toolchain::Node => node(project, facts),
         Toolchain::Python => python(project, facts),
         Toolchain::Rust => vec![required(facts, "cargo", "cargo is required on PATH; install Rust with rustup (https://rustup.rs).")],
@@ -31,7 +32,7 @@ fn unsupported(tool: BuildTool) -> Finding {
     Finding::warning(&tool.display_name().to_lowercase(), &format!("Ward does not support {} yet.", tool.display_name()))
 }
 
-fn jvm(project: &Project, facts: &EnvironmentFacts, ports: &ToolchainPorts) -> Vec<Finding> {
+fn jvm(project: &Project, facts: &EnvironmentFacts, ports: &ToolchainPorts, gates: &[String]) -> Vec<Finding> {
     let gradle = project.build_tool == BuildTool::Gradle;
     let tool = project.build_tool.display_name();
     let wrapper = facts.flag(if gradle { "gradleWrapperAvailable" } else { "mavenWrapperAvailable" });
@@ -43,6 +44,9 @@ fn jvm(project: &Project, facts: &EnvironmentFacts, ports: &ToolchainPorts) -> V
         None => Finding::warning("jdk", "The runtime JDK could not be determined: neither the build tool nor its wrapper reported a Java version."),
         Some(jdk) => java_warning(jdk).map_or_else(|| Finding::ok("jdk", &format!("JDK {jdk} runs the build.")), |message| Finding::warning("jdk", &message)),
     });
+    if let Some(jdk) = jdk {
+        findings.extend(ports.pins.unsupported(project, gates, jdk).into_iter().map(|(gate, reason)| Finding::warning(&gate, &format!("{reason}."))));
+    }
     findings.push(if facts.has_executable("javac") {
         Finding::ok("java-type-inputs", "A JDK is available for native Java type resolution. Set java-classpath to a file of library jars to resolve library types.")
     } else {
@@ -148,7 +152,7 @@ fn swift(project: &Project, facts: &EnvironmentFacts, ports: &ToolchainPorts) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::doctor::{RuntimeJdk, XcodeInspection};
+    use crate::domain::doctor::{PinnedTools, RuntimeJdk, XcodeInspection};
     use crate::domain::project::Language;
     use std::path::PathBuf;
 
@@ -171,8 +175,22 @@ mod tests {
         }
     }
 
+    struct Pins;
+
+    impl PinnedTools for Pins {
+        fn unsupported(&self, _: &Project, gates: &[String], jdk: u32) -> Vec<(String, String)> {
+            gates.iter().map(|gate| (gate.clone(), format!("pitest-maven 1.17.4 runs on JDK 8 to 10; this project builds on JDK {jdk}"))).collect()
+        }
+    }
+
     fn ports(jdk: Option<u32>, xcode: Xcode) -> ToolchainPorts {
-        ToolchainPorts { runtime_jdk: Box::new(Jdk(jdk)), xcode: Box::new(xcode) }
+        ToolchainPorts { runtime_jdk: Box::new(Jdk(jdk)), xcode: Box::new(xcode), pins: Box::new(Pins) }
+    }
+
+    #[test]
+    fn a_pinned_tool_the_jdk_cannot_run_is_a_warning_after_the_jdk() {
+        let found = lines(&findings(&project(BuildTool::Maven, Framework::None), &facts(&["javac"], &[("mavenWrapperAvailable", "true")]), &ports(Some(21), Xcode(true, None)), &["mutation".to_owned()]));
+        assert_eq!(found[1..3], ["[OK] jdk JDK 21 runs the build.".to_owned(), "[WARNING] mutation pitest-maven 1.17.4 runs on JDK 8 to 10; this project builds on JDK 21.".to_owned()]);
     }
 
     fn facts(executables: &[&str], values: &[(&str, &str)]) -> EnvironmentFacts {
@@ -189,9 +207,9 @@ mod tests {
 
     #[test]
     fn a_maven_project_needs_maven_and_a_jdk() {
-        let found = findings(&project(BuildTool::Maven, Framework::None), &facts(&["javac"], &[("mavenWrapperAvailable", "true")]), &ports(Some(25), Xcode(true, None)));
+        let found = findings(&project(BuildTool::Maven, Framework::None), &facts(&["javac"], &[("mavenWrapperAvailable", "true")]), &ports(Some(25), Xcode(true, None)), &[]);
         assert_eq!(lines(&found)[..2], ["[OK] maven Maven Wrapper available.".to_owned(), "[OK] jdk JDK 25 runs the build.".to_owned()]);
-        let bare = findings(&project(BuildTool::Gradle, Framework::None), &facts(&[], &[]), &ports(None, Xcode(true, None)));
+        let bare = findings(&project(BuildTool::Gradle, Framework::None), &facts(&[], &[]), &ports(None, Xcode(true, None)), &[]);
         assert_eq!(lines(&bare)[0], "[ERROR] gradle System Gradle is required.");
         assert!(lines(&bare)[1].starts_with("[WARNING] jdk The runtime JDK could not be determined"));
         assert!(lines(&bare)[2].starts_with("[WARNING] java-type-inputs hint:"));
@@ -200,24 +218,24 @@ mod tests {
     #[test]
     fn an_android_project_checks_the_sdk_and_the_plugin() {
         let values = [("androidSdkRoot", "true"), ("androidGradlePluginVersion", "8.9.0"), ("gradleVersion", "8.10")];
-        let found = lines(&findings(&project(BuildTool::Gradle, Framework::Android), &facts(&["gradle"], &values), &ports(Some(21), Xcode(true, None))));
+        let found = lines(&findings(&project(BuildTool::Gradle, Framework::Android), &facts(&["gradle"], &values), &ports(Some(21), Xcode(true, None)), &[]));
         assert_eq!(found[3], "[OK] android-sdk Android SDK found through ANDROID_SDK_ROOT.");
         assert_eq!(found[4], "[WARNING] android-gradle-plugin Android Gradle Plugin 8.9.0 needs Gradle 8.11.1 or newer, and the wrapper pins Gradle 8.10.");
-        let old_jdk = lines(&findings(&project(BuildTool::Gradle, Framework::Android), &facts(&[], &values), &ports(Some(11), Xcode(true, None))));
+        let old_jdk = lines(&findings(&project(BuildTool::Gradle, Framework::Android), &facts(&[], &values), &ports(Some(11), Xcode(true, None)), &[]));
         assert!(old_jdk[4].contains("needs JDK 17 or newer, and the build runs on JDK 11."));
     }
 
     #[test]
     fn node_python_swift_and_other_toolchains() {
         let npm = Project { language_version: "20".to_owned(), ..project(BuildTool::Npm, Framework::None) };
-        assert_eq!(lines(&findings(&npm, &facts(&["node"], &[]), &ports(None, Xcode(true, None))))[..3], ["[OK] node node available.".to_owned(), "[ERROR] npm npm is required on PATH.".to_owned(), "[WARNING] node-version Ward supports Node 22 and 24; the project uses Node 20, and Ward may not work with it.".to_owned()]);
+        assert_eq!(lines(&findings(&npm, &facts(&["node"], &[]), &ports(None, Xcode(true, None)), &[]))[..3], ["[OK] node node available.".to_owned(), "[ERROR] npm npm is required on PATH.".to_owned(), "[WARNING] node-version Ward supports Node 22 and 24; the project uses Node 20, and Ward may not work with it.".to_owned()]);
         let uv = Project { language_version: "3.10".to_owned(), ..project(BuildTool::Uv, Framework::None) };
-        assert_eq!(lines(&findings(&uv, &facts(&["uv"], &[]), &ports(None, Xcode(true, None)))), ["[WARNING] python python3 is not on PATH; uv installs its own interpreter.", "[OK] uv uv available.", "[ERROR] python-version Python 3.10 is INCOMPATIBLE; Ward supports Python 3.11 to 3.14."]);
-        assert_eq!(lines(&findings(&project(BuildTool::Hatch, Framework::None), &facts(&["python3"], &[]), &ports(None, Xcode(true, None))))[1], "[WARNING] hatch Ward does not support Hatch yet.");
+        assert_eq!(lines(&findings(&uv, &facts(&["uv"], &[]), &ports(None, Xcode(true, None)), &[])), ["[WARNING] python python3 is not on PATH; uv installs its own interpreter.", "[OK] uv uv available.", "[ERROR] python-version Python 3.10 is INCOMPATIBLE; Ward supports Python 3.11 to 3.14."]);
+        assert_eq!(lines(&findings(&project(BuildTool::Hatch, Framework::None), &facts(&["python3"], &[]), &ports(None, Xcode(true, None)), &[]))[1], "[WARNING] hatch Ward does not support Hatch yet.");
         let xcode = Project { wrapper: true, ..project(BuildTool::Xcode, Framework::None) };
-        assert_eq!(lines(&findings(&xcode, &facts(&["swift", "xcodebuild", "xcrun"], &[]), &ports(None, Xcode(true, Some("16.4")))))[3..], ["[ERROR] xcode Xcode 16.4 is INCOMPATIBLE; Ward needs Xcode 26.0 or newer.".to_owned(), "[WARNING] cocoapods CocoaPods trunk is read-only; Ward does not install pods.".to_owned()]);
-        assert_eq!(lines(&findings(&project(BuildTool::SwiftPm, Framework::None), &facts(&[], &[]), &ports(None, Xcode(false, None))))[1], "[WARNING] platform Ward verifies Swift projects on macOS only.");
-        assert_eq!(lines(&findings(&project(BuildTool::Go, Framework::None), &facts(&[], &[]), &ports(None, Xcode(true, None)))), ["[WARNING] go Ward does not check the Go toolchain yet."]);
-        assert_eq!(lines(&findings(&project(BuildTool::Cargo, Framework::None), &facts(&["cargo"], &[]), &ports(None, Xcode(true, None)))), ["[OK] cargo cargo available."]);
+        assert_eq!(lines(&findings(&xcode, &facts(&["swift", "xcodebuild", "xcrun"], &[]), &ports(None, Xcode(true, Some("16.4"))), &[]))[3..], ["[ERROR] xcode Xcode 16.4 is INCOMPATIBLE; Ward needs Xcode 26.0 or newer.".to_owned(), "[WARNING] cocoapods CocoaPods trunk is read-only; Ward does not install pods.".to_owned()]);
+        assert_eq!(lines(&findings(&project(BuildTool::SwiftPm, Framework::None), &facts(&[], &[]), &ports(None, Xcode(false, None)), &[]))[1], "[WARNING] platform Ward verifies Swift projects on macOS only.");
+        assert_eq!(lines(&findings(&project(BuildTool::Go, Framework::None), &facts(&[], &[]), &ports(None, Xcode(true, None)), &[])), ["[WARNING] go Ward does not check the Go toolchain yet."]);
+        assert_eq!(lines(&findings(&project(BuildTool::Cargo, Framework::None), &facts(&["cargo"], &[]), &ports(None, Xcode(true, None)), &[])), ["[OK] cargo cargo available."]);
     }
 }

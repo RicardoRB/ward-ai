@@ -7,8 +7,7 @@ use super::scope::{Exists, Imports, TypeScope, qualified};
 use super::types::{type_list, type_of, type_parameters};
 use std::collections::HashSet;
 use ward_analysis_api::domain::api::{
-    ApiLocation, ApiSurfaceError, ApiSurfaceReader, ApiType, ApiTypeKind, ApiTypeRef,
-    LibraryExists,
+    ApiLocation, ApiSurfaceError, ApiSurfaceReader, ApiType, ApiTypeKind, ApiTypeRef, LibraryExists,
 };
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
@@ -39,7 +38,10 @@ impl ApiSurfaceReader for JavaApiSurfaceReader {
             .iter()
             .map(|unit| parse(unit, frontend))
             .collect::<Result<_, _>>()?;
-        let project: HashSet<String> = parsed.iter().flat_map(|p| declared_names(&p.tree)).collect();
+        let project: HashSet<String> = parsed
+            .iter()
+            .flat_map(|p| declared_names(&p.tree))
+            .collect();
         let mut found = Vec::new();
         for unit in &parsed {
             let imports = Imports::of(&unit.tree);
@@ -59,7 +61,9 @@ impl ApiSurfaceReader for JavaApiSurfaceReader {
 fn parse(unit: &SourceUnit, frontend: &dyn LanguageFrontend) -> Result<Parsed, ApiSurfaceError> {
     let result = frontend.parse(unit);
     if let Some(first) = result.diagnostics.first() {
-        let at = first.line().map_or_else(String::new, |line| format!(" at line {line}"));
+        let at = first
+            .line()
+            .map_or_else(String::new, |line| format!(" at line {line}"));
         return Err(ApiSurfaceError {
             path: unit.path().to_owned(),
             message: format!("syntax error{at}"),
@@ -98,7 +102,12 @@ fn read_unit(unit: &Parsed, imports: &Imports, exists: Exists<'_>, found: &mut V
     let scope = TypeScope::new(imports, exists);
     let prefix = qualified(&imports.package, "");
     let reader = TypeReader { path: &unit.path };
-    for holder in unit.tree.children.iter().filter(|c| c.kind == "typeDeclaration") {
+    for holder in unit
+        .tree
+        .children
+        .iter()
+        .filter(|c| c.kind == "typeDeclaration")
+    {
         if let Some(entry) = top_level(holder) {
             reader.read(&entry, &Outer::top(&prefix, &scope), found);
         }
@@ -177,7 +186,10 @@ impl TypeReader<'_> {
             parent: true,
             in_interface: kind.in_interface(),
         };
-        for nested in body_entries(declaration).iter().filter(|e| is_type(e.declaration)) {
+        for nested in body_entries(declaration)
+            .iter()
+            .filter(|e| is_type(e.declaration))
+        {
             self.read(nested, &inner, found);
         }
     }
@@ -204,11 +216,7 @@ fn api_kind(kind: Kind) -> ApiTypeKind {
 }
 
 /// The written superclass and interfaces, without the implicit `Object`, `Enum` and `Record`.
-fn supertypes(
-    declaration: &SyntaxNode,
-    scope: &TypeScope,
-    refs: &TypeRefs,
-) -> Vec<ApiTypeRef> {
+fn supertypes(declaration: &SyntaxNode, scope: &TypeScope, refs: &TypeRefs) -> Vec<ApiTypeRef> {
     let mut found: Vec<JType> = Vec::new();
     let mut keyword = "";
     for node in &declaration.children {
@@ -218,7 +226,11 @@ fn supertypes(
         } else if node.kind == "typeType" && keyword == "extends" {
             found.extend(type_of(node, scope).filter(|t| matches!(t, JType::Class { .. })));
         } else if node.kind == "typeList" && keyword != "permits" {
-            found.extend(type_list(node, scope).into_iter().filter(|t| matches!(t, JType::Class { .. })));
+            found.extend(
+                type_list(node, scope)
+                    .into_iter()
+                    .filter(|t| matches!(t, JType::Class { .. })),
+            );
         }
     }
     found
