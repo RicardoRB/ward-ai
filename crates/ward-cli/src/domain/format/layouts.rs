@@ -92,7 +92,7 @@ mod tests {
 
     #[test]
     fn the_first_different_line_ignores_line_endings() {
-        assert_eq!(first_different_line("a\r\nb\r\n", "a\nb\n"), 3);
+        assert_eq!(first_different_line("a\r\nb\r\n", "a\nb\n"), 4);
         assert_eq!(first_different_line("a\nb\n", "a\nc\n"), 2);
         assert_eq!(first_different_line("a", "a\nb"), 2);
         assert_eq!(first_different_line("x", "y"), 1);

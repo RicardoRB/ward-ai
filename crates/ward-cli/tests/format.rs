@@ -18,6 +18,9 @@ impl Project {
         let dir = std::env::temp_dir().join(format!("ward-format-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
         copy(&fixture, &dir);
         fs::create_dir(dir.join(".git")).expect("git folder");
+        // Written here: git may rewrite the line endings or the mark of a committed fixture.
+        fs::write(dir.join("crlf.py"), b"x=1\r\ny=2\r\n").expect("crlf fixture");
+        fs::write(dir.join("bom.py"), b"\xEF\xBB\xBFx=1\n").expect("bom fixture");
         Project(fs::canonicalize(dir).expect("temp dir"))
     }
 

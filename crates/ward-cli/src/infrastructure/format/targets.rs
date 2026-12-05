@@ -186,8 +186,7 @@ mod tests {
     }
 
     fn declared() -> BTreeMap<AnalysisLanguage, Vec<FormatOption>> {
-        use ward_analysis_engine::domain::format::FormatterRegistry;
-        let _ = FormatterRegistry::new();
+        use ward_analysis_api::domain::format::SourceFormatter;
         let mut map = BTreeMap::new();
         map.insert(AnalysisLanguage::Python, ward_frontend::infrastructure::format::python::PythonFormatter.options());
         map
