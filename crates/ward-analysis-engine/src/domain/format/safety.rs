@@ -141,3 +141,123 @@ fn first_different_line(first: &str, second: &str) -> usize {
         .find(|&i| before[i] != after[i])
         .map_or(shared + FIRST_LINE, |i| i + FIRST_LINE)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::format::{FormatOption, FormatRule, FormatToken};
+    use ward_analysis_api::domain::ir::AnalysisLanguage;
+
+    /// Words are tokens, lines are rules; `!` anywhere is a syntax error on its line.
+    struct Words;
+
+    impl FormatSyntax for Words {
+        fn parse(&self, source: &str) -> FormatSyntaxTree {
+            let mut tree = FormatSyntaxTree::default();
+            for (index, line) in source.split('\n').enumerate() {
+                if line.contains('!') && tree.error_line.is_none() {
+                    tree.error_line = Some(index + 1);
+                }
+                for word in line.split_whitespace() {
+                    tree.tokens.push(FormatToken { token_type: "W".to_owned(), text: word.to_owned(), line: index + 1 });
+                }
+                tree.rules.push(FormatRule { kind: "line".to_owned(), line: index + 1 });
+            }
+            tree
+        }
+    }
+
+    /// Answers each call with the next result.
+    struct Script(std::cell::RefCell<Vec<FormatResult>>);
+
+    impl SourceFormatter for Script {
+        fn language(&self) -> AnalysisLanguage {
+            AnalysisLanguage::Python
+        }
+        fn options(&self) -> Vec<FormatOption> {
+            Vec::new()
+        }
+        fn format(&self, _: &str, _: &FormatOptions) -> FormatResult {
+            self.0.borrow_mut().remove(0)
+        }
+    }
+
+    fn run(source: &str, results: Vec<FormatResult>) -> FormatResult {
+        let script = Script(std::cell::RefCell::new(results));
+        FormatSafety::new(&Words).format_safely(&script, &FormatOptions::default(), source)
+    }
+
+    fn refused(reason: &str, line: usize) -> FormatResult {
+        FormatResult::Refused { reason: reason.to_owned(), line }
+    }
+
+    #[test]
+    fn a_formatted_output_that_keeps_tokens_and_formats_to_itself_is_accepted() {
+        let result = run("a  b\nc", vec![FormatResult::Formatted("a b\nc".into()), FormatResult::Unchanged]);
+        assert_eq!(result, FormatResult::Formatted("a b\nc".into()));
+    }
+
+    #[test]
+    fn an_output_equal_to_the_source_is_unchanged() {
+        assert_eq!(run("a b", vec![FormatResult::Formatted("a b".into())]), FormatResult::Unchanged);
+        assert_eq!(run("a b", vec![FormatResult::Unchanged]), FormatResult::Unchanged);
+    }
+
+    #[test]
+    fn a_source_with_a_syntax_error_is_refused_before_formatting() {
+        assert_eq!(run("a\nb !", Vec::new()), refused("input has a syntax error", 2));
+    }
+
+    #[test]
+    fn the_formatters_own_refusal_passes_through() {
+        assert_eq!(run("a", vec![refused("no", 7)]), refused("no", 7));
+    }
+
+    #[test]
+    fn an_output_with_a_syntax_error_is_refused() {
+        let result = run("a", vec![FormatResult::Formatted("a\n!".into())]);
+        assert_eq!(result, refused("formatted output has a syntax error", 2));
+    }
+
+    #[test]
+    fn a_changed_or_missing_token_is_refused_at_its_line() {
+        assert_eq!(run("a b", vec![FormatResult::Formatted("a c".into())]), refused("formatting changed a token", 1));
+        assert_eq!(run("a b c", vec![FormatResult::Formatted("a b".into())]), refused("formatting changed a token", 1));
+        assert_eq!(run("a b", vec![FormatResult::Formatted("a\nb\nc".into())]), refused("formatting changed a token", 3));
+    }
+
+    #[test]
+    fn a_token_that_differs_only_by_line_ending_is_the_same_token() {
+        let result = run("a\nb", vec![FormatResult::Formatted("a\nb \n".into()), FormatResult::Unchanged]);
+        assert_eq!(result, refused("formatting changed the syntax tree", 3));
+    }
+
+    #[test]
+    fn a_changed_tree_is_refused() {
+        let result = run("a b", vec![FormatResult::Formatted("a\nb".into())]);
+        assert_eq!(result, refused("formatting changed the syntax tree", 2));
+    }
+
+    #[test]
+    fn an_output_that_formats_differently_again_is_not_stable() {
+        let again = FormatResult::Formatted("a  b".into());
+        assert_eq!(run("a b", vec![FormatResult::Formatted("a   b".into()), again]), refused("formatting is not stable", 1));
+    }
+
+    #[test]
+    fn an_output_the_formatter_then_refuses_is_reported_with_its_reason() {
+        let result = run("a b", vec![FormatResult::Formatted("a  b".into()), refused("odd", 4)]);
+        assert_eq!(result, refused("formatted output cannot be formatted again: odd", 4));
+    }
+
+    #[test]
+    fn parse_exposes_the_languages_parser() {
+        assert_eq!(FormatSafety::new(&Words).parse("a b").tokens.len(), 2);
+    }
+
+    #[test]
+    fn the_first_different_line_counts_a_longer_text_as_different_after_the_shared_lines() {
+        assert_eq!(first_different_line("a\nb", "a\nb\nc"), 3);
+        assert_eq!(first_different_line("a\nb", "a\nx"), 2);
+    }
+}

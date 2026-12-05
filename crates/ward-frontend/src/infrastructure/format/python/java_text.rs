@@ -2,12 +2,12 @@
 
 /// Whether Java's `Character.isWhitespace` holds for `c`.
 pub(super) fn is_whitespace(c: char) -> bool {
-    match c {
-        '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | '\u{1c}'..='\u{1f}' | ' ' => true,
-        '\u{1680}' | '\u{2000}'..='\u{2006}' | '\u{2008}'..='\u{200a}' => true,
-        '\u{2028}' | '\u{2029}' | '\u{205f}' | '\u{3000}' => true,
-        _ => false,
-    }
+    matches!(
+        c,
+        '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | '\u{1c}'..='\u{1f}' | ' '
+            | '\u{1680}' | '\u{2000}'..='\u{2006}' | '\u{2008}'..='\u{200a}'
+            | '\u{2028}' | '\u{2029}' | '\u{205f}' | '\u{3000}'
+    )
 }
 
 /// Java's `String.isBlank`.

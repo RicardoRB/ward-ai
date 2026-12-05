@@ -78,10 +78,10 @@ fn walk(
             if !skips_directory(&name) && !ignored.contains(&format!("{relative}/")) {
                 walk(root, &path, declared, ignored, found)?;
             }
-        } else if let Some(language) = language_of(&name).filter(|language| declared.contains_key(language)) {
-            if !ignored.contains(&relative) && path.is_file() {
-                found.insert(relative, language);
-            }
+        } else if let Some(language) = language_of(&name)
+            .filter(|language| declared.contains_key(language) && !ignored.contains(&relative) && path.is_file())
+        {
+            found.insert(relative, language);
         }
     }
     Ok(())

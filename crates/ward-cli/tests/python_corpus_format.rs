@@ -4,8 +4,9 @@
 //! Only the Python files and the `.editorconfig` files are copied: the reference also formats
 //! other languages, which this binary does not yet.
 //!
-//! Skipped unless both are set: `WARD_FORMAT_CORPUS` (the extracted Healthchecks archive, as
-//! `fetch-corpora.sh` unpacks it) and `WARD_FORMAT_REFERENCE` (a 0.12.x `ward` executable).
+//! Skipped unless `WARD_FORMAT_CORPUS` is set. The corpus is the Healthchecks archive that
+//! `ward-cli/src/test/resources/corpus/fetch-corpora.sh` unpacks into `target/corpus/out`, and the
+//! reference is the `ward` on `PATH`, which must be a 0.12.x release.
 #![forbid(unsafe_code)]
 
 use std::fs;
@@ -40,7 +41,7 @@ fn files(root: &Path, dir: &Path, found: &mut Vec<PathBuf>) {
     }
 }
 
-fn format_copy(name: &str, corpus: &Path, binary: &Path) -> (PathBuf, Output) {
+fn format_copy(name: &str, corpus: &Path, binary: &str) -> (PathBuf, Output) {
     let dir = std::env::temp_dir().join(format!("ward-corpus-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     copy(corpus, &dir);
@@ -51,13 +52,13 @@ fn format_copy(name: &str, corpus: &Path, binary: &Path) -> (PathBuf, Output) {
 
 #[test]
 fn formatting_a_copy_of_healthchecks_writes_the_same_files_as_the_reference() {
-    let (Some(corpus), Some(reference)) = (std::env::var_os("WARD_FORMAT_CORPUS"), std::env::var_os("WARD_FORMAT_REFERENCE")) else {
-        eprintln!("skipped: set WARD_FORMAT_CORPUS and WARD_FORMAT_REFERENCE");
+    if std::env::var_os("WARD_FORMAT_CORPUS").is_none() {
+        eprintln!("skipped: set WARD_FORMAT_CORPUS");
         return;
-    };
-    let (corpus, reference) = (PathBuf::from(corpus), PathBuf::from(reference));
-    let (expected_dir, expected) = format_copy("reference", &corpus, &reference);
-    let (actual_dir, actual) = format_copy("rust", &corpus, Path::new(env!("CARGO_BIN_EXE_ward")));
+    }
+    let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/corpus/out/python/healthchecks-5.0.3");
+    let (expected_dir, expected) = format_copy("reference", &corpus, "ward");
+    let (actual_dir, actual) = format_copy("rust", &corpus, env!("CARGO_BIN_EXE_ward"));
     let mut all = Vec::new();
     files(&actual_dir, &actual_dir, &mut all);
     all.sort();

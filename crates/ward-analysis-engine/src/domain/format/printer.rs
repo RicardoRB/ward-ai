@@ -279,3 +279,69 @@ impl<'a> Layout<'a> {
         );
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn style(width: i64, indent_style: IndentStyle, end_of_line: EndOfLine) -> PrintStyle {
+        PrintStyle { line_width: width, indent_style, indent_width: 4, end_of_line }
+    }
+
+    fn print(document: &Document, width: i64) -> String {
+        DocPrinter::new(style(width, IndentStyle::Space, EndOfLine::Lf)).print(document)
+    }
+
+    fn call() -> Document {
+        Document::group(Document::concat(vec![
+            Document::text("f("),
+            Document::indent(Document::concat(vec![Document::soft_line(), Document::text("alpha,"), Document::line(), Document::text("beta")])),
+            Document::soft_line(),
+            Document::text(")"),
+        ]))
+    }
+
+    #[test]
+    fn a_group_that_fits_prints_flat() {
+        assert_eq!(print(&call(), 40), "f(alpha, beta)");
+    }
+
+    #[test]
+    fn a_group_that_does_not_fit_breaks_every_line_in_it() {
+        assert_eq!(print(&call(), 10), "f(\n    alpha,\n    beta\n)");
+    }
+
+    #[test]
+    fn a_hard_line_breaks_its_group() {
+        let group = Document::group(Document::concat(vec![Document::text("a"), Document::hard_line(), Document::text("b")]));
+        assert_eq!(print(&group, 100), "a\nb");
+    }
+
+    #[test]
+    fn if_break_chooses_by_the_mode_of_its_group() {
+        let body = Document::concat(vec![Document::text("x"), Document::line(), Document::if_break(Document::text(","), Document::text(";"))]);
+        let group = Document::group(body);
+        assert_eq!(print(&group, 100), "x ;");
+        assert_eq!(print(&group, 1), "x\n,");
+    }
+
+    #[test]
+    fn tabs_and_crlf_are_written_as_asked() {
+        let nested = Document::indent(Document::indent(Document::concat(vec![Document::hard_line(), Document::text("z")])));
+        let printer = DocPrinter::new(style(100, IndentStyle::Tab, EndOfLine::Crlf));
+        assert_eq!(printer.print(&nested), "\r\n\t\tz");
+    }
+
+    #[test]
+    fn width_counts_utf16_units_like_java() {
+        let wide = Document::group(Document::concat(vec![Document::text("😀😀"), Document::line(), Document::text("b")]));
+        assert_eq!(print(&wide, 6), "😀😀 b");
+        assert_eq!(print(&wide, 5), "😀😀\nb");
+    }
+
+    #[test]
+    fn a_break_writes_the_indentation_of_the_next_line_at_once() {
+        let document = Document::indent(Document::concat(vec![Document::text("a"), Document::hard_line()]));
+        assert_eq!(print(&document, 100), "a\n    ");
+    }
+}
