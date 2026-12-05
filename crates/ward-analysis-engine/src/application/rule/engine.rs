@@ -1,0 +1,121 @@
+//! Runs analysis rules over source units.
+use super::cache::{self, CachedRun};
+use super::collector::RuleRunCollector;
+use super::frontend::FrontendSupport;
+use super::prepared::{Support, prepare_all};
+use super::unit_run::analyze_unit;
+use crate::domain::rule::{RuleDefinition, RuleMatcher, RuleRunResult};
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::{AnalysisFinding, SourceUnit};
+use ward_analysis_api::domain::port::{AnalysisCache, FileWork, UntimedFileWork, WorkLimit};
+
+/// Runs rules only where the frontend of their language provides the capability. A unit or rule
+/// that fails is recorded as an execution error and the run goes on. Findings come back sorted, so
+/// the same input gives the same output, whatever the work limit.
+pub struct RuleEngine {
+    matcher: Arc<dyn RuleMatcher>,
+    limit: Arc<WorkLimit>,
+    file_work: Arc<dyn FileWork>,
+}
+
+impl RuleEngine {
+    /// An engine that builds its rules with `matcher` and analyses a unit at a time.
+    #[must_use]
+    pub fn new(matcher: Arc<dyn RuleMatcher>) -> Self {
+        Self::with_limit(matcher, Arc::new(WorkLimit::serial()))
+    }
+
+    /// An engine that analyses as many units at once as `limit` allows.
+    #[must_use]
+    pub fn with_limit(matcher: Arc<dyn RuleMatcher>, limit: Arc<WorkLimit>) -> Self {
+        Self {
+            matcher,
+            limit,
+            file_work: Arc::new(UntimedFileWork),
+        }
+    }
+
+    /// The same engine, telling `file_work` the time of each rule on each unit.
+    #[must_use]
+    pub fn with_file_work(mut self, file_work: Arc<dyn FileWork>) -> Self {
+        self.file_work = file_work;
+        self
+    }
+
+    /// The limit of the threads that analyse units.
+    #[must_use]
+    pub fn limit(&self) -> &WorkLimit {
+        &self.limit
+    }
+
+    /// Runs `rules` over `units`. A rule whose language has no frontend, or whose frontend lacks the
+    /// rule's capability, is reported as not run.
+    #[must_use]
+    pub fn run(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        rules: &[RuleDefinition],
+    ) -> RuleRunResult {
+        log::debug!("event=run units={} rules={}", units.len(), rules.len());
+        let support = by_language(frontends);
+        let mut collector = RuleRunCollector::default();
+        let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
+        let runs = self.limit.map(units, |unit| {
+            analyze_unit(unit, &support, &prepared, self.file_work.as_ref())
+        });
+        runs.into_iter().for_each(|run| collector.add_all(run));
+        collector.result()
+    }
+
+    /// Like [`Self::run`], reading each unit's outcome from `cache` when neither the unit, the rules
+    /// nor `version` changed, and writing what it analyses.
+    #[must_use]
+    pub fn run_cached(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        rules: &[RuleDefinition],
+        cache: &dyn AnalysisCache,
+        version: &str,
+    ) -> CachedRun {
+        let support = by_language(frontends);
+        let mut collector = RuleRunCollector::default();
+        let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
+        let rules_key = cache::rules_digest(rules);
+        let outcomes = self.limit.map(units, |unit| {
+            let analyse = || analyze_unit(unit, &support, &prepared, self.file_work.as_ref());
+            cache::through(cache, &cache::unit_key(version, &rules_key, unit), analyse)
+        });
+        let cached = outcomes.iter().filter(|(_, hit)| *hit).count();
+        let analyzed = outcomes.len() - cached;
+        log::debug!("event=cache-run analyzed={analyzed} cached={cached}");
+        outcomes
+            .into_iter()
+            .for_each(|(run, _)| collector.add_all(run));
+        CachedRun {
+            result: collector.result(),
+            analyzed,
+            cached,
+        }
+    }
+
+    /// The findings of the whole-project rules among `rules`, run once over all of `units`. A project
+    /// rule is a fact about several files, so it runs after the per-unit rules.
+    #[must_use]
+    pub fn run_project(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        rules: &[RuleDefinition],
+    ) -> Vec<AnalysisFinding> {
+        super::project::run_project(self.matcher.as_ref(), units, &by_language(frontends), rules)
+    }
+}
+
+fn by_language(frontends: &[FrontendSupport]) -> Support {
+    frontends
+        .iter()
+        .map(|support| (support.language(), support.clone()))
+        .collect()
+}

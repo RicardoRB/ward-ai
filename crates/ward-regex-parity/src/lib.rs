@@ -2,9 +2,7 @@
 //! match positions (#1038).
 #![forbid(unsafe_code)]
 
-mod java_compat;
-
-pub use java_compat::java_compat;
+pub use ward_analysis_engine::domain::regex::java_compat;
 
 use fancy_regex::Regex;
 use serde::Deserialize;
