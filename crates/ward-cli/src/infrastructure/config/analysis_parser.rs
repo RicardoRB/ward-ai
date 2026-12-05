@@ -18,7 +18,7 @@ const KEYS: [&str; 11] = [
 ];
 /// Keys the check accepts but the Rust build does not honour; a check that sets one is reported
 /// as not available, never run without it.
-const UNSUPPORTED: [&str; 5] = ["java-classpath", "architecture-file", "layers", "cycles", "independence"];
+const UNSUPPORTED: [&str; 4] = ["architecture-file", "layers", "cycles", "independence"];
 const RULE_PREFIX: &str = "ward:";
 
 pub fn parse(at: &str, gate_type: &str, gate: &Table) -> Result<AnalysisSettings, WardError> {
@@ -34,6 +34,7 @@ pub fn parse(at: &str, gate_type: &str, gate: &Table) -> Result<AnalysisSettings
     Ok(AnalysisSettings {
         rules: rules(at, gate)?,
         rules_file: rules_file(at, gate)?,
+        java_classpath: java_classpath(at, gate)?,
         unsupported: UNSUPPORTED.iter().filter(|key| gate.contains_key(**key)).map(|key| (*key).to_owned()).collect(),
     })
 }
@@ -58,6 +59,16 @@ fn rules(at: &str, gate: &Table) -> Result<Vec<String>, WardError> {
                 .ok_or_else(|| WardError::new(format!("'{key}' must contain only ward rule ids such as ward:java/method-length")))
         })
         .collect()
+}
+
+fn java_classpath(at: &str, gate: &Table) -> Result<Option<String>, WardError> {
+    let Some(value) = gate.get("java-classpath") else {
+        return Ok(None);
+    };
+    match value.as_str().filter(|path| !path.trim().is_empty() && !path.starts_with('/') && !path.contains("..")) {
+        Some(path) => Ok(Some(path.to_owned())),
+        None => Err(WardError::new(format!("'{at}.java-classpath' must be a relative path inside the project, such as target/classpath.txt"))),
+    }
 }
 
 fn rules_file(at: &str, gate: &Table) -> Result<Option<String>, WardError> {
@@ -98,6 +109,16 @@ mod tests {
         assert_eq!(settings.rules, ["ward:python/a"]);
         assert_eq!(settings.rules_file.as_deref(), Some("cfg/r.toml"));
         assert_eq!(settings.unsupported, ["layers", "cycles"]);
+    }
+
+    #[test]
+    fn the_java_classpath_file_is_read_and_must_stay_inside_the_project() {
+        let settings = parse("checks.w", "ward", &table("java-classpath = \"target/classpath.txt\"")).unwrap();
+        assert_eq!(settings.java_classpath.as_deref(), Some("target/classpath.txt"));
+        assert!(settings.unsupported.is_empty());
+        for path in ["\"/abs\"", "\"../up\"", "\" \"", "3"] {
+            assert_eq!(error(&format!("java-classpath = {path}")), "'checks.w.java-classpath' must be a relative path inside the project, such as target/classpath.txt");
+        }
     }
 
     #[test]

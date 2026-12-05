@@ -1,7 +1,7 @@
 //! The `ward` gate: chooses the rules of the check, runs them over the project's source units and
 //! reports the findings.
 
-use super::ports::{ProjectManifests, RuleConfigurationFiles, RuleToolkit, SourceUnits};
+use super::ports::{ClasspathFacts, ProjectManifests, RuleConfigurationFiles, RuleToolkit, SourceUnits};
 use crate::domain::config::WardError;
 use super::results;
 use crate::domain::config::AnalysisSettings;
@@ -10,6 +10,7 @@ use crate::domain::project::Project;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::rc::Rc;
+use std::sync::Arc;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit, finding_order};
 use ward_analysis_api::domain::port::DependencySupport;
@@ -84,16 +85,17 @@ impl AnalysisGate {
     /// whole project (project rules, unused definitions and import cycles from the summaries,
     /// duplicate code). The cache key of a unit holds the project's digest and what the unit
     /// follows into other files.
-    fn analyse(&self, root: &Path, units: &[SourceUnit], project: &ProjectFiles, rules: &[RuleDefinition], set: &RuleSet) -> RuleRunResult {
+    fn analyse(&self, root: &Path, sources: (&[SourceUnit], &ProjectFiles), rules: &[RuleDefinition], set: &RuleSet, classpath: &ClasspathFacts) -> RuleRunResult {
+        let (units, project) = sources;
         let toolkit = &self.toolkit;
         let names: BTreeSet<String> = toolkit.frontends.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
         // Each language's analyses also know the classes and names the other files declare.
         let files = self.sources.manifests(root, &names);
-        let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| support.for_units(units, &files)).collect();
+        let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| with_classpath(support, classpath).for_units(units, &files)).collect();
         let dependencies: Vec<DependencySupport> = toolkit.dependencies.iter().flat_map(|adapters| adapters.for_project(root, units)).collect();
         let engine = toolkit.engine.clone().with_dependencies(dependencies.clone());
         let cache = toolkit.caches.open(root);
-        let cached = engine.run_cached(units, &frontends, rules, cache.as_ref(), &project_version(&toolkit.version, &frontends));
+        let cached = engine.run_cached(units, &frontends, rules, cache.as_ref(), &project_version(&format!("{}{}", toolkit.version, classpath.digest), &frontends));
         log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
         let run = cached.result;
         let mut findings = run.findings().to_vec();
@@ -105,6 +107,14 @@ impl AnalysisGate {
         findings.dedup();
         let kept = self.focused(excluded(findings, set));
         RuleRunResult::new(kept, run.execution_errors().to_vec(), run.not_run().to_vec())
+    }
+
+    /// The facts over the `java-classpath` file of the check; none without the key.
+    fn classpath(&self, root: &Path) -> Result<ClasspathFacts, String> {
+        let Some(file) = &self.settings.java_classpath else {
+            return Ok(ClasspathFacts::default());
+        };
+        self.toolkit.classpath.facts(root, file).map_err(|error| format!("[checks.{}] {}", self.name, error.0))
     }
 
     /// The manifest files the project checks read; none without a manifest reader.
@@ -141,10 +151,14 @@ impl QualityGate for AnalysisGate {
         };
         let rules: Vec<RuleDefinition> = set.rules().iter().filter(|rule| rule.capability() != RuleCapability::Text && self.in_scope(rule)).cloned().collect();
         log::debug!("event=ward-gate rules={}", rules.len());
+        let classpath = match self.classpath(&project.root) {
+            Ok(classpath) => classpath,
+            Err(problem) => return results::configuration_error(&self.name, &[problem]),
+        };
         let read = self.sources.read(&project.root, &self.toolkit.languages());
         let files = read.and_then(|units| Ok((units, self.project_files(&project.root)?)));
         match files {
-            Ok((units, manifests)) => results::result(&self.name, &self.analyse(&project.root, &units, &manifests, &rules, &set), &rules),
+            Ok((units, manifests)) => results::result(&self.name, &self.analyse(&project.root, (&units, &manifests), &rules, &set, &classpath), &rules),
             Err(error) => GateResult { summary: Some(error.0.clone()), stderr: error.0, ..GateResult::new(&self.name, GateStatus::ExecutionError) },
         }
     }
@@ -162,6 +176,12 @@ fn project_version(engine: &str, frontends: &[FrontendSupport]) -> String {
         })
         .collect();
     if digest.iter().all(String::is_empty) { engine.to_owned() } else { format!("{engine}+{}", sha256(&digest.join("|"))) }
+}
+
+/// The frontend with the type facts that the classpath gives its language, if any.
+fn with_classpath(support: &FrontendSupport, classpath: &ClasspathFacts) -> FrontendSupport {
+    let facts = classpath.facts.iter().find(|(language, _)| *language == support.language());
+    facts.map_or_else(|| support.clone(), |(_, facts)| support.clone().with_type_facts(Arc::clone(facts)))
 }
 
 fn excluded(findings: Vec<AnalysisFinding>, set: &RuleSet) -> Vec<AnalysisFinding> {
@@ -199,7 +219,7 @@ fn unavailable(name: &str, keys: &[String]) -> GateResult {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::application::analysis::{ProjectManifests, RuleConfigurationFiles, SourceUnits};
+    use crate::application::analysis::{ClasspathTypes, ProjectManifests, RuleConfigurationFiles, SourceUnits};
     use crate::domain::config::WardError;
     use std::cell::RefCell;
     use std::collections::BTreeMap;
@@ -212,7 +232,8 @@ mod tests {
     use ward_analysis_api::domain::ir::Span;
     use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
     use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine};
-    use ward_analysis_api::domain::port::AnalysisCache;
+    use ward_analysis_api::domain::port::{AnalysisCache, TypeFacts};
+    use ward_analysis_engine::application::rule::FixtureTypeFacts;
     use ward_analysis_engine::application::selection::RuleConfigFile;
     use ward_analysis_engine::domain::check::ProjectCheck;
     use ward_analysis_engine::domain::rule::ProjectMatch;
@@ -270,6 +291,14 @@ mod tests {
         }
     }
 
+    struct NoClasspath;
+
+    impl ClasspathTypes for NoClasspath {
+        fn facts(&self, _: &Path, file: &str) -> Result<ClasspathFacts, WardError> {
+            if file == "missing.txt" { Err(WardError(format!("'java-classpath' names '{file}', which cannot be read"))) } else { Ok(ClasspathFacts::default()) }
+        }
+    }
+
     struct NoCaches;
 
     impl AnalysisCaches for NoCaches {
@@ -305,6 +334,7 @@ mod tests {
             catalog_errors: errors.iter().map(|e| (*e).to_owned()).collect(),
             dependencies: Vec::new(),
             caches: Box::new(NoCaches),
+            classpath: Box::new(NoClasspath),
             version: "test".to_owned(),
         })
     }
@@ -321,6 +351,7 @@ mod tests {
         AnalysisSettings {
             rules: rules.iter().map(|r| (*r).to_owned()).collect(),
             rules_file: None,
+            java_classpath: None,
             unsupported: unsupported.iter().map(|r| (*r).to_owned()).collect(),
         }
     }
@@ -336,6 +367,25 @@ mod tests {
         let result = gate(settings(&[], &["layers", "cycles"]), &[], Ok(Vec::new()), None);
         assert_eq!(result.status, GateStatus::Unavailable);
         assert!(result.stderr.contains("layers, cycles"), "{}", result.stderr);
+    }
+
+    #[test]
+    fn a_classpath_file_that_cannot_be_read_is_a_configuration_error_naming_the_key_and_the_file() {
+        let configured = AnalysisSettings { java_classpath: Some("missing.txt".to_owned()), ..settings(&[], &[]) };
+        let result = gate(configured, &[], Ok(Vec::new()), None);
+        assert_eq!(result.status, GateStatus::ExecutionError);
+        assert!(result.stderr.contains("[checks.ward]") && result.stderr.contains("java-classpath") && result.stderr.contains("missing.txt"), "{}", result.stderr);
+    }
+
+    #[test]
+    fn the_classpath_facts_replace_the_facts_of_their_language_only() {
+        let facts: Arc<dyn TypeFacts> = Arc::new(FixtureTypeFacts::parse("{}").expect("facts"));
+        let classpath = ClasspathFacts { facts: vec![(AnalysisLanguage::Java, facts)], digest: "d".to_owned() };
+        let frontend = Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>;
+        let java = FrontendSupport::new(AnalysisLanguage::Java, Arc::clone(&frontend));
+        let python = FrontendSupport::new(AnalysisLanguage::Python, frontend);
+        assert!(with_classpath(&java, &classpath).type_facts().is_some());
+        assert!(with_classpath(&python, &classpath).type_facts().is_none());
     }
 
     #[test]
@@ -397,6 +447,7 @@ mod tests {
             catalog_errors: Vec::new(),
             dependencies: Vec::new(),
             caches: Box::new(NoCaches),
+            classpath: Box::new(NoClasspath),
             version: "test".to_owned(),
         });
         let units = Ok(vec![SourceUnit::new("a.py", AnalysisLanguage::Python, "x = 1\n").expect("unit")]);

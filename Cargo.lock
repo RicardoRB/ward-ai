@@ -746,6 +746,7 @@ dependencies = [
  "ward-analysis-engine",
  "ward-frontend",
  "ward-native-gates",
+ "zip",
 ]
 
 [[package]]

@@ -51,6 +51,8 @@ pub struct AnalysisSettings {
     pub rules: Vec<String>,
     /// `rules-file`: the project-relative path of the rule configuration file.
     pub rules_file: Option<String>,
+    /// `java-classpath`: the project-relative file that lists the classpath entries.
+    pub java_classpath: Option<String>,
     /// Keys that are set but that the Rust build cannot honour yet (`layers`, `cycles`, ...).
     pub unsupported: Vec<String>,
 }

@@ -6,7 +6,7 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport};
+use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport, TypeFacts};
 use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine};
 use ward_analysis_engine::application::selection::RuleConfigFile;
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleDefinition};
@@ -37,6 +37,24 @@ pub trait DependencyAdapters {
 pub trait AnalysisCaches {
     /// The cache that keeps the outcomes of the analysis of the project at `root`.
     fn open(&self, root: &Path) -> Arc<dyn AnalysisCache>;
+}
+
+/// The type facts that know the library classes of a project's classpath.
+#[derive(Clone, Default)]
+pub struct ClasspathFacts {
+    /// The facts of each language that has them.
+    pub facts: Vec<(AnalysisLanguage, Arc<dyn TypeFacts>)>,
+    /// What the classpath adds to a cached result's key, so a rebuilt jar is not answered from the cache.
+    pub digest: String,
+}
+
+/// Builds the type facts over the classpath that a check's `java-classpath` file lists.
+pub trait ClasspathTypes {
+    /// The facts over the entries of `file`, relative to `root`.
+    ///
+    /// # Errors
+    /// Fails when `file` cannot be read.
+    fn facts(&self, root: &Path, file: &str) -> Result<ClasspathFacts, WardError>;
 }
 
 /// The manifest files of a project that the project checks read, such as `package.json`.
@@ -75,6 +93,8 @@ pub struct RuleToolkit {
     pub dependencies: Vec<Box<dyn DependencyAdapters>>,
     /// Where the outcome of each unit is kept between runs.
     pub caches: Box<dyn AnalysisCaches>,
+    /// The facts that read the jars of a `java-classpath` file.
+    pub classpath: Box<dyn ClasspathTypes>,
     /// The version of the engine, the first part of every cache key.
     pub version: String,
 }
