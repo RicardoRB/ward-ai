@@ -1,0 +1,15 @@
+name = "world"
+plain = f"hello {name}"
+spec = f"{value:>10.2f} {other!r} {third!s:^5} {fourth!a}"
+debug = f"{value=} {other = }"
+nested_spec = f"{value:{width}.{precision}}"
+braces = f"{{literal}} {name}"
+multi = f"""
+line {name}
+  {other}
+"""
+raw_f = rf"\d{name}"
+concat = f"a{x}" "b" f"{y}c"
+call = f"{fn(1, key=2)} {obj.attr[0]} {a if b else c}"
+lam = f"{(lambda q: q)(1)}"
+empty = f""

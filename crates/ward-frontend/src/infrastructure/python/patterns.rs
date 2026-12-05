@@ -123,22 +123,103 @@ impl B<'_, '_> {
             vec![n]
         };
         if inner.len() == 1 && inner[0].kind() == "union_pattern" {
-            let parts = kids(inner[0])
-                .into_iter()
-                .map(|x| {
-                    if x.kind() == "|" {
-                        self.t(x)
-                    } else {
-                        self.closed(x)
-                    }
-                })
-                .collect();
-            return r("or_pattern", parts);
+            return r("or_pattern", self.alternatives(&kids(inner[0])));
+        }
+        if inner.len() == 2 && inner[0].kind() == "-" {
+            return r("or_pattern", self.alternatives(&inner));
         }
         r("or_pattern", vec![self.closed(n)])
     }
 
+    /// A `[...]` or `(...)` pattern. A parenthesized pattern without a comma is a group, and
+    /// the items of a tuple start with an `open_sequence_pattern`.
+    fn sequence(&self, x: Node, tuple: bool) -> N {
+        let a = kids(x);
+        let items = &a[1..a.len() - 1];
+        let (open, close) = (self.t(a[0]), self.t(a[a.len() - 1]));
+        if tuple && !items.is_empty() && items.iter().all(|y| y.kind() != ",") {
+            return r("group_pattern", vec![open, self.pattern(items[0]), close]);
+        }
+        let mut body = Vec::new();
+        if !items.is_empty() {
+            body.push(if tuple {
+                self.open_sequence(items)
+            } else {
+                self.maybe_sequence(items)
+            });
+        }
+        body.insert(0, open);
+        body.push(close);
+        r("sequence_pattern", body)
+    }
+
+    fn open_sequence(&self, items: &[Node]) -> N {
+        let mut parts = vec![self.maybe_star(items[0]), self.t(items[1])];
+        if items.len() > 2 {
+            parts.push(self.maybe_sequence(&items[2..]));
+        }
+        r("open_sequence_pattern", parts)
+    }
+
+    fn maybe_sequence(&self, items: &[Node]) -> N {
+        let parts = items
+            .iter()
+            .map(|y| {
+                if y.kind() == "," {
+                    self.t(*y)
+                } else {
+                    self.maybe_star(*y)
+                }
+            })
+            .collect();
+        r("maybe_sequence_pattern", parts)
+    }
+
+    /// The alternatives of a union: a `-` belongs to the number that follows it.
+    fn alternatives(&self, items: &[Node]) -> Vec<N> {
+        let mut parts = Vec::new();
+        let mut sign = None;
+        for x in items {
+            match x.kind() {
+                "|" => parts.push(self.t(*x)),
+                "-" => sign = Some(*x),
+                _ => parts.push(self.closed_with(sign.take(), *x)),
+            }
+        }
+        parts
+    }
+
+    /// `1 + 2j`, `-1.5 - 2j`: a real part, a sign and an imaginary part.
+    fn complex_number(&self, x: Node) -> N {
+        let a = kids(x);
+        let at = (1..a.len())
+            .find(|&i| matches!(a[i].kind(), "+" | "-") && a[i - 1].kind() != "-")
+            .unwrap_or(a.len() - 1);
+        let real = a[..at]
+            .iter()
+            .map(|y| {
+                if y.kind() == "-" {
+                    self.t(*y)
+                } else {
+                    r("real_number", vec![self.t(*y)])
+                }
+            })
+            .collect();
+        r(
+            "complex_number",
+            vec![
+                r("signed_real_number", real),
+                self.t(a[at]),
+                r("imaginary_number", vec![self.t(a[at + 1])]),
+            ],
+        )
+    }
+
     pub(super) fn closed(&self, n: Node) -> N {
+        self.closed_with(None, n)
+    }
+
+    fn closed_with(&self, sign: Option<Node>, n: Node) -> N {
         let inner = if n.kind() == "case_pattern" {
             kids(n)
         } else {
@@ -156,27 +237,15 @@ impl B<'_, '_> {
                 vec![r("pattern_capture_target", vec![self.name(kids(x)[0])])],
             ),
             "dotted_name" => r("value_pattern", vec![r("attr", self.names(&kids(x)))]),
-            "list_pattern" | "tuple_pattern" => {
-                let a = kids(x);
-                let mut c = vec![self.t(a[0])];
-                if a.len() > 2 {
-                    let items = a[1..a.len() - 1]
-                        .iter()
-                        .map(|y| {
-                            if y.kind() == "," {
-                                self.t(*y)
-                            } else {
-                                self.maybe_star(*y)
-                            }
-                        })
-                        .collect();
-                    c.push(r("maybe_sequence_pattern", items));
-                }
-                c.push(self.t(a[a.len() - 1]));
-                r("sequence_pattern", c)
-            }
+            "list_pattern" => self.sequence(x, false),
+            "tuple_pattern" => self.sequence(x, true),
             "class_pattern" => self.class_pattern(x),
-            "integer" | "float" => r("literal_pattern", vec![r("signed_number", vec![self.t(x)])]),
+            "dict_pattern" => self.mapping_pattern(x),
+            "integer" | "float" => {
+                let number = sign.iter().map(|m| self.t(*m)).chain([self.t(x)]).collect();
+                r("literal_pattern", vec![r("signed_number", number)])
+            }
+            "complex_pattern" => r("literal_pattern", vec![self.complex_number(x)]),
             "string" | "concatenated_string" => {
                 let parts = if x.kind() == "string" {
                     vec![x]
@@ -192,6 +261,79 @@ impl B<'_, '_> {
             other => r(&format!("?{other}"), vec![]),
         };
         r("closed_pattern", vec![body])
+    }
+
+    /// `{key: value, **rest}`: the key-value pairs form `items_pattern`; commas that follow the
+    /// last pair stay outside it, as in the ANTLR grammar.
+    fn mapping_pattern(&self, x: Node) -> N {
+        let a = kids(x);
+        let mut items: Vec<N> = Vec::new();
+        let mut out: Vec<N> = Vec::new();
+        let mut comma: Option<N> = None;
+        let mut i = 1;
+        while i + 1 < a.len() {
+            match a[i].kind() {
+                "," => {
+                    comma = Some(self.t(a[i]));
+                    i += 1;
+                }
+                "splat_pattern" => {
+                    out.extend(comma.take());
+                    out.push(self.double_star(a[i]));
+                    i += 1;
+                }
+                _ => {
+                    items.extend(comma.take());
+                    items.push(r(
+                        "key_value_pattern",
+                        vec![
+                            self.mapping_key(a[i]),
+                            self.t(a[i + 1]),
+                            self.pattern(a[i + 2]),
+                        ],
+                    ));
+                    i += 3;
+                }
+            }
+        }
+        out.extend(comma.take());
+        let mut c = vec![self.t(a[0])];
+        if !items.is_empty() {
+            c.push(r("items_pattern", items));
+        }
+        c.extend(out);
+        c.push(self.t(a[a.len() - 1]));
+        r("mapping_pattern", c)
+    }
+
+    fn double_star(&self, n: Node) -> N {
+        let a = kids(n);
+        r(
+            "double_star_pattern",
+            vec![
+                self.t(a[0]),
+                r("pattern_capture_target", vec![self.name(a[1])]),
+            ],
+        )
+    }
+
+    fn mapping_key(&self, n: Node) -> N {
+        match n.kind() {
+            "dotted_name" => r("attr", self.names(&kids(n))),
+            "string" | "concatenated_string" => {
+                let parts = if n.kind() == "string" {
+                    vec![n]
+                } else {
+                    kids(n)
+                };
+                r(
+                    "literal_expr",
+                    vec![r("strings", parts.iter().map(|p| self.t(*p)).collect())],
+                )
+            }
+            "integer" | "float" => r("literal_expr", vec![r("signed_number", vec![self.t(n)])]),
+            _ => r("literal_expr", vec![self.t(n)]),
+        }
     }
 
     pub(super) fn class_pattern(&self, n: Node) -> N {

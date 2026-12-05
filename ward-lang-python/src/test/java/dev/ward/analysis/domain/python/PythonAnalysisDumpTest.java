@@ -45,7 +45,7 @@ class PythonAnalysisDumpTest {
         files++;
       }
     }
-    LOG.info("python dump: " + files + " files");
+    LOG.log(java.util.logging.Level.INFO, "python dump: {0} files", files);
     assertThat(files).as("Python files under " + in).isPositive();
   }
 

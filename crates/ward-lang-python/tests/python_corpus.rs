@@ -1,5 +1,6 @@
-//! The scope dump of every Python file of the Healthchecks and CTFd corpora and of the syntax
+//! The scope and control-flow dump of every Python file of the Healthchecks and CTFd corpora and of the syntax
 //! fixtures equals the dump of the Java `PythonAnalysisDumpTest`.
+//! The control-flow dump takes the absolute path of the file as the path of the unit, as Java did.
 //!
 //! Skipped unless `WARD_CORPUS_PYTHON` is set. The sources sit in the fixed folder
 //! `target/corpus/out` of the repository (see `ward-frontend/tests/python_corpus.rs`), and
@@ -18,10 +19,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::{BuiltinNames, LanguageFrontend, ScopeAnalysis};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, render_control_flow};
+use ward_analysis_api::domain::port::{
+    BuiltinNames, ControlFlowLowering, LanguageFrontend, ScopeAnalysis,
+};
 use ward_analysis_api::domain::scope::dump;
 use ward_frontend::infrastructure::python::PythonFrontend;
+use ward_lang_python::domain::flow::PythonControlFlow;
 use ward_lang_python::domain::scopes::PythonScopes;
 
 const FOLDERS: [&str; 3] = [
@@ -89,6 +93,67 @@ fn every_file_gives_the_java_scopes() {
         }
     }
     eprintln!("python scopes: {files} files, {} ms", elapsed.as_millis());
+    assert!(files > 0);
+    assert!(
+        different.is_empty(),
+        "{} files differ: {:?}",
+        different.len(),
+        &different[..different.len().min(10)]
+    );
+}
+
+#[test]
+fn every_file_gives_the_java_control_flow() {
+    if std::env::var_os("WARD_CORPUS_PYTHON").is_none() {
+        return;
+    }
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/corpus");
+    let syntax =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../ward-frontend/tests/fixtures/python");
+    let none: Arc<dyn BuiltinNames> = Arc::new(|_: &BTreeSet<String>| BTreeSet::new());
+    let _ = none;
+    let (mut files, mut different, mut elapsed) = (0, Vec::new(), std::time::Duration::ZERO);
+    for name in FOLDERS {
+        let root = if name.ends_with("syntax") {
+            syntax.clone()
+        } else {
+            base.join("out").join(name)
+        };
+        let folder = root.file_name().unwrap().to_owned();
+        let folder = if name.ends_with("syntax") {
+            "python".into()
+        } else {
+            folder
+        };
+        for file in sources(&root) {
+            let text = fs::read_to_string(&file).unwrap();
+            let path = file.canonicalize().unwrap();
+            let unit =
+                SourceUnit::new(path.to_string_lossy(), AnalysisLanguage::Python, text).unwrap();
+            let tree = PythonFrontend.parse(&unit).tree;
+            let start = Instant::now();
+            let actual: String = PythonControlFlow
+                .lower(&unit, &tree)
+                .graphs
+                .iter()
+                .map(render_control_flow)
+                .collect();
+            elapsed += start.elapsed();
+            let relative = file.strip_prefix(&root).unwrap();
+            let golden = base
+                .join("dump")
+                .join(&folder)
+                .join(format!("{}.cfg", relative.display()));
+            files += 1;
+            if actual != fs::read_to_string(golden).unwrap() {
+                different.push(relative.display().to_string());
+            }
+        }
+    }
+    eprintln!(
+        "python control flow: {files} files, {} ms",
+        elapsed.as_millis()
+    );
     assert!(files > 0);
     assert!(
         different.is_empty(),

@@ -145,3 +145,91 @@ pub fn elements(node: &SyntaxNode) -> Vec<&SyntaxNode> {
 pub fn identifier(name: &SyntaxNode) -> String {
     dotted_name(name)
 }
+
+/// The number of parts of a binary construct such as `target = value`.
+pub const THREE_PARTS: usize = 3;
+
+/// Whether `node` is a token (no children) that spells `word`.
+#[must_use]
+pub fn is_token(node: &SyntaxNode, word: &str) -> bool {
+    node.children.is_empty() && text(node) == word
+}
+
+/// The index of the first token among `parts` that spells `word`.
+#[must_use]
+pub fn index_of_token(parts: &[SyntaxNode], word: &str) -> Option<usize> {
+    parts.iter().position(|part| is_token(part, word))
+}
+
+/// The text of the first token under `node`, empty when there is none.
+#[must_use]
+pub fn first_text(node: &SyntaxNode) -> String {
+    tokens(node)
+        .first()
+        .map_or_else(String::new, |t| text(t).to_owned())
+}
+
+/// The first node of kind `kind` in `node` or below it, in source order.
+#[must_use]
+pub fn first_of_kind<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t SyntaxNode> {
+    if node.kind == kind {
+        return Some(node);
+    }
+    node.children
+        .iter()
+        .find_map(|child| first_of_kind(child, kind))
+}
+
+/// The texts of the tokens under `node`.
+#[must_use]
+pub fn words(node: &SyntaxNode) -> Vec<String> {
+    tokens(node)
+        .into_iter()
+        .map(|t| text(t).to_owned())
+        .collect()
+}
+
+/// Whether `word` is an ASCII identifier: a letter or `_`, then letters, digits or `_`.
+#[must_use]
+pub fn is_identifier(word: &str) -> bool {
+    let mut chars = word.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// The statements of a block or file, the sequence levels and one-child wrappers removed.
+#[must_use]
+pub fn leaves(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let mut found = Vec::new();
+    collect_leaves(node, &mut found);
+    found
+}
+
+const SEQUENCES: [&str; 4] = ["file_input", "block", "stmt", "simple_stmts"];
+const WRAPPERS: [&str; 6] = [
+    "simple_stmt",
+    "small_stmt",
+    "flow_stmt",
+    "import_stmt",
+    "compound_stmt",
+    "async_stmt",
+];
+
+fn collect_leaves<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
+    let parts: Vec<&SyntaxNode> = node
+        .children
+        .iter()
+        .filter(|child| !child.children.is_empty())
+        .collect();
+    if SEQUENCES.contains(&node.kind.as_str()) {
+        for part in parts {
+            collect_leaves(part, found);
+        }
+    } else if WRAPPERS.contains(&node.kind.as_str()) && parts.len() == 1 {
+        collect_leaves(parts[0], found);
+    } else {
+        found.push(node);
+    }
+}

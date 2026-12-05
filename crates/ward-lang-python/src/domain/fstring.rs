@@ -85,7 +85,7 @@ fn field(token: &[char], start: usize, uses: &mut Vec<Use>) -> usize {
     index
 }
 
-const fn is_quote(current: &char) -> bool {
+pub const fn is_quote(current: &char) -> bool {
     matches!(current, '\'' | '"')
 }
 
@@ -126,7 +126,7 @@ fn bracket_depth(token: &[char], end: usize) -> i32 {
     depth
 }
 
-fn skip_string(token: &[char], open: usize) -> usize {
+pub fn skip_string(token: &[char], open: usize) -> usize {
     let quote = token[open];
     let mut index = open + 1;
     while index < token.len() && token[index] != quote {

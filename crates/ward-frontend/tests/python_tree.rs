@@ -25,7 +25,7 @@ fn every_syntax_fixture_gives_the_java_tree() {
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
     names.sort();
-    assert_eq!(names.len(), 18);
+    assert_eq!(names.len(), 26);
     for name in names {
         let text = fs::read_to_string(root().join("fixtures/python").join(&name)).unwrap();
         let parsed = PythonFrontend.parse(&unit(&text));
