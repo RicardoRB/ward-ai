@@ -245,3 +245,52 @@ pub fn inner_serializable(outer_serializable: bool) -> FindBoxed {
             .collect()
     })
 }
+
+fn is_static_initializer(member: &SyntaxNode) -> bool {
+    member.children.iter().any(|c| c.kind == "block") && member.children.iter().any(|c| c.kind == "'static'")
+}
+
+fn static_writes(class: &SyntaxNode, member: &SyntaxNode, name: &str, mode: &str, types: &JavaRegex) -> bool {
+    let Some(body) = members::body(class) else {
+        return false;
+    };
+    let declaration = members::declaration_of(member);
+    let mut in_initializers = usize::from(text(member).contains('='));
+    let mut elsewhere = 0;
+    for other in members::members(body) {
+        let writes = writes_in(other, name);
+        if is_static_initializer(other) {
+            in_initializers += writes;
+        } else {
+            elsewhere += writes;
+        }
+    }
+    match mode {
+        "outside" => elsewhere > 0,
+        "initializer" => elsewhere == 0 && in_initializers >= SEVERAL,
+        _ => types.is_match(&type_text(declaration)),
+    }
+}
+
+/// A public or protected static field that is not final, by how it is written.
+pub fn static_field_writes(mode: String, types: JavaRegex) -> FindBoxed {
+    Box::new(move |root, _| {
+        let mut hits = Vec::new();
+        for visit in visits(root, &|k| k == CLASS) {
+            for (member, declaration) in field_members(visit.node) {
+                let modifiers = holder_modifiers(member);
+                let has = |name: &str| modifiers.iter().any(|m| m == name);
+                if !(has("static") && !has("final") && (has("public") || has("protected"))) {
+                    continue;
+                }
+                hits.extend(
+                    field_names(declaration)
+                        .into_iter()
+                        .filter(|name| static_writes(visit.node, member, name, &mode, &types))
+                        .map(|name| Hit::with(member.span, name)),
+                );
+            }
+        }
+        hits
+    })
+}

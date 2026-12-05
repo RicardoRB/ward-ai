@@ -7,6 +7,7 @@ use crate::domain::checks::curly;
 use crate::domain::checks::design;
 use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
+use crate::domain::checks::hidden_field;
 use crate::domain::checks::serialization;
 use crate::domain::checks::initialization;
 use crate::domain::checks::lifecycle;
@@ -158,6 +159,17 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     })));
     all.push(("inner-serializable".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, serialization::inner_serializable(body.boolean_or("outer-serializable", false)?))
+    })));
+    all.push(("hidden-field".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let options = hidden_field::HiddenOptions {
+            ignore_constructor_parameter: body.boolean_or("ignore-constructor-parameter", false)?,
+            ignore_setter: body.boolean_or("ignore-setter", false)?,
+        };
+        built(body, hidden_field::hidden_field(options))
+    })));
+    all.push(("static-field-writes".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let types = JavaRegex::new(&body.string_or("types", "")?).map_err(|error| BodyError::Invalid(error.to_string()))?;
+        built(body, serialization::static_field_writes(body.required("mode")?, types))
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))

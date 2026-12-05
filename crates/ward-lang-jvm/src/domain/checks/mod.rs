@@ -30,6 +30,7 @@ pub mod field_accesses;
 pub mod field_checks;
 pub mod field_design;
 pub mod serialization;
+pub mod hidden_field;
 pub mod inherited;
 pub mod format_string;
 pub mod numbers;
