@@ -1,0 +1,34 @@
+//! The project a native gate reads: the root and the build tool that resolves its dependencies.
+
+use std::path::PathBuf;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BuildTool {
+    Maven,
+    Gradle,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Project {
+    pub root: PathBuf,
+    pub build_tool: BuildTool,
+    /// Whether `./mvnw` (or `./gradlew`) exists, which replaces the executable on `PATH`.
+    pub wrapper: bool,
+}
+
+impl Project {
+    /// The executable that runs the build: the wrapper when the project has one.
+    pub fn build_executable(&self) -> &'static str {
+        match (self.build_tool, self.wrapper) {
+            (BuildTool::Maven, true) => "./mvnw",
+            (BuildTool::Maven, false) => "mvn",
+            (BuildTool::Gradle, true) => "./gradlew",
+            (BuildTool::Gradle, false) => "gradle",
+        }
+    }
+}
+
+/// Reads the name a build file gives the project; the SBOM root component takes it.
+pub trait ProjectNameReader {
+    fn read(&self, project: &Project) -> Option<String>;
+}

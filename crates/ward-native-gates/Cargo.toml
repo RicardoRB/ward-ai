@@ -1,0 +1,15 @@
+[package]
+name = "ward-native-gates"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+# POM files and the Maven reactor.
+quick-xml = "0.42"
+# License and notice patterns, and the TGF lines of the Maven dependency plugin.
+regex = "1"
+# Decision points of the gates, as the JUL logs of 0.12.x; the CLI installs the stderr logger.
+log = "0.4"

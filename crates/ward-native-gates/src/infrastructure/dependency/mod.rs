@@ -1,0 +1,3 @@
+//! Readers of the dependency inventory, one per package manager.
+
+pub mod maven;
