@@ -157,7 +157,7 @@ fn order(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError
 }
 
 fn duplicate(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
-    Ok(unit(DuplicateCheck::new(filter(body, table.clone())?, body.strings("items")?, body.string("key")?, body.required("message")?)))
+    Ok(unit(DuplicateCheck::new(filter(body, table.clone())?, body.strings("items")?, body.string("key")?, body.optional_strings("accessors")?, body.required("message")?)))
 }
 
 fn reassigned_binding(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
