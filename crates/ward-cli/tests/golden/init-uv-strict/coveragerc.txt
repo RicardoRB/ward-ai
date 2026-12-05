@@ -1,0 +1,10 @@
+# managed-by: ward preset=strict
+[run]
+branch = True
+omit =
+    .venv/*
+    .ward/*
+    mutants/*
+
+[report]
+show_missing = True

@@ -2,6 +2,7 @@
 
 use crate::domain::partial::PathExistence;
 use crate::domain::paths;
+use crate::domain::project::PathKinds;
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
@@ -24,6 +25,16 @@ impl PathExistence for FilePathExistence {
             (Ok(real), Ok(rest)) => real.join(rest),
             _ => absolute,
         }
+    }
+}
+
+impl PathKinds for FilePathExistence {
+    fn is_directory(&self, path: &Path) -> bool {
+        path.is_dir()
+    }
+
+    fn is_file(&self, path: &Path) -> bool {
+        path.is_file()
     }
 }
 

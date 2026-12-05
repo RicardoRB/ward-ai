@@ -1,0 +1,5 @@
+CHANGED: Created Ward-owned OpenCode command and edit/write integration (or refreshed it).
+Capabilities: [FEEDBACK, POST_EDIT]
+<ROOT>/.opencode/commands/ward-check.md
+<ROOT>/.opencode/plugins/ward-edit-write.js
+exit 0

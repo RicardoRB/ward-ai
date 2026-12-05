@@ -653,6 +653,7 @@ dependencies = [
  "regex",
  "serde_json",
  "toml",
+ "ureq",
  "ward-analysis-api",
  "ward-analysis-engine",
  "ward-frontend",
