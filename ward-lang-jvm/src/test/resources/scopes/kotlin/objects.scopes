@@ -1,0 +1,38 @@
+module
+  function entries @1:5
+  class Registry @13:8
+  function @1:1
+    parameter pairs @1:13
+    block @1:52
+      constant listener @2:9
+      class @2:38 open
+        variable calls @3:13
+        function run @4:22
+        function @4:9
+          block @4:28
+      lambda @9:22
+        parameter key @9:25 [destructured]
+        parameter value @9:30 [destructured]
+      lambda @10:17
+        parameter text @10:19
+  class @13:1
+    constant names @14:17
+    function add @16:9
+    function @16:5
+      parameter name @16:13
+      block @16:27
+references
+  2:9 listener write -> block constant listener @2:9
+  3:13 calls write -> class variable calls @3:13
+  5:13 calls read -> class variable calls @3:13
+  5:13 calls write -> class variable calls @3:13
+  8:5 listener read -> block constant listener @2:9
+  9:12 pairs read -> function parameter pairs @1:13
+  9:40 key read -> lambda parameter key @9:25
+  9:46 value read -> lambda parameter value @9:30
+  10:10 filter read -> unresolved
+  10:35 text read -> lambda parameter text @10:19
+  14:17 names write -> class constant names @14:17
+  14:25 mutableListOf read -> unresolved
+  17:9 names read -> class constant names @14:17
+  17:19 name read -> function parameter name @16:13
