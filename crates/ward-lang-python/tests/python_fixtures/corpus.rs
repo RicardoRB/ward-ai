@@ -1,7 +1,7 @@
 //! The Python rules over the pinned corpora (Healthchecks and CTFd), compared with the committed
 //! per-rule counts of `ward-cli/src/test/resources/benchmark/*-corpus-report.txt`. Each test is
-//! skipped unless its variable names the extracted archive (`WARD_CORPUS_PYTHON`,
-//! `WARD_CORPUS_FLASK`). A rule whose check is not registered yet is listed as not run and left out
+//! skipped unless `WARD_CORPUS_PYTHON` is set; the sources sit in the fixed folder
+//! `target/corpus/out` of the repository, like the other corpus tests. A rule whose check is not registered yet is listed as not run and left out
 //! of the comparison; every other rule must report the committed count.
 
 use super::common::{check_of, engine, repository, rules};
@@ -84,11 +84,12 @@ const KNOWN_EXTRA: [(&str, &str, usize); 2] = [
     ),
 ];
 
-fn verify(variable: &str, report: &str) {
-    let Ok(root) = std::env::var(variable) else {
+fn verify(folder: &str, report: &str) {
+    if std::env::var_os("WARD_CORPUS_PYTHON").is_none() {
         return;
-    };
-    let units = sources(Path::new(&root));
+    }
+    let root = repository().join("target/corpus/out").join(folder);
+    let units = sources(&root);
     let rules = selected();
     let registry = CheckRegistry::new(python_providers()).expect("registry");
     let (runner, frontends) = engine(registry);
@@ -188,10 +189,10 @@ fn verify(variable: &str, report: &str) {
 
 #[test]
 fn healthchecks_reports_the_committed_counts() {
-    verify("WARD_CORPUS_PYTHON", "python-corpus-report.txt");
+    verify("python/healthchecks-5.0.3", "python-corpus-report.txt");
 }
 
 #[test]
 fn ctfd_reports_the_committed_counts() {
-    verify("WARD_CORPUS_FLASK", "flask-corpus-report.txt");
+    verify("flask/CTFd-3.8.9", "flask-corpus-report.txt");
 }
