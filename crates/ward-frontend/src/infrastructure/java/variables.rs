@@ -59,11 +59,25 @@ impl B<'_, '_> {
         }
         let mut c: Vec<J> = self.mods(p).into_iter().map(|m| self.varmod(m)).collect();
         let mut id = Vec::new();
+        let mut dots: Option<usize> = None;
         for y in ch(p) {
             match y.kind() {
                 "modifiers" => {}
-                "..." => c.push(self.t(y)),
-                _ if is_annotation(y) => c.push(self.annotation(y)),
+                "..." => {
+                    dots = Some(c.len());
+                    c.push(self.t(y));
+                }
+                // The grammar writes the annotations of a varargs before its ellipsis.
+                _ if is_annotation(y) => {
+                    let annotation = self.annotation(y);
+                    match dots {
+                        Some(at) => {
+                            c.insert(at, annotation);
+                            dots = Some(at + 1);
+                        }
+                        None => c.push(annotation),
+                    }
+                }
                 "identifier" | "underscore_pattern"
                     if !c.is_empty()
                     || p.kind() == "formal_parameter"
