@@ -19,6 +19,7 @@ mod handlers;
 pub mod helpers;
 mod logging;
 pub mod shapes;
+mod slots;
 pub mod support;
 
 pub use ancestor::{Boundary, ancestor_check};
@@ -36,4 +37,5 @@ pub use dunder::dunder_return;
 pub use formats::{dot_format, percent_format};
 pub use handlers::{comparison_operator, handler_body};
 pub use logging::{logging_args, logging_format, min_max_builtin, module_order, strict_call};
+pub use slots::*;
 pub use support::{Find, Hit};
