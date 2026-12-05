@@ -32,7 +32,7 @@ impl ResultCache for FileResultCache {
         let written = std::fs::create_dir_all(&self.directory).and_then(|()| std::fs::write(&temporary, value)).and_then(|()| std::fs::rename(&temporary, &entry));
         if written.is_err() {
             let _ = std::fs::remove_file(&temporary);
-            log::debug!("event=secrets-cache result=not-written");
+            log::trace!("event=secrets-cache result=not-written");
         }
     }
 }
