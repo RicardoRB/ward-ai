@@ -103,6 +103,6 @@ impl CoverageGate<'_> {
             summary = format!("{summary} {}", describe("Branch", branches, limit, branches_below));
         }
         let status = if lines_below || branches_below { Status::Failed } else { Status::Passed };
-        GateOutcome { name: self.name.clone(), status, summary, errors: 0, warnings: 0, findings: Vec::new() }
+        GateOutcome { name: self.name.clone(), status, summary, errors: 0, warnings: 0, findings: Vec::new(), stderr: String::new() }
     }
 }

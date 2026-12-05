@@ -1,0 +1,9 @@
+Usage: ward vulnerabilities update [-hV] [--verbose] [-C=<dir>]
+Download or refresh the advisory databases of the project's ecosystems.
+  -C, --directory=<dir>   Run as if started in <dir> (default: current
+                            directory).
+  -h, --help              Show this help message and exit.
+  -V, --version           Print version information and exit.
+      --verbose           Enable diagnostic logs on stderr.
+
+Exit codes: 0 = databases current, 2 = a download failed or no project

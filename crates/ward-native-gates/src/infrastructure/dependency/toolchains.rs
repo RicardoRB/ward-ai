@@ -61,7 +61,7 @@ mod tests {
         let tools = [BuildTool::Maven, BuildTool::Gradle, BuildTool::Npm, BuildTool::Pnpm, BuildTool::Yarn, BuildTool::Bun, BuildTool::Uv, BuildTool::Poetry, BuildTool::Pip, BuildTool::Cargo, BuildTool::SwiftPm, BuildTool::Xcode, BuildTool::Dotnet];
         let dependencies = ToolchainDependencies::new(Rc::new(Nothing), true);
         for tool in tools {
-            let project = Project { root: PathBuf::from("/nonexistent-ward"), build_tool: tool, wrapper: false };
+            let project = Project::new(PathBuf::from("/nonexistent-ward"), tool, false);
             let runs_a_tool = matches!(tool, BuildTool::Maven | BuildTool::Gradle);
             assert_eq!(dependencies.read(&project).is_err(), runs_a_tool, "{tool:?}");
         }

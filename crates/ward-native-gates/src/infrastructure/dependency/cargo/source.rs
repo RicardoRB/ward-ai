@@ -1,8 +1,7 @@
 //! The Cargo inventory of a project from `Cargo.lock` and the manifests of its workspace.
-//! shortcut: the lockfile must sit in the project root; 0.12.x also looked in the parent folders
-//! up to the repository root, which needs the repository root in `Project`.
 
 use super::lock::{read, CargoLockfile};
+use crate::infrastructure::dependency::lock_files::{relative as lock_relative, root_with};
 use super::manifest::{members, CargoManifest};
 use crate::domain::dependency::{DependencyInventory, DependencySource, InventoryError, ModuleDependencies, PackageId};
 use crate::domain::module_builder::ModuleBuilder;
@@ -24,9 +23,9 @@ impl DependencySource for CargoDependencySource {
             manifests.push(CargoManifest::read(root, &dir)?);
         }
         let project_name = root.to_string_lossy();
-        let lock_file = root.join(LOCK);
+        let lock_file = root_with(project, &[LOCK]).join(LOCK);
         let inventory = if lock_file.is_file() {
-            locked(&project_name, &lock_file, &manifests)?
+            locked(&project_name, &lock_file, &lock_relative(root, &lock_file), &manifests)?
         } else if manifests.iter().any(|member| !member.declared.is_empty()) {
             return Err(InventoryError::new(&project_name, LOCK, "the project declares dependencies and has no lockfile", &format!("run `{FIX}`")));
         } else {
@@ -37,15 +36,15 @@ impl DependencySource for CargoDependencySource {
     }
 }
 
-fn locked(project: &str, file: &Path, manifests: &[CargoManifest]) -> Result<DependencyInventory, InventoryError> {
-    let text = std::fs::read_to_string(file).map_err(|_| InventoryError::new(project, LOCK, "it cannot be read", "check the file's permissions"))?;
-    let lock = read(&text).map_err(|reason| InventoryError::new(project, LOCK, &reason, &format!("run `{FIX}` with a supported version")))?;
-    let modules: Result<Vec<ModuleDependencies>, InventoryError> = manifests.iter().map(|member| module(project, &lock, member)).collect();
+fn locked(project: &str, file: &Path, label: &str, manifests: &[CargoManifest]) -> Result<DependencyInventory, InventoryError> {
+    let text = std::fs::read_to_string(file).map_err(|_| InventoryError::new(project, label, "it cannot be read", "check the file's permissions"))?;
+    let lock = read(&text).map_err(|reason| InventoryError::new(project, label, &reason, &format!("run `{FIX}` with a supported version")))?;
+    let modules: Result<Vec<ModuleDependencies>, InventoryError> = manifests.iter().map(|member| module(project, &lock, label, member)).collect();
     Ok(DependencyInventory::new(modules?))
 }
 
-fn module(project: &str, lock: &CargoLockfile, member: &CargoManifest) -> Result<ModuleDependencies, InventoryError> {
-    let mut builder = ModuleBuilder::new(LOCK, true);
+fn module(project: &str, lock: &CargoLockfile, label: &str, member: &CargoManifest) -> Result<ModuleDependencies, InventoryError> {
+    let mut builder = ModuleBuilder::new(label, true);
     let mut seeds = Vec::new();
     for (name, scope) in &member.declared {
         let Some(ids) = lock.by_name.get(name) else {
@@ -53,7 +52,7 @@ fn module(project: &str, lock: &CargoLockfile, member: &CargoManifest) -> Result
                 continue;
             }
             let reason = format!("the lockfile has no entry for {name} declared in {}", member.manifest);
-            return Err(InventoryError::new(project, LOCK, &reason, &format!("run `{FIX}`")));
+            return Err(InventoryError::new(project, label, &reason, &format!("run `{FIX}`")));
         };
         for id in ids {
             builder.direct(id, *scope, &member.manifest);
@@ -61,7 +60,7 @@ fn module(project: &str, lock: &CargoLockfile, member: &CargoManifest) -> Result
         }
     }
     reach(&mut builder, lock, seeds);
-    builder.build(&member.path).map_err(|reason| InventoryError::new(project, LOCK, &reason, &format!("run `{FIX}`")))
+    builder.build(&member.path).map_err(|reason| InventoryError::new(project, label, &reason, &format!("run `{FIX}`")))
 }
 
 fn reach(builder: &mut ModuleBuilder, lock: &CargoLockfile, seeds: Vec<PackageId>) {
@@ -94,7 +93,7 @@ mod tests {
         for (name, content) in files {
             fs::write(root.join(name), content).unwrap();
         }
-        let result = CargoDependencySource.read(&Project { root: root.clone(), build_tool: BuildTool::Cargo, wrapper: false });
+        let result = CargoDependencySource.read(&Project::new(root.clone(), BuildTool::Cargo, false));
         let _ = fs::remove_dir_all(&root);
         result
     }
@@ -130,5 +129,20 @@ mod tests {
         let lock = "[[package]]\nname = \"sibling\"\nversion = \"0.1.0\"\n";
         let inventory = read_project(&[manifest, ("Cargo.lock", lock)]).unwrap();
         assert_eq!(inventory.entry_count(), 0);
+    }
+
+    #[test]
+    fn a_lockfile_in_a_folder_above_the_project_is_read_up_to_the_repository_root() {
+        let repo = std::env::temp_dir().join(format!("ward-cargowalk-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&repo);
+        fs::create_dir_all(repo.join("crate")).unwrap();
+        fs::write(repo.join("crate/Cargo.toml"), MANIFEST.1).unwrap();
+        fs::write(repo.join("Cargo.lock"), "[").unwrap();
+        let mut project = Project::new(repo.join("crate"), BuildTool::Cargo, false);
+        assert!(CargoDependencySource.read(&project).unwrap_err().reason.contains("no lockfile"));
+        project.repository_root = repo.clone();
+        let error = CargoDependencySource.read(&project).unwrap_err();
+        let _ = fs::remove_dir_all(&repo);
+        assert_eq!((error.subject.as_str(), error.reason.as_str()), ("../Cargo.lock", "it is not valid TOML"));
     }
 }

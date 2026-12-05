@@ -17,9 +17,17 @@ pub struct SecretRule {
     pub message: String,
 }
 
-/// Where a match begins: 1-based line and column (in code points).
+/// Where a match begins: 1-based line and column (in UTF-16 units, as Java counts).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SecretMatch {
     pub line: u32,
     pub column: u32,
+}
+
+/// The result of one rule on one file.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RuleRun {
+    pub matches: Vec<SecretMatch>,
+    /// The regex engine gave up on the file, so the rule did not finish it.
+    pub over_budget: bool,
 }

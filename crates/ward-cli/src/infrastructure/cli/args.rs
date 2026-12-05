@@ -32,12 +32,13 @@ pub enum Topic {
     Sbom,
     Licenses,
     Loop,
+    Vulnerabilities,
+    VulnerabilitiesUpdate,
     Rules,
     RulesList,
     RulesShow,
     RulesEnable,
     RulesDisable,
-    Vulnerabilities,
 }
 
 /// The arguments of `ward sbom` and `ward licenses`; the scopes are checked when the command runs.
@@ -98,6 +99,8 @@ pub enum Action {
     Licenses(DocumentArgs),
     Loop(LoopArgs),
     Rules(RulesArgs),
+    /// `ward vulnerabilities update`, with its `--directory`.
+    VulnerabilitiesUpdate(Option<PathBuf>),
     Other(String),
 }
 
@@ -480,8 +483,8 @@ fn command_action(name: &str, rest: &[String], base: usize, jobs_default: Option
         "sbom" => document_action(rest, base, Topic::Sbom),
         "licenses" => document_action(rest, base, Topic::Licenses),
         "loop" => loop_action(rest, base),
-        "rules" => rules_action(rest, base),
         "vulnerabilities" => vulnerabilities_action(rest, base),
+        "rules" => rules_action(rest, base),
         other => Action::Other(other.to_owned()),
     }
 }
@@ -547,15 +550,24 @@ fn loop_args(found: &Found) -> Result<LoopArgs, String> {
     })
 }
 
-/// The `vulnerabilities` group runs through its subcommand only; `update` is left to the port of
-/// the advisory database refresh (#1055), so it is still not available.
 fn vulnerabilities_action(rest: &[String], base: usize) -> Action {
     let words: Vec<(usize, &String)> = rest.iter().enumerate().filter(|(_, word)| word.as_str() != VERBOSE).collect();
-    match words.first() {
-        None => Action::Usage(Topic::Vulnerabilities),
-        Some((_, word)) if word.as_str() == "update" => Action::Other("vulnerabilities update".to_owned()),
-        Some((_, word)) if word.starts_with('-') => Action::Error { message: format!("Unknown option: '{word}'"), topic: Topic::Vulnerabilities },
-        Some((at, word)) => Action::Error { message: format!("Unmatched argument at index {}: '{word}'", base + at), topic: Topic::Vulnerabilities },
+    let Some(&(at, name)) = words.first() else {
+        return Action::Usage(Topic::Vulnerabilities);
+    };
+    match name.as_str() {
+        "update" => vulnerabilities_update(&rest[at + 1..], base + at + 1),
+        other if other.starts_with('-') => Action::Error { message: format!("Unknown option: '{other}'"), topic: Topic::Vulnerabilities },
+        other => Action::Error { message: format!("Unmatched argument at index {}: '{other}'", base + at), topic: Topic::Vulnerabilities },
+    }
+}
+
+fn vulnerabilities_update(rest: &[String], base: usize) -> Action {
+    match Scanner::new(DETECT_OPTIONS.iter().collect(), rest, base, false).scan() {
+        Err(message) => Action::Error { message, topic: Topic::VulnerabilitiesUpdate },
+        Ok(found) if found.has(HELP) => Action::Help(Topic::VulnerabilitiesUpdate),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) => Action::VulnerabilitiesUpdate(found.last("--directory").map(PathBuf::from)),
     }
 }
 
@@ -724,6 +736,15 @@ mod tests {
         assert!(!parse(&words("check"), None).verbose);
         assert_eq!(action("doctor --anything"), Action::Other("doctor".to_owned()));
         assert_eq!(action("detect"), Action::Detect(None));
+        assert_eq!(action("vulnerabilities"), Action::Usage(Topic::Vulnerabilities));
+        assert_eq!(action("vulnerabilities --verbose"), Action::Usage(Topic::Vulnerabilities));
+        assert_eq!(action("vulnerabilities update"), Action::VulnerabilitiesUpdate(None));
+        assert_eq!(action("vulnerabilities --verbose update -C d"), Action::VulnerabilitiesUpdate(Some(PathBuf::from("d"))));
+        assert_eq!(action("vulnerabilities update -h"), Action::Help(Topic::VulnerabilitiesUpdate));
+        assert_eq!(action("vulnerabilities update -V"), Action::Version);
+        assert!(matches!(action("vulnerabilities update --nope"), Action::Error { topic: Topic::VulnerabilitiesUpdate, .. }));
+        assert_eq!(message("vulnerabilities bogus"), "Unmatched argument at index 1: 'bogus'");
+        assert_eq!(message("vulnerabilities --bogus"), "Unknown option: '--bogus'");
         assert_eq!(
             action("loop x --agent-command a -C d --max-iterations 2 --allow-dirty"),
             Action::Loop(LoopArgs {

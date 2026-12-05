@@ -156,7 +156,7 @@ fn sources_only(dir: &Path) -> Option<Project> {
 
 /// The projects at most four directories below `root`, without the modules of another project, by
 /// root and language name.
-fn projects_below(root: &Path) -> Vec<Project> {
+pub(super) fn projects_below(root: &Path) -> Vec<Project> {
     let mut candidates: Vec<Project> = Vec::new();
     for dir in jvm::directories_below(root, jvm::MAX_SEARCH_DEPTH) {
         if let Some(project) = project_at(&dir) {

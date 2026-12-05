@@ -305,6 +305,20 @@ fn the_document_commands_report_bad_scopes_and_missing_projects_with_exit_code_t
 }
 
 #[test]
+fn the_vulnerabilities_group_has_the_help_and_usage_of_the_jar_and_needs_a_project() {
+    assert_run(&["vulnerabilities", "update", "--help"], "help-vulnerabilities-update.txt", 0);
+    let project = Project::from("documents");
+    let usage = project.ward(&["vulnerabilities"]);
+    assert_eq!((usage.status.code(), stderr(&usage)), (Some(2), golden("help-vulnerabilities.txt")));
+    let empty = std::env::temp_dir().join(format!("ward-cli-novuln-{}", std::process::id()));
+    fs::create_dir_all(&empty).expect("dir");
+    let none = Command::new(env!("CARGO_BIN_EXE_ward")).args(["vulnerabilities", "update"]).current_dir(&empty).output().expect("run ward");
+    let _ = fs::remove_dir_all(&empty);
+    assert_eq!(none.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&none.stderr).contains("ward vulnerabilities update: No supported project detected in "));
+}
+
+#[test]
 fn output_writes_the_json_to_a_file_and_the_text_to_stdout() {
     let project = Project::from("commands");
     let file = project.0.join("report.json");

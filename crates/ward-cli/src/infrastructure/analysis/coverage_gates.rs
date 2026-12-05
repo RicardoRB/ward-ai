@@ -1,4 +1,4 @@
-//! The `coverage` and `crap` gates over the file system and the Python frontend.
+//! The `coverage` and `crap` gates over the file system and the Python and Java frontends.
 
 use crate::application::analysis::SourceUnits;
 use crate::application::command_gate::CommandQualityGate;
@@ -8,11 +8,14 @@ use crate::domain::gate::{GateResult, GateStatus, QualityGate};
 use crate::domain::process::CommandExecutor;
 use crate::domain::project::{BuildTool, Project};
 use crate::infrastructure::analysis::core_gates::into_result;
+use crate::infrastructure::analysis::java_functions;
+use crate::infrastructure::analysis::minimum_gates::{self, CoverageMinimumGate};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, SystemTime};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::python::PythonFrontend;
 use ward_native_gates::application::coverage::{
     CoverageFiles, CoverageGate, CoverageSettings, CrapGate, CrapSettings, FunctionMeasures, SourceFile, SourceListing,
@@ -49,30 +52,38 @@ impl CoverageFiles for FileSystemCoverage {
     }
 }
 
-/// The Python files of the project, and the functions in them.
-pub struct PythonSources {
+/// The Python and Java files of the project, and the functions in them.
+pub struct ProjectSources {
     units: Rc<dyn SourceUnits>,
 }
 
-impl SourceListing for PythonSources {
+impl SourceListing for ProjectSources {
     fn sources(&self, root: &Path) -> Vec<SourceFile> {
-        let units = self.units.read(root, &[AnalysisLanguage::Python]).unwrap_or_default();
+        let units = self.units.read(root, &[AnalysisLanguage::Python, AnalysisLanguage::Java]).unwrap_or_default();
         units.iter().map(|unit| SourceFile { path: unit.path().to_owned(), text: unit.text().to_owned() }).collect()
     }
 }
 
-impl FunctionMeasures for PythonSources {
+impl FunctionMeasures for ProjectSources {
     fn functions(&self, file: &SourceFile) -> Result<Option<Vec<Function>>, String> {
-        if !file.path.ends_with(".py") {
+        let (language, frontend): (AnalysisLanguage, &dyn LanguageFrontend) = if file.path.ends_with(".py") {
+            (AnalysisLanguage::Python, &PythonFrontend)
+        } else if file.path.ends_with(".java") {
+            (AnalysisLanguage::Java, &JavaFrontend)
+        } else {
             return Ok(None);
-        }
-        let unit = SourceUnit::new(&file.path, AnalysisLanguage::Python, &file.text).map_err(|_| "invalid source".to_owned())?;
-        let parsed = PythonFrontend.parse(&unit);
+        };
+        let unit = SourceUnit::new(&file.path, language, &file.text).map_err(|_| "invalid source".to_owned())?;
+        let parsed = frontend.parse(&unit);
         if !parsed.diagnostics.is_empty() {
             return Err("syntax errors".to_owned());
         }
         let mut found = Vec::new();
-        measure(&parsed.tree, &mut found);
+        if language == AnalysisLanguage::Java {
+            java_functions::measure(&parsed.tree, &mut found);
+        } else {
+            measure(&parsed.tree, &mut found);
+        }
         Ok(Some(found))
     }
 }
@@ -107,13 +118,13 @@ fn measure(node: &SyntaxNode, found: &mut Vec<Function>) {
 
 pub struct CoverageNativeGates {
     executor: Rc<dyn CommandExecutor>,
-    sources: Rc<PythonSources>,
+    sources: Rc<ProjectSources>,
     others: Box<dyn NativeGates>,
 }
 
 impl CoverageNativeGates {
     pub fn new(executor: Rc<dyn CommandExecutor>, units: Rc<dyn SourceUnits>, others: Box<dyn NativeGates>) -> CoverageNativeGates {
-        CoverageNativeGates { executor, sources: Rc::new(PythonSources { units }), others }
+        CoverageNativeGates { executor, sources: Rc::new(ProjectSources { units }), others }
     }
 }
 
@@ -122,13 +133,16 @@ impl NativeGates for CoverageNativeGates {
         if TYPES.contains(&check.gate_type.as_str()) && check.minimum.is_some() == (check.gate_type == "coverage") {
             return Box::new(ReportGate { check: check.clone(), sources: Rc::clone(&self.sources), executor: Rc::clone(&self.executor) });
         }
+        if minimum_gates::TYPES.contains(&check.gate_type.as_str()) && check.minimum.is_some() {
+            return Box::new(CoverageMinimumGate::new(check.clone(), Rc::clone(&self.executor)));
+        }
         self.others.create(check, focus)
     }
 }
 
 struct ReportGate {
     check: GateConfiguration,
-    sources: Rc<PythonSources>,
+    sources: Rc<ProjectSources>,
     executor: Rc<dyn CommandExecutor>,
 }
 
@@ -200,9 +214,9 @@ mod tests {
 
     const SOURCE: &str = "def risky(a, b):\n    if a and b:\n        return 1\n    elif a or b:\n        for _ in range(3):\n            pass\n    return [x for x in b if x]\n\n\ndef plain():\n    def inner():\n        if True:\n            pass\n    return 1\n";
 
-    fn sources() -> PythonSources {
+    fn sources() -> ProjectSources {
         let executor: Rc<dyn CommandExecutor> = Rc::new(ProcessCommandExecutor);
-        PythonSources { units: Rc::new(FileSystemSourceUnits::new(executor)) }
+        ProjectSources { units: Rc::new(FileSystemSourceUnits::new(executor)) }
     }
 
     #[test]
@@ -262,6 +276,19 @@ mod tests {
 
     fn strict_none() -> GateConfiguration {
         GateConfiguration { gate_type: "coverage".to_owned(), minimum: Some(1), ..GateConfiguration::simple("coverage", true, &[]) }
+    }
+
+    #[test]
+    fn the_crap_gate_scores_java_methods_from_the_same_lcov_report() {
+        let (project, dir) = project("java");
+        assert!(std::fs::write(dir.join("A.java"), "class A {\n  int f(int a) {\n    if (a > 0 && a < 9) { return 1; }\n    return 2;\n  }\n}\n").is_ok());
+        std::thread::sleep(Duration::from_millis(1100));
+        assert!(std::fs::write(dir.join("coverage.lcov"), "SF:A.java\nDA:3,0\nDA:4,0\nend_of_record\n").is_ok());
+        let mut crap = GateConfiguration { gate_type: "crap".to_owned(), ..GateConfiguration::simple("crap", true, &[]) };
+        crap.coverage.crap_max = Some(5);
+        let scored = gates().create(&crap, &[]).execute(&project);
+        assert_eq!((scored.status, scored.summary.as_deref()), (GateStatus::Failed, Some("1 function(s) scored, 1 above 5")));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

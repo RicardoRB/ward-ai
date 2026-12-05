@@ -29,7 +29,7 @@ impl CommandRunner for Recorded {
 fn maven(name: &str) -> String {
     let root = fixtures().join(name);
     let output = std::fs::read_to_string(root.join("mvn-output.txt")).expect("recorded output");
-    let project = Project { root, build_tool: BuildTool::Maven, wrapper: false };
+    let project = Project::new(root, BuildTool::Maven, false);
     let source = MavenDependencySource::new(Rc::new(Recorded(output)), false);
     render(&source.read(&project).expect("inventory"))
 }
@@ -45,7 +45,7 @@ fn maven_managed_equals_expected() {
 }
 
 fn node(name: &str, build_tool: BuildTool) -> String {
-    let project = Project { root: fixtures().join(name), build_tool, wrapper: false };
+    let project = Project::new(fixtures().join(name), build_tool, false);
     render(&NodeDependencySource.read(&project).expect("inventory"))
 }
 
@@ -57,7 +57,7 @@ fn npm_lockfile_versions_1_to_3_equal_expected() {
 }
 
 fn python(name: &str, build_tool: BuildTool) -> String {
-    let project = Project { root: fixtures().join(name), build_tool, wrapper: false };
+    let project = Project::new(fixtures().join(name), build_tool, false);
     render(&PythonDependencySource.read(&project).expect("inventory"))
 }
 
@@ -90,7 +90,7 @@ fn node_fixtures_of_every_package_manager_equal_expected() {
 #[test]
 fn cargo_fixtures_equal_expected() {
     for name in ["cargo", "cargo-workspace"] {
-        let project = Project { root: fixtures().join(name), build_tool: BuildTool::Cargo, wrapper: false };
+        let project = Project::new(fixtures().join(name), BuildTool::Cargo, false);
         assert_eq!(render(&CargoDependencySource.read(&project).expect("inventory")), expected(name), "{name}");
     }
 }
@@ -98,7 +98,7 @@ fn cargo_fixtures_equal_expected() {
 #[test]
 fn swift_fixtures_equal_expected() {
     for (name, tool) in [("swiftpm", BuildTool::SwiftPm), ("xcode", BuildTool::Xcode)] {
-        let project = Project { root: fixtures().join(name), build_tool: tool, wrapper: false };
+        let project = Project::new(fixtures().join(name), tool, false);
         assert_eq!(render(&SwiftDependencySource.read(&project).expect("inventory")), expected(name), "{name}");
     }
 }
@@ -106,7 +106,7 @@ fn swift_fixtures_equal_expected() {
 #[test]
 fn dotnet_fixtures_equal_expected() {
     for name in ["dotnet-assets", "dotnet-lock"] {
-        let project = Project { root: fixtures().join(name), build_tool: BuildTool::Dotnet, wrapper: false };
+        let project = Project::new(fixtures().join(name), BuildTool::Dotnet, false);
         assert_eq!(render(&DotnetDependencySource.read(&project).expect("inventory")), expected(name), "{name}");
     }
 }
@@ -135,13 +135,13 @@ fn copy_tree(from: &Path, to: &Path) {
 
 #[test]
 fn gradle_fixtures_equal_expected() {
-    let locked = Project { root: fixtures().join("gradle-locked"), build_tool: BuildTool::Gradle, wrapper: false };
+    let locked = Project::new(fixtures().join("gradle-locked"), BuildTool::Gradle, false);
     let source = GradleDependencySource::new(Rc::new(Recorded(String::new())), false);
     assert_eq!(render(&source.read(&locked).expect("inventory")), expected("gradle-locked"));
     let copy = std::env::temp_dir().join(format!("ward-gradle-multi-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&copy);
     copy_tree(&fixtures().join("gradle-multi"), &copy);
-    let multi = Project { root: copy.clone(), build_tool: BuildTool::Gradle, wrapper: false };
+    let multi = Project::new(copy.clone(), BuildTool::Gradle, false);
     let source = GradleDependencySource::new(Rc::new(WritesListing(fixtures().join("gradle-multi").join("tsv"))), false);
     let rendered = render(&source.read(&multi).expect("inventory"));
     let _ = std::fs::remove_dir_all(&copy);

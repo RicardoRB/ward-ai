@@ -141,6 +141,12 @@ impl Project {
     }
 }
 
+/// The projects nested below a project root, each with a build file of its own.
+pub trait ProjectDiscovery {
+    /// The projects below `root`, not `root` itself, sorted by path.
+    fn nested(&self, root: &Path) -> Vec<Project>;
+}
+
 /// Finds the project that contains a directory.
 pub trait ProjectInspection {
     fn detect(&self, start: &Path) -> Option<Project>;

@@ -86,7 +86,7 @@ mod tests {
             fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
             fs::write(root.join(name), content).unwrap();
         }
-        let result = DotnetDependencySource.read(&Project { root: root.clone(), build_tool: BuildTool::Dotnet, wrapper: false });
+        let result = DotnetDependencySource.read(&Project::new(root.clone(), BuildTool::Dotnet, false));
         let _ = fs::remove_dir_all(&root);
         result
     }

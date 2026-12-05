@@ -10,7 +10,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 
 pub fn project() -> Project {
-    Project { root: PathBuf::from("/work/demo"), build_tool: BuildTool::Maven, wrapper: false }
+    Project::new(PathBuf::from("/work/demo"), BuildTool::Maven, false)
 }
 
 pub fn dependency(ecosystem: Ecosystem, name: &str, version: &str, scope: DependencyScope, direct: bool) -> Dependency {
