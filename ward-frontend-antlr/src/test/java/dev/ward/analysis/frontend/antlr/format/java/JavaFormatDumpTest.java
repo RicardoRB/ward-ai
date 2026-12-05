@@ -32,27 +32,42 @@ class JavaFormatDumpTest {
       Map.of(
           "default",
           Map.of(
-              "indent-width", "4",
-              "indent-style", "space",
-              "line-width", "100",
-              "continuation-indent-size", "8",
-              "max-blank-lines", "1"
+              "indent-width",
+              "4",
+              "indent-style",
+              "space",
+              "line-width",
+              "100",
+              "continuation-indent-size",
+              "8",
+              "max-blank-lines",
+              "1"
           ),
           "narrow",
           Map.of(
-              "indent-width", "2",
-              "indent-style", "space",
-              "line-width", "40",
-              "continuation-indent-size", "4",
-              "max-blank-lines", "0"
+              "indent-width",
+              "2",
+              "indent-style",
+              "space",
+              "line-width",
+              "40",
+              "continuation-indent-size",
+              "4",
+              "max-blank-lines",
+              "0"
           ),
           "tabs",
           Map.of(
-              "indent-width", "4",
-              "indent-style", "tab",
-              "line-width", "60",
-              "continuation-indent-size", "8",
-              "max-blank-lines", "2"
+              "indent-width",
+              "4",
+              "indent-style",
+              "tab",
+              "line-width",
+              "60",
+              "continuation-indent-size",
+              "8",
+              "max-blank-lines",
+              "2"
           )
       );
 
