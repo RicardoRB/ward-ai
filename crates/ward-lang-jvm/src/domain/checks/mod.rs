@@ -31,6 +31,7 @@ pub mod field_checks;
 pub mod field_design;
 pub mod serialization;
 pub mod hidden_field;
+pub mod lazy_loops;
 pub mod inherited;
 pub mod format_string;
 pub mod numbers;

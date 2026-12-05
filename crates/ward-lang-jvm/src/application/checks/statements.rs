@@ -8,6 +8,7 @@ use crate::domain::checks::design;
 use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
 use crate::domain::checks::hidden_field;
+use crate::domain::checks::lazy_loops;
 use crate::domain::checks::serialization;
 use crate::domain::checks::initialization;
 use crate::domain::checks::lifecycle;
@@ -23,7 +24,7 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 47] = [
+    let table: [Plain; 50] = [
         ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
@@ -31,6 +32,9 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("immutable-field", field_design::immutable_field),
         ("singular-field", field_design::singular_field),
         ("uninitialized-field", field_design::uninitialized_field),
+        ("lazy-initialization", lazy_loops::lazy_initialization),
+        ("loop-condition", lazy_loops::loop_condition),
+        ("private-lambda-field", lazy_loops::private_lambda_field),
         ("transient-field-not-restored", serialization::transient_field_not_restored),
         ("bad-serializable-field", serialization::bad_serializable_field),
         ("chaining-constructor", lifecycle::chaining_constructor),
