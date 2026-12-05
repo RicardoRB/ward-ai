@@ -129,6 +129,18 @@ impl RuleEngine {
     ) -> Vec<AnalysisFinding> {
         super::symbols::run(units, frontends, dependencies, rules, files)
     }
+
+    /// The findings of the duplicate-code rules among `rules`: each is compared over the tokens of
+    /// every unit of its language, on this engine's work limit.
+    #[must_use]
+    pub fn run_duplicates(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        rules: &[RuleDefinition],
+    ) -> Vec<AnalysisFinding> {
+        super::duplicates::run(rules, units, frontends, &self.limit)
+    }
 }
 
 fn by_language(frontends: &[FrontendSupport]) -> Support {

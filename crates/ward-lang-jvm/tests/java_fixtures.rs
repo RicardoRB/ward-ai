@@ -224,7 +224,14 @@ fn run_case(
 #[test]
 fn every_implemented_java_rule_matches_its_fixtures() {
     let registry = CheckRegistry::new(java_providers()).expect("registry");
-    let known: Vec<String> = registry.names().iter().map(|n| (*n).to_owned()).collect();
+    // The whole-run checks (duplicate-code, unused-definition, cyclic-import) are registered by the
+    // shared provider, but the Java slice runs and measures them with its own vocabulary later.
+    let known: Vec<String> = registry
+        .names()
+        .iter()
+        .filter(|name| !matches!(**name, "duplicate-code" | "unused-definition" | "cyclic-import"))
+        .map(|n| (*n).to_owned())
+        .collect();
     let only: Vec<String> = std::env::var("WARD_FIXTURES_CHECK")
         .map(|v| v.split(',').map(str::to_owned).collect())
         .unwrap_or_default();

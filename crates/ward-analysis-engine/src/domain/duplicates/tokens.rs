@@ -1,0 +1,104 @@
+//! The tokens that duplicate detection compares: the leaves of a syntax tree in source order.
+//! Comments, layout newlines and error nodes are left out, as copy detectors do.
+//!
+//! shortcut: only the Python grammar names its literal, identifier and annotation kinds here; the
+//! other languages compare exact text until their slice adds a vocabulary.
+
+use super::options::DuplicateCodeOptions;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, Span, SyntaxNode};
+
+const LITERAL: &str = "<literal>";
+const IDENTIFIER: &str = "<identifier>";
+const SEPARATOR: char = '\u{0}';
+const TEXT: &str = "text";
+const SKIPPED: [&str; 3] = ["comment", "error", "NL"];
+
+/// A token: the value two tokens are compared by, and where it sits in its file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Token {
+    /// What two tokens are compared by.
+    pub value: String,
+    /// The place of the token.
+    pub span: Span,
+}
+
+struct Vocabulary {
+    literals: &'static [&'static str],
+    identifiers: &'static [&'static str],
+    annotations: &'static [&'static str],
+}
+
+const fn vocabulary(language: AnalysisLanguage) -> Vocabulary {
+    match language {
+        AnalysisLanguage::Python => Vocabulary {
+            literals: &["STRING", "NUMBER"],
+            identifiers: &["NAME"],
+            annotations: &["decorator"],
+        },
+        _ => Vocabulary {
+            literals: &[],
+            identifiers: &[],
+            annotations: &[],
+        },
+    }
+}
+
+/// The tokens of `root`, a tree of `language`, in source order.
+#[must_use]
+pub fn tokens_of(
+    root: &SyntaxNode,
+    language: AnalysisLanguage,
+    options: &DuplicateCodeOptions,
+) -> Vec<Token> {
+    let mut tokens = Vec::new();
+    collect(root, &vocabulary(language), options, &mut tokens);
+    tokens
+}
+
+fn collect(
+    node: &SyntaxNode,
+    vocabulary: &Vocabulary,
+    options: &DuplicateCodeOptions,
+    tokens: &mut Vec<Token>,
+) {
+    if skipped(node, vocabulary, options) {
+        return;
+    }
+    if node.children.is_empty() {
+        if let Some(text) = node.fields.get(TEXT) {
+            tokens.push(Token {
+                value: value(&node.kind, text, vocabulary, options),
+                span: node.span,
+            });
+        }
+    } else {
+        for child in &node.children {
+            collect(child, vocabulary, options, tokens);
+        }
+    }
+}
+
+fn skipped(node: &SyntaxNode, vocabulary: &Vocabulary, options: &DuplicateCodeOptions) -> bool {
+    SKIPPED.contains(&node.kind.as_str())
+        || (options.ignore_annotations && vocabulary.annotations.contains(&node.kind.as_str()))
+}
+
+fn value(
+    kind: &str,
+    text: &str,
+    vocabulary: &Vocabulary,
+    options: &DuplicateCodeOptions,
+) -> String {
+    if options.ignore_literals && vocabulary.literals.contains(&kind) {
+        return LITERAL.to_owned();
+    }
+    if options.ignore_identifiers && vocabulary.identifiers.contains(&kind) {
+        return IDENTIFIER.to_owned();
+    }
+    // Layout tokens such as Python's NEWLINE carry the next line's indentation as their text.
+    if text.trim().is_empty() {
+        kind.to_owned()
+    } else {
+        format!("{kind}{SEPARATOR}{text}")
+    }
+}

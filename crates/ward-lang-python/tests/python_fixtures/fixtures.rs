@@ -71,11 +71,15 @@ fn positions(
         std::slice::from_ref(rule),
         &BTreeMap::new(),
     );
+    let duplicates = engine
+        .0
+        .run_duplicates(&units, &engine.1, std::slice::from_ref(rule));
     Ok(result
         .findings()
         .iter()
         .chain(project.iter())
         .chain(symbols.iter())
+        .chain(duplicates.iter())
         .filter(|f| f.file().is_none_or(|path| path == name))
         .filter(|f| f.rule_id() == rule.id())
         .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))

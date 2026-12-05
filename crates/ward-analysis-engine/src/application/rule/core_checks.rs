@@ -39,11 +39,12 @@ impl CheckProvider for CoreCheckProvider {
             ("unused-binding".to_owned(), factory(unused_binding)),
             ("unused-definition".to_owned(), factory(whole_run)),
             ("cyclic-import".to_owned(), factory(whole_run)),
+            ("duplicate-code".to_owned(), factory(whole_run)),
         ])
     }
 }
 
-/// A check of the whole run (`RuleEngine::run_symbols` reads the summaries): over one unit it
+/// A check of the whole run (`RuleEngine::run_symbols` and `run_duplicates` read the project): over one unit it
 /// finds nothing, so a per-unit run may compile it.
 fn whole_run(_body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
     Ok(unit(WholeRunCheck))

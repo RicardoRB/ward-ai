@@ -3,6 +3,7 @@ mod cache;
 mod checks;
 mod common;
 mod core_checks;
+mod duplicates;
 mod end_to_end;
 mod graph_cycles;
 mod engine;
