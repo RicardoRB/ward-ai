@@ -489,7 +489,7 @@ impl B<'_, '_> {
 
     /// `static` in a JavaScript class: the lexer reads it as an `Identifier` outside strict code.
     fn static_name(&self, n: Node) -> J {
-        if self.ts() {
+        if self.ts() || self.strict_words.contains(&n.start_byte()) {
             return self.lit(n);
         }
         r(

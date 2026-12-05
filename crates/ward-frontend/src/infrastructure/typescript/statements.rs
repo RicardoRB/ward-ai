@@ -343,12 +343,14 @@ impl B<'_, '_> {
     /// `varModifier`.
     pub(super) fn var_modifier(&self, m: Node) -> J {
         if !self.ts() && m.kind() == "let" {
+            let kind = if self.strict_words.contains(&m.start_byte()) {
+                "StrictLet"
+            } else {
+                "NonStrictLet"
+            };
             return r(
                 "varModifier",
-                vec![r(
-                    "let_",
-                    vec![self.tk("NonStrictLet", m.start_byte(), m.end_byte())],
-                )],
+                vec![r("let_", vec![self.tk(kind, m.start_byte(), m.end_byte())])],
             );
         }
         r("varModifier", vec![self.lit(m)])

@@ -153,6 +153,9 @@ pub(super) struct B<'s, 'a> {
     pub(super) dialect: Dialect,
     /// Byte offsets of the `;` tokens that a nested `eos` already took.
     pub(super) consumed: RefCell<HashSet<usize>>,
+    /// Byte offsets of the `let` and `static` words that the JavaScript lexer reads in strict
+    /// mode, as `StrictLet` and `Static`.
+    pub(super) strict_words: HashSet<usize>,
 }
 
 /// The children of a node, without comments.

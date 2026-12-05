@@ -5,6 +5,7 @@
 mod builder;
 mod classes;
 mod expressions;
+mod flow;
 mod frontend;
 mod functions;
 mod jsx;

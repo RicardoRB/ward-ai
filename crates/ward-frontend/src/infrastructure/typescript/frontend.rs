@@ -3,6 +3,7 @@
 
 use super::builder::{B, Dialect};
 use super::classes::accessor_gap;
+use super::flow;
 use super::node::{Comment, convert, place};
 use crate::infrastructure::source::Src;
 use std::cell::RefCell;
@@ -48,11 +49,27 @@ impl TypeScriptFrontend {
 }
 
 impl JavaScriptFrontend {
-    /// The shaped tree of `text`, or the place of the first syntax error.
+    /// The shaped tree of `text`, or the place of the first syntax error, read as the Java
+    /// `JavaScriptSessions` reads it: a file marked `@flow` is parsed without its Flow type syntax,
+    /// which keeps every position. A file without the pragma is parsed as written; only when that
+    /// fails is it tried again without type syntax, and that tree is kept only if it has no syntax
+    /// error.
     ///
     /// # Errors
     /// Returns the 1-based line and column of the first `ERROR` or `MISSING` node.
     pub fn shape_text(text: &str) -> Result<SyntaxNode, (usize, usize)> {
+        if flow::marked(text) {
+            return Self::shape_plain(&flow::strip_always(text));
+        }
+        let plain = Self::shape_plain(text);
+        if plain.is_ok() {
+            return plain;
+        }
+        let stripped = Self::shape_plain(&flow::strip_always(text));
+        if stripped.is_ok() { stripped } else { plain }
+    }
+
+    fn shape_plain(text: &str) -> Result<SyntaxNode, (usize, usize)> {
         let language: Language = tree_sitter_javascript::LANGUAGE.into();
         shape_with(text, &language, Dialect::JavaScript)
     }
@@ -86,6 +103,10 @@ fn shape_with(
         leaves,
         dialect,
         consumed: RefCell::new(HashSet::new()),
+        strict_words: match dialect {
+            Dialect::JavaScript => flow::strict_words(text),
+            Dialect::TypeScript => HashSet::new(),
+        },
     };
     let shaped = b.program(root);
     let comments: Vec<Comment> = comments.iter().map(|&(s, e)| b.comment(s, e)).collect();
