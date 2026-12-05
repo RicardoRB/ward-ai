@@ -54,6 +54,16 @@ pub struct AnalysisSettings {
     pub unsupported: Vec<String>,
 }
 
+/// The `report`, `minimum-branches` and `max` keys of a `coverage` or `crap` check.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CoverageSettings {
+    /// Project-relative report paths or globs; empty means the conventional report.
+    pub reports: Vec<String>,
+    pub minimum_branches: Option<u32>,
+    /// The CRAP score above which a function is a finding.
+    pub crap_max: Option<u32>,
+}
+
 /// One `[checks.<name>]` table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GateConfiguration {
@@ -68,6 +78,7 @@ pub struct GateConfiguration {
     pub analysis: AnalysisSettings,
     /// `exclude-paths` of a `secrets` check: globs of root-relative paths it does not scan.
     pub exclude_paths: Vec<String>,
+    pub coverage: CoverageSettings,
 }
 
 impl GateConfiguration {
@@ -83,6 +94,7 @@ impl GateConfiguration {
             minimum: None,
             analysis: AnalysisSettings::default(),
             exclude_paths: Vec::new(),
+            coverage: CoverageSettings::default(),
         }
     }
 

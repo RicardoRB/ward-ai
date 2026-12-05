@@ -4,3 +4,4 @@ pub mod build_policy;
 pub mod license;
 pub mod vulnerability;
 pub mod secrets;
+pub mod coverage;

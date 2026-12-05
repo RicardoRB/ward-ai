@@ -247,12 +247,12 @@ fn native_gates_are_reported_as_not_available_yet_and_never_pass() {
     let project = Project::from("native");
     let out = project.ward(&["check", "--format", "json"]);
     let json = stdout(&out);
-    for gate in ["ward", "format", "secrets", "coverage"] {
+    for gate in ["ward", "format", "secrets", "trust"] {
         assert!(json.contains(&format!("\"name\":\"{gate}\"")), "{json}");
     }
     assert!(json.contains("\"status\":\"UNAVAILABLE\""));
     assert!(json.contains("not available in the Rust build yet"), "{json}");
-    for gate in ["ward", "coverage"] {
+    for gate in ["ward", "trust"] {
         assert!(!json.contains(&format!("\"name\":\"{gate}\",\"type\":\"{gate}\",\"status\":\"PASSED\"")), "{json}");
     }
     assert_eq!(out.status.code(), Some(1));
