@@ -100,13 +100,8 @@ fn committed(report: &str) -> (usize, BTreeMap<String, usize>) {
 /// The reviewed differences: `missing-function-docstring` also reports a method that overrides a
 /// method of a base class imported from another module of the project, because the resolved-imports
 /// view that exempts it is not ported yet. The number is how many findings more than the committed
-/// report, so a fix or a regression changes it and fails the test. `cyclic-import` is a graph rule
-/// that the Java corpus run never evaluates (`GraphRules` run only in the gate), so its committed
-/// zero is not a result; Healthchecks has two cycles and CTFd has a real runtime cycle (`CTFd/__init__.py` imports `CTFd.admin`
-/// in `create_app`, which imports `CTFd.utils.exports`, which imports `CTFd`).
-const KNOWN_EXTRA: [(&str, &str, usize); 4] = [
-    ("python-corpus-report.txt", "ward:python/cyclic-import", 2),
-    ("flask-corpus-report.txt", "ward:python/cyclic-import", 1),
+/// report, so a fix or a regression changes it and fails the test.
+const KNOWN_EXTRA: [(&str, &str, usize); 2] = [
     (
         "python-corpus-report.txt",
         "ward:python/missing-function-docstring",
@@ -131,11 +126,18 @@ fn verify(folder: &str, report: &str) {
     let result = runner.run(&units, &frontends, &rules);
     let mut found: BTreeMap<String, std::collections::BTreeSet<(String, usize)>> = BTreeMap::new();
     let project = runner.run_project(&units, &frontends, &rules);
+    // Graph rules (`cyclic-import`) run only in the gate, not in the corpus run that the committed
+    // reports come from, so they are left out here; their fixtures and gate tests cover them.
+    let symbol_rules: Vec<RuleDefinition> = rules
+        .iter()
+        .filter(|rule| rule.id() != "ward:python/cyclic-import")
+        .cloned()
+        .collect();
     let symbols = runner.run_symbols(
         &units,
         &frontends,
         &dependencies(),
-        &rules,
+        &symbol_rules,
         &templates(&root),
     );
     let duplicates = runner.run_duplicates(&units, &frontends, &rules);

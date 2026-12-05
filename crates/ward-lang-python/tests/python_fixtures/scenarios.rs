@@ -66,3 +66,14 @@ fn a_validator_of_another_file_proves_the_redirect() {
         vec!["pkg/views.py:12"]
     );
 }
+
+#[test]
+fn a_later_handler_of_a_base_class_declared_in_another_file_hides_the_finding() {
+    let errors = "class Base(Exception):\n    pass\n\n\nclass Sub(Base):\n    pass\n";
+    let caught = "from errors import Base, Sub\n\n\ndef run():\n    try:\n        go()\n    except Sub:\n        raise\n    except Base:\n        log()\n";
+    let wrong_way = "from errors import Base, Sub\n\n\ndef run():\n    try:\n        go()\n    except Base:\n        raise\n    except Sub:\n        log()\n";
+    let first = [("errors.py", errors), ("caught.py", caught)];
+    assert!(project_lines("try-except-raise", &first).is_empty());
+    let second = [("errors.py", errors), ("wrong.py", wrong_way)];
+    assert_eq!(project_lines("try-except-raise", &second), vec!["wrong.py:7"]);
+}

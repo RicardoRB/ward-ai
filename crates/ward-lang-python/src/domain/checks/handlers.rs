@@ -3,7 +3,10 @@ use super::exceptions::Scope;
 use super::helpers::of_kinds;
 use super::shapes::{blocks, has_keyword, statements};
 use super::support::{FindBoxed, Hit};
-use ward_analysis_api::domain::ir::SyntaxNode;
+use crate::domain::scopes::project::ProjectClasses;
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, UnitViews};
+use ward_analysis_engine::domain::rule::RuleMatch;
 use ward_analysis_engine::domain::check::{spaced_text, text};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
@@ -21,34 +24,80 @@ fn single(attempt: &SyntaxNode) -> bool {
             .is_some_and(|b| statements(b).len() == 1)
 }
 
-/// An `except` clause whose body is wholly matched by `body`; with `sole`, only in a `try` that
-/// has one handler, no `else` or `finally` and one statement; with `unless_later`, not when a later
-/// handler of the `try` catches every type of the clause.
-pub fn handler_body(body: JavaRegex, sole: bool, unless_later: bool) -> FindBoxed {
-    Box::new(move |root, _| {
+/// A check of the `except` clauses whose body is wholly matched by `body`; with `sole`, only in a
+/// `try` that has one handler, no `else` or `finally` and one statement; with `unless_later`, not
+/// when a later handler of the `try` catches every type of the clause, the exception classes of the
+/// other modules of the project read through the scopes of the unit when it has them.
+pub struct HandlerBodyCheck {
+    body: JavaRegex,
+    sole: bool,
+    unless_later: bool,
+    message: String,
+}
+
+impl HandlerBodyCheck {
+    /// The check with the message of the rule.
+    #[must_use]
+    pub const fn new(body: JavaRegex, sole: bool, unless_later: bool, message: String) -> Self {
+        Self {
+            body,
+            sole,
+            unless_later,
+            message,
+        }
+    }
+
+    fn find(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+        project: ProjectClasses,
+    ) -> Vec<RuleMatch> {
+        let scope = self
+            .unless_later
+            .then(|| Scope::of(root, unit, project));
         let mut found = Vec::new();
-        let scope = unless_later.then(|| Scope::of(root));
         for visit in of_kinds(root, &["try_stmt"]) {
-            if sole && !single(visit.node) {
+            if self.sole && !single(visit.node) {
                 continue;
             }
             let kids = &visit.node.children;
             for (index, clause) in kids.iter().enumerate() {
                 let matched = kids
                     .get(index + 2)
-                    .is_some_and(|b| body.is_whole_match(text(b).trim()));
+                    .is_some_and(|b| self.body.is_whole_match(text(b).trim()));
                 if clause.kind == "except_clause"
                     && matched
                     && !scope
                         .as_ref()
                         .is_some_and(|scope| caught_later(scope, kids, index))
                 {
-                    found.push(Hit::at(clause.span));
+                    found.push(RuleMatch::at(clause.span, self.message.clone()));
                 }
             }
         }
         found
-    })
+    }
+}
+
+impl RuleCheck for HandlerBodyCheck {
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        self.find(root, unit, ProjectClasses::new())
+    }
+
+    fn matches_viewed(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+        views: &UnitViews,
+    ) -> Vec<RuleMatch> {
+        let project = views
+            .scopes
+            .as_ref()
+            .map(ScopeView::project_class_bases)
+            .unwrap_or_default();
+        self.find(root, unit, project)
+    }
 }
 
 fn caught_later(scope: &Scope, kids: &[SyntaxNode], index: usize) -> bool {

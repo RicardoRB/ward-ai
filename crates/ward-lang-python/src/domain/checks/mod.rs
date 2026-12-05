@@ -64,7 +64,7 @@ pub use docstring::docstring_check;
 pub use dunder::dunder_return;
 pub use format_index::format_index;
 pub use formats::{dot_format, percent_format};
-pub use handlers::{comparison_operator, handler_body};
+pub use handlers::{HandlerBodyCheck, comparison_operator};
 pub use imports::{ImportOrderCheck, ungrouped_imports};
 pub use logging::{logging_args, logging_format, min_max_builtin, module_order, strict_call};
 pub use modified::modified_iteration;

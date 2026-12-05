@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::{DependencySupport, LanguageFrontend};
+use ward_analysis_api::domain::port::{DependencySupport, LanguageFrontend, ProjectContext};
 use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine, RuleFile,
 };
@@ -126,7 +126,7 @@ pub fn symbol_places(rule: &str, sources: &[(&str, &str)], files: &[(&str, &str)
 }
 
 /// The `path:line` places `ward:python/<rule>` reports over the Python `sources` (path, text) read
-/// together, so a call can follow into another file.
+/// together, so a call can follow into another file, with the scopes of the project.
 pub fn project_lines(rule: &str, sources: &[(&str, &str)]) -> Vec<String> {
     let registry = CheckRegistry::new(python_providers()).expect("registry");
     let (runner, frontends) = engine(registry);
@@ -134,6 +134,13 @@ pub fn project_lines(rule: &str, sources: &[(&str, &str)]) -> Vec<String> {
         .iter()
         .map(|(path, text)| SourceUnit::new(*path, AnalysisLanguage::Python, *text).expect("unit"))
         .collect();
+    let project = ProjectContext {
+        units: units.clone(),
+        files: std::collections::BTreeMap::new(),
+        frontend: Arc::new(PythonFrontend),
+    };
+    let frontends: Vec<FrontendSupport> =
+        frontends.iter().map(|support| support.for_project(&project)).collect();
     let chosen: Vec<_> = rules()
         .into_iter()
         .filter(|candidate| candidate.id() == format!("ward:python/{rule}"))

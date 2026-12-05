@@ -19,7 +19,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("same-module-call".to_owned(), with_body(same_module_call)),
         ("class-override".to_owned(), with_body(class_override)),
         ("docstring".to_owned(), with_body(docstring)),
-        ("handler-body".to_owned(), with_body(handler_body)),
+        ("handler-body".to_owned(), handler_body_factory()),
         (
             "comparison-operator".to_owned(),
             with_body(comparison_operator),
@@ -154,14 +154,18 @@ fn comparison_operator(body: &RuleBody) -> Result<c::support::FindBoxed, BodyErr
         .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
 }
 
-fn handler_body(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
-    let pattern =
-        JavaRegex::new(&body.required("body")?).map_err(|e| BodyError::Invalid(e.to_string()))?;
-    Ok(c::handler_body(
-        pattern,
-        body.boolean_or("sole", false)?,
-        body.boolean_or("unless-later", false)?,
-    ))
+fn handler_body_factory() -> CheckFactory {
+    CheckFactory::new(|body: &RuleBody| {
+        let pattern = JavaRegex::new(&body.required("body")?)
+            .map_err(|e| BodyError::Invalid(e.to_string()))?;
+        let check = c::HandlerBodyCheck::new(
+            pattern,
+            body.boolean_or("sole", false)?,
+            body.boolean_or("unless-later", false)?,
+            body.required("message")?,
+        );
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })
 }
 
 fn aliased_text(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
