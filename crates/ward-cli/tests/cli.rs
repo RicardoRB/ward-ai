@@ -390,14 +390,14 @@ fn the_edit_profile_reports_only_the_findings_of_the_edited_files() {
 }
 
 #[test]
-fn a_ward_check_that_sets_an_architecture_table_is_not_run_without_it() {
+fn a_ward_check_that_sets_a_key_the_rust_build_lacks_is_not_run_without_it() {
     let project = Project::from("python");
     let toml = project.0.join("ward.toml");
     let text = fs::read_to_string(&toml).expect("ward.toml");
-    fs::write(&toml, text.replace("uses = \"ward\"\n", "uses = \"ward\"\ncycles = []\n")).expect("write");
+    fs::write(&toml, text.replace("uses = \"ward\"\n", "uses = \"ward\"\njava-classpath = [\"lib\"]\n")).expect("write");
     let (report, code) = project.normalised(&["check", "--gate", "ward"]);
     assert!(report.contains("✗ ward — unavailable"), "{report}");
-    assert!(report.contains("sets cycles which the Rust build does not support yet"), "{report}");
+    assert!(report.contains("sets java-classpath which the Rust build does not support yet"), "{report}");
     assert_eq!(code, 1);
 }
 

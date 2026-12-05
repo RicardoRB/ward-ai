@@ -11,9 +11,9 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::rc::Rc;
 use ward_analysis_api::application::sha256;
-use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit, finding_order};
+use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, AnalysisSeverity, SourceUnit, finding_order};
 use ward_analysis_api::domain::port::DependencySupport;
-use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine};
+use ward_analysis_engine::application::rule::{architecture, FrontendSupport, RuleEngine, CYCLES, INDEPENDENCE, LAYERS};
 use ward_analysis_engine::application::selection::RuleSet;
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleRunResult};
 
@@ -98,13 +98,33 @@ impl AnalysisGate {
         let run = cached.result;
         let mut findings = run.findings().to_vec();
         findings.extend(engine.run_project_with_files(units, &frontends, rules, project));
-        findings.extend(engine.run_symbols(units, &frontends, &dependencies, rules, &files));
+        // The architecture rules read only the dependency edges, so only the symbols pass gets them.
+        let symbols: Vec<RuleDefinition> = rules.iter().cloned().chain(self.architecture_rules()).collect();
+        findings.extend(engine.run_symbols(units, &frontends, &dependencies, &symbols, &files));
         findings.extend(engine.run_duplicates(units, &frontends, rules));
         let mut findings = RuleEngine::without_declared(findings, units, &frontends);
         findings.sort_by(finding_order);
         findings.dedup();
         let kept = self.focused(excluded(findings, set));
         RuleRunResult::new(kept, run.execution_errors().to_vec(), run.not_run().to_vec())
+    }
+
+    /// The rules of the check's `layers`, `cycles` and `independence` tables, as 0.12.x builds them.
+    fn architecture_rules(&self) -> Vec<RuleDefinition> {
+        let settings = &self.settings;
+        let rule = |id: &str, body: String| RuleDefinition::new(id, ENGINE_LANGUAGES, RuleCapability::Scopes, AnalysisSeverity::Error, body);
+        let mut rules = Vec::new();
+        if !settings.layers.is_empty() {
+            log::debug!("event=architecture-boundaries count={}", settings.layers.len());
+            rules.push(rule(LAYERS, architecture::layers_body(&settings.layers)));
+        }
+        if !settings.cycle_roots.is_empty() {
+            rules.push(rule(CYCLES, settings.cycle_roots.join(",")));
+        }
+        if !settings.independence.is_empty() {
+            rules.push(rule(INDEPENDENCE, architecture::tables_body(&settings.independence)));
+        }
+        rules.into_iter().filter_map(Result::ok).collect()
     }
 
     /// The manifest files the project checks read; none without a manifest reader.
@@ -163,6 +183,8 @@ fn project_version(engine: &str, frontends: &[FrontendSupport]) -> String {
         .collect();
     if digest.iter().all(String::is_empty) { engine.to_owned() } else { format!("{engine}+{}", sha256(&digest.join("|"))) }
 }
+
+const ENGINE_LANGUAGES: [AnalysisLanguage; 8] = [AnalysisLanguage::Java, AnalysisLanguage::Python, AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript, AnalysisLanguage::Swift, AnalysisLanguage::CSharp, AnalysisLanguage::Kotlin, AnalysisLanguage::Rust];
 
 fn excluded(findings: Vec<AnalysisFinding>, set: &RuleSet) -> Vec<AnalysisFinding> {
     if set.exclude_paths().is_empty() {
@@ -322,6 +344,7 @@ mod tests {
             rules: rules.iter().map(|r| (*r).to_owned()).collect(),
             rules_file: None,
             unsupported: unsupported.iter().map(|r| (*r).to_owned()).collect(),
+            ..AnalysisSettings::default()
         }
     }
 

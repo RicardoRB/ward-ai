@@ -3,6 +3,7 @@
 //! each rule reads what it needs.
 
 mod accessibility;
+pub mod architecture;
 mod cyclic;
 mod unused;
 
@@ -32,7 +33,7 @@ pub(super) fn run(
 ) -> Vec<AnalysisFinding> {
     let chosen: Vec<&RuleDefinition> = rules
         .iter()
-        .filter(|rule| is_symbols_rule(rule) && has_check(rule))
+        .filter(|rule| is_symbols_rule(rule) && has_check(rule) || architecture::is_rule(rule))
         .collect();
     if chosen.is_empty() {
         return Vec::new();
@@ -54,6 +55,9 @@ pub(super) fn run(
     }
     for rule in chosen.iter().filter(|rule| cyclic::is_rule(rule)) {
         findings.extend(cyclic::findings(rule, &edges));
+    }
+    for rule in chosen.iter().filter(|rule| architecture::is_rule(rule)) {
+        findings.extend(architecture::findings(rule, &edges));
     }
     findings
 }
