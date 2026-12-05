@@ -163,6 +163,7 @@ fn views_of(
         flow: frontend.flow().map(|lowering| FlowView {
             graphs: lowering.lower(unit, root).graphs,
             related: related.of(unit.path()),
+            files: related.files_of(unit.path()),
         }),
     }
 }

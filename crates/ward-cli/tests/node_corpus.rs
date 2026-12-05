@@ -16,11 +16,6 @@ use ward_analysis_engine::domain::rule::{OptionValue, RuleDefinition, apply_opti
 use ward_cli::application::analysis::DependencyAdapters;
 use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, bundled_toolkit};
 
-/// The counts that differ from 0.12.x until the engine pieces they need are ported, with the count
-/// this build gives: the test fails when one changes, so a fix removes its line.
-const KNOWN_DIFFERENCES: [(&str, usize, &str); 1] =
-    [("ward:typescript/dom-xss", 1, "NodeProgramData: a parameter every caller feeds from a constant array")];
-
 const SKIPPED_FOLDERS: [&str; 4] = ["target", "build", "dist", "mutants"];
 
 fn repository() -> PathBuf {
@@ -121,13 +116,7 @@ fn reported(name: &str, rules: &[RuleDefinition]) -> BTreeMap<String, usize> {
 }
 
 fn assert_same(found: &BTreeMap<String, usize>, reported: &BTreeMap<String, usize>) {
-    let mut expected = reported.clone();
-    for (id, count, reason) in KNOWN_DIFFERENCES {
-        if found.contains_key(id) || expected.contains_key(id) {
-            eprintln!("known difference ({reason}): {id}");
-            expected.insert(id.to_owned(), count);
-        }
-    }
+    let expected = reported;
     let ids: BTreeSet<&String> = found.keys().chain(expected.keys()).collect();
     let differ: Vec<String> = ids
         .into_iter()

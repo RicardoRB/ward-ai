@@ -374,14 +374,6 @@ fn run_case(
     None
 }
 
-/// Fixture results that wait on a piece of 0.12.x that Rust has not ported yet (the engine's taint
-/// analysis, or `NodeProgramData`), each with the result it gives now. A result that changes fails
-/// the run, so the list says exactly what is open.
-const KNOWN_GAPS: [(&str, &str, &str); 2] = [
-    ("ward:typescript/dom-xss", "passing: [\"46:3\"]", "NodeProgramData: a parameter every caller feeds from a constant array"),
-    ("ward:typescript/unsafe-framework-trust", "passing: [\"22:14\"]", "NodeProgramData: a loop over a constant array"),
-];
-
 #[test]
 fn every_implemented_node_rule_matches_its_fixtures() {
     let mut providers = node_providers();
@@ -418,19 +410,13 @@ fn every_implemented_node_rule_matches_its_fixtures() {
         let entry = tally.entry(check).or_default();
         entry.1 += 1;
         let result = cases(&directory).iter().find_map(|c| run_case(&engine, &rule, &directory, c));
-        let gap = KNOWN_GAPS.iter().find(|(id, _, _)| *id == rule.id());
-        match (result, gap) {
-            (None, Some(_)) => failures.push(format!("{}: the gap closed; remove it from KNOWN_GAPS", rule.id())),
-            (None, None) => entry.0 += 1,
-            (Some(why), Some((_, now, reason))) if why == *now => {
-                entry.1 -= 1;
-                eprintln!("known gap ({reason}): {}", rule.id());
-            }
-            (Some(why), _) if why == "not run" && rule.capability() != RuleCapability::Syntax => {
+        match result {
+            None => entry.0 += 1,
+            Some(why) if why == "not run" && rule.capability() != RuleCapability::Syntax => {
                 entry.1 -= 1;
                 awaiting += 1;
             }
-            (Some(why), _) => failures.push(format!("{}: {why}", rule.id())),
+            Some(why) => failures.push(format!("{}: {why}", rule.id())),
         }
     }
     for (check, (passed, total)) in &tally {
