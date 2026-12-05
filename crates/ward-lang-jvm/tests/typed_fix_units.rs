@@ -5,11 +5,14 @@
 mod fixtures;
 
 use fixtures::{assert_typed, fixture};
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::application::rule::parse_type_facts;
 use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, finder};
 use ward_lang_jvm::domain::checks::result_checks::vararg_primitive_array;
 
 /// What `find` reports on the passing fixture of `rule` with its facts.
@@ -29,4 +32,28 @@ fn primitive_array_is_reported_only_as_the_sole_vararg_of_a_spread_method() {
     let rule = "va-primitive-array-passed-to-object-vararg";
     assert_typed(rule, vararg_primitive_array());
     assert!(passing(rule, vararg_primitive_array()).is_empty());
+}
+
+#[test]
+fn ignored_result_call_match_skips_void_methods() {
+    let rule = "return-value-ignored";
+    let find = || {
+        finder(
+            Criteria {
+                declaring_types: ["java.lang.String".to_owned()].into(),
+                names: BTreeSet::new(),
+                receiver_types: BTreeSet::new(),
+                receiver_array: false,
+                text: JavaRegex::new("").expect("pattern"),
+                spaced_text: JavaRegex::new("").expect("pattern"),
+                ignored: true,
+                argument_types: BTreeSet::new(),
+                any_argument_types: BTreeSet::new(),
+                argument_primitive_array: false,
+            },
+            CallContext::default(),
+        )
+    };
+    assert!(passing(rule, find()).is_empty());
+    assert_typed(rule, find());
 }
