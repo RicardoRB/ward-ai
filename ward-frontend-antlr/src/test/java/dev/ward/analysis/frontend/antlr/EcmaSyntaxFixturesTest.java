@@ -46,6 +46,7 @@ class EcmaSyntaxFixturesTest {
           Map.entry("definite-assignment.ts", List.of("variableDeclaration", "'!'")),
           Map.entry("generator-forms.ts", List.of("yieldStatement", "typeParameters")),
           Map.entry("generic-arrow.ts", List.of("arrowFunctionDeclaration", "typeParameters")),
+          Map.entry("keyword-member-conditional.ts", List.of("'?.'", "singleExpression")),
           Map.entry("keyof-cast.ts", List.of("asExpression", "variableStatement")),
           Map.entry("keyword-variable-names.ts", List.of("variableStatement")),
           Map.entry("legacy-escapes.ts", List.of("StringLiteral")),
@@ -149,6 +150,7 @@ class EcmaSyntaxFixturesTest {
   /** The node kinds each JavaScript fixture must produce; see {@link #TYPESCRIPT_KINDS}. */
   private static final Map<String, List<String>> JAVASCRIPT_KINDS =
       Map.ofEntries(
+          Map.entry("keyword-member-conditional.js", List.of("'?.'", "singleExpression")),
           Map.entry("accessor-field.js", List.of("accessorModifier")),
           Map.entry("legacy-escapes.js", List.of("StringLiteral")),
           Map.entry("logical-assignment.js", List.of("assignmentOperator")),

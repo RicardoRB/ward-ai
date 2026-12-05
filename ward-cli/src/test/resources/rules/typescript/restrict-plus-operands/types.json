@@ -102,5 +102,45 @@
       "name": "1",
       "primitive": true
     }
+  },
+  "34:14-34:19": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "number",
+      "primitive": true
+    }
+  },
+  "34:23-34:28": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "number",
+      "primitive": true
+    }
+  },
+  "36:15-36:20": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "number | null",
+      "primitive": false
+    }
+  },
+  "36:24-36:29": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "number",
+      "primitive": true
+    }
+  },
+  "4:13-4:17": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "number | string",
+      "primitive": false
+    }
   }
 }

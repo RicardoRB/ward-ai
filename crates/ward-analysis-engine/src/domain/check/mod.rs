@@ -58,5 +58,5 @@ pub use unreferenced_name::UnreferencedNameCheck;
 pub use unused_parameter::{FunctionFilter, UnusedParameterCheck, is_unused_parameter};
 pub use variable_distance::VariableDistanceCheck;
 pub use unused_assignment::UnusedAssignmentCheck;
-pub use views::{FlowView, ScopeView, UnitViews};
+pub use views::{FlowView, RelatedFile, ScopeView, UnitViews};
 pub use walk::{COMMENT_KIND, Visit, first_leaf, leaf_text, leaves, spaced_text, text, visits};

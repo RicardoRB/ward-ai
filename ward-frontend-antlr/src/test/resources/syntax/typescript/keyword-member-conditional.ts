@@ -1,0 +1,12 @@
+const sched = (globalThis as { sched?: { yield?: () => Promise<void> } }).sched;
+export const giveWay = (): Promise<void> => (sched?.yield ? sched.yield() : Promise.resolve());
+const a: Record<string, number> = {};
+export const b = a?.yield ? 1 : 2;
+export const c = a?.await ? 1 : 2;
+export const d = a?.let ? 1 : 2;
+export const e = a?.async ? 1 : 2;
+export const f = a?.of ? 1 : 2;
+export const g = a.yield ? 1 : 2;
+export const h = a.await ? 1 : 2;
+export const i = a.let ? 1 : 2;
+export const j = a?.if ? 1 : 2;

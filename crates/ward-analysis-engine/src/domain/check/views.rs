@@ -1,7 +1,7 @@
 //! What the frontend of a language derives from a unit besides its tree.
 use std::collections::BTreeSet;
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::ControlFlowGraph;
+use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::ScopeAnalysis;
 use ward_analysis_api::domain::scope::UnitScopes;
 
@@ -47,6 +47,18 @@ pub struct FlowView {
     /// The graphs of the files the unit depends on, directly or not, when the engine was given the
     /// dependency analysis of the language.
     pub related: std::sync::Arc<Vec<ControlFlowGraph>>,
+    /// The files the unit depends on that parsed, with their trees, in path order; empty when
+    /// `related` is.
+    pub files: std::sync::Arc<Vec<Arc<RelatedFile>>>,
+}
+
+/// A file a unit depends on, with its syntax tree.
+#[derive(Debug, Clone)]
+pub struct RelatedFile {
+    /// The file.
+    pub unit: SourceUnit,
+    /// Its syntax tree.
+    pub tree: SyntaxNode,
 }
 
 /// The views of one unit that its frontend provides.

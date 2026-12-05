@@ -8,6 +8,8 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 /// Reports, among the children of each node of the filter's kinds, every child of an item kind
 /// whose key repeats an earlier child's key. The key is the text of the child's first `key` node,
 /// or the child's whole text when no key kind is given; a child without that node is not compared.
+/// The search does not enter a nested node of the parents' kinds, whose items belong to another
+/// parent.
 pub struct DuplicateCheck {
     filter: NodeFilter,
     items: BTreeSet<String>,
@@ -35,7 +37,7 @@ impl DuplicateCheck {
     fn key_of(&self, child: &SyntaxNode) -> Option<String> {
         match &self.key {
             None => Some(text(child)),
-            Some(kind) => first_descendant(child, kind, &BTreeSet::new()).map(text),
+            Some(kind) => first_descendant(child, kind, self.filter.kinds()).map(text),
         }
     }
 
