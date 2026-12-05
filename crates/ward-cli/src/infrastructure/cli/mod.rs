@@ -13,6 +13,7 @@ mod init_command;
 mod init_wizard;
 mod document_command;
 mod json;
+pub mod logging;
 mod loop_command;
 mod rules_command;
 mod sarif;

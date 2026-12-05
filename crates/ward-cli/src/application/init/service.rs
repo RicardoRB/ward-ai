@@ -527,7 +527,8 @@ impl InitService {
             }
             Err(message) => {
                 self.rollback(project, &applied);
-                log::warn!("event=initialization-rollback status=applied");
+                // The CLI writes 0.12.x's rollback warning itself, with the Java logger name.
+                log::info!("event=initialization-rollback status=applied");
                 if let Some(original) = original {
                     let _ = self.files.restore(&file, Some(&original));
                 }
