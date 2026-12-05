@@ -620,3 +620,39 @@ fn the_ward_gate_reads_the_exception_classes_of_the_other_modules() {
     assert!(text.contains("wrong.py:7:5 ward:python/try-except-raise"), "{text}");
     assert!(!text.contains("caught.py"), "{text}");
 }
+
+#[test]
+fn the_gate_reports_duplicates_unused_definitions_and_taint_that_crosses_files() {
+    let out = Project::from("python-pipeline").ward(&["check"]);
+    let text = stdout(&out);
+    assert_eq!(out.status.code(), Some(1), "{text}");
+    assert!(text.contains("dup_a.py:1:1 ward:python/duplicate-code"), "{text}");
+    assert!(text.contains("dead.py:1:1 ward:python/unused-function unused function 'dead_helper'"), "{text}");
+    // `read_file` opens the path in files.py; the value comes from a request in web.py.
+    assert!(text.contains("web.py:10:12 ward:python/path-injection"), "{text}");
+    assert!(!text.contains("files.py:"), "{text}");
+}
+
+#[test]
+fn a_second_run_reads_the_cache_and_prints_the_same_json() {
+    let project = Project::from("python-pipeline");
+    let first = project.normalised(&["check", "--format", "json"]);
+    assert!(project.0.join(".ward/cache/analysis").is_dir(), "the first run writes the cache");
+    let second = project.normalised(&["check", "--format", "json"]);
+    assert_eq!(first, second);
+    assert!(first.0.contains("ward:python/path-injection"), "{}", first.0);
+}
+
+#[test]
+fn editing_the_file_a_unit_follows_a_call_into_changes_its_cached_findings() {
+    let project = Project::from("python-pipeline");
+    assert!(stdout(&project.ward(&["check"])).contains("web.py:10:12 ward:python/path-injection"));
+    // The unit web.py is unchanged; its dependency files.py now reduces the path.
+    fs::write(
+        project.0.join("files.py"),
+        "import os\n\n\ndef read_file(path):\n    with open(os.path.basename(path)) as handle:\n        return handle.read()\n",
+    )
+    .expect("edit files.py");
+    let text = stdout(&project.ward(&["check"]));
+    assert!(!text.contains("ward:python/path-injection"), "{text}");
+}

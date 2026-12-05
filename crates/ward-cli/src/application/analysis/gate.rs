@@ -6,10 +6,12 @@ use super::results;
 use crate::domain::config::AnalysisSettings;
 use crate::domain::gate::{GateResult, GateStatus, QualityGate};
 use crate::domain::project::Project;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::rc::Rc;
+use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit, finding_order};
+use ward_analysis_api::domain::port::DependencySupport;
 use ward_analysis_engine::application::rule::FrontendSupport;
 use ward_analysis_engine::application::selection::RuleSet;
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleRunResult};
@@ -69,14 +71,26 @@ impl AnalysisGate {
             .collect()
     }
 
-    fn analyse(&self, units: &[SourceUnit], rules: &[RuleDefinition], set: &RuleSet) -> RuleRunResult {
+    /// What 0.12.x's gate runs: the per-unit rules through the result cache, then the rules over the
+    /// whole project (project rules, unused definitions and import cycles from the summaries,
+    /// duplicate code). The cache key of a unit holds the project's digest and what the unit
+    /// follows into other files.
+    fn analyse(&self, root: &Path, units: &[SourceUnit], rules: &[RuleDefinition], set: &RuleSet) -> RuleRunResult {
         let toolkit = &self.toolkit;
+        let names: BTreeSet<String> = toolkit.frontends.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
         // Each language's analyses also know the classes and names the other files declare.
-        let files = BTreeMap::new();
+        let files = self.sources.manifests(root, &names);
         let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| support.for_units(units, &files)).collect();
-        let run = toolkit.engine.run(units, &frontends, rules);
+        let dependencies: Vec<DependencySupport> = toolkit.dependencies.iter().flat_map(|adapters| adapters.for_project(root, units)).collect();
+        let engine = toolkit.engine.clone().with_dependencies(dependencies.clone());
+        let cache = toolkit.caches.open(root);
+        let cached = engine.run_cached(units, &frontends, rules, cache.as_ref(), &project_version(&toolkit.version, &frontends));
+        log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
+        let run = cached.result;
         let mut findings = run.findings().to_vec();
-        findings.extend(toolkit.engine.run_project(units, &frontends, rules));
+        findings.extend(engine.run_project(units, &frontends, rules));
+        findings.extend(engine.run_symbols(units, &frontends, &dependencies, rules, &files));
+        findings.extend(engine.run_duplicates(units, &frontends, rules));
         findings.sort_by(finding_order);
         findings.dedup();
         let kept = self.focused(excluded(findings, set));
@@ -113,10 +127,23 @@ impl QualityGate for AnalysisGate {
         let rules: Vec<RuleDefinition> = set.rules().iter().filter(|rule| rule.capability() != RuleCapability::Text && self.in_scope(rule)).cloned().collect();
         log::debug!("event=ward-gate rules={}", rules.len());
         match self.sources.read(&project.root, &self.toolkit.languages()) {
-            Ok(units) => results::result(&self.name, &self.analyse(&units, &rules, &set), &rules),
+            Ok(units) => results::result(&self.name, &self.analyse(&project.root, &units, &rules, &set), &rules),
             Err(error) => GateResult { summary: Some(error.0.clone()), stderr: error.0, ..GateResult::new(&self.name, GateStatus::ExecutionError) },
         }
     }
+}
+
+/// The engine version joined with the project digest of each language, so a result is not reused
+/// after the classes or names the project declares change.
+fn project_version(engine: &str, frontends: &[FrontendSupport]) -> String {
+    let digest: Vec<String> = frontends
+        .iter()
+        .map(|support| {
+            let scopes = support.scopes().map(|scopes| scopes.project_digest()).unwrap_or_default();
+            scopes + &support.flow().map(|flow| flow.project_digest()).unwrap_or_default()
+        })
+        .collect();
+    if digest.iter().all(String::is_empty) { engine.to_owned() } else { format!("{engine}+{}", sha256(&digest.join("|"))) }
 }
 
 fn excluded(findings: Vec<AnalysisFinding>, set: &RuleSet) -> Vec<AnalysisFinding> {
@@ -158,7 +185,9 @@ mod tests {
     use crate::domain::project::{BuildTool, Framework, Language};
     use std::path::PathBuf;
     use std::sync::Arc;
+    use crate::application::analysis::AnalysisCaches;
     use ward_analysis_api::domain::ir::{AnalysisLanguage, AnalysisSeverity, FindingDetail};
+    use ward_analysis_api::domain::port::AnalysisCache;
     use ward_analysis_engine::application::rule::{CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine};
     use ward_analysis_engine::application::selection::RuleConfigFile;
 
@@ -167,6 +196,21 @@ mod tests {
     impl SourceUnits for Sources {
         fn read(&self, _: &Path, _: &[AnalysisLanguage]) -> Result<Vec<SourceUnit>, WardError> {
             self.0.clone().map_err(WardError)
+        }
+    }
+
+    struct NoCaches;
+
+    impl AnalysisCaches for NoCaches {
+        fn open(&self, _: &Path) -> Arc<dyn AnalysisCache> {
+            struct Nothing;
+            impl AnalysisCache for Nothing {
+                fn read(&self, _: &str) -> Option<String> {
+                    None
+                }
+                fn write(&self, _: &str, _: &str) {}
+            }
+            Arc::new(Nothing)
         }
     }
 
@@ -188,6 +232,9 @@ mod tests {
             frontends: Vec::<FrontendSupport>::new(),
             catalog: vec![rule("ward:python/a"), rule("ward:python/b")],
             catalog_errors: errors.iter().map(|e| (*e).to_owned()).collect(),
+            dependencies: Vec::new(),
+            caches: Box::new(NoCaches),
+            version: "test".to_owned(),
         })
     }
 
