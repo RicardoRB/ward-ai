@@ -13,6 +13,8 @@ use ward_analysis_engine::application::rule::parse_type_facts;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::check::RuleCheck;
+use ward_lang_jvm::domain::checks::format_constants;
+use ward_lang_jvm::domain::checks::format_string::format_string;
 use ward_lang_jvm::domain::checks::operands::{BinaryRule, Range, binary_operand_type};
 use ward_lang_jvm::domain::checks::null_flow::{NullDataflowCheck, Pattern};
 use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, finder};
@@ -117,4 +119,40 @@ fn signed_byte_or_skips_two_non_negative_constants() {
     let mut keeping = bytes();
     keeping.skip_non_negative_constants = false;
     assert!(!passing(rule, binary_operand_type(keeping)).is_empty());
+}
+
+fn format_calls() -> impl Fn(&SyntaxNode, &UnitTypeFacts) -> Vec<Span> {
+    let find = format_string(
+        ["java.lang.String", "java.io.PrintStream"].map(str::to_owned).into(),
+        ["format", "formatted", "printf"].map(str::to_owned).into(),
+    );
+    move |root, facts| find(root, facts).into_iter().map(|hit| hit.span).collect()
+}
+
+#[test]
+fn format_comes_from_the_first_argument_or_after_a_locale_and_reads_named_constants() {
+    let rule = "format-string";
+    assert_typed(rule, format_calls());
+    assert!(passing(rule, format_calls()).is_empty());
+}
+
+fn constants(body: &str) -> BTreeMap<String, String> {
+    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, format!("class C {{\n{body}}}\n"))
+        .expect("unit");
+    format_constants::of(&JavaFrontend.parse(&unit).tree)
+}
+
+#[test]
+fn a_final_field_of_literals_is_read_as_its_source_text() {
+    let read = constants("static final String A = \"%s\" + \" %d\";\nfinal String B = \"x\";\n");
+    assert_eq!(read.get("A").map(String::as_str), Some("%s %d"));
+    assert_eq!(read.get("B").map(String::as_str), Some("x"));
+}
+
+#[test]
+fn a_field_that_is_not_final_or_literal_or_is_declared_again_is_not_read() {
+    assert!(constants("static String A = \"%s\";\nstatic final String B = p() + \"%s\";\n").is_empty());
+    assert!(constants("static final String A = \"%s\";\nvoid m(String A) {}\n").is_empty());
+    assert_eq!(format_constants::value("\"a + b\"").as_deref(), Some("a + b"));
+    assert_eq!(format_constants::value("\"a\" + 1"), None);
 }

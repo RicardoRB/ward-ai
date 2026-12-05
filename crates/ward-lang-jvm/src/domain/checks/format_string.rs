@@ -1,15 +1,17 @@
 //! The `format-string` check: a format literal against the arguments given for it.
 use super::call_match::call_arguments;
+use super::format_constants;
 use super::support::{Hit, TypedHitFind};
-use std::collections::BTreeSet;
-use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
+use std::collections::{BTreeMap, BTreeSet};
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::types::{ConstantValue, FactKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
 const VALID: &str = "bhscdoxefgat";
-const FORMAT_POSITIONS: usize = 2;
+const LOCALE: &str = "java.util.Locale";
 const NOT_INTEGRAL: [&str; 9] = [
     "java.lang.String",
     "boolean",
@@ -127,13 +129,58 @@ fn fault(format: &str, types: &[Option<TypeRef>]) -> Option<String> {
 /// What `format-string` reads.
 #[must_use]
 pub fn need() -> FactNeed {
-    FactNeed::of(&[EXPRESSION], &[FactKind::Call, FactKind::Type])
+    FactNeed::of(
+        &[EXPRESSION],
+        &[FactKind::Call, FactKind::Type, FactKind::Constant],
+    )
+}
+
+/// Where the format is among the arguments, and its source text.
+struct Format {
+    index: usize,
+    text: String,
+}
+
+/// The value of an argument that is a literal, a constant the type facts give, or a final field of
+/// the file that holds literals.
+fn value_of(
+    argument: &SyntaxNode,
+    types: &UnitTypeFacts,
+    fields: &BTreeMap<String, String>,
+) -> Option<String> {
+    let written = text(argument);
+    if let Some(literal) = pattern("^\"((?:[^\"\\\\]|\\\\.)*+)\"$").whole_captures(&written) {
+        return Some(literal.text(1).to_owned());
+    }
+    match types.constant(&argument.span) {
+        Some(ConstantValue::Text(constant)) => Some(constant.clone()),
+        _ => fields.get(&written).cloned(),
+    }
+}
+
+/// The format is the first argument, or the second one after a `Locale`, when its value is known.
+/// A first argument that is none of these nor a `Locale` is an expression whose value this check
+/// does not know, so no later literal is taken for the format.
+fn format_of(
+    arguments: &[&SyntaxNode],
+    types: &UnitTypeFacts,
+    fields: &BTreeMap<String, String>,
+) -> Option<Format> {
+    let first = arguments.first()?;
+    if let Some(text) = value_of(first, types, fields) {
+        return Some(Format { index: 0, text });
+    }
+    let locale_first = types
+        .type_of(&first.span)
+        .is_some_and(|ty| ty.name == LOCALE);
+    let second = arguments.get(1).filter(|_| locale_first)?;
+    value_of(second, types, fields).map(|text| Format { index: 1, text })
 }
 
 /// Reports a call of a formatting method whose literal format does not fit its arguments.
 pub fn format_string(declaring: BTreeSet<String>, names: BTreeSet<String>) -> TypedHitFind {
-    let literal = pattern("^\"((?:[^\"\\\\]|\\\\.)*+)\"$");
     Box::new(move |root, types: &UnitTypeFacts| {
+        let fields = format_constants::of(root);
         visits(root, &|kind| kind == EXPRESSION)
             .into_iter()
             .filter_map(|visit| {
@@ -144,19 +191,15 @@ pub fn format_string(declaring: BTreeSet<String>, names: BTreeSet<String>) -> Ty
                     return None;
                 }
                 let arguments = call_arguments(call);
-                let format = arguments
-                    .iter()
-                    .take(FORMAT_POSITIONS)
-                    .position(|a| literal.is_whole_match(&text(a)))?;
-                let values: Vec<Option<TypeRef>> = arguments[format + 1..]
+                let format = format_of(&arguments, types, &fields)?;
+                let values: Vec<Option<TypeRef>> = arguments[format.index + 1..]
                     .iter()
                     .map(|v| types.type_of(&v.span).cloned())
                     .collect();
                 if values.len() == 1 && values[0].as_ref().is_some_and(|t| t.array_depth > 0) {
                     return None;
                 }
-                let content = literal.whole_captures(&text(arguments[format]))?;
-                fault(content.text(1), &values).map(|found| Hit::with(call.span, found))
+                fault(&format.text, &values).map(|found| Hit::with(call.span, found))
             })
             .collect()
     })
