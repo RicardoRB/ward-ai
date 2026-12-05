@@ -21,7 +21,10 @@ import org.junit.jupiter.api.condition.EnabledIf;
  * it. The report lists every rule case where the two differ, with the kind of difference. Skipped
  * unless {@code -Dward.spectral.dir} names a directory whose {@code node_modules} installs {@code
  * @stoplight/spectral-cli} 6.17.1 and {@code @stoplight/spectral-owasp-ruleset} 2.0.1; regenerate
- * the report with {@code -Dward.parity.write=true}.
+ * the report with {@code -Dward.parity.write=true}. With {@code -Dward.binary} naming the Rust
+ * binary, the Ward side of each case is what the binary's {@code openapi-lint} check reports
+ * instead of the committed files, so the same report proves the binary against live Spectral, and
+ * a finding the binary adds on a passing fixture is a {@code ward-extra} line (#1058).
  */
 final class SpectralParitySmokeTest {
   private static final String DIRECTORY_PROPERTY = "ward.spectral.dir";
@@ -46,6 +49,21 @@ final class SpectralParitySmokeTest {
   @Test
   @EnabledIf("spectralConfigured")
   void theParityReportMatchesTheCommittedOne() throws IOException, InterruptedException {
+    assertReport(false);
+  }
+
+  /** Whether both Spectral and the Rust binary are named. */
+  static boolean spectralAndRustConfigured() {
+    return spectralConfigured() && RustOpenApiRuns.configured();
+  }
+
+  @Test
+  @EnabledIf("spectralAndRustConfigured")
+  void theRustBinaryGivesTheCommittedParityReport() throws IOException, InterruptedException {
+    assertReport(true);
+  }
+
+  private static void assertReport(final boolean binary) throws IOException, InterruptedException {
     final Path install = Path.of(System.getProperty(DIRECTORY_PROPERTY));
     final Path ruleset = install.resolve(RULESET);
     Files.writeString(
@@ -61,7 +79,7 @@ final class SpectralParitySmokeTest {
       for (final CatalogRow row : new RuleCatalogReader().load().rows()) {
         if (row.counterparts().containsKey("spectral")
             && row.languages(CatalogStatus.IMPLEMENTED).contains(AnalysisLanguage.OPENAPI)) {
-          lines.addAll(differences(install, row, root.resolve(row.name())));
+          lines.addAll(differences(install, row, root.resolve(row.name()), binary));
         }
       }
     } finally {
@@ -75,7 +93,7 @@ final class SpectralParitySmokeTest {
             + "# Regenerate with -Dward.parity.write=true.\n"
             + String.join("\n", lines)
             + (lines.isEmpty() ? "" : "\n");
-    if (Boolean.getBoolean(WRITE_PROPERTY)) {
+    if (!binary && Boolean.getBoolean(WRITE_PROPERTY)) {
       Files.writeString(Path.of(REPORT_FILE), report, StandardCharsets.UTF_8);
     }
     assertThat(report).isEqualTo(Files.readString(Path.of(REPORT_FILE), StandardCharsets.UTF_8));
@@ -84,16 +102,18 @@ final class SpectralParitySmokeTest {
   private static List<String> differences(
       final Path install,
       final CatalogRow row,
-      final Path directory
+      final Path directory,
+      final boolean binary
   )
       throws IOException, InterruptedException {
     final String id = row.counterparts().get("spectral").getFirst();
+    final String ruleId = binary ? row.idFor(AnalysisLanguage.OPENAPI) : "";
     final List<String> lines = new ArrayList<>();
     try (Stream<Path> files = Files.list(directory)) {
       for (final Path file : files.sorted().toList()) {
         final String name = file.getFileName().toString();
         if (name.startsWith("violating") || name.startsWith("passing")) {
-          final String kind = kind(install, id, directory, file);
+          final String kind = kind(install, id, new WardSide(directory, ruleId), file);
           if (!kind.isEmpty()) {
             lines.add(row.name() + "\t" + name + "\t" + kind);
           }
@@ -106,27 +126,21 @@ final class SpectralParitySmokeTest {
   private static String kind(
       final Path install,
       final String id,
-      final Path directory,
+      final WardSide ward,
       final Path file
   )
       throws IOException, InterruptedException {
     final List<String> reported = reported(install, id, file);
     final String name = file.getFileName().toString();
     if (name.startsWith("passing")) {
-      return reported.isEmpty() ? "" : "tool-extra";
+      return passingKind(reported, ward, file);
     }
     if (reported.isEmpty()) {
       return "tool-silent";
     }
     final String suffix = name.substring("violating".length(), name.length() - ".yaml".length());
-    final List<String> messages =
-        Files.readAllLines(directory.resolve("messages" + suffix + ".txt")).stream()
-            .sorted()
-            .toList();
-    final List<String> positions =
-        Files.readAllLines(directory.resolve("expected" + suffix + ".txt")).stream()
-            .sorted()
-            .toList();
+    final List<String> messages = ward.messages(suffix, file);
+    final List<String> positions = ward.positions(suffix, messages);
     if (!reported.stream()
         .map(line -> line.substring(0, line.indexOf('\t')))
         .sorted()
@@ -135,6 +149,56 @@ final class SpectralParitySmokeTest {
       return "positions-differ";
     }
     return reported.stream().sorted().toList().equals(messages) ? "" : "messages-differ";
+  }
+
+  /**
+   * The kind of a passing case: {@code tool-extra} when Spectral reports it, {@code ward-extra}
+   * when only the binary does.
+   */
+  private static String passingKind(
+      final List<String> reported,
+      final WardSide ward,
+      final Path file
+  )
+      throws IOException, InterruptedException {
+    if (!reported.isEmpty()) {
+      return "tool-extra";
+    }
+    return ward.binary() && !RustOpenApiRuns.lint(ward.ruleId(), file).isEmpty()
+        ? "ward-extra"
+        : "";
+  }
+
+  /**
+   * Where the Ward side of a case comes from: the committed {@code messages} file of the fixture,
+   * or, when {@code ruleId} is not empty, what the Rust binary reports for that rule.
+   */
+  private record WardSide(Path directory, String ruleId) {
+    boolean binary() {
+      return !ruleId.isEmpty();
+    }
+
+    /**
+     * The sorted {@code line:column} of the case: the committed {@code expected} file, or the
+     * positions of the binary's {@code messages}.
+     */
+    List<String> positions(final String suffix, final List<String> messages) throws IOException {
+      final List<String> lines =
+          binary()
+              ? messages.stream().map(line -> line.substring(0, line.indexOf('\t'))).toList()
+              : Files.readAllLines(directory.resolve("expected" + suffix + ".txt"));
+      return lines.stream().sorted().toList();
+    }
+
+    /** The sorted {@code line:column<TAB>message} of the case. */
+    List<String> messages(final String suffix, final Path file)
+        throws IOException, InterruptedException {
+      final List<String> lines =
+          binary()
+              ? RustOpenApiRuns.lint(ruleId, file)
+              : Files.readAllLines(directory.resolve("messages" + suffix + ".txt"));
+      return lines.stream().sorted().toList();
+    }
   }
 
   /** One {@code line:column<TAB>message} for each finding of the rule {@code id} on the file. */

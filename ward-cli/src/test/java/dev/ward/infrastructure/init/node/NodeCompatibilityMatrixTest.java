@@ -2,6 +2,7 @@ package dev.ward.infrastructure.init.node;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.ward.WardBinary;
 import dev.ward.infrastructure.init.MatrixFileTrees;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -29,7 +30,8 @@ import org.junit.jupiter.params.provider.CsvFileSource;
  * which must make every selected gate except {@code stryker} and {@code coverage} fail. Runs only
  * for the cells whose Node value is named by {@code ward.node.matrix} (a major, or a major and
  * minor) and, when {@code ward.node.matrix.fixture} is set, whose fixture it names, with the Ward
- * jar named by {@code ward.node.matrix.jar}.
+ * jar named by {@code ward.node.matrix.jar}, or the Rust binary named by {@code ward.binary}
+ * (#1058).
  */
 @EnabledIfSystemProperty(
     named = NodeCompatibilityMatrixTest.NODE_PROPERTY,
@@ -146,10 +148,13 @@ class NodeCompatibilityMatrixTest {
 
   private static CommandRun ward(final Path dir, final String... args)
       throws IOException, InterruptedException {
-    final List<String> command = new ArrayList<>();
-    command.add(ProcessHandle.current().info().command().orElse("java"));
-    command.add("-jar");
-    command.add(Path.of(System.getProperty(JAR_PROPERTY)).toAbsolutePath().toString());
+    final List<String> command =
+        new ArrayList<>(
+            WardBinary.command(
+                ProcessHandle.current().info().command().orElse("java"),
+                JAR_PROPERTY
+            )
+        );
     command.addAll(List.of(args));
     return run(dir, command.toArray(String[]::new));
   }

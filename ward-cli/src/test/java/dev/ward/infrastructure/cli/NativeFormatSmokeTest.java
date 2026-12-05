@@ -2,6 +2,7 @@ package dev.ward.infrastructure.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.ward.WardBinary;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -12,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -21,9 +22,10 @@ import org.junit.jupiter.api.io.TempDir;
  * <p>The JVM tests cannot see what the native image leaves out: formatter grammars and the parser
  * adapters. This test runs the real binary: {@code --check} finds the files, a write formats them,
  * and a second {@code --check} passes. Run it with {@code ./mvnw -Dtest=NativeFormatSmokeTest
- * -Dward.native.binary=target/ward test} after {@code native:compile}.
+ * -Dward.native.binary=target/ward test} after {@code native:compile}; {@code
+ * -Dward.binary=target/release/ward} runs the Rust binary instead (#1058).
  */
-@EnabledIfSystemProperty(named = "ward.native.binary", matches = ".+")
+@EnabledIf("dev.ward.WardBinary#smokeConfigured")
 class NativeFormatSmokeTest {
   private static final Duration RUN_TIMEOUT = Duration.ofMinutes(2);
   private static final int OK = 0;
@@ -53,8 +55,7 @@ class NativeFormatSmokeTest {
 
   @Test
   void formatCheckWriteAndRecheckAcrossEveryLanguage() throws Exception {
-    final Path binary = Path.of(System.getProperty("ward.native.binary")).toAbsolutePath();
-    assertThat(binary).as("ward.native.binary; run native:compile first").isExecutable();
+    final Path binary = WardBinary.smokeBinary();
     writeSources();
 
     final Run check = format(binary, "--check");

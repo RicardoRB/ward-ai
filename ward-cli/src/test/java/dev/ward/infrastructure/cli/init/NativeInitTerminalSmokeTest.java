@@ -2,6 +2,7 @@ package dev.ward.infrastructure.cli.init;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.ward.WardBinary;
 import dev.ward.infrastructure.cli.ExitCodes;
 import java.io.File;
 import java.io.IOException;
@@ -15,7 +16,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,10 +27,11 @@ import org.junit.jupiter.api.io.TempDir;
  * <p>Regular tests cannot reach the raw-key path because their stdin is not a TTY, and native-only
  * failures (for example, classes defined at run time) never show up on the JVM. Run it with {@code
  * ./mvnw -Dtest=NativeInitTerminalSmokeTest -Dward.native.binary=target/ward test} after {@code
- * native:compile}.
+ * native:compile}; {@code -Dward.binary=target/release/ward} runs the Rust binary instead
+ * (#1058).
  */
 @EnabledOnOs({OS.LINUX, OS.MAC})
-@EnabledIfSystemProperty(named = "ward.native.binary", matches = ".+")
+@EnabledIf("dev.ward.WardBinary#smokeConfigured")
 class NativeInitTerminalSmokeTest {
   private static final Duration PROMPT_TIMEOUT = Duration.ofSeconds(30);
   private static final Duration KEY_TIMEOUT = Duration.ofSeconds(10);
@@ -43,8 +45,7 @@ class NativeInitTerminalSmokeTest {
 
   @Test
   void rawKeyIntegrationMenuTogglesAndCancelsWithoutDiagnostics() throws Exception {
-    final Path binary = Path.of(System.getProperty("ward.native.binary")).toAbsolutePath();
-    assertThat(binary).as("ward.native.binary; run native:compile first").isExecutable();
+    final Path binary = WardBinary.smokeBinary();
     final Path project = copyFixture(workspace.resolve("project"));
 
     try (Arena arena = Arena.ofConfined(); PseudoTerminal terminal = PseudoTerminal.open(arena)) {
@@ -81,7 +82,7 @@ class NativeInitTerminalSmokeTest {
 
   @Test
   void rawKeyWizardCompletesEveryScreenAndHonorsUntickedPresetGate() throws Exception {
-    final Path binary = Path.of(System.getProperty("ward.native.binary")).toAbsolutePath();
+    final Path binary = WardBinary.smokeBinary();
     final Path project = copyFixture(workspace.resolve("complete"));
     Files.createDirectories(project.resolve(".git/hooks"));
 
@@ -150,7 +151,7 @@ class NativeInitTerminalSmokeTest {
 
   @Test
   void reviewListsThePlanAndDecliningChangesNothing() throws Exception {
-    final Path binary = Path.of(System.getProperty("ward.native.binary")).toAbsolutePath();
+    final Path binary = WardBinary.smokeBinary();
     final Path project = copyFixture(workspace.resolve("declined"));
     final String pom = Files.readString(project.resolve("pom.xml"));
 
@@ -264,7 +265,7 @@ class NativeInitTerminalSmokeTest {
 
   private static Result run(final Path project, final String... arguments)
       throws IOException, InterruptedException {
-    final Path binary = Path.of(System.getProperty("ward.native.binary")).toAbsolutePath();
+    final Path binary = WardBinary.smokeBinary();
     final List<String> command = new ArrayList<>();
     command.add(binary.toString());
     command.addAll(List.of(arguments));

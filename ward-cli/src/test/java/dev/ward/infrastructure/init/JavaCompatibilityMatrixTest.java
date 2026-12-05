@@ -36,7 +36,8 @@ import org.junit.jupiter.params.provider.CsvFileSource;
  * compile}, and an untested class, which must fail {@code coverage}. Runs only the cells of the JDK
  * named by {@code ward.java.matrix}, with the Ward jar named by {@code ward.java.matrix.jar} and
  * that JDK's home named by {@code ward.java.matrix.home}. Ward runs on the test JVM; Maven, Gradle
- * and every gate run on the cell's JDK.
+ * and every gate run on the cell's JDK. {@code ward.binary} names the Rust binary to run instead of
+ * the jar (#1058).
  */
 @EnabledIfSystemProperty(named = JavaCompatibilityMatrixTest.JDK_PROPERTY, matches = "\\d+")
 class JavaCompatibilityMatrixTest {

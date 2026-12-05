@@ -2,6 +2,7 @@ package dev.ward.infrastructure.init.python;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.ward.WardBinary;
 import dev.ward.application.gate.LayerPorts;
 import dev.ward.domain.project.BuildTool;
 import dev.ward.domain.project.Framework;
@@ -35,7 +36,9 @@ import org.junit.jupiter.params.provider.CsvFileSource;
  * make every selected gate except {@code coverage} and {@code mutmut} fail. Each cell runs under
  * its Python interpreter, which is first on the PATH of the Ward process only, so the test process
  * is unchanged. Runs only for the cells whose Python version is named by {@code
- * ward.python.matrix}, and for the fixture named by {@code ward.python.matrix.fixture} when set.
+ * ward.python.matrix}, and for the fixture named by {@code ward.python.matrix.fixture} when set,
+ * with the jar named by {@code ward.python.matrix.jar} or the Rust binary named by {@code
+ * ward.binary} (#1058).
  */
 @EnabledIfSystemProperty(
     named = PythonCompatibilityMatrixTest.VERSION_PROPERTY,
@@ -104,16 +107,16 @@ class PythonCompatibilityMatrixTest {
     final Run init =
         run(env, project, "init", "--preset", preset, "--integration", "none", "--yes");
     assertThat(init.exit()).as("init output:\n%s", init.output()).isZero();
-    final Map<String, String> clean =
-        checks(run(env, project, "check", "--profile", "ci", "--format", "json"));
-    assertThat(clean).as("clean check").isNotEmpty();
+    final Run cleanRun = run(env, project, "check", "--profile", "ci", "--format", "json");
+    final Map<String, String> clean = checks(cleanRun);
+    assertThat(clean).as("clean check\n%s", cleanRun.output()).isNotEmpty();
     assertThat(
         clean.entrySet().stream()
             .filter(gate -> !"PASSED".equals(gate.getValue()))
             .map(Map.Entry::getKey)
             .toList()
     )
-        .as("gates that fail on the clean project")
+        .as("gates that fail on the clean project\n%s", cleanRun.output())
         .isEmpty();
 
     assertThat(engineLayerFiles(project, fixture)).as("engine layer findings, clean").isEmpty();
@@ -247,14 +250,7 @@ class PythonCompatibilityMatrixTest {
 
   private Run run(final Map<String, String> env, final Path project, final String... args)
       throws IOException, InterruptedException {
-    final List<String> command =
-        new ArrayList<>(
-            List.of(
-                "java",
-                "-jar",
-                Path.of(System.getProperty(JAR_PROPERTY)).toAbsolutePath().toString()
-            )
-        );
+    final List<String> command = new ArrayList<>(WardBinary.command(JAR_PROPERTY));
     command.addAll(List.of(args));
     return exec(env, project, command);
   }
