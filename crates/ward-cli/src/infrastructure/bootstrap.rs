@@ -24,7 +24,7 @@ use crate::application::learning::LearningService;
 use crate::domain::init::ToolchainSetup;
 use crate::domain::project::{ProjectInspection, Toolchain};
 use super::agent::integrations;
-use super::init::{FileConfigurationStorage, DotnetSetup, GitInitEnvironment, GitQualityHooks, JvmSetup, OwnedSectionWriter, PythonSetup, NodeSetup, RustSetup, SwiftSetup};
+use super::init::{BuildFilePins, FileConfigurationStorage, DotnetSetup, GitInitEnvironment, GitQualityHooks, JvmSetup, OwnedSectionWriter, PythonSetup, NodeSetup, RustSetup, SwiftSetup};
 use crate::application::init::service::InitService;
 use super::learning::{system_instant, JsonLearningStore};
 use super::process::{GitProjectChanges, ProcessConsole};
@@ -108,7 +108,7 @@ fn agent_services(executor: &Rc<ProcessCommandExecutor>) -> AgentServices {
 
 /// The use cases of `ward doctor`.
 fn doctor_services(executor: &Rc<ProcessCommandExecutor>) -> DoctorServices {
-    let toolchains = ToolchainPorts { runtime_jdk: Box::new(ProcessRuntimeJdk::new(executor.clone())), xcode: Box::new(ProcessXcodeInspection::new(executor.clone())) };
+    let toolchains = ToolchainPorts { runtime_jdk: Box::new(ProcessRuntimeJdk::new(executor.clone())), xcode: Box::new(ProcessXcodeInspection::new(executor.clone())), pins: Box::new(BuildFilePins) };
     let service = DoctorService::new(Rc::new(FileSystemProjectInspection), Box::new(SystemEnvironmentInspection::new(executor.clone())), Box::new(TomlConfigurationReader), Rc::new(integrations()), toolchains);
     let opted_out = std::env::var_os(OPT_OUT).is_some_and(|value| !value.is_empty());
     DoctorServices { service, updates: UpdateCheck::new(env!("CARGO_PKG_VERSION"), Box::new(GithubReleaseLookup), opted_out, cfg!(windows)) }

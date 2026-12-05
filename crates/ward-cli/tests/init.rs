@@ -197,6 +197,18 @@ fn wrong_options_name_the_supported_values() {
 }
 
 #[test]
+fn the_crap_gate_follows_the_gate_that_writes_its_coverage_data() {
+    let repository = Repository::uv(SUCCEEDS);
+    let (out, err, code) = repository.init(&["--yes", "--gate", "coverage", "--gate", "crap", "--gate", "mypy"]);
+    assert_eq!((out.as_str(), err.as_str(), code), ("Selected quality gate 'coverage': AVAILABLE\nSelected quality gate 'crap': AVAILABLE\nSelected quality gate 'mypy': AVAILABLE\n", "ward: The crap gate needs the 'pytest' gate, which produces its coverage data. Select both gates.\n", Some(2)));
+    assert_eq!(repository.init(&["--yes", "--gate", "pytest", "--gate", "crap", "--gate", "coverage"]).2, Some(0));
+    let configuration = repository.read("ward.toml").unwrap_or_default();
+    let order: Vec<&str> = configuration.lines().filter(|line| line.starts_with("[checks.")).collect();
+    assert_eq!(order[..3], ["[checks.pytest]", "[checks.coverage]", "[checks.crap]"]);
+    assert!(configuration.contains("[checks.crap]\nenabled = true\nprofiles = [\"pre-push\", \"ci\"]\nuses = \"crap\"\nreport = \".ward/reports/coverage.lcov\"\n"), "{configuration}");
+}
+
+#[test]
 fn projects_below_the_start_are_discovered_or_named_with_project() {
     let repository = Repository::empty();
     repository.executable("uv", SUCCEEDS);

@@ -2,6 +2,7 @@
 
 pub mod agent_rules;
 pub mod ci;
+pub mod crap;
 pub mod dotnet;
 pub mod jvm;
 pub mod node;

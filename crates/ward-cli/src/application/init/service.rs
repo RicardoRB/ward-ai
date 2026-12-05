@@ -1,7 +1,7 @@
 //! `ward init` for one project: the gates a selection resolves to, the plan of the files it changes,
 //! and the run that writes them, restoring every file when a step fails.
 
-use super::{agent_rules, ci};
+use super::{agent_rules, ci, crap};
 use super::dotnet::{self, DotnetTools};
 use super::jvm::{self, JvmTools};
 use super::node::{self, NodeTools};
@@ -30,6 +30,7 @@ const NO_SPEC_NOTE: &str = " Git tracks no OpenAPI spec, so openapi-lint and ope
 /// The OpenAPI gates, in the order a preset adds them; only a strict preset adds the last.
 const OPENAPI_GATES: [&str; 3] = ["openapi-lint", "openapi-diff", "openapi-compat"];
 const RUNS_INSIDE: &str = "Runs inside Ward; nothing to install.";
+const SHARED_DIRECTORY: &str = "A Python project shares this directory with the Node project, so init did not configure it. One ward.toml serves one project per directory.";
 const NO_BRANCH_MINIMUM: &str = "The coverage tool of this project measures no branches (Bun), so the coverage check has a line minimum and no minimum-branches.";
 const SKIPPED_MODULES: &str = "These modules are left out of the gates that init places per module, because they have no Java sources or apply no Java or Kotlin JVM plugin: ";
 
@@ -74,6 +75,13 @@ struct Applied {
 impl InitService {
     pub fn new(setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)>, environment: Box<dyn InitEnvironment>, files: Box<dyn InitFiles>, sections: Box<dyn OwnedSectionGeneration>, integrations: Rc<Vec<Box<dyn AgentIntegration>>>, hooks: Box<dyn QualityHooks>, discovery: Rc<dyn ProjectDiscovery>) -> InitService {
         InitService { setups, environment, files, sections, integrations, version: "dev".to_owned(), hooks, discovery }
+    }
+
+    /// The note for a Node project whose directory also holds a Python project, which one ward.toml
+    /// cannot serve.
+    fn shared_directory_note(&self, project: &Project) -> Option<String> {
+        let python_here = project.build_tool.toolchain() == Toolchain::Node && self.discover(&project.root).iter().any(|other| other.project.build_tool.toolchain() == Toolchain::Python && other.project.root == project.root);
+        python_here.then(|| SHARED_DIRECTORY.to_owned())
     }
 
     /// Every project of the repository containing `start`.
@@ -157,14 +165,34 @@ impl InitService {
             gates.push(GateOption { settings: vec![setting("spec", &spec)], ..GateOption::native("openapi-diff", RUNS_INSIDE) });
             gates.push(GateOption { settings: vec![setting("spec", &spec), setting("base", "origin/main")], ..GateOption::native("openapi-compat", RUNS_INSIDE) });
         }
+        if self.crap_setup(setup, project).is_some() {
+            gates.push(crap::option());
+        }
         gates.push(GateOption::native("vulnerabilities", "Downloads advisory data from osv.dev, and sends no project data."));
         gates.push(GateOption::native("license", "Reads installed dependency metadata, so install dependencies before it runs; a license it cannot find is a finding."));
         gates.push(GateOption::native("dependency-trust", "Sends package names to the public registry; list private names in `internal`."));
         Ok(gates)
     }
 
+    /// Where the `crap` gate goes, for a toolchain whose coverage report init configures: not
+    /// Android, whose report is elsewhere, nor a Node runner that writes no lcov.
+    fn crap_setup(&self, setup: &dyn ToolchainSetup, project: &Project) -> Option<crap::Setup> {
+        match project.build_tool.toolchain() {
+            Toolchain::Python => Some(crap::Setup { needs: "pytest", also_after: &["coverage"], settings: vec![("report".to_owned(), python::REPORT.to_owned())] }),
+            Toolchain::Jvm if project.framework != Framework::Android => Some(crap::Setup { needs: "coverage", also_after: &[], settings: Vec::new() }),
+            Toolchain::Node if project.task_runner != TaskRunner::Turbo => {
+                let test = self.node_tools(setup, project, None).test_gate;
+                [node::VITEST, node::JEST, node::BUN_TEST].contains(&test).then_some(crap::Setup { needs: test, also_after: &["coverage"], settings: Vec::new() })
+            }
+            _ => None,
+        }
+    }
+
     /// The gate `id` as the project offers it, or why it cannot be selected.
     pub fn gate(&self, project: &Project, id: &str) -> Result<GateOption, String> {
+        if id == crap::CRAP && self.crap_setup(self.setup(project)?, project).is_none() {
+            return Err(crap::MANUAL_STEP.to_owned());
+        }
         if OPENAPI_GATES.contains(&id) && !self.tracked_openapi_spec(project) {
             let export = if project.framework == Framework::FastApi { self.fastapi_export(project) } else { String::new() };
             return Err(format!("{id} checks a committed OpenAPI spec, so it is offered only when Git tracks openapi.yml, openapi.yaml, or openapi.json in src/main/resources or the project root.{export}"));
@@ -278,15 +306,19 @@ impl InitService {
     }
 
     /// The configured gates in ward.toml order: the selection, then ward-format.
+    /// The selected gate `id` as the preset configures it, or why it cannot be selected.
+    pub fn chosen_gate(&self, project: &Project, selection: &InitSelection, id: &str) -> Result<GateOption, String> {
+        let offered = self.gate(project, id)?;
+        Ok(self.catalog(project, selection.preset)?.into_iter().find(|gate| gate.id == id).unwrap_or(offered))
+    }
+
     pub fn selected_gates(&self, project: &Project, selection: &InitSelection) -> Result<Vec<GateOption>, String> {
-        let catalog = self.catalog(project, selection.preset)?;
-        let mut gates = Vec::new();
-        for id in &selection.gates {
-            let offered = self.gate(project, id)?;
-            gates.push(catalog.iter().find(|gate| gate.id == *id).cloned().unwrap_or(offered));
-        }
+        let mut gates = selection.gates.iter().map(|id| self.chosen_gate(project, selection, id)).collect::<Result<Vec<_>, _>>()?;
         gates.push(GateOption::native(WARD_FORMAT, ""));
-        Ok(gates)
+        match self.crap_setup(self.setup(project)?, project) {
+            Some(setup) => crap::place(gates, &setup),
+            None => Ok(gates),
+        }
     }
 
     /// Whether Git tracks an OpenAPI spec, for which a preset adds the OpenAPI gates.
@@ -496,6 +528,7 @@ impl InitService {
         result.warnings.clone_from(&build.warnings);
         applied.build = Some(build);
         result.warnings.extend(self.notes(project, selection.preset)?);
+        result.warnings.extend(self.shared_directory_note(project));
         result.warnings.extend(kept);
         self.write_rule_files(project, selection.preset, gates, &mut applied.rule_files, &mut result.preserved)?;
         for section in self.owned_sections(project, selection, gates)? {

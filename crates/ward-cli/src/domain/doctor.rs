@@ -86,6 +86,12 @@ pub trait RuntimeJdk {
     fn runtime_jdk(&self, project: &Project) -> Option<u32>;
 }
 
+/// The tool versions a JVM build file pins that do not run on its JDK.
+pub trait PinnedTools {
+    /// `(gate, reason)` for each of `gates` whose pinned tool does not run on `jdk`.
+    fn unsupported(&self, project: &Project, gates: &[String], jdk: u32) -> Vec<(String, String)>;
+}
+
 /// The operating system and the selected Xcode, for Swift projects.
 pub trait XcodeInspection {
     fn mac_os(&self) -> bool;

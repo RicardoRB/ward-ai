@@ -153,6 +153,19 @@ fn unavailable(tool: &str, candidates: &[&Candidate], jdk: u32, build_tool: &str
     }
 }
 
+/// For each `(gate, tools)`, the first tool whose pinned version is a catalog row that does not run
+/// on `jdk`, as `(gate, reason)`.
+pub fn unsupported_pins(plugins: &[(String, String)], catalog: &[Candidate], tools_by_gate: &[(&str, &[&str])], jdk: u32) -> Vec<(String, String)> {
+    let pinned = |tool: &str| plugins.iter().find(|(name, _)| name == tool).and_then(|(_, version)| catalog.iter().find(|row| row.tool == tool && row.version == version));
+    tools_by_gate
+        .iter()
+        .filter_map(|(gate, tools)| {
+            let row = tools.iter().filter_map(|tool| pinned(tool)).find(|row| !row.runs_on(selection_jdk(jdk)))?;
+            Some(((*gate).to_owned(), format!("{} {} runs on JDK {} to {}; this project builds on JDK {jdk}", row.tool, row.version, row.minimum_jdk, row.maximum_jdk)))
+        })
+        .collect()
+}
+
 /// The JDK whose catalog rows apply: Ward configures a newer JDK as the newest it supports.
 pub fn selection_jdk(jdk: u32) -> u32 {
     jdk.min(MAXIMUM_JDK)
@@ -176,6 +189,14 @@ pub fn compare_versions(left: &str, right: &str) -> std::cmp::Ordering {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pinned_row_outside_the_jdk_range_is_reported_per_gate() {
+        let plugins = vec![(PIT_MAVEN.to_owned(), "1.17.4".to_owned()), (JACOCO_MAVEN.to_owned(), "0.8.13".to_owned())];
+        let gates: [(&str, &[&str]); 2] = [("coverage", &[JACOCO_MAVEN]), ("mutation", &[PIT_MAVEN])];
+        assert_eq!(unsupported_pins(&plugins, &MAVEN_CATALOG, &gates, 21), [("mutation".to_owned(), "pitest-maven 1.17.4 runs on JDK 8 to 10; this project builds on JDK 21".to_owned())]);
+        assert!(unsupported_pins(&plugins, &MAVEN_CATALOG, &gates, 8).is_empty());
+    }
 
     fn snapshot(build_tool: &str, jdk: u32) -> ToolchainSnapshot {
         ToolchainSnapshot { build_tool_version: Some(build_tool.to_owned()), runtime_jdk: Some(jdk), release: Some(jdk.min(21)), plugins: Vec::new() }

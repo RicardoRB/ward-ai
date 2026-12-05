@@ -13,7 +13,7 @@ mod swift;
 pub use environment::GitInitEnvironment;
 pub use hooks::GitQualityHooks;
 pub use dotnet::DotnetSetup;
-pub use jvm::JvmSetup;
+pub use jvm::{BuildFilePins, JvmSetup};
 pub use node::NodeSetup;
 pub use rust::RustSetup;
 

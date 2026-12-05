@@ -58,7 +58,9 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
             Ok(selection) => selection,
             Err(message) => return fail(err, &message),
         };
-        report_gates(service, &project, &selection, out);
+        if let Err(message) = report_gates(service, &project, &selection, out) {
+            return fail(err, &message);
+        }
         chosen.push((project, selection));
     }
     let Some((_, selection)) = chosen.first() else { return OK };
@@ -264,10 +266,6 @@ fn selection(args: &InitArgs, project: &Project, service: &InitService, interact
         Some(chosen) => service.preset_gates(chosen, project, &args.gates)?,
         None => args.gates.clone(),
     };
-    for gate in &gates {
-        refuse_gate(gate)?;
-        service.gate(project, gate)?;
-    }
     if let Some(architecture) = &args.architecture {
         InitService::validate_architecture(architecture)?;
     }
@@ -371,23 +369,18 @@ fn confirm_replacements(replacements: &[String], console: &dyn Console, out: &mu
 fn refuse_gate(id: &str) -> Result<(), String> {
     match id {
         "api-compat" => Err("api-compat compares sources with the latest release tag, so it is offered only when a tag such as v1.2.3 is reachable from HEAD. Fetch tags or create one.".to_owned()),
-        "crap" => Err(unported("--gate crap", "its configuration")),
         _ => Ok(()),
     }
 }
 
-fn unported(option: &str, what: &str) -> String {
-    format!("ward init {option} is not available in the Rust build yet: it would write {what}. Use Ward 0.12.x for it.")
-}
-
-fn report_gates(service: &InitService, project: &Project, selection: &InitSelection, out: &mut dyn Write) {
-    let Ok(gates) = service.selected_gates(project, selection) else { return };
-    let text: String = gates
-        .iter()
-        .filter(|gate| selection.gates.contains(&gate.id))
-        .map(|gate| if gate.available { format!("Selected quality gate '{}': AVAILABLE\n", gate.id) } else { format!("Selected quality gate '{}': UNAVAILABLE - {}\n", gate.id, gate.availability) })
-        .collect();
-    emit(out, &text);
+/// Prints each selected gate in the order chosen, stopping at the first that cannot be selected.
+fn report_gates(service: &InitService, project: &Project, selection: &InitSelection, out: &mut dyn Write) -> Result<(), String> {
+    for id in &selection.gates {
+        refuse_gate(id)?;
+        let gate = service.chosen_gate(project, selection, id)?;
+        emit(out, &if gate.available { format!("Selected quality gate '{}': AVAILABLE\n", gate.id) } else { format!("Selected quality gate '{}': UNAVAILABLE - {}\n", gate.id, gate.availability) });
+    }
+    service.selected_gates(project, selection).map(|_| ())
 }
 
 /// What `--prompt-hook` does for the selected integrations, before the plan.

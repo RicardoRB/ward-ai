@@ -3,7 +3,10 @@
 //! default lifecycle plugin versions of the strict build policy.
 
 mod gradle;
+mod pins;
 mod pom;
+
+pub use pins::BuildFilePins;
 
 use super::on_path;
 use crate::domain::agent::{FileAction, PlannedFileChange};
