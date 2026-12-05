@@ -7,6 +7,7 @@ mod nullness;
 mod serial_types;
 mod singles;
 mod statements;
+mod targets;
 pub mod taint;
 mod typed;
 
@@ -32,6 +33,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(singles::checks());
         all.extend(modules::checks());
         all.extend(leftovers::checks());
+        all.extend(targets::checks());
         all
     }
 }
