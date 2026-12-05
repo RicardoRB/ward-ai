@@ -9,18 +9,43 @@ use toml::{Table, Value};
 const DEFAULT_PYTHON_VERSION: &str = "3.14";
 const MARKERS: [&str; 3] = ["pyproject.toml", "setup.py", "setup.cfg"];
 
-/// The Python project at `dir`, when it holds a Python build file.
+/// Whether `dir` holds `pyproject.toml`, `setup.py` or `setup.cfg`.
+pub fn has_build_file(dir: &Path) -> bool {
+    MARKERS.iter().any(|marker| dir.join(marker).is_file())
+}
+
+/// Whether `candidate` is a uv workspace member of `root`: it has a `pyproject.toml`, is listed in
+/// `tool.uv.workspace.members` of the root and not in `exclude`.
+pub fn is_member(root: &Path, candidate: &Path) -> bool {
+    if !candidate.join("pyproject.toml").is_file() {
+        return false;
+    }
+    let table = pyproject(root);
+    let globs = |key: &str| -> Vec<String> {
+        path(&table, &["tool", "uv", "workspace", key]).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect()
+    };
+    super::globs::matches_any(&globs("members"), root, candidate) && !super::globs::matches_any(&globs("exclude"), root, candidate)
+}
+
+/// Whether `dir` holds a Python marker: a build file or a requirements file.
+pub fn has_marker(dir: &Path) -> bool {
+    has_build_file(dir) || !requirement_files(dir).is_empty()
+}
+
+/// The Python project at `dir`, when it holds a Python build file or a requirements file. A `.venv`
+/// of a pip project is its wrapper, the executable that pip projects run through.
 pub fn project_at(dir: &Path) -> Option<Project> {
-    if !MARKERS.iter().any(|marker| dir.join(marker).is_file()) {
+    if !has_marker(dir) {
         return None;
     }
     let pyproject = pyproject(dir);
+    let build_tool = manager(dir, &pyproject);
     Some(Project {
-        root: dir.to_path_buf(),
-        language: Language::Python,
-        build_tool: manager(dir, &pyproject),
+        build_tool,
         framework: framework(dir, &pyproject),
         language_version: version(dir, &pyproject),
+        wrapper: build_tool == BuildTool::Pip && dir.join(".venv").is_dir(),
+        ..Project::new(dir.to_path_buf(), Language::Python, build_tool, Framework::None)
     })
 }
 

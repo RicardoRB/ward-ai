@@ -372,6 +372,8 @@ mod tests {
         assert_eq!(setup.focus.borrow().as_slice(), [vec!["src/a.py".to_owned()]]);
         let scopes: Vec<Option<GateScope>> = report.results.iter().map(|r| r.scope).collect();
         assert_eq!(scopes, [Some(GateScope::Narrowed), Some(GateScope::Narrowed), Some(GateScope::Skipped)]);
-        assert_eq!(report.partial_paths, ["src/a.py", "/elsewhere/x"]);
+        // A path outside the project is reported as the platform writes it.
+        let outside = crate::domain::paths::normalize(Path::new("/elsewhere/x")).to_string_lossy().into_owned();
+        assert_eq!(report.partial_paths, ["src/a.py".to_owned(), outside]);
     }
 }

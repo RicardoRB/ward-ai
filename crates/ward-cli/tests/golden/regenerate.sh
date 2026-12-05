@@ -27,6 +27,7 @@ for sub in "" list show enable disable; do
   if [ -z "$sub" ]; then java -jar "$jar" rules 2>&1 >/dev/null | grep -v '^WARNING' > "$here/help-$name.txt" || true
   else ward rules "$sub" --help > "$here/help-$name.txt"; fi
 done
+java -jar "$jar" vulnerabilities 2>&1 >/dev/null | grep -v '^WARNING' > "$here/help-vulnerabilities.txt" || true
 ward rules list --language openapi > "$here/rules-list-openapi.txt"
 ward rules list --language swift --preset strict --format json > "$here/rules-list-swift-strict.json"
 ward rules list --category build > "$here/rules-list-build.txt"
@@ -73,3 +74,14 @@ ward check --format sarif | norm > "$here/python-sarif.json"
 ward check --format sarif --severity info --max-findings 1 | norm > "$here/python-sarif-info-capped.json"
 ward check --profile edit --path m2.py --format sarif | norm > "$here/python-sarif-edit.json"
 ward detect | norm > "$here/detect-python.txt"
+
+# Project detection of every toolchain: a fixture, optionally with the directory to start from.
+for case in maven-spring maven-both maven-modules:a gradle-android-mod node-turbo node-turbo:packages/a node-pnpmws node-pythonmember node-pythonmember:svc python-venv python-uvws python-uvws:pkgs/a cargo-ws cargo-ws:crates/a swiftpm xcode tuist dotnet-sln dotnet-sln:src/A sources-mixed go; do
+  dir=${case%%:*}
+  sub=${case#*:}
+  [ "$sub" = "$case" ] && sub=.
+  rm -rf "$work/d"
+  cp -R "$here/../fixtures/detect/$dir" "$work/d"
+  git -C "$work/d" init -q
+  (cd "$work/d/$sub" && ward detect | sed -e "s#$work/d#<ROOT>#g" > "$here/detect-$(echo "$case" | tr ':/' '--').txt")
+done
