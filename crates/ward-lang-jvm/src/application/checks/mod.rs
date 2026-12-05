@@ -5,6 +5,7 @@ mod flowed;
 mod leftovers;
 mod modules;
 mod nullness;
+mod numeric;
 mod serial_types;
 mod singles;
 mod statements;
@@ -36,6 +37,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(leftovers::checks());
         all.extend(targets::checks());
         all.extend(compat::checks());
+        all.extend(numeric::checks());
         all
     }
 }
