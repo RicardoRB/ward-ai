@@ -191,7 +191,8 @@ configuration error that names the check. See [Scanning prompts](/configuration/
 ## Partial checks
 
 An optional `[checks.<name>.paths]` table controls how a check responds to an edited path passed to
-`ward check --path`:
+`ward check --path`. Patterns use `*` inside a folder, `**` across folders, `?` for one character and
+`{a,b}` for either text, such as `**/*.{java,rs}`.
 
 | Key | Meaning |
 |---|---|
