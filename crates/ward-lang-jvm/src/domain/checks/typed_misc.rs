@@ -629,3 +629,71 @@ pub fn string_range() -> TypedFind {
 pub fn string_range_need() -> FactNeed {
     FactNeed::of(&[EXPRESSION], &[FactKind::Constant])
 }
+
+const TIME_METHODS: [&str; 3] = ["ofEpochMilli", "ofEpochSecond", "setTime"];
+const FLOATING: [&str; 4] = ["float", "double", "java.lang.Float", "java.lang.Double"];
+
+fn only_argument(owner: &SyntaxNode) -> Option<&SyntaxNode> {
+    let list = descendants(owner, "expressionList").into_iter().next()?;
+    let arguments: Vec<&SyntaxNode> = list.children.iter().filter(|c| c.kind == EXPRESSION).collect();
+    (arguments.len() == 1).then(|| arguments[0])
+}
+
+fn time_argument(time: &SyntaxNode) -> Option<&SyntaxNode> {
+    if let Some(creator) = time.children.iter().find(|c| c.kind == CREATOR) {
+        let date = all_descendants(creator).into_iter().any(|node| {
+            let written = text(node);
+            node.kind == "createdName" && written.ends_with("Date") && !written.ends_with("SqlDate")
+        });
+        return if date { only_argument(creator) } else { None };
+    }
+    time.children
+        .iter()
+        .filter(|c| c.kind == METHOD_CALL)
+        .find(|c| c.children.iter().any(|id| id.kind == IDENTIFIER && TIME_METHODS.contains(&text(id).as_str())))
+        .and_then(only_argument)
+}
+
+fn int_product(argument: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    argument.children.len() == SUM_PARTS
+        && text(&argument.children[1]) == "*"
+        && types.type_of(&argument.span).is_some_and(|ty| ty.primitive && ty.name == "int")
+}
+
+/// Reports an absolute time built from an `int` product, which overflows before it widens.
+pub fn time_from_int() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|time| time_argument(time).is_some_and(|argument| int_product(argument, types)))
+            .map(|time| time.span)
+            .collect()
+    })
+}
+
+fn floating_operand(conditional: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let Some(first) = conditional.children.first().and_then(|condition| condition.children.first()) else {
+        return false;
+    };
+    types
+        .type_of(&first.span)
+        .is_some_and(|ty| ty.array_depth == 0 && FLOATING.contains(&ty.name.as_str()))
+}
+
+/// Reports `a < b ? -1 : a > b ? 1 : 0` in `compareTo` or `compare` over floating operands.
+pub fn floating_compare_to() -> TypedFind {
+    let idiom = pattern("^(.+)<(.+)\\?-1:\\1>\\2\\?1:0$|^(.+)>(.+)\\?1:\\3<\\4\\?-1:0$");
+    Box::new(move |root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .filter(|visit| idiom.is_whole_match(&text(visit.node)))
+            .filter(|visit| {
+                let method = visit.ancestors.iter().rfind(|a| a.kind == METHOD_DECLARATION);
+                method.is_some_and(|m| COMPARE_NAMES.contains(&name(m).as_str()))
+                    && floating_operand(visit.node, types)
+            })
+            .map(|visit| visit.node.span)
+            .collect()
+    })
+}

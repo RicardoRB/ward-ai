@@ -196,6 +196,8 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
         ("close-in-finally".to_owned(), simple(misc::close_need, misc::close_in_finally)),
         ("for-loop-can-be-foreach".to_owned(), CheckFactory::new(for_loop_can_be_foreach)),
         ("string-range".to_owned(), simple(misc::string_range_need, misc::string_range)),
+        ("time-from-int".to_owned(), simple(misc::byte_need, misc::time_from_int)),
+        ("floating-compare-to".to_owned(), simple(misc::byte_need, misc::floating_compare_to)),
         ("byte-add".to_owned(), simple(misc::byte_need, misc::byte_add)),
         ("redundant-instanceof".to_owned(), simple(misc::instanceof_need, misc::redundant_instanceof)),
         ("format-string".to_owned(), CheckFactory::new(format_string)),
