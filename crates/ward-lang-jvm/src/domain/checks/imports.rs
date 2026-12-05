@@ -158,7 +158,7 @@ fn illegal(
     }
 }
 
-fn package_of(root: &SyntaxNode) -> Option<String> {
+pub(super) fn package_of(root: &SyntaxNode) -> Option<String> {
     let declaration = visits(root, &|k| k == "packageDeclaration")
         .into_iter()
         .next()?;
