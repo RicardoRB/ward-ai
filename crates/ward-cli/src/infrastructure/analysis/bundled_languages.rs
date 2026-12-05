@@ -30,6 +30,7 @@ use ward_lang_python::application::checks::python_providers;
 use ward_lang_python::domain::flow::PythonControlFlow;
 use ward_lang_python::domain::scopes::PythonScopes;
 use ward_lang_python::infrastructure::builtins::PythonBuiltins;
+use ward_lang_node::application::checks::taint::node_spec_source;
 use ward_lang_python::application::checks::taint::python_spec_source;
 use ward_lang_swift::application::checks::swift_providers;
 use ward_lang_swift::domain::scopes::SwiftScopes;
@@ -59,7 +60,7 @@ const TAINT: &str = "taint";
 
 /// The taint specification files of every bundled language; their paths name the language.
 fn taint_specs() -> SpecSource {
-    let sources = [python_spec_source(), java_spec_source(), csharp_spec_source()];
+    let sources = [python_spec_source(), java_spec_source(), csharp_spec_source(), node_spec_source()];
     Arc::new(move |path: &str| sources.iter().find_map(|source| source(path)))
 }
 

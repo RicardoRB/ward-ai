@@ -12,7 +12,7 @@ use std::sync::Arc;
 use toml::Value;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_engine::application::rule::{
-    CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport, ModifierTables,
+    CheckRegistry, DeclarativeRuleMatcher, TaintCheckProvider, FixtureTypeFacts, FrontendSupport, ModifierTables,
     RuleEngine, RuleFile, parse_modifier_table,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
@@ -21,6 +21,7 @@ use ward_analysis_engine::domain::rule::{
 };
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::application::checks::node_providers;
+use ward_lang_node::application::checks::taint::node_spec_source;
 use ward_lang_node::domain::project::implicit::config_file_names;
 use ward_lang_node::infrastructure::matcher::NodeRuleMatcher;
 use ward_lang_node::infrastructure::support::{javascript_support, typescript_support};
@@ -373,9 +374,21 @@ fn run_case(
     None
 }
 
+/// Fixture results that wait on a piece of the engine's taint analysis that Rust has not ported
+/// yet, each with the result it gives now. A result that changes fails the run, so the list says
+/// exactly what is open.
+const ENGINE_TAINT_GAPS: [(&str, &str, &str); 4] = [
+    ("ward:typescript/path-traversal", "passing: [\"159:10\", \"168:10\", \"198:10\", \"207:12\"]", "MemberLookups, ListingMarks"),
+    ("ward:javascript/path-traversal", "passing: [\"73:10\", \"82:10\", \"112:10\", \"121:12\"]", "MemberLookups, ListingMarks"),
+    ("ward:typescript/xss", "passing: [\"44:3\"]", "TypedCalls: a helper that sets plain-text headers on the response"),
+    ("ward:javascript/xss", "passing: [\"14:3\"]", "TypedCalls: a helper that sets plain-text headers on the response"),
+];
+
 #[test]
 fn every_implemented_node_rule_matches_its_fixtures() {
-    let registry = CheckRegistry::new(node_providers()).expect("registry");
+    let mut providers = node_providers();
+    providers.push(Box::new(TaintCheckProvider::new(node_spec_source())));
+    let registry = CheckRegistry::new(providers).expect("registry");
     let known: Vec<String> = registry.names().iter().map(|n| (*n).to_owned()).collect();
     let only: Vec<String> = std::env::var("WARD_FIXTURES_CHECK")
         .map(|v| v.split(',').map(str::to_owned).collect())
@@ -406,16 +419,20 @@ fn every_implemented_node_rule_matches_its_fixtures() {
         }
         let entry = tally.entry(check).or_default();
         entry.1 += 1;
-        match cases(&directory)
-            .iter()
-            .find_map(|c| run_case(&engine, &rule, &directory, c))
-        {
-            None => entry.0 += 1,
-            Some(why) if why == "not run" && rule.capability() != RuleCapability::Syntax => {
+        let result = cases(&directory).iter().find_map(|c| run_case(&engine, &rule, &directory, c));
+        let gap = ENGINE_TAINT_GAPS.iter().find(|(id, _, _)| *id == rule.id());
+        match (result, gap) {
+            (None, Some(_)) => failures.push(format!("{}: the engine taint gap closed; remove it from ENGINE_TAINT_GAPS", rule.id())),
+            (None, None) => entry.0 += 1,
+            (Some(why), Some((_, now, reason))) if why == *now => {
+                entry.1 -= 1;
+                eprintln!("engine taint gap ({reason}): {}", rule.id());
+            }
+            (Some(why), _) if why == "not run" && rule.capability() != RuleCapability::Syntax => {
                 entry.1 -= 1;
                 awaiting += 1;
             }
-            Some(why) => failures.push(format!("{}: {why}", rule.id())),
+            (Some(why), _) => failures.push(format!("{}: {why}", rule.id())),
         }
     }
     for (check, (passed, total)) in &tally {

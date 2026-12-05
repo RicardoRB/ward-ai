@@ -9,6 +9,7 @@ mod project;
 mod scoped;
 mod statements;
 mod style;
+pub mod taint;
 
 pub use flow::unsafe_value_factory;
 use std::collections::BTreeMap;
