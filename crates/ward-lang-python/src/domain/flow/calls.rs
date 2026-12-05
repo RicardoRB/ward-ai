@@ -76,7 +76,7 @@ fn is_vector(module: &str, values: &[&SyntaxNode], trailer: &SyntaxNode) -> bool
         && values
             .first()
             .is_some_and(|first| is_sequence_display(first))
-            && !passes(trailer, "shell", "True")
+        && !passes(trailer, "shell", "True")
 }
 
 /// The spans of the arguments; a subprocess vector is an empty span at its start.

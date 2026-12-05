@@ -1,0 +1,27 @@
+//! The checks whose rule body carries a parameter besides the message.
+use super::{with_body, with_limit};
+use crate::domain::checks as c;
+use std::collections::BTreeMap;
+use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
+
+pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
+    BTreeMap::from([
+        ("statement-list".to_owned(), with_body(statement_list)),
+        (
+            "try-body-length".to_owned(),
+            with_limit("max-try-statements", c::try_body_length),
+        ),
+        (
+            "too-many-public-methods".to_owned(),
+            with_limit("max-public-methods", c::too_many_public_methods),
+        ),
+    ])
+}
+
+fn statement_list(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    match body.required("problem")?.as_str() {
+        "unnecessary-pass" => Ok(c::statement_list(false)),
+        "unnecessary-ellipsis" => Ok(c::statement_list(true)),
+        other => Err(BodyError::Invalid(format!("unknown problem '{other}'"))),
+    }
+}

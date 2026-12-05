@@ -10,12 +10,28 @@ const CHECKS: &[(&str, Find)] = &[
     ("useless-else-on-loop", c::useless_else_on_loop),
     ("self-assigning-variable", c::self_assigning_variable),
     ("collapsible-if", c::collapsible_if),
-    ("global-variable-not-assigned", c::global_variable_not_assigned),
+    (
+        "global-variable-not-assigned",
+        c::global_variable_not_assigned,
+    ),
     ("except-order", c::except_order),
     ("fstring-docstring", c::fstring_docstring),
     ("star-unpack-limit", c::star_unpack_limit),
     ("import-self", c::import_self),
     ("index-range", c::index_range),
+    ("confusing-with", c::confusing_with),
+    ("reimported", c::reimported),
+    ("overlapping-except", c::overlapping_except),
+    ("raise-non-exception", c::raise_non_exception),
+    (
+        "redefined-argument-from-local",
+        c::redefined_argument_from_local,
+    ),
+    ("duplicate-format-argument", c::duplicate_format_argument),
+    ("mixed-comparison-chain", c::mixed_comparison_chain),
+    ("callable-comparison", c::callable_comparison),
+    ("self-cls-assignment", c::self_cls_assignment),
+    ("bare-capture-pattern", c::bare_capture_pattern),
 ];
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {

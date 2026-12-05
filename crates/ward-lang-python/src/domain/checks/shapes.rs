@@ -41,9 +41,9 @@ pub fn as_if(statement: &SyntaxNode) -> Option<&SyntaxNode> {
 /// Whether a direct token child of `node` is the `keyword`.
 #[must_use]
 pub fn has_keyword(node: &SyntaxNode, keyword: &str) -> bool {
-    node.children.iter().any(|c| {
-        c.children.is_empty() && c.fields.get("text").is_some_and(|own| own == keyword)
-    })
+    node.children
+        .iter()
+        .any(|c| c.children.is_empty() && c.fields.get("text").is_some_and(|own| own == keyword))
 }
 
 /// The direct `block` children of `node`.
@@ -108,12 +108,12 @@ pub fn top_level_arguments(arguments: &str) -> Vec<String> {
 #[must_use]
 pub fn elements(source: &str) -> Vec<String> {
     let trimmed = source.trim();
-    let inner = if trimmed.len() >= 2 && trimmed.starts_with(['(', '[', '{']) && closes_at_end(trimmed)
-    {
-        &trimmed[1..trimmed.len() - 1]
-    } else {
-        trimmed
-    };
+    let inner =
+        if trimmed.len() >= 2 && trimmed.starts_with(['(', '[', '{']) && closes_at_end(trimmed) {
+            &trimmed[1..trimmed.len() - 1]
+        } else {
+            trimmed
+        };
     let (mut out, mut current, mut depth) = (Vec::new(), String::new(), 0);
     for c in inner.chars() {
         depth += depth_change(c);
@@ -143,4 +143,17 @@ fn closes_at_end(text: &str) -> bool {
         }
     }
     false
+}
+
+/// The index of the bracket that closes the one at `open` (a byte index), or `None`.
+#[must_use]
+pub fn matching_close(text: &str, open: usize) -> Option<usize> {
+    let mut depth = 0;
+    for (index, c) in text[open..].char_indices() {
+        depth += depth_change(c);
+        if depth == 0 {
+            return Some(open + index);
+        }
+    }
+    None
 }

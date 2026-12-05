@@ -5,7 +5,10 @@ use super::support::{Hit, Pattern, java_pattern};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text, visits};
 
-fn of_kinds<'t>(root: &'t SyntaxNode, kinds: &[&str]) -> Vec<ward_analysis_engine::domain::check::Visit<'t>> {
+fn of_kinds<'t>(
+    root: &'t SyntaxNode,
+    kinds: &[&str],
+) -> Vec<ward_analysis_engine::domain::check::Visit<'t>> {
     visits(root, &|kind| kinds.contains(&kind))
 }
 
@@ -51,8 +54,7 @@ pub fn useless_else_on_loop(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .collect()
 }
 
-static SELF_ASSIGNMENT: Pattern =
-    Pattern::new(|| java_pattern("^([A-Za-z_][\\w.]*)\\s*=\\s*\\1$"));
+static SELF_ASSIGNMENT: Pattern = Pattern::new(|| java_pattern("^([A-Za-z_][\\w.]*)\\s*=\\s*\\1$"));
 
 /// `x = x` outside a class body.
 #[must_use]
@@ -138,8 +140,12 @@ pub fn fstring_docstring(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .into_iter()
         .filter_map(|visit| {
             let block = child(visit.node, "block")?;
-            let first = leaves(block).into_iter().find(|leaf| !text(leaf).trim().is_empty())?;
-            FSTRING.is_whole_match(&text(first)).then(|| Hit::at(first.span))
+            let first = leaves(block)
+                .into_iter()
+                .find(|leaf| !text(leaf).trim().is_empty())?;
+            FSTRING
+                .is_whole_match(&text(first))
+                .then(|| Hit::at(first.span))
         })
         .collect()
 }

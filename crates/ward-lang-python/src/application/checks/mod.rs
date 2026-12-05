@@ -1,4 +1,5 @@
 //! The declarative checks that only Python rules use, and the providers a Python run registers.
+mod configured;
 mod simple;
 
 use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
@@ -20,12 +21,22 @@ pub(crate) fn message_only(find: Find) -> CheckFactory {
 }
 
 /// A check whose finder reads more of the rule body than the `message`.
-pub(crate) fn configured(
-    build: fn(&RuleBody) -> Result<FindBoxed, BodyError>,
-) -> CheckFactory {
+pub(crate) fn with_body(build: fn(&RuleBody) -> Result<FindBoxed, BodyError>) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
         let check = FindCheck::new(body.required("message")?, build(body)?);
         Ok(BuiltCheck::Unit(Box::new(check)))
+    })
+}
+
+/// A check with a limit in the rule body, which `{max}` in the message stands for.
+pub(crate) fn with_limit(key: &'static str, build: fn(usize) -> FindBoxed) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let max = body.integer(key)?;
+        let message = body.required("message")?.replace("{max}", &max.to_string());
+        Ok(BuiltCheck::Unit(Box::new(FindCheck::new(
+            message,
+            build(max),
+        ))))
     })
 }
 
@@ -37,6 +48,7 @@ impl CheckProvider for PythonCheckProvider {
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
         let mut all = BTreeMap::new();
         all.extend(simple::checks());
+        all.extend(configured::checks());
         all
     }
 }
