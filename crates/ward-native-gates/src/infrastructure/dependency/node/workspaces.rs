@@ -1,14 +1,12 @@
 //! The members of a Node workspace: folders under the root that `workspaces` in `package.json` or
 //! `packages` in `pnpm-workspace.yaml` select.
 
-use crate::infrastructure::dependency::globs::matches_any;
+use crate::infrastructure::dependency::globs::{directories, matches_any};
 use regex::Regex;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-/// The deepest folder looked at below the root, as the project detection does.
-const MAX_SEARCH_DEPTH: usize = 4;
 const OTHER_BUILD_FILES: [&str; 11] = ["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pyproject.toml", "setup.py", "setup.cfg", "Cargo.toml", "go.mod", "Package.swift"];
 
 static LIST_ITEM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*-\s*(.+?)\s*$").expect("list item pattern"));
@@ -20,25 +18,12 @@ pub fn members(root: &Path) -> Vec<PathBuf> {
     if patterns.is_empty() {
         return Vec::new();
     }
-    let mut found = Vec::new();
-    walk(root, 1, &mut |dir| {
-        if !dir.to_string_lossy().contains("node_modules") && !has_other_build_file(dir) && matches_any(&patterns, root, dir) && has_project_file(dir) {
-            found.push(dir.to_path_buf());
-        }
-    });
+    let mut found: Vec<PathBuf> = directories(root)
+        .into_iter()
+        .filter(|dir| !dir.to_string_lossy().contains("node_modules") && !has_other_build_file(dir) && matches_any(&patterns, root, dir) && has_project_file(dir))
+        .collect();
     found.sort_by_key(|dir| dir.to_string_lossy().into_owned());
     found
-}
-
-fn walk(dir: &Path, depth: usize, visit: &mut dyn FnMut(&Path)) {
-    if depth > MAX_SEARCH_DEPTH {
-        return;
-    }
-    let Ok(listed) = std::fs::read_dir(dir) else { return };
-    for path in listed.filter_map(Result::ok).map(|entry| entry.path()).filter(|path| path.is_dir()) {
-        visit(&path);
-        walk(&path, depth + 1, visit);
-    }
 }
 
 fn has_other_build_file(dir: &Path) -> bool {

@@ -1,8 +1,13 @@
 //! Readers of the dependency inventory, one per package manager.
 
+pub mod cargo;
+pub mod dotnet;
+pub mod gradle;
 pub mod maven;
 pub mod node;
 pub mod python;
+pub mod swift;
 
 mod globs;
 mod locked;
+mod tool_run;

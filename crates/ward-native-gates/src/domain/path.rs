@@ -1,6 +1,6 @@
 //! Lexical path handling without the file system.
 
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 
 /// The path with `.` and `..` resolved by name, joined with `/`.
 pub fn normalize_slashes(path: &Path) -> String {
@@ -23,9 +23,32 @@ pub fn normalize_slashes(path: &Path) -> String {
     format!("{}{}", if rooted { "/" } else { "" }, parts.join("/"))
 }
 
+/// The `.` and `..` of a path resolved by name, as `Path.normalize` does.
+pub fn normalized(path: &Path) -> PathBuf {
+    let mut result = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::ParentDir => {
+                if !result.pop() {
+                    result.push("..");
+                }
+            }
+            Component::CurDir => {}
+            other => result.push(other),
+        }
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dots_in_paths_resolve_by_name() {
+        assert_eq!(normalized(Path::new("/a/./b/../c")), PathBuf::from("/a/c"));
+        assert_eq!(normalized(Path::new("../a")), PathBuf::from("../a"));
+    }
 
     #[test]
     fn dots_are_resolved_and_roots_are_kept() {

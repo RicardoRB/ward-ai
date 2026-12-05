@@ -4,7 +4,8 @@
 use super::names::normalize;
 use regex::Regex;
 use std::collections::HashSet;
-use std::path::{Component, Path, PathBuf};
+use crate::domain::path::normalized;
+use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 static PIN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(?:===|==)\s*([^\s,;*]+)$").expect("pin pattern"));
@@ -23,23 +24,6 @@ pub struct Pin {
 struct Logical {
     number: usize,
     text: String,
-}
-
-/// The `.` and `..` of a path resolved by name, as `Path.normalize` does.
-pub fn normalized(path: &Path) -> PathBuf {
-    let mut result = PathBuf::new();
-    for component in path.components() {
-        match component {
-            Component::ParentDir => {
-                if !result.pop() {
-                    result.push("..");
-                }
-            }
-            Component::CurDir => {}
-            other => result.push(other),
-        }
-    }
-    result
 }
 
 /// Every pin of `file` and of the files it includes with `-r`, in reading order.
@@ -236,11 +220,5 @@ mod tests {
         let error = read(&root, &root.join("none.txt")).unwrap_err();
         let _ = fs::remove_dir_all(&root);
         assert_eq!(error, "none.txt cannot be read");
-    }
-
-    #[test]
-    fn dots_in_paths_resolve_by_name() {
-        assert_eq!(normalized(Path::new("/a/./b/../c")), PathBuf::from("/a/c"));
-        assert_eq!(normalized(Path::new("../a")), PathBuf::from("../a"));
     }
 }

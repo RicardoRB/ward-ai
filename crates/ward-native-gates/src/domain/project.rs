@@ -13,6 +13,10 @@ pub enum BuildTool {
     Uv,
     Poetry,
     Pip,
+    Cargo,
+    SwiftPm,
+    Xcode,
+    Dotnet,
 }
 
 impl BuildTool {
@@ -28,6 +32,10 @@ impl BuildTool {
             BuildTool::Uv => "uv",
             BuildTool::Poetry => "poetry",
             BuildTool::Pip => "pip",
+            BuildTool::Cargo => "cargo",
+            BuildTool::SwiftPm => "swift",
+            BuildTool::Xcode => "xcodebuild",
+            BuildTool::Dotnet => "dotnet",
         }
     }
 }

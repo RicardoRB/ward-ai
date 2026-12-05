@@ -9,9 +9,13 @@ use golden::{expected, fixtures, render};
 use ward_native_gates::domain::dependency::DependencySource;
 use ward_native_gates::domain::process::{CommandOutput, CommandRunner};
 use ward_native_gates::domain::project::{BuildTool, Project};
+use ward_native_gates::infrastructure::dependency::cargo::CargoDependencySource;
+use ward_native_gates::infrastructure::dependency::dotnet::DotnetDependencySource;
+use ward_native_gates::infrastructure::dependency::gradle::GradleDependencySource;
 use ward_native_gates::infrastructure::dependency::maven::MavenDependencySource;
 use ward_native_gates::infrastructure::dependency::node::NodeDependencySource;
 use ward_native_gates::infrastructure::dependency::python::PythonDependencySource;
+use ward_native_gates::infrastructure::dependency::swift::SwiftDependencySource;
 
 /// Answers every command with the recorded Maven output of the fixture.
 struct Recorded(String);
@@ -81,4 +85,65 @@ fn node_fixtures_of_every_package_manager_equal_expected() {
     for (name, tool) in cases {
         assert_eq!(node(name, tool), expected(name), "{name}");
     }
+}
+
+#[test]
+fn cargo_fixtures_equal_expected() {
+    for name in ["cargo", "cargo-workspace"] {
+        let project = Project { root: fixtures().join(name), build_tool: BuildTool::Cargo, wrapper: false };
+        assert_eq!(render(&CargoDependencySource.read(&project).expect("inventory")), expected(name), "{name}");
+    }
+}
+
+#[test]
+fn swift_fixtures_equal_expected() {
+    for (name, tool) in [("swiftpm", BuildTool::SwiftPm), ("xcode", BuildTool::Xcode)] {
+        let project = Project { root: fixtures().join(name), build_tool: tool, wrapper: false };
+        assert_eq!(render(&SwiftDependencySource.read(&project).expect("inventory")), expected(name), "{name}");
+    }
+}
+
+#[test]
+fn dotnet_fixtures_equal_expected() {
+    for name in ["dotnet-assets", "dotnet-lock"] {
+        let project = Project { root: fixtures().join(name), build_tool: BuildTool::Dotnet, wrapper: false };
+        assert_eq!(render(&DotnetDependencySource.read(&project).expect("inventory")), expected(name), "{name}");
+    }
+}
+
+/// Answers with the recorded `tsv` folder of the fixture, as the init script would write it.
+struct WritesListing(std::path::PathBuf);
+
+impl CommandRunner for WritesListing {
+    fn run(&self, arguments: &[String], _: &Path, _: Duration) -> CommandOutput {
+        let dir = arguments.iter().find_map(|argument| argument.strip_prefix("-Dward.dependencies.dir=")).expect("output folder");
+        for entry in std::fs::read_dir(&self.0).expect("recorded listing") {
+            let path = entry.expect("entry").path();
+            std::fs::copy(&path, Path::new(dir).join(path.file_name().expect("name"))).expect("copy");
+        }
+        CommandOutput { exit_code: 0, stdout: String::new(), stderr: String::new(), execution_error: None }
+    }
+}
+
+fn copy_tree(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).expect("folder");
+    for entry in std::fs::read_dir(from).expect("read").flatten() {
+        let target = to.join(entry.file_name());
+        if entry.path().is_dir() { copy_tree(&entry.path(), &target) } else { std::fs::copy(entry.path(), target).map(drop).expect("copy") }
+    }
+}
+
+#[test]
+fn gradle_fixtures_equal_expected() {
+    let locked = Project { root: fixtures().join("gradle-locked"), build_tool: BuildTool::Gradle, wrapper: false };
+    let source = GradleDependencySource::new(Rc::new(Recorded(String::new())), false);
+    assert_eq!(render(&source.read(&locked).expect("inventory")), expected("gradle-locked"));
+    let copy = std::env::temp_dir().join(format!("ward-gradle-multi-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&copy);
+    copy_tree(&fixtures().join("gradle-multi"), &copy);
+    let multi = Project { root: copy.clone(), build_tool: BuildTool::Gradle, wrapper: false };
+    let source = GradleDependencySource::new(Rc::new(WritesListing(fixtures().join("gradle-multi").join("tsv"))), false);
+    let rendered = render(&source.read(&multi).expect("inventory"));
+    let _ = std::fs::remove_dir_all(&copy);
+    assert_eq!(rendered, expected("gradle-multi"));
 }

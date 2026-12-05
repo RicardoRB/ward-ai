@@ -1,39 +1,17 @@
 //! The members of a uv workspace: the directories under the root that `tool.uv.workspace` selects.
 
-use crate::infrastructure::dependency::globs::matches_any;
+use crate::infrastructure::dependency::globs::{directories, matches_any};
 use std::path::{Path, PathBuf};
 use toml::{Table, Value};
-
-/// The deepest folder looked at below the root, as the project detection does.
-const MAX_SEARCH_DEPTH: usize = 4;
 
 /// The member directories, sorted by path; empty when the root has no `pyproject.toml`.
 pub fn members(root: &Path) -> Vec<PathBuf> {
     let Some(pyproject) = pyproject(root) else { return Vec::new() };
     let include = globs(&pyproject, "members");
     let exclude = globs(&pyproject, "exclude");
-    let mut found = Vec::new();
-    collect(root, 1, &mut |dir| {
-        if dir.join("pyproject.toml").is_file() && matches_any(&include, root, dir) && !matches_any(&exclude, root, dir) {
-            found.push(dir.to_path_buf());
-        }
-    });
+    let mut found: Vec<PathBuf> = directories(root).into_iter().filter(|dir| dir.join("pyproject.toml").is_file() && matches_any(&include, root, dir) && !matches_any(&exclude, root, dir)).collect();
     found.sort_by_key(|dir| dir.to_string_lossy().into_owned());
     found
-}
-
-fn collect(dir: &Path, depth: usize, visit: &mut dyn FnMut(&Path)) {
-    if depth > MAX_SEARCH_DEPTH {
-        return;
-    }
-    let Ok(listed) = std::fs::read_dir(dir) else { return };
-    for entry in listed.filter_map(Result::ok) {
-        let path = entry.path();
-        if path.is_dir() {
-            visit(&path);
-            collect(&path, depth + 1, visit);
-        }
-    }
 }
 
 fn pyproject(root: &Path) -> Option<Table> {
