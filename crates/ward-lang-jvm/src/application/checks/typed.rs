@@ -1,8 +1,14 @@
 //! The Java checks that match calls and operand types by the type facts of a file.
 use crate::domain::checks::call_match::{CallContext, Criteria, finder, need};
+use crate::domain::checks::descendant_count::{CountedKinds, DescendantCountCheck};
+use crate::domain::checks::lines::LinesCheck;
+use crate::domain::checks::required_node::{Requirement, RequiredNodeCheck};
 use crate::domain::checks::support::TypedCheck;
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
+use ward_analysis_engine::application::rule::{
+    BodyError, BuiltCheck, CheckFactory, RuleBody, node_filter,
+};
+use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
@@ -33,5 +39,66 @@ fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 /// The typed checks, by name.
 pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
-    BTreeMap::from([("call-match".to_owned(), CheckFactory::new(call_match))])
+    BTreeMap::from([
+        ("call-match".to_owned(), CheckFactory::new(call_match)),
+        ("lines".to_owned(), CheckFactory::new(lines)),
+        (
+            "required-node".to_owned(),
+            CheckFactory::with_modifiers(required_node),
+        ),
+        (
+            "descendant-count".to_owned(),
+            CheckFactory::new(descendant_count),
+        ),
+    ])
+}
+
+fn descendant_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = DescendantCountCheck {
+        kinds: body.strings("kinds")?,
+        counted: CountedKinds {
+            kinds: body.strings("counted")?,
+            requires_sibling: body.string_map("requires-sibling")?,
+            cancelled_by: body.string_map("cancelled-by")?,
+        },
+        base: body.integer_or("base", 0)?,
+        max: body.integer("max")?,
+        message: body.required("message")?,
+    };
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn lines(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = LinesCheck {
+        kinds: body.strings("kinds")?,
+        max: body.integer("max")?,
+        message: body.required("message")?,
+        count_empty: body.boolean_or("count-empty", true)?,
+        body_kind: body.string_or("body-kind", "")?,
+    };
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn required_node(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    let requirement = Requirement {
+        child: body.optional_strings("child")?,
+        descendant: body.optional_strings("descendant")?,
+        skip: body.optional_strings("skip")?,
+        sibling: body.optional_strings("sibling")?,
+        empty_body: body.optional_strings("empty-body")?,
+    };
+    if requirement.child.is_empty()
+        && requirement.descendant.is_empty()
+        && requirement.sibling.is_empty()
+    {
+        return Err(BodyError::Invalid(
+            "a requirement needs a child, descendant or sibling".to_owned(),
+        ));
+    }
+    let check = RequiredNodeCheck {
+        filter: node_filter(body, table.clone())?,
+        requirement,
+        message: body.required("message")?,
+    };
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }
