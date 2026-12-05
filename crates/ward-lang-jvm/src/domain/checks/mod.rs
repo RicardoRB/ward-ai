@@ -58,6 +58,7 @@ pub mod jnodes;
 pub mod jsyntax;
 pub mod junit_serial;
 pub mod known_null;
+pub mod law_of_demeter;
 pub mod lazy_loops;
 pub mod lifecycle;
 pub mod limits;

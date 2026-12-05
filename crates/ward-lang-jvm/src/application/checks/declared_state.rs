@@ -18,6 +18,7 @@ use crate::domain::checks::inner_class_use;
 use crate::domain::checks::int_limit_comparison;
 use crate::domain::checks::integer_arithmetic::{self, Mode as ArithmeticMode};
 use crate::domain::checks::known_null::{self, Mode as NullMode};
+use crate::domain::checks::law_of_demeter;
 use crate::domain::checks::literal_argument::{self, Mode as LiteralMode};
 use crate::domain::checks::related_types::{self, Comparison, Pair};
 use crate::domain::checks::support::{FindCheck, TypedCheck, TypedHitCheck};
@@ -72,6 +73,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "import-control".to_owned(),
             CheckFactory::new(import_control),
+        ),
+        (
+            "law-of-demeter".to_owned(),
+            CheckFactory::new(law_of_demeter),
         ),
         (
             "custom-import-order".to_owned(),
@@ -337,4 +342,25 @@ fn custom_import_order(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         body,
         custom_import_order::custom_import_order(&rules).map_err(BodyError::Invalid)?,
     )
+}
+
+fn law_of_demeter(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let sources = if body.contains("trusted-types") {
+        body.string_list("trusted-types")?
+    } else {
+        Vec::new()
+    };
+    let trusted = sources
+        .iter()
+        .map(|source| {
+            JavaRegex::new(source)
+                .map_err(|error| BodyError::Invalid(format!("trusted-types: {}", error.reason())))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        law_of_demeter::need(),
+        law_of_demeter::finder(trusted),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }
