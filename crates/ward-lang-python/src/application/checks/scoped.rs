@@ -1,5 +1,5 @@
 //! The checks that read the scopes of a unit.
-use super::{scoped, scoped_with_body};
+use super::{scoped, scoped_unit, scoped_with_body};
 use crate::domain::checks as c;
 use crate::domain::checks::support::ScopedBoxed;
 use std::collections::BTreeMap;
@@ -39,6 +39,18 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "sys-exit-call".to_owned(),
             scoped(|| Box::new(c::sys_exit_call)),
+        ),
+        (
+            "redefinition".to_owned(),
+            scoped(|| Box::new(c::redefinition)),
+        ),
+        (
+            "loop-closure".to_owned(),
+            scoped(|| Box::new(c::loop_closure)),
+        ),
+        (
+            "module-constant-name".to_owned(),
+            scoped_unit(|| Box::new(c::module_constant_name)),
         ),
         ("outside-scope".to_owned(), scoped_with_body(outside_scope)),
     ])

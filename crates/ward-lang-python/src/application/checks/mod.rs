@@ -3,7 +3,9 @@ mod configured;
 mod scoped;
 mod simple;
 
-use crate::domain::checks::support::{Find, FindBoxed, FindCheck, ScopedBoxed, ScopedCheck};
+use crate::domain::checks::support::{
+    Find, FindBoxed, FindCheck, ScopedBoxed, ScopedCheck, UnitScopedBoxed,
+};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
     BodyError, BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody,
@@ -24,7 +26,7 @@ pub(crate) fn message_only(find: Find) -> CheckFactory {
 /// A check whose finder reads the scopes of the unit; the rule body is the `message`.
 pub(crate) fn scoped(build: fn() -> ScopedBoxed) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
-        let check = ScopedCheck::new(body.required("message")?, build());
+        let check = ScopedCheck::of_scopes(body.required("message")?, build());
         Ok(BuiltCheck::Unit(Box::new(check)))
     })
 }
@@ -34,7 +36,15 @@ pub(crate) fn scoped_with_body(
     build: fn(&RuleBody) -> Result<ScopedBoxed, BodyError>,
 ) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
-        let check = ScopedCheck::new(body.required("message")?, build(body)?);
+        let check = ScopedCheck::of_scopes(body.required("message")?, build(body)?);
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })
+}
+
+/// A scoped check whose finder also reads the unit.
+pub(crate) fn scoped_unit(build: fn() -> UnitScopedBoxed) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = ScopedCheck::new(body.required("message")?, build());
         Ok(BuiltCheck::Unit(Box::new(check)))
     })
 }

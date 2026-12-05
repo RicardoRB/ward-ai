@@ -85,17 +85,27 @@ pub type Pattern = LazyLock<JavaRegex>;
 /// A boxed finder that reads the scopes of the unit.
 pub type ScopedBoxed = Box<dyn Fn(&SyntaxNode, &ScopeView) -> Vec<Hit> + Send + Sync>;
 
+/// A boxed finder that reads the scopes and the path of the unit.
+pub type UnitScopedBoxed =
+    Box<dyn Fn(&SyntaxNode, &SourceUnit, &ScopeView) -> Vec<Hit> + Send + Sync>;
+
 /// A check that reads the scopes of a unit and reports its message at each place it finds.
 pub struct ScopedCheck {
     message: String,
-    find: ScopedBoxed,
+    find: UnitScopedBoxed,
 }
 
 impl ScopedCheck {
     /// A check with the message of the rule.
     #[must_use]
-    pub fn new(message: String, find: ScopedBoxed) -> Self {
+    pub fn new(message: String, find: UnitScopedBoxed) -> Self {
         Self { message, find }
+    }
+
+    /// A check whose finder does not need the unit.
+    #[must_use]
+    pub fn of_scopes(message: String, find: ScopedBoxed) -> Self {
+        Self::new(message, Box::new(move |root, _unit, view| find(root, view)))
     }
 }
 
@@ -108,13 +118,13 @@ impl RuleCheck for ScopedCheck {
     fn matches_viewed(
         &self,
         root: &SyntaxNode,
-        _unit: &SourceUnit,
+        unit: &SourceUnit,
         views: &UnitViews,
     ) -> Vec<RuleMatch> {
         let Some(view) = &views.scopes else {
             return Vec::new();
         };
-        (self.find)(root, view)
+        (self.find)(root, unit, view)
             .into_iter()
             .map(|hit| RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value)))
             .collect()
