@@ -3,12 +3,17 @@ use crate::domain::checks::call_match::{CallContext, Criteria, finder, need};
 use crate::domain::checks::descendant_count::{CountedKinds, DescendantCountCheck};
 use crate::domain::checks::lines::LinesCheck;
 use crate::domain::checks::required_node::{Requirement, RequiredNodeCheck};
-use crate::domain::checks::support::TypedCheck;
+use crate::domain::checks::identity::{
+    equality_need, reference_equality, synchronized_need, synchronized_on_type,
+};
+use crate::domain::checks::support::{TypedCheck, TypedFind};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
     BodyError, BuiltCheck, CheckFactory, RuleBody, node_filter,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
+use ward_analysis_engine::domain::rule::FactNeed;
+use std::collections::BTreeSet;
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
@@ -42,6 +47,14 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("call-match".to_owned(), CheckFactory::new(call_match)),
         ("lines".to_owned(), CheckFactory::new(lines)),
+        (
+            "synchronized-on-type".to_owned(),
+            identity(synchronized_need, synchronized_on_type),
+        ),
+        (
+            "reference-equality".to_owned(),
+            identity(equality_need, reference_equality),
+        ),
         (
             "required-node".to_owned(),
             CheckFactory::with_modifiers(required_node),
@@ -101,4 +114,14 @@ fn required_node(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, B
         message: body.required("message")?,
     };
     Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn identity(
+    need: fn() -> FactNeed,
+    find: fn(BTreeSet<String>) -> TypedFind,
+) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = TypedCheck::new(body.required("message")?, need(), find(body.strings("types")?));
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })
 }
