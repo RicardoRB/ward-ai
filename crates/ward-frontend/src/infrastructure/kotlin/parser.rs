@@ -241,6 +241,26 @@ impl P {
         })
     }
 
+    /// `script`: a preamble, then expressions separated by newlines or semicolons.
+    pub(super) fn script(&mut self) -> Option<J> {
+        self.rule("script", |p, c| {
+            p.nls(c);
+            let preamble = p.preamble();
+            p.sub(c, preamble)?;
+            p.star(c, |p, c| p.anysemi(c));
+            p.opt(c, |p, c| {
+                p.then(c, Self::expression)?;
+                p.star(c, |p, c| {
+                    p.plus(c, |p, c| p.anysemi(c))?;
+                    p.opt(c, |p, c| p.then(c, Self::expression));
+                    Some(())
+                });
+                Some(())
+            });
+            p.need(c, T::Eof)
+        })
+    }
+
     fn preamble(&mut self) -> Option<J> {
         self.rule("preamble", |p, c| {
             if let Some(annotations) = p.file_annotations() {

@@ -11,6 +11,7 @@ mod atoms;
 mod control;
 mod declarations;
 mod expressions;
+pub(crate) mod format_parse;
 mod frontend;
 mod lexer;
 mod literals;

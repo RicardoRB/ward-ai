@@ -54,7 +54,7 @@ fn index(n: usize) -> i64 {
     i64::try_from(n).unwrap_or(i64::MAX)
 }
 
-fn tok(l: &Lexeme) -> Tok {
+pub(super) fn tok(l: &Lexeme) -> Tok {
     Tok {
         kind: l.t.name().to_string(),
         line: l.line,
