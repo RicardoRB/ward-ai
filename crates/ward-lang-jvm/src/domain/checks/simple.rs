@@ -52,10 +52,12 @@ pub const CONTROL_FLOW_IN_TEST: Find = |root, _| {
         .flat_map(all_descendants)
         .filter(|node| {
             node.kind == "statement"
-                && node
-                    .children
-                    .iter()
-                    .any(|c| matches!(c.kind.as_str(), "'if'" | "'for'" | "'while'" | "'do'" | "'switch'"))
+                && node.children.iter().any(|c| {
+                    matches!(
+                        c.kind.as_str(),
+                        "'if'" | "'for'" | "'while'" | "'do'" | "'switch'"
+                    )
+                })
         })
         .map(|node| Hit::at(node.span))
         .collect()
@@ -116,7 +118,9 @@ fn static_import_count_inner(max: usize) -> FindBoxed {
         let count = root
             .children
             .iter()
-            .filter(|c| c.kind == "importDeclaration" && c.children.iter().any(|k| k.kind == "'static'"))
+            .filter(|c| {
+                c.kind == "importDeclaration" && c.children.iter().any(|k| k.kind == "'static'")
+            })
             .count();
         if count > max {
             vec![Hit::with(root.span, count.to_string())]
@@ -137,7 +141,11 @@ pub fn import_count(minimum: usize) -> FindBoxed {
         only("compilationunit", root)
             .into_iter()
             .filter_map(|unit| {
-                let count = unit.children.iter().filter(|c| c.kind == "importDeclaration").count();
+                let count = unit
+                    .children
+                    .iter()
+                    .filter(|c| c.kind == "importDeclaration")
+                    .count();
                 (count >= minimum).then(|| Hit::with(unit.span, count.to_string()))
             })
             .collect()
@@ -182,7 +190,11 @@ pub const SINGLE_METHOD_SINGLETON: Find = |root, _| {
                 .map(members::declaration_of)
                 .filter(|d| d.kind == members::METHOD && name_of(d) == "getInstance")
                 .collect();
-            methods.into_iter().skip(1).map(|m| Hit::at(m.span)).collect::<Vec<_>>()
+            methods
+                .into_iter()
+                .skip(1)
+                .map(|m| Hit::at(m.span))
+                .collect::<Vec<_>>()
         })
         .collect()
 };
@@ -229,13 +241,16 @@ pub const PROTECTED_IN_FINAL: Find = |root, _| {
         if !wrapper.is_some_and(|w| modifier_words(w).iter().any(|m| m == "final")) {
             continue;
         }
-        let members = members::body(visit.node).map(members::members).unwrap_or_default();
+        let members = members::body(visit.node)
+            .map(members::members)
+            .unwrap_or_default();
         hits.extend(
             members
                 .into_iter()
                 .filter(|member| {
                     let words = modifier_words(member);
-                    words.iter().any(|m| m == "protected") && !words.iter().any(|m| m == "@Override")
+                    words.iter().any(|m| m == "protected")
+                        && !words.iter().any(|m| m == "@Override")
                 })
                 .map(|member| Hit::at(member.span)),
         );

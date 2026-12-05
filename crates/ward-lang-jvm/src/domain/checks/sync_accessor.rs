@@ -15,23 +15,32 @@ fn regex(source: &str) -> JavaRegex {
 }
 
 fn has(member: &Member<'_>, modifier: &str) -> bool {
-    holder_modifiers(member.holder).iter().any(|m| m == modifier)
+    holder_modifiers(member.holder)
+        .iter()
+        .any(|m| m == modifier)
 }
 
 fn methods(class: &SyntaxNode) -> Vec<Member<'_>> {
-    members_of(class).into_iter().filter(|m| m.node.kind == members::METHOD).collect()
+    members_of(class)
+        .into_iter()
+        .filter(|m| m.node.kind == members::METHOD)
+        .collect()
 }
 
 fn takes_nothing(method: &SyntaxNode) -> bool {
     kid(method, "formalParameters").is_none_or(|list| {
-        !all_descendants(list).into_iter().any(|n| n.kind == "formalParameter" || n.kind == "receiverParameter")
+        !all_descendants(list)
+            .into_iter()
+            .any(|n| n.kind == "formalParameter" || n.kind == "receiverParameter")
     })
 }
 
 fn returned(method: &SyntaxNode) -> Option<String> {
     let body = text(kid(method, "methodBody")?);
     let pattern = regex("^\\{return(?:this\\.)?(\\w+);\\}$");
-    pattern.captures(&body).and_then(|c| c.get(1).map(str::to_owned))
+    pattern
+        .captures(&body)
+        .and_then(|c| c.get(1).map(str::to_owned))
 }
 
 fn plain_field(class: &SyntaxNode, field: &str) -> bool {

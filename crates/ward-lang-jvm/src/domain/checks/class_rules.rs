@@ -11,8 +11,13 @@ use ward_analysis_engine::domain::rule::FactNeed;
 
 // ---- ncss ----
 
-const TYPES: [&str; 5] =
-    ["classDeclaration", "interfaceDeclaration", "enumDeclaration", "recordDeclaration", "annotationTypeDeclaration"];
+const TYPES: [&str; 5] = [
+    "classDeclaration",
+    "interfaceDeclaration",
+    "enumDeclaration",
+    "recordDeclaration",
+    "annotationTypeDeclaration",
+];
 const COUNTED: [&str; 10] = [
     "statement",
     "localVariableDeclaration",
@@ -27,14 +32,22 @@ const COUNTED: [&str; 10] = [
 ];
 
 fn counts(node: &SyntaxNode) -> bool {
-    let wraps_block = node.kind == "statement" && node.children.len() == 1 && node.children[0].kind == "block";
+    let wraps_block =
+        node.kind == "statement" && node.children.len() == 1 && node.children[0].kind == "block";
     COUNTED.contains(&node.kind.as_str()) && !wraps_block
 }
 
 fn count(node: &SyntaxNode, skips: &[&str]) -> usize {
     node.children
         .iter()
-        .map(|child| usize::from(counts(child)) + if skips.contains(&child.kind.as_str()) { 0 } else { count(child, skips) })
+        .map(|child| {
+            usize::from(counts(child))
+                + if skips.contains(&child.kind.as_str()) {
+                    0
+                } else {
+                    count(child, skips)
+                }
+        })
         .sum()
 }
 
@@ -46,8 +59,14 @@ fn over(node: &SyntaxNode, value: usize, max: usize) -> Option<Hit> {
 pub fn ncss(method_max: usize, class_max: usize, file_max: usize) -> FindBoxed {
     Box::new(move |root, _| {
         let mut hits = Vec::new();
-        for visit in visits(root, &|k| k == "methodDeclaration" || k == "constructorDeclaration") {
-            hits.extend(over(visit.node, 1 + count(visit.node, &["classBody", "classDeclaration"]), method_max));
+        for visit in visits(root, &|k| {
+            k == "methodDeclaration" || k == "constructorDeclaration"
+        }) {
+            hits.extend(over(
+                visit.node,
+                1 + count(visit.node, &["classBody", "classDeclaration"]),
+                method_max,
+            ));
         }
         for visit in visits(root, &|k| TYPES.contains(&k)) {
             hits.extend(over(visit.node, 1 + count(visit.node, &TYPES), class_max));
@@ -70,12 +89,19 @@ fn caught_types(try_statement: &SyntaxNode) -> BTreeSet<String> {
     kids(try_statement, "catchClause")
         .into_iter()
         .flat_map(|clause| kids(clause, "catchType"))
-        .flat_map(|catch_type| text(catch_type).split('|').map(plain_name).collect::<Vec<_>>())
+        .flat_map(|catch_type| {
+            text(catch_type)
+                .split('|')
+                .map(plain_name)
+                .collect::<Vec<_>>()
+        })
         .collect()
 }
 
 fn thrown_type(throw: &SyntaxNode) -> String {
-    first_descendant(throw, "createdName", &BTreeSet::new()).map(|name| plain_name(&text(name))).unwrap_or_default()
+    first_descendant(throw, "createdName", &BTreeSet::new())
+        .map(|name| plain_name(&text(name)))
+        .unwrap_or_default()
 }
 
 /// A `throw new` inside a `try` whose `catch` takes the same type.
@@ -87,7 +113,9 @@ pub fn exception_flow() -> FindBoxed {
                 continue;
             }
             let caught = caught_types(visit.node);
-            let Some(block) = kid(visit.node, "block").filter(|_| !caught.is_empty()) else { continue };
+            let Some(block) = kid(visit.node, "block").filter(|_| !caught.is_empty()) else {
+                continue;
+            };
             hits.extend(
                 visits(block, &|k| k == "statement")
                     .into_iter()
@@ -102,7 +130,12 @@ pub fn exception_flow() -> FindBoxed {
 
 // ---- qualifier-count ----
 
-const DECLARATIONS: [&str; 4] = ["formalParameter", "localVariableDeclaration", "classBodyDeclaration", "typeDeclaration"];
+const DECLARATIONS: [&str; 4] = [
+    "formalParameter",
+    "localVariableDeclaration",
+    "classBodyDeclaration",
+    "typeDeclaration",
+];
 
 fn annotation_names(declaration: &SyntaxNode) -> Vec<String> {
     let mut texts = holder_modifiers(declaration);
@@ -118,7 +151,11 @@ fn qualifier_names(root: &SyntaxNode) -> BTreeSet<String> {
             .iter()
             .rev()
             .find(|a| DECLARATIONS.contains(&a.kind.as_str()))
-            .is_some_and(|wrapper| annotation_names(wrapper).iter().any(|t| annotation_simple_name(t) == "Qualifier"));
+            .is_some_and(|wrapper| {
+                annotation_names(wrapper)
+                    .iter()
+                    .any(|t| annotation_simple_name(t) == "Qualifier")
+            });
         if qualifier && let Some(id) = kid(visit.node, "identifier") {
             names.insert(text(id));
         }
@@ -148,7 +185,13 @@ pub fn qualifier_count() -> FindBoxed {
 // ---- static-ejb-field ----
 
 const EJB_ANNOTATIONS: [&str; 4] = ["@Stateless", "@Stateful", "@Singleton", "@MessageDriven"];
-const EJB_INTERFACES: [&str; 5] = ["SessionBean", "EJBHome", "EJBLocalObject", "EJBLocalHome", "EJBObject"];
+const EJB_INTERFACES: [&str; 5] = [
+    "SessionBean",
+    "EJBHome",
+    "EJBLocalObject",
+    "EJBLocalHome",
+    "EJBObject",
+];
 
 fn is_ejb(class: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
     let annotated = ancestors
@@ -158,7 +201,8 @@ fn is_ejb(class: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
         .is_some_and(|wrapper| {
             holder_modifiers(wrapper).iter().any(|a| {
                 let bare = a.split('(').next().unwrap_or(a);
-                EJB_ANNOTATIONS.contains(&format!("@{}", simple_name(&bare[1.min(bare.len())..])).as_str())
+                EJB_ANNOTATIONS
+                    .contains(&format!("@{}", simple_name(&bare[1.min(bare.len())..])).as_str())
             })
         });
     annotated
@@ -183,7 +227,8 @@ pub fn static_ejb_field() -> FindBoxed {
                     .filter(|m| m.node.kind == members::FIELD)
                     .filter(|m| {
                         let modifiers = holder_modifiers(m.holder);
-                        modifiers.iter().any(|x| x == "static") && !modifiers.iter().any(|x| x == "final")
+                        modifiers.iter().any(|x| x == "static")
+                            && !modifiers.iter().any(|x| x == "final")
                     })
                     .map(|m| Hit::at(m.node.span)),
             );
@@ -210,7 +255,9 @@ pub fn cast_types(from: BTreeSet<String>, to: BTreeSet<String>) -> TypedFind {
                 let parts = &cast.children;
                 parts.len() == 4
                     && parts[1].kind == "typeType"
-                    && to.contains(simple_name(text(&parts[1]).split('<').next().unwrap_or_default()))
+                    && to.contains(simple_name(
+                        text(&parts[1]).split('<').next().unwrap_or_default(),
+                    ))
                     && types
                         .type_of(&parts[3].span)
                         .is_some_and(|ty| ty.array_depth == 0 && from.contains(&ty.name))
@@ -233,13 +280,18 @@ pub fn use_correct_exception_logging() -> TypedFind {
     Box::new(|root, types| {
         let mut spans = Vec::new();
         for clause in visits(root, &|k| k == "catchClause") {
-            let Some(caught) = kids(clause.node, "identifier").last().map(|id| text(id)) else { continue };
+            let Some(caught) = kids(clause.node, "identifier").last().map(|id| text(id)) else {
+                continue;
+            };
             for call in visits(clause.node, &|k| k == "expression") {
                 let arguments = call_arguments(call.node);
                 let logs = arguments.len() == 1
                     && text(arguments[0]) == caught
                     && types.call_target(&call.node.span).is_some_and(|target| {
-                        target.declaring_type.as_ref().is_some_and(|t| t.name == "org.apache.commons.logging.Log")
+                        target
+                            .declaring_type
+                            .as_ref()
+                            .is_some_and(|t| t.name == "org.apache.commons.logging.Log")
                             && target.parameters.len() == 1
                             && target.parameters[0].name == "java.lang.Object"
                     });

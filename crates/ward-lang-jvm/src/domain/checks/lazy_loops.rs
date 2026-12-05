@@ -3,11 +3,12 @@ use super::jnodes::holder_modifiers;
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits, Visit};
+use ward_analysis_engine::domain::check::{Visit, leaf_text, leaves, text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
-const ASSIGNMENTS: [&str; 14] =
-    ["=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", ">>>=", "++", "--"];
+const ASSIGNMENTS: [&str; 14] = [
+    "=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", ">>>=", "++", "--",
+];
 const EXITS: [&str; 3] = ["break", "return", "throw"];
 const CALL_TOKENS: [&str; 2] = [".", "("];
 const STEPS: [&str; 2] = ["++", "--"];
@@ -29,16 +30,25 @@ fn lazy_name(statement: &SyntaxNode) -> Option<String> {
 }
 
 fn static_field(name: &str, ancestors: &[&SyntaxNode]) -> bool {
-    for class in ancestors.iter().rev().filter(|a| a.kind == "classDeclaration") {
+    for class in ancestors
+        .iter()
+        .rev()
+        .filter(|a| a.kind == "classDeclaration")
+    {
         let Some(body) = super::members::body(class) else {
             continue;
         };
         let mut found = None;
         for member in super::members::members(body) {
-            let Some(declaration) = super::members::declaration(member).filter(|d| d.kind == super::members::FIELD) else {
+            let Some(declaration) =
+                super::members::declaration(member).filter(|d| d.kind == super::members::FIELD)
+            else {
                 continue;
             };
-            if super::jnodes::field_names(declaration).iter().any(|n| n == name) {
+            if super::jnodes::field_names(declaration)
+                .iter()
+                .any(|n| n == name)
+            {
                 found = Some(holder_modifiers(member).iter().any(|m| m == "static"));
             }
         }
@@ -50,18 +60,27 @@ fn static_field(name: &str, ancestors: &[&SyntaxNode]) -> bool {
 }
 
 fn declared_here(name: &str, ancestors: &[&SyntaxNode]) -> bool {
-    let Some(callable) = ancestors.iter().find(|a| a.kind == "methodDeclaration" || a.kind == "constructorDeclaration") else {
+    let Some(callable) = ancestors
+        .iter()
+        .find(|a| a.kind == "methodDeclaration" || a.kind == "constructorDeclaration")
+    else {
         return false;
     };
     let mut declared = None;
-    for node in all_descendants(callable).into_iter().filter(|n| n.kind == "formalParameter" || n.kind == "localVariableDeclaration") {
+    for node in all_descendants(callable)
+        .into_iter()
+        .filter(|n| n.kind == "formalParameter" || n.kind == "localVariableDeclaration")
+    {
         let ty = node
             .children
             .iter()
             .find(|c| c.kind == "typeType" || c.kind == "typeTypeOrVoid")
             .map(text)
             .unwrap_or_default();
-        for id in all_descendants(node).into_iter().filter(|n| n.kind == "variableDeclaratorId") {
+        for id in all_descendants(node)
+            .into_iter()
+            .filter(|n| n.kind == "variableDeclaratorId")
+        {
             if text(id) == name {
                 declared = Some(ty.clone());
             }
@@ -77,7 +96,8 @@ pub fn lazy_initialization() -> FindBoxed {
             .into_iter()
             .filter_map(|visit| {
                 let name = lazy_name(visit.node)?;
-                (!declared_here(&name, &visit.ancestors) && static_field(&name, &visit.ancestors)).then(|| Hit::at(visit.node.span))
+                (!declared_here(&name, &visit.ancestors) && static_field(&name, &visit.ancestors))
+                    .then(|| Hit::at(visit.node.span))
             })
             .collect()
     })
@@ -99,7 +119,11 @@ fn loop_parts(statement: &SyntaxNode) -> Option<LoopParts<'_>> {
     let parts = &statement.children;
     let body = parts.last().filter(|b| b.kind == "statement")?;
     match parts.first()?.kind.as_str() {
-        "'while'" => Some(LoopParts { condition: first_expression(parts), update: Vec::new(), body }),
+        "'while'" => Some(LoopParts {
+            condition: first_expression(parts),
+            update: Vec::new(),
+            body,
+        }),
         "'for'" => {
             let control = parts.iter().find(|p| p.kind == "forControl")?;
             let mut separators = 0;
@@ -110,14 +134,20 @@ fn loop_parts(statement: &SyntaxNode) -> Option<LoopParts<'_>> {
                 }
                 separators += usize::from(part.kind == "';'");
             }
-            Some(LoopParts { condition: first_expression(&control.children), update, body })
+            Some(LoopParts {
+                condition: first_expression(&control.children),
+                update,
+                body,
+            })
         }
         _ => None,
     }
 }
 
 fn changes(all: &[&SyntaxNode], index: usize) -> bool {
-    let after = all.get(index + 1).is_some_and(|l| ASSIGNMENTS.contains(&leaf_text(l)));
+    let after = all
+        .get(index + 1)
+        .is_some_and(|l| ASSIGNMENTS.contains(&leaf_text(l)));
     let before = index > 0 && STEPS.contains(&leaf_text(all[index - 1]));
     after || before
 }
@@ -142,7 +172,11 @@ fn stuck(parts: &LoopParts<'_>, locals: &BTreeSet<String>) -> bool {
         return false;
     };
     let read = leaves(condition);
-    let names: BTreeSet<String> = read.iter().filter(|l| l.kind == "IDENTIFIER").map(|l| leaf_text(l).to_owned()).collect();
+    let names: BTreeSet<String> = read
+        .iter()
+        .filter(|l| l.kind == "IDENTIFIER")
+        .map(|l| leaf_text(l).to_owned())
+        .collect();
     !names.is_empty()
         && names.is_subset(locals)
         && !read.iter().any(|l| CALL_TOKENS.contains(&leaf_text(l)))
@@ -154,7 +188,13 @@ fn locals(visit: &Visit<'_>) -> BTreeSet<String> {
         .ancestors
         .iter()
         .find(|a| a.kind == "methodDeclaration" || a.kind == "constructorDeclaration")
-        .map(|method| all_descendants(method).into_iter().filter(|n| n.kind == "variableDeclaratorId").map(text).collect())
+        .map(|method| {
+            all_descendants(method)
+                .into_iter()
+                .filter(|n| n.kind == "variableDeclaratorId")
+                .map(text)
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -165,7 +205,8 @@ pub fn loop_condition() -> FindBoxed {
             .into_iter()
             .filter(|visit| {
                 let names = locals(visit);
-                !names.is_empty() && loop_parts(visit.node).is_some_and(|parts| stuck(&parts, &names))
+                !names.is_empty()
+                    && loop_parts(visit.node).is_some_and(|parts| stuck(&parts, &names))
             })
             .map(|visit| Hit::at(visit.node.span))
             .collect()
@@ -177,7 +218,9 @@ pub fn loop_condition() -> FindBoxed {
 fn holds_lambda(declarator: &SyntaxNode) -> bool {
     let written = text(declarator);
     let pattern = regex("^(?:\\w+|\\([^()]*\\))->|^[\\w.<>]+::\\w+$");
-    written.split_once('=').is_some_and(|(_, value)| pattern.is_match(value))
+    written
+        .split_once('=')
+        .is_some_and(|(_, value)| pattern.is_match(value))
 }
 
 /// A private field that holds a lambda or method reference and is read at most once.
@@ -191,13 +234,22 @@ pub fn private_lambda_field() -> FindBoxed {
                 .rev()
                 .find(|a| a.kind == "classBodyDeclaration")
                 .is_some_and(|member| holder_modifiers(member).iter().any(|m| m == "private"));
-            let declarators: Vec<&SyntaxNode> =
-                all_descendants(visit.node).into_iter().filter(|n| n.kind == "variableDeclarator").collect();
+            let declarators: Vec<&SyntaxNode> = all_descendants(visit.node)
+                .into_iter()
+                .filter(|n| n.kind == "variableDeclarator")
+                .collect();
             if !private || declarators.len() != 1 || !holds_lambda(declarators[0]) {
                 continue;
             }
-            let name = all_descendants(declarators[0]).into_iter().find(|n| n.kind == "identifier").map(text).unwrap_or_default();
-            let uses = visits(root, &|k| k == "identifier").into_iter().filter(|v| text(v.node) == name).count();
+            let name = all_descendants(declarators[0])
+                .into_iter()
+                .find(|n| n.kind == "identifier")
+                .map(text)
+                .unwrap_or_default();
+            let uses = visits(root, &|k| k == "identifier")
+                .into_iter()
+                .filter(|v| text(v.node) == name)
+                .count();
             if uses <= DECLARATION_AND_ONE_USE {
                 hits.push(Hit::at(visit.node.span));
             }

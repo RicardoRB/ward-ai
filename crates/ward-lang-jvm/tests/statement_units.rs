@@ -17,12 +17,18 @@ fn unit(text: &str) -> (SyntaxNode, SourceUnit) {
 
 fn lines(find: &FindBoxed, body: &str) -> Vec<usize> {
     let (tree, unit) = unit(&format!("class A {{\n{body}\n}}\n"));
-    find(&tree, &unit).iter().map(|hit| hit.span.start_line()).collect()
+    find(&tree, &unit)
+        .iter()
+        .map(|hit| hit.span.start_line())
+        .collect()
 }
 
 fn values(find: &FindBoxed, body: &str) -> Vec<String> {
     let (tree, unit) = unit(&format!("class A {{\n{body}\n}}\n"));
-    find(&tree, &unit).into_iter().map(|hit| hit.value).collect()
+    find(&tree, &unit)
+        .into_iter()
+        .map(|hit| hit.value)
+        .collect()
 }
 
 #[test]
@@ -69,15 +75,25 @@ fn logical_chains_are_counted_per_outermost_chain() {
     assert_eq!(values(&statements::boolean_operators(1), nested), vec!["2"]);
     let lambda = "boolean f(boolean a, boolean b, boolean c) { return a && g(() -> b && c); }";
     assert!(values(&statements::boolean_operators(1), lambda).is_empty());
-    assert_eq!(values(&statements::boolean_operators(0), lambda), vec!["1", "1"]);
+    assert_eq!(
+        values(&statements::boolean_operators(0), lambda),
+        vec!["1", "1"]
+    );
     assert_eq!(values(&statements::boolean_operators(0), body), vec!["2"]);
     assert_eq!(values(&statements::boolean_operators(0), nested), vec!["2"]);
-    assert!(values(&statements::boolean_operators(0), "int f(int a) { return a + 1; }").is_empty());
+    assert!(
+        values(
+            &statements::boolean_operators(0),
+            "int f(int a) { return a + 1; }"
+        )
+        .is_empty()
+    );
 }
 
 #[test]
 fn typed_hit_check_reports_only_through_the_typed_path() {
-    let find = Box::new(|root: &SyntaxNode, _: &UnitTypeFacts| vec![Hit::with(root.span, "x".to_owned())]);
+    let find =
+        Box::new(|root: &SyntaxNode, _: &UnitTypeFacts| vec![Hit::with(root.span, "x".to_owned())]);
     let check = TypedHitCheck::new("found {value}".to_owned(), FactNeed::none(), find);
     let (tree, unit) = unit("class A {}\n");
     assert!(check.matches(&tree, &unit).is_empty());

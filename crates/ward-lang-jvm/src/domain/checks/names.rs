@@ -16,7 +16,10 @@ fn child_name(node: &SyntaxNode) -> String {
 }
 
 fn class_name(creator: &SyntaxNode) -> String {
-    text(creator).chars().take_while(|c| !"(<[{".contains(*c)).collect()
+    text(creator)
+        .chars()
+        .take_while(|c| !"(<[{".contains(*c))
+        .collect()
 }
 
 /// `new` of one of `classes`.
@@ -30,7 +33,9 @@ pub fn illegal_instantiation(classes: BTreeSet<String>) -> FindBoxed {
                     return None;
                 }
                 let name = class_name(&parts[1]);
-                classes.contains(&name).then(|| Hit::with(parts[0].span, name))
+                classes
+                    .contains(&name)
+                    .then(|| Hit::with(parts[0].span, name))
             })
             .collect()
     })
@@ -43,16 +48,26 @@ fn raw_name(written: &str) -> String {
 
 fn declared_type(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
     if declaration.kind == METHOD {
-        return declaration.children.iter().find(|c| c.kind == "typeTypeOrVoid");
+        return declaration
+            .children
+            .iter()
+            .find(|c| c.kind == "typeTypeOrVoid");
     }
-    let skip: BTreeSet<String> = ["block", "classBody"].into_iter().map(str::to_owned).collect();
+    let skip: BTreeSet<String> = ["block", "classBody"]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
     first_descendant(declaration, "typeType", &skip)
 }
 
 /// A variable, parameter, field or method declared with one of the `illegal` types.
 pub fn illegal_type(illegal: BTreeSet<String>) -> FindBoxed {
-    const DECLARATIONS: [&str; 4] =
-        ["localVariableDeclaration", "fieldDeclaration", "formalParameter", METHOD];
+    const DECLARATIONS: [&str; 4] = [
+        "localVariableDeclaration",
+        "fieldDeclaration",
+        "formalParameter",
+        METHOD,
+    ];
     Box::new(move |root, _| {
         visits(root, &|k| DECLARATIONS.contains(&k))
             .into_iter()
@@ -97,7 +112,12 @@ pub fn illegal_throws(config: IllegalThrows) -> FindBoxed {
             if skipped {
                 continue;
             }
-            for list in visit.node.children.iter().filter(|c| c.kind == "qualifiedNameList") {
+            for list in visit
+                .node
+                .children
+                .iter()
+                .filter(|c| c.kind == "qualifiedNameList")
+            {
                 hits.extend(
                     list.children
                         .iter()
@@ -115,9 +135,12 @@ fn returns(method: &SyntaxNode) -> usize {
         .into_iter()
         .filter(|v| v.node.children.iter().any(|c| c.kind == "'return'"))
         .filter(|v| {
-            !v.ancestors
-                .iter()
-                .any(|a| matches!(a.kind.as_str(), "lambdaExpression" | "classBody" | "interfaceBody"))
+            !v.ancestors.iter().any(|a| {
+                matches!(
+                    a.kind.as_str(),
+                    "lambdaExpression" | "classBody" | "interfaceBody"
+                )
+            })
         })
         .count()
 }
@@ -137,7 +160,8 @@ pub fn return_count(max: usize, max_void: usize) -> FindBoxed {
             .filter_map(|visit| {
                 let count = returns(visit.node);
                 let limit = if is_void(visit.node) { max_void } else { max };
-                (count > limit).then(|| Hit::with_limit(visit.node.span, count.to_string(), limit.to_string()))
+                (count > limit)
+                    .then(|| Hit::with_limit(visit.node.span, count.to_string(), limit.to_string()))
             })
             .collect()
     })

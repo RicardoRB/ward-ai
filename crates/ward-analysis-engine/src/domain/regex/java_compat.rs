@@ -17,6 +17,12 @@ const BOUNDARY: &str = r"(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(
 /// Java's `\B`, ASCII.
 const NOT_BOUNDARY: &str =
     r"(?:(?<=[A-Za-z0-9_])(?=[A-Za-z0-9_])|(?<![A-Za-z0-9_])(?![A-Za-z0-9_]))";
+/// The characters of Java's `\h`.
+const HORIZONTAL: &str = r" \t\x{A0}\x{1680}\x{180e}\x{2000}-\x{200a}\x{202f}\x{205f}\x{3000}";
+/// The characters of Java's `\v`.
+const VERTICAL: &str = r"\n\x0B\f\r\x{85}\x{2028}\x{2029}";
+/// Java's `\R`: a line break, `\r\n` as one.
+const LINE_BREAK: &str = r"(?:\r\n|[\n\x0B\f\r\x{85}\x{2028}\x{2029}])";
 const WORD: &str = "A-Za-z0-9_";
 const DIGIT: &str = "0-9";
 
@@ -106,6 +112,14 @@ fn escape(chars: &[char], at: usize, in_class: bool, out: &mut String) -> usize 
         'D' => class_escape(DIGIT, true, in_class, out),
         's' => class_escape(SPACE, false, in_class, out),
         'S' => class_escape(SPACE, true, in_class, out),
+        'h' => class_escape(HORIZONTAL, false, in_class, out),
+        'H' => class_escape(HORIZONTAL, true, in_class, out),
+        'v' => class_escape(VERTICAL, false, in_class, out),
+        'V' => class_escape(VERTICAL, true, in_class, out),
+        'R' if !in_class => {
+            out.push_str(LINE_BREAK);
+            2
+        }
         'b' if !in_class => {
             out.push_str(BOUNDARY);
             2
@@ -283,6 +297,19 @@ mod tests {
         assert!(found(r"\bfoo\b", "\u{e9}foo"));
         assert!(!found(r"\bfoo\b", "xfoo"));
         assert!(found(r"\Boo", "foo"));
+    }
+
+    #[test]
+    fn line_break_and_whitespace_shorthands_have_the_java_meaning() {
+        assert!(found(r"^\R$", "\r\n"));
+        assert!(found(r"^\R$", "\u{2028}"));
+        assert!(!found(r"^\R$", "a"));
+        assert!(found(r"^\v$", "\x0B"));
+        assert!(!found(r"^\V$", "\n"));
+        assert!(found(r"^\h$", "\u{a0}"));
+        assert!(!found(r"^\h$", "\n"));
+        assert!(found(r"^\H$", "a"));
+        assert!(found(r"^[\h\v]+$", " \n"));
     }
 
     #[test]

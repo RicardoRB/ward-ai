@@ -28,7 +28,9 @@ fn child_name(node: &SyntaxNode) -> String {
 }
 
 fn class_members(class: &SyntaxNode) -> Vec<&SyntaxNode> {
-    members::body(class).map(members::members).unwrap_or_default()
+    members::body(class)
+        .map(members::members)
+        .unwrap_or_default()
 }
 
 fn declares(member: &SyntaxNode, kind: &str) -> bool {
@@ -64,14 +66,20 @@ pub fn nested_if(depth: usize) -> FindBoxed {
     Box::new(move |root, _| {
         visits(root, &|k| k == STATEMENT)
             .into_iter()
-            .filter(|visit| is_if(visit.node) && nesting(&visit.ancestors, visit.node) == depth.saturating_sub(1))
+            .filter(|visit| {
+                is_if(visit.node)
+                    && nesting(&visit.ancestors, visit.node) == depth.saturating_sub(1)
+            })
             .map(|visit| Hit::with(visit.node.span, depth.to_string()))
             .collect()
     })
 }
 
 fn in_private_constructor(ancestors: &[&SyntaxNode]) -> bool {
-    let Some(constructor) = ancestors.iter().rposition(|a| a.kind == members::CONSTRUCTOR) else {
+    let Some(constructor) = ancestors
+        .iter()
+        .rposition(|a| a.kind == members::CONSTRUCTOR)
+    else {
         return false;
     };
     ancestors[..constructor]
@@ -146,10 +154,17 @@ fn methods(type_node: &SyntaxNode) -> Vec<&SyntaxNode> {
 
 fn is_accessor(method: &SyntaxNode) -> bool {
     let name = child_name(method);
-    let trivial = first_descendant(method, "block", &BTreeSet::new())
-        .map_or(0, |block| block.children.iter().filter(|c| c.kind == "blockStatement").count())
-        <= 1;
-    ["get", "set", "is"].iter().any(|prefix| name.starts_with(prefix)) && trivial
+    let trivial = first_descendant(method, "block", &BTreeSet::new()).map_or(0, |block| {
+        block
+            .children
+            .iter()
+            .filter(|c| c.kind == "blockStatement")
+            .count()
+    }) <= 1;
+    ["get", "set", "is"]
+        .iter()
+        .any(|prefix| name.starts_with(prefix))
+        && trivial
 }
 
 /// A type with more than `max` methods that are not trivial accessors.
@@ -158,7 +173,10 @@ pub fn method_limit(max: usize) -> FindBoxed {
         only(&[CLASS, INTERFACE], root)
             .into_iter()
             .filter_map(|type_node| {
-                let count = methods(type_node).into_iter().filter(|m| !is_accessor(m)).count();
+                let count = methods(type_node)
+                    .into_iter()
+                    .filter(|m| !is_accessor(m))
+                    .count();
                 (count > max).then(|| Hit::with(type_node.span, count.to_string()))
             })
             .collect()
@@ -228,7 +246,9 @@ fn is_utility_body(class: &SyntaxNode) -> bool {
     let all = class_members(class);
     all.iter().all(|m| is_static(m))
         && !all.iter().any(|m| is_main(m))
-        && all.iter().any(|m| !modifier_texts(m).iter().any(|w| w == "private"))
+        && all
+            .iter()
+            .any(|m| !modifier_texts(m).iter().any(|w| w == "private"))
 }
 
 fn has_private_constructor(class: &SyntaxNode) -> bool {
@@ -238,9 +258,14 @@ fn has_private_constructor(class: &SyntaxNode) -> bool {
 }
 
 fn is_concrete_utility(class: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
-    let words = wrapper_of(ancestors).map(modifier_texts).unwrap_or_default();
+    let words = wrapper_of(ancestors)
+        .map(modifier_texts)
+        .unwrap_or_default();
     let hidden = words.iter().any(|w| w == "abstract" || w == "private");
-    let derived = class.children.iter().any(|c| matches!(text(c).as_str(), "extends" | "implements"));
+    let derived = class
+        .children
+        .iter()
+        .any(|c| matches!(text(c).as_str(), "extends" | "implements"));
     !hidden && !derived && is_utility_body(class)
 }
 
@@ -249,7 +274,9 @@ pub fn utility_class() -> FindBoxed {
     Box::new(|root, _| {
         visits(root, &|k| k == CLASS)
             .into_iter()
-            .filter(|v| is_concrete_utility(v.node, &v.ancestors) && !has_private_constructor(v.node))
+            .filter(|v| {
+                is_concrete_utility(v.node, &v.ancestors) && !has_private_constructor(v.node)
+            })
             .map(|v| Hit::at(v.node.span))
             .collect()
     })
@@ -262,16 +289,24 @@ fn missing_super_call(method: &SyntaxNode, name: &str) -> bool {
 
 /// A `clone` or `finalize` method that is declared, or that does not call its super method.
 pub fn object_method(name: &'static str, require_super: bool) -> FindBoxed {
-    let skipped: BTreeSet<String> = ["typeTypeOrVoid", "typeType", "typeParameters", "formalParameters", "annotation"]
-        .into_iter()
-        .map(str::to_owned)
-        .collect();
+    let skipped: BTreeSet<String> = [
+        "typeTypeOrVoid",
+        "typeType",
+        "typeParameters",
+        "formalParameters",
+        "annotation",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
     Box::new(move |root, _| {
         only(&[members::METHOD], root)
             .into_iter()
             .filter_map(|method| {
                 let id = first_descendant(method, "identifier", &skipped)?;
-                let bare = !all_descendants(method).iter().any(|n| n.kind == "formalParameter");
+                let bare = !all_descendants(method)
+                    .iter()
+                    .any(|n| n.kind == "formalParameter");
                 (text(id) == name && bare && (!require_super || missing_super_call(method, name)))
                     .then(|| Hit::at(id.span))
             })
@@ -279,11 +314,23 @@ pub fn object_method(name: &'static str, require_super: bool) -> FindBoxed {
     })
 }
 
-const TYPES: [&str; 5] = [CLASS, "enumDeclaration", "recordDeclaration", INTERFACE, "annotationTypeDeclaration"];
-const WRAPPERS: [&str; 3] = ["typeDeclaration", members::MEMBER, "interfaceBodyDeclaration"];
+const TYPES: [&str; 5] = [
+    CLASS,
+    "enumDeclaration",
+    "recordDeclaration",
+    INTERFACE,
+    "annotationTypeDeclaration",
+];
+const WRAPPERS: [&str; 3] = [
+    "typeDeclaration",
+    members::MEMBER,
+    "interfaceBodyDeclaration",
+];
 
 fn nearest_type(up: &[&SyntaxNode], before: usize) -> Option<usize> {
-    (0..before).rev().find(|&i| TYPES.contains(&up[i].kind.as_str()))
+    (0..before)
+        .rev()
+        .find(|&i| TYPES.contains(&up[i].kind.as_str()))
 }
 
 fn anonymous_body(up: &[&SyntaxNode]) -> bool {
@@ -307,7 +354,10 @@ fn hidden_type(up: &[&SyntaxNode]) -> bool {
     let Some(nearest) = nearest_type(up, up.len()) else {
         return anonymous_body(up);
     };
-    if matches!(up[nearest].kind.as_str(), INTERFACE | "annotationTypeDeclaration") {
+    if matches!(
+        up[nearest].kind.as_str(),
+        INTERFACE | "annotationTypeDeclaration"
+    ) {
         return false;
     }
     let mut current = Some(nearest);
@@ -330,15 +380,22 @@ fn exempt(member: &SyntaxNode) -> bool {
 /// A `public` member of a type that is not public.
 pub fn public_in_non_public() -> FindBoxed {
     Box::new(|root, _| {
-        visits(root, &|k| k == members::MEMBER || k == "compactConstructorDeclaration")
-            .into_iter()
-            .filter(|v| modifier_texts(v.node).iter().any(|m| m == PUBLIC))
-            .filter(|v| !exempt(v.node) && !declares(v.node, "recordDeclaration"))
-            .filter(|v| hidden_type(&v.ancestors))
-            .map(|v| {
-                let at = v.node.children.iter().find(|c| text(c) == PUBLIC).unwrap_or(v.node);
-                Hit::at(at.span)
-            })
-            .collect()
+        visits(root, &|k| {
+            k == members::MEMBER || k == "compactConstructorDeclaration"
+        })
+        .into_iter()
+        .filter(|v| modifier_texts(v.node).iter().any(|m| m == PUBLIC))
+        .filter(|v| !exempt(v.node) && !declares(v.node, "recordDeclaration"))
+        .filter(|v| hidden_type(&v.ancestors))
+        .map(|v| {
+            let at = v
+                .node
+                .children
+                .iter()
+                .find(|c| text(c) == PUBLIC)
+                .unwrap_or(v.node);
+            Hit::at(at.span)
+        })
+        .collect()
     })
 }

@@ -9,10 +9,16 @@ const OBJECT: &str = "java.lang.Object";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum JType {
     Primitive(String),
-    Class { name: String, arguments: Vec<JType> },
+    Class {
+        name: String,
+        arguments: Vec<JType>,
+    },
     Array(Box<JType>),
     Variable(String),
-    Wildcard { bound: Option<Box<JType>>, upper: bool },
+    Wildcard {
+        bound: Option<Box<JType>>,
+        upper: bool,
+    },
 }
 
 impl JType {

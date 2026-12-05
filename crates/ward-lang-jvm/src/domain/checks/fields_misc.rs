@@ -25,14 +25,22 @@ fn field_members(class: &SyntaxNode) -> Vec<(&SyntaxNode, &SyntaxNode)> {
     };
     members::members(body)
         .into_iter()
-        .filter_map(|member| members::declaration(member).filter(|d| d.kind == FIELD).map(|d| (member, d)))
+        .filter_map(|member| {
+            members::declaration(member)
+                .filter(|d| d.kind == FIELD)
+                .map(|d| (member, d))
+        })
         .collect()
 }
 
 // ---- static-init-order ----
 
 fn initializer(member: &SyntaxNode) -> String {
-    all_descendants(member).into_iter().find(|n| n.kind == "variableInitializer").map(text).unwrap_or_default()
+    all_descendants(member)
+        .into_iter()
+        .find(|n| n.kind == "variableInitializer")
+        .map(text)
+        .unwrap_or_default()
 }
 
 fn names_in_set_up(class: &SyntaxNode) -> BTreeSet<String> {
@@ -41,7 +49,9 @@ fn names_in_set_up(class: &SyntaxNode) -> BTreeSet<String> {
     };
     members::members(body)
         .into_iter()
-        .filter(|m| members::declaration_of(m).kind == members::CONSTRUCTOR || kid(m, "block").is_some())
+        .filter(|m| {
+            members::declaration_of(m).kind == members::CONSTRUCTOR || kid(m, "block").is_some()
+        })
         .flat_map(leaves)
         .map(|l| leaf_text(l).to_owned())
         .collect()
@@ -157,7 +167,10 @@ fn step_operand(node: &SyntaxNode) -> String {
 }
 
 fn other_writes(root: &SyntaxNode, name: &str) -> usize {
-    let compound = assignments(root).into_iter().filter(|a| a.children[1].kind != "'='" && targets(&assignment_target(a), name)).count();
+    let compound = assignments(root)
+        .into_iter()
+        .filter(|a| a.children[1].kind != "'='" && targets(&assignment_target(a), name))
+        .count();
     let steps = all_descendants(root)
         .into_iter()
         .filter(|n| n.kind == "expression" && n.children.len() == 2)
@@ -167,9 +180,15 @@ fn other_writes(root: &SyntaxNode, name: &str) -> usize {
 }
 
 fn sealed_reported(name: &str, initialized: bool, root: &SyntaxNode, mode: Use) -> bool {
-    let mentions = all_descendants(root).into_iter().filter(|n| n.kind == "identifier" && text(n) == name).count();
+    let mentions = all_descendants(root)
+        .into_iter()
+        .filter(|n| n.kind == "identifier" && text(n) == name)
+        .count();
     let uses = mentions.saturating_sub(1);
-    let plain = assignments(root).into_iter().filter(|a| a.children[1].kind == "'='" && targets(&assignment_target(a), name)).count();
+    let plain = assignments(root)
+        .into_iter()
+        .filter(|a| a.children[1].kind == "'='" && targets(&assignment_target(a), name))
+        .count();
     let writes = plain + other_writes(root, name);
     let reads = uses.saturating_sub(plain);
     match mode {
@@ -194,7 +213,9 @@ pub fn sealed_field_use(mode: Use) -> FindBoxed {
                 if !exposed || annotated {
                     continue;
                 }
-                let initialized = all_descendants(member).into_iter().any(|n| n.kind == "variableInitializer");
+                let initialized = all_descendants(member)
+                    .into_iter()
+                    .any(|n| n.kind == "variableInitializer");
                 hits.extend(
                     field_names(declaration)
                         .into_iter()
@@ -215,7 +236,10 @@ fn written(target: &str) -> &str {
 
 fn is_this_lock(node: &SyntaxNode) -> bool {
     let parts = &node.children;
-    node.kind == "statement" && parts.len() > 2 && parts[0].kind == "'synchronized'" && text(&parts[2]) == "this"
+    node.kind == "statement"
+        && parts.len() > 2
+        && parts[0].kind == "'synchronized'"
+        && text(&parts[2]) == "this"
 }
 
 fn static_fields(class: &SyntaxNode) -> BTreeSet<String> {
@@ -231,12 +255,19 @@ fn instance_writes(member: &SyntaxNode, statics: &BTreeSet<String>, locked: bool
         return Vec::new();
     }
     let method = members::declaration_of(member);
-    let declared: BTreeSet<String> = all_descendants(method).into_iter().filter(|n| n.kind == "variableDeclaratorId").map(text).collect();
+    let declared: BTreeSet<String> = all_descendants(method)
+        .into_iter()
+        .filter(|n| n.kind == "variableDeclaratorId")
+        .map(text)
+        .collect();
     let fields: BTreeSet<&String> = statics.difference(&declared).collect();
     let scopes: Vec<&SyntaxNode> = if !locked || has_modifier(member, "synchronized") {
         vec![method]
     } else {
-        all_descendants(method).into_iter().filter(|n| is_this_lock(n)).collect()
+        all_descendants(method)
+            .into_iter()
+            .filter(|n| is_this_lock(n))
+            .collect()
     };
     let mut hits = Vec::new();
     for scope in scopes {
@@ -259,7 +290,10 @@ pub fn static_write_from_instance(locked: bool) -> FindBoxed {
             if statics.is_empty() {
                 continue;
             }
-            for member in members_of(visit.node).into_iter().filter(|m| m.node.kind == members::METHOD) {
+            for member in members_of(visit.node)
+                .into_iter()
+                .filter(|m| m.node.kind == members::METHOD)
+            {
                 hits.extend(instance_writes(member.holder, &statics, locked));
             }
         }
