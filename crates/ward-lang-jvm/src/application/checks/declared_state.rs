@@ -3,6 +3,7 @@ use super::typed::built;
 use crate::domain::checks::annotation_structure::{self, Criteria as AnnotationCriteria};
 use crate::domain::checks::close_resource::{self, Resources};
 use crate::domain::checks::declaration_facts::Declared;
+use crate::domain::checks::equals_inheritance::{self, Mode};
 use crate::domain::checks::exposed_state::{self, Criteria};
 use crate::domain::checks::support::{TypedCheck, TypedHitCheck};
 use std::collections::BTreeMap;
@@ -12,6 +13,10 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("exposed-state".to_owned(), CheckFactory::new(exposed_state)),
+        (
+            "equals-inheritance".to_owned(),
+            CheckFactory::new(equals_inheritance),
+        ),
         (
             "close-resource".to_owned(),
             CheckFactory::new(close_resource),
@@ -106,6 +111,17 @@ fn close_resource(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         body.required("message")?,
         close_resource::need(),
         close_resource::close_resource(resources),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn equals_inheritance(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let mode = Mode::named(&body.required("mode")?)
+        .ok_or_else(|| BodyError::Invalid("unknown equals-inheritance mode".to_owned()))?;
+    let check = TypedCheck::new(
+        body.required("message")?,
+        equals_inheritance::need(),
+        equals_inheritance::equals_inheritance(mode),
     );
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
