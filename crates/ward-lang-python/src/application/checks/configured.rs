@@ -9,6 +9,7 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("statement-list".to_owned(), with_body(statement_list)),
+        ("aliased-text".to_owned(), with_body(aliased_text)),
         ("loop-variable".to_owned(), with_body(loop_variable)),
         ("dunder-return".to_owned(), with_body(dunder_return)),
         ("percent-format".to_owned(), with_body(percent_format)),
@@ -162,6 +163,12 @@ fn handler_body(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
     let pattern =
         JavaRegex::new(&body.required("body")?).map_err(|e| BodyError::Invalid(e.to_string()))?;
     Ok(c::handler_body(pattern, body.boolean_or("sole", false)?))
+}
+
+fn aliased_text(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let pattern =
+        JavaRegex::new(&body.required("text")?).map_err(|e| BodyError::Invalid(e.to_string()))?;
+    Ok(c::aliased_text(body.strings("kinds")?, pattern))
 }
 
 fn loop_variable(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {

@@ -1,5 +1,6 @@
 //! The Python checks of the declarative rules: each finds the places in a tree, and the rule's
 //! message is reported at each. Registration by name is in `application::checks`.
+mod aliased_text;
 mod ancestor;
 mod assignment;
 mod batch1;
@@ -39,6 +40,7 @@ mod slots;
 mod stdlib;
 pub mod support;
 
+pub use aliased_text::aliased_text;
 pub use ancestor::{Boundary, ancestor_check};
 pub use assignment::{
     possibly_used_before_assignment, undefined_loop_variable, used_before_assignment,
