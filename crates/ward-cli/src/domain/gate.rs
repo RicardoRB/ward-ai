@@ -1,5 +1,6 @@
 //! Gates and their results: what a check run reports.
 
+use crate::domain::finding::{FindingSeverity, GateFindings, GateSection, Visible};
 use crate::domain::project::Project;
 use std::time::Duration;
 
@@ -63,6 +64,11 @@ pub struct GateResult {
     pub summary: Option<String>,
     pub scope: Option<GateScope>,
     pub prerequisite: Option<Prerequisite>,
+    /// Error and warning findings, for a gate that counts them; `None` for one that does not.
+    pub errors: Option<u32>,
+    pub warnings: Option<u32>,
+    pub findings: GateFindings,
+    pub sections: Vec<GateSection>,
 }
 
 impl GateResult {
@@ -80,6 +86,10 @@ impl GateResult {
             summary: None,
             scope: None,
             prerequisite: None,
+            errors: None,
+            warnings: None,
+            findings: GateFindings::default(),
+            sections: Vec::new(),
         }
     }
 
@@ -97,6 +107,16 @@ impl GateResult {
 
     pub fn with_duration(self, duration: Duration) -> GateResult {
         GateResult { duration, ..self }
+    }
+
+    /// The findings a report lists at `threshold`. A gate that did not pass with only hidden
+    /// findings shows them all, so a failure never lists nothing.
+    pub fn visible_findings(&self, threshold: SeverityThreshold) -> Visible<'_> {
+        let visible = self.findings.visible(threshold);
+        if self.passed() || !visible.items.is_empty() {
+            return visible;
+        }
+        self.findings.visible(SeverityThreshold::Info)
     }
 }
 
@@ -138,12 +158,25 @@ impl CheckReport {
         self.results.iter().filter(|result| result.status == wanted).count()
     }
 
+    /// The sum of reported error counts, or `None` when no gate reported one.
+    pub fn total_errors(&self) -> Option<u32> {
+        total(self.results.iter().map(|result| result.errors))
+    }
+
+    pub fn total_warnings(&self) -> Option<u32> {
+        total(self.results.iter().map(|result| result.warnings))
+    }
+
     pub fn failed_count(&self) -> usize {
         self.results
             .iter()
             .filter(|r| r.status != GateStatus::Passed && r.status != GateStatus::Skipped)
             .count()
     }
+}
+
+fn total(counts: impl Iterator<Item = Option<u32>>) -> Option<u32> {
+    counts.flatten().fold(None, |sum, count| Some(sum.unwrap_or(0) + count))
 }
 
 /// The minimum finding severity of a rendered report.
@@ -164,6 +197,15 @@ impl SeverityThreshold {
         }
     }
 
+    /// Whether findings of `severity` are shown at this threshold.
+    pub fn includes(self, severity: FindingSeverity) -> bool {
+        match self {
+            SeverityThreshold::Error => severity == FindingSeverity::Error,
+            SeverityThreshold::Warning => severity != FindingSeverity::Note,
+            SeverityThreshold::Info => true,
+        }
+    }
+
     pub fn id(self) -> &'static str {
         match self {
             SeverityThreshold::Error => "error",
@@ -177,20 +219,25 @@ impl SeverityThreshold {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OutputVisibility {
     None,
+    Findings,
     Tail,
     Full,
 }
 
 impl OutputVisibility {
-    /// Everything at info level, nothing for a passed gate, the output tail otherwise. Findings
-    /// are not part of this build yet, so `FINDINGS` of the Java enum never applies.
+    /// Everything at info level, nothing for a passed gate, the findings when some are visible
+    /// (with the output too when the gate could not analyse everything), otherwise the tail.
     pub fn of(result: &GateResult, threshold: SeverityThreshold) -> OutputVisibility {
         if threshold == SeverityThreshold::Info {
             OutputVisibility::Full
         } else if result.passed() {
             OutputVisibility::None
-        } else {
+        } else if result.visible_findings(threshold).items.is_empty() {
             OutputVisibility::Tail
+        } else if result.status == GateStatus::ExecutionError {
+            OutputVisibility::Full
+        } else {
+            OutputVisibility::Findings
         }
     }
 }
@@ -249,6 +296,45 @@ mod tests {
         assert_eq!(OutputVisibility::of(&passed, SeverityThreshold::Info), OutputVisibility::Full);
         assert_eq!(OutputVisibility::of(&passed, SeverityThreshold::Warning), OutputVisibility::None);
         assert_eq!(OutputVisibility::of(&failed, SeverityThreshold::Error), OutputVisibility::Tail);
+    }
+
+    #[test]
+    fn totals_are_empty_until_a_gate_reports_a_count() {
+        let mut counted = GateResult::new("a", GateStatus::Failed);
+        counted.errors = Some(2);
+        counted.warnings = Some(1);
+        let mut other = GateResult::new("b", GateStatus::Failed);
+        other.errors = Some(3);
+        let project = Project::new(PathBuf::from("/p"), Language::Python, BuildTool::Pip, Framework::None);
+        let report = CheckReport::new(project.clone(), vec![counted, other, GateResult::new("c", GateStatus::Passed)]);
+        assert_eq!((report.total_errors(), report.total_warnings()), (Some(5), Some(1)));
+        let none = CheckReport::new(project, vec![GateResult::new("c", GateStatus::Passed)]);
+        assert_eq!((none.total_errors(), none.total_warnings()), (None, None));
+    }
+
+    #[test]
+    fn a_failed_gate_whose_findings_are_all_hidden_shows_them_and_a_passed_gate_does_not() {
+        use crate::domain::finding::{Finding, FindingSeverity};
+        let note = Finding {
+            tool: "t".to_owned(),
+            rule_id: "r".to_owned(),
+            severity: FindingSeverity::Note,
+            message: "m".to_owned(),
+            file: None,
+            line: None,
+            column: None,
+            help_uri: None,
+            path: Vec::new(),
+            confidence: None,
+            assumptions: Vec::new(),
+        };
+        let failed = GateResult { findings: GateFindings::of(vec![note.clone()]), ..GateResult::new("g", GateStatus::Failed) };
+        assert_eq!(failed.visible_findings(SeverityThreshold::Warning).items.len(), 1);
+        assert_eq!(OutputVisibility::of(&failed, SeverityThreshold::Warning), OutputVisibility::Findings);
+        let errored = GateResult { status: GateStatus::ExecutionError, ..failed.clone() };
+        assert_eq!(OutputVisibility::of(&errored, SeverityThreshold::Warning), OutputVisibility::Full);
+        let passed = GateResult { status: GateStatus::Passed, ..failed };
+        assert_eq!(passed.visible_findings(SeverityThreshold::Warning).items.len(), 0);
     }
 
     #[test]

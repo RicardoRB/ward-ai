@@ -1,0 +1,15 @@
+version = 2
+
+[checks.ward]
+uses = "ward"
+profiles = ["default", "edit"]
+
+[checks.ward.paths]
+match = ["**/*.py"]
+
+[checks.format]
+uses = "ward-format"
+profiles = ["default", "edit"]
+
+[checks.format.paths]
+match = ["**/*.py"]

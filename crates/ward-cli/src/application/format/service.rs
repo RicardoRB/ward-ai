@@ -45,6 +45,18 @@ impl FormatService {
         Ok(selected.iter().map(|target| self.process(&root, target, write)).collect())
     }
 
+    /// The outcome of each selected file of `root` without writing anything: the files of `focus`
+    /// (root-relative paths), or every selected file when it is empty. Used by the `ward-format`
+    /// gate.
+    ///
+    /// # Errors
+    /// Fails when a setting is invalid or the project cannot be listed.
+    pub fn check(&self, root: &Path, focus: &[String]) -> Result<Vec<FormatFileOutcome>, WardError> {
+        let all = self.targets.select(root, &self.declared_options())?;
+        let selected = all.iter().filter(|target| focus.is_empty() || focus.contains(&target.relative_path));
+        Ok(selected.map(|target| self.process(root, target, false)).collect())
+    }
+
     fn process(&self, root: &Path, target: &FormatTarget, write: bool) -> FormatFileOutcome {
         let outcome = match self.registry.find(target.language) {
             Some(entry) => evaluator::process(root, target, entry, (self.reader.as_ref(), self.sink.as_ref()), write),

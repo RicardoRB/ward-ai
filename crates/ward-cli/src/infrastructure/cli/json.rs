@@ -1,6 +1,7 @@
 //! The JSON document of `ward check --format json`, schema version 2: the field order and the
 //! omitted empty fields of the 0.12.x report.
 
+use crate::domain::finding::{Finding, FindingStep};
 use crate::domain::gate::{CheckReport, GateResult, OutputVisibility, SeverityThreshold};
 use serde_json::{json, Map, Value};
 
@@ -61,14 +62,21 @@ fn check(result: &GateResult, threshold: SeverityThreshold) -> Value {
     }
     let summary = result.summary.clone().unwrap_or_else(|| result.status.name().to_owned());
     map.insert("summary".to_owned(), json!(summary));
-    if visibility != OutputVisibility::None {
+    if matches!(visibility, OutputVisibility::Tail | OutputVisibility::Full) {
         let source = if result.stdout.trim().is_empty() { &result.stderr } else { &result.stdout };
         map.insert("output".to_owned(), json!(tail(source)));
     }
-    map.insert("findings".to_owned(), json!([]));
-    map.insert("findingsTotal".to_owned(), json!(0));
-    map.insert("findingsHidden".to_owned(), json!(0));
-    map.insert("findingsTruncated".to_owned(), json!(false));
+    if let Some(errors) = result.errors {
+        map.insert("errors".to_owned(), json!(errors));
+    }
+    if let Some(warnings) = result.warnings {
+        map.insert("warnings".to_owned(), json!(warnings));
+    }
+    let visible = result.visible_findings(threshold);
+    map.insert("findings".to_owned(), Value::Array(visible.items.iter().map(|finding| finding_json(finding)).collect()));
+    map.insert("findingsTotal".to_owned(), json!(visible.total));
+    map.insert("findingsHidden".to_owned(), json!(visible.hidden));
+    map.insert("findingsTruncated".to_owned(), json!(visible.truncated));
     if let Some(scope) = result.scope {
         map.insert("scope".to_owned(), json!(scope.label()));
     }
@@ -77,6 +85,33 @@ fn check(result: &GateResult, threshold: SeverityThreshold) -> Value {
         map.insert("prerequisite".to_owned(), dto);
     }
     Value::Object(map)
+}
+
+fn finding_json(finding: &Finding) -> Value {
+    let mut map = Map::new();
+    map.insert("tool".to_owned(), json!(finding.tool));
+    map.insert("rule".to_owned(), json!(finding.rule_id));
+    map.insert("severity".to_owned(), json!(finding.severity.label()));
+    map.insert("message".to_owned(), json!(finding.message));
+    for (key, value) in [("file", finding.file.as_ref().map(|f| json!(f))), ("line", finding.line.map(|l| json!(l))), ("column", finding.column.map(|c| json!(c))), ("helpUri", finding.help_uri.as_ref().map(|u| json!(u)))] {
+        if let Some(value) = value {
+            map.insert(key.to_owned(), value);
+        }
+    }
+    if !finding.path.is_empty() {
+        map.insert("path".to_owned(), Value::Array(finding.path.iter().map(step_json).collect()));
+    }
+    if let Some(confidence) = &finding.confidence {
+        map.insert("confidence".to_owned(), json!(confidence));
+    }
+    if !finding.assumptions.is_empty() {
+        map.insert("assumptions".to_owned(), json!(finding.assumptions));
+    }
+    Value::Object(map)
+}
+
+fn step_json(step: &FindingStep) -> Value {
+    json!({ "file": step.file, "line": step.line, "column": step.column, "message": step.message })
 }
 
 /// The last lines of `text`; shorter text stays as it is.
@@ -127,6 +162,58 @@ mod tests {
         assert!(json.contains("\"scope\":\"narrowed\",\"prerequisite\":{\"kind\":\"executable\",\"executable\":\"t\""), "{json}");
         assert!(json.contains("\"policies\":[{\"name\":\"strict\",\"passed\":false"));
         assert!(json.ends_with("\"partial\":{\"paths\":[\"a.py\"]}}"));
+    }
+
+    #[test]
+    fn findings_are_listed_with_their_optional_fields_and_counted() {
+        use crate::domain::finding::{FindingSeverity, GateFindings};
+        let plain = Finding {
+            tool: "ward".to_owned(),
+            rule_id: "ward:python/x".to_owned(),
+            severity: FindingSeverity::Warning,
+            message: "m".to_owned(),
+            file: Some("a.py".to_owned()),
+            line: Some(2),
+            column: None,
+            help_uri: None,
+            path: Vec::new(),
+            confidence: None,
+            assumptions: Vec::new(),
+        };
+        let flow = Finding {
+            help_uri: Some("https://x".to_owned()),
+            path: vec![FindingStep { file: "a.py".to_owned(), line: 1, column: 2, message: "source".to_owned() }],
+            confidence: Some("possible".to_owned()),
+            assumptions: vec!["assumed".to_owned()],
+            ..plain.clone()
+        };
+        let result = GateResult {
+            errors: Some(0),
+            warnings: Some(2),
+            findings: GateFindings::of(vec![plain, flow]).with_limit(1),
+            ..GateResult::new("ward", GateStatus::Failed)
+        };
+        let json = render(&report(vec![result]), false, false, SeverityThreshold::Warning);
+        assert!(json.contains("\"errors\":0,\"warnings\":2,\"findings\":[{\"tool\":\"ward\",\"rule\":\"ward:python/x\",\"severity\":\"warning\",\"message\":\"m\",\"file\":\"a.py\",\"line\":2}],\"findingsTotal\":2,\"findingsHidden\":0,\"findingsTruncated\":true"), "{json}");
+        let all = GateResult { findings: GateFindings::of(vec![Finding { path: vec![FindingStep { file: "a.py".to_owned(), line: 1, column: 2, message: "source".to_owned() }], confidence: Some("possible".to_owned()), assumptions: vec!["assumed".to_owned()], help_uri: Some("https://x".to_owned()), ..finding_of("a.py") }]), ..GateResult::new("g", GateStatus::Failed) };
+        let flow_json = render(&report(vec![all]), false, false, SeverityThreshold::Warning);
+        assert!(flow_json.contains("\"helpUri\":\"https://x\",\"path\":[{\"file\":\"a.py\",\"line\":1,\"column\":2,\"message\":\"source\"}],\"confidence\":\"possible\",\"assumptions\":[\"assumed\"]"), "{flow_json}");
+    }
+
+    fn finding_of(file: &str) -> Finding {
+        Finding {
+            tool: "ward".to_owned(),
+            rule_id: "r".to_owned(),
+            severity: crate::domain::finding::FindingSeverity::Error,
+            message: "m".to_owned(),
+            file: Some(file.to_owned()),
+            line: Some(1),
+            column: Some(1),
+            help_uri: None,
+            path: Vec::new(),
+            confidence: None,
+            assumptions: Vec::new(),
+        }
     }
 
     #[test]

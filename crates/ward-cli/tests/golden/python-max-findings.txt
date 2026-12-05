@@ -1,0 +1,17 @@
+Ward 0.12.4
+
+✗ ward · style — 3 errors
+✗ format — 1 errors
+
+Quality Gate: FAILED
+0 passed · 2 failed · 0 skipped (4 errors · 0 warnings)
+
+Command:
+
+  error m1.py:4:5 ward:python/bare-except bare except catches every exception; name the exception
+  error m2.py:4:5 ward:python/bare-except bare except catches every exception; name the exception
+  … 1 more
+
+Command:
+
+  error unformatted.py:1 ward-format file is not formatted

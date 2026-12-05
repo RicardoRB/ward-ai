@@ -1,5 +1,6 @@
 //! Parses one `[checks.<name>]` table.
 
+use super::analysis_parser;
 use crate::domain::command_line;
 use crate::domain::command_type;
 use crate::domain::config::{GateConfiguration, PartialGateConfiguration, WardError, DEFAULT_PROFILE};
@@ -29,6 +30,7 @@ pub fn parse(name: &str, gate: &Table) -> Result<GateConfiguration, WardError> {
         profiles: profiles(&at, gate)?,
         partial: partial(&at, gate)?,
         minimum: minimum(&at, &gate_type, gate)?,
+        analysis: analysis_parser::parse(&at, &gate_type, gate)?,
         gate_type,
         command,
     })

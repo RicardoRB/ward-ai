@@ -9,7 +9,7 @@ use ward_analysis_api::domain::format::FormatResult;
 use ward_analysis_engine::domain::format::{FormatSafety, FormatterEntry};
 
 /// The message of a finding for a file that the formatter would change.
-const NOT_FORMATTED: &str = "file is not formatted";
+pub(super) const NOT_FORMATTED: &str = "file is not formatted";
 /// The reason a symbolic link is refused: the link is never replaced by a regular file.
 const SYMBOLIC_LINK: &str = "symbolic link, not rewritten";
 const NO_LINE: usize = 0;
