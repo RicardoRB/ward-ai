@@ -8,6 +8,7 @@ use crate::domain::checks::design;
 use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
 use crate::domain::checks::concurrency;
+use crate::domain::checks::fields_misc;
 use crate::domain::checks::hidden_field;
 use crate::domain::checks::junit_serial;
 use crate::domain::checks::lazy_loops;
@@ -26,7 +27,7 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 53] = [
+    let table: [Plain; 55] = [
         ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
@@ -34,6 +35,8 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("immutable-field", field_design::immutable_field),
         ("singular-field", field_design::singular_field),
         ("uninitialized-field", field_design::uninitialized_field),
+        ("static-init-order", fields_misc::static_init_order),
+        ("assisted-parameters", fields_misc::assisted_parameters),
         ("junit3-test-not-run", junit_serial::junit3_test_not_run),
         ("junit-parameter-method", junit_serial::junit_parameter_method),
         ("incompatible-modifiers", junit_serial::incompatible_modifiers),
@@ -194,6 +197,15 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     })));
     all.push(("serial-constructor".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, junit_serial::serial_constructor(body.required("mode")? == "externalizable"))
+    })));
+    all.push(("sealed-field-use".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let name = body.required("mode")?;
+        let usage = fields_misc::Use::named(&name)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown sealed-field-use mode '{name}'")))?;
+        built(body, fields_misc::sealed_field_use(usage))
+    })));
+    all.push(("static-write-from-instance".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, fields_misc::static_write_from_instance(body.required("mode")? == "locked"))
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))

@@ -34,6 +34,7 @@ pub mod hidden_field;
 pub mod lazy_loops;
 pub mod concurrency;
 pub mod junit_serial;
+pub mod fields_misc;
 pub mod inherited;
 pub mod format_string;
 pub mod numbers;

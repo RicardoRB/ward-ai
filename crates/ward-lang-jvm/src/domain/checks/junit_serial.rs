@@ -165,7 +165,7 @@ fn forbidden(root: &SyntaxNode) -> BTreeMap<String, BTreeSet<String>> {
     map
 }
 
-fn annotation_name(annotation: &SyntaxNode) -> String {
+pub fn annotation_name(annotation: &SyntaxNode) -> String {
     let written = text(annotation);
     let bare = written.split('(').next().unwrap_or(&written);
     bare.rsplit(['.', '@']).next().unwrap_or(bare).to_owned()
@@ -181,7 +181,7 @@ fn keywords(holder: &SyntaxNode) -> Vec<String> {
         .collect()
 }
 
-fn annotations(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
+pub fn annotations(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
     holder
         .children
         .iter()
