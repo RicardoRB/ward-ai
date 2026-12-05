@@ -307,7 +307,7 @@ fn keyword_starts(pattern: &str, node: &SyntaxNode) -> bool {
 }
 
 impl Position {
-    fn holds(&self, visit: &Visit<'_>) -> bool {
+    pub(super) fn holds(&self, visit: &Visit<'_>) -> bool {
         self.spaced_ok(visit.node)
             && self.ancestors_ok(visit)
             && (self.last_in.is_empty() || self.is_last(visit))

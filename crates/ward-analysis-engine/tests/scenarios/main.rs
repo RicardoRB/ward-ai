@@ -2,6 +2,7 @@
 mod cache;
 mod checks;
 mod common;
+mod core_checks;
 mod end_to_end;
 mod engine;
 mod loading;

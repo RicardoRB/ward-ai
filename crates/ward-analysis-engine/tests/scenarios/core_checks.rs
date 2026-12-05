@@ -1,0 +1,227 @@
+//! The checks every language shares: `text-pattern`, `count`, `depth`, `identifier-pattern`.
+use super::common::{FixedFrontend, branch, leaf, support, unit};
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::AnalysisLanguage::Python;
+use ward_analysis_api::domain::ir::{AnalysisSeverity, SyntaxNode};
+use ward_analysis_engine::application::rule::{
+    CheckRegistry, CoreCheckProvider, DeclarativeRuleMatcher, RuleEngine,
+};
+use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition};
+
+/// The messages, with their lines, that `body` reports on `tree` read from `source` at `path`.
+fn reported(body: &str, path: &str, source: &str, tree: SyntaxNode) -> Vec<String> {
+    let registry = CheckRegistry::new(vec![Box::new(CoreCheckProvider)]).expect("registry");
+    let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry)));
+    let frontend = Arc::new(FixedFrontend::default().with(path, tree, vec![]));
+    let rule = RuleDefinition::new(
+        "ward:python/x",
+        [Python],
+        RuleCapability::Syntax,
+        AnalysisSeverity::Warning,
+        body,
+    )
+    .expect("rule");
+    let result = engine.run(
+        &[unit(path, Python, source)],
+        &[support(Python, &frontend)],
+        &[rule],
+    );
+    assert!(
+        result.execution_errors().is_empty(),
+        "{:?}",
+        result.execution_errors()
+    );
+    result
+        .findings()
+        .iter()
+        .map(|f| {
+            format!(
+                "{}:{}:{}",
+                f.line().unwrap_or(0),
+                f.column().unwrap_or(0),
+                f.message()
+            )
+        })
+        .collect()
+}
+
+fn empty() -> SyntaxNode {
+    branch("file", vec![leaf("NAME", "x", 1, 1)])
+}
+
+fn failure(body: &str) -> String {
+    let registry = CheckRegistry::new(vec![Box::new(CoreCheckProvider)]).expect("registry");
+    let matcher = DeclarativeRuleMatcher::new(registry);
+    let rule = RuleDefinition::new(
+        "ward:python/x",
+        [Python],
+        RuleCapability::Syntax,
+        AnalysisSeverity::Warning,
+        body,
+    )
+    .expect("rule");
+    use ward_analysis_engine::domain::rule::RuleMatcher;
+    matcher
+        .compile(&rule)
+        .err()
+        .map(|e| e.to_string())
+        .unwrap_or_default()
+}
+
+#[test]
+fn a_line_pattern_reports_each_line_past_the_limit() {
+    let body = "check = \"text-pattern\"\ntarget = \"lines\"\npattern = \"TODO\"\nlimit = 1\nmessage = \"{value} over {max}\"\n";
+    let found = reported(body, "a.py", "TODO a\nok\n  TODO b\r\nTODO c\rx", empty());
+    assert_eq!(found, vec!["3:1:TODO b over 1", "4:1:TODO c over 1"]);
+}
+
+#[test]
+fn a_required_pattern_reports_the_file_when_too_few_lines_match() {
+    let body = "check = \"text-pattern\"\ntarget = \"lines\"\npattern = \"^import\"\nrequired = true\nmessage = \"no import\"\n";
+    assert_eq!(
+        reported(body, "a.py", "x = 1\n", empty()),
+        vec!["1:1:no import"]
+    );
+    assert!(reported(body, "a.py", "import os\n", empty()).is_empty());
+    assert!(reported(body, "a.py", "", empty()).len() == 1);
+}
+
+#[test]
+fn a_match_position_points_at_the_matched_text() {
+    let body = "check = \"text-pattern\"\ntarget = \"lines\"\nposition = \"match\"\npattern = \"é+\"\nmessage = \"m\"\n";
+    assert_eq!(reported(body, "a.py", "ab ééx\n", empty()), vec!["1:4:m"]);
+}
+
+#[test]
+fn the_header_and_the_file_name_are_one_item_each() {
+    let header = "check = \"text-pattern\"\ntarget = \"header\"\nheader-lines = 2\npattern = \"license\"\nrequired = true\nmessage = \"no header\"\n";
+    assert!(reported(header, "a.py", "# a\n# license\nx\n", empty()).is_empty());
+    assert_eq!(
+        reported(header, "a.py", "# a\nx\n# license\n", empty()),
+        vec!["1:1:no header"]
+    );
+    let name = "check = \"text-pattern\"\ntarget = \"filename\"\npattern = \"^test_\"\nmessage = \"{value}\"\n";
+    assert_eq!(
+        reported(name, "pkg/test_a.py", "", empty()),
+        vec!["1:1:test_a.py"]
+    );
+    assert!(reported(name, "pkg/a.py", "", empty()).is_empty());
+}
+
+#[test]
+fn string_and_comment_targets_read_the_nodes_and_code_blanks_them() {
+    let tree = branch(
+        "file",
+        vec![
+            leaf("STRING", "\"x\\x08\"", 1, 5),
+            leaf("comment", "# bad", 2, 1),
+        ],
+    );
+    let strings = "check = \"text-pattern\"\ntarget = \"strings\"\nkinds = [\"STRING\"]\npattern = \"x\"\nmessage = \"{value}\"\n";
+    assert_eq!(
+        reported(strings, "a.py", "a = \"x\\x08\"\n# bad\n", tree.clone()),
+        vec!["1:5:\"x\\x08\""]
+    );
+    let comments =
+        "check = \"text-pattern\"\ntarget = \"comments\"\npattern = \"bad\"\nmessage = \"c\"\n";
+    assert_eq!(
+        reported(comments, "a.py", "a = \"x\\x08\"\n# bad\n", tree.clone()),
+        vec!["2:1:c"]
+    );
+    let code =
+        "check = \"text-pattern\"\ntarget = \"code\"\npattern = \"bad|x\"\nmessage = \"k\"\n";
+    assert!(reported(code, "a.py", "a = \"x\\x08\"\n# bad\n", tree).is_empty());
+}
+
+#[test]
+fn a_text_pattern_rejects_a_target_and_a_position_it_cannot_serve() {
+    let target = "check = \"text-pattern\"\ntarget = \"words\"\npattern = \"a\"\nmessage = \"m\"\n";
+    assert!(failure(target).contains("target must be"));
+    let at = "check = \"text-pattern\"\ntarget = \"strings\"\nposition = \"match\"\npattern = \"a\"\nmessage = \"m\"\n";
+    assert!(failure(at).contains("lines or code"));
+    let position = "check = \"text-pattern\"\ntarget = \"lines\"\nposition = \"middle\"\npattern = \"a\"\nmessage = \"m\"\n";
+    assert!(failure(position).contains("line or match"));
+}
+
+fn funcs() -> SyntaxNode {
+    let inner = branch("if_stmt", vec![leaf("kw", "if", 3, 9)]);
+    let chained = branch(
+        "if_stmt",
+        vec![
+            leaf("kw", "else", 5, 5),
+            branch("if_stmt", vec![leaf("kw", "if", 5, 10)]),
+        ],
+    );
+    let outer = branch(
+        "if_stmt",
+        vec![
+            leaf("kw", "if", 2, 5),
+            branch("block", vec![inner, chained]),
+        ],
+    );
+    branch(
+        "file",
+        vec![leaf("NAME", "f", 1, 1), branch("funcdef", vec![outer])],
+    )
+}
+
+#[test]
+fn count_reports_nodes_with_too_many_counted_descendants() {
+    let body = "check = \"count\"\nkinds = [\"funcdef\"]\ncounted = [\"if_stmt\"]\nskip = [\"zzz\"]\nmax = 2\nmessage = \"{value} > {max}\"\n";
+    assert_eq!(reported(body, "a.py", "x", funcs()), vec!["2:5:4 > 2"]);
+}
+
+#[test]
+fn depth_counts_nesting_and_does_not_count_an_elif_chain() {
+    let body = "check = \"depth\"\nkinds = [\"if_stmt\"]\nreset = [\"lambdef\"]\nmax = 1\nmessage = \"{value} deep, max {max}\"\n";
+    assert!(reported(body, "a.py", "x", funcs()).is_empty());
+    let flat = body.replace("max = 1", "max = 0");
+    assert_eq!(
+        reported(&flat, "a.py", "x", funcs()),
+        vec![
+            "3:9:1 deep, max 0",
+            "5:5:1 deep, max 0",
+            "5:10:1 deep, max 0"
+        ]
+    );
+    let reset =
+        "check = \"depth\"\nkinds = [\"if_stmt\"]\nreset = [\"block\"]\nmax = 0\nmessage = \"d\"\n";
+    assert!(reported(reset, "a.py", "x", funcs()).is_empty());
+}
+
+#[test]
+fn identifier_pattern_checks_the_whole_name_and_honours_an_exempt_attribute() {
+    let named = |name: &str, extra: Vec<SyntaxNode>| {
+        let mut parts = vec![leaf("NAME", name, 1, 5)];
+        parts.extend(extra);
+        branch("file", vec![branch("funcdef", parts)])
+    };
+    let body = "check = \"identifier-pattern\"\nkinds = [\"funcdef\"]\nname = \"NAME\"\npattern = \"[a-z_]+\"\nexempt-attribute = \"noqa\"\nmessage = \"{value}\"\n";
+    assert_eq!(
+        reported(body, "a.py", "x", named("Bad", vec![])),
+        vec!["1:5:Bad"]
+    );
+    assert!(reported(body, "a.py", "x", named("good_name", vec![])).is_empty());
+    let exempt = named(
+        "Bad",
+        vec![branch("FuncAttribute", vec![leaf("NAME", "noqa", 1, 20)])],
+    );
+    assert!(reported(body, "a.py", "x", exempt).is_empty());
+}
+
+#[test]
+fn a_body_with_a_missing_or_negative_number_is_rejected() {
+    assert!(
+        failure("check = \"count\"\nkinds = [\"a\"]\ncounted = [\"b\"]\nmessage = \"m\"\n")
+            .contains("max")
+    );
+    assert!(
+        failure("check = \"depth\"\nkinds = [\"a\"]\nmax = -1\nmessage = \"m\"\n")
+            .contains("out of range")
+    );
+    assert!(
+        failure("check = \"count\"\nkinds = [\"a\"]\nmax = 1\nmessage = \"m\"\n")
+            .contains("counted")
+    );
+    assert!(failure("check = \"text-pattern\"\ntarget = \"lines\"\npattern = \"a\"\nrequired = 3\nmessage = \"m\"\n").contains("wrong type"));
+}

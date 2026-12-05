@@ -53,6 +53,18 @@ impl NodeFilter {
         }
     }
 
+    /// Whether the filter looks at the file at `path`.
+    #[must_use]
+    pub fn admits(&self, path: &str) -> bool {
+        self.sources.admits(path)
+    }
+
+    /// Whether `node` is one of the filter's kinds.
+    #[must_use]
+    pub fn is_kind_node(&self, node: &SyntaxNode) -> bool {
+        self.is_kind(node)
+    }
+
     /// The node kinds the filter looks at, without the children that narrow a selector.
     #[must_use]
     pub fn plain_kinds(&self) -> BTreeSet<String> {

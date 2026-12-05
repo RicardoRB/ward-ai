@@ -1,0 +1,53 @@
+//! The checks whose rule body is only a message.
+use super::message_only;
+use crate::domain::checks as c;
+use crate::domain::checks::support::Find;
+use std::collections::BTreeMap;
+use ward_analysis_engine::application::rule::CheckFactory;
+
+const CHECKS: &[(&str, Find)] = &[
+    ("stop-iteration-return", c::stop_iteration_return),
+    ("useless-else-on-loop", c::useless_else_on_loop),
+    ("self-assigning-variable", c::self_assigning_variable),
+    ("collapsible-if", c::collapsible_if),
+    (
+        "global-variable-not-assigned",
+        c::global_variable_not_assigned,
+    ),
+    ("except-order", c::except_order),
+    ("fstring-docstring", c::fstring_docstring),
+    ("star-unpack-limit", c::star_unpack_limit),
+    ("import-self", c::import_self),
+    ("index-range", c::index_range),
+    ("confusing-with", c::confusing_with),
+    ("reimported", c::reimported),
+    ("overlapping-except", c::overlapping_except),
+    ("raise-non-exception", c::raise_non_exception),
+    (
+        "redefined-argument-from-local",
+        c::redefined_argument_from_local,
+    ),
+    ("duplicate-format-argument", c::duplicate_format_argument),
+    ("mixed-comparison-chain", c::mixed_comparison_chain),
+    ("callable-comparison", c::callable_comparison),
+    ("self-cls-assignment", c::self_cls_assignment),
+    ("bare-capture-pattern", c::bare_capture_pattern),
+    ("useless-return", c::useless_return),
+    ("named-expr-without-context", c::named_expr_without_context),
+    ("argument-order", c::argument_order),
+    ("duplicate-handler", c::duplicate_handler),
+    ("set-duplicates", c::set_duplicates),
+    ("groupby-reuse", c::groupby_reuse),
+    ("duplicate-argument-name", c::duplicate_argument_name),
+    ("keyword-arg-before-vararg", c::keyword_arg_before_vararg),
+    ("no-method-argument", c::no_method_argument),
+    ("strip-characters", c::strip_characters),
+    ("simplifiable-condition", c::simplifiable_condition),
+];
+
+pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
+    CHECKS
+        .iter()
+        .map(|(name, find)| ((*name).to_owned(), message_only(*find)))
+        .collect()
+}

@@ -1,0 +1,107 @@
+//! `identifier-pattern`: the name inside a declaration must match a pattern.
+use super::forbidden_node::Position;
+use super::node_filter::NodeFilter;
+use super::rule_check::RuleCheck;
+use super::walk::text;
+use crate::domain::regex::JavaRegex;
+use crate::domain::rule::RuleMatch;
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+
+const ATTRIBUTE: &str = "Attribute";
+
+/// Where the name is: the kind of its node, the kinds not searched, and a position condition.
+#[derive(Debug, Clone, Default)]
+pub struct NameSite {
+    /// The kind of the node whose text is the name.
+    pub kind: String,
+    /// The kinds whose subtrees are not searched for the name.
+    pub skip: BTreeSet<String>,
+    /// Where the declaration stands.
+    pub position: Position,
+}
+
+/// Checks the name of each selected declaration against a pattern the whole name must match.
+#[derive(Debug, Clone)]
+pub struct IdentifierPatternCheck {
+    filter: NodeFilter,
+    name: NameSite,
+    pattern: JavaRegex,
+    message: String,
+    exempt: Option<JavaRegex>,
+}
+
+impl IdentifierPatternCheck {
+    /// A check over `filter`; `{value}` in `message` is the name. A declaration with an attribute
+    /// child whose text contains `exempt` is not checked.
+    #[must_use]
+    pub const fn new(
+        filter: NodeFilter,
+        name: NameSite,
+        pattern: JavaRegex,
+        message: String,
+        exempt: Option<JavaRegex>,
+    ) -> Self {
+        Self {
+            filter,
+            name,
+            pattern,
+            message,
+            exempt,
+        }
+    }
+
+    fn exempted(&self, chain: &[&SyntaxNode]) -> bool {
+        self.exempt.as_ref().is_some_and(|exempt| {
+            chain
+                .iter()
+                .flat_map(|node| node.children.iter())
+                .filter(|child| child.kind.ends_with(ATTRIBUTE))
+                .any(|child| exempt.is_match(&text(child)))
+        })
+    }
+}
+
+/// The first node of `kind` below `node`, not entering the `skip` kinds.
+#[must_use]
+pub fn first_descendant<'a>(
+    node: &'a SyntaxNode,
+    kind: &str,
+    skip: &BTreeSet<String>,
+) -> Option<&'a SyntaxNode> {
+    for child in &node.children {
+        if child.kind == kind {
+            return Some(child);
+        }
+        if !skip.contains(&child.kind)
+            && let Some(found) = first_descendant(child, kind, skip)
+        {
+            return Some(found);
+        }
+    }
+    None
+}
+
+impl RuleCheck for IdentifierPatternCheck {
+    fn node_kinds(&self) -> BTreeSet<String> {
+        self.filter.plain_kinds()
+    }
+
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        self.filter
+            .select(root, unit.path())
+            .into_iter()
+            .filter(|visit| !self.exempted(&visit.chain()) && self.name.position.holds(visit))
+            .filter_map(|visit| first_descendant(visit.node, &self.name.kind, &self.name.skip))
+            .filter_map(|name| {
+                let own = text(name);
+                (!self.pattern.is_whole_match(&own)).then(|| {
+                    RuleMatch::at(
+                        name.span,
+                        self.message.replace("{value}", &own).replace("{max}", ""),
+                    )
+                })
+            })
+            .collect()
+    }
+}
