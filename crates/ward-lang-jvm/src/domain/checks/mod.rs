@@ -7,6 +7,7 @@ pub mod bodies;
 pub mod branches;
 pub mod call_facts;
 pub mod call_match;
+pub mod class_coupling;
 pub mod class_rules;
 pub mod class_shape;
 pub mod classes;

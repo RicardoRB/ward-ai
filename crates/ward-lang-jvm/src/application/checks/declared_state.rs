@@ -1,6 +1,7 @@
 //! The Java checks ported from the declaration and exposure families.
 use super::typed::built;
 use crate::domain::checks::annotation_structure::{self, Criteria as AnnotationCriteria};
+use crate::domain::checks::class_coupling::{self, Counting, Coupling};
 use crate::domain::checks::close_resource::{self, Resources};
 use crate::domain::checks::constructor_calls::{self, Scanned};
 use crate::domain::checks::declaration_facts::Declared;
@@ -13,7 +14,7 @@ use crate::domain::checks::integer_arithmetic::{self, Mode as ArithmeticMode};
 use crate::domain::checks::known_null::{self, Mode as NullMode};
 use crate::domain::checks::literal_argument::{self, Mode as LiteralMode};
 use crate::domain::checks::related_types::{self, Comparison, Pair};
-use crate::domain::checks::support::{TypedCheck, TypedHitCheck};
+use crate::domain::checks::support::{FindCheck, TypedCheck, TypedHitCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -51,6 +52,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             CheckFactory::new(integer_arithmetic),
         ),
         ("known-null".to_owned(), CheckFactory::new(known_null)),
+        (
+            "class-coupling".to_owned(),
+            CheckFactory::new(class_coupling),
+        ),
         (
             "close-resource".to_owned(),
             CheckFactory::new(close_resource),
@@ -236,4 +241,19 @@ fn known_null(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let mode = NullMode::named(&body.required("mode")?)
         .ok_or_else(|| BodyError::Invalid("unknown known-null mode".to_owned()))?;
     built(body, known_null::known_null(mode))
+}
+
+fn class_coupling(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let counting = Counting::named(&body.string_or("count", "references")?)
+        .ok_or_else(|| BodyError::Invalid("unknown count".to_owned()))?;
+    let max = body.integer("max")?;
+    let coupling = Coupling {
+        counting,
+        type_kinds: body.optional_strings("types")?,
+        excluded: body.optional_strings("excluded-classes")?,
+        max,
+    };
+    let message = body.required("message")?.replace("{max}", &max.to_string());
+    let find = class_coupling::class_coupling(coupling);
+    Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
 }
