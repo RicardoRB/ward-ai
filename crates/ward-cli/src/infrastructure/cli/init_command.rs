@@ -1,0 +1,193 @@
+//! `ward init` without the wizard: resolves the selection from the options, prints the gates and,
+//! with `--dry-run` or a conflict, the plan, then writes the files as 0.12.x does. This build
+//! configures Python projects; other toolchains and the options that write other files say so.
+
+use super::args::InitArgs;
+use super::check_command::{Environment, Services};
+use super::emit;
+use super::integrate_command::directory;
+use crate::application::init::service::{relative, InitResult, InitService, NO_INTEGRATION};
+use crate::domain::agent::{agent_ids, FileAction, PlannedFileChange, PROMPT_HOOK_IDS};
+use crate::domain::init::{InitSelection, Preset};
+use crate::domain::project::{Project, Toolchain};
+use std::io::Write;
+use std::path::Path;
+
+const OK: i32 = 0;
+const ERROR: i32 = 2;
+const DEFAULT_ARCHITECTURE: &str = "layered";
+const NO_GATES: &str = "In non-interactive mode pass --preset or --gate, or --yes to accept defaults.";
+const WIZARD_START: &str = "Step 1 of 4\nSelect quality preset: 1) standard  2) strict  3) custom\nChoose a preset [1-3, Enter=1]: ";
+const ROLLBACK: &str = "[WARNING] dev.ward.application.init.InitService: event=initialization-rollback status=applied\n";
+const DETAIL_INDENT: &str = "               ";
+
+pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let start = directory(env, args.directory.as_deref());
+    let Some(project) = services.check.find_project(&start) else {
+        return fail(err, &format!("No supported project detected in {}.", args.directory.as_deref().unwrap_or_else(|| Path::new(".")).display()));
+    };
+    if project.build_tool.toolchain() != Toolchain::Python {
+        return fail(err, &format!("ward init in the Rust build configures Python projects only so far; use Ward 0.12.x for this {} project.", project.build_tool.display_name()));
+    }
+    let service = &services.init;
+    if service.configuration_exists(&project) && !args.overwrite {
+        emit(out, "Kept existing ward.toml. No changes were made.\n");
+        return OK;
+    }
+    let selection = match selection(args, &project, service, services.agents.console.interactive(), out) {
+        Ok(selection) => selection,
+        Err(message) => return fail(err, &message),
+    };
+    report_gates(service, &project, &selection, out);
+    report_prompt_hook(&selection, out);
+    let plan = match service.plan(&project, &selection) {
+        Ok(plan) => plan,
+        Err(message) => return fail(err, &message),
+    };
+    let conflicts: Vec<&PlannedFileChange> = plan.iter().filter(|change| change.action == FileAction::Conflict).collect();
+    if args.dry_run || !conflicts.is_empty() {
+        emit(out, &plan_text(&project.root, &plan));
+    }
+    if !conflicts.is_empty() && !args.dry_run {
+        let reasons: Vec<String> = conflicts.iter().map(|change| if change.details.is_empty() { relative(&project.root, &change.file) } else { change.details.join("; ") }).collect();
+        return fail(err, &format!("Cannot initialize {}: the selected changes conflict with user-owned content ({}). No files were changed.", project.root.display(), reasons.join(", ")));
+    }
+    if args.dry_run {
+        return OK;
+    }
+    match service.initialize(&project, &selection, args.overwrite) {
+        Ok(result) => {
+            emit(out, &result_text(&result));
+            OK
+        }
+        Err(message) => {
+            emit(err, ROLLBACK);
+            fail(err, &message)
+        }
+    }
+}
+
+/// The selection the options give, or why they give none.
+fn selection(args: &InitArgs, project: &Project, service: &InitService, interactive: bool, out: &mut dyn Write) -> Result<InitSelection, String> {
+    let mut preset = args.preset.as_deref().map(Preset::parse).transpose()?;
+    if preset.is_none() && args.gates.is_empty() {
+        if !args.yes {
+            return Err(no_selection(args, interactive, out));
+        }
+        preset = Some(Preset::Standard);
+    }
+    let gates = match preset {
+        Some(_) if service.tracked_openapi_spec(project) => return Err(unported("--preset", "the OpenAPI gates of a project whose Git tracks a spec")),
+        Some(chosen) => InitService::preset_gates(chosen, project.framework, &args.gates),
+        None => args.gates.clone(),
+    };
+    for gate in &gates {
+        refuse_gate(gate)?;
+        service.gate(project, gate)?;
+    }
+    if let Some(architecture) = &args.architecture {
+        InitService::validate_architecture(architecture)?;
+        return Err(unported("--architecture", "ward-architecture.toml"));
+    }
+    if let Some(option) = args.unported {
+        return Err(unported(option, "its files"));
+    }
+    let integrations = if args.integrations.is_empty() { vec![NO_INTEGRATION.to_owned()] } else { args.integrations.clone() };
+    Ok(InitSelection { preset, gates, integrations, architecture: DEFAULT_ARCHITECTURE.to_owned(), prompt_hook: args.prompt_hook })
+}
+
+/// Without a preset, a gate or `--yes`, 0.12.x starts the wizard, which ends at once without input.
+fn no_selection(args: &InitArgs, interactive: bool, out: &mut dyn Write) -> String {
+    if !args.integrations.is_empty() {
+        return format!("No gate selection given. {NO_GATES}");
+    }
+    if interactive {
+        return "The interactive setup wizard is not available in the Rust build yet; pass --preset, --gate or --yes.".to_owned();
+    }
+    emit(out, WIZARD_START);
+    format!("Input ended before the gate selection. {NO_GATES}")
+}
+
+fn refuse_gate(id: &str) -> Result<(), String> {
+    match id {
+        "api-compat" => Err("api-compat compares sources with the latest release tag, so it is offered only when a tag such as v1.2.3 is reachable from HEAD. Fetch tags or create one.".to_owned()),
+        "openapi-lint" | "openapi-diff" | "openapi-compat" => Err(format!("{id} checks a committed OpenAPI spec, so it is offered only when Git tracks openapi.yml, openapi.yaml, or openapi.json in src/main/resources or the project root.")),
+        "crap" => Err(unported("--gate crap", "its configuration")),
+        _ => Ok(()),
+    }
+}
+
+fn unported(option: &str, what: &str) -> String {
+    format!("ward init {option} is not available in the Rust build yet: it would write {what}. Use Ward 0.12.x for it.")
+}
+
+fn report_gates(service: &InitService, project: &Project, selection: &InitSelection, out: &mut dyn Write) {
+    let Ok(gates) = service.selected_gates(project, selection) else { return };
+    let text: String = gates
+        .iter()
+        .filter(|gate| selection.gates.contains(&gate.id))
+        .map(|gate| if gate.available { format!("Selected quality gate '{}': AVAILABLE\n", gate.id) } else { format!("Selected quality gate '{}': UNAVAILABLE - {}\n", gate.id, gate.availability) })
+        .collect();
+    emit(out, &text);
+}
+
+/// What `--prompt-hook` does for the selected integrations, before the plan.
+fn report_prompt_hook(selection: &InitSelection, out: &mut dyn Write) {
+    if !selection.prompt_hook {
+        return;
+    }
+    let agents: Vec<&String> = selection.integrations.iter().filter(|id| agent_ids().contains(&id.as_str())).collect();
+    let unsupported: Vec<&&String> = agents.iter().filter(|id| !PROMPT_HOOK_IDS.contains(&id.as_str())).collect();
+    let mut text = String::new();
+    if unsupported.len() < agents.len() && !selection.gates.iter().any(|gate| gate == "secrets") {
+        text.push_str("Prompt hook installed, but a project without a secrets gate scans no prompts: add a secrets check and [checks.secrets.prompts] to ward.toml.\n");
+    }
+    unsupported.iter().for_each(|id| text.push_str(&format!("Prompt hook is not supported for {id}: it has no hook event that can reject a prompt. None was installed.\n")));
+    emit(out, &text);
+}
+
+fn plan_text(root: &Path, plan: &[PlannedFileChange]) -> String {
+    let shown: Vec<&PlannedFileChange> = plan.iter().filter(|change| change.action != FileAction::Unchanged).collect();
+    if shown.is_empty() {
+        return "No files would change.\n".to_owned();
+    }
+    let mut text = String::from("Ward will make these changes:\n\n");
+    for change in shown {
+        let (verb, note) = match change.action {
+            FileAction::Create => ("create", ""),
+            FileAction::Modify => ("modify", ""),
+            FileAction::Remove => ("remove", ""),
+            FileAction::PreserveUserOwned => ("keep", "  (user-owned, not changed)"),
+            FileAction::Conflict => ("conflict", "  (user-owned, blocks initialization)"),
+            FileAction::Unchanged => ("unchanged", ""),
+        };
+        text.push_str(&format!("  {verb:<10} {}{note}\n", relative(root, &change.file)));
+        change.details.iter().for_each(|detail| text.push_str(&format!("{DETAIL_INDENT}{detail}\n")));
+    }
+    text.push('\n');
+    text
+}
+
+fn result_text(result: &InitResult) -> String {
+    let mut text = format!("{} {}\n", if result.overwritten { "Updated" } else { "Created" }, result.file.display());
+    if !result.tools.is_empty() {
+        text.push_str("Updated the Python ward dependency group with tools:\n");
+        result.tools.iter().for_each(|tool| text.push_str(&format!("- {tool}\n")));
+    }
+    result.preserved.iter().for_each(|file| text.push_str(&format!("Preserved user-owned rule file: {}\n", file.display())));
+    result.warnings.iter().for_each(|warning| text.push_str(&format!("Warning: {warning}\n")));
+    result.sections.iter().for_each(|file| text.push_str(&format!("Wrote Ward section: {}\n", file.display())));
+    if result.integrations.is_empty() {
+        text.push_str("No agent integration installed.\n");
+    }
+    for integration in &result.integrations {
+        text.push_str(&format!("Integration: {}\n", integration.message));
+        integration.changed.iter().for_each(|file| text.push_str(&format!("{file}\n")));
+    }
+    text
+}
+
+fn fail(err: &mut dyn Write, message: &str) -> i32 {
+    emit(err, &format!("ward: {message}\n"));
+    ERROR
+}

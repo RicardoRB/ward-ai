@@ -1,7 +1,8 @@
 //! The Java `LanguageFrontend`: parse with tree-sitter, shape the tree, report a broken file once.
 
 use super::builder::B;
-use crate::infrastructure::antlr_tree::{Comment, convert, place};
+use super::node::{Comment, convert, place};
+use super::varargs;
 use crate::infrastructure::source::Src;
 use tree_sitter::{Node, Parser};
 use ward_analysis_api::domain::ir::{
@@ -28,28 +29,43 @@ impl JavaFrontend {
     /// # Errors
     /// Returns the 1-based line and column of the first `ERROR` or `MISSING` node.
     pub fn shape_text(text: &str) -> Result<SyntaxNode, (usize, usize)> {
-        let mut parser = Parser::new();
-        if parser
-            .set_language(&tree_sitter_java::LANGUAGE.into())
-            .is_err()
-        {
-            return Err((1, 1));
+        match shape_source(text) {
+            Ok(tree) => Ok(tree),
+            Err(error) => {
+                let Some(swapped) = varargs::swap(text) else {
+                    return Err(error);
+                };
+                let mut tree = shape_source(&swapped.text).map_err(|_| error)?;
+                swapped.restore(&mut tree, text);
+                Ok(tree)
+            }
         }
-        // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
-        let parsed = text.replace('\0', "\u{1}");
-        let Some(tree) = parser.parse(&parsed, None) else {
-            return Err((1, 1));
-        };
-        let root = tree.root_node();
-        if let Some(error) = first_error(root) {
-            return Err(position(error, text));
-        }
-        let src = Src::new(text);
-        Ok(convert(&shape(root, &src), &src))
     }
 }
 
-fn shape(root: Node, src: &Src) -> crate::infrastructure::antlr_tree::J {
+/// The shaped tree of `text`.
+fn shape_source(text: &str) -> Result<SyntaxNode, (usize, usize)> {
+    let mut parser = Parser::new();
+    if parser
+        .set_language(&tree_sitter_java::LANGUAGE.into())
+        .is_err()
+    {
+        return Err((1, 1));
+    }
+    // tree-sitter lexers stop at a NUL byte; U+0001 lexes the same inside strings and comments.
+    let parsed = text.replace('\0', "\u{1}");
+    let Some(tree) = parser.parse(&parsed, None) else {
+        return Err((1, 1));
+    };
+    let root = tree.root_node();
+    if let Some(error) = first_error(root) {
+        return Err(position(error, text));
+    }
+    let src = Src::new(text);
+    Ok(convert(&shape(root, &src), &src))
+}
+
+fn shape(root: Node, src: &Src) -> super::node::J {
     let mut leaves = Vec::new();
     let mut comments = Vec::new();
     collect(root, &mut leaves, &mut comments);

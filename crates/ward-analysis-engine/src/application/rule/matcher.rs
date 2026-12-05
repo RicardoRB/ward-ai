@@ -3,7 +3,7 @@ use super::body::RuleBody;
 use super::generic::{FORBIDDEN_NODE, forbidden_node};
 use super::modifiers::{ModifierTables, NoModifierTables};
 use super::registry::{BuiltCheck, CheckRegistry};
-use crate::domain::check::{ModifierTable, UnitViews};
+use crate::domain::check::{MetricCheck, ModifierTable, UnitViews};
 use crate::domain::rule::{
     CompiledRule, FactNeed, ProjectMatch, RuleConfigurationError, RuleDefinition, RuleMatch,
     RuleMatcher,
@@ -37,7 +37,17 @@ impl DeclarativeRuleMatcher {
         }
     }
 
+    /// A declarative body is TOML; a metric body (`measure=lines; ...`) is the format of the
+    /// Python rules. A body that is neither is reported with the declarative error.
     fn build(&self, definition: &RuleDefinition) -> Result<BuiltCheck, RuleConfigurationError> {
+        self.declarative(definition).or_else(|declarative| {
+            MetricCheck::parse(definition.body())
+                .map(|check| BuiltCheck::Unit(Box::new(check)))
+                .map_err(|_| declarative)
+        })
+    }
+
+    fn declarative(&self, definition: &RuleDefinition) -> Result<BuiltCheck, RuleConfigurationError> {
         let body = RuleBody::parse(definition.body())?;
         let name = body.required("check").map_err(|e| e.for_check(""))?;
         if name == FORBIDDEN_NODE {

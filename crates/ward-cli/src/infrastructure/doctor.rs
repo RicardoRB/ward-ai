@@ -1,0 +1,223 @@
+//! The machine facts `ward doctor` reads: executables on the path, project markers, the runtime JDK
+//! a build tool reports, the selected Xcode and the latest Ward release.
+
+use crate::domain::doctor::{java_feature, EnvironmentFacts, EnvironmentInspection, ReleaseLookup, RuntimeJdk, XcodeInspection};
+use crate::domain::process::CommandExecutor;
+use crate::domain::project::{BuildTool, Project};
+use regex::Regex;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::time::Duration;
+
+/// The executables whose presence on the path init and doctor ask about.
+const PROBED: [&str; 25] = [
+    "mvn", "gradle", "java", "javac", "node", "npm", "pnpm", "yarn", "bun", "git", "claude", "opencode", "brew", "pipx", "python", "python3", "uv", "poetry", "swift", "xcodebuild", "xcrun", "dotnet", "cargo", "cargo-llvm-cov", "cargo-mutants",
+];
+const MODULE_DEPTH: usize = 4;
+
+pub struct SystemEnvironmentInspection {
+    executor: Rc<dyn CommandExecutor>,
+}
+
+impl SystemEnvironmentInspection {
+    pub fn new(executor: Rc<dyn CommandExecutor>) -> SystemEnvironmentInspection {
+        SystemEnvironmentInspection { executor }
+    }
+
+    fn git(&self, root: &Path, args: &[&str]) -> Option<String> {
+        let command: Vec<String> = std::iter::once("git").chain(args.iter().copied()).map(str::to_owned).collect();
+        let result = self.executor.execute(&command, root);
+        result.succeeded().then(|| result.stdout.trim().to_owned())
+    }
+}
+
+impl EnvironmentInspection for SystemEnvironmentInspection {
+    fn inspect(&self, root: &Path) -> EnvironmentFacts {
+        let mut executables = BTreeSet::new();
+        for directory in std::env::var_os("PATH").map(|path| std::env::split_paths(&path).collect::<Vec<_>>()).unwrap_or_default() {
+            executables.extend(PROBED.iter().filter(|name| is_executable(&directory.join(name))).map(|name| (*name).to_owned()));
+        }
+        let flag = |value: bool| value.to_string();
+        let mut values = BTreeMap::new();
+        values.insert("mavenWrapperAvailable".to_owned(), flag(is_executable(&root.join("mvnw"))));
+        values.insert("gradleWrapperAvailable".to_owned(), flag(is_executable(&root.join("gradlew"))));
+        values.insert("configurationPresent".to_owned(), flag(root.join("ward.toml").is_file()));
+        values.insert("openCodeCommandPresent".to_owned(), flag(root.join(".opencode/commands/ward-check.md").is_file()));
+        // A development check: a native build lands in the module, or at the root of a Ward checkout.
+        values.insert("nativeExecutablePresent".to_owned(), flag(is_executable(Path::new("target/ward")) || is_executable(Path::new("ward-cli/target/ward"))));
+        values.insert("androidSdkHome".to_owned(), flag(sdk_directory("ANDROID_HOME")));
+        values.insert("androidSdkRoot".to_owned(), flag(sdk_directory("ANDROID_SDK_ROOT")));
+        values.insert("androidGradlePluginVersion".to_owned(), android_plugin_version(root).unwrap_or_default());
+        values.insert("gradleVersion".to_owned(), gradle_wrapper_version(root).unwrap_or_default());
+        values.insert("typescriptResolvable".to_owned(), flag(root.ancestors().any(|directory| directory.join("node_modules/typescript/package.json").is_file())));
+        log::info!("event=environment-inspection status=complete available={}", executables.len());
+        EnvironmentFacts { executables, values }
+    }
+
+    fn missing_hooks_path(&self, root: &Path) -> Option<String> {
+        let folder = self.git(root, &["config", "--get", "core.hooksPath"]).filter(|value| !value.is_empty())?;
+        let base = self.git(root, &["rev-parse", "--show-toplevel"]).map_or_else(|| root.to_path_buf(), PathBuf::from);
+        (!base.join(&folder).is_dir()).then_some(folder)
+    }
+}
+
+#[cfg(unix)]
+fn is_executable(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
+}
+
+#[cfg(not(unix))]
+fn is_executable(path: &Path) -> bool {
+    path.is_file()
+}
+
+/// Whether the variable names an existing directory; its value never leaves this function.
+fn sdk_directory(name: &str) -> bool {
+    std::env::var(name).is_ok_and(|value| !value.trim().is_empty() && Path::new(&value).is_dir())
+}
+
+fn first_group(pattern: &str, text: &str) -> Option<String> {
+    Regex::new(pattern).ok()?.captures(text)?.get(1).map(|group| group.as_str().to_owned())
+}
+
+/// The Android Gradle Plugin version a build script applies, else the one the version catalog names.
+fn android_plugin_version(root: &Path) -> Option<String> {
+    let direct = "com\\.android\\.(?:application|library)[\"']\\s*\\)?\\s*version\\s*\\(?\\s*[\"']([0-9][^\"']*)[\"']";
+    let scripts = directories_below(root, MODULE_DEPTH).into_iter().filter_map(|dir| ["build.gradle.kts", "build.gradle"].iter().map(|name| dir.join(name)).find(|file| file.is_file()));
+    if let Some(version) = scripts.filter_map(|script| first_group(direct, &fs::read_to_string(script).unwrap_or_default())).next() {
+        return Some(version);
+    }
+    let catalog = fs::read_to_string(root.join("gradle/libs.versions.toml")).ok()?;
+    let reference = first_group("com\\.android\\.(?:application|library)\"\\s*,\\s*version\\.ref\\s*=\\s*\"([^\"]+)\"", &catalog)?;
+    first_group(&format!("(?m)^\\s*{}\\s*=\\s*\"([^\"]+)\"", regex::escape(&reference)), &catalog)
+}
+
+fn gradle_wrapper_version(root: &Path) -> Option<String> {
+    let properties = fs::read_to_string(root.join("gradle/wrapper/gradle-wrapper.properties")).ok()?;
+    first_group("gradle-([0-9][^/\\\\\\s]*?)-(?:bin|all)\\.zip", &properties)
+}
+
+/// The directories at most `depth` below `root`, `root` first, skipping hidden and build folders.
+fn directories_below(root: &Path, depth: usize) -> Vec<PathBuf> {
+    let mut found = vec![root.to_path_buf()];
+    let mut level = vec![root.to_path_buf()];
+    for _ in 0..depth {
+        let mut next: Vec<PathBuf> = level
+            .iter()
+            .filter_map(|dir| fs::read_dir(dir).ok())
+            .flat_map(|entries| entries.flatten())
+            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+            .filter(|entry| !skipped(&entry.file_name().to_string_lossy()))
+            .map(|entry| entry.path())
+            .collect();
+        next.sort();
+        found.extend(next.iter().cloned());
+        level = next;
+    }
+    found
+}
+
+fn skipped(name: &str) -> bool {
+    name.starts_with('.') || ["node_modules", "target", "build", "dist", "out", "Pods", "Carthage", "DerivedData"].contains(&name)
+}
+
+/// Asks Maven or Gradle, through the wrapper when there is one, which JDK runs the build.
+pub struct ProcessRuntimeJdk {
+    executor: Rc<dyn CommandExecutor>,
+}
+
+impl ProcessRuntimeJdk {
+    pub fn new(executor: Rc<dyn CommandExecutor>) -> ProcessRuntimeJdk {
+        ProcessRuntimeJdk { executor }
+    }
+}
+
+impl RuntimeJdk for ProcessRuntimeJdk {
+    fn runtime_jdk(&self, project: &Project) -> Option<u32> {
+        let (executable, pattern) = match project.build_tool {
+            BuildTool::Maven => (if project.wrapper { "./mvnw" } else { "mvn" }, "Java version:\\s*([0-9][^\\s,]*)"),
+            BuildTool::Gradle => (if project.wrapper { "./gradlew" } else { "gradle" }, "Launcher JVM:\\s+([0-9][^\\s]*)"),
+            _ => return None,
+        };
+        let result = self.executor.execute(&[executable.to_owned(), "--version".to_owned()], &project.root);
+        log::debug!("event=runtime-jdk executable={executable} succeeded={}", result.succeeded());
+        if !result.succeeded() {
+            return None;
+        }
+        java_feature(&first_group(pattern, &result.stdout)?)
+    }
+}
+
+/// Reads the selected Xcode from `xcodebuild -version`, on macOS only.
+pub struct ProcessXcodeInspection {
+    executor: Rc<dyn CommandExecutor>,
+}
+
+impl ProcessXcodeInspection {
+    pub fn new(executor: Rc<dyn CommandExecutor>) -> ProcessXcodeInspection {
+        ProcessXcodeInspection { executor }
+    }
+}
+
+impl XcodeInspection for ProcessXcodeInspection {
+    fn mac_os(&self) -> bool {
+        cfg!(target_os = "macos")
+    }
+
+    fn xcode_version(&self) -> Option<String> {
+        if !self.mac_os() {
+            return None;
+        }
+        let directory = std::env::current_dir().unwrap_or_default();
+        let result = self.executor.execute(&["xcodebuild".to_owned(), "-version".to_owned()], &directory);
+        log::debug!("event=xcode-version exit={}", result.exit_code);
+        if !result.succeeded() {
+            return None;
+        }
+        first_group("\\AXcode\\s+(\\d[^\\s]*)", result.stdout.trim())
+    }
+}
+
+/// The tag GitHub redirects the latest-release page to, read with one `HEAD` request.
+pub struct GithubReleaseLookup;
+
+const LATEST: &str = "https://github.com/RicardoRB/ward-ai/releases/latest";
+const TIMEOUT: Duration = Duration::from_secs(2);
+
+impl ReleaseLookup for GithubReleaseLookup {
+    fn latest(&self) -> Option<String> {
+        let agent: ureq::Agent = ureq::Agent::config_builder().max_redirects(0).http_status_as_error(false).timeout_connect(Some(TIMEOUT)).timeout_global(Some(TIMEOUT)).build().into();
+        let Ok(response) = agent.head(LATEST).call() else {
+            log::debug!("event=update-lookup status=unknown reason=io-failure");
+            return None;
+        };
+        let location = response.headers().get("Location").and_then(|value| value.to_str().ok()).filter(|_| response.status().is_redirection());
+        let tag = location.and_then(|location| location.rsplit('/').next()).map(str::to_owned);
+        if tag.is_none() {
+            log::debug!("event=update-lookup status=unknown reason=unexpected-response");
+        }
+        tag
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_android_plugin_and_gradle_versions() {
+        let root = std::env::temp_dir().join(format!("ward-doctor-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("app")).unwrap();
+        fs::create_dir_all(root.join("gradle/wrapper")).unwrap();
+        fs::write(root.join("gradle/wrapper/gradle-wrapper.properties"), "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10.2-bin.zip\n").unwrap();
+        fs::write(root.join("gradle/libs.versions.toml"), "[versions]\nagp = \"8.9.1\"\n[plugins]\nandroid = { id = \"com.android.application\", version.ref = \"agp\" }\n").unwrap();
+        assert_eq!((gradle_wrapper_version(&root), android_plugin_version(&root)), (Some("8.10.2".to_owned()), Some("8.9.1".to_owned())));
+        fs::write(root.join("app/build.gradle.kts"), "plugins { id(\"com.android.library\") version \"8.7.0\" }\n").unwrap();
+        assert_eq!(android_plugin_version(&root), Some("8.7.0".to_owned()));
+        let _ = fs::remove_dir_all(&root);
+    }
+}

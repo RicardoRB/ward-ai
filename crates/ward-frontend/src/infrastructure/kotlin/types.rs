@@ -2,7 +2,7 @@
 
 use super::parser::{C, M, P};
 use super::token::T;
-use crate::infrastructure::antlr_tree::J;
+use crate::infrastructure::java::node::J;
 
 impl P {
     /// `type`. A type followed by `?` is a `nullableType`, the alternative ANTLR picks when both it

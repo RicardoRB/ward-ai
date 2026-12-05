@@ -10,6 +10,13 @@ pub enum BuildTool {
     Pnpm,
     Yarn,
     Bun,
+    Uv,
+    Poetry,
+    Pip,
+    Cargo,
+    SwiftPm,
+    Xcode,
+    Dotnet,
 }
 
 impl BuildTool {
@@ -22,6 +29,13 @@ impl BuildTool {
             BuildTool::Pnpm => "pnpm",
             BuildTool::Yarn => "yarn",
             BuildTool::Bun => "bun",
+            BuildTool::Uv => "uv",
+            BuildTool::Poetry => "poetry",
+            BuildTool::Pip => "pip",
+            BuildTool::Cargo => "cargo",
+            BuildTool::SwiftPm => "swift",
+            BuildTool::Xcode => "xcodebuild",
+            BuildTool::Dotnet => "dotnet",
         }
     }
 }
@@ -29,12 +43,20 @@ impl BuildTool {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Project {
     pub root: PathBuf,
+    /// The Git top-level that holds the project, or the root outside a repository; a lockfile is
+    /// looked for between the two.
+    pub repository_root: PathBuf,
     pub build_tool: BuildTool,
     /// Whether `./mvnw` (or `./gradlew`) exists, which replaces the executable on `PATH`.
     pub wrapper: bool,
 }
 
 impl Project {
+    /// A project that is its own repository.
+    pub fn new(root: PathBuf, build_tool: BuildTool, wrapper: bool) -> Project {
+        Project { repository_root: root.clone(), root, build_tool, wrapper }
+    }
+
     /// The executable that runs the build: the wrapper when the project has one.
     pub fn build_executable(&self) -> &'static str {
         match (self.build_tool, self.wrapper) {

@@ -6,7 +6,7 @@
 //! still parses, as ANTLR does when more than one is viable.
 
 use super::token::T;
-use crate::infrastructure::antlr_tree::J;
+use crate::infrastructure::java::node::J;
 use crate::infrastructure::source::Tok;
 use std::collections::HashMap;
 

@@ -119,7 +119,9 @@ fn receiver_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> boo
         })
 }
 
-fn arguments(call: &SyntaxNode) -> Vec<&SyntaxNode> {
+/// The argument expressions of a call, in order.
+#[must_use]
+pub fn call_arguments(call: &SyntaxNode) -> Vec<&SyntaxNode> {
     call.children
         .iter()
         .filter(|part| part.kind == METHOD_CALL)
@@ -136,7 +138,7 @@ fn arguments(call: &SyntaxNode) -> Vec<&SyntaxNode> {
 
 fn argument_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     c.argument_types.is_empty()
-        || arguments(call)
+        || call_arguments(call)
             .first()
             .and_then(|argument| types.type_of(&argument.span))
             .is_some_and(|ty| c.argument_types.contains(&ty.name))
@@ -144,7 +146,7 @@ fn argument_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> boo
 
 fn any_argument_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     (c.any_argument_types.is_empty() && !c.argument_primitive_array)
-        || arguments(call)
+        || call_arguments(call)
             .iter()
             .filter_map(|argument| types.type_of(&argument.span))
             .any(|ty| any_type_meets(c, ty))
@@ -152,8 +154,8 @@ fn any_argument_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) ->
 
 fn any_type_meets(c: &Criteria, ty: &TypeRef) -> bool {
     let array = ty.array_depth > 0;
-    let type_ok = c.any_argument_types.is_empty()
-        || (!array && c.any_argument_types.contains(&ty.name));
+    let type_ok =
+        c.any_argument_types.is_empty() || (!array && c.any_argument_types.contains(&ty.name));
     let array_ok = !c.argument_primitive_array || (array && ty.primitive);
     type_ok && array_ok
 }

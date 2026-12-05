@@ -167,6 +167,16 @@ impl RuleDefinition {
         self.severity
     }
 
+    /// The severity as the rule files write it: `error`, `warning` or `note`.
+    #[must_use]
+    pub const fn severity_key(&self) -> &'static str {
+        match self.severity {
+            AnalysisSeverity::Error => "error",
+            AnalysisSeverity::Warning => "warning",
+            AnalysisSeverity::Note => "note",
+        }
+    }
+
     /// The declarative body.
     #[must_use]
     pub fn body(&self) -> &str {

@@ -33,3 +33,5 @@ ward-lang-node/parity/node_modules/
 website/src/content/docs/reference/rules/
 website/src/content/docs/reference/rules.mdx
 mutants.out*/
+# The goldens of `ward integrate` hold the agent folders it writes.
+!crates/ward-cli/tests/golden/integrate/**

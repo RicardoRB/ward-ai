@@ -4,5 +4,5 @@ mod gate;
 mod ports;
 mod results;
 
-pub use gate::AnalysisGate;
-pub use ports::{RuleConfigurationFiles, RuleToolkit, SourceUnits};
+pub use gate::{listed_with_file, AnalysisGate};
+pub use ports::{AnalysisCaches, DependencyAdapters, RuleConfigurationFiles, RuleToolkit, SourceUnits};

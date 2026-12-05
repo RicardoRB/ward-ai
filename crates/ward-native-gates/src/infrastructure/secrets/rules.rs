@@ -1,7 +1,10 @@
 //! Reads `secrets.toml` (a `[[rules]]` table per rule whose `body` is TOML of its own) and
 //! `secrets-allowlist.toml`, which Ward bundles.
 
+use crate::domain::gate::Severity;
 use crate::domain::secrets::{Allowlist, SecretRule, Target};
+use ward_analysis_engine::application::rule::RuleFile;
+use ward_analysis_engine::domain::rule::RuleDefinition;
 use toml::{Table, Value};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
@@ -94,6 +97,7 @@ fn rule(id: &str, body: &Table) -> Result<(SecretRule, bool), RuleFileError> {
             _ => Vec::new(),
         },
         message: text("message").map_or_else(|| fail("'message' is required"), Ok)?,
+        severity: Severity::Error,
     };
     if rule.regex.is_none() && rule.path.is_none() {
         return fail("a secret rule needs a regex or a path");
@@ -115,6 +119,29 @@ fn parsed(entry: &Table) -> Result<(SecretRule, bool), RuleFileError> {
     let id = entry.get("id").and_then(Value::as_str).unwrap_or_default();
     let body: Table = entry.get("body").and_then(Value::as_str).unwrap_or_default().parse().or_else(|error: toml::de::Error| fail(format!("{id}: {error}")))?;
     rule(id, &body).map_err(|RuleFileError(message)| RuleFileError(format!("{id}: {message}")))
+}
+
+/// The bundled rules as engine definitions, which `ward-rules.toml` selects and tunes.
+///
+/// # Errors
+/// Fails when the bundled file is not valid.
+pub fn bundled_definitions() -> Result<Vec<RuleDefinition>, RuleFileError> {
+    RuleFile::read("secrets.toml", RULES).map_err(|error| RuleFileError(error.to_string()))
+}
+
+/// The secret rule a definition describes, with the options and severity configuration gave it.
+///
+/// # Errors
+/// Fails when the body of the definition is not a valid secret rule.
+pub fn rule_of(definition: &RuleDefinition) -> Result<SecretRule, RuleFileError> {
+    let body: Table = definition.body().parse().or_else(|error: toml::de::Error| fail(format!("{}: {error}", definition.id())))?;
+    let (mut rule, _) = rule(definition.id(), &body).map_err(|RuleFileError(message)| RuleFileError(format!("{}: {message}", definition.id())))?;
+    rule.severity = match definition.severity_key() {
+        "warning" => Severity::Warning,
+        "note" => Severity::Note,
+        _ => Severity::Error,
+    };
+    Ok(rule)
 }
 
 /// Every bundled rule with the default allowlist applied.

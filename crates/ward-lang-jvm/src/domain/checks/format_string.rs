@@ -1,0 +1,163 @@
+//! The `format-string` check: a format literal against the arguments given for it.
+use super::call_match::call_arguments;
+use super::support::{Hit, TypedHitFind};
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::types::{FactKind, TypeRef, UnitTypeFacts};
+use ward_analysis_engine::domain::check::{text, visits};
+use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::rule::FactNeed;
+
+const EXPRESSION: &str = "expression";
+const VALID: &str = "bhscdoxefgat";
+const FORMAT_POSITIONS: usize = 2;
+const NOT_INTEGRAL: [&str; 9] = [
+    "java.lang.String",
+    "boolean",
+    "java.lang.Boolean",
+    "double",
+    "float",
+    "java.lang.Double",
+    "java.lang.Float",
+    "char",
+    "java.lang.Character",
+];
+const NOT_DECIMAL: [&str; 13] = [
+    "java.lang.String",
+    "int",
+    "long",
+    "short",
+    "byte",
+    "java.lang.Integer",
+    "java.lang.Long",
+    "java.lang.Short",
+    "java.lang.Byte",
+    "boolean",
+    "java.lang.Boolean",
+    "char",
+    "java.lang.Character",
+];
+
+struct Spec {
+    conversion: String,
+    index: usize,
+    relative: bool,
+}
+
+impl Spec {
+    fn sequential(&self) -> bool {
+        self.index == 0 && !self.relative
+    }
+}
+
+fn pattern(source: &str) -> JavaRegex {
+    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+}
+
+fn specifiers(format: &str) -> Vec<Spec> {
+    let spec = pattern("%(\\d+\\$)?([-#+ 0,(<]*)(\\d+)?(\\.\\d+)?([tT]?[a-zA-Z%])");
+    spec.captures_all(format)
+        .iter()
+        .filter(|found| !matches!(found.text(5), "%" | "n"))
+        .map(|found| {
+            let explicit = found.text(1);
+            let index = explicit
+                .strip_suffix('$')
+                .and_then(|n| n.parse().ok())
+                .unwrap_or(0);
+            Spec {
+                conversion: found.text(5).to_owned(),
+                index,
+                relative: found.text(2).contains('<'),
+            }
+        })
+        .collect()
+}
+
+fn unknown(specs: &[Spec]) -> Option<String> {
+    specs
+        .iter()
+        .map(|s| s.conversion.as_str())
+        .find(|c| c.len() == 1 && !VALID.contains(&c.to_lowercase()))
+        .map(|c| format!("the conversion %{c} does not exist"))
+}
+
+fn mismatch(conversion: &str, index: usize, types: &[Option<TypeRef>]) -> Option<String> {
+    let ty = types.get(index)?.as_ref()?;
+    let shown = if ty.array_depth == 0 {
+        ty.name.as_str()
+    } else {
+        ""
+    };
+    let lower = conversion.to_lowercase();
+    let bad = ["d", "o", "x"].contains(&lower.as_str()) && NOT_INTEGRAL.contains(&shown)
+        || ["e", "f", "g", "a"].contains(&lower.as_str()) && NOT_DECIMAL.contains(&shown);
+    bad.then(|| format!("the conversion %{conversion} does not accept a {shown}"))
+}
+
+fn mismatches(specs: &[Spec], types: &[Option<TypeRef>]) -> Option<String> {
+    specs
+        .iter()
+        .filter(|s| s.sequential())
+        .enumerate()
+        .find_map(|(index, s)| mismatch(&s.conversion, index, types))
+}
+
+fn count(specs: &[Spec], given: usize) -> Option<String> {
+    let sequential = specs.iter().filter(|s| s.sequential()).count();
+    if sequential < specs.len() {
+        let highest = specs.iter().map(|s| s.index).max().unwrap_or(0);
+        return (highest > given).then(|| "the format refers to a missing argument".to_owned());
+    }
+    if sequential > given {
+        return Some(format!(
+            "the format needs {sequential} arguments but {given} are given"
+        ));
+    }
+    (sequential < given)
+        .then(|| format!("the format uses {sequential} arguments but {given} are given"))
+}
+
+fn fault(format: &str, types: &[Option<TypeRef>]) -> Option<String> {
+    let specs = specifiers(format);
+    unknown(&specs)
+        .or_else(|| mismatches(&specs, types))
+        .or_else(|| count(&specs, types.len()))
+}
+
+/// What `format-string` reads.
+#[must_use]
+pub fn need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Call, FactKind::Type])
+}
+
+/// Reports a call of a formatting method whose literal format does not fit its arguments.
+pub fn format_string(declaring: BTreeSet<String>, names: BTreeSet<String>) -> TypedHitFind {
+    let literal = pattern("^\"((?:[^\"\\\\]|\\\\.)*+)\"$");
+    Box::new(move |root, types: &UnitTypeFacts| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .filter_map(|visit| {
+                let call = visit.node;
+                let target = types.call_target(&call.span)?;
+                let owner = target.declaring_type.as_ref()?;
+                if !declaring.contains(&owner.name) || !names.contains(&target.name) {
+                    return None;
+                }
+                let arguments = call_arguments(call);
+                let format = arguments
+                    .iter()
+                    .take(FORMAT_POSITIONS)
+                    .position(|a| literal.is_whole_match(&text(a)))?;
+                let values: Vec<Option<TypeRef>> = arguments[format + 1..]
+                    .iter()
+                    .map(|v| types.type_of(&v.span).cloned())
+                    .collect();
+                if values.len() == 1 && values[0].as_ref().is_some_and(|t| t.array_depth > 0) {
+                    return None;
+                }
+                let content = literal.whole_captures(&text(arguments[format]))?;
+                fault(content.text(1), &values).map(|found| Hit::with(call.span, found))
+            })
+            .collect()
+    })
+}

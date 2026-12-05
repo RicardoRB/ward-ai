@@ -65,7 +65,13 @@ fn stderr(out: &Output) -> String {
 
 /// The normalisation of crates/ward-parity: `<ROOT>` for the directory, zero for every `durationMs`.
 fn normalise(text: &str, root: &Path) -> String {
-    let text = text.replace(root.to_str().expect("utf-8 path"), "<ROOT>");
+    let mut text = text.to_owned();
+    for form in root_forms(root) {
+        // JSON writes a Windows path with doubled backslashes.
+        text = text.replace(&form.replace('\\', "\\\\"), "<ROOT>").replace(&form, "<ROOT>");
+    }
+    // A path under the root uses the platform separator; the goldens were written with `/`.
+    let text = text.replace("<ROOT>\\\\", "<ROOT>/").replace("<ROOT>\\", "<ROOT>/");
     let mut result = String::new();
     let mut rest = text.as_str();
     while let Some(at) = rest.find("\"durationMs\":") {
@@ -75,6 +81,16 @@ fn normalise(text: &str, root: &Path) -> String {
         rest = tail.trim_start_matches(|c: char| c.is_ascii_digit());
     }
     result + rest
+}
+
+/// The root as the test made it and as the binary prints it: Windows runners give the
+/// temporary folder in its short 8.3 form, and the binary prints the long canonical one.
+fn root_forms(root: &Path) -> Vec<String> {
+    let given = root.to_str().expect("utf-8 path").to_owned();
+    let canonical = fs::canonicalize(root)
+        .map(|path| path.to_string_lossy().trim_start_matches(r"\\?\").to_owned())
+        .unwrap_or_else(|_| given.clone());
+    if canonical == given { vec![given] } else { vec![canonical, given] }
 }
 
 /// A golden file with the version of the jar that wrote it replaced by this binary's version.
@@ -247,15 +263,75 @@ fn native_gates_are_reported_as_not_available_yet_and_never_pass() {
     let project = Project::from("native");
     let out = project.ward(&["check", "--format", "json"]);
     let json = stdout(&out);
-    for gate in ["ward", "format", "secrets", "coverage"] {
+    for gate in ["ward", "format", "secrets", "trust"] {
         assert!(json.contains(&format!("\"name\":\"{gate}\"")), "{json}");
     }
     assert!(json.contains("\"status\":\"UNAVAILABLE\""));
     assert!(json.contains("not available in the Rust build yet"), "{json}");
-    for gate in ["ward", "coverage"] {
+    for gate in ["ward", "trust"] {
         assert!(!json.contains(&format!("\"name\":\"{gate}\",\"type\":\"{gate}\",\"status\":\"PASSED\"")), "{json}");
     }
     assert_eq!(out.status.code(), Some(1));
+}
+
+#[test]
+fn the_dependency_gates_run_offline_on_a_project_without_dependencies() {
+    let project = Project::from("dependencies");
+    let out = project.ward(&["check", "--offline", "--format", "json"]);
+    let json = stdout(&out);
+    for gate in ["policy", "licenses", "vulnerabilities"] {
+        assert!(json.contains(&format!("\"name\":\"{gate}\"")), "{json}");
+    }
+    assert!(!json.contains("UNAVAILABLE") && !json.contains("EXECUTION_ERROR"), "{json}");
+    assert_eq!(out.status.code(), Some(0), "{json}");
+}
+
+#[test]
+fn the_document_commands_have_the_help_of_the_jar() {
+    assert_run(&["sbom", "--help"], "help-sbom.txt", 0);
+    assert_run(&["licenses", "--help"], "help-licenses.txt", 0);
+}
+
+#[test]
+fn sbom_and_licenses_list_the_pinned_packages_to_stdout_or_a_file() {
+    let project = Project::from("documents");
+    let sbom = project.ward(&["sbom", "--name", "app"]);
+    let text = stdout(&sbom);
+    assert!(text.contains("pkg:pypi/alpha@1.0") && text.contains("\"name\": \"app\""), "{text}");
+    assert_eq!(sbom.status.code(), Some(0));
+    let file = project.0.join("bom.json");
+    assert_eq!(project.ward(&["sbom", "-o", "bom.json", "--scopes", "runtime"]).status.code(), Some(0));
+    assert!(fs::read_to_string(file).expect("sbom file").contains("pkg:pypi/alpha@1.0"));
+    let notice = project.ward(&["licenses"]);
+    assert!(stdout(&notice).contains("alpha"), "{}", stdout(&notice));
+}
+
+#[test]
+fn the_document_commands_report_bad_scopes_and_missing_projects_with_exit_code_two() {
+    let project = Project::from("documents");
+    let out = project.ward(&["sbom", "--scopes", "bogus"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("ward sbom: --scopes must name scopes from [runtime, provided, test, development], not 'bogus'"));
+    let empty = std::env::temp_dir().join(format!("ward-cli-nodocs-{}", std::process::id()));
+    fs::create_dir_all(&empty).expect("dir");
+    let none = Command::new(env!("CARGO_BIN_EXE_ward")).args(["licenses"]).current_dir(&empty).output().expect("run ward");
+    let _ = fs::remove_dir_all(&empty);
+    assert_eq!(none.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&none.stderr).contains("ward licenses: No supported project detected in "));
+}
+
+#[test]
+fn the_vulnerabilities_group_has_the_help_and_usage_of_the_jar_and_needs_a_project() {
+    assert_run(&["vulnerabilities", "update", "--help"], "help-vulnerabilities-update.txt", 0);
+    let project = Project::from("documents");
+    let usage = project.ward(&["vulnerabilities"]);
+    assert_eq!((usage.status.code(), stderr(&usage)), (Some(2), golden("help-vulnerabilities.txt")));
+    let empty = std::env::temp_dir().join(format!("ward-cli-novuln-{}", std::process::id()));
+    fs::create_dir_all(&empty).expect("dir");
+    let none = Command::new(env!("CARGO_BIN_EXE_ward")).args(["vulnerabilities", "update"]).current_dir(&empty).output().expect("run ward");
+    let _ = fs::remove_dir_all(&empty);
+    assert_eq!(none.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&none.stderr).contains("ward vulnerabilities update: No supported project detected in "));
 }
 
 #[test]
@@ -280,13 +356,6 @@ fn a_directory_without_a_project_is_an_error() {
     assert_eq!(stderr(&out), format!("ward: No supported project detected in {}.\n", dir.display()));
     assert_eq!(out.status.code(), Some(2));
     let _ = fs::remove_dir_all(dir);
-}
-
-#[test]
-fn commands_that_the_rust_build_does_not_have_yet_say_so() {
-    let out = Project::from("commands").ward(&["doctor"]);
-    assert_eq!(stderr(&out), "ward doctor: not available in the Rust build yet\n");
-    assert_eq!(out.status.code(), Some(2));
 }
 
 #[test]
@@ -392,4 +461,198 @@ fn detect_takes_a_directory() {
     let project = Project::from("python");
     let (text, code) = project.normalised(&["detect", "-C", "."]);
     assert_eq!((text, code), (golden("detect-python.txt"), 0));
+}
+
+fn loop_run(fixture: &str, args: &[&str]) -> (String, i32) {
+    Project::from(fixture).normalised(args)
+}
+
+#[test]
+fn loop_runs_the_agent_then_the_checks_until_they_pass_like_the_jar() {
+    let fixed = ["loop", "x", "--agent-command", "sh -c 'touch fixed'"];
+    assert_eq!(loop_run("loop", &fixed), ("PASSED after 1 iteration(s): All quality gates passed.\n".to_owned(), 0));
+    let twice = ["loop", "x", "--agent-command", "sh -c '[ -f marker ] && touch fixed; touch marker'"];
+    assert_eq!(loop_run("loop", &twice).0, "PASSED after 2 iteration(s): All quality gates passed.\n");
+    let stuck = loop_run("loop", &["loop", "x", "--agent-command", "true", "--max-iterations", "2"]);
+    assert_eq!(stuck, ("MAX_ITERATIONS_REACHED after 2 iteration(s): Maximum iterations reached.\n".to_owned(), 1));
+}
+
+#[test]
+fn loop_ends_with_the_agent_error_or_the_timeout_of_the_agent() {
+    assert_eq!(loop_run("loop", &["loop", "x", "--agent-command", "false"]), ("AGENT_ERROR after 1 iteration(s): Agent failed.\n".to_owned(), 1));
+    assert_eq!(loop_run("loop", &["loop", "x", "--agent-command", "no-such-agent-xyz"]).0, "AGENT_ERROR after 1 iteration(s): Agent failed.\n");
+    let slow = ["loop", "x", "--agent-command", "sh -c 'sleep 5'", "--timeout-seconds", "1"];
+    assert_eq!(loop_run("loop", &slow), ("TIMEOUT after 1 iteration(s): Agent timeout.\n".to_owned(), 1));
+}
+
+#[test]
+fn loop_refuses_a_dirty_working_tree_unless_it_is_allowed() {
+    let project = Project::from("loop");
+    let git = Command::new("git").args(["init", "-q"]).current_dir(&project.0).status().expect("git");
+    assert!(git.success());
+    fs::write(project.0.join("untracked"), "").expect("file");
+    let (text, code) = project.normalised(&["loop", "x", "--agent-command", "true"]);
+    assert_eq!((text.as_str(), code), ("GATE_ERROR after 0 iteration(s): Refusing to start with a dirty working tree.\n", 1));
+    let allowed = project.normalised(&["loop", "x", "--agent-command", "sh -c 'touch fixed'", "--allow-dirty"]);
+    assert_eq!(allowed, ("PASSED after 1 iteration(s): All quality gates passed.\n".to_owned(), 0));
+}
+
+#[test]
+fn loop_without_a_project_is_a_gate_error_and_its_usage_errors_exit_2() {
+    let project = Project::from("loop");
+    for file in ["pyproject.toml", "ward.toml"] {
+        fs::remove_file(project.0.join(file)).expect("remove");
+    }
+    let (text, code) = project.normalised(&["loop", "x", "--agent-command", "true"]);
+    assert_eq!((text.as_str(), code), ("GATE_ERROR after 1 iteration(s): No supported project detected in <ROOT>.\n", 1));
+    let usage = project.ward(&["loop", "x"]);
+    assert_eq!(usage.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&usage.stderr).starts_with("Missing required option: '--agent-command=<agentCommand>'\nUsage: ward loop"));
+    assert_eq!(normalise(&stdout(&project.ward(&["loop", "--help"])), &project.0), golden("help-loop.txt"));
+}
+
+#[test]
+fn rules_list_and_show_print_the_same_reports_as_the_jar() {
+    let cases: [(&[&str], &str); 9] = [
+        (&["rules", "list", "--language", "openapi"], "rules-list-openapi.txt"),
+        (&["rules", "list", "--language", "swift", "--preset", "strict", "--format", "json"], "rules-list-swift-strict.json"),
+        (&["rules", "list", "--category", "build"], "rules-list-build.txt"),
+        (&["rules", "list", "--preset", "none", "--language", "android"], "rules-list-android-none.txt"),
+        (&["rules", "show", "ward:java/cyclomatic-complexity"], "rules-show-integer.txt"),
+        (&["rules", "show", "ward:java/cyclomatic-complexity", "--format", "json"], "rules-show-integer.json"),
+        (&["rules", "show", "ward:csharp/command-injection", "--format", "json"], "rules-show-enum.json"),
+        (&["rules", "show", "ward:build/minimum-build-tool-version"], "rules-show-build.txt"),
+        (&["rules", "show", "ward:python/bare-except"], "rules-show-plain.txt"),
+    ];
+    for (args, file) in cases {
+        assert_run(args, file, 0);
+    }
+}
+
+#[test]
+fn rules_help_and_usage_errors_exit_like_the_jar() {
+    for (sub, file) in [("list", "help-rules-list.txt"), ("show", "help-rules-show.txt"), ("enable", "help-rules-enable.txt"), ("disable", "help-rules-disable.txt")] {
+        assert_run(&["rules", sub, "--help"], file, 0);
+    }
+    let project = Project::from("commands");
+    let usage = project.ward(&["rules"]);
+    assert_eq!((usage.status.code(), stderr(&usage)), (Some(2), golden("help-rules.txt")));
+    let unknown = project.ward(&["rules", "bogus"]);
+    assert!(stderr(&unknown).starts_with("Unmatched argument at index 1: 'bogus'\nUsage: ward rules"));
+    let missing = project.ward(&["rules", "show"]);
+    assert!(stderr(&missing).starts_with("Missing required parameter: '<id>'\nUsage: ward rules show"));
+    let extra = project.ward(&["rules", "show", "a", "b"]);
+    assert!(stderr(&extra).starts_with("Unmatched argument at index 3: 'b'"));
+    let format = project.ward(&["rules", "list", "--format", "xml"]);
+    assert_eq!((format.status.code(), stderr(&format).as_str()), (Some(2), "ward rules list: --format must be text or json\n"));
+}
+
+#[test]
+fn rules_enable_and_disable_edit_ward_rules_toml_like_the_jar() {
+    let project = Project::from("commands");
+    let file = project.0.join("ward-rules.toml");
+    let run = |args: &[&str]| {
+        let out = project.ward(args);
+        (stdout(&out), stderr(&out), out.status.code().expect("exit"))
+    };
+    assert_eq!(run(&["rules", "enable", "ward:python/bare-except"]).0, "enabled ward:python/bare-except in ward-rules.toml\n");
+    assert_eq!(fs::read_to_string(&file).expect("file"), "version = 1\n\n[select]\ninclude = [\"python.bare-except\"]\n");
+    run(&["rules", "disable", "ward:java/cyclomatic-complexity", "ward:python/bare-except"]);
+    assert_eq!(
+        fs::read_to_string(&file).expect("file"),
+        "version = 1\n\n[select]\nexclude = [\"java.cyclomatic-complexity\", \"python.bare-except\"]\ninclude = []\n"
+    );
+    let unknown = run(&["rules", "disable", "ward:java/nope"]);
+    assert_eq!((unknown.1.as_str(), unknown.2), ("ward rules disable: unknown rule id \"ward:java/nope\"\n", 2));
+    let selected = run(&["rules", "list", "--selected", "--language", "python"]);
+    assert!(selected.0.contains("ward:python/") && !selected.0.contains("bare-except"));
+}
+
+/// Empty Java and Kotlin sources the detection reads. The test writes them, because the Java `ward`
+/// gate checks every committed `.java` and `.kt` file outside `src/<set>/resources`.
+const DETECT_SOURCES: [&str; 4] = [
+    "maven-both/mod/src/main/kotlin/A.kt",
+    "maven-both/src/main/java/A.java",
+    "maven-modules/a/src/main/kotlin/K.kt",
+    "maven-spring/src/main/kotlin/A.kt",
+];
+
+#[test]
+fn detect_names_the_project_of_every_toolchain_like_the_jar() {
+    let cases = [
+        "maven-spring", "maven-both", "maven-modules:a", "gradle-android-mod", "node-turbo", "node-turbo:packages/a", "node-pnpmws",
+        "node-pythonmember", "node-pythonmember:svc", "python-venv", "python-uvws", "python-uvws:pkgs/a", "cargo-ws", "cargo-ws:crates/a",
+        "swiftpm", "xcode", "tuist", "dotnet-sln", "dotnet-sln:src/A", "sources-mixed", "go",
+    ];
+    for case in cases {
+        let (fixture, sub) = case.split_once(':').unwrap_or((case, "."));
+        let project = Project::from(&format!("detect/{fixture}"));
+        fs::create_dir_all(project.0.join(".git")).expect("git dir");
+        for source in DETECT_SOURCES.iter().filter_map(|s| s.strip_prefix(&format!("{fixture}/"))) {
+            let file = project.0.join(source);
+            fs::create_dir_all(file.parent().expect("parent")).expect("source dir");
+            fs::write(file, "").expect("source file");
+        }
+        let start = project.0.join(sub);
+        let out = project.ward(&["detect", "-C", start.to_str().expect("utf-8 path")]);
+        let golden_file = format!("detect-{}.txt", case.replace([':', '/'], "-"));
+        assert_eq!(normalise(&stdout(&out), &project.0), golden(&golden_file), "detect of {case}");
+    }
+}
+
+#[test]
+fn vulnerabilities_without_a_subcommand_prints_its_usage_like_the_jar() {
+    let project = Project::from("commands");
+    let usage = project.ward(&["vulnerabilities"]);
+    assert_eq!((usage.status.code(), stderr(&usage)), (Some(2), golden("help-vulnerabilities.txt")));
+    for (args, message) in [(["vulnerabilities", "--help"], "Unknown option: '--help'\n"), (["vulnerabilities", "bogus"], "Unmatched argument at index 1: 'bogus'\n")] {
+        let out = project.ward(&args);
+        assert_eq!(out.status.code(), Some(2));
+        assert_eq!(stderr(&out), format!("{message}{}", golden("help-vulnerabilities.txt")));
+    }
+}
+
+#[test]
+fn the_ward_gate_reads_the_exception_classes_of_the_other_modules() {
+    let out = Project::from("python-project").ward(&["check"]);
+    let text = stdout(&out);
+    assert_eq!(out.status.code(), Some(1), "{text}");
+    assert!(text.contains("wrong.py:7:5 ward:python/try-except-raise"), "{text}");
+    assert!(!text.contains("caught.py"), "{text}");
+}
+
+#[test]
+fn the_gate_reports_duplicates_unused_definitions_and_taint_that_crosses_files() {
+    let out = Project::from("python-pipeline").ward(&["check"]);
+    let text = stdout(&out);
+    assert_eq!(out.status.code(), Some(1), "{text}");
+    assert!(text.contains("dup_a.py:1:1 ward:python/duplicate-code"), "{text}");
+    assert!(text.contains("dead.py:1:1 ward:python/unused-function unused function 'dead_helper'"), "{text}");
+    // `read_file` opens the path in files.py; the value comes from a request in web.py.
+    assert!(text.contains("web.py:10:12 ward:python/path-injection"), "{text}");
+    assert!(!text.contains("files.py:"), "{text}");
+}
+
+#[test]
+fn a_second_run_reads_the_cache_and_prints_the_same_json() {
+    let project = Project::from("python-pipeline");
+    let first = project.normalised(&["check", "--format", "json"]);
+    assert!(project.0.join(".ward/cache/analysis").is_dir(), "the first run writes the cache");
+    let second = project.normalised(&["check", "--format", "json"]);
+    assert_eq!(first, second);
+    assert!(first.0.contains("ward:python/path-injection"), "{}", first.0);
+}
+
+#[test]
+fn editing_the_file_a_unit_follows_a_call_into_changes_its_cached_findings() {
+    let project = Project::from("python-pipeline");
+    assert!(stdout(&project.ward(&["check"])).contains("web.py:10:12 ward:python/path-injection"));
+    // The unit web.py is unchanged; its dependency files.py now reduces the path.
+    fs::write(
+        project.0.join("files.py"),
+        "import os\n\n\ndef read_file(path):\n    with open(os.path.basename(path)) as handle:\n        return handle.read()\n",
+    )
+    .expect("edit files.py");
+    let text = stdout(&project.ward(&["check"]));
+    assert!(!text.contains("ward:python/path-injection"), "{text}");
 }

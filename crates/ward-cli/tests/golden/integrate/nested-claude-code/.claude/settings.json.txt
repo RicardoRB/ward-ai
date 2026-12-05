@@ -1,0 +1,39 @@
+{
+  "wardOwnership" : "ward-owned: claude-code-edit-write v1",
+  "hooks" : {
+    "PostToolUse" : [
+      {
+        "matcher" : "^(Edit|Write|MultiEdit)$",
+        "hooks" : [
+          {
+            "type" : "command",
+            "command" : "${CLAUDE_PROJECT_DIR}/.claude/hooks/ward-edit-write-svc",
+            "args" : [ ]
+          }
+        ]
+      }
+    ],
+    "Stop" : [
+      {
+        "hooks" : [
+          {
+            "type" : "command",
+            "command" : "${CLAUDE_PROJECT_DIR}/.claude/hooks/ward-edit-write-svc",
+            "args" : [ ]
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit" : [
+      {
+        "hooks" : [
+          {
+            "type" : "command",
+            "command" : "${CLAUDE_PROJECT_DIR}/.claude/hooks/ward-edit-write-svc",
+            "args" : [ ]
+          }
+        ]
+      }
+    ]
+  }
+}

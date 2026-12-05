@@ -1,0 +1,346 @@
+//! Taint analysis over graphs written by hand: one body per function, the places of the calls and
+//! variables found by their text in the source.
+use ward_analysis_api::domain::ir::{
+    AccessKind, BasicBlock, Confidence, ControlFlowGraph, FlowEdge, FlowEdgeKind, FlowSite,
+    FlowSiteKind, Span, SyntaxNode, VariableAccess,
+};
+use ward_analysis_engine::domain::flow::taint::{TaintEntry, TaintSpec, run, uses};
+
+/// The span of `needle` inside the first `context` of `src`.
+fn at(src: &str, context: &str, needle: &str) -> Span {
+    let start = src.find(context).expect("context") + context.find(needle).expect("needle");
+    let end = start + needle.len();
+    Span::new(1, start + 1, 1, end + 1, start, end).expect("span")
+}
+
+fn whole(src: &str, text: &str) -> Span {
+    at(src, text, text)
+}
+
+fn node(kind: &str, span: Span, children: Vec<SyntaxNode>) -> SyntaxNode {
+    SyntaxNode {
+        kind: kind.to_owned(),
+        span,
+        fields: std::collections::BTreeMap::new(),
+        children,
+    }
+}
+
+fn token(text: &str, span: Span) -> SyntaxNode {
+    let mut leaf = SyntaxNode::leaf("NAME", span);
+    leaf.fields.insert("text".to_owned(), text.to_owned());
+    leaf
+}
+
+fn access(name: &str, kind: AccessKind, span: Span, declaration: Span) -> VariableAccess {
+    VariableAccess {
+        name: name.to_owned(),
+        kind,
+        span,
+        declaration,
+    }
+}
+
+fn call(name: &str, span: Span, arguments: Vec<Span>) -> FlowSite {
+    FlowSite {
+        kind: FlowSiteKind::Call,
+        name: name.to_owned(),
+        qualifier: String::new(),
+        receiver_type: None,
+        annotations: Vec::new(),
+        arguments,
+        span,
+    }
+}
+
+/// A graph of one block that runs into an empty exit.
+fn graph(
+    body: &str,
+    src: &str,
+    nodes: Vec<SyntaxNode>,
+    accesses: Vec<VariableAccess>,
+    sites: Vec<FlowSite>,
+) -> ControlFlowGraph {
+    let entry = BasicBlock {
+        id: 0,
+        nodes,
+        successors: vec![FlowEdge {
+            target: 1,
+            kind: FlowEdgeKind::Normal,
+        }],
+        accesses,
+        sites,
+    };
+    let exit = BasicBlock {
+        id: 1,
+        nodes: Vec::new(),
+        successors: Vec::new(),
+        accesses: Vec::new(),
+        sites: Vec::new(),
+    };
+    let span = Span::new(1, 1, 1, src.len() + 1, 0, src.len()).expect("span");
+    ControlFlowGraph::new(body, span, vec![entry, exit], 0, 1).expect("graph")
+}
+
+pub fn spec() -> TaintSpec {
+    let entry = |name: &str, arguments: Vec<usize>| {
+        TaintEntry::new(FlowSiteKind::Call, name, None, None, arguments)
+    };
+    TaintSpec {
+        sources: vec![entry("src", vec![])],
+        sinks: vec![entry("sink", vec![0])],
+        sanitizers: vec![entry("scrub", vec![])],
+        propagators: Vec::new(),
+    }
+}
+
+pub const DIRECT: &str = "x = src()\nsink(x)\n";
+
+pub fn direct(src: &str) -> ControlFlowGraph {
+    let target = at(src, "x = src()", "x");
+    graph(
+        "m#direct(0)",
+        src,
+        vec![
+            node("expr_stmt", whole(src, "x = src()"), vec![]),
+            node("expr_stmt", whole(src, "sink(x)"), vec![]),
+        ],
+        vec![
+            access("x", AccessKind::Write, target, target),
+            access("x", AccessKind::Read, at(src, "sink(x)", "x"), target),
+        ],
+        vec![
+            call("src", whole(src, "src()"), vec![]),
+            call("sink", whole(src, "sink(x)"), vec![at(src, "sink(x)", "x")]),
+        ],
+    )
+}
+
+#[test]
+fn a_value_from_a_source_that_reaches_a_sink_is_a_finding() {
+    let found = run(&[direct(DIRECT)], &[], &spec());
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].source, "src");
+    assert_eq!(found[0].sink.name, "sink");
+    assert_eq!(found[0].confidence(), Confidence::Proven);
+    assert_eq!(found[0].path.len(), 2);
+}
+
+#[test]
+fn without_a_sink_nothing_is_found() {
+    let mut quiet = spec();
+    quiet.sinks.clear();
+    assert!(run(&[direct(DIRECT)], &[], &quiet).is_empty());
+}
+
+#[test]
+fn a_return_of_a_source_makes_the_function_a_source_for_its_callers() {
+    let src = "return src()\nsink(helper())\n";
+    let helper = graph(
+        "m#helper(0)",
+        src,
+        vec![node(
+            "returnStatement",
+            whole(src, "return src()"),
+            vec![
+                token("return", at(src, "return", "return")),
+                token("src()", whole(src, "src()")),
+            ],
+        )],
+        vec![],
+        vec![call("src", whole(src, "src()"), vec![])],
+    );
+    let caller = graph(
+        "m#caller(0)",
+        src,
+        vec![node("expr_stmt", whole(src, "sink(helper())"), vec![])],
+        vec![],
+        vec![
+            call("helper", whole(src, "helper()"), vec![]),
+            call(
+                "sink",
+                whole(src, "sink(helper())"),
+                vec![whole(src, "helper()")],
+            ),
+        ],
+    );
+    let found = run(&[helper, caller], &[], &spec());
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].source, "helper");
+}
+
+#[test]
+fn a_parameter_that_reaches_a_sink_makes_the_function_a_sink_for_its_callers() {
+    let src = "def put(p): sink(p)\nx = src()\nput(x)\n";
+    let declared = at(src, "def put(p)", "p");
+    let put = graph(
+        "m#put(1)",
+        src,
+        vec![node("expr_stmt", whole(src, "sink(p)"), vec![])],
+        vec![
+            access("p", AccessKind::Parameter, declared, declared),
+            access("p", AccessKind::Read, at(src, "sink(p)", "p"), declared),
+        ],
+        vec![call(
+            "sink",
+            whole(src, "sink(p)"),
+            vec![at(src, "sink(p)", "p")],
+        )],
+    );
+    let target = at(src, "x = src()", "x");
+    let caller = graph(
+        "m#caller(0)",
+        src,
+        vec![
+            node("expr_stmt", whole(src, "x = src()"), vec![]),
+            node("expr_stmt", whole(src, "put(x)"), vec![]),
+        ],
+        vec![
+            access("x", AccessKind::Write, target, target),
+            access("x", AccessKind::Read, at(src, "put(x)", "x"), target),
+        ],
+        vec![
+            call("src", whole(src, "src()"), vec![]),
+            call("put", whole(src, "put(x)"), vec![at(src, "put(x)", "x")]),
+        ],
+    );
+    let found = run(&[put, caller], &[], &spec());
+    assert!(
+        found.iter().any(|finding| finding.sink.name == "put"),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn a_function_whose_result_ignores_its_parameter_is_clean() {
+    let src = "def clean(p): return 1\nx = clean(src())\nsink(x)\n";
+    let declared = at(src, "def clean(p)", "p");
+    let clean = graph(
+        "m#clean(1)",
+        src,
+        vec![node(
+            "returnStatement",
+            whole(src, "return 1"),
+            vec![
+                token("return", at(src, "return 1", "return")),
+                token("1", at(src, "return 1", "1")),
+            ],
+        )],
+        vec![access("p", AccessKind::Parameter, declared, declared)],
+        vec![],
+    );
+    let target = at(src, "x = clean", "x");
+    let caller = graph(
+        "m#caller(0)",
+        src,
+        vec![
+            node("expr_stmt", whole(src, "x = clean(src())"), vec![]),
+            node("expr_stmt", whole(src, "sink(x)"), vec![]),
+        ],
+        vec![
+            access("x", AccessKind::Write, target, target),
+            access("x", AccessKind::Read, at(src, "sink(x)", "x"), target),
+        ],
+        vec![
+            call("src", whole(src, "src()"), vec![]),
+            call(
+                "clean",
+                whole(src, "clean(src())"),
+                vec![whole(src, "src()")],
+            ),
+            call("sink", whole(src, "sink(x)"), vec![at(src, "sink(x)", "x")]),
+        ],
+    );
+    assert!(run(&[clean, caller], &[], &spec()).is_empty());
+}
+
+#[test]
+fn the_uses_of_a_source_are_its_origins_and_the_reads_of_its_variables() {
+    let found = uses::of(&[direct(DIRECT)], &spec(), &[], None);
+    assert_eq!(found.origins.len(), 1);
+    assert!(!found.origins[0].derived);
+    assert_eq!(found.reads.len(), 1);
+    assert_eq!(found.reads[0].origin, found.origins[0].site.span);
+}
+
+#[test]
+fn only_the_chosen_call_is_an_origin() {
+    let src = "x = src()\ny = src()\nsink(x)\n";
+    let (x, y) = (at(src, "x = src()", "x"), at(src, "y = src()", "y"));
+    let both = graph(
+        "m#both(0)",
+        src,
+        vec![
+            node("expr_stmt", whole(src, "x = src()"), vec![]),
+            node("expr_stmt", whole(src, "y = src()"), vec![]),
+        ],
+        vec![
+            access("x", AccessKind::Write, x, x),
+            access("y", AccessKind::Write, y, y),
+        ],
+        vec![
+            call("src", at(src, "x = src()", "src()"), vec![]),
+            call("src", at(src, "y = src()", "src()"), vec![]),
+        ],
+    );
+    let all = uses::of(std::slice::from_ref(&both), &spec(), &[], None);
+    assert_eq!(all.origins.len(), 2);
+    let chosen = at(src, "x = src()", "src()");
+    let one = uses::of(&[both], &spec(), &[], Some(chosen));
+    assert_eq!(one.origins.len(), 1);
+    assert_eq!(one.origins[0].site.span, chosen);
+}
+
+#[test]
+fn a_spec_combines_the_entries_of_each_file_in_order() {
+    let joined = TaintSpec::combine(&[spec(), spec()]);
+    assert_eq!(joined.sources.len(), 2);
+    assert_eq!(joined.sinks.len(), 2);
+}
+
+#[test]
+fn a_function_of_a_related_file_is_followed_by_the_module_that_names_it() {
+    let lib_src = "def put(p): sink(p)\n";
+    let declared = at(lib_src, "def put(p)", "p");
+    let put = graph(
+        "lib#put(1)",
+        lib_src,
+        vec![node("expr_stmt", whole(lib_src, "sink(p)"), vec![])],
+        vec![
+            access("p", AccessKind::Parameter, declared, declared),
+            access("p", AccessKind::Read, at(lib_src, "sink(p)", "p"), declared),
+        ],
+        vec![call(
+            "sink",
+            whole(lib_src, "sink(p)"),
+            vec![at(lib_src, "sink(p)", "p")],
+        )],
+    );
+    let src = "x = src()\nput(x)\n";
+    let target = at(src, "x = src()", "x");
+    let mut imported = call("put", whole(src, "put(x)"), vec![at(src, "put(x)", "x")]);
+    imported.receiver_type = Some("lib".to_owned());
+    let caller = graph(
+        "app#caller(0)",
+        src,
+        vec![
+            node("expr_stmt", whole(src, "x = src()"), vec![]),
+            node("expr_stmt", whole(src, "put(x)"), vec![]),
+        ],
+        vec![
+            access("x", AccessKind::Write, target, target),
+            access("x", AccessKind::Read, at(src, "put(x)", "x"), target),
+        ],
+        vec![call("src", whole(src, "src()"), vec![]), imported],
+    );
+    let found = run(
+        std::slice::from_ref(&caller),
+        std::slice::from_ref(&put),
+        &spec(),
+    );
+    assert!(
+        found.iter().any(|finding| finding.sink.name == "put"),
+        "{found:?}"
+    );
+    assert!(run(&[caller], &[], &spec()).is_empty());
+}

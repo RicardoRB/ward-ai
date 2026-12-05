@@ -3,12 +3,14 @@ use super::body::{BodyError, RuleBody};
 use super::generic::{filter, position, regex};
 use super::registry::{BuiltCheck, CheckFactory, CheckProvider};
 use crate::domain::check::{
-    CountCheck, DepthCheck, IdentifierPatternCheck, ModifierTable, NameSite, Narrowing, NodeFilter,
-    Position, RuleCheck, Sources, Target, TextMatchCheck, TextRule, UndefinedNameCheck,
-    UnusedBindingCheck,
+    CountCheck, DepthCheck, IdentifierPatternCheck, GroupBy, LineLengthCheck, LiteralCheck, ModifierTable, OrderCheck, PrecedingCommentCheck, NameSite, Narrowing, NodeFilter,
+    Position, RequiredNodeCheck, Requirement, RuleCheck, Sources, Target, TextMatchCheck, TextRule, UndefinedNameCheck,
+    UnusedAssignmentCheck, UnusedBindingCheck,
 };
 use crate::domain::regex::JavaRegex;
+use crate::domain::rule::RuleMatch;
 use std::collections::{BTreeMap, BTreeSet};
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 
 /// The shared checks: the generic kinds a rule body selects with `check = "<kind>"`.
 #[derive(Debug, Clone, Copy, Default)]
@@ -35,8 +37,91 @@ impl CheckProvider for CoreCheckProvider {
             ("identifier-pattern".to_owned(), factory(identifier_pattern)),
             ("undefined-name".to_owned(), factory(undefined_name)),
             ("unused-binding".to_owned(), factory(unused_binding)),
+            ("unused-assignment".to_owned(), factory(unused_assignment)),
+            ("line-length".to_owned(), factory(line_length)),
+            ("required-node".to_owned(), factory(required_node)),
+            ("literal".to_owned(), factory(literal)),
+            ("order".to_owned(), factory(order)),
+            ("preceding-comment".to_owned(), factory(preceding_comment)),
+            ("unused-definition".to_owned(), factory(whole_run)),
+            ("cyclic-import".to_owned(), factory(whole_run)),
+            ("duplicate-code".to_owned(), factory(whole_run)),
         ])
     }
+}
+
+/// A check of the whole run (`RuleEngine::run_symbols` and `run_duplicates` read the project): over one unit it
+/// finds nothing, so a per-unit run may compile it.
+fn whole_run(_body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(WholeRunCheck))
+}
+
+struct WholeRunCheck;
+
+impl RuleCheck for WholeRunCheck {
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+}
+
+fn line_length(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    let max = body.integer("max")?;
+    let ignore = body.string_or("ignore-pattern", "")?;
+    Ok(unit(LineLengthCheck {
+        max,
+        tab_width: body.integer("tab-width")?,
+        ignore: JavaRegex::new(&ignore).map_err(|error| BodyError::Invalid(format!("'ignore-pattern': {error}")))?,
+        message: body.required("message")?.replace("{max}", &max.to_string()),
+    }))
+}
+
+fn required_node(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    let requirement = Requirement {
+        child: body.optional_strings("child")?,
+        descendant: body.optional_strings("descendant")?,
+        skip: body.optional_strings("skip")?,
+        sibling: body.optional_strings("sibling")?,
+        empty_body: body.optional_strings("empty-body")?,
+    };
+    if requirement.child.is_empty() && requirement.descendant.is_empty() && requirement.sibling.is_empty() {
+        return Err(BodyError::Invalid("a requirement needs a child, descendant or sibling".to_owned()));
+    }
+    Ok(unit(RequiredNodeCheck { filter: filter(body, table.clone())?, requirement, message: body.required("message")? }))
+}
+
+fn literal(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    let max_repeats = if body.contains("max-repeats") { Some(body.integer("max-repeats")?) } else { None };
+    Ok(unit(LiteralCheck {
+        filter: filter(body, table.clone())?,
+        ignore: body.optional_strings("ignore")?,
+        ignore_contexts: body.optional_strings("ignore-contexts")?,
+        max_repeats,
+        min_length: body.integer_or("min-length", 0)?,
+        message: body.required("message")?,
+    }))
+}
+
+fn order(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    let order = if body.contains("order") { body.string_list("order")? } else { Vec::new() };
+    let group_by = match body.string("group-by")? {
+        Some(name_kind) => Some(GroupBy { name_kind, skip: body.optional_strings("group-skip")? }),
+        None => None,
+    };
+    if order.is_empty() && group_by.is_none() {
+        return Err(BodyError::Invalid("an order needs an order list or a group-by".to_owned()));
+    }
+    Ok(unit(OrderCheck { filter: filter(body, table.clone())?, order, group_by, message: body.required("message")? }))
+}
+
+fn preceding_comment(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(PrecedingCommentCheck {
+        kinds: body.strings("kinds")?,
+        modifier_kinds: body.strings("modifiers")?,
+        required: body.string("required")?,
+        excluded: body.string("excluded")?,
+        exempt_annotation: body.string("exempt-annotation")?,
+        message: body.required("message")?,
+    }))
 }
 
 fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
@@ -67,6 +152,10 @@ fn undefined_name(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck,
         body.required("message")?,
         body.optional_strings("environments")?,
     )))
+}
+
+fn unused_assignment(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(UnusedAssignmentCheck::new(body.required("message")?)))
 }
 
 fn unused_binding(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {

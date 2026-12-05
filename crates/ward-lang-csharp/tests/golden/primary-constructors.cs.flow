@@ -1,0 +1,62 @@
+module
+  class Service @5:14
+  class Vector @14:15
+  class IService @19:18
+  class Holder @28:16
+  class @5:8 open
+    parameter repository @5:34
+    parameter name @5:53
+    variable _log @7:35
+    variable Name @9:19
+    function Run @11:17 [hoisted]
+    function @9:26
+      variable field @9:26
+    function @11:12
+  class @14:8
+    parameter x @14:29
+    parameter y @14:39
+    variable Length @16:19
+  class @19:8
+    function Run @21:10 [hoisted]
+    function Create @23:30 [hoisted]
+    function Describe @25:12 [hoisted]
+    function @21:5
+    function @23:21
+    function @25:5
+  class @28:10
+    type T @28:23
+    parameter value @28:28
+    variable Value @30:14
+references
+  5:78 name read -> class parameter name @5:53
+  7:35 _log write -> class variable _log @7:35
+  9:35 name read -> class parameter name @5:53
+  11:26 repository read -> class parameter repository @5:34
+  11:42 Name read -> class variable Name @9:19
+  16:29 Math read -> unresolved
+  16:39 x read -> class parameter x @14:29
+  16:43 x read -> class parameter x @14:29
+  16:47 y read -> class parameter y @14:39
+  16:51 y read -> class parameter y @14:39
+  30:23 value read -> class parameter value @28:28
+== Service#.get(0)
+graph Service#.get(0)
+B0 [entry] -> B1
+B1 [exit]
+== Service#Run(0)
+graph Service#Run(0)
+B0 [expression@11] -> B1
+  s:call Save@repository(1)
+B1 [exit]
+== IService#Run(0)
+graph IService#Run(0)
+B0 [entry] -> B1
+B1 [exit]
+== IService#Create(0)
+graph IService#Create(0)
+B0 [entry] -> B1
+B1 [exit]
+== IService#Describe(0)
+graph IService#Describe(0)
+B0 [expression@25] -> B1
+B1 [exit]

@@ -1,0 +1,135 @@
+//! The declarative checks that only Swift rules use, and the providers a Swift run registers.
+use crate::domain::checks::layout::{self, DeploymentTarget};
+use crate::domain::checks::support::{Find, FindCheck};
+use crate::domain::checks::types::{self, FinalTestCase};
+use crate::domain::checks::expressions::{self, WeakRandom};
+use crate::domain::checks::{access, accessors, comments, conditions, declarations, members};
+use std::collections::BTreeMap;
+use ward_analysis_engine::application::rule::{
+    BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider,
+};
+
+/// The checks that report the rule's message at each place one finder returns.
+const FINDERS: &[(&str, Find)] = &[
+    ("swift-duplicate-imports", declarations::duplicate_imports),
+    (
+        "swift-duplicate-enum-cases",
+        declarations::duplicate_enum_cases,
+    ),
+    ("swift-for-where", declarations::for_where),
+    ("swift-generic-type-name", declarations::generic_type_name),
+    (
+        "swift-switch-case-on-newline",
+        members::switch_case_on_newline,
+    ),
+    (
+        "swift-static-over-final-class",
+        members::static_over_final_class,
+    ),
+    ("swift-redundant-sendable", members::redundant_sendable),
+    (
+        "swift-redundant-void-return",
+        members::redundant_void_return,
+    ),
+    (
+        "swift-duplicate-conditions",
+        conditions::duplicate_conditions,
+    ),
+    (
+        "swift-duplicated-dictionary-key",
+        conditions::duplicated_dictionary_key,
+    ),
+    (
+        "swift-blanket-disable-command",
+        conditions::blanket_disable_command,
+    ),
+    ("swift-explicit-acl", access::explicit_acl),
+    ("swift-let-var-whitespace", access::let_var_whitespace),
+    ("swift-implicit-return", types::implicit_return),
+    (
+        "swift-nsobject-prefer-isequal",
+        types::nsobject_prefer_isequal,
+    ),
+    ("swift-sorted-enum-cases", layout::sorted_enum_cases),
+    ("swift-right-curly", layout::right_curly),
+    (
+        "swift-closure-parameter-position",
+        layout::closure_parameter_position,
+    ),
+    (
+        "swift-anonymous-argument-in-multiline-closure",
+        expressions::anonymous_argument,
+    ),
+    (
+        "swift-void-function-in-ternary",
+        expressions::void_function_in_ternary,
+    ),
+    ("swift-unused-setter-value", accessors::unused_setter_value),
+    ("swift-valid-ibinspectable", accessors::valid_ibinspectable),
+    ("swift-orphaned-doc-comment", comments::orphaned_doc_comment),
+    ("swift-parameter-alignment", layout::parameter_alignment),
+];
+
+fn finder(find: Find) -> CheckFactory {
+    CheckFactory::new(move |body| {
+        Ok(BuiltCheck::Unit(Box::new(FindCheck::new(
+            body.required("message")?,
+            find,
+        ))))
+    })
+}
+
+/// The checks of the Swift module.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SwiftCheckProvider;
+
+impl CheckProvider for SwiftCheckProvider {
+    fn name(&self) -> &str {
+        "swift"
+    }
+
+    fn checks(&self) -> BTreeMap<String, CheckFactory> {
+        let mut checks: BTreeMap<String, CheckFactory> = FINDERS
+            .iter()
+            .map(|(name, find)| ((*name).to_owned(), finder(*find)))
+            .collect();
+        checks.insert(
+            "swift-final-test-case".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Project(Box::new(FinalTestCase { message })))
+            }),
+        );
+        checks.insert(
+            "swift-weak-random".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(WeakRandom { message })))
+            }),
+        );
+        checks.insert(
+            "swift-deployment-target".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                let mut targets = BTreeMap::new();
+                for platform in ["iOS", "macOS", "tvOS", "watchOS"] {
+                    let key = format!("{}-deployment-target", platform.to_lowercase());
+                    if let Some(value) = body.string(&key)? {
+                        targets.insert(platform.to_owned(), value);
+                    }
+                }
+                Ok(BuiltCheck::Unit(Box::new(DeploymentTarget {
+                    message,
+                    targets,
+                })))
+            }),
+        );
+        checks
+    }
+}
+
+/// Every provider a run over Swift files registers: the shared checks, then the Swift ones.
+#[must_use]
+pub fn swift_providers() -> Vec<Box<dyn CheckProvider>> {
+    vec![Box::new(CoreCheckProvider), Box::new(SwiftCheckProvider)]
+}

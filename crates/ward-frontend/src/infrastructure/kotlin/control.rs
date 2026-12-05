@@ -2,7 +2,7 @@
 
 use super::parser::{C, M, P};
 use super::token::T;
-use crate::infrastructure::antlr_tree::J;
+use crate::infrastructure::java::node::J;
 
 /// The tokens after which the `;` of an `if` still leaves a parse: ANTLR takes it only then.
 const AFTER_IF_SEMICOLON: &[T] = &[

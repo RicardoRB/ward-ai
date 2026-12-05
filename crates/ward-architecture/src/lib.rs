@@ -23,7 +23,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
         "ward-lang-android",
         &["ward-analysis-api", "ward-analysis-engine"],
     ),
-    ("ward-native-gates", &["ward-analysis-engine"]),
+    ("ward-native-gates", &["ward-analysis-api", "ward-analysis-engine"]),
     ("ward-lang-jvm", FRONTEND_USERS),
     ("ward-lang-node", FRONTEND_USERS),
     ("ward-lang-python", FRONTEND_USERS),
@@ -153,7 +153,7 @@ fn module_edges(krate: &str, src: &Path) -> Result<Vec<Violation>, String> {
         for file in rust_files(&src.join(from)) {
             let text = fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
             for (index, line) in text.lines().enumerate() {
-                if names_word(code_of(line), to) {
+                if names_word(&code_of(line), to) {
                     found.push(Violation::ModuleEdge {
                         krate: krate.to_owned(),
                         from: (*from).to_owned(),
@@ -189,10 +189,34 @@ fn rust_files(dir: &Path) -> Vec<PathBuf> {
     files
 }
 
-/// The code of a line without its `//` comment.
-// shortcut: a `//` inside a string literal cuts the line, upgrade to a tokenizer if that matters.
-fn code_of(line: &str) -> &str {
-    line.split("//").next().unwrap_or("")
+/// The code of a line without its `//` comment and with the text of its string literals blanked,
+/// since a name in a string (a folder an init template writes) is data, not a path.
+// shortcut: a string literal that spans lines is read as code on its following lines; upgrade to a
+// tokenizer if that matters.
+fn code_of(line: &str) -> String {
+    let mut code = String::with_capacity(line.len());
+    let mut chars = line.chars().peekable();
+    let mut in_string = false;
+    while let Some(c) = chars.next() {
+        match (in_string, c) {
+            (true, '\\') => {
+                chars.next();
+                code.push(' ');
+            }
+            (true, '"') | (false, '"') => {
+                in_string = !in_string;
+                code.push('"');
+            }
+            (true, _) => code.push(' '),
+            (false, '\'') if chars.clone().take(2).collect::<String>() == "\"'" => {
+                chars.nth(1);
+                code.push_str("' '");
+            }
+            (false, '/') if chars.peek() == Some(&'/') => break,
+            (false, _) => code.push(c),
+        }
+    }
+    code
 }
 
 /// True when `word` occurs as a whole identifier, which is how a path or a `use` names a layer.

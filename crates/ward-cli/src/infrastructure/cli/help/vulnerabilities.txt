@@ -1,0 +1,6 @@
+Usage: ward vulnerabilities [--verbose] [COMMAND]
+Manage the advisory databases of the vulnerabilities check.
+      --verbose   Enable diagnostic logs on stderr.
+Commands:
+  update  Download or refresh the advisory databases of the project's
+            ecosystems.

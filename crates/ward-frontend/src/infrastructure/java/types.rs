@@ -1,7 +1,7 @@
 //! Names and types.
 
 use super::builder::{B, Seg, ch, is_annotation};
-use crate::infrastructure::antlr_tree::{J, r};
+use super::node::{J, r};
 use tree_sitter::Node;
 
 impl B<'_, '_> {

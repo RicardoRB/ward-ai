@@ -1,0 +1,6 @@
+Project detected
+
+Language:     Rust
+Build tool:   Cargo
+Framework:    None
+Project root: <ROOT>

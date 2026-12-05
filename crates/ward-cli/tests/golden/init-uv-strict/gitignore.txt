@@ -1,0 +1,6 @@
+# ward-owned: gitignore v1 begin
+.ward/reports/
+mutants/
+.coverage
+.ward/cache/
+# ward-owned: gitignore v1 end

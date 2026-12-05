@@ -1,0 +1,187 @@
+//! Drops the findings that a `#pragma warning disable` of the user hides, as the C# compiler does.
+//! A rule is hidden from the pragma to the `restore` of the same id, or to the end of the file,
+//! when the pragma names one of the analyzer ids the rule stands for. A pragma without an id list
+//! disables, and a restore without one restores, every warning; a restore of one id ends the
+//! region of that id only.
+
+use std::collections::{HashMap, HashSet};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::port::{FindingSuppression, SuppressionDeclared};
+
+/// The analyzer ids that each C# rule stands for: the counterpart ids of the rule catalog in the
+/// `dotnet-analyzers`, `dotnet-code-style` and `stylecop` tools.
+const IDS: &[(&str, &[&str])] = &[
+    ("anonymous-method-delegate", &["SA1130"]),
+    ("attribute-list-split", &["SA1133"]),
+    ("braces-required", &["IDE0011", "SA1503"]),
+    ("const-field-name-pascal-case", &["SA1303"]),
+    ("constant-on-left-of-comparison", &["SA1131"]),
+    ("empty-single-line-comment", &["SA1120"]),
+    ("field-name-camel-case", &["SA1306"]),
+    ("field-not-private", &["SA1401"]),
+    ("field-underscore-prefix", &["SA1309"]),
+    ("file-scoped-namespace", &["IDE0161"]),
+    ("general-exception-catch", &["CA1031"]),
+    ("identifier-underscore", &["CA1707"]),
+    ("interface-name-prefix", &["CA1715", "SA1302"]),
+    ("local-name-camel-case", &["SA1312"]),
+    ("method-complexity", &["CA1502"]),
+    ("mutable-static-field-visible", &["CA2211"]),
+    ("nullable-shorthand", &["SA1125"]),
+    ("one-class-per-file", &["SA1402"]),
+    ("one-namespace-per-file", &["SA1403"]),
+    ("parameter-name-camel-case", &["SA1313"]),
+    ("prefer-predefined-type", &["SA1121"]),
+    ("region-directive", &["SA1124"]),
+    ("reserved-exception-type", &["CA2201"]),
+    ("single-line-comment-spacing", &["SA1005"]),
+    ("string-empty-literal", &["SA1122"]),
+    ("tls-verification-disabled", &["CA5359"]),
+    ("type-name-pascal-case", &["SA1300"]),
+    ("using-outside-namespace", &["IDE0065", "SA1200"]),
+    ("visible-instance-field", &["CA1051"]),
+];
+
+/// The analyzer ids of a rule, empty for a rule that follows none.
+#[must_use]
+pub fn analyzer_ids(rule_id: &str) -> &'static [&'static str] {
+    rule_id
+        .strip_prefix("ward:csharp/")
+        .and_then(|name| IDS.iter().find(|(rule, _)| *rule == name))
+        .map_or(&[], |(_, ids)| ids)
+}
+
+/// One pragma: where it starts (in UTF-16 units, as Java's matcher counts), whether it disables,
+/// and its ids (empty means all warnings).
+struct Event {
+    offset: usize,
+    disable: bool,
+    ids: HashSet<String>,
+}
+
+/// The `#pragma warning` suppressions of C# files.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct CSharpSuppression;
+
+impl FindingSuppression for CSharpSuppression {
+    fn read(&self, unit: &SourceUnit, _tree: &SyntaxNode) -> Box<dyn SuppressionDeclared> {
+        Box::new(Pragmas(events(unit.text())))
+    }
+}
+
+struct Pragmas(Vec<Event>);
+
+impl SuppressionDeclared for Pragmas {
+    fn hides(&self, rule_id: &str, span: &Span) -> bool {
+        let mapped = analyzer_ids(rule_id);
+        if mapped.is_empty() {
+            return false;
+        }
+        let mut all = false;
+        let mut own: HashMap<&str, bool> = HashMap::new();
+        for event in self.0.iter().take_while(|e| e.offset <= span.start_offset()) {
+            if event.ids.is_empty() {
+                all = event.disable;
+                own.clear();
+            } else {
+                own.extend(event.ids.iter().map(|id| (id.as_str(), event.disable)));
+            }
+        }
+        mapped.iter().any(|id| own.get(id).copied().unwrap_or(all))
+    }
+}
+
+fn events(text: &str) -> Vec<Event> {
+    let mut found = Vec::new();
+    let mut offset = 0;
+    for line in text.split('\n') {
+        if let Some((disable, rest)) = pragma(line.strip_suffix('\r').unwrap_or(line)) {
+            found.push(Event {
+                offset,
+                disable,
+                ids: ids(rest),
+            });
+        }
+        offset += line.encode_utf16().count() + 1;
+    }
+    found
+}
+
+/// `#pragma warning disable|restore <rest>` with blanks and tabs between the words.
+fn pragma(line: &str) -> Option<(bool, &str)> {
+    let blank = |c: char| c == ' ' || c == '\t';
+    let rest = line.trim_start_matches(blank).strip_prefix('#')?;
+    let rest = rest.trim_start_matches(blank).strip_prefix("pragma")?;
+    let word = |rest: &'_ str, w: &str| -> Option<usize> {
+        let after = rest.trim_start_matches(blank);
+        (after.len() < rest.len() && after.starts_with(w)).then(|| rest.len() - after.len() + w.len())
+    };
+    let rest = &rest[word(rest, "warning")?..];
+    let (disable, size) = match (word(rest, "disable"), word(rest, "restore")) {
+        (Some(size), _) => (true, size),
+        (_, Some(size)) => (false, size),
+        _ => return None,
+    };
+    let rest = &rest[size..];
+    let boundary = rest.chars().next().is_none_or(|c| !c.is_alphanumeric() && c != '_');
+    boundary.then_some((disable, rest))
+}
+
+/// The comma-separated ids of a pragma, without its comments.
+fn ids(list: &str) -> HashSet<String> {
+    let mut plain = String::new();
+    let mut rest = list;
+    while let Some(at) = rest.find('/') {
+        plain.push_str(&rest[..at]);
+        let tail = &rest[at..];
+        if tail.starts_with("//") {
+            rest = "";
+            break;
+        }
+        match tail.strip_prefix("/*").and_then(|t| t.find("*/").map(|end| &t[end + 2..])) {
+            Some(after) => rest = after,
+            None => {
+                plain.push('/');
+                rest = &tail[1..];
+            }
+        }
+    }
+    plain.push_str(rest);
+    plain
+        .split(',')
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn span_at(offset: usize) -> Span {
+        Span::new(1, 1, 1, 1, offset, offset).expect("span")
+    }
+
+    #[test]
+    fn a_pragma_hides_its_rule_until_the_restore_of_its_id() {
+        let text = "a\n#pragma warning disable SA1401, SA1133 // why\nb\n  # pragma\twarning restore SA1401\nc";
+        let pragmas = Pragmas(events(text));
+        let rule = "ward:csharp/field-not-private";
+        assert!(!pragmas.hides(rule, &span_at(0)));
+        assert!(pragmas.hides(rule, &span_at(49)));
+        assert!(!pragmas.hides(rule, &span_at(text.len())));
+        assert!(pragmas.hides("ward:csharp/attribute-list-split", &span_at(text.len())));
+        assert!(!pragmas.hides("ward:csharp/sql-injection", &span_at(49)));
+    }
+
+    #[test]
+    fn a_pragma_without_ids_disables_every_warning_and_comments_are_no_ids() {
+        let text = "#pragma warning disable /* all */\nx\n#pragma warning disables\n#pragma warning restore";
+        let pragmas = Pragmas(events(text));
+        assert!(pragmas.hides("ward:csharp/region-directive", &span_at(36)));
+        assert!(!pragmas.hides("ward:csharp/region-directive", &span_at(text.len())));
+        assert_eq!(events(text).len(), 2);
+        assert!(ids("A /* x */, B // C").contains("B"));
+    }
+}

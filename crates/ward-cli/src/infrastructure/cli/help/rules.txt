@@ -1,0 +1,9 @@
+Usage: ward rules [--verbose] [COMMAND]
+List, show, enable and disable analysis rules.
+      --verbose   Enable diagnostic logs on stderr.
+Commands:
+  list     List analysis rules, with their presets and categories.
+  show     Show one analysis rule with its options and presets.
+  enable   Enable analysis rules in ward-rules.toml (added to [select] include).
+  disable  Disable analysis rules in ward-rules.toml (added to [select]
+             exclude).

@@ -169,7 +169,7 @@ mod tests {
 
     fn lookup(root: &Path, name: &str, version: &str) -> LicenseLookup {
         let reader = PomLicenseMetadata::new(root.join("m2"), root.join("gradle"));
-        let project = Project { root: root.join("project"), build_tool: BuildTool::Maven, wrapper: false };
+        let project = Project::new(root.join("project"), BuildTool::Maven, false);
         reader.lookup(&project, "", &dependency(name, version))
     }
 

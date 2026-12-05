@@ -6,7 +6,7 @@ use super::frontend::tok;
 use super::lexer::{Lexeme, lex};
 use super::parser::P;
 use super::token::T;
-use crate::infrastructure::antlr_tree::J;
+use crate::infrastructure::java::node::J;
 use crate::infrastructure::source::Tok;
 use std::collections::{HashMap, HashSet};
 

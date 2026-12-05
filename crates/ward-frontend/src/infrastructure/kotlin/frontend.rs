@@ -3,7 +3,7 @@
 use super::lexer::{Lexeme, lex};
 use super::parser::P;
 use super::token::T;
-use crate::infrastructure::antlr_tree::{Comment, convert, place};
+use crate::infrastructure::java::node::{Comment, convert, place};
 use crate::infrastructure::source::{Src, Tok};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,

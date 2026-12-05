@@ -1,0 +1,6 @@
+CHANGED: Created Ward-owned Claude Code edit/write integration (or refreshed it).
+Capabilities: [FEEDBACK, POST_EDIT, TURN_END]
+<ROOT>/.claude/settings.json
+<ROOT>/.claude/hooks/ward-edit-write-svc
+No ward.toml: run ward init, then add [checks.secrets.prompts] to scan prompts.
+exit 0

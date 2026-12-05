@@ -26,9 +26,35 @@ pub const COMMANDS: [&str; 12] = [
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Topic {
     Root,
+    Init,
     Check,
     Format,
     Detect,
+    Doctor,
+    Sbom,
+    Licenses,
+    Loop,
+    Vulnerabilities,
+    VulnerabilitiesUpdate,
+    Rules,
+    RulesList,
+    RulesShow,
+    RulesEnable,
+    RulesDisable,
+    Integrate,
+    Hook,
+    HookClaudeCode,
+    HookNative,
+}
+
+/// The arguments of `ward sbom` and `ward licenses`; the scopes are checked when the command runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocumentArgs {
+    pub directory: Option<PathBuf>,
+    pub output: Option<PathBuf>,
+    pub scopes: Vec<String>,
+    /// `--name` of `ward sbom`.
+    pub name: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,7 +101,77 @@ pub enum Action {
     Check(CheckArgs),
     Format(FormatArgs),
     Detect(Option<PathBuf>),
+    Doctor(Option<PathBuf>),
+    Init(InitArgs),
+    Sbom(DocumentArgs),
+    Licenses(DocumentArgs),
+    Loop(LoopArgs),
+    Rules(RulesArgs),
+    /// `ward vulnerabilities update`, with its `--directory`.
+    VulnerabilitiesUpdate(Option<PathBuf>),
+    Integrate(IntegrateArgs),
+    Hook(HookArgs),
+    /// Nothing is printed and the run exits with the code, as 0.12.x does for `ward hook` alone.
+    Silent(i32),
     Other(String),
+}
+
+/// The arguments of `ward init`. `unported` names the first option this build does not run yet;
+/// `--install-tool`, `--accept-compatibility-updates`, `--replace-scripts` and `--scheme` change
+/// nothing for the projects it supports, so they are accepted and dropped.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct InitArgs {
+    pub directory: Option<PathBuf>,
+    pub preset: Option<String>,
+    pub gates: Vec<String>,
+    pub integrations: Vec<String>,
+    pub architecture: Option<String>,
+    pub dry_run: bool,
+    pub overwrite: bool,
+    pub yes: bool,
+    pub prompt_hook: bool,
+    pub unported: Option<&'static str>,
+}
+
+/// The arguments of `ward integrate`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct IntegrateArgs {
+    pub directory: Option<PathBuf>,
+    pub agent: Option<String>,
+    pub remove: bool,
+    pub prompt_hook: bool,
+}
+
+/// The arguments of `ward hook claude-code` (`agent` is `None`) and `ward hook native`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct HookArgs {
+    pub directory: Option<PathBuf>,
+    pub agent: Option<String>,
+    pub event_stdin: bool,
+    pub learn_after: i32,
+}
+
+/// A `ward rules` subcommand with its options.
+#[derive(Debug, PartialEq, Eq)]
+pub enum RulesArgs {
+    List { directory: Option<PathBuf>, preset: Option<String>, language: Option<String>, category: Option<String>, selected: bool, format: String },
+    Show { id: String, format: String },
+    Enable { directory: Option<PathBuf>, ids: Vec<String> },
+    Disable { directory: Option<PathBuf>, ids: Vec<String> },
+}
+
+/// The defaults of `ward loop`.
+const DEFAULT_ITERATIONS: i32 = 3;
+const DEFAULT_TIMEOUT_SECONDS: i32 = 300;
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct LoopArgs {
+    pub directory: Option<PathBuf>,
+    pub task: String,
+    pub agent_command: String,
+    pub max_iterations: i32,
+    pub timeout_seconds: i32,
+    pub allow_dirty: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -99,6 +195,7 @@ enum Convert {
     Jobs,
     MaxFindings,
     LearnAfter,
+    Int,
 }
 
 struct Opt {
@@ -153,6 +250,98 @@ static DETECT_OPTIONS: [Opt; 4] = [
     one("--directory", Some('C'), "<dir>", Convert::Text),
 ];
 
+static SBOM_OPTIONS: [Opt; 7] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--output", Some('o'), "<file>", Convert::Text),
+    many("--scopes", "<scope>"),
+    one("--name", None, "<name>", Convert::Text),
+];
+
+static LOOP_OPTIONS: [Opt; 8] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    flag("--allow-dirty", None),
+    one("--agent-command", None, "<agentCommand>", Convert::Text),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--max-iterations", None, "<maxIterations>", Convert::Int),
+    one("--timeout-seconds", None, "<timeoutSeconds>", Convert::Int),
+];
+
+static RULES_LIST_OPTIONS: [Opt; 9] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    flag("--selected", None),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--preset", None, "<preset>", Convert::Text),
+    one("--language", None, "<language>", Convert::Text),
+    one("--category", None, "<category>", Convert::Text),
+    one("--format", None, "<format>", Convert::Text),
+];
+
+static RULES_SHOW_OPTIONS: [Opt; 4] = [flag(HELP, Some('h')), flag(VERSION, Some('V')), flag(VERBOSE, None), one("--format", None, "<format>", Convert::Text)];
+
+static RULES_EDIT_OPTIONS: [Opt; 4] = [flag(HELP, Some('h')), flag(VERSION, Some('V')), flag(VERBOSE, None), one("--directory", Some('C'), "<dir>", Convert::Text)];
+
+static INTEGRATE_OPTIONS: [Opt; 6] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    flag("--prompt-hook", None),
+    flag("--remove", None),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+];
+
+static INIT_OPTIONS: [Opt; 22] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    flag("--accept-compatibility-updates", None),
+    flag("--agent-rules", None),
+    flag("--dry-run", None),
+    flag("--overwrite", None),
+    flag("--prompt-hook", None),
+    flag("--quality-hooks", None),
+    flag("--remove-quality-hooks", None),
+    flag("--replace-scripts", None),
+    flag("--yes", None),
+    flag("--shared-hooks", None),
+    one("--architecture", None, "<architecture>", Convert::Text),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--ci", None, "<ci>", Convert::Text),
+    one("--preset", None, "<preset>", Convert::Text),
+    one("--scheme", None, "<name>", Convert::Text),
+    many("--gate", "<gates>"),
+    many("--install-tool", "<installTools>"),
+    many("--integration", "<integrations>"),
+    many("--project", "<dir>"),
+];
+
+/// The `ward init` options whose files this build does not write yet.
+const INIT_UNPORTED_FLAGS: [&str; 4] = ["--agent-rules", "--quality-hooks", "--remove-quality-hooks", "--shared-hooks"];
+const INIT_UNPORTED_VALUES: [&str; 2] = ["--ci", "--project"];
+
+static HOOK_CLAUDE_OPTIONS: [Opt; 4] = [
+    flag(VERBOSE, None),
+    flag("--event-stdin", None),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--learn-after", None, "<threshold>", Convert::LearnAfter),
+];
+
+static HOOK_NATIVE_OPTIONS: [Opt; 4] = [
+    flag(VERBOSE, None),
+    flag("--event-stdin", None),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--agent", None, "<agent>", Convert::Text),
+];
+
+/// The `--learn-after` of `ward hook claude-code` without the option.
+const DEFAULT_LEARN_AFTER: i32 = 3;
+
 static FORMAT_OPTIONS: [Opt; 6] = [
     flag(HELP, Some('h')),
     flag(VERSION, Some('V')),
@@ -168,6 +357,8 @@ struct Found {
     flags: Vec<&'static str>,
     values: Vec<(&'static str, String)>,
     positionals: Vec<String>,
+    /// The index in the argument list of each positional, for the unmatched-argument message.
+    positional_at: Vec<usize>,
 }
 
 impl Found {
@@ -225,6 +416,7 @@ impl<'a> Scanner<'a> {
     fn positional(&mut self, arg: &str) -> Result<(), String> {
         if self.allow_positionals {
             self.found.positionals.push(arg.to_owned());
+            self.found.positional_at.push(self.base + self.at - 1);
             return Ok(());
         }
         Err(format!("Unmatched argument at index {}: '{}'", self.base + self.at - 1, arg))
@@ -298,7 +490,7 @@ fn convert(option: &Opt, typed: &str, value: &str) -> Result<(), String> {
         Convert::Severity => SeverityThreshold::parse(value).map(|_| ()).map_err(|m| cannot("SeverityThreshold", &format!("java.lang.IllegalArgumentException: {m}"))),
         Convert::Jobs => parse_jobs(value).map(|_| ()).map_err(|cause| cannot("int", &cause)),
         Convert::MaxFindings => parse_max_findings(value).map(|_| ()).map_err(|cause| cannot("Integer", &cause)),
-        Convert::LearnAfter => value.parse::<i32>().map(|_| ()).map_err(|_| invalid(format!("'{value}' is not an int"))),
+        Convert::Int | Convert::LearnAfter => value.parse::<i32>().map(|_| ()).map_err(|_| invalid(format!("'{value}' is not an int"))),
     }
 }
 
@@ -390,8 +582,64 @@ fn command_action(name: &str, rest: &[String], base: usize, jobs_default: Option
         "check" => check_action(rest, base, jobs_default),
         "format" => format_action(rest, base),
         "detect" => detect_action(rest, base),
+        "doctor" => doctor_action(rest, base),
+        "init" => init_action(rest, base),
+        "sbom" => document_action(rest, base, Topic::Sbom),
+        "licenses" => document_action(rest, base, Topic::Licenses),
+        "loop" => loop_action(rest, base),
+        "vulnerabilities" => vulnerabilities_action(rest, base),
+        "rules" => rules_action(rest, base),
+        "integrate" => integrate_action(rest, base),
+        "hook" => hook_action(rest, base),
         other => Action::Other(other.to_owned()),
     }
+}
+
+fn integrate_action(rest: &[String], base: usize) -> Action {
+    let topic = Topic::Integrate;
+    match Scanner::new(INTEGRATE_OPTIONS.iter().collect(), rest, base, true).scan() {
+        Err(message) => Action::Error { message, topic },
+        Ok(found) if found.has(HELP) => Action::Help(topic),
+        // 0.12.x declares no version for the command, so `-V` prints nothing.
+        Ok(found) if found.has(VERSION) => Action::Silent(0),
+        Ok(found) if found.positionals.len() > 1 => Action::Error { message: format!("Unmatched argument at index {}: '{}'", found.positional_at[1], found.positionals[1]), topic },
+        Ok(found) => Action::Integrate(IntegrateArgs {
+            directory: found.last("--directory").map(PathBuf::from),
+            agent: found.positionals.first().cloned(),
+            remove: found.has("--remove"),
+            prompt_hook: found.has("--prompt-hook"),
+        }),
+    }
+}
+
+fn hook_action(rest: &[String], base: usize) -> Action {
+    let words: Vec<(usize, &String)> = rest.iter().enumerate().filter(|(_, word)| word.as_str() != VERBOSE).collect();
+    let Some(&(at, word)) = words.first() else { return Action::Silent(2) };
+    let tail = &rest[at + 1..];
+    match word.as_str() {
+        "claude-code" => hook_subcommand(tail, base + at + 1, false),
+        "native" => hook_subcommand(tail, base + at + 1, true),
+        other if other.starts_with('-') => Action::Error { message: format!("Unknown option: '{other}'"), topic: Topic::Hook },
+        other => Action::Error { message: format!("Unmatched argument at index {}: '{other}'", base + at), topic: Topic::Hook },
+    }
+}
+
+fn hook_subcommand(rest: &[String], base: usize, native: bool) -> Action {
+    let (options, topic): (&[Opt], Topic) = if native { (&HOOK_NATIVE_OPTIONS, Topic::HookNative) } else { (&HOOK_CLAUDE_OPTIONS, Topic::HookClaudeCode) };
+    let found = match Scanner::new(options.iter().collect(), rest, base, false).scan() {
+        Err(message) => return Action::Error { message, topic },
+        Ok(found) => found,
+    };
+    let agent = found.last("--agent").map(str::to_owned);
+    if native && agent.is_none() {
+        return Action::Error { message: "Missing required option: '--agent=<agent>'".to_owned(), topic };
+    }
+    Action::Hook(HookArgs {
+        directory: found.last("--directory").map(PathBuf::from),
+        agent,
+        event_stdin: found.has("--event-stdin"),
+        learn_after: found.last("--learn-after").and_then(|value| value.parse().ok()).unwrap_or(DEFAULT_LEARN_AFTER),
+    })
 }
 
 fn detect_action(rest: &[String], base: usize) -> Action {
@@ -400,6 +648,173 @@ fn detect_action(rest: &[String], base: usize) -> Action {
         Ok(found) if found.has(HELP) => Action::Help(Topic::Detect),
         Ok(found) if found.has(VERSION) => Action::Version,
         Ok(found) => Action::Detect(found.last("--directory").map(PathBuf::from)),
+    }
+}
+
+fn doctor_action(rest: &[String], base: usize) -> Action {
+    match Scanner::new(DETECT_OPTIONS.iter().collect(), rest, base, false).scan() {
+        Err(message) => Action::Error { message, topic: Topic::Doctor },
+        Ok(found) if found.has(HELP) => Action::Help(Topic::Doctor),
+        // 0.12.x declares no version for the command, so `-V` prints nothing.
+        Ok(found) if found.has(VERSION) => Action::Silent(0),
+        Ok(found) => Action::Doctor(found.last("--directory").map(PathBuf::from)),
+    }
+}
+
+fn init_action(rest: &[String], base: usize) -> Action {
+    let topic = Topic::Init;
+    match Scanner::new(INIT_OPTIONS.iter().collect(), rest, base, false).scan() {
+        Err(message) => Action::Error { message, topic },
+        Ok(found) if found.has(HELP) => Action::Help(topic),
+        // 0.12.x declares no version for the command, so `-V` prints nothing.
+        Ok(found) if found.has(VERSION) => Action::Silent(0),
+        Ok(found) => Action::Init(InitArgs {
+            directory: found.last("--directory").map(PathBuf::from),
+            preset: found.last("--preset").map(str::to_owned),
+            gates: split(found.all("--gate")),
+            integrations: split(found.all("--integration")),
+            architecture: found.last("--architecture").map(str::to_owned),
+            dry_run: found.has("--dry-run"),
+            overwrite: found.has("--overwrite"),
+            yes: found.has("--yes"),
+            prompt_hook: found.has("--prompt-hook"),
+            unported: INIT_UNPORTED_FLAGS.iter().find(|option| found.has(option)).or_else(|| INIT_UNPORTED_VALUES.iter().find(|option| found.last(option).is_some())).copied(),
+        }),
+    }
+}
+
+/// `ward licenses` has no `--name`; Picocli rejects it as an unknown option.
+fn document_action(rest: &[String], base: usize, topic: Topic) -> Action {
+    let sbom = topic == Topic::Sbom;
+    let options: Vec<&Opt> = SBOM_OPTIONS.iter().filter(|option| sbom || option.long != "--name").collect();
+    match Scanner::new(options, rest, base, false).scan() {
+        Err(message) => Action::Error { message, topic },
+        Ok(found) if found.has(HELP) => Action::Help(topic),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) => {
+            let args = DocumentArgs {
+                directory: found.last("--directory").map(PathBuf::from),
+                output: found.last("--output").map(PathBuf::from),
+                scopes: split(found.all("--scopes")),
+                name: found.last("--name").map(str::to_owned),
+            };
+            if sbom { Action::Sbom(args) } else { Action::Licenses(args) }
+        }
+    }
+}
+
+fn loop_action(rest: &[String], base: usize) -> Action {
+    let error = |message: String| Action::Error { message, topic: Topic::Loop };
+    match Scanner::new(LOOP_OPTIONS.iter().collect(), rest, base, true).scan() {
+        Err(message) => error(message),
+        Ok(found) if found.has(HELP) => Action::Help(Topic::Loop),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) => match loop_args(&found) {
+            Ok(args) => Action::Loop(args),
+            Err(message) => error(message),
+        },
+    }
+}
+
+fn loop_args(found: &Found) -> Result<LoopArgs, String> {
+    let Some(task) = found.positionals.first() else {
+        return Err("Missing required parameter: '<task>'".to_owned());
+    };
+    if let Some(at) = found.positional_at.get(1) {
+        return Err(format!("Unmatched argument at index {at}: '{}'", found.positionals[1]));
+    }
+    let agent_command = found.last("--agent-command").ok_or("Missing required option: '--agent-command=<agentCommand>'")?;
+    let number = |name: &str, default: i32| found.last(name).and_then(|value| value.parse().ok()).unwrap_or(default);
+    Ok(LoopArgs {
+        directory: found.last("--directory").map(PathBuf::from),
+        task: task.clone(),
+        agent_command: agent_command.to_owned(),
+        max_iterations: number("--max-iterations", DEFAULT_ITERATIONS),
+        timeout_seconds: number("--timeout-seconds", DEFAULT_TIMEOUT_SECONDS),
+        allow_dirty: found.has("--allow-dirty"),
+    })
+}
+
+fn vulnerabilities_action(rest: &[String], base: usize) -> Action {
+    let words: Vec<(usize, &String)> = rest.iter().enumerate().filter(|(_, word)| word.as_str() != VERBOSE).collect();
+    let Some(&(at, name)) = words.first() else {
+        return Action::Usage(Topic::Vulnerabilities);
+    };
+    match name.as_str() {
+        "update" => vulnerabilities_update(&rest[at + 1..], base + at + 1),
+        other if other.starts_with('-') => Action::Error { message: format!("Unknown option: '{other}'"), topic: Topic::Vulnerabilities },
+        other => Action::Error { message: format!("Unmatched argument at index {}: '{other}'", base + at), topic: Topic::Vulnerabilities },
+    }
+}
+
+fn vulnerabilities_update(rest: &[String], base: usize) -> Action {
+    match Scanner::new(DETECT_OPTIONS.iter().collect(), rest, base, false).scan() {
+        Err(message) => Action::Error { message, topic: Topic::VulnerabilitiesUpdate },
+        Ok(found) if found.has(HELP) => Action::Help(Topic::VulnerabilitiesUpdate),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) => Action::VulnerabilitiesUpdate(found.last("--directory").map(PathBuf::from)),
+    }
+}
+
+fn rules_action(rest: &[String], base: usize) -> Action {
+    let words: Vec<(usize, &String)> = rest.iter().enumerate().filter(|(_, word)| word.as_str() != VERBOSE).collect();
+    let Some(&(at, name)) = words.first() else {
+        return Action::Usage(Topic::Rules);
+    };
+    let tail = &rest[at + 1..];
+    let after = base + at + 1;
+    match name.as_str() {
+        "list" => rules_list(tail, after),
+        "show" => rules_show(tail, after),
+        "enable" => rules_edit(tail, after, true),
+        "disable" => rules_edit(tail, after, false),
+        other if other.starts_with('-') => Action::Error { message: format!("Unknown option: '{other}'"), topic: Topic::Rules },
+        other => Action::Error { message: format!("Unmatched argument at index {}: '{other}'", base + at), topic: Topic::Rules },
+    }
+}
+
+fn rules_list(rest: &[String], base: usize) -> Action {
+    match Scanner::new(RULES_LIST_OPTIONS.iter().collect(), rest, base, false).scan() {
+        Err(message) => Action::Error { message, topic: Topic::RulesList },
+        Ok(found) if found.has(HELP) => Action::Help(Topic::RulesList),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) => Action::Rules(RulesArgs::List {
+            directory: found.last("--directory").map(PathBuf::from),
+            preset: found.last("--preset").map(str::to_owned),
+            language: found.last("--language").map(str::to_owned),
+            category: found.last("--category").map(str::to_owned),
+            selected: found.has("--selected"),
+            format: found.last("--format").unwrap_or("text").to_owned(),
+        }),
+    }
+}
+
+fn rules_show(rest: &[String], base: usize) -> Action {
+    let error = |message: String| Action::Error { message, topic: Topic::RulesShow };
+    match Scanner::new(RULES_SHOW_OPTIONS.iter().collect(), rest, base, true).scan() {
+        Err(message) => error(message),
+        Ok(found) if found.has(HELP) => Action::Help(Topic::RulesShow),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) => match (found.positionals.first(), found.positional_at.get(1)) {
+            (None, _) => error("Missing required parameter: '<id>'".to_owned()),
+            (Some(_), Some(at)) => error(format!("Unmatched argument at index {at}: '{}'", found.positionals[1])),
+            (Some(id), None) => Action::Rules(RulesArgs::Show { id: id.clone(), format: found.last("--format").unwrap_or("text").to_owned() }),
+        },
+    }
+}
+
+fn rules_edit(rest: &[String], base: usize, enable: bool) -> Action {
+    let topic = if enable { Topic::RulesEnable } else { Topic::RulesDisable };
+    match Scanner::new(RULES_EDIT_OPTIONS.iter().collect(), rest, base, true).scan() {
+        Err(message) => Action::Error { message, topic },
+        Ok(found) if found.has(HELP) => Action::Help(topic),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) if found.positionals.is_empty() => Action::Error { message: "Missing required parameter: '<id>'".to_owned(), topic },
+        Ok(found) => {
+            let directory = found.last("--directory").map(PathBuf::from);
+            let ids = found.positionals.clone();
+            Action::Rules(if enable { RulesArgs::Enable { directory, ids } } else { RulesArgs::Disable { directory, ids } })
+        }
     }
 }
 
@@ -458,6 +873,19 @@ fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, St
 mod tests {
     use super::*;
 
+    #[test]
+    fn the_document_commands_read_directory_output_scopes_and_the_sbom_name() {
+        let Action::Sbom(sbom) = action("sbom -C /p -o out.json --scopes runtime,test --scopes provided --name app") else { panic!("an sbom action") };
+        assert_eq!(sbom.directory, Some(PathBuf::from("/p")));
+        assert_eq!((sbom.output, sbom.name), (Some(PathBuf::from("out.json")), Some("app".to_owned())));
+        assert_eq!(sbom.scopes, ["runtime", "test", "provided"]);
+        let Action::Licenses(licenses) = action("licenses --output=n.txt") else { panic!("a licenses action") };
+        assert_eq!((licenses.output, licenses.name, licenses.scopes), (Some(PathBuf::from("n.txt")), None, Vec::new()));
+        assert!(matches!(action("licenses --name x"), Action::Error { topic: Topic::Licenses, .. }));
+        assert!(matches!(action("sbom --nope"), Action::Error { topic: Topic::Sbom, .. }));
+        assert_eq!(action("sbom -V"), Action::Version);
+    }
+
     fn words(line: &str) -> Vec<String> {
         line.split_whitespace().map(str::to_owned).collect()
     }
@@ -491,8 +919,41 @@ mod tests {
         assert!(parse(&words("--verbose check"), None).verbose);
         assert!(parse(&words("check --verbose"), None).verbose);
         assert!(!parse(&words("check"), None).verbose);
-        assert_eq!(action("doctor --anything"), Action::Other("doctor".to_owned()));
+        assert_eq!(action("init --gate mypy,pytest --integration none -C app --ci github --yes"), Action::Init(InitArgs { directory: Some(PathBuf::from("app")), gates: vec!["mypy".into(), "pytest".into()], integrations: vec!["none".into()], yes: true, unported: Some("--ci"), ..InitArgs::default() }));
+        assert_eq!(action("init -V"), Action::Silent(0));
+        assert_eq!(action("doctor -C app"), Action::Doctor(Some(PathBuf::from("app"))));
+        assert_eq!(action("doctor -V"), Action::Silent(0));
         assert_eq!(action("detect"), Action::Detect(None));
+        assert_eq!(action("vulnerabilities"), Action::Usage(Topic::Vulnerabilities));
+        assert_eq!(action("vulnerabilities --verbose"), Action::Usage(Topic::Vulnerabilities));
+        assert_eq!(action("vulnerabilities update"), Action::VulnerabilitiesUpdate(None));
+        assert_eq!(action("vulnerabilities --verbose update -C d"), Action::VulnerabilitiesUpdate(Some(PathBuf::from("d"))));
+        assert_eq!(action("vulnerabilities update -h"), Action::Help(Topic::VulnerabilitiesUpdate));
+        assert_eq!(action("vulnerabilities update -V"), Action::Version);
+        assert!(matches!(action("vulnerabilities update --nope"), Action::Error { topic: Topic::VulnerabilitiesUpdate, .. }));
+        assert_eq!(message("vulnerabilities bogus"), "Unmatched argument at index 1: 'bogus'");
+        assert_eq!(message("vulnerabilities --bogus"), "Unknown option: '--bogus'");
+        assert_eq!(
+            action("loop x --agent-command a -C d --max-iterations 2 --allow-dirty"),
+            Action::Loop(LoopArgs {
+                directory: Some(PathBuf::from("d")),
+                task: "x".to_owned(),
+                agent_command: "a".to_owned(),
+                max_iterations: 2,
+                timeout_seconds: 300,
+                allow_dirty: true
+            })
+        );
+        let message = |line: &str| match action(line) {
+            Action::Error { message, topic: Topic::Loop } => message,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(message("loop"), "Missing required parameter: '<task>'");
+        assert_eq!(message("loop x"), "Missing required option: '--agent-command=<agentCommand>'");
+        assert_eq!(message("loop x y --agent-command a"), "Unmatched argument at index 2: 'y'");
+        assert_eq!(message("loop x --agent-command a --max-iterations q"), "Invalid value for option '--max-iterations': 'q' is not an int");
+        assert_eq!(action("loop --help"), Action::Help(Topic::Loop));
+        assert_eq!(action("loop -V"), Action::Version);
         assert_eq!(action("detect -C app"), Action::Detect(Some(PathBuf::from("app"))));
         assert_eq!(action("detect --help"), Action::Help(Topic::Detect));
         assert_eq!(action("detect -V"), Action::Version);
@@ -600,6 +1061,8 @@ mod tests {
         assert_eq!(action("check --help --format json"), Action::Help(Topic::Check));
         assert_eq!(action("check -V"), Action::Version);
         assert_eq!(action("format -h"), Action::Help(Topic::Format));
+        assert_eq!(action("sbom -h"), Action::Help(Topic::Sbom));
+        assert_eq!(action("licenses --help"), Action::Help(Topic::Licenses));
         assert_eq!(action("format -V"), Action::Version);
     }
 

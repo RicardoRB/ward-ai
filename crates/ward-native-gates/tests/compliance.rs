@@ -13,7 +13,7 @@ fn repository() -> PathBuf {
 }
 
 fn project() -> Project {
-    Project { root: repository(), build_tool: BuildTool::Maven, wrapper: true }
+    Project::new(repository(), BuildTool::Maven, true)
 }
 
 fn home() -> PathBuf {

@@ -1,7 +1,7 @@
 //! Expressions.
 
 use super::builder::{B, ch};
-use crate::infrastructure::antlr_tree::{J, r};
+use super::node::{J, r};
 use tree_sitter::Node;
 
 impl B<'_, '_> {

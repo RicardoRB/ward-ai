@@ -1,20 +1,40 @@
 //! Wires the object graph of the process, explicitly: Rust has no runtime container and the
 //! 0.12.x Dagger component is explicit too.
 
-use super::analysis::{CoreNativeGates, EngineNativeGates, FileSystemRuleConfigurations, FileSystemSourceUnits, UnavailableNativeGates, python_toolkit};
-use super::cli::{self, Environment, Services};
+use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, bundled_catalog, bundled_toolkit};
+use super::cli::{self, AgentServices, DoctorServices, Environment, Services};
 use super::config::TomlConfigurationReader;
+use super::openapi::{GitRevisionFiles, OpenApiNativeGates};
+use crate::application::openapi::OpenApiPreflight;
 use super::format::{EditorConfigFormatTargets, FileSystemSourceFiles};
-use super::process::ProcessCommandExecutor;
-use super::project::{FilePathExistence, FileSystemProjectInspection};
+use super::process::{GitWorkingTree, ProcessAgentRunners, ProcessCommandExecutor};
+use super::project::{FilePathExistence, FileSystemProjectDiscovery, FileSystemProjectInspection};
 use super::report::FileReportSink;
 use crate::application::analysis::{RuleConfigurationFiles, SourceUnits};
 use crate::application::check_service::CheckService;
 use crate::application::format::FormatService;
+use crate::application::run_mode::RunMode;
 use crate::application::gates::GateFactory;
+use crate::application::quality_loop::QualityLoop;
+use crate::application::prompt_guard::PromptGuard;
+use crate::application::rules::RulesService;
+use crate::application::agent::{AgentIntegration, HookScope, IntegrationService};
+use crate::application::init::prompt_hook::PromptHookConfiguration;
+use crate::application::learning::LearningService;
+use crate::domain::project::ProjectInspection;
+use super::agent::integrations;
+use super::init::{FileConfigurationStorage, OwnedSectionWriter, PythonSetup};
+use crate::application::init::service::InitService;
+use super::learning::{system_instant, JsonLearningStore};
+use super::process::{GitProjectChanges, ProcessConsole};
+use super::doctor::{GithubReleaseLookup, ProcessRuntimeJdk, ProcessXcodeInspection, SystemEnvironmentInspection};
+use crate::application::doctor::{DoctorService, ToolchainPorts, UpdateCheck, OPT_OUT};
 use std::rc::Rc;
 use ward_analysis_engine::domain::format::{FormatterEntry, FormatterRegistry};
+use ward_frontend::infrastructure::format::csharp::{CSharpFormatSyntax, CSharpFormatter};
+use ward_frontend::infrastructure::format::java::{JavaFormatSyntax, JavaFormatter};
 use ward_frontend::infrastructure::format::python::{PythonFormatSyntax, PythonFormatter};
+use ward_frontend::infrastructure::format::swift::{SwiftFormatSyntax, SwiftFormatter};
 
 /// Runs `ward` with the arguments, directory and streams of this process; returns its exit code.
 pub fn run_process() -> i32 {
@@ -25,7 +45,10 @@ pub fn run_process() -> i32 {
     };
     let executor = Rc::new(ProcessCommandExecutor);
     let registry = FormatterRegistry::new()
-        .with(FormatterEntry { formatter: Box::new(PythonFormatter), syntax: Box::new(PythonFormatSyntax) });
+        .with(FormatterEntry { formatter: Box::new(JavaFormatter), syntax: Box::new(JavaFormatSyntax) })
+        .with(FormatterEntry { formatter: Box::new(PythonFormatter), syntax: Box::new(PythonFormatSyntax) })
+        .with(FormatterEntry { formatter: Box::new(SwiftFormatter), syntax: Box::new(SwiftFormatSyntax) })
+        .with(FormatterEntry { formatter: Box::new(CSharpFormatter), syntax: Box::new(CSharpFormatSyntax) });
     let format = Rc::new(FormatService::new(
         registry,
         Box::new(EditorConfigFormatTargets::new(executor.clone())),
@@ -34,19 +57,57 @@ pub fn run_process() -> i32 {
     ));
     let sources: Rc<dyn SourceUnits> = Rc::new(FileSystemSourceUnits::new(executor.clone()));
     let configurations: Rc<dyn RuleConfigurationFiles> = Rc::new(FileSystemRuleConfigurations);
-    let native = EngineNativeGates::new(
-        Rc::new(python_toolkit()),
-        (sources, configurations),
-        Rc::clone(&format),
-        Box::new(CoreNativeGates::new(executor.clone(), Box::new(UnavailableNativeGates))),
-    );
-    let factory = GateFactory::new(executor, Box::new(native));
+    let mode = Rc::new(RunMode::default());
+    let locations = Locations { home: std::env::var_os("HOME").map(Into::into).unwrap_or_default(), gradle_home: std::env::var("GRADLE_USER_HOME").ok() };
+    let documents = NativeDocuments::new(locations.clone(), env!("CARGO_PKG_VERSION"));
+    let dependencies = DependencyNativeGates::new(Rc::clone(&configurations), Rc::clone(&mode), Rc::new(FileSystemProjectDiscovery), locations, env!("CARGO_PKG_VERSION"), Box::new(UnavailableNativeGates));
+    let rules = RulesService::new(bundled_catalog().0, Rc::clone(&configurations), Box::new(FileRuleSelection));
+    let toolkit = Rc::new(bundled_toolkit());
+    let core = CoreNativeGates::new(executor.clone(), Rc::clone(&configurations), Box::new(dependencies));
+    let api_compat = ApiCompatNativeGates::new(Box::new(core));
+    let behind = CoverageNativeGates::new(executor.clone(), Rc::clone(&sources), Box::new(api_compat));
+    let openapi = OpenApiNativeGates::new(Rc::clone(&toolkit), Rc::clone(&configurations), executor.clone(), Box::new(behind));
+    let native = EngineNativeGates::new(toolkit, (Rc::clone(&sources), Rc::clone(&configurations)), Rc::clone(&format), Box::new(openapi));
+    let factory = GateFactory::new(executor.clone(), Box::new(native));
     let check = CheckService::new(
         Box::new(FileSystemProjectInspection),
         Box::new(TomlConfigurationReader),
         factory,
         Box::new(FilePathExistence),
-    );
-    let services = Services { check, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
+    )
+    .with_run_mode(mode)
+    .with_preflight(Box::new(OpenApiPreflight::new(Rc::new(GitRevisionFiles::new(executor.clone())))));
+    let quality_loop = QualityLoop::new(Box::new(ProcessAgentRunners), Box::new(GitWorkingTree::new(executor.clone())));
+    let prompts = PromptGuard::new(Box::new(FileSystemProjectInspection), Box::new(TomlConfigurationReader), Box::new(FilePathExistence), Box::new(NativePromptScans::new(executor.clone(), Rc::clone(&configurations))));
+    let agents = agent_services(&executor);
+    let doctor = doctor_services(&executor);
+    let init = init_service(&executor);
+    let services = Services { agents, doctor, init, check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
     cli::run(&args, &environment, &services, &mut std::io::stdout().lock(), &mut std::io::stderr().lock())
+}
+
+/// The use case of `ward init`.
+fn init_service(executor: &Rc<ProcessCommandExecutor>) -> InitService {
+    InitService::new(Box::new(PythonSetup::new(executor.clone())), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::new(integrations()))
+}
+
+/// The use cases of `ward integrate` and `ward hook`.
+fn agent_services(executor: &Rc<ProcessCommandExecutor>) -> AgentServices {
+    let detector: Rc<dyn ProjectInspection> = Rc::new(FileSystemProjectInspection);
+    let adapters: Rc<Vec<Box<dyn AgentIntegration>>> = Rc::new(integrations());
+    AgentServices {
+        integrations: IntegrationService::new(Rc::clone(&detector), adapters),
+        prompt_tables: PromptHookConfiguration::new(Rc::clone(&detector), Box::new(FileConfigurationStorage), Rc::new(OwnedSectionWriter)),
+        scope: HookScope::new(Rc::clone(&detector), Rc::new(FileSystemProjectDiscovery), Box::new(GitProjectChanges::new(executor.clone())), Box::new(FilePathExistence)),
+        learning: LearningService::new(Box::new(JsonLearningStore), Box::new(system_instant)),
+        console: Box::new(ProcessConsole),
+    }
+}
+
+/// The use cases of `ward doctor`.
+fn doctor_services(executor: &Rc<ProcessCommandExecutor>) -> DoctorServices {
+    let toolchains = ToolchainPorts { runtime_jdk: Box::new(ProcessRuntimeJdk::new(executor.clone())), xcode: Box::new(ProcessXcodeInspection::new(executor.clone())) };
+    let service = DoctorService::new(Rc::new(FileSystemProjectInspection), Box::new(SystemEnvironmentInspection::new(executor.clone())), Box::new(TomlConfigurationReader), Rc::new(integrations()), toolchains);
+    let opted_out = std::env::var_os(OPT_OUT).is_some_and(|value| !value.is_empty());
+    DoctorServices { service, updates: UpdateCheck::new(env!("CARGO_PKG_VERSION"), Box::new(GithubReleaseLookup), opted_out, cfg!(windows)) }
 }
