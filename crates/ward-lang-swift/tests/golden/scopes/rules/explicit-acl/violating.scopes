@@ -1,0 +1,50 @@
+module
+  class Mode @1:6
+  class Box @2:13
+  class Pair @3:17
+  function helper @12:13
+  constant seed @13:14
+  function next @14:6
+  class Worker @25:7
+  class Source @26:19
+  class @1:1
+  class @2:1
+  class @3:1
+    constant left @4:7
+    constant shared @5:14
+    variable count @6:20
+    function reset @8:17
+    type Value @10:13 [type_only]
+    function @7:3
+      block @7:10
+    function @8:3
+      block @8:25
+    function @9:3
+      parameter index @9:13
+      block @9:32
+  function @12:1
+    block @12:22
+  function @14:1
+    block @14:13
+  class @15:1 open
+    function total @16:8
+    function make @17:15
+    function @16:3
+      block @16:16
+    function @17:3
+      block @17:22
+  class @19:1 open
+    constant skipped @20:7
+    class Inner @21:10
+    class @21:3
+      constant inside @22:9
+  class @25:1
+  class @26:1 open
+references
+  4:7 left write -> class constant left @4:7
+  5:14 shared write -> class constant shared @5:14
+  6:20 count write -> class variable count @6:20
+  9:34 index read -> function parameter index @9:13
+  13:14 seed write -> module constant seed @13:14
+  20:7 skipped write -> class constant skipped @20:7
+  22:9 inside write -> class constant inside @22:9

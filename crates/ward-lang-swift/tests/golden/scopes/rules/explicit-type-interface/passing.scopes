@@ -1,0 +1,45 @@
+module
+  class Settings @1:8
+  class @1:1
+    variable retries @2:9
+    constant label @3:9
+    constant limit @3:33
+    variable shared @4:16
+    variable pending @5:9
+    variable computed @6:9
+    function total @8:10
+    block @6:23
+    function @8:5
+      parameter items @8:16
+      block @8:37
+        constant base @9:13
+        constant low @10:14 [destructured]
+        constant high @10:19 [destructured]
+        constant _ @11:13
+        block @12:9
+          constant first @12:16
+          block @12:36
+        block @15:9
+          variable item @15:13
+          block @15:27
+references
+  2:9 retries write -> class variable retries @2:9
+  3:9 label write -> class constant label @3:9
+  3:33 limit write -> class constant limit @3:33
+  4:16 shared write -> class variable shared @4:16
+  4:35 Settings read -> module class Settings @1:8
+  9:13 base write -> block constant base @9:13
+  10:14 low write -> block constant low @10:14
+  10:19 high write -> block constant high @10:19
+  11:13 _ write -> block constant _ @11:13
+  11:17 items read -> function parameter items @8:16
+  12:16 first write -> block constant first @12:16
+  12:24 items read -> function parameter items @8:16
+  13:20 first read -> block constant first @12:16
+  13:28 base read -> block constant base @9:13
+  13:35 low read -> block constant low @10:14
+  13:41 high read -> block constant high @10:19
+  15:13 item write -> block variable item @15:13
+  15:21 items read -> function parameter items @8:16
+  16:13 print read -> unresolved
+  16:19 item read -> block variable item @15:13

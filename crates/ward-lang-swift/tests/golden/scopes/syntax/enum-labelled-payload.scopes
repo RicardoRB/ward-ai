@@ -1,0 +1,7 @@
+module
+  class Address @1:6
+  class @1:1
+    constant host @2:8
+    constant path @3:8
+    constant socket @4:8
+references

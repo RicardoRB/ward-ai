@@ -1,0 +1,6 @@
+module
+  constant first @1:5
+  constant second @2:5
+references
+  1:5 first write -> module constant first @1:5
+  2:5 second write -> module constant second @2:5

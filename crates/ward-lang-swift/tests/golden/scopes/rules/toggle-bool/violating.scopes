@@ -1,0 +1,7 @@
+module
+  function flip @1:6
+  function @1:1
+    block @1:13
+references
+  2:5 flag write -> unresolved
+  2:13 flag read -> unresolved

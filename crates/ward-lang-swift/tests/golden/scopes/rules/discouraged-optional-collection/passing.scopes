@@ -1,0 +1,6 @@
+module
+  constant names @1:5
+  constant ages @2:5
+references
+  1:5 names write -> module constant names @1:5
+  2:5 ages write -> module constant ages @2:5

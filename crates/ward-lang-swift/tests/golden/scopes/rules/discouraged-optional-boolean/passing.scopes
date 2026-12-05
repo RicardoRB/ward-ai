@@ -1,0 +1,6 @@
+module
+  constant enabled @1:5
+  constant names @2:5
+references
+  1:5 enabled write -> module constant enabled @1:5
+  2:5 names write -> module constant names @2:5

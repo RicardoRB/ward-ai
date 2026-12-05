@@ -1,0 +1,9 @@
+module
+  class Token @1:8
+  function consumeToken @5:6
+  class @1:1 open
+    variable id @2:7
+  function @5:1
+    parameter value @5:35
+    block @5:55
+references

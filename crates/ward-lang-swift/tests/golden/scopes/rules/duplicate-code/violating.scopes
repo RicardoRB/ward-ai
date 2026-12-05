@@ -1,0 +1,105 @@
+module
+  function compute @1:6
+  function @1:1
+    parameter a @1:14
+    parameter b @1:22
+    block @1:37
+      constant x @2:9
+      constant y @3:9
+      constant z @4:9
+      constant w @5:9
+      constant v @6:9
+      constant u @7:9
+      constant x @8:9
+      constant y @9:9
+      constant z @10:9
+      constant w @11:9
+      constant v @12:9
+      constant u @13:9
+references
+  2:9 x write -> block constant x @2:9
+  2:13 a read -> function parameter a @1:14
+  2:17 b read -> function parameter b @1:22
+  2:25 a read -> function parameter a @1:14
+  2:33 b read -> function parameter b @1:22
+  2:41 a read -> function parameter a @1:14
+  2:45 b read -> function parameter b @1:22
+  3:9 y write -> block constant y @3:9
+  3:13 x read -> block constant x @2:9
+  3:17 x read -> block constant x @2:9
+  3:21 a read -> function parameter a @1:14
+  3:25 b read -> function parameter b @1:22
+  3:33 x read -> block constant x @2:9
+  4:9 z write -> block constant z @4:9
+  4:13 y read -> block constant y @3:9
+  4:17 x read -> block constant x @2:9
+  4:21 a read -> function parameter a @1:14
+  4:29 b read -> function parameter b @1:22
+  4:37 x read -> block constant x @2:9
+  5:9 w write -> block constant w @5:9
+  5:13 z read -> block constant z @4:9
+  5:21 y read -> block constant y @3:9
+  5:25 x read -> block constant x @2:9
+  5:33 a read -> function parameter a @1:14
+  5:41 b read -> function parameter b @1:22
+  6:9 v write -> block constant v @6:9
+  6:13 w read -> block constant w @5:9
+  6:17 z read -> block constant z @4:9
+  6:21 y read -> block constant y @3:9
+  6:29 x read -> block constant x @2:9
+  6:33 a read -> function parameter a @1:14
+  6:41 b read -> function parameter b @1:22
+  7:9 u write -> block constant u @7:9
+  7:13 v read -> block constant v @6:9
+  7:21 w read -> block constant w @5:9
+  7:25 z read -> block constant z @4:9
+  7:33 y read -> block constant y @3:9
+  7:37 x read -> block constant x @2:9
+  7:45 a read -> function parameter a @1:14
+  7:49 b read -> function parameter b @1:22
+  8:9 x write -> block constant x @8:9
+  8:13 a read -> function parameter a @1:14
+  8:17 b read -> function parameter b @1:22
+  8:25 a read -> function parameter a @1:14
+  8:33 b read -> function parameter b @1:22
+  8:41 a read -> function parameter a @1:14
+  8:45 b read -> function parameter b @1:22
+  9:9 y write -> block constant y @9:9
+  9:13 x read -> block constant x @8:9
+  9:17 x read -> block constant x @8:9
+  9:21 a read -> function parameter a @1:14
+  9:25 b read -> function parameter b @1:22
+  9:33 x read -> block constant x @8:9
+  10:9 z write -> block constant z @10:9
+  10:13 y read -> block constant y @9:9
+  10:17 x read -> block constant x @8:9
+  10:21 a read -> function parameter a @1:14
+  10:29 b read -> function parameter b @1:22
+  10:37 x read -> block constant x @8:9
+  11:9 w write -> block constant w @11:9
+  11:13 z read -> block constant z @10:9
+  11:21 y read -> block constant y @9:9
+  11:25 x read -> block constant x @8:9
+  11:33 a read -> function parameter a @1:14
+  11:41 b read -> function parameter b @1:22
+  12:9 v write -> block constant v @12:9
+  12:13 w read -> block constant w @11:9
+  12:17 z read -> block constant z @10:9
+  12:21 y read -> block constant y @9:9
+  12:29 x read -> block constant x @8:9
+  12:33 a read -> function parameter a @1:14
+  12:41 b read -> function parameter b @1:22
+  13:9 u write -> block constant u @13:9
+  13:13 v read -> block constant v @12:9
+  13:21 w read -> block constant w @11:9
+  13:25 z read -> block constant z @10:9
+  13:33 y read -> block constant y @9:9
+  13:37 x read -> block constant x @8:9
+  13:45 a read -> function parameter a @1:14
+  13:49 b read -> function parameter b @1:22
+  14:12 x read -> block constant x @8:9
+  14:16 y read -> block constant y @9:9
+  14:20 z read -> block constant z @10:9
+  14:24 w read -> block constant w @11:9
+  14:28 v read -> block constant v @12:9
+  14:32 u read -> block constant u @13:9

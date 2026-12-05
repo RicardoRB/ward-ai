@@ -1,0 +1,8 @@
+module
+  class ParserTests @1:7
+  class @1:1 open
+    function testParses @2:10
+    function @2:5
+      block @2:23
+references
+  3:9 XCTAssertTrue read -> unresolved open

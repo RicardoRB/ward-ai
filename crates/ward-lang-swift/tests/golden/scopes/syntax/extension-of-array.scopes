@@ -1,0 +1,18 @@
+module
+  class @1:1 open
+    variable names @2:9
+    block @2:25
+  class @5:1 open
+    variable total @6:9
+    block @6:20
+  class @9:1 open
+    function == @10:17
+    function @10:5
+      parameter lhs @10:21
+      parameter rhs @10:31
+      block @10:49
+references
+  2:27 map read -> unresolved open
+  6:22 values read -> unresolved open
+  10:51 lhs read -> function parameter lhs @10:21
+  10:64 rhs read -> function parameter rhs @10:31

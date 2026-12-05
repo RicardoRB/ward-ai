@@ -1,0 +1,29 @@
+module
+  class Point @1:7
+  class Box @11:15
+  class @1:1
+    variable x @2:9
+    function move @6:10
+    function @3:5
+      parameter x @3:10
+      block @3:18
+    function @6:5
+      parameter delta @6:18
+      block @6:30
+  class @11:1
+    variable rawValue @12:16
+    function @14:5
+      parameter rawValue @14:17
+      block @14:32
+    function @18:5
+      parameter rawValue @18:30
+      parameter label @18:45
+      block @18:60
+references
+  2:9 x write -> class variable x @2:9
+  4:18 x read -> function parameter x @3:10
+  7:9 x read -> class variable x @2:9
+  7:9 x write -> class variable x @2:9
+  7:14 delta read -> function parameter delta @6:18
+  15:25 rawValue read -> function parameter rawValue @14:17
+  19:29 rawValue read -> function parameter rawValue @18:30

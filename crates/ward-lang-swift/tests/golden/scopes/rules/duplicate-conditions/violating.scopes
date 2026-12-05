@@ -1,0 +1,19 @@
+module
+  block @1:1
+    block @1:10
+  block @3:8
+    block @3:20
+  block @5:8
+    block @5:17
+  block @9:1
+  block @11:1
+references
+  1:4 x read -> unresolved
+  2:5 foo read -> unresolved
+  3:11 y read -> unresolved
+  4:5 bar read -> unresolved
+  5:11 x read -> unresolved
+  6:5 baz read -> unresolved
+  8:8 x read -> unresolved
+  10:5 foo read -> unresolved
+  12:5 bar read -> unresolved

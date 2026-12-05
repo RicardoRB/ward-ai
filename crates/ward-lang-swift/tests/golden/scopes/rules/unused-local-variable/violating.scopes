@@ -1,0 +1,12 @@
+module
+  function compute @1:6
+  function onlyInOneBranch @6:6
+  function @1:1
+    block @1:23
+      constant unused @2:9
+  function @6:1
+    block @6:24
+      constant flag @8:9
+references
+  2:9 unused write -> block constant unused @2:9
+  8:9 flag write -> block constant flag @8:9

@@ -1,0 +1,8 @@
+module
+  constant numbers @1:5
+  lambda @1:26 open
+references
+  1:5 numbers write -> module constant numbers @1:5
+  1:15 values read -> unresolved
+  1:28 NSNumber read -> unresolved open
+  1:44 $0 read -> unresolved open

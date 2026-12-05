@@ -1,0 +1,12 @@
+module
+  class S @1:8
+  class @1:1
+    constant a @2:7
+    variable b @3:7
+    function @4:3
+      parameter a @4:8
+      parameter b @4:16
+      block @4:27
+references
+  5:14 a read -> function parameter a @4:8
+  6:14 b read -> function parameter b @4:16

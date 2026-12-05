@@ -1,0 +1,17 @@
+module
+  class Sizes @1:8
+  function other @9:6
+  class @1:1
+    variable base @2:9
+    function total @4:10
+    function @4:5
+      parameter bound @4:16
+      block @4:35
+  function @9:1
+    block @9:21
+references
+  2:9 base write -> class variable base @2:9
+  5:16 base read -> class variable base @2:9
+  5:23 bound read -> function parameter bound @4:16
+  5:31 missing read -> unresolved
+  9:30 absent read -> unresolved

@@ -1,0 +1,36 @@
+module
+  function run @1:6
+  function @1:1
+    block @1:12
+      constant binding @7:9
+      constant interceptor @12:9
+      lambda @2:21
+        parameter path @2:23
+      lambda @4:13 open
+      lambda @7:27 open
+      lambda @9:12
+        parameter newValue @9:14
+      lambda @13:18
+        parameter request @13:30
+        parameter _ @13:39
+        parameter completion @13:42
+      lambda @15:20
+        parameter _ @15:32
+        parameter _ @15:35
+        parameter _ @15:38
+        parameter completion @15:41
+references
+  2:5 monitor read -> unresolved
+  3:9 print read -> unresolved
+  3:15 path read -> lambda parameter path @2:23
+  5:9 print read -> unresolved open
+  7:9 binding write -> block constant binding @7:9
+  7:19 Binding read -> unresolved
+  8:9 value read -> unresolved open
+  10:9 value write -> unresolved
+  10:17 newValue read -> lambda parameter newValue @9:14
+  12:9 interceptor write -> block constant interceptor @12:9
+  12:23 Interceptor read -> unresolved
+  14:13 completion read -> lambda parameter completion @13:42
+  14:33 request read -> lambda parameter request @13:30
+  16:13 completion read -> lambda parameter completion @15:41

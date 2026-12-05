@@ -1,0 +1,55 @@
+module
+  function a @2:13
+  function b @4:13
+  class C @6:14
+  class Hidden @21:6
+  class Internal @24:8
+  class S @28:15
+  class P @32:17
+  function @2:1
+    block @2:17
+  function @4:1
+    block @4:17
+  class @6:1
+    function f @8:17
+    variable internalProperty @9:9
+    function internalMethod @10:10
+    variable description @12:25
+    function hidden @13:18
+    function local @15:17
+    function @8:5
+      block @8:21
+    function @10:5
+      block @10:27
+    function @11:5
+      block @11:12
+    block @12:45
+    function @13:5
+      block @13:27
+    function @15:5
+      block @15:25
+        function inner @16:14
+        constant closure @17:13
+        function @16:9
+          block @16:22
+        lambda @17:23
+          parameter value @17:25
+  class @20:1 open
+  class @21:1
+    constant a @22:10
+  class @24:1
+    function notExposed @25:10
+    function @25:5
+      block @25:23
+  class @28:1 open
+    constant inheritedBody @29:16
+  class @32:1 open
+  class @36:1 open
+    function internalInExtension @37:10
+    function @37:5
+      block @37:32
+references
+  9:9 internalProperty write -> class variable internalProperty @9:9
+  17:13 closure write -> block constant closure @17:13
+  17:34 value read -> lambda parameter value @17:25
+  29:16 inheritedBody write -> class constant inheritedBody @29:16

@@ -1,0 +1,18 @@
+module
+  variable aValue @1:5
+  variable bValue @9:5
+  block @2:9
+  function @5:5
+    parameter newValue @5:5
+    block @5:9
+  block @10:9
+  function @13:5
+    parameter value @13:9
+    block @13:16
+references
+  3:16 Persister read -> unresolved
+  6:9 Persister read -> unresolved
+  6:35 aValue read -> module variable aValue @1:5
+  11:16 Persister read -> unresolved
+  14:9 Persister read -> unresolved
+  14:35 aValue read -> module variable aValue @1:5

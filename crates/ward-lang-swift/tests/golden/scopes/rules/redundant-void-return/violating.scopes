@@ -1,0 +1,16 @@
+module
+  function foo @1:6
+  class Foo @2:10
+  function foo @5:6
+  function foo @6:6
+  function @1:1
+    block @1:20
+  class @2:1 open
+  function @5:1
+    block @5:18
+  function @6:1
+    block @6:19
+  lambda @7:13
+    parameter arg @7:15
+references
+  7:1 doSomething read -> unresolved

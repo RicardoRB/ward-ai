@@ -1,0 +1,17 @@
+module
+  constant doubled @1:5
+  constant g @5:5
+  constant h @6:5
+  lambda @1:26
+    parameter value @1:28
+  lambda @5:9
+    parameter a @5:11
+  lambda @6:9
+    parameter a @6:24
+references
+  1:5 doubled write -> module constant doubled @1:5
+  2:5 value read -> lambda parameter value @1:28
+  5:5 g write -> module constant g @5:5
+  5:16 a read -> lambda parameter a @5:11
+  6:5 h write -> module constant h @6:5
+  7:3 a read -> lambda parameter a @6:24

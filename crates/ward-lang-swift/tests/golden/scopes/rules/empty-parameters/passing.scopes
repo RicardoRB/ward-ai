@@ -1,0 +1,5 @@
+module
+  constant callback @1:5
+  lambda @1:28 open
+references
+  1:5 callback write -> module constant callback @1:5

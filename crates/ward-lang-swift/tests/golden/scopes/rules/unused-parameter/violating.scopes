@@ -1,0 +1,23 @@
+module
+  class Point @1:8
+  class Other @7:8
+  class @1:1
+    function move @2:10
+    function @2:5
+      parameter x @2:15
+      parameter y @2:23
+      block @2:38
+  class @7:1
+    function skip @8:10
+    function @8:5
+      parameter transaction @8:15
+      parameter other @8:33
+      block @8:52
+        constant value @9:30
+        block @9:60
+references
+  3:16 x read -> function parameter x @2:15
+  9:30 value write -> block constant value @9:30
+  9:39 Optional read -> unresolved
+  9:48 other read -> function parameter other @8:33
+  12:16 value read -> block constant value @9:30
