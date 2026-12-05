@@ -18,6 +18,8 @@ use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::python::PythonFrontend;
 use ward_frontend::infrastructure::swift::SwiftFrontend;
+use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_lang_node::domain::structural::complexities;
 use ward_native_gates::application::coverage::{
     CoverageFiles, CoverageGate, CoverageSettings, CrapGate, CrapSettings, FunctionMeasures, SourceFile, SourceListing,
 };
@@ -54,14 +56,15 @@ impl CoverageFiles for FileSystemCoverage {
     }
 }
 
-/// The Python, Java and Swift files of the project, and the functions in them.
+/// The Python, Java, Swift, TypeScript and JavaScript files of the project, and their functions.
 pub struct ProjectSources {
     units: Rc<dyn SourceUnits>,
 }
 
 impl SourceListing for ProjectSources {
     fn sources(&self, root: &Path) -> Vec<SourceFile> {
-        let units = self.units.read(root, &[AnalysisLanguage::Python, AnalysisLanguage::Java, AnalysisLanguage::Swift]).unwrap_or_default();
+        let languages = [AnalysisLanguage::Python, AnalysisLanguage::Java, AnalysisLanguage::Swift, AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript];
+        let units = self.units.read(root, &languages).unwrap_or_default();
         units.iter().map(|unit| SourceFile { path: unit.path().to_owned(), text: unit.text().to_owned() }).collect()
     }
 }
@@ -74,6 +77,10 @@ impl FunctionMeasures for ProjectSources {
             (AnalysisLanguage::Java, &JavaFrontend)
         } else if file.path.ends_with(".swift") {
             (AnalysisLanguage::Swift, &SwiftFrontend)
+        } else if [".ts", ".tsx"].iter().any(|suffix| file.path.ends_with(suffix)) {
+            (AnalysisLanguage::TypeScript, &TypeScriptFrontend)
+        } else if [".js", ".jsx", ".mjs", ".cjs"].iter().any(|suffix| file.path.ends_with(suffix)) {
+            (AnalysisLanguage::JavaScript, &JavaScriptFrontend)
         } else {
             return Ok(None);
         };
@@ -86,10 +93,22 @@ impl FunctionMeasures for ProjectSources {
         match language {
             AnalysisLanguage::Java => java_functions::measure(&parsed.tree, &mut found),
             AnalysisLanguage::Swift => swift_functions::measure(&parsed.tree, &mut found),
+            AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript => node_functions(&parsed.tree, &mut found),
             _ => measure(&parsed.tree, &mut found),
         }
         Ok(Some(found))
     }
+}
+
+/// The functions of `ward:typescript/complexity` and `ward:javascript/complexity`, measured as they do.
+fn node_functions(root: &SyntaxNode, found: &mut Vec<Function>) {
+    let place = |value: usize| u32::try_from(value).unwrap_or(u32::MAX);
+    found.extend(complexities(root).into_iter().map(|(span, value)| Function {
+        start_line: place(span.start_line()),
+        end_line: place(span.end_line()),
+        start_column: place(span.start_column()),
+        complexity: place(value),
+    }));
 }
 
 /// `measure=decision-points; node=funcdef; name=name` of `ward:python/complexity`.
@@ -240,6 +259,17 @@ mod tests {
         assert_eq!(summary, [(1, 8), (10, 1), (11, 2)]);
         assert_eq!(sources().functions(&SourceFile { path: "a.rs".to_owned(), text: String::new() }), Ok(None));
         assert!(sources().functions(&SourceFile { path: "b.py".to_owned(), text: "def (".to_owned() }).is_err());
+    }
+
+    #[test]
+    fn scripts_are_measured_like_their_complexity_rules() {
+        let text = "function f(a, b) {\n  if (a && b) { return a ?? b; }\n  const g = () => a ? 1 : 2;\n  return 0;\n}\n";
+        for path in ["a.ts", "a.mjs"] {
+            let found = sources().functions(&SourceFile { path: path.to_owned(), text: text.to_owned() }).expect("parses").expect("script");
+            let summary: Vec<(u32, u32)> = found.iter().map(|function| (function.start_line, function.complexity)).collect();
+            // f: if + && + ?? = 4; the arrow function: ?: = 2.
+            assert_eq!(summary, [(1, 4), (3, 2)], "{path}");
+        }
     }
 
     #[test]

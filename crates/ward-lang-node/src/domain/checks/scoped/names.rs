@@ -1,0 +1,292 @@
+//! The scoped checks of single names: labels named like variables, computed namespace accesses,
+//! unused parameters and variables that are read but never assigned.
+
+use super::support::{ViewedCheck, fill, first_identifier_leaf, has_child, sort_by_start, text};
+use std::collections::{BTreeMap, HashMap};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::scope::{
+    Binding, BindingFlag, BindingKind, ReferenceAccess, Scope, ScopeKind, UnitScopes,
+};
+use ward_analysis_engine::domain::check::{ScopeView, visits};
+use ward_analysis_engine::domain::rule::RuleMatch;
+
+/// Reports a label that has the name of a variable visible where the label is, like ESLint
+/// `no-label-var`. The variables of the enclosing scopes count, not those of sibling blocks.
+#[derive(Debug, Clone)]
+pub struct LabelVarCheck {
+    message: String,
+}
+
+impl LabelVarCheck {
+    /// The check.
+    #[must_use]
+    pub const fn new(message: String) -> Self {
+        Self { message }
+    }
+}
+
+/// The innermost scope that holds the span: the largest id among those holding it.
+fn innermost<'s>(scopes: &'s UnitScopes, span: &Span) -> Option<&'s Scope> {
+    scopes
+        .scopes()
+        .iter()
+        .filter(|scope| super::support::covers(&scope.span, span))
+        .max_by_key(|scope| scope.id)
+}
+
+/// Whether a scope or one of its enclosing scopes declares the name.
+fn declares(scopes: &UnitScopes, start: Option<&Scope>, name: &str) -> bool {
+    let mut current = start;
+    while let Some(scope) = current {
+        if scope.bindings.iter().any(|binding| binding.name == name) {
+            return true;
+        }
+        current = scopes.parent(scope);
+    }
+    false
+}
+
+impl ViewedCheck for LabelVarCheck {
+    fn scoped(&self, root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
+        let scopes = view.scopes();
+        visits(root, &|kind| kind == "labelledStatement")
+            .into_iter()
+            .filter(|visit| {
+                visit
+                    .node
+                    .children
+                    .iter()
+                    .find(|child| child.kind == "identifier")
+                    .is_some_and(|label| {
+                        declares(scopes, innermost(scopes, &visit.node.span), &text(label))
+                    })
+            })
+            .map(|visit| RuleMatch::at(visit.node.span, self.message.clone()))
+            .collect()
+    }
+}
+
+/// Reports a computed access, such as `ns["key"]` or `ns[key]`, to a name that resolves to a
+/// namespace import. A dotted access is not reported, and a local that shadows the import
+/// resolves to its own binding, so it is not reported either.
+#[derive(Debug, Clone)]
+pub struct NamespaceAccessCheck {
+    message: String,
+}
+
+const EXPRESSION: &str = "singleExpression";
+
+impl NamespaceAccessCheck {
+    /// The check.
+    #[must_use]
+    pub const fn new(message: String) -> Self {
+        Self { message }
+    }
+
+    /// The node indexes a value: a bracket after its base, or a name followed by an array literal.
+    fn computed_access(node: &SyntaxNode) -> bool {
+        let parts = &node.children;
+        has_child(node, "'['")
+            || parts.len() == 2
+            && parts[1].kind == EXPRESSION
+            && has_child(&parts[1], "arrayLiteral")
+    }
+
+    fn is_namespace(binding: &Binding) -> bool {
+        binding.kind == BindingKind::Import
+            && binding
+                .origin
+                .as_ref()
+                .is_some_and(|origin| origin.member == "*")
+    }
+}
+
+impl ViewedCheck for NamespaceAccessCheck {
+    fn scoped(&self, root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
+        let by_span: HashMap<(usize, usize), &Binding> = view
+            .scopes()
+            .references()
+            .iter()
+            .filter_map(|reference| {
+                let key = (reference.span.start_offset(), reference.span.end_offset());
+                Some(key).zip(reference.resolved.as_ref())
+            })
+            .collect();
+        let resolves = |node: &SyntaxNode| {
+            node.children.first().is_some_and(|base| {
+                by_span
+                    .get(&(base.span.start_offset(), base.span.end_offset()))
+                    .is_some_and(|binding| Self::is_namespace(binding))
+            })
+        };
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .filter(|visit| Self::computed_access(visit.node) && resolves(visit.node))
+            .map(|visit| RuleMatch::at(visit.node.span, self.message.clone()))
+            .collect()
+    }
+}
+
+/// Reports each function or arrow parameter that nothing reads, except the parameters of an
+/// overload signature. A name that starts with `_` is left alone, and with `ignore_rest_siblings`
+/// every destructured parameter is skipped.
+#[derive(Debug, Clone)]
+pub struct UnusedParameterCheck {
+    ignore_rest_siblings: bool,
+    message: String,
+}
+
+impl UnusedParameterCheck {
+    /// The check; `{value}` in the message is the parameter's name.
+    #[must_use]
+    pub const fn new(ignore_rest_siblings: bool, message: String) -> Self {
+        Self {
+            ignore_rest_siblings,
+            message,
+        }
+    }
+
+    fn unused(&self, binding: &Binding, scopes: &UnitScopes) -> bool {
+        binding.kind == BindingKind::Parameter
+            && !binding.has(BindingFlag::TypeOnly)
+            && !binding.has(BindingFlag::ParameterProperty)
+            && !binding.name.starts_with('_')
+            && !(self.ignore_rest_siblings && binding.has(BindingFlag::Destructured))
+            && scopes
+                .uses_of(binding)
+                .iter()
+                .all(|use_| use_.access == ReferenceAccess::Write)
+    }
+}
+
+impl ViewedCheck for UnusedParameterCheck {
+    fn scoped(&self, _root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
+        let scopes = view.scopes();
+        let mut found: Vec<RuleMatch> = scopes
+            .scopes()
+            .iter()
+            .filter(|scope| matches!(scope.kind, ScopeKind::Function | ScopeKind::Lambda))
+            .filter(|scope| !scope.open)
+            .flat_map(|scope| &scope.bindings)
+            .filter(|binding| self.unused(binding, scopes))
+            .map(|binding| RuleMatch::at(binding.declaration, fill(&self.message, &binding.name)))
+            .collect();
+        sort_by_start(&mut found);
+        found
+    }
+}
+
+/// Reports a `let` or `var` declared without a value, never assigned and still read, like ESLint
+/// `no-unassigned-vars`; `{value}` in the message is the name.
+#[derive(Debug, Clone)]
+pub struct UnassignedVarsCheck {
+    message: String,
+}
+
+const VARIABLE_LIST: &str = "variableDeclarationList";
+const DECLARATION: &str = "variableDeclaration";
+const ARRAY: &str = "arrayLiteral";
+const OBJECT: &str = "objectLiteral";
+
+impl UnassignedVarsCheck {
+    /// The check.
+    #[must_use]
+    pub const fn new(message: String) -> Self {
+        Self { message }
+    }
+
+    fn collect(node: &SyntaxNode, out: &mut BTreeMap<usize, Span>) {
+        let listed = matches!(node.kind.as_str(), VARIABLE_LIST | "variableStatement");
+        if listed && Self::is_variable_node(node) {
+            for declaration in Self::declarations(node) {
+                if let Some(span) = Self::declarator(declaration) {
+                    out.insert(span.start_offset(), span);
+                }
+            }
+        }
+        for child in &node.children {
+            Self::collect(child, out);
+        }
+    }
+
+    /// The declarations of a list, or of a statement's lists; the modifier may sit on either.
+    fn declarations(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+        let mut found = Vec::new();
+        if node.kind == DECLARATION {
+            found.push(node);
+        }
+        for child in &node.children {
+            if child.kind == VARIABLE_LIST || child.kind == DECLARATION {
+                found.extend(Self::declarations(child));
+            }
+        }
+        found
+    }
+
+    /// A `let` or `var` declaration, which holds its modifier on the statement or on its list.
+    fn is_variable_node(node: &SyntaxNode) -> bool {
+        node.children
+            .iter()
+            .any(|child| child.kind == "varModifier" && text(child) != "const")
+    }
+
+    fn is_pattern(child: &SyntaxNode) -> bool {
+        child.kind == ARRAY
+            || child.kind == OBJECT
+            || child.kind == "assignable"
+            && child
+                .children
+                .iter()
+                .any(|c| c.kind == ARRAY || c.kind == OBJECT)
+    }
+
+    /// The identifier of a declaration without an initializer, when it is a plain name.
+    fn declarator(declaration: &SyntaxNode) -> Option<Span> {
+        let valued = declaration
+            .children
+            .iter()
+            .any(|child| child.children.is_empty() && text(child) == "=");
+        let pattern = declaration.children.iter().any(Self::is_pattern);
+        if valued || pattern {
+            return None;
+        }
+        first_identifier_leaf(declaration).map(|leaf| leaf.span)
+    }
+
+    /// Whether the binding is read somewhere and written nowhere; its own name is not a use.
+    fn read_only(scopes: &UnitScopes, binding: &Binding) -> bool {
+        let mut read = false;
+        for reference in scopes.references() {
+            let declaration = reference.span.start_offset() == binding.declaration.start_offset();
+            if !declaration && reference.resolved.as_ref() == Some(binding) {
+                if reference.access == ReferenceAccess::Write {
+                    return false;
+                }
+                read |= reference.access == ReferenceAccess::Read;
+            }
+        }
+        read
+    }
+}
+
+impl ViewedCheck for UnassignedVarsCheck {
+    fn scoped(&self, root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
+        let scopes = view.scopes();
+        let mut declarators = BTreeMap::new();
+        Self::collect(root, &mut declarators);
+        declarators
+            .values()
+            .filter_map(|identifier| {
+                scopes
+                    .bindings()
+                    .into_iter()
+                    .find(|binding| {
+                        binding.kind == BindingKind::Variable
+                            && binding.declaration.start_offset() == identifier.start_offset()
+                    })
+                    .filter(|binding| Self::read_only(scopes, binding))
+                    .map(|binding| RuleMatch::at(*identifier, fill(&self.message, &binding.name)))
+            })
+            .collect()
+    }
+}

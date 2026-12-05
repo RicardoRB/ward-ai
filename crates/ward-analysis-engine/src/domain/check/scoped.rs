@@ -1,5 +1,6 @@
 //! The checks that every language with scopes shares: undefined names and unused bindings.
 use super::{RuleCheck, UnitViews};
+use crate::domain::regex::JavaRegex;
 use crate::domain::rule::RuleMatch;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -151,5 +152,108 @@ impl RuleCheck for UnusedBindingCheck {
         views.scopes.as_ref().map_or_else(Vec::new, |view| {
             UnusedBindings::matches(view.scopes(), &self.message, UnusedBindings::is_unused)
         })
+    }
+}
+
+/// Reports each write of a binding of the given kinds after its declaration, such as an assignment
+/// to a constant or to an imported name.
+#[derive(Debug, Clone)]
+pub struct ReassignedBindingCheck {
+    kinds: BTreeSet<BindingKind>,
+    message: String,
+}
+
+impl ReassignedBindingCheck {
+    /// The check of the bindings of `kinds`; `{value}` in `message` is the name.
+    #[must_use]
+    pub const fn new(kinds: BTreeSet<BindingKind>, message: String) -> Self {
+        Self { kinds, message }
+    }
+
+    /// The kind named as the Java enum constant names it, such as `CONSTANT`.
+    #[must_use]
+    pub fn kind_named(name: &str) -> Option<BindingKind> {
+        Some(match name {
+            "VARIABLE" => BindingKind::Variable,
+            "PARAMETER" => BindingKind::Parameter,
+            "FUNCTION" => BindingKind::Function,
+            "CLASS" => BindingKind::Class,
+            "IMPORT" => BindingKind::Import,
+            "TYPE" => BindingKind::Type,
+            "CONSTANT" => BindingKind::Constant,
+            "BUILTIN" => BindingKind::Builtin,
+            _ => return None,
+        })
+    }
+}
+
+impl RuleCheck for ReassignedBindingCheck {
+    /// Finds nothing: the check reads the scopes of the unit.
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn matches_viewed(
+        &self,
+        _root: &SyntaxNode,
+        _unit: &SourceUnit,
+        views: &UnitViews,
+    ) -> Vec<RuleMatch> {
+        let Some(view) = &views.scopes else {
+            return Vec::new();
+        };
+        let scopes = view.scopes();
+        let mut found: Vec<RuleMatch> = scopes
+            .bindings()
+            .into_iter()
+            .filter(|binding| self.kinds.contains(&binding.kind))
+            .flat_map(|binding| {
+                scopes.uses_of(binding).into_iter().filter(|usage| {
+                    usage.access == ReferenceAccess::Write && usage.span != binding.declaration
+                })
+            })
+            .map(|usage| RuleMatch::at(usage.span, self.message.replace("{value}", &usage.name)))
+            .collect();
+        found.sort_by_key(|found| found.span.map(|span| span.start_offset()));
+        found
+    }
+}
+
+/// Reports each name no scope declares whose text the pattern matches whole.
+#[derive(Debug, Clone)]
+pub struct UnresolvedNameCheck {
+    message: String,
+    names: JavaRegex,
+}
+
+impl UnresolvedNameCheck {
+    /// The check of the unresolved names `names` matches.
+    #[must_use]
+    pub const fn new(message: String, names: JavaRegex) -> Self {
+        Self { message, names }
+    }
+}
+
+impl RuleCheck for UnresolvedNameCheck {
+    /// Finds nothing: the check reads the scopes of the unit.
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn matches_viewed(
+        &self,
+        _root: &SyntaxNode,
+        _unit: &SourceUnit,
+        views: &UnitViews,
+    ) -> Vec<RuleMatch> {
+        let Some(view) = &views.scopes else {
+            return Vec::new();
+        };
+        view.scopes()
+            .unresolved()
+            .into_iter()
+            .filter(|reference| self.names.is_whole_match(&reference.name))
+            .map(|reference| RuleMatch::at(reference.span, self.message.clone()))
+            .collect()
     }
 }

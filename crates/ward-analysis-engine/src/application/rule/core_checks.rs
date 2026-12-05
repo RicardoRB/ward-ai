@@ -3,7 +3,7 @@ use super::body::{BodyError, RuleBody};
 use super::generic::{filter, position, regex};
 use super::registry::{BuiltCheck, CheckFactory, CheckProvider};
 use crate::domain::check::{
-    CountCheck, DepthCheck, IdentifierPatternCheck, GroupBy, LineLengthCheck, LinesCheck, LiteralCheck, ModifierTable, OrderCheck, PrecedingCommentCheck, NameSite, Narrowing, NodeFilter,
+    CountCheck, DepthCheck, DuplicateCheck, ReassignedBindingCheck, UnresolvedNameCheck, IdentifierPatternCheck, GroupBy, LineLengthCheck, LinesCheck, LiteralCheck, ModifierTable, OrderCheck, PrecedingCommentCheck, NameSite, Narrowing, NodeFilter,
     Position, RequiredNodeCheck, Requirement, RuleCheck, Sources, Target, TextMatchCheck, TextRule, UndefinedNameCheck,
     UnreachableCodeCheck, UnusedAssignmentCheck, UnusedBindingCheck,
 };
@@ -43,6 +43,9 @@ impl CheckProvider for CoreCheckProvider {
             ("required-node".to_owned(), factory(required_node)),
             ("literal".to_owned(), factory(literal)),
             ("order".to_owned(), factory(order)),
+            ("duplicate".to_owned(), factory(duplicate)),
+            ("reassigned-binding".to_owned(), factory(reassigned_binding)),
+            ("unresolved-name".to_owned(), factory(unresolved_name)),
             ("preceding-comment".to_owned(), factory(preceding_comment)),
             ("unreachable-code".to_owned(), factory(unreachable_code)),
             ("unused-definition".to_owned(), factory(whole_run)),
@@ -130,6 +133,23 @@ fn order(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError
         return Err(BodyError::Invalid("an order needs an order list or a group-by".to_owned()));
     }
     Ok(unit(OrderCheck { filter: filter(body, table.clone())?, order, group_by, message: body.required("message")? }))
+}
+
+fn duplicate(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(DuplicateCheck::new(filter(body, table.clone())?, body.strings("items")?, body.string("key")?, body.required("message")?)))
+}
+
+fn reassigned_binding(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    let kinds = body
+        .string_list("binding-kinds")?
+        .iter()
+        .map(|name| ReassignedBindingCheck::kind_named(name).ok_or_else(|| BodyError::Invalid(format!("unknown binding kind '{name}'"))))
+        .collect::<Result<BTreeSet<_>, _>>()?;
+    Ok(unit(ReassignedBindingCheck::new(kinds, body.required("message")?)))
+}
+
+fn unresolved_name(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(UnresolvedNameCheck::new(body.required("message")?, pattern(body, "names")?)))
 }
 
 fn preceding_comment(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {

@@ -1,0 +1,309 @@
+//! The dependency analysis of TypeScript and JavaScript files: the layout the resolver needs is read
+//! from the root and workspace `package.json` files and from the `tsconfig.json` of each source
+//! directory, with its `extends` chain merged, as 0.12.x's `NodeLayouts` and `NodeTsConfigs` do.
+
+use crate::application::analysis::DependencyAdapters;
+use crate::infrastructure::project::node_workspace_members;
+use serde_json::{Map, Value};
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::port::DependencySupport;
+use ward_lang_node::domain::dependency::{ExportEntry, NodeFileSummarizer, NodePackage, NodeProjectLayout, NodeResolver, NodeTsConfig};
+
+const PACKAGE_JSON: &str = "package.json";
+const TSCONFIG: &str = "tsconfig.json";
+const JSON_EXTENSION: &str = ".json";
+const MAX_EXTENDS_DEPTH: usize = 10;
+
+/// The TypeScript and JavaScript dependency support of a project.
+pub struct NodeDependencyAdapters;
+
+impl DependencyAdapters for NodeDependencyAdapters {
+    fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport> {
+        let files: BTreeSet<String> =
+            units.iter().filter(|unit| matches!(unit.language(), AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)).map(|unit| unit.path().to_owned()).collect();
+        if files.is_empty() {
+            return Vec::new();
+        }
+        let packages = packages(root);
+        let tsconfigs = tsconfigs(root, &files, &packages);
+        let resolver = Arc::new(NodeResolver::new(NodeProjectLayout { files, tsconfigs, packages }));
+        let summarizer = Arc::new(NodeFileSummarizer);
+        [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]
+            .into_iter()
+            .map(|language| DependencySupport { language, summarizer: summarizer.clone(), resolver: resolver.clone() })
+            .collect()
+    }
+}
+
+fn packages(root: &Path) -> Vec<NodePackage> {
+    let mut directories = Vec::new();
+    if root.join(PACKAGE_JSON).is_file() {
+        directories.push(root.to_path_buf());
+    }
+    directories.extend(node_workspace_members(root).into_iter().filter(|member| member != root));
+    directories
+        .iter()
+        .filter_map(|directory| {
+            let manifest = read(&directory.join(PACKAGE_JSON));
+            let name = manifest.get("name")?.as_str()?.to_owned();
+            Some(NodePackage {
+                name,
+                directory: relative(root, directory),
+                exports: exports(manifest.get("exports")),
+                types: text(&manifest, "types"),
+                module: text(&manifest, "module"),
+                main: text(&manifest, "main"),
+            })
+        })
+        .collect()
+}
+
+fn text(object: &Map<String, Value>, key: &str) -> Option<String> {
+    object.get(key).and_then(Value::as_str).map(str::to_owned)
+}
+
+/// The `exports` field by subpath: a string or a map of conditions is the `.` subpath.
+fn exports(field: Option<&Value>) -> Vec<(String, Vec<ExportEntry>)> {
+    let mut exports = match field {
+        Some(Value::String(target)) => vec![(".".to_owned(), vec![ExportEntry { conditions: Vec::new(), target: target.clone() }])],
+        Some(Value::Object(map)) if map.keys().any(|key| key.starts_with('.')) => map.iter().map(|(key, value)| (key.clone(), entries(value, &[]))).collect(),
+        Some(value @ Value::Object(_)) => vec![(".".to_owned(), entries(value, &[]))],
+        _ => Vec::new(),
+    };
+    exports.retain(|(_, entries)| !entries.is_empty());
+    exports
+}
+
+fn entries(value: &Value, conditions: &[String]) -> Vec<ExportEntry> {
+    match value {
+        Value::String(target) => vec![ExportEntry { conditions: conditions.to_vec(), target: target.clone() }],
+        Value::Object(map) => map
+            .iter()
+            .flat_map(|(key, nested)| {
+                let chain: Vec<String> = conditions.iter().cloned().chain([key.clone()]).collect();
+                entries(nested, &chain)
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The effective config of every source directory and its ancestors that holds a `tsconfig.json`.
+fn tsconfigs(root: &Path, files: &BTreeSet<String>, packages: &[NodePackage]) -> Vec<NodeTsConfig> {
+    let mut directories = BTreeSet::new();
+    for path in files {
+        let mut directory = parent(path);
+        while directories.insert(directory.to_owned()) && !directory.is_empty() {
+            directory = parent(directory);
+        }
+    }
+    directories
+        .into_iter()
+        .filter_map(|directory| {
+            let config = root.join(&directory).join(TSCONFIG);
+            config.is_file().then(|| NodeTsConfig { directory, ..load(root, &config, packages, 0) })
+        })
+        .collect()
+}
+
+fn parent(path: &str) -> &str {
+    path.rfind('/').map_or("", |slash| &path[..slash])
+}
+
+/// One config with its inherited values: its own `baseUrl` and `paths` win over the base's.
+fn load(root: &Path, config: &Path, packages: &[NodePackage], depth: usize) -> NodeTsConfig {
+    let json = read(config);
+    let inherited = inherited(root, config, &json, packages, depth);
+    let empty = Map::new();
+    let options = json.get("compilerOptions").and_then(Value::as_object).unwrap_or(&empty);
+    let directory = directory_of(config);
+    let base_url = options.get("baseUrl").and_then(Value::as_str).map(|value| relative(root, &directory.join(value))).or(inherited.base_url);
+    let Some(declared) = options.get("paths").and_then(Value::as_object) else {
+        return NodeTsConfig { base_url, ..inherited };
+    };
+    let paths_base = Some(base_url.clone().unwrap_or_else(|| relative(root, directory)));
+    let paths = declared
+        .iter()
+        .filter_map(|(pattern, value)| Some((pattern.clone(), value.as_array()?.iter().filter_map(Value::as_str).map(str::to_owned).collect())))
+        .collect();
+    NodeTsConfig { directory: String::new(), base_url, paths_base, paths }
+}
+
+fn inherited(root: &Path, config: &Path, json: &Map<String, Value>, packages: &[NodePackage], depth: usize) -> NodeTsConfig {
+    let Some(extended) = json.get("extends").and_then(Value::as_str).filter(|_| depth < MAX_EXTENDS_DEPTH) else {
+        return NodeTsConfig::default();
+    };
+    match extends_target(root, directory_of(config), extended, packages) {
+        Some(base) => load(root, &base, packages, depth + 1),
+        None => {
+            log::warn!("event=tsconfig-extends outcome=unresolved config={}", relative(root, config));
+            NodeTsConfig::default()
+        }
+    }
+}
+
+/// The file an `extends` value names: a path, else a workspace package's config.
+fn extends_target(root: &Path, directory: &Path, extended: &str, packages: &[NodePackage]) -> Option<PathBuf> {
+    if extended.starts_with('.') || extended.starts_with('/') {
+        let path = normalize(&directory.join(extended));
+        return existing(path.clone()).or_else(|| existing(PathBuf::from(format!("{}{JSON_EXTENSION}", path.display()))));
+    }
+    let segments = if extended.starts_with('@') { 2 } else { 1 };
+    let parts: Vec<&str> = extended.splitn(segments + 1, '/').collect();
+    if parts.len() < segments {
+        return None;
+    }
+    let name = parts[..segments].join("/");
+    let rest = parts.get(segments).copied().unwrap_or_default();
+    let package = root.join(&packages.iter().find(|package| package.name == name)?.directory);
+    if rest.is_empty() {
+        return existing(package.join(TSCONFIG));
+    }
+    existing(package.join(rest)).or_else(|| existing(package.join(format!("{rest}{JSON_EXTENSION}"))))
+}
+
+fn existing(path: PathBuf) -> Option<PathBuf> {
+    path.is_file().then_some(path)
+}
+
+fn directory_of(file: &Path) -> &Path {
+    file.parent().unwrap_or(file)
+}
+
+/// `path` relative to `root`, with `/` separators and `.` and `..` removed.
+fn relative(root: &Path, path: &Path) -> String {
+    let path = normalize(path);
+    let root = normalize(root);
+    let relative = path.strip_prefix(&root).map_or_else(|_| path.clone(), Path::to_path_buf);
+    relative.to_string_lossy().replace('\\', "/")
+}
+
+fn normalize(path: &Path) -> PathBuf {
+    let mut normal = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                normal.pop();
+            }
+            other => normal.push(other),
+        }
+    }
+    normal
+}
+
+/// A JSON object read leniently from a file that may hold comments and trailing commas; an absent
+/// or malformed file is an empty object.
+fn read(file: &Path) -> Map<String, Value> {
+    let Ok(text) = fs::read_to_string(file) else {
+        return Map::new();
+    };
+    match serde_json::from_str::<Value>(&plain(&text)) {
+        Ok(Value::Object(map)) => map,
+        _ => {
+            log::warn!("event=node-manifest outcome=unreadable file={}", file.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()));
+            Map::new()
+        }
+    }
+}
+
+/// JSONC text as plain JSON: comments and trailing commas removed, strings kept.
+fn plain(text: &str) -> String {
+    without_trailing_commas(&without_comments(text))
+}
+
+fn without_comments(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(c) = rest.chars().next() {
+        if c == '"' {
+            rest = copy_string(rest, &mut out);
+        } else if let Some(after) = rest.strip_prefix("//") {
+            rest = after.find('\n').map_or("", |newline| &after[newline..]);
+        } else if let Some(after) = rest.strip_prefix("/*") {
+            rest = after.find("*/").map_or("", |end| &after[end + 2..]);
+        } else {
+            out.push(c);
+            rest = &rest[c.len_utf8()..];
+        }
+    }
+    out
+}
+
+fn without_trailing_commas(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(c) = rest.chars().next() {
+        if c == '"' {
+            rest = copy_string(rest, &mut out);
+            continue;
+        }
+        let after = &rest[c.len_utf8()..];
+        let closes = after.trim_start().starts_with(['}', ']']);
+        if c != ',' || !closes {
+            out.push(c);
+        }
+        rest = after;
+    }
+    out
+}
+
+/// Copies the string that starts `text` into `out`, escapes included, and returns what follows it.
+fn copy_string<'t>(text: &'t str, out: &mut String) -> &'t str {
+    let mut chars = text.char_indices().skip(1);
+    out.push('"');
+    while let Some((at, c)) = chars.next() {
+        out.push(c);
+        if c == '\\' {
+            if let Some((_, escaped)) = chars.next() {
+                out.push(escaped);
+            }
+        } else if c == '"' {
+            return &text[at + 1..];
+        }
+    }
+    ""
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::{FileSummary, Reference, Span};
+
+    fn write(root: &Path, path: &str, text: &str) {
+        let file = root.join(path);
+        fs::create_dir_all(file.parent().expect("parent")).expect("dirs");
+        fs::write(file, text).expect("write");
+    }
+
+    #[test]
+    fn jsonc_loses_comments_and_trailing_commas_but_not_strings() {
+        assert_eq!(plain("{\"a\": \"//x,}\", // note\n /* b */ \"c\": [1,],}"), "{\"a\": \"//x,}\", \n  \"c\": [1]}");
+    }
+
+    #[test]
+    fn workspace_packages_and_extended_paths_resolve_imports() {
+        let dir = std::env::temp_dir().join(format!("ward-node-deps-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let root = dir.as_path();
+        write(root, "package.json", r#"{"name": "app", "workspaces": ["packages/*"]}"#);
+        write(root, "packages/ui/package.json", r#"{"name": "@acme/ui", "exports": {".": {"import": "./src/index.ts"}}}"#);
+        write(root, "tsconfig.base.json", "{ // shared\n \"compilerOptions\": {\"paths\": {\"@lib/*\": [\"src/lib/*\"],},},}");
+        write(root, "tsconfig.json", r#"{"extends": "./tsconfig.base"}"#);
+        let unit = |path: &str| SourceUnit::new(path, AnalysisLanguage::TypeScript, "").expect("unit");
+        let units = [unit("src/main.ts"), unit("src/lib/util.ts"), unit("packages/ui/src/index.ts")];
+        let supports = NodeDependencyAdapters.for_project(root, &units);
+        assert_eq!(supports.len(), 2);
+        let span = Span::from_byte_range("", 0..0).expect("span");
+        let reference = |specifier: &str| Reference { specifier: specifier.to_owned(), span, type_checking: false };
+        let summary = FileSummary::declarations("src/main.ts", Vec::new(), vec![reference("static:@lib/util"), reference("static:@acme/ui"), reference("static:react")], Vec::new());
+        let edges: Vec<String> = supports[0].resolver.resolve(&[summary]).into_iter().map(|edge| edge.to).collect();
+        assert_eq!(edges, ["src/lib/util.ts", "packages/ui/src/index.ts"]);
+        assert_eq!(supports[0].resolver.entry_files(), BTreeSet::from(["packages/ui/src/index.ts".to_owned()]));
+        fs::remove_dir_all(&dir).expect("clean");
+    }
+}
