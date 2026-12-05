@@ -11,7 +11,11 @@ use crate::domain::checks::concurrency;
 use crate::domain::checks::fields_misc;
 use crate::domain::checks::guarded_by;
 use crate::domain::checks::javadoc;
+use crate::domain::checks::javadoc_layout;
+use crate::domain::checks::javadoc_more;
 use crate::domain::checks::lock_scope;
+use crate::domain::checks::more_small;
+use crate::domain::checks::npath;
 use crate::domain::checks::quick_checks;
 use crate::domain::checks::shared_variable;
 use crate::domain::checks::small_syntax;
@@ -34,7 +38,7 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 66] = [
+    let table: [Plain; 76] = [
         ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
@@ -47,6 +51,16 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("put-if-absent-ignored", small_syntax::put_if_absent_ignored),
         ("concurrent-sequence", quick_checks::concurrent_sequence),
         ("invalid-param", javadoc::invalid_param),
+        ("inherit-doc", javadoc_more::inherit_doc),
+        ("inline-me", more_small::inline_me),
+        ("non-runtime-annotation-lookup", more_small::non_runtime_annotation_lookup),
+        ("single-line-javadoc", javadoc_layout::single_line_javadoc),
+        ("javadoc-content-location", javadoc_layout::javadoc_content_location),
+        ("require-empty-line-before-block-tag-group", javadoc_layout::require_empty_line_before_block_tag_group),
+        ("javadoc-leading-asterisk-align", javadoc_layout::javadoc_leading_asterisk_align),
+        ("javadoc-missing-leading-asterisk", javadoc_layout::javadoc_missing_leading_asterisk),
+        ("javadoc-missing-whitespace-after-asterisk", javadoc_layout::javadoc_missing_whitespace_after_asterisk),
+        ("multiline-comment-leading-asterisk-presence", javadoc_layout::multiline_comment_leading_asterisk_presence),
         ("javadoc-method", javadoc::javadoc_method),
         ("summary-javadoc", javadoc::summary_javadoc),
         ("invalid-inline-tag", javadoc::invalid_inline_tag),
@@ -252,6 +266,20 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             lock_scope::Presence::named(&name).ok_or_else(|| BodyError::Invalid(format!("unknown {key} presence {name}")))
         };
         built(body, lock_scope::lock_scope_call(call, presence("lock")?, presence("loop")?))
+    })));
+    all.push(("javadoc-paragraph".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, javadoc_layout::javadoc_paragraph(body.boolean_or("markdown", false)?))
+    })));
+    all.push(("missing-deprecated".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let find = javadoc_more::missing_deprecated(
+            &body.required("tag")?,
+            body.required("annotation")?,
+            body.boolean_or("methods-only", false)?,
+        );
+        built(body, find)
+    })));
+    all.push(("npath".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, npath::npath(u64::try_from(body.integer("max")?).unwrap_or(u64::MAX)))
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))

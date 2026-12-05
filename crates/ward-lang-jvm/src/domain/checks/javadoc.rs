@@ -8,13 +8,13 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 const OPEN: &str = "/**";
 const CLOSE: &str = "*/";
 const COMMENT: &str = "comment";
-const MODIFIER_KINDS: [&str; 4] = ["modifier", "classOrInterfaceModifier", "variableModifier", "annotation"];
+pub(super) const MODIFIER_KINDS: [&str; 4] = ["modifier", "classOrInterfaceModifier", "variableModifier", "annotation"];
 
 fn regex(source: &str) -> JavaRegex {
     JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
 }
 
-fn comment_text(node: &SyntaxNode) -> &str {
+pub(super) fn comment_text(node: &SyntaxNode) -> &str {
     node.fields.get("text").map_or("", String::as_str)
 }
 
@@ -36,9 +36,9 @@ struct Line {
     indent: usize,
 }
 
-struct Tag {
-    name: String,
-    span: Span,
+pub(super) struct Tag {
+    pub(super) name: String,
+    pub(super) span: Span,
     description: String,
     continuation: Vec<Line>,
 }
@@ -130,7 +130,7 @@ impl<'a> Builder<'a> {
     }
 }
 
-fn tags_of(comment: &SyntaxNode) -> Vec<Tag> {
+pub(super) fn tags_of(comment: &SyntaxNode) -> Vec<Tag> {
     let mut builder = Builder::new(comment);
     let mut row_start = 0;
     for (index, row) in comment_text(comment).split('\n').enumerate() {
@@ -144,20 +144,24 @@ fn tags_of(comment: &SyntaxNode) -> Vec<Tag> {
 
 // ---- rows ----
 
-struct Row {
-    text: String,
-    index: usize,
+pub(super) struct Row {
+    pub(super) text: String,
+    pub(super) index: usize,
     line: usize,
     column: usize,
     offset: usize,
 }
 
 impl Row {
-    fn at(&self, position: usize, fallback: Span) -> Span {
+    pub(super) fn at(&self, position: usize, fallback: Span) -> Span {
         span_of(fallback, self.line, self.column + position, 1, self.offset + position)
     }
 
-    fn content(&self) -> String {
+    pub(super) fn lead(&self) -> usize {
+        self.text.chars().take_while(|c| c.is_whitespace()).count()
+    }
+
+    pub(super) fn content(&self) -> String {
         let mut body = if self.index == 0 && self.text.starts_with(OPEN) { &self.text[OPEN.len()..] } else { &self.text };
         body = body.trim();
         if let Some(stripped) = body.strip_suffix(CLOSE) {
@@ -170,7 +174,7 @@ impl Row {
     }
 }
 
-fn rows_of(comment: &SyntaxNode) -> Vec<Row> {
+pub(super) fn rows_of(comment: &SyntaxNode) -> Vec<Row> {
     let span = comment.span;
     let mut offset = span.start_offset();
     comment_text(comment)
@@ -192,7 +196,7 @@ fn rows_of(comment: &SyntaxNode) -> Vec<Row> {
 
 // ---- declarations ----
 
-struct Declaration<'a> {
+pub(super) struct Declaration<'a> {
     outer: &'a SyntaxNode,
     parent: Option<&'a SyntaxNode>,
 }
@@ -209,7 +213,7 @@ fn only_modifiers_before(candidate: &SyntaxNode, node: &SyntaxNode, in_modifier:
 }
 
 impl<'a> Declaration<'a> {
-    fn of(visit: &Visit<'a>, kinds: &BTreeSet<String>) -> Self {
+    pub(super) fn of(visit: &Visit<'a>, kinds: &BTreeSet<String>) -> Self {
         let mut chain: Vec<&'a SyntaxNode> = visit.ancestors.clone();
         chain.push(visit.node);
         let mut index = usize::from(chain.len() > 1);
@@ -219,12 +223,12 @@ impl<'a> Declaration<'a> {
         Self { outer: chain[index], parent: index.checked_sub(1).map(|at| chain[at]) }
     }
 
-    fn previous_sibling(&self) -> Option<&'a SyntaxNode> {
+    pub(super) fn previous_sibling(&self) -> Option<&'a SyntaxNode> {
         let children = &self.parent?.children;
         (1..children.len()).find(|&i| std::ptr::eq(&children[i], self.outer)).map(|i| &children[i - 1])
     }
 
-    fn modifiers(&self, node: &SyntaxNode, kinds: &BTreeSet<String>) -> Vec<String> {
+    pub(super) fn modifiers(&self, node: &SyntaxNode, kinds: &BTreeSet<String>) -> Vec<String> {
         let start = node.span.start_offset();
         let mut texts: Vec<String> = leaves(self.outer)
             .into_iter()
@@ -241,7 +245,7 @@ impl<'a> Declaration<'a> {
     }
 }
 
-fn kinds_of(kinds: &[&str]) -> BTreeSet<String> {
+pub(super) fn kinds_of(kinds: &[&str]) -> BTreeSet<String> {
     kinds.iter().map(|k| (*k).to_owned()).collect()
 }
 
