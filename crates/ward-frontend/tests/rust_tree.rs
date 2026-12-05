@@ -1,0 +1,100 @@
+//! The Rust syntax fixtures give the tree of the Java `SpikeTreeDumpTest`, and a broken file
+//! gives one syntax finding.
+
+mod common;
+
+use common::dump;
+use std::fs;
+use std::path::{Path, PathBuf};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_frontend::infrastructure::rust::RustFrontend;
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests")
+}
+
+// The fixtures sit under src/test/resources, which the `ward` gate skips.
+fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("src/test/resources/rust")
+}
+
+fn unit(text: &str) -> SourceUnit {
+    SourceUnit::new("m.rs", AnalysisLanguage::Rust, text).unwrap()
+}
+
+fn tree(text: &str) -> String {
+    let parsed = RustFrontend.parse(&unit(text));
+    assert!(parsed.diagnostics.is_empty(), "{text}");
+    let mut out = String::new();
+    dump(&parsed.tree, 0, &mut out);
+    out
+}
+
+#[test]
+fn every_syntax_fixture_gives_the_java_tree() {
+    let mut names: Vec<_> = fs::read_dir(fixtures())
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    assert_eq!(names.len(), 10);
+    for name in names {
+        let text = fs::read_to_string(fixtures().join(&name)).unwrap();
+        let golden =
+            fs::read_to_string(root().join("golden/rust").join(format!("{name}.tree"))).unwrap();
+        assert_eq!(tree(&text), golden, "{name}");
+    }
+}
+
+#[test]
+fn a_token_carries_its_text() {
+    let parsed = RustFrontend.parse(&unit("fn f() -> u8 { 1 }\n"));
+    let mut leaves = Vec::new();
+    collect(&parsed.tree, &mut leaves);
+    assert_eq!(
+        leaves,
+        ["", "fn", "f", "(", ")", "->", "u8", "{", "1", "}", "<EOF>"]
+    );
+}
+
+fn collect(node: &SyntaxNode, out: &mut Vec<String>) {
+    if node.children.is_empty() {
+        out.push(node.fields.get("text").cloned().unwrap_or_default());
+    }
+    for child in &node.children {
+        collect(child, out);
+    }
+}
+
+#[test]
+fn the_arguments_of_a_std_macro_are_expressions() {
+    let dumped = tree("fn f(n: u8) { println!(\"{n}\", n = n + 1); }\n");
+    assert!(dumped.contains("macroNamedArgument"), "{dumped}");
+    let other = tree("fn f() { my_macro!(a + 1); }\n");
+    assert!(!other.contains("macroNamedArgument"), "{other}");
+    assert!(other.contains("tokenTreeToken"), "{other}");
+}
+
+#[test]
+fn a_comment_sits_before_the_node_after_it() {
+    let dumped = tree("// lead\nfn f() {}\n");
+    assert!(dumped.starts_with("crate 2:1-2:1\n  comment 1:1-1:7\n"), "{dumped}");
+}
+
+#[test]
+fn a_file_with_a_syntax_error_gives_one_finding_and_no_tree() {
+    let parsed = RustFrontend.parse(&unit("fn f( {\n"));
+    assert_eq!(parsed.diagnostics.len(), 1);
+    let finding = &parsed.diagnostics[0];
+    assert_eq!(finding.rule_id(), "syntax");
+    assert_eq!(finding.file(), Some("m.rs"));
+    assert!(finding.line().is_some());
+    assert!(parsed.tree.children.is_empty());
+}
+
+#[test]
+fn a_nul_byte_does_not_stop_the_parse() {
+    let parsed = RustFrontend.parse(&unit("const S: &str = \"\0\";\n"));
+    assert!(parsed.diagnostics.is_empty());
+}

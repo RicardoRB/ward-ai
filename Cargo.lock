@@ -562,6 +562,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tree-sitter-rust"
+version = "0.24.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "439e577dbe07423ec2582ac62c7531120dbfccfa6e5f92406f93dd271a120e45"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -669,6 +679,7 @@ dependencies = [
  "tree-sitter",
  "tree-sitter-java",
  "tree-sitter-python",
+ "tree-sitter-rust",
  "ward-analysis-api",
  "ward-analysis-engine",
 ]
