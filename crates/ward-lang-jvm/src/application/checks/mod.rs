@@ -3,6 +3,7 @@ mod declared_state;
 mod flowed;
 mod nullness;
 mod serial_types;
+mod singles;
 mod statements;
 pub mod taint;
 mod typed;
@@ -26,6 +27,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(declared_state::checks());
         all.extend(nullness::checks());
         all.extend(serial_types::checks());
+        all.extend(singles::checks());
         all
     }
 }
