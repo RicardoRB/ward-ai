@@ -21,6 +21,7 @@ pub mod shape;
 pub mod simple;
 pub mod branches;
 pub mod arrays;
+pub mod design;
 pub mod foreach;
 pub mod format_string;
 pub mod numbers;

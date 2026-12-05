@@ -4,6 +4,8 @@ use crate::domain::checks::arrays;
 use crate::domain::checks::branches;
 use crate::domain::checks::classes_more;
 use crate::domain::checks::curly;
+use crate::domain::checks::design;
+use ward_analysis_engine::domain::regex::JavaRegex;
 use crate::domain::checks::members_misc;
 use crate::domain::checks::more2;
 use crate::domain::checks::numbers;
@@ -14,7 +16,8 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 37] = [
+    let table: [Plain; 38] = [
+        ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
         ("array-last-parameter", find::array_last_parameter),
@@ -79,6 +82,11 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         let mode = arrays::Mode::named(&name)
             .ok_or_else(|| BodyError::Invalid(format!("unknown array-range mode '{name}'")))?;
         built(body, arrays::array_range(mode))
+    })));
+    all.push(("design-for-extension".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let phrase = body.required("required-javadoc-phrase")?;
+        let phrase = JavaRegex::new(&phrase).map_err(|error| BodyError::Invalid(error.to_string()))?;
+        built(body, design::design_for_extension(body.optional_strings("ignored-annotations")?, phrase))
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))
