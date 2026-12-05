@@ -50,7 +50,7 @@ final class RustLetLowering {
     } else if (value != null) {
       nested.accept(value);
     }
-    flow.add(control ? RustTrees.child(node, RustKinds.PATTERN_NO_ALT) : node, false);
+    flow.add(control ? RustTrees.child(node, RustKinds.PATTERN_NO_ALT) : head(node), false);
     jumps.propagates(value);
     if (otherwise != null) {
       diverge(otherwise);
@@ -66,6 +66,26 @@ final class RustLetLowering {
       }
     }
     return null;
+  }
+
+  /**
+   * The {@code let} without its {@code else} block, which runs only on the branch that does not
+   * match: its accesses are not those of the statement (#1077).
+   */
+  private static SyntaxNode head(final SyntaxNode node) {
+    final List<SyntaxNode> parts = node.children();
+    for (int index = 1; index < parts.size(); index++) {
+      if (RustTrees.isToken(parts.get(index), RustKinds.ELSE)) {
+        final List<SyntaxNode> kept = parts.subList(0, index);
+        return new SyntaxNode(
+            node.kind(),
+            RustTrees.join(node.span(), kept.get(kept.size() - 1).span()),
+            node.fields(),
+            List.copyOf(kept)
+        );
+      }
+    }
+    return node;
   }
 
   private static boolean isControl(final SyntaxNode value) {
