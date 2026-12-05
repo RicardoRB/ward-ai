@@ -88,6 +88,7 @@ const CHECKS: &[(&str, Find)] = &[
         c::inconsistent_return_statements,
     ),
     ("overload-order", c::overload_order),
+    ("ungrouped-imports", c::ungrouped_imports),
     ("slots-conflict", c::slots_conflict),
     ("slots-declare", c::slots_declare),
     ("slots-assign", c::slots_assign),

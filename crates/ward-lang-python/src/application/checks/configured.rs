@@ -46,6 +46,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             "try-body-length".to_owned(),
             with_limit("max-try-statements", c::try_body_length),
         ),
+        ("python-import-order".to_owned(), import_order_factory()),
         (
             "too-many-locals".to_owned(),
             with_limit("max-locals", c::too_many_locals),
@@ -253,4 +254,11 @@ fn metaclass_argument(body: &RuleBody) -> Result<c::support::FindBoxed, BodyErro
     let problem = body.required("problem")?;
     c::metaclass_argument(&problem)
         .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn import_order_factory() -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = c::ImportOrderCheck::new(body.required("message")?);
+        Ok(BuiltCheck::Project(Box::new(check)))
+    })
 }

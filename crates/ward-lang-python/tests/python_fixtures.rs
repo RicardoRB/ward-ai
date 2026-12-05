@@ -112,13 +112,18 @@ fn positions(
         .to_string_lossy()
         .into_owned();
     let unit = SourceUnit::new(&name, AnalysisLanguage::Python, &text).expect("unit");
-    let result = engine.0.run(&[unit], &engine.1, std::slice::from_ref(rule));
+    let units = [unit];
+    let result = engine.0.run(&units, &engine.1, std::slice::from_ref(rule));
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
         return Err("not run".to_owned());
     }
+    let project = engine
+        .0
+        .run_project(&units, &engine.1, std::slice::from_ref(rule));
     Ok(result
         .findings()
         .iter()
+        .chain(project.iter())
         .filter(|f| f.rule_id() == rule.id())
         .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
         .collect())
