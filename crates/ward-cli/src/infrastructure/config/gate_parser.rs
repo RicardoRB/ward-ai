@@ -1,8 +1,11 @@
 //! Parses one `[checks.<name>]` table.
 
 use super::analysis_parser;
+use super::api_compat_parser;
 use super::coverage_parser;
 use super::dependency_parser;
+use super::openapi_parser;
+use super::secrets_parser;
 use crate::domain::command_line;
 use crate::domain::command_type;
 use crate::domain::config::{GateConfiguration, PartialGateConfiguration, WardError, DEFAULT_PROFILE};
@@ -26,16 +29,20 @@ pub fn parse(name: &str, gate: &Table) -> Result<GateConfiguration, WardError> {
     let uses = uses(name, &at, gate)?;
     let command = command(&at, gate, uses.as_deref())?;
     let gate_type = uses.unwrap_or_else(|| command_type::infer(&command));
+    let enabled = enabled(&at, gate)?;
     Ok(GateConfiguration {
         name: name.to_owned(),
-        enabled: enabled(&at, gate)?,
+        enabled,
         profiles: profiles(&at, gate)?,
         partial: partial(&at, gate)?,
         minimum: minimum(&at, &gate_type, gate)?,
         analysis: analysis_parser::parse(&at, &gate_type, gate)?,
         exclude_paths: exclude_paths(&at, &gate_type, gate)?,
+        secrets: secrets_parser::parse(&at, &gate_type, gate)?,
         coverage: coverage_parser::parse(&at, &gate_type, gate)?,
         dependencies: dependency_parser::parse(&at, &gate_type, gate, &command)?,
+        openapi: openapi_parser::parse(&at, &gate_type, gate, enabled)?,
+        api_compat: api_compat_parser::parse(&at, &gate_type, gate)?,
         gate_type,
         command,
     })
@@ -299,9 +306,9 @@ mod tests {
 
     #[test]
     fn openapi_checks_run_inside_ward_and_take_no_command() {
-        assert_eq!(gate("uses = \"openapi-lint\"").unwrap().command, Vec::<String>::new());
-        assert_eq!(error("uses = \"openapi-lint\"\ncommand = \"x\""), "'checks.g.command' is not allowed: openapi-lint runs Ward's own rules.");
-        assert_eq!(error("uses = \"openapi-diff\"\ncommand = \"x\""), "'checks.g.command' is not allowed: openapi-diff compares the spec with Ward's own rules.");
+        assert_eq!(gate("uses = \"openapi-lint\"\nspec = \"a.yml\"").unwrap().command, Vec::<String>::new());
+        assert_eq!(error("uses = \"openapi-lint\"\ncommand = \"x\"\nspec = \"a.yml\""), "'checks.g.command' is not allowed: openapi-lint runs Ward's own rules.");
+        assert_eq!(error("uses = \"openapi-diff\"\ncommand = \"x\"\nspec = \"a.yml\""), "'checks.g.command' is not allowed: openapi-diff compares the spec with Ward's own rules.");
     }
 
     #[test]

@@ -1,8 +1,9 @@
 //! The Python inventory of a project, from `uv.lock`, `poetry.lock` or pinned requirements.
 
 use super::lock::PythonLock;
-use super::manifest::{relative, PythonManifest};
+use super::manifest::PythonManifest;
 use super::{pip, poetry, uv, workspace};
+use crate::infrastructure::dependency::lock_files::{relative as lock_relative, root_with};
 use crate::domain::dependency::{DependencyInventory, DependencySource, InventoryError, ModuleDependencies, PackageId};
 use crate::domain::module_builder::ModuleBuilder;
 use crate::domain::project::{BuildTool, Project};
@@ -12,16 +13,14 @@ use std::path::Path;
 const UV_LOCK: &str = "uv.lock";
 const POETRY_LOCK: &str = "poetry.lock";
 
-/// shortcut: the lockfile must sit in the project root; 0.12.x also looked in a parent folder of
-/// the repository when the project is a workspace member, which needs the repository root.
 #[derive(Default)]
 pub struct PythonDependencySource;
 
 impl DependencySource for PythonDependencySource {
     fn read(&self, project: &Project) -> Result<DependencyInventory, InventoryError> {
         let inventory = match project.build_tool {
-            BuildTool::Uv => locked(&project.root, UV_LOCK, "uv lock"),
-            BuildTool::Poetry => locked(&project.root, POETRY_LOCK, "poetry lock"),
+            BuildTool::Uv => locked(project, UV_LOCK, "uv lock"),
+            BuildTool::Poetry => locked(project, POETRY_LOCK, "poetry lock"),
             _ => pip::read(&project.root),
         } ?;
         log::debug!("event=dependency-source tool={:?} modules={} entries={}", project.build_tool, inventory.modules.len(), inventory.entry_count());
@@ -29,7 +28,8 @@ impl DependencySource for PythonDependencySource {
     }
 }
 
-fn locked(root: &Path, lock_name: &str, fix: &str) -> Result<DependencyInventory, InventoryError> {
+fn locked(found: &Project, lock_name: &str, fix: &str) -> Result<DependencyInventory, InventoryError> {
+    let root = found.root.as_path();
     let project = root.to_string_lossy().into_owned();
     let mut members = vec![PythonManifest::read(root, root)?];
     if lock_name == UV_LOCK {
@@ -37,11 +37,11 @@ fn locked(root: &Path, lock_name: &str, fix: &str) -> Result<DependencyInventory
             members.push(PythonManifest::read(root, &dir)?);
         }
     }
-    let lock_file = root.join(lock_name);
+    let lock_file = root_with(found, &[lock_name]).join(lock_name);
     if !lock_file.is_file() {
         return no_lockfile(&project, lock_name, fix, &members);
     }
-    let label = relative(root, &lock_file);
+    let label = lock_relative(root, &lock_file);
     let lock = parse(&project, &lock_file, &label, fix)?;
     let modules: Result<Vec<ModuleDependencies>, InventoryError> = members.iter().map(|member| module(&project, &lock, &label, fix, member)).collect();
     Ok(DependencyInventory::new(modules?))
@@ -111,7 +111,7 @@ mod tests {
         for (name, content) in files {
             fs::write(root.join(name), content).unwrap();
         }
-        let result = PythonDependencySource.read(&Project { root: root.clone(), build_tool: tool, wrapper: false });
+        let result = PythonDependencySource.read(&Project::new(root.clone(), tool, false));
         let _ = fs::remove_dir_all(&root);
         result
     }
@@ -159,9 +159,25 @@ mod tests {
         fs::create_dir_all(dir.join("requirements")).unwrap();
         fs::write(dir.join("requirements/test.txt"), "t==1\n").unwrap();
         fs::write(dir.join("requirements/notes.md"), "x").unwrap();
-        let inventory = PythonDependencySource.read(&Project { root: dir.clone(), build_tool: BuildTool::Pip, wrapper: false }).unwrap();
+        let inventory = PythonDependencySource.read(&Project::new(dir.clone(), BuildTool::Pip, false)).unwrap();
         let _ = fs::remove_dir_all(&dir);
         let entry = &inventory.modules[0].dependencies[0];
         assert_eq!((entry.id.name.as_str(), entry.scope.name(), entry.source.as_str()), ("t", "test", "requirements/test.txt"));
+    }
+
+    #[test]
+    fn a_lockfile_in_a_folder_above_the_project_is_read_up_to_the_repository_root() {
+        let repo = std::env::temp_dir().join(format!("ward-pywalk-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&repo);
+        fs::create_dir_all(repo.join("app")).unwrap();
+        fs::write(repo.join("app/pyproject.toml"), "[project]\nname = \"x\"\ndependencies = [\"requests\"]\n").unwrap();
+        fs::write(repo.join("uv.lock"), "[").unwrap();
+        let mut project = Project::new(repo.join("app"), BuildTool::Uv, false);
+        project.repository_root = repo.join("app");
+        assert!(PythonDependencySource.read(&project).unwrap_err().reason.contains("no lockfile"));
+        project.repository_root = repo.clone();
+        let error = PythonDependencySource.read(&project).unwrap_err();
+        let _ = fs::remove_dir_all(&repo);
+        assert_eq!((error.subject.as_str(), error.reason.as_str()), ("../uv.lock", "it is not valid TOML"));
     }
 }

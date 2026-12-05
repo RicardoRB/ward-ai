@@ -1,9 +1,10 @@
 //! Reads the inventory of a Node project from the lockfile of its package manager and the
-//! `package.json` of its workspace members.
-//! shortcut: the lockfile must sit in the project root; 0.12.x also looked in the parent folders
-//! up to the repository root, which needs the repository root in `Project`.
+//! `package.json` of its workspace members. The lockfile may sit in a workspace root above the
+//! project, up to the repository root.
 
 use super::lock::NodeLock;
+use crate::infrastructure::dependency::lock_files::{relative as lock_relative, root_with};
+use std::path::Path;
 use super::member::NodeMember;
 use super::resolution::{Located, NodeResolution};
 use super::{bun, npm, pnpm, yarn_berry, yarn_classic};
@@ -29,21 +30,24 @@ impl DependencySource for NodeDependencySource {
     fn read(&self, project: &Project) -> Result<DependencyInventory, InventoryError> {
         let root = project.root.to_string_lossy().into_owned();
         let members = NodeMember::read_all(&project.root);
-        let Some(lock_name) = lock_names(project.build_tool).iter().find(|name| project.root.join(name).is_file()) else {
-            return missing(project, &members);
+        let lock_root = root_with(project, lock_names(project.build_tool));
+        let Some(lock_name) = lock_names(project.build_tool).iter().find(|name| lock_root.join(name).is_file()) else {
+            return missing(project, &members, &lock_root);
         };
-        let lock = parse(&root, project, lock_name)?;
+        let lock_path = lock_relative(&project.root, &lock_root.join(lock_name));
+        let offset = lock_relative(&lock_root, &project.root);
+        let lock = parse(&root, project, &lock_root.join(lock_name), &lock_path)?;
         let workspace: HashMap<String, NodeMember> = members.iter().filter(|member| !member.name.is_empty()).map(|member| (member.name.clone(), member.clone())).collect();
-        let located = Located { root: &root, lock: &lock, lock_path: lock_name, offset: "", workspace: &workspace, executable: project.build_tool.executable() };
+        let located = Located { root: &root, lock: &lock, lock_path: &lock_path, offset: &offset, workspace: &workspace, executable: project.build_tool.executable() };
         let modules: Result<Vec<ModuleDependencies>, InventoryError> = members.iter().map(|member| NodeResolution::new(&located).resolve(member)).collect();
         let inventory = DependencyInventory::new(modules?);
-        log::debug!("event=dependency-source source={lock_name} modules={} entries={}", inventory.modules.len(), inventory.entry_count());
+        log::debug!("event=dependency-source source={lock_path} modules={} entries={}", inventory.modules.len(), inventory.entry_count());
         Ok(inventory)
     }
 }
 
-fn parse(root: &str, project: &Project, name: &str) -> Result<NodeLock, InventoryError> {
-    let text = std::fs::read_to_string(project.root.join(name)).map_err(|_| InventoryError::new(root, name, "it cannot be read", "check the file's permissions"))?;
+fn parse(root: &str, project: &Project, file: &Path, name: &str) -> Result<NodeLock, InventoryError> {
+    let text = std::fs::read_to_string(file).map_err(|_| InventoryError::new(root, name, "it cannot be read", "check the file's permissions"))?;
     let read = match project.build_tool {
         BuildTool::Pnpm => pnpm::read(&text),
         BuildTool::Yarn => yarn(&text),
@@ -63,10 +67,10 @@ fn yarn(text: &str) -> Result<NodeLock, String> {
     }
 }
 
-fn missing(project: &Project, members: &[NodeMember]) -> Result<DependencyInventory, InventoryError> {
+fn missing(project: &Project, members: &[NodeMember], lock_root: &Path) -> Result<DependencyInventory, InventoryError> {
     if members.iter().any(NodeMember::declares_packages) {
         let bun = project.build_tool == BuildTool::Bun;
-        let binary = if bun && project.root.join(BUN_BINARY).is_file() { format!("; {BUN_BINARY} is binary and cannot be read") } else { String::new() };
+        let binary = if bun && lock_root.join(BUN_BINARY).is_file() { format!("; {BUN_BINARY} is binary and cannot be read") } else { String::new() };
         let fix = if bun { "run `bun install --save-text-lockfile`".to_owned() } else { format!("run `{} install`", project.build_tool.executable()) };
         let subject = lock_names(project.build_tool).last().copied().unwrap_or("package-lock.json");
         return Err(InventoryError::new(&project.root.to_string_lossy(), subject, &format!("the project declares dependencies and has no lockfile{binary}"), &fix));
@@ -95,7 +99,7 @@ mod tests {
         for (name, content) in files {
             fs::write(root.join(name), content).unwrap();
         }
-        (Project { root: root.clone(), build_tool: tool, wrapper: false }, root)
+        (Project::new(root.clone(), tool, false), root)
     }
 
     fn reason(files: &[(&str, &str)]) -> String {
@@ -178,5 +182,20 @@ mod tests {
         let entries: Vec<String> = inventory.modules[0].dependencies.iter().map(|d| format!("{} {} {} {}", d.id.name, d.id.version, d.released, d.direct())).collect();
         assert_eq!(entries, vec!["@s/n 3.0.0 true true", "a 1.0.0 true true", "b 1.5.0 true true", "b 2.0.0 false false"]);
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_lockfile_in_a_workspace_root_above_the_project_is_read_up_to_the_repository_root() {
+        let repo = std::env::temp_dir().join(format!("ward-nodewalk-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&repo);
+        fs::create_dir_all(repo.join("web")).unwrap();
+        fs::write(repo.join("web/package.json"), MANIFEST.1).unwrap();
+        fs::write(repo.join("package-lock.json"), "{").unwrap();
+        let mut project = Project::new(repo.join("web"), BuildTool::Npm, false);
+        assert!(NodeDependencySource.read(&project).unwrap_err().reason.contains("no lockfile"));
+        project.repository_root = repo.clone();
+        let error = NodeDependencySource.read(&project).unwrap_err();
+        let _ = fs::remove_dir_all(&repo);
+        assert_eq!((error.subject.as_str(), error.reason.as_str()), ("../package-lock.json", "it is not valid JSON"));
     }
 }

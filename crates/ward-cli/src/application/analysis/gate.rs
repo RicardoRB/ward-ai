@@ -9,7 +9,7 @@ use crate::domain::project::Project;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::rc::Rc;
-use ward_analysis_api::domain::ir::{AnalysisFinding, SourceUnit, finding_order};
+use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit, finding_order};
 use ward_analysis_engine::application::selection::RuleSet;
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleRunResult};
 
@@ -21,6 +21,7 @@ pub struct AnalysisGate {
     toolkit: Rc<RuleToolkit>,
     sources: Rc<dyn SourceUnits>,
     configurations: Rc<dyn RuleConfigurationFiles>,
+    openapi: bool,
 }
 
 impl AnalysisGate {
@@ -31,7 +32,14 @@ impl AnalysisGate {
         toolkit: Rc<RuleToolkit>,
         files: (Rc<dyn SourceUnits>, Rc<dyn RuleConfigurationFiles>),
     ) -> AnalysisGate {
-        AnalysisGate { name: name.to_owned(), settings, focus: focus.to_vec(), toolkit, sources: files.0, configurations: files.1 }
+        AnalysisGate { name: name.to_owned(), settings, focus: focus.to_vec(), toolkit, sources: files.0, configurations: files.1, openapi: false }
+    }
+
+    /// Runs only the OpenAPI rules the rule file chooses, as `openapi-lint` does; by default the
+    /// OpenAPI rules are left out, since they read one specification, not the source files.
+    pub fn only_openapi(mut self) -> AnalysisGate {
+        self.openapi = true;
+        self
     }
 
     /// The rules of the check: the file selects and tunes them, else the check's own list, else all.
@@ -43,6 +51,10 @@ impl AnalysisGate {
             None => RuleSet::of(self.listed(catalog)?),
         };
         if set.problems().is_empty() { Ok(set) } else { Err(set.problems().to_vec()) }
+    }
+
+    fn in_scope(&self, rule: &RuleDefinition) -> bool {
+        rule.languages().contains(&AnalysisLanguage::OpenApi) == self.openapi
     }
 
     fn listed(&self, catalog: &[RuleDefinition]) -> Result<Vec<RuleDefinition>, Vec<String>> {
@@ -94,7 +106,7 @@ impl QualityGate for AnalysisGate {
             Ok(set) => set,
             Err(problems) => return results::configuration_error(&self.name, &problems),
         };
-        let rules: Vec<RuleDefinition> = set.rules().iter().filter(|rule| rule.capability() != RuleCapability::Text).cloned().collect();
+        let rules: Vec<RuleDefinition> = set.rules().iter().filter(|rule| rule.capability() != RuleCapability::Text && self.in_scope(rule)).cloned().collect();
         log::debug!("event=ward-gate rules={}", rules.len());
         match self.sources.read(&project.root, &self.toolkit.languages()) {
             Ok(units) => results::result(&self.name, &self.analyse(&units, &rules, &set), &rules),

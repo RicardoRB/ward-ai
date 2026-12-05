@@ -89,6 +89,17 @@ impl JavaRegex {
             .collect()
     }
 
+    /// Like [`captures_all`](Self::captures_all), but `None` when the engine gave up on `text`
+    /// (it backtracked past its limit), so a caller can tell that from no match.
+    #[must_use]
+    pub fn captures_all_within(&self, text: &str) -> Option<Vec<Captures>> {
+        let mut all = Vec::new();
+        for found in self.regex.captures_iter(text) {
+            all.push(Captures::of(text, &found.ok()?));
+        }
+        Some(all)
+    }
+
     /// The groups of the match when the pattern matches all of `text`, like `Matcher#matches`.
     #[must_use]
     pub fn whole_captures(&self, text: &str) -> Option<Captures> {

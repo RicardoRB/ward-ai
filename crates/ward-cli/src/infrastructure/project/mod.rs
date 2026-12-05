@@ -1,5 +1,6 @@
 //! Finding the project and answering file system questions about paths.
 
+mod discovery;
 mod cargo;
 mod dotnet;
 mod existence;
@@ -12,5 +13,6 @@ mod node;
 mod python;
 mod swift;
 
+pub use discovery::FileSystemProjectDiscovery;
 pub use existence::FilePathExistence;
 pub use filesystem::FileSystemProjectInspection;

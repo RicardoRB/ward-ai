@@ -1,6 +1,7 @@
 //! The parsed `ward.toml`: checks in declaration order, and how profiles and names select them.
 
 use std::fmt;
+use ward_native_gates::domain::api_compat::ApiCompatOptions;
 
 pub const FILE_NAME: &str = "ward.toml";
 pub const DEFAULT_PROFILE: &str = "default";
@@ -109,6 +110,31 @@ pub struct DependencySettings {
     pub vulnerabilities: VulnerabilityOptions,
 }
 
+/// The options of a `secrets` check besides `exclude-paths`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SecretsSettings {
+    /// Also scan the lines every commit added.
+    pub scan_history: bool,
+    /// The first day of the history to scan, as an ISO date; all of it when unset.
+    pub history_since: Option<String>,
+    /// `[checks.<name>.prompts] enabled`: the agent hooks scan prompts with this check.
+    pub scan_prompts: bool,
+}
+
+/// The base ref `openapi-compat` compares against when a check declares none.
+pub const DEFAULT_OPENAPI_BASE: &str = "origin/main";
+
+/// The options of an `openapi-*` check: `spec` and `base`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenApiSettings {
+    /// The project-relative OpenAPI file the check reads.
+    pub spec: String,
+    /// The Git ref `openapi-compat` compares against.
+    pub base: String,
+    /// The `rules-file` of an `openapi-lint` check, when it names one.
+    pub rules_file: Option<String>,
+}
+
 /// One `[checks.<name>]` table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GateConfiguration {
@@ -123,8 +149,13 @@ pub struct GateConfiguration {
     pub analysis: AnalysisSettings,
     /// `exclude-paths` of a `secrets` check: globs of root-relative paths it does not scan.
     pub exclude_paths: Vec<String>,
+    pub secrets: SecretsSettings,
     pub coverage: CoverageSettings,
     pub dependencies: DependencySettings,
+    /// `spec` and `base` of an `openapi-*` check; none for other checks and for a disabled one without `spec`.
+    pub openapi: Option<OpenApiSettings>,
+    /// `base`, `include` and `modules` of an `api-compat` check.
+    pub api_compat: ApiCompatOptions,
 }
 
 impl GateConfiguration {
@@ -140,8 +171,11 @@ impl GateConfiguration {
             minimum: None,
             analysis: AnalysisSettings::default(),
             exclude_paths: Vec::new(),
+            secrets: SecretsSettings::default(),
             coverage: CoverageSettings::default(),
             dependencies: DependencySettings::default(),
+            openapi: None,
+            api_compat: ApiCompatOptions::default(),
         }
     }
 

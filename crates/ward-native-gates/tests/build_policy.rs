@@ -36,7 +36,7 @@ fn options(folder: &Path) -> HashMap<String, String> {
 fn findings(folder: &Path, rule: BuildRule, readers: Vec<Box<dyn BuildModelReader>>, tool: BuildTool) -> Vec<String> {
     let files = FileSystemBuildFiles::new(readers);
     let gate = BuildPolicyGate { name: "policy".to_owned(), files: &files, inventory: &NoInventory };
-    let project = Project { root: folder.to_path_buf(), build_tool: tool, wrapper: false };
+    let project = Project::new(folder.to_path_buf(), tool, false);
     let setting = BuildPolicySetting { rule, warning: false, options: options(folder) };
     match gate.findings(&project, &[setting]) {
         Ok(found) => found.iter().map(|finding| format!("{}:{}", finding.file.clone().unwrap_or_default(), finding.line.unwrap_or(0))).collect(),
