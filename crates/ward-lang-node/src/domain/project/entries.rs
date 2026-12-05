@@ -2,7 +2,8 @@
 //! and config files. Unused-file and unused-export reports skip them.
 
 use super::manifest::Value;
-use super::manifests::{Manifest, by_directory, scripts};
+use super::manifests::{Manifest, by_directory};
+use super::tool_commands;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -15,20 +16,23 @@ static SCRIPT_SOURCE: LazyLock<JavaRegex> = LazyLock::new(|| {
     JavaRegex::new("<script[^>]*\\ssrc\\s*=\\s*[\"']([^\"']+)[\"']").expect("the script pattern")
 });
 
-const SOURCE_EXTENSIONS: [&str; 8] = ["ts", "tsx", "js", "jsx", "mjs", "cjs", "mts", "cts"];
+pub(super) const SOURCE_EXTENSIONS: [&str; 8] = ["ts", "tsx", "js", "jsx", "mjs", "cjs", "mts", "cts"];
 const ROLES: [&str; 3] = ["test", "spec", "config"];
 const INDEX: &str = "index";
 
 /// The project files that are entry points: the manifest fields that name a file (main, module,
-/// types, bin, exports) and the script arguments that name a source file, resolved from the
-/// manifest's directory, the scripts the root `index.html` loads, and by convention an index file,
-/// a test or a config file.
+/// types, bin, exports), the source files that a script or a `ward.toml` gate command names,
+/// resolved from the manifest's directory, the config files of the tools the project uses, the
+/// scripts the root `index.html` loads, and by convention an index file, a test or a config file.
 #[must_use]
 pub fn entry_paths(files: &ProjectFiles, paths: &BTreeSet<String>) -> BTreeSet<String> {
     let mut entries = conventional_entries(paths);
     entries.extend(index_html_entries(files, paths));
-    for owner in by_directory(files).values() {
-        entries.extend(script_entries(owner, paths));
+    let manifests = by_directory(files);
+    let commands = tool_commands::of(files, manifests.values());
+    entries.extend(tool_commands::sources(&commands, paths));
+    entries.extend(tool_commands::tool_configs(&commands, manifests.values(), paths));
+    for owner in manifests.values() {
         entries.extend(field_entries(owner, paths));
     }
     entries
@@ -49,21 +53,6 @@ fn index_html_entries(files: &ProjectFiles, paths: &BTreeSet<String>) -> BTreeSe
         })
         .filter(|path| paths.contains(path))
         .collect()
-}
-
-/// The source files that a manifest's scripts name.
-fn script_entries(owner: &Manifest, paths: &BTreeSet<String>) -> BTreeSet<String> {
-    scripts(&owner.manifest)
-        .iter()
-        .flat_map(|script| script.split_whitespace())
-        .map(|token| resolve_from(&owner.directory, token))
-        .filter(|path| is_source_file(path) && paths.contains(path))
-        .collect()
-}
-
-fn is_source_file(path: &str) -> bool {
-    path.rsplit_once('.')
-        .is_some_and(|(_, extension)| SOURCE_EXTENSIONS.contains(&extension))
 }
 
 /// The files that a manifest's entry fields name.
@@ -112,15 +101,27 @@ fn wildcard_matches(pattern: &str, path: &str) -> bool {
     remaining.len() >= last.len() && remaining.ends_with(last)
 }
 
-/// The project-relative path of `value` written relative to the manifest's directory.
+/// The project-relative path of `value` written relative to `directory`, with `.` and `..`
+/// segments folded. A value that climbs out of the project is kept as written.
 #[must_use]
 pub fn resolve_from(directory: &str, value: &str) -> String {
-    let relative = value.strip_prefix("./").unwrap_or(value);
-    if directory.is_empty() {
-        relative.to_owned()
-    } else {
-        format!("{directory}/{relative}")
+    let mut segments: Vec<&str> = Vec::new();
+    for part in directory.split('/').chain(value.split('/')) {
+        match part {
+            ".." => {
+                if segments.pop().is_none() {
+                    return if directory.is_empty() {
+                        value.to_owned()
+                    } else {
+                        format!("{directory}/{value}")
+                    };
+                }
+            }
+            "" | "." => {}
+            _ => segments.push(part),
+        }
     }
+    segments.join("/")
 }
 
 /// The paths among `paths` that are entry points by convention.
