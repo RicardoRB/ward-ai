@@ -23,3 +23,4 @@ mod tokens;
 mod validated;
 
 pub use control_flow::PythonControlFlow;
+pub use syntax::always_runs;

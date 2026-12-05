@@ -1,7 +1,7 @@
 //! What every Python check shares: a place found in a tree, and the check built around a finder.
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
-use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, UnitViews};
+use ward_analysis_engine::domain::check::{FlowView, RuleCheck, ScopeView, UnitViews};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -125,6 +125,45 @@ impl RuleCheck for ScopedCheck {
             return Vec::new();
         };
         (self.find)(root, unit, view)
+            .into_iter()
+            .map(|hit| RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value)))
+            .collect()
+    }
+}
+
+/// A finder that reads the control-flow graphs of the unit.
+pub type FlowFind = fn(&SyntaxNode, &FlowView) -> Vec<Hit>;
+
+/// A check that reads the control-flow graphs of a unit and reports its message at each place.
+pub struct FlowCheck {
+    message: String,
+    find: FlowFind,
+}
+
+impl FlowCheck {
+    /// A check with the message of the rule.
+    #[must_use]
+    pub const fn new(message: String, find: FlowFind) -> Self {
+        Self { message, find }
+    }
+}
+
+impl RuleCheck for FlowCheck {
+    /// Finds nothing: without the graphs of the unit the check has nothing to read.
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn matches_viewed(
+        &self,
+        root: &SyntaxNode,
+        _unit: &SourceUnit,
+        views: &UnitViews,
+    ) -> Vec<RuleMatch> {
+        let Some(flow) = &views.flow else {
+            return Vec::new();
+        };
+        (self.find)(root, flow)
             .into_iter()
             .map(|hit| RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value)))
             .collect()

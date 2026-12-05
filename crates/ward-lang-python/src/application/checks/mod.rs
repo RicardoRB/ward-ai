@@ -1,10 +1,11 @@
 //! The declarative checks that only Python rules use, and the providers a Python run registers.
 mod configured;
+mod flowed;
 mod scoped;
 mod simple;
 
 use crate::domain::checks::support::{
-    Find, FindBoxed, FindCheck, ScopedBoxed, ScopedCheck, UnitScopedBoxed,
+    Find, FindBoxed, FindCheck, FlowCheck, FlowFind, ScopedBoxed, ScopedCheck, UnitScopedBoxed,
 };
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
@@ -20,6 +21,16 @@ pub(crate) fn message_only(find: Find) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
         let check = FindCheck::new(body.required("message")?, Box::new(find));
         Ok(BuiltCheck::Unit(Box::new(check)))
+    })
+}
+
+/// A check whose finder reads the control-flow graphs of the unit.
+pub(crate) fn flow(find: FlowFind) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        Ok(BuiltCheck::Unit(Box::new(FlowCheck::new(
+            body.required("message")?,
+            find,
+        ))))
     })
 }
 
@@ -91,6 +102,7 @@ impl CheckProvider for PythonCheckProvider {
         all.extend(simple::checks());
         all.extend(configured::checks());
         all.extend(scoped::checks());
+        all.extend(flowed::checks());
         all
     }
 }
