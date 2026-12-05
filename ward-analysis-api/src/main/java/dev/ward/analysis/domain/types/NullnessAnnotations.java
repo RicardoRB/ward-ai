@@ -78,7 +78,7 @@ public final class NullnessAnnotations {
       final Nullness scoped = SCOPES.get(name);
       if (scoped != null) {
         if (LOGGER.isLoggable(Level.FINE)) {
-          LOGGER.fine("event=nullness-scope scope=" + name);
+          LOGGER.finer("event=nullness-scope scope=" + name);
         }
         return scoped;
       }

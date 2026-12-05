@@ -30,6 +30,7 @@ final class RustKinds {
   static final String COMPOUND_ASSIGN = "compoundAssignOperator";
   static final String STRING_LITERAL = "STRING_LITERAL";
   static final String RAW_STRING_LITERAL = "RAW_STRING_LITERAL";
+  static final String CALL_PARAMS = "callParams";
 
   static final String LET = "'let'";
   static final String EQUALS = "'='";
@@ -43,6 +44,13 @@ final class RustKinds {
   static final String RETURN = "'return'";
   static final String BREAK = "'break'";
   static final String CONTINUE = "'continue'";
+  static final String RANGE = "'..'";
+  static final String RANGE_TO = "'..='";
+  static final String PAREN = "'('";
+  static final String BRACKET = "'['";
+  static final String PLUS = "'+'";
+  static final String SHL = "shl";
+  static final String SHR = "shr";
 
   private RustKinds() {}
 }

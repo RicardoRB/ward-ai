@@ -6,7 +6,6 @@ import dev.ward.analysis.domain.ir.SyntaxNode;
 import dev.ward.analysis.domain.node.NodeFileFacts;
 import dev.ward.analysis.domain.node.NodeFileFacts.MemberUsage;
 import dev.ward.analysis.domain.node.NodeModuleResolver;
-import dev.ward.analysis.domain.node.NodeProjectLayout;
 import dev.ward.analysis.domain.rule.ProjectFiles;
 import dev.ward.analysis.domain.rule.ProjectMatch;
 import dev.ward.analysis.domain.rule.RuleMatch;
@@ -58,8 +57,7 @@ public final class NodeUnusedMemberCheck implements RuleCheck, ProjectCheck {
       SyntaxNode> trees,
       final ProjectFiles files
   ) {
-    final NodeModuleResolver resolver =
-        new NodeModuleResolver(new NodeProjectLayout(trees.keySet(), List.of(), List.of()));
+    final NodeModuleResolver resolver = NodeTsPaths.resolver(trees.keySet(), files);
     final List<ProjectMatch> found = new ArrayList<>();
     trees.forEach(
         (path, tree) -> {

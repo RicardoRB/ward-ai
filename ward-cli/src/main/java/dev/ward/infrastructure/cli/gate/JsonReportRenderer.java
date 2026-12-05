@@ -2,6 +2,7 @@ package dev.ward.infrastructure.cli.gate;
 
 import dev.ward.domain.gate.CheckReport;
 import dev.ward.domain.gate.Finding;
+import dev.ward.domain.gate.FindingScope;
 import dev.ward.domain.gate.GateFindings;
 import dev.ward.domain.gate.GateOutputVisibility;
 import dev.ward.domain.gate.GatePrerequisite;
@@ -227,11 +228,15 @@ public class JsonReportRenderer {
       int findingsHidden,
       boolean findingsTruncated,
       String scope,
-      PrerequisiteDto prerequisite
+      PrerequisiteDto prerequisite,
+      @JsonProperty(include = JsonProperty.Include.NON_EMPTY) List<SuppressedDto> suppressed,
+      @JsonProperty(include = JsonProperty.Include.NON_NULL) ScopeCountsDto findingsByScope,
+      @JsonProperty(include = JsonProperty.Include.NON_NULL) Integer vendoredSkipped
   ) {
-    /** Copies the findings. */
+    /** Copies the findings and the suppressed findings. */
     public CheckDto {
       findings = List.copyOf(findings);
+      suppressed = List.copyOf(suppressed);
     }
 
     static CheckDto from(final GateResult result, final SeverityThreshold threshold) {
@@ -257,7 +262,10 @@ public class JsonReportRenderer {
           visible.hidden(),
           visible.truncated(),
           result.scope() == null ? null : result.scope().label(),
-          result.prerequisite() == null ? null : PrerequisiteDto.from(result.prerequisite())
+          result.prerequisite() == null ? null : PrerequisiteDto.from(result.prerequisite()),
+          SuppressedDto.allOf(result.findings().suppressed()),
+          ScopeCountsDto.of(result.findings()),
+          result.findings().vendoredSkipped() == 0 ? null : result.findings().vendoredSkipped()
       );
     }
 
@@ -311,6 +319,7 @@ public class JsonReportRenderer {
     public Integer line;
     public Integer column;
     public String helpUri;
+    public String scope;
 
     @JsonProperty(include = JsonProperty.Include.NON_EMPTY)
     public List<PathStepDto> path;
@@ -331,6 +340,7 @@ public class JsonReportRenderer {
       dto.line = finding.line();
       dto.column = finding.column();
       dto.helpUri = finding.helpUri();
+      dto.scope = FindingScope.of(finding).label();
       dto.path = PathStepDto.allOf(finding.path());
       dto.confidence = finding.confidence();
       dto.assumptions = finding.assumptions();

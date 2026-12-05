@@ -44,7 +44,7 @@ final class FlowEnums {
     if (close < 0) {
       return NONE;
     }
-    LOG.fine("rewriting a Flow enum");
+    LOG.finer("rewriting a Flow enum");
     blanker.blank(at + 2, open);
     blanker.blank(open + 1, close);
     final int brace = tokens.at(open).start();

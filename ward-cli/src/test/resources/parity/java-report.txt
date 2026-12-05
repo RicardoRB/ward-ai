@@ -1,16 +1,16 @@
 # Java parity report: Ward rules against Checkstyle 14.5.0, PMD 7.30.0, SpotBugs 4.10.5,
 # Error Prone 2.53.0 with NullAway 0.14.4.
 # rule, tool, tool id, outcome, note. Regenerate with -Dward.parity.write=true.
-# - no-counterpart: 53
+# - no-counterpart: 54
 # checkstyle agree: 79
 # checkstyle agree-lines: 43
 # checkstyle anchor-differs: 3
 # checkstyle approximation: 18
 # checkstyle tool-silent: 8
 # errorprone agree: 20
-# errorprone agree-lines: 66
+# errorprone agree-lines: 65
 # errorprone anchor-differs: 1
-# errorprone approximation: 9
+# errorprone approximation: 10
 # errorprone not-comparable: 121
 # errorprone tool-silent: 13
 # nullaway agree-lines: 4
@@ -23,9 +23,9 @@
 # pmd anchor-differs: 19
 # pmd approximation: 26
 # pmd tool-silent: 34
-# spotbugs agree-lines: 168
+# spotbugs agree-lines: 167
 # spotbugs anchor-differs: 39
-# spotbugs approximation: 18
+# spotbugs approximation: 19
 # spotbugs not-comparable: 124
 # spotbugs tool-silent: 122
 aa-assertion-of-arguments	spotbugs	AA_ASSERTION_OF_ARGUMENTS	tool-silent	the tool reports nothing on the fixture, which may need its configuration, resolved types or a bytecode shape
@@ -236,7 +236,7 @@ declaration-order	checkstyle	DeclarationOrder	agree
 deduplicate-constants	errorprone	DeduplicateConstants	tool-silent	the tool reports nothing on the fixture, which may need its configuration, resolved types or a bytecode shape
 default-label-not-last-in-switch	pmd	DefaultLabelNotLastInSwitch	agree	
 dep-ann	errorprone	DepAnn	agree-lines	
-dereference-nullable	nullaway	DEREFERENCE_NULLABLE	approximation	NullAway also reports the dereference after a guard by an emptiness helper such as StringUtils.hasText (passing line 45), whose null contract it does not read; Ward knows a short list of those helpers
+dereference-nullable	nullaway	DEREFERENCE_NULLABLE	approximation	NullAway also reports the dereference after a guard by an emptiness helper such as StringUtils.hasText (passing line 45), whose null contract it does not read; Ward knows a short list of those helpers; NullAway also reports a nullable field in a private helper whose every call in the class is preceded by a check of that field (early return, throw, requireNonNull or an if around the call, passing-callers.java), because it reads each method alone, while Ward follows the check into the helper
 dereference-with-null-branch	errorprone	DereferenceWithNullBranch	agree-lines	
 design-for-extension	checkstyle	DesignForExtension	agree-lines	
 detached-test-case	pmd	DetachedTestCase	agree-lines	
@@ -375,7 +375,7 @@ equals-null	errorprone	EqualsNull	agree-lines
 equals-null	pmd	EqualsNull	agree	
 equals-on-unrelated-types	spotbugs	EC_UNRELATED_TYPES	agree-lines	
 equals-reference	errorprone	EqualsReference	agree-lines	
-equals-wrong-thing	errorprone	EqualsWrongThing	agree-lines	
+equals-wrong-thing	errorprone	EqualsWrongThing	approximation	Error Prone compares fields only (line 13); Ward also follows an accessor that returns another field, as in name.equals(that.value()) where value() returns label (line 31, #1027)
 es-comparing-parameter-string-with-eq	spotbugs	ES_COMPARING_PARAMETER_STRING_WITH_EQ	approximation	SpotBugs also reports == on a local String and on a field of the passing fixture (lines 5, 6); Ward reports only parameters
 example-add-needs-fix	-	-	no-counterpart	
 example-constant-name	-	-	no-counterpart	
@@ -571,6 +571,7 @@ invalid-param	errorprone	InvalidParam	agree
 invalid-pattern-syntax	errorprone	InvalidPatternSyntax	not-comparable	the fixture does not compile
 invalid-time-zone-id	errorprone	InvalidTimeZoneID	not-comparable	the fixture does not compile
 invalid-zone-id	errorprone	InvalidZoneId	not-comparable	the fixture does not compile
+inverted-length-guard	-	-	no-counterpart	
 io-appending-to-object-output-stream	spotbugs	IO_APPENDING_TO_OBJECT_OUTPUT_STREAM	not-comparable	the fixture does not compile
 ip-parameter-is-dead-but-overwritten	spotbugs	IP_PARAMETER_IS_DEAD_BUT_OVERWRITTEN	anchor-differs	tool lines [3], on passing [], fixture [2]
 is-field-not-guarded	spotbugs	IS_FIELD_NOT_GUARDED	approximation	SpotBugs reports nothing on the violating fixture and reports the passing one (line 22); Ward reports the unguarded read (line 8)
@@ -952,7 +953,7 @@ rv-negating-result-of-compareto	spotbugs	RV_NEGATING_RESULT_OF_COMPARETO	not-com
 rv-rem-of-hashcode	spotbugs	RV_REM_OF_HASHCODE	tool-silent	the tool reports nothing on the fixture, which may need its configuration, resolved types or a bytecode shape
 rv-rem-of-random-int	spotbugs	RV_REM_OF_RANDOM_INT	tool-silent	the tool reports nothing on the fixture, which may need its configuration, resolved types or a bytecode shape
 rv-return-value-ignored	spotbugs	RV_RETURN_VALUE_IGNORED	agree-lines	
-rv-return-value-ignored-bad-practice	spotbugs	RV_RETURN_VALUE_IGNORED_BAD_PRACTICE	agree-lines	
+rv-return-value-ignored-bad-practice	spotbugs	RV_RETURN_VALUE_IGNORED_BAD_PRACTICE	approximation	SpotBugs reports the ignored File.delete (line 5) but not the ignored Lock.tryLock results (lines 6 to 9), which Ward adds to this rule (#1002)
 rv-return-value-ignored-inferred	spotbugs	RV_RETURN_VALUE_IGNORED_INFERRED	tool-silent	the tool reports nothing on the fixture, which may need its configuration, resolved types or a bytecode shape
 rv-return-value-ignored-no-side-effect	spotbugs	RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT	agree-lines	
 rv-return-value-of-putifabsent-ignored	spotbugs	RV_RETURN_VALUE_OF_PUTIFABSENT_IGNORED	tool-silent	the tool reports nothing on the fixture, which may need its configuration, resolved types or a bytecode shape

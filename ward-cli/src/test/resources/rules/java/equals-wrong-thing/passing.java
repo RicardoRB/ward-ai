@@ -29,3 +29,25 @@ class Sample {
     return Objects.equals(this.first, that.first) && Objects.equals(second, that.second);
   }
 }
+
+class Named {
+  private String name;
+  private java.util.List<String> paths;
+
+  public String value() {
+    return name;
+  }
+
+  public java.util.List<String> getResolvedPaths() {
+    return this.paths;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (!(o instanceof Named)) {
+      return false;
+    }
+    Named that = (Named) o;
+    return this.name.equals(that.value()) && Objects.equals(paths, that.getResolvedPaths());
+  }
+}

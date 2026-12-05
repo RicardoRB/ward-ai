@@ -111,7 +111,9 @@ class KotlinStructuralGateTest {
             null,
             null,
             null,
-            null
+            null,
+            true,
+            false
         );
     return AnalysisGates.create(check, ports());
   }

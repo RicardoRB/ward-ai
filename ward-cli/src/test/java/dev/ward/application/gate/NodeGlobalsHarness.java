@@ -74,7 +74,9 @@ final class NodeGlobalsHarness {
             null,
             null,
             null,
-            null
+            null,
+            true,
+            false
         );
     return AnalysisGates.create(check, ports());
   }

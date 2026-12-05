@@ -78,7 +78,7 @@ public final class FlowStripper {
    * @return text of the same length, with the same line breaks
    */
   public static String stripAlways(final String text) {
-    LOG.fine("stripping Flow type syntax");
+    LOG.finer("stripping Flow type syntax");
     final FlowStripper stripper = new FlowStripper(text);
     stripper.run();
     return stripper.blanker.result();

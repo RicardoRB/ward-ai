@@ -112,7 +112,9 @@ class SecretGateTestSupport {
         null,
         null,
         null,
-        null
+        null,
+        true,
+        false
     );
   }
 

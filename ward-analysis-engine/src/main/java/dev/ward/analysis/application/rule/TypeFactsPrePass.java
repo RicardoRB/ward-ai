@@ -52,7 +52,7 @@ public final class TypeFactsPrePass {
       return UnitTypeFacts.none();
     }
     if (LOGGER.isLoggable(Level.FINE)) {
-      LOGGER.fine("event=type-facts-request spans=" + spans.size() + " kinds=" + kinds.size());
+      LOGGER.finer("event=type-facts-request spans=" + spans.size() + " kinds=" + kinds.size());
     }
     return facts.factsOf(unit, spans, kinds);
   }

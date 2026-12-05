@@ -116,3 +116,34 @@ name = "parseInt"
 [[sanitizers]]
 kind = "call"
 name = "parseFloat"
+
+# A lookup call finds an element that already exists: an untrusted selector or id picks which one,
+# it adds no markup, so the argument is not part of the markup that the element's content holds.
+
+[[sanitizers]]
+kind = "call"
+name = "querySelector"
+
+[[sanitizers]]
+kind = "call"
+name = "querySelectorAll"
+
+[[sanitizers]]
+kind = "call"
+name = "getElementById"
+
+[[sanitizers]]
+kind = "call"
+name = "getElementsByClassName"
+
+[[sanitizers]]
+kind = "call"
+name = "getElementsByName"
+
+[[sanitizers]]
+kind = "call"
+name = "getElementsByTagName"
+
+[[sanitizers]]
+kind = "call"
+name = "closest"

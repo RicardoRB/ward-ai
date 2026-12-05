@@ -9,6 +9,7 @@ import java.util.Set;
 
 /** Reads the type references of TypeScript and declares its type parameters. */
 final class NodeScopeTypeRefs {
+  private static final int NO_SCOPE = -1;
   private static final String TYPE_PARAMETER = "typeParameter";
 
   private static final String TYPE_QUERY = "typeQuery";
@@ -20,7 +21,7 @@ final class NodeScopeTypeRefs {
   private static final String CONDITIONAL = "conditionalType";
   private static final String MAPPED = "mappedType";
   private static final Set<String> SIGNATURES =
-      Set.of("callSignature", "functionType", "constructorType");
+      Set.of("callSignature", "constructSignature", "functionType", "constructorType");
 
   private static final Set<String> PARAMETER_KINDS =
       Set.of("requiredParameter", "optionalParameter", "restParameter");
@@ -29,6 +30,9 @@ final class NodeScopeTypeRefs {
   final NodeScopeTypeReads reads;
 
   private final NodeScopeExpressions walk;
+
+  /** The scope of the innermost conditional type being read, or {@link #NO_SCOPE} outside one. */
+  private int conditionalScope = NO_SCOPE;
 
   NodeScopeTypeRefs(final NodeScopeExpressions walk) {
     this.walk = walk;
@@ -56,7 +60,10 @@ final class NodeScopeTypeRefs {
     }
   }
 
-  /** {@code infer X} declares the type variable {@code X} for the true branch of its condition. */
+  /**
+   * {@code infer X} declares the type variable {@code X} for the true branch of its condition, even
+   * when the clause sits inside a function type of the {@code extends} clause.
+   */
   private void declareInferred(final SyntaxNode node) {
     NodeLeaves.of(node).stream()
         .filter(NodeScopeNames::isName)
@@ -64,7 +71,8 @@ final class NodeScopeTypeRefs {
         .findFirst()
         .ifPresent(
             name ->
-                walk.builder.declare(
+                walk.builder.declareIn(
+                    conditionalScope == NO_SCOPE ? walk.builder.current() : conditionalScope,
                     NodeFlowSyntax.text(name),
                     BindingKind.TYPE,
                     name.span(),
@@ -75,8 +83,10 @@ final class NodeScopeTypeRefs {
 
   /** A conditional type owns the variables its {@code infer} clauses declare. */
   private void conditional(final SyntaxNode node) {
-    walk.builder.open(ScopeKind.FUNCTION, node.span());
+    final int outer = conditionalScope;
+    conditionalScope = walk.builder.open(ScopeKind.FUNCTION, node.span());
     node.children().forEach(this::types);
+    conditionalScope = outer;
     walk.builder.close();
   }
 

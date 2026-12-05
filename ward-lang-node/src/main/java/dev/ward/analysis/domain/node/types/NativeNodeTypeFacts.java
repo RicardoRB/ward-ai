@@ -74,7 +74,9 @@ public final class NativeNodeTypeFacts implements TypeFacts {
       }
     }
     if (LOGGER.isLoggable(Level.FINE)) {
-      LOGGER.fine("event=native-type-facts language=" + unit.language() + " spans=" + spans.size());
+      LOGGER.finer(
+          "event=native-type-facts language=" + unit.language() + " spans=" + spans.size()
+      );
     }
     return new UnitTypeFacts(facts);
   }

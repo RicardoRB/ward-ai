@@ -81,7 +81,7 @@ enum GenericKind {
           option("min-length", RuleOptionType.INTEGER)
       )
   ),
-  DUPLICATE("duplicate", List.of("items", "key"), List.of());
+  DUPLICATE("duplicate", List.of("items", "key", "accessors"), List.of());
 
   /** The keys every generic kind accepts: the node kinds, the shared filters and the message. */
   private static final List<String> SHARED =

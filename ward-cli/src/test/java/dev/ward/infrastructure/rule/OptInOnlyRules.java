@@ -36,6 +36,9 @@ public final class OptInOnlyRules {
     ids.add("ward:java/avoid-no-argument-super-constructor-call");
     // an Android-only compatibility rule must not run on every JVM project (#686)
     ids.add("ward:java/static-or-default-interface-method");
+    // each contradicts its opposite rule of the Clippy pair, so a project picks one (#682)
+    ids.add("ward:rust/separated-literal-suffix");
+    ids.add("ward:rust/pub-with-shorthand");
     try (InputStream stream = OptInOnlyRules.class.getResourceAsStream(DROPPED)) {
       new String(stream.readAllBytes(), StandardCharsets.UTF_8)
           .lines()

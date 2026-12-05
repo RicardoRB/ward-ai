@@ -5,6 +5,7 @@ import dev.ward.analysis.domain.port.LanguageFrontend;
 import dev.ward.analysis.domain.port.TypeFacts;
 import dev.ward.analysis.domain.python.PythonStubs;
 import dev.ward.analysis.domain.python.PythonTypeFacts;
+import dev.ward.analysis.domain.rust.RustTypeFacts;
 import dev.ward.analysis.domain.types.CachedTypeFacts;
 import dev.ward.infrastructure.analysis.jvm.NativeJvmTypes;
 import dev.ward.infrastructure.analysis.node.NativeNodeTypes;
@@ -18,7 +19,8 @@ import java.util.Optional;
 /**
  * Wires the native type-fact sources of one project, by language. The JVM resolver (#367) answers
  * Java and Kotlin, the Swift resolver (#370) answers Swift, the Python resolver (#369) answers
- * Python, and the Node resolver (#368) answers TypeScript and JavaScript.
+ * Python, the Node resolver (#368) answers TypeScript and JavaScript, and the Rust resolver (#681)
+ * answers Rust from the source of each file alone.
  */
 final class NativeTypeFactsBindings {
   private NativeTypeFactsBindings() {}
@@ -55,6 +57,7 @@ final class NativeTypeFactsBindings {
     sources.put(AnalysisLanguage.TYPESCRIPT, node);
     sources.put(AnalysisLanguage.JAVASCRIPT, node);
     sources.put(AnalysisLanguage.SWIFT, new NativeSwiftTypes(projectRoot, frontend));
+    sources.put(AnalysisLanguage.RUST, new CachedTypeFacts(new RustTypeFacts(frontend), ""));
     final PythonStubs stubs = new PythonStubs(frontend, new PythonStubFiles(projectRoot)::text);
     sources.put(
         AnalysisLanguage.PYTHON,

@@ -91,7 +91,9 @@ final class OpenApiGateFixtures {
                 null,
                 null,
                 null,
-                null
+                null,
+                true,
+                false
             ),
             PROJECT
         );

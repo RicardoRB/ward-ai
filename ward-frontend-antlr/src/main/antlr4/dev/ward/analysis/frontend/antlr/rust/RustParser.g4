@@ -1060,6 +1060,7 @@ genericArgsBindings
 
 genericArgsBinding
     : identifier EQ type_
+    | identifier COLON typeParamBounds
     ;
 
 qualifiedPathInExpression

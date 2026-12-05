@@ -94,7 +94,7 @@ final class FlowMatches {
     if (arms.isEmpty()) {
       return NONE;
     }
-    LOG.fine("rewriting a Flow match");
+    LOG.finer("rewriting a Flow match");
     if (statement && tokens.is(arms.get(0).arrow() + 1, JavaScriptLexer.OpenBrace)) {
       asStatement(at, arms);
     } else {

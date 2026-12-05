@@ -45,7 +45,7 @@ class TomlVulnerabilitiesParserTest {
                 + AGE
                 + "\n"
         );
-    assertThat(check.vulnerabilities()).isEqualTo(new VulnerabilityOptions("high", AGE));
+    assertThat(check.vulnerabilities()).isEqualTo(new VulnerabilityOptions("high", AGE, false));
   }
 
   @Test
@@ -74,6 +74,36 @@ class TomlVulnerabilitiesParserTest {
                 "version = 2\n\n[checks.tests]\ncommand = \"./mvnw test\"\nmax-age-days = "
                     + AGE
                     + "\n"
+            )
+    )
+        .isInstanceOf(WardException.class)
+        .hasMessageContaining("only supported for the vulnerabilities check");
+  }
+
+  @Test
+  void resolveDefaultsToTheBuildToolAndAcceptsBothValues() throws IOException {
+    assertThat(check("uses = \"vulnerabilities\"\n").vulnerabilities().lockfileOnly()).isFalse();
+    assertThat(check("resolve = \"build-tool\"\n").vulnerabilities().lockfileOnly()).isFalse();
+    assertThat(check("resolve = \"lockfile-only\"\n").vulnerabilities().lockfileOnly()).isTrue();
+  }
+
+  @Test
+  void rejectsAnUnknownResolveValueAndNamesTheValidOnes() {
+    assertThatThrownBy(() -> check("resolve = \"offline\"\n"))
+        .isInstanceOf(WardException.class)
+        .hasMessageContaining("resolve")
+        .hasMessageContaining("build-tool")
+        .hasMessageContaining("lockfile-only");
+  }
+
+  @Test
+  void rejectsResolveOnAnotherCheck() {
+    assertThatThrownBy(
+        () ->
+            read(
+                reader,
+                dir,
+                "version = 2\n\n[checks.tests]\ncommand = \"./mvnw test\"\nresolve = \"lockfile-only\"\n"
             )
     )
         .isInstanceOf(WardException.class)

@@ -51,7 +51,7 @@ In the project root and in each module that a build file lists (Maven `<modules>
 | Gradle | `build.gradle`, `build.gradle.kts`, `settings.gradle`, `settings.gradle.kts`, `gradle/libs.versions.toml`, `gradle/wrapper/gradle-wrapper.properties` |
 | Node | `package.json` |
 | Python | `pyproject.toml` (`requirements*.txt` is not read) |
-| Cargo | `Cargo.toml`: `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, `[target.*.…]` and `[workspace.dependencies]` |
+| Cargo | `Cargo.toml`: `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, `[target.*.…]` and `[workspace.dependencies]`, `[package]` metadata, `[features]` and `Cargo.lock` |
 | .NET | `*.csproj`, `*.fsproj`, `*.vbproj`, `Directory.Packages.props`, `Directory.Build.props` (`PackageReference` and `PackageVersion`; a version that is an MSBuild property is reported as undeterminable) |
 
 The tree is never walked, so a fixture project under `src/test/resources` is not read. A file that
@@ -73,6 +73,11 @@ says the version cannot be determined from the file. A plugin applied without a 
 | `ward:build/no-dynamic-version` | `strict` | A version that can resolve differently later: a Maven range, `LATEST`, `RELEASE` or `SNAPSHOT`; a Gradle `+`, `latest.*` or range; a Node dist-tag, wildcard or range; a Python requirement with no pin; a Cargo `*` or `1.*` version, or a caret, tilde or comparison range with no `Cargo.lock`. `=1.2.3` is exact; a NuGet floating version such as `1.*`, or a range. |
 | `ward:build/minimum-build-tool-version` | `strict` | A declared build tool version below the minimum: the Maven or Gradle wrapper, `packageManager` in `package.json`, `required-version` of uv. |
 | `ward:build/duplicate-dependency-declaration` | `strict` | A Maven dependency declared twice with the same group, artifact, type and classifier in one section, or a Cargo crate declared twice in one dependency table (a `package = "…"` rename counts as the crate it names); both Cargo lines are reported; a NuGet package declared twice in one project file under the same `ItemGroup` condition. |
+| `ward:build/cargo-common-metadata` | `strict` | A Cargo package that can be published and lacks `description`, `license` or `license-file`, `repository`, `keywords` or `categories` (an empty value counts as missing; `publish = false` and `publish = []` exempt the package; a value inherited with `workspace = true` counts as present). One finding lists the missing fields. Follows Clippy `cargo_common_metadata`. |
+| `ward:build/multiple-crate-versions` | `strict` | A crate that `Cargo.lock` lists with more than one version. The finding names the versions and sits at the first entry of the lockfile. A project without a `Cargo.lock` has no finding. Follows Clippy `multiple_crate_versions`. |
+| `ward:build/negative-feature-names` | `strict` | A Cargo feature whose name starts with `no-`, `no_`, `not-` or `not_` and has more after it. Follows Clippy `negative_feature_names`. |
+| `ward:build/redundant-feature-names` | `strict` | A Cargo feature whose name starts with `use-`, `use_`, `with-` or `with_`, or ends with `-support` or `_support`, and has more besides. Follows Clippy `redundant_feature_names`. |
+| `ward:build/wildcard-dependencies` | `strict` | A Cargo dependency from a registry whose version is `*`, in a dependency, dev-dependency or build-dependency table, also under `target` and `workspace`. A path or git dependency is left out. `1.*` is not a wildcard here (see `no-dynamic-version`). Follows Clippy `wildcard_dependencies`. |
 | `ward:build/dependency-convergence` | `init` on Maven | A package that a module resolves, or that a dependency requests, with more than one version. |
 | `ward:build/require-upper-bound` | `init` on Maven | A Maven package that resolves to a lower version than one a dependency requests. |
 
@@ -101,7 +106,9 @@ gradle = "8.5"
 Both rules read the dependency inventory and start no build tool of their own: on Maven the
 inventory comes from `maven-dependency-plugin` with the verbose tree, which lists the versions
 that Maven left out. When the inventory cannot be resolved, the check ends with an execution error
-instead of passing.
+instead of passing. Running Maven executes the project's build scripts and plugins; see
+[Gates that start your build tool](/security/#gates-that-start-your-build-tool). `--offline` does not
+stop it, and `resolve = "lockfile-only"` of the `vulnerabilities` check does not apply to this check.
 
 `dependency-convergence` reports a package that appears with more than one version in a module,
 counting the version Maven resolved and every version that the module or a dependency requested

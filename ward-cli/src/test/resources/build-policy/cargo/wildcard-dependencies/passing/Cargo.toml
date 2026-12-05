@@ -1,0 +1,11 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+serde = "1"
+log = { version = "0.4.*" }
+local = { path = "../local", version = "*" }
+repo = { git = "https://example.com/repo", version = "*" }
+shared = { workspace = true }

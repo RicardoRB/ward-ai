@@ -61,9 +61,12 @@ final class NodeScopeTypes {
       final SyntaxNode leaf = NodeScopeNames.nameOf(name);
       walk.builder.declare(NodeFlowSyntax.text(leaf), BindingKind.TYPE, leaf.span(), Set.of());
     }
+    final int ambient = NodeScopeFunctions.isDeclared(parts) ? 1 : 0;
+    walk.ambient += ambient;
     walk.builder.open(ScopeKind.BLOCK, node.span());
     parts.stream().filter(part -> !part.equals(name)).forEach(walk::visit);
     walk.builder.close();
+    walk.ambient -= ambient;
   }
 
   void exportStatement(final SyntaxNode node) {

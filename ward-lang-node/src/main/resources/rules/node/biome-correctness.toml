@@ -29,7 +29,7 @@ id = "ward:typescript/no-unused-function-parameters"
 language = "TYPESCRIPT"
 capability = "SCOPES"
 severity = "WARNING"
-category = "correctness"
+category = "dead-code"
 presets = ["standard", "strict"]
 options.ignore-rest-siblings = { type = "boolean" }
 body = '''
@@ -43,7 +43,7 @@ id = "ward:javascript/no-unused-function-parameters"
 language = "JAVASCRIPT"
 capability = "SCOPES"
 severity = "WARNING"
-category = "correctness"
+category = "dead-code"
 presets = ["standard", "strict"]
 options.ignore-rest-siblings = { type = "boolean" }
 body = '''

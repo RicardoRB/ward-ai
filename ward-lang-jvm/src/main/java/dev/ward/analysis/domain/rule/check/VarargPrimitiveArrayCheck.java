@@ -16,12 +16,16 @@ import java.util.Set;
 
 /**
  * Reports a call of a variable-arity method with an {@code Object...} parameter whose variable part
- * receives a primitive array: the array becomes one element instead of being spread. It reports
- * nothing when the call or an argument type is unknown.
+ * receives only a primitive array: the array becomes one element instead of being spread. It
+ * reports nothing when several arguments fill the variable part, for a signature-polymorphic
+ * method, or when the call or an argument type is unknown.
  */
 public final class VarargPrimitiveArrayCheck implements RuleCheck {
   private static final String EXPRESSION = "expression";
   private static final String OBJECT = "java.lang.Object";
+  /** Types whose variable-arity methods are signature polymorphic: arguments are not spread. */
+  private static final Set<String> POLYMORPHIC =
+      Set.of("java.lang.invoke.MethodHandle", "java.lang.invoke.VarHandle");
   private static final FactNeed NEED =
       new FactNeed(Set.of(EXPRESSION), Set.of(FactKind.CALL, FactKind.TYPE));
 
@@ -63,7 +67,10 @@ public final class VarargPrimitiveArrayCheck implements RuleCheck {
 
   private static boolean spreadsPrimitiveArray(final SyntaxNode call, final UnitTypeFacts facts) {
     final CallTarget target = facts.callTarget(call.span()).orElse(null);
-    if (target == null || !target.isVarargs() || target.parameters().isEmpty()) {
+    if (target == null
+        || !target.isVarargs()
+        || target.parameters().isEmpty()
+        || POLYMORPHIC.contains(target.declaringType().name())) {
       return false;
     }
     final TypeRef last = target.parameters().get(target.parameters().size() - 1);
@@ -71,12 +78,8 @@ public final class VarargPrimitiveArrayCheck implements RuleCheck {
       return false;
     }
     final List<SyntaxNode> arguments = arguments(call);
-    for (int i = target.parameters().size() - 1; i < arguments.size(); i++) {
-      if (primitiveArray(arguments.get(i), facts)) {
-        return true;
-      }
-    }
-    return false;
+    return arguments.size() == target.parameters().size()
+        && primitiveArray(arguments.get(arguments.size() - 1), facts);
   }
 
   private static boolean primitiveArray(final SyntaxNode argument, final UnitTypeFacts facts) {

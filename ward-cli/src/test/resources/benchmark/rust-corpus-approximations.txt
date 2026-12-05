@@ -1,1 +1,2 @@
 # rule | file:line | reason | open issue. A finding labelled fp fails RustCorpusSmokeTest unless it is listed here.
+ward:rust/command-injection | atuin/crates/atuin-common/src/shell.rs:105 | the program is a constant (dscl) started with an argument vector and no shell; USER only names a path argument | #1072

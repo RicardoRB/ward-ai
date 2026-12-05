@@ -29,6 +29,7 @@ final class NodeScopeExpressions {
   final NodeScopeTypeRefs typeRefs;
   private final NodeScopeNames names;
   private final Consumer<SyntaxNode> visit;
+  private final NodeOptionalChains optionalChains;
 
   NodeScopeExpressions(
       final ScopeBuilder builder,
@@ -39,6 +40,7 @@ final class NodeScopeExpressions {
     this.builder = builder;
     this.names = names;
     this.visit = visit;
+    this.optionalChains = new NodeOptionalChains(visit);
   }
 
   /** Handles a {@code singleExpression}. */
@@ -72,7 +74,7 @@ final class NodeScopeExpressions {
     } else if (MEMBER_OPERATORS.contains(operator)) {
       visit.accept(parts.get(0));
       if (OPTIONAL_CHAIN.equals(operator)) {
-        optionalTail(parts.get(2));
+        optionalChains.tail(parts.get(2));
       }
     } else if (isNewOfName(parts)) {
       read(NodeScopeNames.nameOf(parts.get(1)));
@@ -86,29 +88,6 @@ final class NodeScopeExpressions {
   private static boolean isNewOfName(final List<SyntaxNode> parts) {
     return "new".equals(NodeFlowSyntax.text(parts.get(0)))
         && NodeScopeNames.nameOf(parts.get(1)) != null;
-  }
-
-  /**
-   * Handles the right side of {@code a?.b.c(d)} and of {@code a?.(d)}, which the grammar reads as
-   * one expression: its leftmost name is a property, and what follows that name is read as usual.
-   */
-  private void optionalTail(final SyntaxNode node) {
-    final List<SyntaxNode> parts = NodeFlowSyntax.parts(node);
-    if (parts.size() == SINGLE && NodeScopeNames.nameOf(node) != null) {
-      return;
-    }
-    if (parts.isEmpty() || !EXPRESSION.equals(parts.get(0).kind())) {
-      visit.accept(node);
-      return;
-    }
-    optionalTail(parts.get(0));
-    final boolean member =
-        parts.size() == TRIPLE && MEMBER_OPERATORS.contains(NodeFlowSyntax.text(parts.get(1)));
-    if (!member) {
-      parts.stream().skip(1).forEach(visit);
-    } else if (OPTIONAL_CHAIN.equals(NodeFlowSyntax.text(parts.get(1)))) {
-      optionalTail(parts.get(2));
-    }
   }
 
   private static boolean isAssignment(final SyntaxNode part) {

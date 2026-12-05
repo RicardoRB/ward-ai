@@ -2,19 +2,17 @@ package dev.ward.application.gate;
 
 import dev.ward.analysis.application.rule.FrontendSupport;
 import dev.ward.analysis.application.rule.RuleEngine;
-import dev.ward.analysis.domain.ir.AnalysisFinding;
 import dev.ward.analysis.domain.ir.AnalysisLanguage;
-import dev.ward.analysis.domain.ir.SourceUnit;
 import dev.ward.analysis.domain.port.AnalysisCache;
 import dev.ward.analysis.domain.port.WorkLimit;
 import dev.ward.analysis.domain.rule.ProjectFiles;
 import dev.ward.analysis.domain.rule.RuleCapability;
 import dev.ward.analysis.domain.rule.RuleDefinition;
-import dev.ward.analysis.domain.rule.RuleRunResult;
 import dev.ward.domain.gate.GateProgress;
 import dev.ward.domain.gate.GateResult;
 import dev.ward.domain.gate.QualityGate;
 import dev.ward.domain.project.Project;
+import dev.ward.domain.suppression.SuppressionReader;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -29,7 +27,7 @@ public final class AnalysisGate implements QualityGate {
   private final RuleSetup setup;
   private final AnalysisPorts ports;
   private final String javaClasspath;
-  private final List<String> focus;
+  private final GateFindingFilter filter;
 
   /** Creates the gate that runs {@code rules} through the adapters in {@code ports}. */
   public AnalysisGate(
@@ -79,11 +77,44 @@ public final class AnalysisGate implements QualityGate {
       final String javaClasspath,
       final List<String> focus
   ) {
+    this(
+        name,
+        setup,
+        ports,
+        javaClasspath,
+        new GateFindingFilter(focus, new RuleSuppressions(List.of()))
+    );
+  }
+
+  private AnalysisGate(
+      final String name,
+      final RuleSetup setup,
+      final AnalysisPorts ports,
+      final String javaClasspath,
+      final GateFindingFilter filter
+  ) {
     this.name = name;
     this.setup = setup;
     this.ports = ports;
     this.javaClasspath = javaClasspath;
-    this.focus = List.copyOf(focus);
+    this.filter = filter;
+  }
+
+  /**
+   * Returns this gate reporting production findings only: a finding in a test path is left out and
+   * counted in the summary, and does not fail the gate.
+   */
+  public AnalysisGate productionOnly() {
+    return new AnalysisGate(name, setup, ports, javaClasspath, filter.productionOnly());
+  }
+
+  /**
+   * Returns this gate with the suppression comments that {@code readers} read honored: a finding
+   * that a comment suppresses for its rule is listed apart and does not fail the gate. A gate
+   * without readers honors none.
+   */
+  public AnalysisGate honoring(final List<SuppressionReader> readers) {
+    return new AnalysisGate(name, setup, ports, javaClasspath, filter.honoring(readers));
   }
 
   @Override
@@ -137,7 +168,8 @@ public final class AnalysisGate implements QualityGate {
             .collect(Collectors.toUnmodifiableSet());
     progress.step("reading sources");
     final long sourcesStarted = System.nanoTime();
-    final List<SourceUnit> units = ports.sources().read(project.root(), languages);
+    final VendoredSources.Split read =
+        VendoredSources.split(ports.sources().read(project.root(), languages));
     log.stage("reading sources", sourcesStarted);
     final AnalysisCache cache = ports.caches().open(project.root());
     final List<FrontendSupport> typed = ports.typedFrontends(project.root(), javaClasspath);
@@ -146,7 +178,7 @@ public final class AnalysisGate implements QualityGate {
             .flatMap(frontend -> frontend.manifests().stream())
             .collect(Collectors.toUnmodifiableSet());
     final ProjectFiles files = ports.sources().manifests(project.root(), manifests);
-    final List<FrontendSupport> frontends = ProjectScopes.of(typed, units, files);
+    final List<FrontendSupport> frontends = ProjectScopes.of(typed, read.kept(), files);
     final UnitResultCache results =
         new UnitResultCache(
             new RuleEngine(ports.matcher(), limit, log.fileWork()),
@@ -154,27 +186,16 @@ public final class AnalysisGate implements QualityGate {
             ProjectScopes.version(ports.engineVersion(), frontends),
             ports
                 .dependencies()
-                .forProject(project.root(), units, Optional.ofNullable(javaClasspath)),
+                .forProject(project.root(), read.kept(), Optional.ofNullable(javaClasspath)),
             progress
         ).logging(log);
-    final UnitResultCache.CachedRun run = results.analyze(cache, units, frontends, rules, files);
-    return AnalysisGateResults.result(name, focused(ExcludedFindings.drop(run, set), rules), rules);
-  }
-
-  /**
-   * Keeps the findings that touch the focus. Execution errors and rules that did not run stay, so
-   * unanalyzed code is still never a pass, even when it lies outside the changed files.
-   */
-  private RuleRunResult focused(
-      final UnitResultCache.CachedRun cached,
-      final List<RuleDefinition> rules
-  ) {
-    final RuleRunResult run = cached.result();
-    if (focus.isEmpty()) {
-      return run;
-    }
-    final List<AnalysisFinding> kept =
-        new AnalysisFocus(focus, rules, cached.graph()).keep(run.findings());
-    return new RuleRunResult(kept, run.executionErrors(), run.notRun());
+    final UnitResultCache.CachedRun run = results.analyze(
+        cache,
+        read.kept(),
+        frontends,
+        rules,
+        files
+    );
+    return filter.result(name, run, set, rules, read);
   }
 }

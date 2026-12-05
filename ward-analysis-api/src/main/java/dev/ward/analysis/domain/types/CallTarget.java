@@ -70,6 +70,11 @@ public record CallTarget(
     declaringAnnotationValues = Map.copyOf(copy(declaringAnnotationValues));
   }
 
+  /** Tells whether the declared return type resolved to {@code void}. */
+  public boolean returnsVoid() {
+    return returnType != null && returnType.primitive() && "void".equals(returnType.name());
+  }
+
   private static Map<String, List<String>> copy(final Map<String, List<String>> values) {
     final Map<String, List<String>> copy = new LinkedHashMap<>();
     values.forEach((key, list) -> copy.put(key, List.copyOf(list)));

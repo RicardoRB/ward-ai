@@ -9,4 +9,9 @@ final class Trim {
       default -> text;
     };
   }
+
+  void copy(String value, int count) {
+    char[] buffer = new char[count];
+    value.getChars(0, count, buffer, 0);
+  }
 }

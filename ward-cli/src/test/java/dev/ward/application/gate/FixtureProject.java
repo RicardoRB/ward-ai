@@ -93,7 +93,9 @@ final class FixtureProject {
             null,
             null,
             null,
-            null
+            null,
+            true,
+            false
         );
     final AnalysisPorts ports =
         new AnalysisPorts(

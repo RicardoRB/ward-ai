@@ -32,6 +32,7 @@ class NodeDependencySourceTest {
           "yarn-berry,YARN",
           "yarn-berry-workspace,YARN",
           "bun,BUN",
+          "bun-v2,BUN",
           "bun-workspace,BUN"
       }
   )

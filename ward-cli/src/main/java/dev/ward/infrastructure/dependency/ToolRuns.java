@@ -33,7 +33,14 @@ public final class ToolRuns {
       final List<String> arguments
   ) {
     final String executable = arguments.getFirst();
-    LOGGER.log(Level.FINE, () -> "event=dependency-tool-run executable=" + executable);
+    LOGGER.log(
+        Level.INFO,
+        () ->
+            "event=build-tool-start purpose=dependency-inventory executable="
+                + executable
+                + " directory="
+                + project.root()
+    );
     final CommandResult result = executor.execute(new Command(arguments, project.root()), LIMIT);
     if (result.hasExecutionError()) {
       throw new DependencyInventoryException(

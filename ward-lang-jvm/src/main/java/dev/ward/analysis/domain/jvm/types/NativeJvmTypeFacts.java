@@ -67,7 +67,9 @@ public final class NativeJvmTypeFacts implements TypeFacts {
       new KotlinTyper(session).run(model);
     }
     if (LOGGER.isLoggable(Level.FINE)) {
-      LOGGER.fine("event=native-type-facts language=" + unit.language() + " spans=" + spans.size());
+      LOGGER.finer(
+          "event=native-type-facts language=" + unit.language() + " spans=" + spans.size()
+      );
     }
     return new FactTable(session).answer(spans, kinds);
   }

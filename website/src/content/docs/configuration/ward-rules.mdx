@@ -65,7 +65,10 @@ ward-rules.toml: [select] exclude: "ward:java/star-import": name the rule <langu
 A rule belongs to one category, named after what the rule checks and not after a tool:
 `accessibility`, `angular`, `architecture`, `complexity`, `concurrency`, `correctness`, `dead-code`,
 `docs`, `duplication`, `error-handling`, `experimental`, `naming`, `null-safety`, `performance`,
-`security` or `style`. A rule table for a rule that is not
+`security` or `style`. `correctness` is for code that likely does something other than intended
+(wrong result, crash, undefined behavior); a style preference, a size limit, a policy ban of valid
+code (such as `unsafe-code`), unused code or a naming rule is in `style`, `complexity`, `dead-code` or
+`naming`. A rule table for a rule that is not
 selected is a configuration error, so a tuned rule is never silently off.
 
 `ward rules list --selected` shows the rules the file selects, and `ward rules enable` and
@@ -82,7 +85,11 @@ methods whose Javadoc says they may return null (`Map.get`, `Map.getOrDefault` w
 `System.getProperty`, `System.getenv(String)`, `Class.getResource`, `Throwable.getMessage`,
 `Reference.get`, `Queue.poll` and similar). It reports the result only when the method declares or
 names the receiver's type, and stays quiet when the same method checks the result for null or asks
-the receiver `containsKey`.
+the receiver `containsKey`. It also follows a field check across calls within the class: it stays quiet about
+a nullable field that a private helper dereferences when every call of the helper in the class is
+preceded by a check of that field (an early return or throw, `requireNonNull`, or an `if` around the
+call, inside the same lambda or method); a helper that is not private, is overloaded or referenced
+as a method reference, or has one call without the check keeps the finding.
 
 ## Rule tables
 

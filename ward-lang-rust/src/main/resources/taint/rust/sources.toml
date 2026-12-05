@@ -1,6 +1,12 @@
 # Untrusted input of Rust programs, written for Ward from the std::env and std::io documentation named in the
 # catalog rows: the command line and the environment belong to whoever starts the program. A function is matched by
 # its last name and the path written before it (see RustFlowSites), so a name imported with use is not found.
+#
+# Web services, written for Ward from the documentation of axum, actix-web and rocket: a handler parameter whose type
+# is a request extractor holds the query string, the path segments, the JSON body or the form of the request, also
+# when a pattern takes the extractor apart (see RustParameterSites). The parameters of a rocket route (a function with
+# a get, post, put, delete, patch, head, options or route attribute) are filled from the request as well. Numbers,
+# booleans and the application state are not input.
 
 [[sources]]
 kind = "call"
@@ -22,3 +28,77 @@ kind = "call"
 name = "var_os"
 qualifier = "*env"
 
+
+[[sources]]
+kind = "parameter"
+name = "Query"
+
+[[sources]]
+kind = "parameter"
+name = "Path"
+
+[[sources]]
+kind = "parameter"
+name = "Json"
+
+[[sources]]
+kind = "parameter"
+name = "Form"
+
+[[sources]]
+kind = "parameter"
+name = "RawQuery"
+
+[[sources]]
+kind = "parameter"
+name = "RawForm"
+
+[[sources]]
+kind = "parameter"
+name = "Multipart"
+
+[[sources]]
+kind = "parameter"
+name = "#body"
+
+[[sources]]
+kind = "parameter"
+name = "@get"
+
+[[sources]]
+kind = "parameter"
+name = "@post"
+
+[[sources]]
+kind = "parameter"
+name = "@put"
+
+[[sources]]
+kind = "parameter"
+name = "@delete"
+
+[[sources]]
+kind = "parameter"
+name = "@patch"
+
+[[sources]]
+kind = "parameter"
+name = "@head"
+
+[[sources]]
+kind = "parameter"
+name = "@options"
+
+[[sources]]
+kind = "parameter"
+name = "@route"
+
+# The query string and the path parameters that actix-web reads from an HttpRequest.
+
+[[sources]]
+kind = "call"
+name = "query_string"
+
+[[sources]]
+kind = "call"
+name = "match_info"

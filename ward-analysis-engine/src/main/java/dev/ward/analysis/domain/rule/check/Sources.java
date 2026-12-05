@@ -43,6 +43,11 @@ public enum Sources {
     }
   }
 
+  /** Tells whether {@code path} is a test source, as {@link #TEST} reads it. */
+  public static boolean isTestPath(final String path) {
+    return TEST_PATH.matcher(path).find();
+  }
+
   /** Tells whether a file at {@code path} is looked at. */
   boolean admits(final String path) {
     return switch (this) {

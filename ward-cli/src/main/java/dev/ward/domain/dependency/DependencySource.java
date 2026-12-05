@@ -12,4 +12,15 @@ public interface DependencySource {
    *     is never returned
    */
   DependencyInventory read(Project project);
+
+  /**
+   * Returns the inventory of {@code project} without starting a build tool. A source that never
+   * starts one reads as usual.
+   *
+   * @throws DependencyInventoryException when the project has no lockfile that lists every
+   *     dependency, naming what to add
+   */
+  default DependencyInventory readFromLockfiles(final Project project) {
+    return read(project);
+  }
 }

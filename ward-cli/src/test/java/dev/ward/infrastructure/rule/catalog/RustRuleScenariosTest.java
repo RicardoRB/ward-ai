@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.ward.analysis.domain.ir.AnalysisFinding;
 import dev.ward.analysis.domain.ir.AnalysisLanguage;
 import dev.ward.analysis.domain.rule.RuleDefinition;
+import dev.ward.infrastructure.rule.OptInOnlyRules;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -54,7 +55,9 @@ class RustRuleScenariosTest {
       if (row.languages(CatalogStatus.IMPLEMENTED).contains(AnalysisLanguage.RUST)) {
         final String id = row.idFor(AnalysisLanguage.RUST);
         final RuleDefinition rule = rules.get(id);
-        assertThat(rule.presets()).as("presets of %s", id).isNotEmpty();
+        if (!OptInOnlyRules.IDS.contains(id)) {
+          assertThat(rule.presets()).as("presets of %s", id).isNotEmpty();
+        }
         problems.addAll(fixtureProblems(runner, rule, id));
         checked++;
       }
@@ -101,12 +104,26 @@ class RustRuleScenariosTest {
       final RuleDefinition rule,
       final Path file
   ) throws IOException {
+    final Path facts = file.resolveSibling(file.getFileName() + ".types.json");
     return runner.run(
         rule,
-        file.getFileName().toString(),
+        unitPath(file),
         Files.readString(file),
-        FixtureTypeFacts.of(Optional.empty())
+        FixtureTypeFacts.of(Files.isRegularFile(facts) ? Optional.of(facts) : Optional.empty())
     );
+  }
+
+  /** The path the fixture is analysed under: its {@code filename*.txt} or its own name. */
+  private static String unitPath(final Path file) throws IOException {
+    final String name = file.getFileName().toString();
+    final String stem = name.substring(0, name.indexOf('.'));
+    for (final String candidate : List.of("filename-" + stem + ".txt", "filename.txt")) {
+      final Path override = file.resolveSibling(candidate);
+      if (Files.exists(override)) {
+        return Files.readString(override).strip();
+      }
+    }
+    return name;
   }
 
   private static <T> Map<String, T> only(final Map<String, T> byTool) {

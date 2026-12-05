@@ -41,7 +41,9 @@ class PartialCheckPlanWithoutPathsTest {
             null,
             null,
             null,
-            null
+            null,
+            true,
+            false
         );
     final GateConfiguration plain = new GateConfiguration("tests", true, List.of("./mvnw", "test"));
 

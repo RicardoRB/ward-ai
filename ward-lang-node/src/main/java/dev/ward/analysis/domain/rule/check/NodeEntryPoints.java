@@ -3,8 +3,11 @@ package dev.ward.analysis.domain.rule.check;
 import dev.ward.analysis.domain.node.NodeManifest.Member;
 import dev.ward.analysis.domain.node.NodeManifest.Value;
 import dev.ward.analysis.domain.rule.ProjectFiles;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -18,10 +21,11 @@ final class NodeEntryPoints {
   private static final List<String> ENTRY_FIELDS =
       List.of("main", "module", "types", "typings", "bin", "exports");
   private static final String WILDCARD = "*";
+  private static final String PARENT = "..";
+  private static final String CURRENT = ".";
   private static final String INDEX_HTML = "index.html";
   private static final Pattern SCRIPT_SOURCE =
       Pattern.compile("<script[^>]*\\ssrc\\s*=\\s*[\"']([^\"']+)[\"']");
-  private static final Pattern SOURCE_FILE = Pattern.compile("\\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$");
   private static final Pattern CONVENTIONAL_ENTRY =
       Pattern.compile(
           "(^|/)index\\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$"
@@ -39,10 +43,11 @@ final class NodeEntryPoints {
     final Set<String> entries = new HashSet<>();
     paths.stream().filter(path -> CONVENTIONAL_ENTRY.matcher(path).find()).forEach(entries::add);
     entries.addAll(indexHtmlEntries(files, paths));
-    for (final NodeManifests.Manifest owner : NodeManifests.byDirectory(files).values()) {
-      entries.addAll(scriptEntries(owner, paths));
-      entries.addAll(fieldEntries(owner, paths));
-    }
+    final Collection<NodeManifests.Manifest> manifests = NodeManifests.byDirectory(files).values();
+    final List<NodeToolCommands.Command> commands = NodeToolCommands.of(files, manifests);
+    entries.addAll(NodeToolCommands.sources(commands, paths));
+    entries.addAll(NodeToolCommands.toolConfigs(commands, manifests, paths));
+    manifests.forEach(owner -> entries.addAll(fieldEntries(owner, paths)));
     return entries;
   }
 
@@ -67,23 +72,6 @@ final class NodeEntryPoints {
                     .filter(paths::contains)
                     .forEach(entries::add)
         );
-    return entries;
-  }
-
-  /** The source files that a manifest's scripts name. */
-  private static Set<String> scriptEntries(
-      final NodeManifests.Manifest owner,
-      final Set<String> paths
-  ) {
-    final Set<String> entries = new HashSet<>();
-    for (final String script : NodeManifests.texts(owner.manifest(), "scripts")) {
-      for (final String token : script.trim().split("\\s+")) {
-        final String path = resolveFrom(owner.directory(), token);
-        if (SOURCE_FILE.matcher(path).find() && paths.contains(path)) {
-          entries.add(path);
-        }
-      }
-    }
     return entries;
   }
 
@@ -146,9 +134,22 @@ final class NodeEntryPoints {
     return texts;
   }
 
-  /** The project-relative path of {@code value} written relative to the manifest's directory. */
+  /**
+   * The project-relative path of {@code value} written relative to {@code directory}, with {@code .}
+   * and {@code ..} segments folded. A value that climbs out of the project is kept as written.
+   */
   static String resolveFrom(final String directory, final String value) {
-    final String relative = value.startsWith("./") ? value.substring(2) : value;
-    return directory.isEmpty() ? relative : directory + "/" + relative;
+    final Deque<String> segments = new ArrayDeque<>();
+    for (final String part : (directory + "/" + value).split("/")) {
+      if (PARENT.equals(part)) {
+        if (segments.isEmpty()) {
+          return directory.isEmpty() ? value : directory + "/" + value;
+        }
+        segments.removeLast();
+      } else if (!part.isEmpty() && !CURRENT.equals(part)) {
+        segments.addLast(part);
+      }
+    }
+    return String.join("/", segments);
   }
 }

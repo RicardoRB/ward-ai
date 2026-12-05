@@ -9,6 +9,7 @@ import dev.ward.domain.gate.FindingSeverity;
 import dev.ward.domain.gate.GateFindings;
 import dev.ward.domain.gate.GateResult;
 import dev.ward.domain.gate.GateStatus;
+import dev.ward.domain.gate.SuppressedFinding;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -38,8 +39,31 @@ final class AnalysisGateResults {
       final RuleRunResult run,
       final List<RuleDefinition> rules
   ) {
-    return result(name, TOOL, run, rules)
-        .withSections(AnalysisGateSections.of(run.findings(), rules));
+    return result(name, run, rules, List.of(), 0);
+  }
+
+  /**
+   * Like {@link #result(String, RuleRunResult, List)}, with the findings that the project's own
+   * suppressions {@code covered}: they are listed apart, counted in the summary, and never fail the
+   * gate. {@code testLeftOut} is the number of findings in test paths that a production-only run
+   * dropped; the summary names it.
+   */
+  static GateResult result(
+      final String name,
+      final RuleRunResult run,
+      final List<RuleDefinition> rules,
+      final List<SuppressedFinding> covered,
+      final int testLeftOut
+  ) {
+    final String suppressedNote =
+        covered.isEmpty() ? "" : ", " + covered.size() + " suppressed by the project";
+    final String leftOutNote =
+        testLeftOut == 0 ? "" : ", " + testLeftOut + " test finding(s) left out (production-only)";
+    final GateResult noted =
+        AnalysisGateNotes.append(result(name, TOOL, run, rules), suppressedNote + leftOutNote);
+    final GateResult listed =
+        covered.isEmpty() ? noted : noted.withFindings(noted.findings().withSuppressed(covered));
+    return listed.withSections(AnalysisGateSections.of(run.findings(), rules));
   }
 
   /** Like {@link #result(String, RuleRunResult, List)}, naming {@code tool} as the finding tool. */

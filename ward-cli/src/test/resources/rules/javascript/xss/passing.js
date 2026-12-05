@@ -24,3 +24,31 @@ export function head(req, res) {
   res.writeHead(404, {'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff'});
   res.end(req.query.name);
 }
+
+// An untrusted selector only picks an existing element: the markup written is the page's own.
+const cardTitle = document.querySelector('.card-title');
+
+function showCard(card) {
+  cardTitle.innerHTML = card.dataset.label;
+}
+
+export function pickByQuery() {
+  const wanted = new URLSearchParams(window.location.search).get('card') || 'first';
+  const card = document.querySelector(`.card[data-id=${wanted}]`);
+  if (card) showCard(card);
+}
+
+export function pickById(req) {
+  const card = document.getElementById(req.query.id);
+  cardTitle.innerHTML = card.dataset.label;
+}
+
+export function pickAll(req) {
+  const cards = document.querySelectorAll(req.query.selector);
+  cardTitle.innerHTML = cards[0].dataset.label;
+}
+
+export function pickClosest(req, node) {
+  const card = node.closest(req.query.selector);
+  cardTitle.innerHTML = card.dataset.label;
+}

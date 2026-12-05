@@ -321,7 +321,7 @@ methodSignature
     ;
 
 typeAliasDeclaration
-    : Export? 'type' identifier typeParameters? '=' type_ eos
+    : Export? Declare? 'type' identifier typeParameters? '=' type_ eos
     ;
 
 constructorDeclaration
@@ -399,7 +399,7 @@ decoratorCallExpression
 
 // ECMAPart
 program
-    : sourceElements? EOF
+    : HashBangLine? sourceElements? EOF
     ;
 
 sourceElement
@@ -831,7 +831,7 @@ singleExpression
     : anonymousFunction                                           # FunctionExpression
     | Class identifier? typeParameters? classHeritage classTail   # ClassExpression
     | singleExpression '?.'? '[' expressionSequence ']'           # MemberIndexExpression
-    | singleExpression '?.' singleExpression                      # OptionalChainExpression
+    | singleExpression '?.' '#'? identifierName                    # MemberDotExpression
     | singleExpression '!'? '.' '#'? identifierName typeGeneric?  # MemberDotExpression
     | singleExpression '?' '.' '#'? identifierName typeGeneric?   # MemberDotExpression
     // TypeScript v2.0; a postfix operator, so it binds tighter than every binary operator and `=`

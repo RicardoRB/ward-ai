@@ -39,15 +39,19 @@ final class RustFlowSites implements FlowSites {
       );
 
   private final Map<String, String> types;
+  private final boolean buildScript;
   private final List<Span> lowered = new ArrayList<>();
 
   /**
    * Creates the finder of one body.
    *
    * @param types the type of each local or parameter of the body whose type is stated
+   * @param buildScript whether the body is in a build script, where the environment variables that
+   *     Cargo sets are not input
    */
-  RustFlowSites(final Map<String, String> types) {
+  RustFlowSites(final Map<String, String> types, final boolean buildScript) {
     this.types = Map.copyOf(types);
+    this.buildScript = buildScript;
   }
 
   /**
@@ -84,7 +88,9 @@ final class RustFlowSites implements FlowSites {
       return List.of();
     }
     if (RustTrees.isToken(parts.get(1), OPEN)) {
-      return List.of(functionCall(node, parts));
+      return buildScript && RustBuildScripts.readsCargoVariable(node)
+          ? List.of()
+          : List.of(functionCall(node, parts));
     }
     final boolean method = parts.size() > 3
         && RustTrees.isToken(parts.get(1), RustKinds.DOT)
@@ -94,7 +100,7 @@ final class RustFlowSites implements FlowSites {
   }
 
   private FlowSite functionCall(final SyntaxNode node, final List<SyntaxNode> parts) {
-    final String callee = RustTrees.text(parts.get(0)).replaceAll("<[^<>]*>", "");
+    final String callee = withoutGenerics(RustTrees.text(parts.get(0)));
     final int cut = callee.lastIndexOf(PATH_SEPARATOR);
     return new FlowSite(
         FlowSiteKind.CALL,
@@ -105,6 +111,19 @@ final class RustFlowSites implements FlowSites {
         RustCallArguments.spans(RustTrees.child(node, PARAMS)),
         node.span()
     );
+  }
+
+  /** The path without generic arguments, so {@code sqlx::query_as::<_, T>} is {@code sqlx::query_as}. */
+  private static String withoutGenerics(final String path) {
+    String text = path;
+    String shorter = text.replaceAll("<[^<>]*>", "");
+    while (!shorter.equals(text)) {
+      text = shorter;
+      shorter = text.replaceAll("<[^<>]*>", "");
+    }
+    return text.endsWith(PATH_SEPARATOR)
+        ? text.substring(0, text.length() - PATH_SEPARATOR.length())
+        : text;
   }
 
   /**

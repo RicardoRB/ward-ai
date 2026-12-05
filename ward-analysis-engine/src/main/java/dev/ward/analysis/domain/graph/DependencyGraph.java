@@ -4,9 +4,12 @@ import dev.ward.analysis.domain.ir.DependencyEdge;
 import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Function;
@@ -25,7 +28,12 @@ public final class DependencyGraph {
           .thenComparingInt(edge -> edge.reference().span().startOffset())
           .thenComparingInt(edge -> edge.reference().span().endOffset());
 
+  /** shortcut: stop keeping closures past this many paths in all; compute the rest each time. */
+  private static final long CLOSURE_PATHS_KEPT = 10_000_000L;
+
   private final List<DependencyEdge> edges;
+  private final Map<String, List<String>> closures = new ConcurrentHashMap<>();
+  private final AtomicLong closurePaths = new AtomicLong();
   private final Map<String, List<String>> outgoing;
   private final Map<String, List<String>> incoming;
   private final Map<String, List<DependencyEdge>> outgoingEdges;
@@ -58,10 +66,15 @@ public final class DependencyGraph {
 
   /**
    * Returns the sorted paths that {@code path} depends on directly or through other files, not
-   * including {@code path} itself.
+   * including {@code path} itself. The graph never changes, so a closure is computed once and
+   * shared by the callers that ask for it, up to a bound on the paths kept.
    */
   public List<String> closureOf(final String path) {
-    final Set<String> seen = new TreeSet<>();
+    final List<String> known = closures.get(path);
+    if (known != null) {
+      return known;
+    }
+    final Set<String> seen = new HashSet<>();
     final Deque<String> pending = new ArrayDeque<>(dependenciesOf(path));
     while (!pending.isEmpty()) {
       final String next = pending.poll();
@@ -69,7 +82,11 @@ public final class DependencyGraph {
         pending.addAll(dependenciesOf(next));
       }
     }
-    return List.copyOf(seen);
+    final List<String> sorted = seen.stream().sorted().toList();
+    if (closurePaths.addAndGet(sorted.size()) <= CLOSURE_PATHS_KEPT) {
+      closures.put(path, sorted);
+    }
+    return sorted;
   }
 
   /**

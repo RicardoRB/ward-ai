@@ -80,7 +80,9 @@ class SwiftCoverageGateTest {
             null,
             null,
             null,
-            null
+            null,
+            true,
+            false
         );
     return new QualityGateFactory(new FakeCommandExecutor(exitCode, STDOUT, ""), ports, null)
         .create(new WardConfiguration(1, Map.of("coverage", check)))

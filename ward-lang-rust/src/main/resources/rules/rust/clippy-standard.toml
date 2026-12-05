@@ -3,6 +3,18 @@
 # shortcut: a rule that Clippy decides with types matches the shape of the code only; upgrade it when Rust has type facts.
 
 [[rules]]
+id = "ward:rust/almost-swapped"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-almost-swapped"
+message = "these two assignments leave both places holding the same value; use std::mem::swap"
+'''
+
+[[rules]]
 id = "ward:rust/approx-constant"
 language = "rust"
 capability = "SYNTAX"
@@ -225,6 +237,18 @@ message = "the operation has no effect"
 '''
 
 [[rules]]
+id = "ward:rust/ifs-same-cond"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-ifs-same-cond"
+message = "this condition repeats an earlier one of the chain, so the branch never runs"
+'''
+
+[[rules]]
 id = "ward:rust/int-plus-one"
 language = "rust"
 capability = "SYNTAX"
@@ -236,6 +260,32 @@ check = "forbidden-node"
 kinds = ["expression"]
 text = '^([A-Za-z_][\w.]*>=[A-Za-z_][\w.]*\+1|[A-Za-z_][\w.]*\+1<=[A-Za-z_][\w.]*|[A-Za-z_][\w.]*-1>=[A-Za-z_][\w.]*|[A-Za-z_][\w.]*<=[A-Za-z_][\w.]*-1)$'
 message = "compare with a strict inequality instead of adding one"
+'''
+
+[[rules]]
+id = "ward:rust/invalid-regex"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-invalid-regex"
+message = "the pattern is not valid regex syntax and Regex::new fails on it at run time"
+'''
+
+[[rules]]
+id = "ward:rust/invisible-characters"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["STRING_LITERAL", "RAW_STRING_LITERAL", "CHAR_LITERAL"]
+text = '[\u00AD\u200B\u2060]'
+message = "the literal holds an invisible character (zero-width space, soft hyphen or word joiner); write it as an escape"
 '''
 
 [[rules]]
@@ -278,6 +328,20 @@ check = "forbidden-node"
 kinds = ["expression"]
 text = '\.skip\(0\)$'
 message = "skip(0) skips nothing; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/iterator-step-by-zero"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '\.step_by\(0(_?[iu](8|16|32|64|128|size))?\)$'
+message = "step_by(0) panics"
 '''
 
 [[rules]]
@@ -358,6 +422,21 @@ check = "forbidden-node"
 kinds = ["expression"]
 text = '^(std::)?mem::replace\((&mut)?[A-Za-z_][\w.]*,(Default::default\(\)|(Vec|String|HashMap|HashSet|BTreeMap|BTreeSet|VecDeque)::new\(\)|vec!\[\])\)$'
 message = "use mem::take instead of replacing with a default value"
+'''
+
+[[rules]]
+id = "ward:rust/mistyped-literal-suffixes"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["INTEGER_LITERAL"]
+# a decimal literal whose last digit group is a bit width; hexadecimal literals read `_32` as digits and are left alone
+text = '^[0-9](?:[0-9_]*[0-9])?_(?:8|16|32|64)$'
+message = "the literal ends in a number that looks like a type suffix; write the suffix with its letter, such as _i32 or _u64"
 '''
 
 [[rules]]
@@ -475,6 +554,33 @@ message = "multiplying by minus one; negate the value"
 '''
 
 [[rules]]
+id = "ward:rust/never-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-never-loop"
+message = "this loop leaves on its first pass and never repeats"
+'''
+
+[[rules]]
+id = "ward:rust/nonsensical-open-options"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+# an OpenOptions chain that ends in open and turns truncate on together with append, or with read and no write
+text = '^(?:(?:\w+::)*OpenOptions::new|(?:\w+::)*File::options)\(\)(?=(?:\.\w+\([^()]*\))*?\.truncate\(true\))(?:(?=(?:\.\w+\([^()]*\))*?\.append\(true\))|(?=(?:\.\w+\([^()]*\))*?\.read\(true\))(?!(?:\.\w+\([^()]*\))*?\.write\(true\)))(?:\.\w+\([^()]*\))*\.open\(.*\)$'
+message = "truncate needs write access and cannot be combined with append; open fails with these options"
+'''
+
+[[rules]]
 id = "ward:rust/ok-expect"
 language = "rust"
 capability = "SYNTAX"
@@ -503,6 +609,18 @@ message = "use and_then instead of map_or with None"
 '''
 
 [[rules]]
+id = "ward:rust/out-of-bounds-indexing"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-out-of-bounds-indexing"
+message = "the index or range lies outside the array, whose length the function states; this panics at run time"
+'''
+
+[[rules]]
 id = "ward:rust/partialeq-to-none"
 language = "rust"
 capability = "SYNTAX"
@@ -514,6 +632,18 @@ check = "forbidden-node"
 kinds = ["expression"]
 text = '^([A-Za-z_][\w.]*(==|!=)None|None(==|!=)[A-Za-z_][\w.]*)$'
 message = "compare with is_none or is_some instead of None"
+'''
+
+[[rules]]
+id = "ward:rust/possible-missing-comma"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "rust-missing-comma"
+message = "a comma is probably missing between these two array elements"
 '''
 
 [[rules]]

@@ -1,9 +1,11 @@
 package dev.ward.infrastructure.dependency.gradle;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.ward.domain.dependency.Dependency;
 import dev.ward.domain.dependency.DependencyInventory;
+import dev.ward.domain.dependency.DependencyInventoryException;
 import dev.ward.domain.dependency.DependencyScope;
 import dev.ward.domain.dependency.ModuleDependencies;
 import dev.ward.domain.process.CommandExecutor;
@@ -95,5 +97,60 @@ class GradleLockSourceTest {
     read(work, gradle);
 
     assertThat(gradle.commands).hasSize(1);
+  }
+
+  @Test
+  void lockfileOnlyReadsALockedBuildAndNeverStartsGradle() {
+    final FakeGradle gradle = new FakeGradle(MULTI.resolve("tsv"));
+    final GradleDependencySource source =
+        new GradleDependencySource(
+            gradle,
+            new dev.ward.infrastructure.dependency.FileGraphCache(),
+            new ForyJsonCodec(),
+            false
+        );
+
+    final DependencyInventory inventory = source.readFromLockfiles(project(LOCKED, false));
+
+    InventoryFixtures.assertMatches(inventory, LOCKED, "expected.txt");
+    assertThat(gradle.commands).isEmpty();
+  }
+
+  @Test
+  void lockfileOnlyOnAnUnlockedBuildFailsNamingTheFixAndNeverStartsGradle(
+      @TempDir final Path work
+  ) throws IOException {
+    InventoryFixtures.copy(MULTI, work);
+    final FakeGradle gradle = new FakeGradle(MULTI.resolve("tsv"));
+    final GradleDependencySource source =
+        new GradleDependencySource(
+            gradle,
+            new dev.ward.infrastructure.dependency.FileGraphCache(),
+            new ForyJsonCodec(),
+            false
+        );
+
+    assertThatThrownBy(() -> source.readFromLockfiles(project(work, false)))
+        .isInstanceOf(DependencyInventoryException.class)
+        .hasMessageContaining("never starts Gradle")
+        .hasMessageContaining("--write-locks");
+    assertThat(gradle.commands).isEmpty();
+  }
+
+  @Test
+  void aConfigurationOfAnAnalysisToolIsDevelopmentScope(@TempDir final Path work)
+      throws IOException {
+    InventoryFixtures.copy(LOCKED, work);
+    Files.writeString(
+        work.resolve("gradle.lockfile"),
+        Files.readString(work.resolve("gradle.lockfile"))
+            + "com.puppycrawl.tools:checkstyle:10.0=checkstyle\n"
+    );
+
+    final ModuleDependencies module =
+        read(work, new FakeGradle(MULTI.resolve("tsv"))).modules().getFirst();
+
+    assertThat(scope(module.dependencies(), "com.puppycrawl.tools:checkstyle"))
+        .isEqualTo(DependencyScope.DEVELOPMENT);
   }
 }

@@ -1,0 +1,15 @@
+{
+  "10:10-10:10": {"type": {"name": "&", "args": [{"name": "str", "primitive": true}]}},
+  "10:5-10:10": {"type": {"name": "bool", "primitive": true}},
+  "10:5-10:5": {"type": {"name": "&", "args": [{"name": "str", "primitive": true}]}},
+  "14:10-14:10": {"type": {"name": "Option", "args": [{"name": "()"}]}},
+  "14:5-14:10": {"type": {"name": "bool", "primitive": true}},
+  "14:5-14:5": {"type": {"name": "Option", "args": [{"name": "()"}]}},
+  "22:5-22:26": {"type": {"name": "bool", "primitive": true}},
+  "26:5-26:5": {"type": {"name": "u8", "primitive": true}},
+  "26:5-26:9": {"type": {"name": "bool", "primitive": true}},
+  "26:9-26:9": {"type": {"name": "u8", "primitive": true}},
+  "6:17-6:24": {"type": {"name": "i32", "primitive": true}},
+  "6:5-6:12": {"type": {"name": "i32", "primitive": true}},
+  "6:5-6:24": {"type": {"name": "bool", "primitive": true}}
+}

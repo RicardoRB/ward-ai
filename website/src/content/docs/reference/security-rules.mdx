@@ -202,11 +202,23 @@ value, and for paths so does `lastPathComponent`.
 | `ward:swift/command-injection` | CWE-78, CWE-88 | error | standard, strict | A URL or request value is the program or an argument of a `Process` (`arguments`, `launchPath`, `executableURL`, `Process.run`) or of `system`, `popen` and `exec*` |
 | `ward:swift/sql-injection` | CWE-89 | error | standard, strict | A URL or request value is part of the statement text of `sqlite3_prepare*` or `sqlite3_exec`, or of the FMDB, SQLite.swift and GRDB calls listed in the specification; bind it as a parameter |
 | `ward:swift/path-injection` | CWE-22 | error | standard, strict | A URL or request value is part of the path that `FileManager`, `FileHandle`, `fopen` or the file initializers of `String` and `NSData` open; keep `lastPathComponent` |
-| `ward:rust/command-injection` | CWE-78, CWE-88 | error | standard, strict | A command-line or environment value (`std::env::args`, `var`) is the program or an argument of `std::process::Command` (`new`, `arg`, `args`); a value parsed to a number is clean |
-| `ward:rust/sql-injection` | CWE-89 | error | standard, strict | A command-line or environment value is part of the SQL text, for instance built with `format!`, that `execute`, `query`, `prepare` and the related calls of rusqlite, postgres and sqlx run; bind it as a parameter |
-| `ward:rust/path-injection` | CWE-22 | error | standard, strict | A command-line or environment value is part of the path that `std::fs` or `File::open` and `File::create` open; keep `Path::file_name` |
+| `ward:rust/command-injection` | CWE-78, CWE-88 | error | standard, strict | A command-line or environment value, or a request value (an axum, actix-web or rocket extractor), is the program or an argument of `std::process::Command` or the one of tokio (`new`, `arg`, `args`); a value parsed to a number is clean |
+| `ward:rust/sql-injection` | CWE-89 | error | standard, strict | A command-line, environment or request value is part of the SQL text, for instance built with `format!`, that `execute`, `query`, `query_as`, `raw_sql`, `sql_query`, `prepare` and the related calls of rusqlite, postgres, sqlx and diesel run; bind it as a parameter |
+| `ward:rust/path-injection` | CWE-22 | error | standard, strict | A command-line, environment or request value is part of the path that `std::fs`, `tokio::fs`, `File::open`, `File::create`, `OpenOptions::open` or `NamedFile::open` open; keep `Path::file_name` |
+| `ward:rust/server-side-request-forgery` | CWE-918 | error | standard, strict | A command-line, environment or request value is the URL of `reqwest::get`, `reqwest::blocking::get` or of a call of a reqwest `Client` (`get`, `post`, `put`, `patch`, `delete`, `head`, `request`) |
 | `ward:rust/tls-verification-disabled` | CWE-295 | error | standard, strict | `danger_accept_invalid_certs(true)` or `danger_accept_invalid_hostnames(true)` of reqwest, or `dangerous()` of a rustls client configuration |
 | `ward:rust/unsafe-public-function` | CWE-676 | warning | standard, strict | A `pub` function that holds an `unsafe` block |
+
+The Rust injection rules also start from the request of a web service. A handler parameter whose
+type is an axum or actix-web extractor with a type argument (`Query<T>`, `Path<T>`, `Json<T>`,
+`Form<T>`), also when a pattern takes it apart (`Query(params): Query<T>`), and the raw `RawQuery`,
+`RawForm` and `Multipart` extractors, are request data. The body read as `String` or `Bytes` is
+request data in an `async` handler that has another extractor beside it. The parameters of a rocket
+route (a function with a `get`, `post`, `put`, `delete`, `patch`, `head`, `options` or `route`
+attribute) are request data, except application state and parameters that hold only a number or a
+boolean, and `query_string` and `match_info` of an actix-web `HttpRequest` are sources. The flow is
+followed inside one function and through the functions of one file; a value stored in a field or
+passed to another file is not followed.
 
 ## Kotlin
 

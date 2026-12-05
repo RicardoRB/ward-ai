@@ -66,6 +66,9 @@ public final class CargoBuildReader implements BuildModelReader {
         read(toml.getTable(path), path, source, declarations);
       }
     }
+    declarations.addAll(CargoPackageFacts.metadata(toml, shown));
+    declarations.addAll(CargoPackageFacts.features(toml, shown));
+    declarations.addAll(CargoPackageFacts.locked(root, dir));
     return new BuildModel(declarations, List.of());
   }
 
@@ -83,6 +86,16 @@ public final class CargoBuildReader implements BuildModelReader {
     for (final String key : table.keySet()) {
       final Object value = table.get(List.of(key));
       final String version = version(value);
+      if (version != null && "*".equals(version.trim()) && !local(value)) {
+        declarations.add(
+            CargoPackageFacts.wildcard(
+                crate(key, value),
+                path,
+                source.file(),
+                TomlLines.of(table, List.of(key))
+            )
+        );
+      }
       if (version != null) {
         declarations.add(
             new Declaration(
@@ -106,6 +119,12 @@ public final class CargoBuildReader implements BuildModelReader {
       return text;
     }
     return value instanceof TomlTable details ? details.getString("version") : null;
+  }
+
+  /** Whether a dependency comes from a path or a git repository, not from a registry. */
+  private static boolean local(final Object value) {
+    return value instanceof TomlTable details
+        && (details.contains("path") || details.contains("git"));
   }
 
   /** A renamed dependency is the crate its {@code package} key names. */

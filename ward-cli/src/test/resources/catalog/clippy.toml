@@ -215,11 +215,6 @@ name = "bytes-nth"
 clippy = ["clippy::bytes-nth"]
 
 [[rule]]
-name = "cargo-common-metadata"
-category = "style"
-clippy = ["clippy::cargo-common-metadata"]
-
-[[rule]]
 name = "case-sensitive-file-extension-comparisons"
 category = "style"
 clippy = ["clippy::case-sensitive-file-extension-comparisons"]
@@ -2044,11 +2039,6 @@ category = "correctness"
 clippy = ["clippy::multiple-bound-locations"]
 
 [[rule]]
-name = "multiple-crate-versions"
-category = "style"
-clippy = ["clippy::multiple-crate-versions"]
-
-[[rule]]
 name = "multiple-inherent-impl"
 category = "style"
 clippy = ["clippy::multiple-inherent-impl"]
@@ -2282,11 +2272,6 @@ clippy = ["clippy::neg-cmp-op-on-partial-ord"]
 [[rule]]
 name = "neg-multiply"
 clippy = ["clippy::neg-multiply"]
-
-[[rule]]
-name = "negative-feature-names"
-category = "style"
-clippy = ["clippy::negative-feature-names"]
 
 [[rule]]
 name = "never-loop"
@@ -2752,11 +2737,6 @@ clippy = ["clippy::redundant-comparisons"]
 name = "redundant-else"
 category = "style"
 clippy = ["clippy::redundant-else"]
-
-[[rule]]
-name = "redundant-feature-names"
-category = "style"
-clippy = ["clippy::redundant-feature-names"]
 
 [[rule]]
 name = "redundant-field-names"
@@ -3948,11 +3928,6 @@ clippy = ["clippy::while-let-loop"]
 name = "while-let-on-iterator"
 category = "style"
 clippy = ["clippy::while-let-on-iterator"]
-
-[[rule]]
-name = "wildcard-dependencies"
-category = "style"
-clippy = ["clippy::wildcard-dependencies"]
 
 [[rule]]
 name = "wildcard-enum-match-arm"

@@ -39,7 +39,13 @@ public final class RustControlFlow implements ControlFlowLowering {
   @Override
   public ControlFlowResult lower(final SourceUnit unit, final SyntaxNode tree) {
     final UnitScopes scopes = new RustScopeAnalysis(environments -> Set.of()).analyze(unit, tree);
-    final Collector collector = new Collector(scopes, RustWriteEnds.of(tree), neverFunctions(tree));
+    final Collector collector =
+        new Collector(
+            scopes,
+            RustWriteEnds.of(tree),
+            neverFunctions(tree),
+            RustBuildScripts.isBuildScript(unit.path())
+        );
     collector.visit(tree, "");
     return new ControlFlowResult(collector.graphs, List.of());
   }
@@ -62,30 +68,40 @@ public final class RustControlFlow implements ControlFlowLowering {
     private final UnitScopes scopes;
     private final Map<Integer, Integer> writeEnds;
     private final Set<String> neverFunctions;
+    private final boolean buildScript;
     private final List<ControlFlowGraph> graphs = new ArrayList<>();
 
     Collector(
         final UnitScopes scopes,
         final Map<Integer,
         Integer> writeEnds,
-        final Set<String> neverFunctions
+        final Set<String> neverFunctions,
+        final boolean buildScript
     ) {
+      this.buildScript = buildScript;
       this.scopes = scopes;
       this.writeEnds = writeEnds;
       this.neverFunctions = neverFunctions;
     }
 
     void visit(final SyntaxNode node, final String owner) {
+      visit(node, owner, List.of());
+    }
+
+    private void visit(final SyntaxNode node, final String owner, final List<String> routes) {
       if (RustKinds.FUNCTION.equals(node.kind())) {
-        lower(node, owner);
+        lower(node, owner, routes);
       } else if (RustAccesses.DEFERRED.contains(node.kind())) {
         lowerDeferred(node, owner);
       }
       final String inner = ownerOf(node, owner);
-      node.children().forEach(child -> visit(child, inner));
+      final List<String> marks = RustParameterSites.marks(node);
+      final List<String> next = marks.isEmpty() ? routes : marks;
+      final List<String> below = RustKinds.FUNCTION.equals(node.kind()) ? List.of() : next;
+      node.children().forEach(child -> visit(child, inner, below));
     }
 
-    private void lower(final SyntaxNode node, final String owner) {
+    private void lower(final SyntaxNode node, final String owner, final List<String> routes) {
       final SyntaxNode body = RustTrees.child(node, RustKinds.BLOCK);
       final SyntaxNode name = RustTrees.child(node, RustKinds.IDENTIFIER);
       if (body == null || name == null) {
@@ -101,7 +117,7 @@ public final class RustControlFlow implements ControlFlowLowering {
       graphs.add(
           new RustBodyLowering(
               accesses,
-              new RustFlowSites(RustReceivers.locals(parameters, body)),
+              new RustFlowSites(RustReceivers.locals(parameters, body), buildScript),
               neverFunctions
           )
               .lower(
@@ -109,6 +125,9 @@ public final class RustControlFlow implements ControlFlowLowering {
                   parameters == null
                       ? List.of()
                       : RustAccesses.parameters(scopes, parameters.span()),
+                  parameters == null
+                      ? List.of()
+                      : RustParameterSites.of(node, parameters, routes, scopes),
                   body,
                   node.span()
               )
@@ -134,7 +153,7 @@ public final class RustControlFlow implements ControlFlowLowering {
       graphs.add(
           new RustBodyLowering(
               accesses,
-              new RustFlowSites(RustReceivers.locals(parameters, body)),
+              new RustFlowSites(RustReceivers.locals(parameters, body), buildScript),
               neverFunctions
           )
               .lowerDeferred(

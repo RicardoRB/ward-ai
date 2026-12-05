@@ -7,12 +7,10 @@ rustc = ["absolute-paths-not-starting-with-crate"]
 
 [[rule]]
 name = "anonymous-parameters"
-category = "style"
 rustc = ["anonymous-parameters"]
 
 [[rule]]
 name = "break-with-label-and-loop"
-category = "style"
 rustc = ["break-with-label-and-loop"]
 
 [[rule]]
@@ -31,7 +29,6 @@ rustc = ["double-negations"]
 
 [[rule]]
 name = "duplicate-macro-attributes"
-category = "style"
 rustc = ["duplicate-macro-attributes"]
 
 [[rule]]
@@ -41,22 +38,18 @@ rustc = ["elided-lifetimes-in-paths"]
 
 [[rule]]
 name = "ellipsis-inclusive-range-patterns"
-category = "style"
 rustc = ["ellipsis-inclusive-range-patterns"]
 
 [[rule]]
 name = "explicit-outlives-requirements"
-category = "style"
 rustc = ["explicit-outlives-requirements"]
 
 [[rule]]
 name = "irrefutable-let-patterns"
-category = "style"
 rustc = ["irrefutable-let-patterns"]
 
 [[rule]]
 name = "macro-use-extern-crate"
-category = "style"
 rustc = ["macro-use-extern-crate"]
 
 [[rule]]
@@ -71,12 +64,10 @@ rustc = ["mixed-script-confusables"]
 
 [[rule]]
 name = "named-arguments-used-positionally"
-category = "style"
 rustc = ["named-arguments-used-positionally"]
 
 [[rule]]
 name = "no-mangle-const-items"
-category = "style"
 rustc = ["no-mangle-const-items"]
 
 [[rule]]
@@ -110,7 +101,6 @@ rustc = ["redundant-imports"]
 
 [[rule]]
 name = "redundant-lifetimes"
-category = "style"
 rustc = ["redundant-lifetimes"]
 
 [[rule]]
@@ -119,7 +109,6 @@ rustc = ["redundant-semicolons"]
 
 [[rule]]
 name = "repeated-reprs"
-category = "style"
 rustc = ["repeated-reprs"]
 
 [[rule]]
@@ -141,22 +130,18 @@ rustc = ["unused-imports"]
 
 [[rule]]
 name = "single-use-lifetimes"
-category = "style"
 rustc = ["single-use-lifetimes"]
 
 [[rule]]
 name = "special-module-name"
-category = "style"
 rustc = ["special-module-name"]
 
 [[rule]]
 name = "static-mut-refs"
-category = "style"
 rustc = ["static-mut-refs"]
 
 [[rule]]
 name = "text-direction-codepoint-in-comment"
-category = "style"
 rustc = ["text-direction-codepoint-in-comment"]
 
 [[rule]]
@@ -165,7 +150,6 @@ rustc = ["text-direction-codepoint-in-literal"]
 
 [[rule]]
 name = "type-alias-bounds"
-category = "style"
 rustc = ["type-alias-bounds"]
 
 [[rule]]
@@ -193,17 +177,14 @@ rustc = ["unused-assignments"]
 
 [[rule]]
 name = "unused-attributes"
-category = "style"
 rustc = ["unused-attributes"]
 
 [[rule]]
 name = "unused-braces"
-category = "style"
 rustc = ["unused-braces"]
 
 [[rule]]
 name = "unused-doc-comments"
-category = "style"
 rustc = ["unused-doc-comments"]
 
 [[rule]]
@@ -222,12 +203,10 @@ rustc = ["unused-import-braces"]
 
 [[rule]]
 name = "unused-labels"
-category = "style"
 rustc = ["unused-labels"]
 
 [[rule]]
 name = "unused-lifetimes"
-category = "style"
 rustc = ["unused-lifetimes"]
 
 [[rule]]
@@ -256,7 +235,6 @@ rustc = ["unused-qualifications"]
 
 [[rule]]
 name = "unused-unsafe"
-category = "style"
 rustc = ["unused-unsafe"]
 
 [[rule]]
@@ -265,7 +243,6 @@ rustc = ["unused-variables"]
 
 [[rule]]
 name = "unused-visibilities"
-category = "style"
 rustc = ["unused-visibilities"]
 
 [[rule]]

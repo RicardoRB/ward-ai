@@ -418,7 +418,7 @@ biome = ["noImportAssign"]
 [[rule]]
 name = "no-inner-declarations"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 eslint = ["no-inner-declarations"]
 biome = ["noInnerDeclarations"]
 
@@ -438,7 +438,7 @@ eslint = ["no-invalid-this"]
 [[rule]]
 name = "no-irregular-whitespace"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 eslint = ["no-irregular-whitespace"]
 biome = ["noIrregularWhitespace"]
 
@@ -765,7 +765,7 @@ biome = ["noUnusedLabels"]
 [[rule]]
 name = "no-unused-private-class-members"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "dead-code"
 typescript-eslint = ["no-unused-private-class-members"]
 eslint = ["no-unused-private-class-members"]
 biome = ["noUnusedPrivateClassMembers"]
@@ -773,7 +773,7 @@ biome = ["noUnusedPrivateClassMembers"]
 [[rule]]
 name = "no-use-before-define"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 typescript-eslint = ["no-use-before-define"]
 eslint = ["no-use-before-define"]
 biome = ["noInvalidUseBeforeDeclaration"]

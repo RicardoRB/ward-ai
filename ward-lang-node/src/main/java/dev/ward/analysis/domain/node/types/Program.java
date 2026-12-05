@@ -111,7 +111,7 @@ public final class Program {
     final AnalysisLanguage language =
         path.matches(".*\\.[cm]?jsx?$") ? AnalysisLanguage.JAVASCRIPT : AnalysisLanguage.TYPESCRIPT;
     if (LOGGER.isLoggable(Level.FINE)) {
-      LOGGER.fine("event=declaration-file-parsed language=" + language);
+      LOGGER.finer("event=declaration-file-parsed language=" + language);
     }
     return DeclReader.read(frontend.parse(new SourceUnit(path, language, text)).tree(), text);
   }

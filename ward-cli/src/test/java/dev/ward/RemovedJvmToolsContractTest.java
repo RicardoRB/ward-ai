@@ -42,6 +42,16 @@ class RemovedJvmToolsContractTest {
   /** Biome's reporter flag for checkstyle-format XML: the format's name, not a tool. */
   private static final String BIOME_CHECKSTYLE_REPORTER = "--reporter=checkstyle";
 
+  /**
+   * A configuration name in the Gradle lockfile reader: Ward reads the lockfile configuration a
+   * user's build resolves for that plugin to label its packages as development tools, and never
+   * runs the tool.
+   */
+  private static final Pattern GRADLE_TOOL_CONFIGURATION =
+      Pattern.compile(
+          "ward-cli/src/main/java/dev/ward/infrastructure/dependency/gradle/GradleLockfiles\\.java: \"[a-z]+\",?"
+      );
+
   /** The repository root, one level above the ward-cli module. */
   private static final Path ROOT = Path.of("..").toAbsolutePath().normalize();
 
@@ -73,6 +83,7 @@ class RemovedJvmToolsContractTest {
   @Test
   void wardCliMainJavaNamesRemovedToolsOnlyInComments() throws IOException {
     assertThat(violations(sourceFiles("ward-cli", "java"), CODE_LINE))
+        .filteredOn(violation -> !GRADLE_TOOL_CONFIGURATION.matcher(violation).matches())
         .as("code that names a removed tool")
         .isEmpty();
   }

@@ -3,6 +3,7 @@ package dev.ward.analysis.domain.rust;
 import dev.ward.analysis.domain.ir.ControlFlowBuilder;
 import dev.ward.analysis.domain.ir.ControlFlowGraph;
 import dev.ward.analysis.domain.ir.FlowEdgeKind;
+import dev.ward.analysis.domain.ir.FlowSite;
 import dev.ward.analysis.domain.ir.Span;
 import dev.ward.analysis.domain.ir.SyntaxNode;
 import dev.ward.analysis.domain.ir.VariableAccess;
@@ -63,6 +64,7 @@ final class RustBodyLowering {
    *
    * @param name the name of the body
    * @param entry the parameter accesses, bound at the entry
+   * @param parameterSites the sites of the parameters that a framework fills from the request
    * @param body the block of the body
    * @param span where the body is in the source
    * @return the graph of the body
@@ -70,10 +72,11 @@ final class RustBodyLowering {
   ControlFlowGraph lower(
       final String name,
       final List<VariableAccess> entry,
+      final List<FlowSite> parameterSites,
       final SyntaxNode body,
       final Span span
   ) {
-    flow.record(entry, List.of());
+    flow.record(entry, parameterSites);
     block(body);
     return flow.build(name, span);
   }

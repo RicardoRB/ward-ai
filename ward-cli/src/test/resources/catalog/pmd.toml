@@ -104,7 +104,7 @@ pmd = ["AvoidFieldNameMatchingMethodName"]
 [[rule]]
 name = "avoid-field-name-matching-type-name"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "naming"
 pmd = ["AvoidFieldNameMatchingTypeName"]
 
 [[rule]]
@@ -230,7 +230,7 @@ pmd = ["CStyleArrayDeclaration"]
 [[rule]]
 name = "call-super-first"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["CallSuperFirst"]
 
 [[rule]]
@@ -242,7 +242,7 @@ pmd = ["CallSuperInConstructor"]
 [[rule]]
 name = "call-super-last"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["CallSuperLast"]
 
 [[rule]]
@@ -699,7 +699,7 @@ pmd = ["MethodReturnsInternalArray"]
 [[rule]]
 name = "method-with-same-name-as-enclosing-class"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "naming"
 pmd = ["MethodWithSameNameAsEnclosingClass"]
 
 [[rule]]
@@ -740,7 +740,7 @@ pmd = ["NonExhaustiveSwitch"]
 [[rule]]
 name = "non-serializable-class"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["NonSerializableClass"]
 
 [[rule]]
@@ -800,7 +800,7 @@ pmd = ["ProperCloneImplementation"]
 [[rule]]
 name = "proper-logger"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["ProperLogger"]
 
 [[rule]]
@@ -851,7 +851,7 @@ pmd = ["ReplaceJavaUtilVector"]
 [[rule]]
 name = "return-empty-collection-rather-than-null"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["ReturnEmptyCollectionRatherThanNull"]
 
 [[rule]]
@@ -913,7 +913,7 @@ pmd = ["SingularField"]
 [[rule]]
 name = "static-ejb-field-should-be-final"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["StaticEJBFieldShouldBeFinal"]
 
 [[rule]]
@@ -1155,7 +1155,7 @@ pmd = ["UseConcurrentHashMap"]
 [[rule]]
 name = "use-correct-exception-logging"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["UseCorrectExceptionLogging"]
 
 [[rule]]

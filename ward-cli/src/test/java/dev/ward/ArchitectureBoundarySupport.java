@@ -95,6 +95,7 @@ final class ArchitectureBoundarySupport {
           Map.entry("license", Set.of("config", "dependency", "project")),
           Map.entry("learning", Set.of("gate")),
           Map.entry("secrets", Set.of()),
+          Map.entry("suppression", Set.of()),
           Map.entry("update", Set.of()),
           Map.entry("vulnerability", Set.of("dependency", "gate")),
           Map.entry("trust", Set.of("dependency")),

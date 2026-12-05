@@ -1,0 +1,21 @@
+{
+  "10:24-10:24": {"type": {"name": "usize", "primitive": true}},
+  "10:5-10:17": {"type": {"name": "Iterator", "args": [{"name": "u8", "primitive": true}]}},
+  "10:5-10:25": {"type": {"name": "Iterator", "args": [{"name": "u8", "primitive": true}]}},
+  "10:5-10:32": {"type": {"name": "Option", "args": [{"name": "u8", "primitive": true}]}},
+  "10:5-10:5": {"type": {"name": "Vec", "args": [{"name": "u8", "primitive": true}]}},
+  "14:21-14:21": {"type": {"name": "&", "args": [{"name": "str", "primitive": true}]}},
+  "14:21-14:29": {"type": {"name": "Iterator", "args": [{"name": "&", "args": [{"name": "str", "primitive": true}]}]}},
+  "15:5-15:18": {"type": {"name": "&mut", "args": [{"name": "Iterator", "args": [{"name": "&", "args": [{"name": "str", "primitive": true}]}]}]}},
+  "15:5-15:26": {"type": {"name": "Iterator", "args": [{"name": "&", "args": [{"name": "str", "primitive": true}]}]}},
+  "15:5-15:33": {"type": {"name": "Option", "args": [{"name": "&", "args": [{"name": "str", "primitive": true}]}]}},
+  "15:5-15:9": {"type": {"name": "Iterator", "args": [{"name": "&", "args": [{"name": "str", "primitive": true}]}]}},
+  "2:5-2:12": {"type": {"name": "Iterator", "args": [{"name": "&", "args": [{"name": "i32", "primitive": true}]}]}},
+  "2:5-2:20": {"type": {"name": "Iterator", "args": [{"name": "&", "args": [{"name": "i32", "primitive": true}]}]}},
+  "2:5-2:27": {"type": {"name": "Option", "args": [{"name": "&", "args": [{"name": "i32", "primitive": true}]}]}},
+  "2:5-2:5": {"type": {"name": "&", "args": [{"name": "[]", "args": [{"name": "i32", "primitive": true}]}]}},
+  "6:5-6:13": {"type": {"name": "Iterator", "args": [{"name": "char", "primitive": true}]}},
+  "6:5-6:21": {"type": {"name": "Iterator", "args": [{"name": "char", "primitive": true}]}},
+  "6:5-6:28": {"type": {"name": "Option", "args": [{"name": "char", "primitive": true}]}},
+  "6:5-6:5": {"type": {"name": "&", "args": [{"name": "str", "primitive": true}]}}
+}

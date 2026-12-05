@@ -89,8 +89,15 @@ public final class RestrictOperandsCheck extends TypedCheck {
     return left == one && right == other || left == other && right == one;
   }
 
-  private static ValueKind kindOf(final UnitTypeFacts types, final SyntaxNode node) {
+  private ValueKind kindOf(final UnitTypeFacts types, final SyntaxNode node) {
     final Optional<TypeRef> type = typeOf(types, node);
-    return type.map(ValueKinds::of).orElse(ValueKind.OTHER);
+    return type.map(this::kindOf).orElse(ValueKind.OTHER);
+  }
+
+  /** A nullable union counts as its other members; nullish still follows the policy. */
+  private ValueKind kindOf(final TypeRef type) {
+    return ValueKinds.withoutNullish(type)
+        .map(kind -> policy.allowNullish() ? kind : ValueKind.NULLISH)
+        .orElseGet(() -> ValueKinds.of(type));
   }
 }

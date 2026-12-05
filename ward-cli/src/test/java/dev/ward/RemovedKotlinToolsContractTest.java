@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +22,16 @@ import org.junit.jupiter.api.Test;
 class RemovedKotlinToolsContractTest {
   /** Lower-case names of the removed tools. */
   private static final List<String> REMOVED_TOOLS = List.of("detekt", "ktlint");
+
+  /**
+   * A configuration name in the Gradle lockfile reader: Ward reads the lockfile configuration a
+   * user's build resolves for that plugin to label its packages as development tools, and never
+   * runs the tool.
+   */
+  private static final Pattern GRADLE_TOOL_CONFIGURATION =
+      Pattern.compile(
+          "ward-cli/src/main/java/dev/ward/infrastructure/dependency/gradle/GradleLockfiles\\.java: \"[a-z]+\",?"
+      );
 
   /** The repository root, one level above the ward-cli module. */
   private static final Path ROOT = Path.of("..").toAbsolutePath().normalize();
@@ -48,8 +59,10 @@ class RemovedKotlinToolsContractTest {
     for (final Path file : sourceFiles("java")) {
       for (final String line : namingLines(file)) {
         final String code = line.trim();
-        if (COMMENT_STARTS.stream().noneMatch(code::startsWith)) {
-          violations.add(relative(file) + ": " + code);
+        final String violation = relative(file) + ": " + code;
+        if (COMMENT_STARTS.stream().noneMatch(code::startsWith)
+            && !GRADLE_TOOL_CONFIGURATION.matcher(violation).matches()) {
+          violations.add(violation);
         }
       }
     }

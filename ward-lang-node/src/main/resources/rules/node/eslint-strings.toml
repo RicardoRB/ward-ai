@@ -33,7 +33,7 @@ id = "ward:typescript/no-irregular-whitespace"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 options.skip-comments = { type = "boolean" }
 options.skip-jsx-text = { type = "boolean" }
@@ -55,7 +55,7 @@ id = "ward:javascript/no-irregular-whitespace"
 language = "JAVASCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 options.skip-comments = { type = "boolean" }
 options.skip-jsx-text = { type = "boolean" }

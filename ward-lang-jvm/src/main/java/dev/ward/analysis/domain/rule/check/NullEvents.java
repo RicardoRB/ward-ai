@@ -128,6 +128,7 @@ final class NullEvents {
       assignment(node);
     } else if (NullOperands.isGuarded(operator, parts)) {
       visit(parts.get(0));
+      out.addAll(NullGuardedWrites.kills(operands, parts.subList(1, parts.size())));
     } else if (compared.isPresent()) {
       out.add(NullEvent.compare(compared.get().variable(), node));
     } else if (DOT.equals(operator)) {

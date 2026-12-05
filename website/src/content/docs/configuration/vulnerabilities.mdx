@@ -13,9 +13,13 @@ uses = "vulnerabilities"
 profiles = ["ci"]
 minimum-severity = "low"   # low, moderate, high or critical
 max-age-days = 7           # how old a stored database may be
+resolve = "build-tool"     # or "lockfile-only": never start Maven or Gradle
+honor-suppressions = true  # honor [[IgnoredVulns]] of osv-scanner.toml (the default)
 ```
 
-It has no `command` and starts no process. `ward init --gate vulnerabilities` writes it. Only the
+It has no `command`. It starts a process only to resolve a Maven or Gradle build that has no
+lockfile (see [When Ward runs your build tool](#when-ward-runs-your-build-tool)).
+`ward init --gate vulnerabilities` writes it. Only the
 [`agent` preset](/commands/init/#the-agent-preset) enables it, because it needs advisory data from
 the network.
 
@@ -32,6 +36,35 @@ advisories found, as for any other run. A dependency whose version cannot be ord
 as not scanned and the rest is scanned. A project with no dependencies passes, and the report says
 that zero packages were scanned.
 
+## When Ward runs your build tool
+
+Every ecosystem except Maven and Gradle is read from its lockfile, and Ward starts no process for it
+(npm, pnpm, Yarn, Bun, uv, Poetry, pip, SwiftPM, Cargo and NuGet). A Gradle build that locks every
+configuration (`gradle.lockfile`) is read from the lockfile too. Maven records no lockfile, and a
+Gradle build without one cannot be listed from its files, so Ward runs the build tool in the project
+root: `mvn dependency:tree` through the Maven wrapper or `mvn`, or `gradle` with an init script that
+Ward writes under `.ward/cache/dependencies/`. **Running Maven or Gradle executes the project's build
+scripts** (`pom.xml` plugins, `settings.gradle(.kts)`, `build.gradle(.kts)`, `buildSrc`), which is
+arbitrary code, and it can create `.gradle/` and `buildSrc/build` in the project. Ward logs
+`event=build-tool-start` with the tool and the directory (never the arguments) each time it starts
+one. The resolved graph is cached under `.ward/cache/` and reused while the build files do not change.
+
+`ward check --offline` does not stop the build tool: it only stops advisory downloads. The build
+tool still runs when the build has no lockfile, and resolves with whatever it has on disk or in the
+network. To run no build tool at all, for a repository you do not fully trust:
+
+```toml
+[checks.vulnerabilities]
+uses = "vulnerabilities"
+resolve = "lockfile-only"
+```
+
+With `resolve = "lockfile-only"` the check never starts Maven or Gradle, reads no stored graph, and
+lists each manifest it could not resolve as not scanned, with the fix: `Maven records no lockfile`,
+or `run gradle dependencies --write-locks`. Each one is a warning, so the status follows the
+advisories found in the rest. The default is `resolve = "build-tool"`. The same applies to the other
+gates that read the dependency inventory; see [Gates that start your build tool](/security/#gates-that-start-your-build-tool).
+
 ## Advisory data
 
 Advisories come from the public [OSV](https://osv.dev) archives, one per ecosystem (`Maven`, `npm`,
@@ -45,6 +78,15 @@ before you redistribute the stored copy or a report built from it.
 Every online run asks the server whether the data changed, using the stored `ETag`. An unchanged
 database costs one small request. When the download fails, Ward uses the stored copy if it was
 confirmed within `max-age-days`, and says so on stderr.
+
+## Ignored advisories
+
+The check honors the `[[IgnoredVulns]]` entries of the project's `osv-scanner.toml`, at the project
+root and beside the lockfile. An advisory that an entry names by its `id` or by an alias does not fail
+the check. It is listed apart as suppressed by the project, with the entry's `reason`, in the text
+and in the JSON output. An entry whose `ignoreUntil` date has come is not honored. Set
+`honor-suppressions = false` to report every advisory. See
+[suppressions](/configuration/suppressions/).
 
 ## Offline
 
@@ -62,8 +104,27 @@ directory, before an offline check.
 ## Findings and severity
 
 A finding names the package, the installed version, the advisory id and its aliases, the severity,
-and the first fixed version above the installed one. Advisories that share an id or alias are one
-finding. Findings are ordered by package name, version and advisory id.
+and the first fixed version above the installed one, then says where the package is needed in
+brackets. Advisories that share an id or alias are one finding. Findings are ordered by package name,
+version and advisory id.
+
+```text
+com.google.guava:guava 33.5.0-jre is affected by CVE-2026-102554 (high); fixed in 33.8.0-jre [test scope only; testRuntimeClasspath]
+```
+
+| Text | Meaning |
+|---|---|
+| `shipped` | The package is in a runtime classpath, a runtime dependency (Maven `compile` or `runtime`, npm `dependencies`, Python main), so it reaches users. |
+| `compile-only, not shipped` | Needed to compile and supplied by the container: Maven `provided`, Gradle `compileOnly`. |
+| `test scope only` | Needed by tests only. |
+| `development tools only` | Needed by build and development tools only: annotation processors, dev dependencies, and the Gradle configurations of code analysis, coverage and mutation testing plugins. |
+
+After the text come the build tool configurations that resolve this exact version, such as
+`runtimeClasspath, testRuntimeClasspath` (Gradle). A package that a module needs at runtime and
+another module only for tests is `shipped` and names both configurations: the widest scope wins.
+Maven, npm and the other ecosystems report the scope only. Findings in tool configurations are
+reported, not hidden, so that a vulnerable build tool is never silent; the text tells you it is not
+shipped.
 
 Severity is the `database_specific.severity` label of the advisory. Without a label, Ward computes the
 base score of the CVSS v3.x vector. A CVSS v4-only advisory has severity `unknown`, and a base score of
