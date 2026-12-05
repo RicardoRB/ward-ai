@@ -28,6 +28,18 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             "redefined-outer-name".to_owned(),
             scoped(|| Box::new(c::redefined_outer_name)),
         ),
+        (
+            "unused-unpacked-binding".to_owned(),
+            scoped(|| Box::new(c::unused_unpacked_binding)),
+        ),
+        (
+            "unbound-local".to_owned(),
+            scoped(|| Box::new(c::unbound_local)),
+        ),
+        (
+            "sys-exit-call".to_owned(),
+            scoped(|| Box::new(c::sys_exit_call)),
+        ),
         ("outside-scope".to_owned(), scoped_with_body(outside_scope)),
     ])
 }

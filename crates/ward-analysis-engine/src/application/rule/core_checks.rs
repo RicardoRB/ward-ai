@@ -4,7 +4,8 @@ use super::generic::{filter, position, regex};
 use super::registry::{BuiltCheck, CheckFactory, CheckProvider};
 use crate::domain::check::{
     CountCheck, DepthCheck, IdentifierPatternCheck, ModifierTable, NameSite, Narrowing, NodeFilter,
-    Position, RuleCheck, Sources, Target, TextMatchCheck, TextRule,
+    Position, RuleCheck, Sources, Target, TextMatchCheck, TextRule, UndefinedNameCheck,
+    UnusedBindingCheck,
 };
 use crate::domain::regex::JavaRegex;
 use std::collections::{BTreeMap, BTreeSet};
@@ -32,6 +33,8 @@ impl CheckProvider for CoreCheckProvider {
             ("count".to_owned(), factory(count)),
             ("depth".to_owned(), factory(depth)),
             ("identifier-pattern".to_owned(), factory(identifier_pattern)),
+            ("undefined-name".to_owned(), factory(undefined_name)),
+            ("unused-binding".to_owned(), factory(unused_binding)),
         ])
     }
 }
@@ -57,6 +60,17 @@ fn depth(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError
         body.integer("max")?,
         body.required("message")?,
     )))
+}
+
+fn undefined_name(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(UndefinedNameCheck::new(
+        body.required("message")?,
+        body.optional_strings("environments")?,
+    )))
+}
+
+fn unused_binding(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(UnusedBindingCheck::new(body.required("message")?)))
 }
 
 fn identifier_pattern(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
