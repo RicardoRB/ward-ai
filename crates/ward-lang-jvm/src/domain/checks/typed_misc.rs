@@ -1,0 +1,276 @@
+//! Small typed checks: calls on arrays, ignored results, enum use, logging and cookies.
+use super::support::{TypedFind, all_descendants, descendants};
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::types::{CallTarget, FactKind, TypeKind, UnitTypeFacts};
+use ward_analysis_engine::domain::check::{text, visits};
+use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::rule::FactNeed;
+
+const EXPRESSION: &str = "expression";
+const METHOD_CALL: &str = "methodCall";
+const IDENTIFIER: &str = "identifier";
+const STATEMENT: &str = "statement";
+const SEMICOLON: &str = "';'";
+
+fn pattern(source: &str) -> JavaRegex {
+    JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+}
+
+fn is_enum(node: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    types
+        .shape_of(&node.span)
+        .is_some_and(|shape| shape.kind == TypeKind::Enum)
+}
+
+fn called_name<'a>(node: &SyntaxNode, types: &'a UnitTypeFacts) -> Option<&'a str> {
+    types.call_target(&node.span).map(|call| call.name.as_str())
+}
+
+fn declaring_type<'a>(node: &SyntaxNode, types: &'a UnitTypeFacts) -> Option<&'a str> {
+    types
+        .call_target(&node.span)
+        .and_then(|call| call.declaring_type.as_ref())
+        .map(|ty| ty.name.as_str())
+}
+
+fn created_name(creator: &SyntaxNode) -> String {
+    all_descendants(creator)
+        .into_iter()
+        .find(|node| node.kind == IDENTIFIER)
+        .map(text)
+        .unwrap_or_default()
+}
+
+/// What `array-receiver-call` reads.
+#[must_use]
+pub fn array_receiver_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Type])
+}
+
+/// Reports `array.method(...)` with `arguments` arguments.
+pub fn array_receiver_call(method: String, arguments: usize) -> TypedFind {
+    Box::new(move |root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|call| calls_on_array(call, &method, arguments, types))
+            .map(|call| call.span)
+            .collect()
+    })
+}
+
+fn calls_on_array(call: &SyntaxNode, method: &str, arguments: usize, types: &UnitTypeFacts) -> bool {
+    let (Some(first), Some(invoked)) = (
+        call.children.first(),
+        call.children.iter().find(|part| part.kind == METHOD_CALL),
+    ) else {
+        return false;
+    };
+    first.kind == EXPRESSION
+        && invoked
+            .children
+            .iter()
+            .any(|child| child.kind == IDENTIFIER && text(child) == method)
+            && argument_count(invoked) == arguments
+            && types
+            .type_of(&first.span)
+            .is_some_and(|ty| ty.array_depth > 0)
+}
+
+fn argument_count(invoked: &SyntaxNode) -> usize {
+    descendants(invoked, "expressionList")
+        .first()
+        .map_or(0, |list| {
+            list.children
+                .iter()
+                .filter(|c| c.kind == EXPRESSION)
+                .count()
+        })
+}
+
+/// What `check-result-set` reads.
+#[must_use]
+pub fn calls_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Call])
+}
+
+/// Reports a statement that drops the result of `ResultSet.next()`.
+pub fn check_result_set() -> TypedFind {
+    Box::new(|root, types| {
+        let mut spans = Vec::new();
+        for visit in visits(root, &|kind| kind == STATEMENT) {
+            if !visit.node.children.iter().any(|c| c.kind == SEMICOLON) {
+                continue;
+            }
+            spans.extend(
+                visit
+                    .node
+                    .children
+                    .iter()
+                    .filter(|c| c.kind == EXPRESSION && ignores_next(c, types))
+                    .map(|c| c.span),
+            );
+        }
+        spans
+    })
+}
+
+fn ignores_next(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    called_name(call, types) == Some("next")
+        && declaring_type(call, types) == Some("java.sql.ResultSet")
+}
+
+/// What `enum-comparison` reads.
+#[must_use]
+pub fn calls_and_shapes_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Call, FactKind::Shape])
+}
+
+/// Reports `equals` calls whose receiver or argument is an enum.
+pub fn enum_comparison() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|call| called_name(call, types) == Some("equals") && compares_enum(call, types))
+            .map(|call| call.span)
+            .collect()
+    })
+}
+
+fn compares_enum(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    call.children
+        .iter()
+        .find(|child| child.kind == EXPRESSION)
+        .is_some_and(|receiver| is_enum(receiver, types))
+        || super::call_match::call_arguments(call)
+        .iter()
+        .any(|node| is_enum(node, types))
+}
+
+/// What `use-enum-collections` reads.
+#[must_use]
+pub fn shapes_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION, "typeType"], &[FactKind::Shape])
+}
+
+/// Reports a `HashMap` or `HashSet` created with an enum key.
+pub fn use_enum_collections() -> TypedFind {
+    Box::new(|root, types| {
+        all_descendants(root)
+            .into_iter()
+            .filter(|creator| {
+                creator.kind == "creator"
+                    && matches!(created_name(creator).as_str(), "HashMap" | "HashSet")
+                    && all_descendants(creator)
+                        .into_iter()
+                        .find(|node| node.kind == "typeType")
+                        .is_some_and(|key| is_enum(key, types))
+            })
+            .map(|creator| creator.span)
+            .collect()
+    })
+}
+
+const LOGGERS: [&str; 3] = [
+    "org.slf4j.Logger",
+    "org.apache.logging.log4j.Logger",
+    "java.util.logging.Logger",
+];
+const LEVELS: [&str; 5] = ["trace", "debug", "info", "warn", "error"];
+
+/// Reports a logger call whose arguments concatenate and that no `if` guards.
+pub fn guard_log_statement() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .filter(|visit| {
+                let call = visit.node;
+                called_name(call, types).is_some_and(|name| LEVELS.contains(&name))
+                    && declaring_type(call, types).is_some_and(|ty| LOGGERS.contains(&ty))
+                    && concatenates(call)
+                    && !visit
+                        .ancestors
+                        .iter()
+                        .any(|node| node.children.iter().any(|c| c.kind == "'if'"))
+            })
+            .map(|visit| visit.node.span)
+            .collect()
+    })
+}
+
+fn concatenates(call: &SyntaxNode) -> bool {
+    // shortcut: any lambda in the arguments counts as a lazy supplier
+    all_descendants(call)
+        .into_iter()
+        .filter(|node| node.kind == "arguments")
+        .map(text)
+        .any(|args| args.contains('+') && !args.contains("->"))
+}
+
+/// What `unsecured-cookie` reads.
+#[must_use]
+pub fn cookie_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Call, FactKind::Type])
+}
+
+/// Reports `response.addCookie(cookie)` where the cookie is created in the method and never
+/// secured.
+pub fn unsecured_cookie(responses: BTreeSet<String>) -> TypedFind {
+    let add = pattern("^(?:\\w+\\.)*addCookie\\((\\w+)\\)$");
+    Box::new(move |root, types| {
+        let mut spans = Vec::new();
+        for visit in visits(root, &|kind| {
+            matches!(kind, "methodDeclaration" | "constructorDeclaration")
+        }) {
+            let nodes = all_descendants(visit.node);
+            for call in nodes.iter().filter(|n| n.kind == EXPRESSION) {
+                if unsecured(call, &nodes, types, &add, &responses) {
+                    spans.push(call.span);
+                }
+            }
+        }
+        spans
+    })
+}
+
+fn unsecured(
+    call: &SyntaxNode,
+    nodes: &[&SyntaxNode],
+    types: &UnitTypeFacts,
+    add: &JavaRegex,
+    responses: &BTreeSet<String>,
+) -> bool {
+    let Some(captured) = add.whole_captures(&text(call)) else {
+        return false;
+    };
+    let variable = captured.text(1).to_owned();
+    types.call_target(&call.span).is_some_and(|t| is_add_cookie(t, responses))
+        && created(nodes, &variable)
+        && !secured(nodes, &variable)
+}
+
+fn is_add_cookie(target: &CallTarget, responses: &BTreeSet<String>) -> bool {
+    target.name == "addCookie"
+        && target
+            .declaring_type
+            .as_ref()
+            .is_some_and(|ty| responses.contains(&ty.name))
+}
+
+fn created(nodes: &[&SyntaxNode], variable: &str) -> bool {
+    let creation = pattern(&format!("^{}=new[\\w.]*Cookie\\(.*\\)$", quote(variable)));
+    nodes.iter().any(|node| creation.is_whole_match(&text(node)))
+}
+
+fn secured(nodes: &[&SyntaxNode], variable: &str) -> bool {
+    let call = pattern(&format!("^{}\\.setSecure\\(.+\\)$", quote(variable)));
+    nodes.iter().any(|node| call.is_whole_match(&text(node)))
+}
+
+fn quote(word: &str) -> String {
+    word.chars()
+        .map(|c| if c.is_alphanumeric() || c == '_' { c.to_string() } else { format!("\\{c}") })
+        .collect()
+}

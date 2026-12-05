@@ -66,3 +66,14 @@ pub fn descendants<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> 
     }
     found
 }
+
+/// Every descendant of `node`, in source order, `node` excluded.
+#[must_use]
+pub fn all_descendants(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let mut found = Vec::new();
+    for child in &node.children {
+        found.push(child);
+        found.extend(all_descendants(child));
+    }
+    found
+}

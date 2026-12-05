@@ -6,6 +6,7 @@ use crate::domain::checks::required_node::{Requirement, RequiredNodeCheck};
 use crate::domain::checks::identity::{
     equality_need, reference_equality, synchronized_need, synchronized_on_type,
 };
+use crate::domain::checks::typed_misc as misc;
 use crate::domain::checks::support::{TypedCheck, TypedFind};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
@@ -44,7 +45,7 @@ fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 /// The typed checks, by name.
 pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
-    BTreeMap::from([
+    BTreeMap::from_iter(misc_checks().into_iter().chain([
         ("call-match".to_owned(), CheckFactory::new(call_match)),
         ("lines".to_owned(), CheckFactory::new(lines)),
         (
@@ -63,7 +64,7 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
             "descendant-count".to_owned(),
             CheckFactory::new(descendant_count),
         ),
-    ])
+    ]))
 }
 
 fn descendant_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
@@ -124,4 +125,34 @@ fn identity(
         let check = TypedCheck::new(body.required("message")?, need(), find(body.strings("types")?));
         Ok(BuiltCheck::Unit(Box::new(check)))
     })
+}
+
+fn simple(need: fn() -> FactNeed, find: fn() -> TypedFind) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = TypedCheck::new(body.required("message")?, need(), find());
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })
+}
+
+fn array_receiver_call(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let find = misc::array_receiver_call(body.required("method")?, body.integer("arguments")?);
+    let check = TypedCheck::new(body.required("message")?, misc::array_receiver_need(), find);
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn unsecured_cookie(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let find = misc::unsecured_cookie(body.strings("declaring-types")?);
+    let check = TypedCheck::new(body.required("message")?, misc::cookie_need(), find);
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn misc_checks() -> Vec<(String, CheckFactory)> {
+    vec![
+        ("array-receiver-call".to_owned(), CheckFactory::new(array_receiver_call)),
+        ("unsecured-cookie".to_owned(), CheckFactory::new(unsecured_cookie)),
+        ("check-result-set".to_owned(), simple(misc::calls_need, misc::check_result_set)),
+        ("enum-comparison".to_owned(), simple(misc::calls_and_shapes_need, misc::enum_comparison)),
+        ("use-enum-collections".to_owned(), simple(misc::shapes_need, misc::use_enum_collections)),
+        ("guard-log-statement".to_owned(), simple(misc::calls_need, misc::guard_log_statement)),
+    ]
 }
