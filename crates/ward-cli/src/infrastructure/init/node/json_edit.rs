@@ -3,6 +3,9 @@
 
 use std::collections::HashMap;
 
+/// The byte offsets of a value's first and last character.
+type Span = (usize, usize);
+
 const MALFORMED: &str = "Ward cannot edit this JSON file: its layout cannot be located. Format it as a multi-line JSON object, then run init again.";
 const ONE_LINE: &str = "Ward cannot edit this JSON file: an object is written on one line. Put each entry on its own line, then run init again.";
 const DEFAULT_INDENT: &str = "  ";
@@ -22,6 +25,81 @@ pub fn add_members(content: &str, key: &str, members: &[(String, String)]) -> Re
             let object = format!("{}: {{{newline}{}{newline}{unit}}}", quoted(key), lines(members, &format!("{unit}{unit}"), newline));
             Ok(insert_last(content, layout.root_open, layout.root_close, &format!("{unit}{object}"), newline))
         }
+    }
+}
+
+/// The names of the members of the top-level object `key`, in file order; none without it.
+pub fn names(content: &str, key: &str) -> Result<Vec<String>, String> {
+    let masked = mask(content)?;
+    match Layout::of(&masked)?.objects.get(key) {
+        Some(&object) => Ok(members(&masked, object)?.into_iter().map(|(name, _)| name).collect()),
+        None => Ok(Vec::new()),
+    }
+}
+
+/// The text of the string member `name` of the top-level object `key`, quotes included.
+pub fn string_text(content: &str, key: &str, name: &str) -> Result<Option<String>, String> {
+    Ok(string_value(&mask(content)?, key, name)?.map(|(open, close)| content[open..=close].to_owned()))
+}
+
+/// Returns `content` with the `scripts` entry `name` set to `command`: an existing string value
+/// is replaced, and a missing entry is appended.
+pub fn with_script(content: &str, name: &str, command: &str) -> Result<String, String> {
+    match string_value(&mask(content)?, "scripts", name)? {
+        Some((open, close)) => Ok(format!("{}{}{}", &content[..open], quoted(command), &content[close + 1..])),
+        None => add_members(content, "scripts", &[(name.to_owned(), quoted(command))]),
+    }
+}
+
+fn string_value(masked: &[u8], key: &str, name: &str) -> Result<Option<(usize, usize)>, String> {
+    let Some(&object) = Layout::of(masked)?.objects.get(key) else { return Ok(None) };
+    Ok(members(masked, object)?.into_iter().find(|(member, (open, _))| member == name && masked[*open] == b'"').map(|(_, span)| span))
+}
+
+/// The members of an object, as their names and the spans of their values.
+fn members(masked: &[u8], (open, close): (usize, usize)) -> Result<Vec<(String, Span)>, String> {
+    let skip = |from: usize, separators: bool| from + masked[from..].iter().take_while(|byte| byte.is_ascii_whitespace() || separators && **byte == b',').count();
+    let mut found = Vec::new();
+    let mut position = skip(open + 1, true).min(close);
+    while position < close {
+        let name_end = string_end(masked, position)?;
+        let name = String::from_utf8_lossy(&masked[position + 1..name_end]).into_owned();
+        let colon = skip(name_end + 1, false);
+        if masked.get(colon) != Some(&b':') {
+            return Err(MALFORMED.to_owned());
+        }
+        let value = skip(colon + 1, false);
+        let value_end = value_end(masked, value)?;
+        found.push((name, (value, value_end)));
+        position = skip(value_end + 1, true).min(close);
+    }
+    Ok(found)
+}
+
+fn value_end(masked: &[u8], start: usize) -> Result<usize, String> {
+    match masked.get(start) {
+        Some(b'"') => string_end(masked, start),
+        Some(b'{' | b'[') => {
+            let mut depth = 0usize;
+            let mut index = start;
+            while index < masked.len() {
+                match masked[index] {
+                    b'"' => index = string_end(masked, index)?,
+                    b'{' | b'[' => depth += 1,
+                    b'}' | b']' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            return Ok(index);
+                        }
+                    }
+                    _ => {}
+                }
+                index += 1;
+            }
+            Err(MALFORMED.to_owned())
+        }
+        Some(_) => Ok(start + masked[start + 1..].iter().take_while(|byte| !matches!(byte, b',' | b'}' | b']') && !byte.is_ascii_whitespace()).count()),
+        None => Err(MALFORMED.to_owned()),
     }
 }
 
@@ -169,6 +247,15 @@ mod tests {
 
     fn pair(name: &str, value: &str) -> (String, String) {
         (name.to_owned(), quoted(value))
+    }
+
+    #[test]
+    fn scripts_are_replaced_in_place_or_appended() {
+        let text = "{\n  \"scripts\": {\n    \"test\": \"vitest\",\n    \"lint\": [1, {\"a\": 2}]\n  }\n}\n";
+        assert_eq!(names(text, "scripts"), Ok(vec!["test".to_owned(), "lint".to_owned()]));
+        assert_eq!(string_text(text, "scripts", "test"), Ok(Some("\"vitest\"".to_owned())));
+        assert_eq!(with_script(text, "test", "vitest run"), Ok(text.replace("\"vitest\"", "\"vitest run\"")));
+        assert_eq!(with_script("{\n  \"name\": \"a\"\n}\n", "test", "jest"), Ok("{\n  \"name\": \"a\",\n  \"scripts\": {\n    \"test\": \"jest\"\n  }\n}\n".to_owned()));
     }
 
     #[test]

@@ -15,6 +15,8 @@ mod swift;
 
 pub use cargo::members as cargo_members;
 pub use node::has_sources as has_node_sources;
+pub use node::planned_members as node_members;
+pub use node::project_at as node_project_at;
 pub use discovery::FileSystemProjectDiscovery;
 pub use existence::FilePathExistence;
 pub use filesystem::FileSystemProjectInspection;

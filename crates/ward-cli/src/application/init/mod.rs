@@ -9,3 +9,4 @@ pub mod rust;
 pub mod swift;
 pub mod service;
 pub mod templates;
+pub mod turbo;

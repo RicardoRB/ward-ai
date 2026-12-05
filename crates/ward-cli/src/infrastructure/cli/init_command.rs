@@ -11,7 +11,7 @@ use crate::domain::agent::{agent_ids, FileAction, PlannedFileChange, PROMPT_HOOK
 use crate::application::agent::Console;
 use crate::domain::init::compatibility::Finding;
 use crate::domain::init::{InitSelection, Preset};
-use crate::domain::project::{BuildTool, Project, TaskRunner};
+use crate::domain::project::{BuildTool, Project};
 use std::io::Write;
 use std::path::Path;
 
@@ -37,9 +37,6 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
     if !service.supports(&project) {
         return fail(err, &format!("ward init in the Rust build configures Python, Maven, Gradle, Cargo, .NET, Swift and Node projects only so far; use Ward 0.12.x for this {} project.", project.build_tool.display_name()));
     }
-    if project.task_runner == TaskRunner::Turbo {
-        return fail(err, "ward init in the Rust build does not configure Turborepo workspaces yet; use Ward 0.12.x for this project.");
-    }
     if !service.handles(&project) {
         return fail(err, &not_found());
     }
@@ -47,13 +44,13 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
         emit(out, "Kept existing ward.toml. No changes were made.\n");
         return OK;
     }
-    let selection = match selection(args, &project, service, services.agents.console.interactive(), out) {
+    let mut selection = match selection(args, &project, service, services.agents.console.interactive(), out) {
         Ok(selection) => selection,
         Err(message) => return fail(err, &message),
     };
     report_gates(service, &project, &selection, out);
     report_prompt_hook(&selection, out);
-    let plan = match service.plan(&project, &selection, args.yes) {
+    let plan = match service.plan(&project, &selection, args.yes || args.accept_compatibility_updates) {
         Ok(plan) => plan,
         Err(message) => return fail(err, &message),
     };
@@ -69,7 +66,14 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
         return OK;
     }
     let console = &services.agents.console;
-    let mut approve = |finding: &Finding| args.yes || confirm_update(finding, console.as_ref(), out);
+    if !selection.replace_scripts {
+        match service.script_replacements(&project, &selection) {
+            Ok(replacements) if !replacements.is_empty() => selection.replace_scripts = confirm_replacements(&replacements, console.as_ref(), out),
+            Ok(_) => {}
+            Err(message) => return fail(err, &message),
+        }
+    }
+    let mut approve = |finding: &Finding| args.yes || args.accept_compatibility_updates || confirm_update(finding, console.as_ref(), out);
     let outcome = service.initialize(&project, &selection, args.overwrite, &mut approve);
     match outcome {
         Ok(result) => {
@@ -108,7 +112,7 @@ fn selection(args: &InitArgs, project: &Project, service: &InitService, interact
         return Err(unported(option, "its files"));
     }
     let integrations = if args.integrations.is_empty() { vec![NO_INTEGRATION.to_owned()] } else { args.integrations.clone() };
-    Ok(InitSelection { preset, gates, integrations, architecture: DEFAULT_ARCHITECTURE.to_owned(), prompt_hook: args.prompt_hook })
+    Ok(InitSelection { preset, gates, integrations, architecture: DEFAULT_ARCHITECTURE.to_owned(), prompt_hook: args.prompt_hook, replace_scripts: args.yes || args.replace_scripts })
 }
 
 /// Without a preset, a gate or `--yes`, 0.12.x starts the wizard, which ends at once without input.
@@ -128,6 +132,13 @@ fn confirm_update(finding: &Finding, console: &dyn Console, out: &mut dyn Write)
     let (current, selected) = (finding.current.as_deref().unwrap_or_default(), finding.selected.as_deref().unwrap_or_default());
     emit(out, &format!("Compatibility update proposed for {}: {current} -> {selected}\nReason: {}\nApply this Maven plugin update? [y/N]: ", finding.tool, finding.message));
     console.read_line().is_some_and(|answer| matches!(answer.trim().to_lowercase().as_str(), "y" | "yes"))
+}
+
+/// Asks whether the member scripts that run another command may be replaced; only `y` agrees.
+fn confirm_replacements(replacements: &[String], console: &dyn Console, out: &mut dyn Write) -> bool {
+    let lines: String = replacements.iter().map(|line| format!("  {line}\n")).collect();
+    emit(out, &format!("These member scripts already run a different command:\n{lines}Replace them? [y/n]: "));
+    console.read_line().is_some_and(|answer| answer.trim() == "y")
 }
 
 fn refuse_gate(id: &str) -> Result<(), String> {

@@ -152,10 +152,6 @@ fn wrong_options_name_the_supported_values() {
 fn what_this_build_does_not_write_yet_is_refused() {
     let repository = Repository::uv(SUCCEEDS);
     assert_eq!(repository.init(&["--yes", "--ci", "github"]).1, "ward: ward init --ci is not available in the Rust build yet: it would write its files. Use Ward 0.12.x for it.\n");
-    let turbo = Repository::empty();
-    turbo.write("package.json", "{}\n");
-    turbo.write("turbo.json", "{}\n");
-    assert_eq!(turbo.init(&["--yes"]).1, "ward: ward init in the Rust build does not configure Turborepo workspaces yet; use Ward 0.12.x for this project.\n");
     assert_eq!(Repository::empty().init(&["--yes"]).1, "ward: No supported project detected in ..\n");
 }
 
@@ -306,6 +302,33 @@ fn a_strict_typescript_package_gets_its_dev_dependencies_and_configs() {
     assert_eq!(repository.read("package.json").as_deref(), Some("{\n  \"name\": \"app\",\n  \"devDependencies\": {\n    \"typescript\": \"^5.9.3\",\n    \"vitest\": \"4.0.18\",\n    \"@vitest/coverage-v8\": \"4.0.18\",\n    \"@stryker-mutator/core\": \"10.1.1\",\n    \"@stryker-mutator/vitest-runner\": \"10.1.1\"\n  }\n}\n"));
     for file in ["ward.toml", "stryker.config.mjs", "vitest.config.mjs"] {
         assert_eq!(repository.read(file), Some(golden(&format!("init-npm-strict/{file}.txt"))), "{file}");
+    }
+}
+
+#[test]
+fn a_turborepo_workspace_gets_member_scripts_and_root_tasks() {
+    let repository = Repository::empty();
+    repository.write("package.json", "{\n  \"name\": \"mono\",\n  \"private\": true,\n  \"workspaces\": [\"apps/*\", \"packages/*\"],\n  \"devDependencies\": {\n    \"typescript\": \"^5.9.3\"\n  }\n}\n");
+    repository.write("turbo.json", "{\n  \"$schema\": \"https://turbo.build/schema.json\",\n  \"tasks\": {\n    \"build\": {}\n  }\n}\n");
+    let web = "{\n  \"name\": \"web\",\n  \"scripts\": {\n    \"test\": \"vitest\"\n  },\n  \"devDependencies\": {\n    \"vitest\": \"^4.0.0\"\n  }\n}\n";
+    repository.write("apps/web/package.json", web);
+    repository.write("packages/core/package.json", "{\n  \"name\": \"core\"\n}\n");
+    repository.write("apps/flat/package.json", "{\n  \"name\": \"flat\"\n}\n");
+    repository.write("apps/flat/f.ts", "export const f = 1;\n");
+    for member in ["apps/web", "packages/core"] {
+        repository.write(&format!("{member}/tsconfig.json"), "{}\n");
+        repository.write(&format!("{member}/src/a.ts"), "export const a = 1;\n");
+    }
+    repository.executable("npm", "#!/bin/sh\necho \"$@\" >> calls.log\nexit 0\n");
+    let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
+    assert_eq!((err.as_str(), code), ("", Some(0)));
+    assert!(out.contains("These member scripts already run a different command:\n  web test: vitest -> vitest run --coverage\nReplace them? [y/n]: Created ROOT/ward.toml\nUpdated package.json with dev dependencies:\n- turbo\n"), "{out}");
+    assert!(out.contains("Warning: web keeps its test script\n"), "{out}");
+    assert_eq!(repository.read("calls.log").as_deref(), Some("install\n"));
+    assert!(repository.read("apps/web/package.json").is_some_and(|text| text.contains("\"test\": \"vitest\",\n    \"mutation\": \"stryker run\"")));
+    assert!(repository.read("apps/flat/ward-rules.toml").is_none() && repository.read("apps/web/stryker.config.mjs").is_some());
+    for (file, golden_file) in [("ward.toml", "ward.toml"), ("turbo.json", "turbo.json"), ("packages/core/package.json", "core-package.json")] {
+        assert_eq!(repository.read(file), Some(golden(&format!("init-turbo-strict/{golden_file}.txt"))), "{file}");
     }
 }
 

@@ -1,7 +1,7 @@
 //! The gates init offers a TypeScript or JavaScript package and the presets that select them. Each
 //! tool runs as a local dev dependency through the project's package manager.
 
-use crate::domain::init::{GateOption, PackageManifest, Preset};
+use crate::domain::init::{GateOption, PackageManifest, Preset, ToolchainSetup};
 use crate::domain::project::{BuildTool, Framework, Language, Project};
 
 pub const VITEST: &str = "vitest";
@@ -38,6 +38,20 @@ pub fn runner(manager: BuildTool) -> &'static [&'static str] {
         BuildTool::Yarn => &["yarn"],
         BuildTool::Bun => &["bunx"],
         _ => &["npx"],
+    }
+}
+
+/// The tools of a Node project, read through `setup`, with its own test runner.
+pub fn tools<'a>(setup: &dyn ToolchainSetup, project: &'a Project, preset: Option<Preset>) -> NodeTools<'a> {
+    let manifest = setup.package_manifest(&project.root);
+    let test_gate = test_gate(project, &manifest);
+    NodeTools {
+        project,
+        preset,
+        available: setup.runner_available(project),
+        test_gate,
+        own_test_config: setup.user_config(&project.root, test_gate).is_some(),
+        check_syncs_svelte_kit: manifest.check.as_deref().is_some_and(|check| check.contains("svelte-kit sync")),
     }
 }
 

@@ -7,10 +7,10 @@ mod json_edit;
 
 use super::on_path;
 use crate::domain::agent::{FileAction, PlannedFileChange};
-use crate::domain::init::{Approval, BuildFileChange, ConfigTarget, GateOption, PackageManifest, Preset, ToolchainSetup};
+use crate::domain::init::{Approval, BuildFileChange, ConfigTarget, GateOption, MemberScripts, PackageManifest, Preset, Restore, ToolchainSetup, WorkspaceMember};
 use crate::domain::process::CommandExecutor;
-use crate::domain::project::{BuildTool, Framework, Language, Project};
-use crate::infrastructure::project::has_node_sources;
+use crate::domain::project::{BuildTool, Framework, Language, Project, TaskRunner};
+use crate::infrastructure::project::{has_node_sources, node_members, node_project_at};
 use catalog::Package;
 use regex::Regex;
 use serde_json::Value;
@@ -27,6 +27,7 @@ const BUN_RUNNER: &str = "  testRunner: \"command\",\n  commandRunner: {\n    co
 const ANGULAR_NO_COVERAGE: &str = "Coverage minimums are not enforced for this Angular project: angular.json sets no coverageThresholds, so ng-test checks no coverage. Set coverageThresholds under the test target's options in angular.json (or in karma.conf.js for Karma), or add a [checks.coverage] check with uses = \"coverage\", a minimum and the report path of the lcov file ng test writes, to enforce a minimum from ward.toml.";
 const ANGULAR_NO_MUTATION: &str = "Mutation testing is not offered for Angular: no Stryker runner works with Angular's test builder, so the strict preset omits stryker.";
 const STRICT_MUTATION: u32 = 60;
+const TURBO_JSON: &str = "turbo.json";
 
 pub struct NodeSetup {
     executor: Rc<dyn CommandExecutor>,
@@ -40,7 +41,7 @@ impl NodeSetup {
     /// The packages to add, the compatibility of the project with them, and the warnings to show.
     fn assess(&self, project: &Project, gates: &[GateOption]) -> (Vec<Package>, catalog::Compatibility, Vec<String>) {
         let manifest = self.package_manifest(&project.root);
-        let missing = catalog::missing(gates, &manifest, None);
+        let missing = catalog::missing(gates, &manifest, (project.task_runner == TaskRunner::Turbo).then_some("turbo"));
         let ids: Vec<&str> = gates.iter().map(|gate| gate.id.as_str()).collect();
         let compatibility = catalog::check(node_major(project), &manifest, &missing, &ids);
         (missing, compatibility, node_warning(project).into_iter().collect())
@@ -144,6 +145,16 @@ fn stryker_config(test_gate: &str, preset: Option<Preset>, framework: Framework)
     format!("export default {{\n{runner}\n{mutate}  reporters: [\"json\", \"clear-text\", \"progress\"],\n  thresholds: {{\n    high: 80,\n    low: 60,\n{threshold}  }},\n}};\n")
 }
 
+/// The turbo.json definition of a task Ward adds; tests wait for the dependencies' builds.
+fn task_definition(task: &str, build: bool) -> String {
+    match task {
+        "test" if build => "{ \"dependsOn\": [\"^build\"], \"outputs\": [\"coverage/**\"] }".to_owned(),
+        "test" => "{ \"outputs\": [\"coverage/**\"] }".to_owned(),
+        "mutation" => "{ \"outputs\": [\"reports/**\"] }".to_owned(),
+        _ => "{}".to_owned(),
+    }
+}
+
 fn js_marker(preset: Option<Preset>) -> String {
     preset.map_or_else(|| "// managed-by: ward\n".to_owned(), |preset| format!("// managed-by: ward preset={}\n", preset.id()))
 }
@@ -200,7 +211,9 @@ impl ToolchainSetup for NodeSetup {
         details.extend(missing.iter().map(|tool| format!("add devDependency {} {}", tool.name, tool.version)));
         details.extend(compatibility.notes);
         details.extend(bunfig_warning(project, gates));
-        details.push(format!("run {} install, which updates {}", project.build_executable(), file_name(&lock_file(project))));
+        if project.task_runner != TaskRunner::TurboMember {
+            details.push(format!("run {} install, which updates {}", project.build_executable(), file_name(&lock_file(project))));
+        }
         Ok(vec![PlannedFileChange { file, action: FileAction::Modify, details }])
     }
 
@@ -218,11 +231,18 @@ impl ToolchainSetup for NodeSetup {
         let original = read(&file).ok_or_else(|| format!("Could not read {}", file.display()))?;
         let entries: Vec<(String, String)> = missing.iter().map(|tool| (tool.name.clone(), json_edit::quoted(&tool.version))).collect();
         let edited = json_edit::add_members(&original, "devDependencies", &entries)?;
-        let lock = lock_file(project);
-        let restore = vec![(file.clone(), Some(original)), (lock.clone(), read(&lock))];
+        let mut restore = vec![(file.clone(), Some(original))];
+        let member = project.task_runner == TaskRunner::TurboMember;
+        if !member {
+            let lock = lock_file(project);
+            restore.push((lock.clone(), read(&lock)));
+        }
         fs::write(&file, edited).map_err(|error| format!("Could not write {}: {error}", file.display()))?;
         log::info!("event=node-dependencies-added count={} manager={}", missing.len(), project.build_executable());
-        self.install(project, &restore)?;
+        // The root's install covers its members.
+        if !member {
+            self.install(project, &restore)?;
+        }
         Ok(BuildFileChange { heading: "Updated package.json with dev dependencies:".to_owned(), tools: missing.into_iter().map(|tool| tool.name).collect(), warnings, restore })
     }
 
@@ -266,6 +286,70 @@ impl ToolchainSetup for NodeSetup {
             notes.push(ANGULAR_NO_MUTATION.to_owned());
         }
         notes
+    }
+
+    fn workspace_members(&self, project: &Project) -> Vec<WorkspaceMember> {
+        if project.task_runner != TaskRunner::Turbo {
+            return Vec::new();
+        }
+        node_members(&project.root)
+            .into_iter()
+            .map(|dir| {
+                let manifest = manifest_json(&dir);
+                let name = manifest.get("name").and_then(Value::as_str).map_or_else(|| file_name(&dir), str::to_owned);
+                let scripts = manifest.get("scripts").and_then(Value::as_object).into_iter().flatten().filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned()))).collect();
+                let member = Project { task_runner: TaskRunner::TurboMember, ..node_project_at(&dir) };
+                WorkspaceMember { name, project: member, scripts }
+            })
+            .collect()
+    }
+
+    fn defined_tasks(&self, root: &Project) -> Vec<String> {
+        read(&root.root.join(TURBO_JSON)).and_then(|text| json_edit::names(&text, "tasks").ok()).unwrap_or_default()
+    }
+
+    fn apply_workspace(&self, root: &Project, members: &[MemberScripts], tasks: &[String], replace: bool) -> Result<(Restore, Vec<String>), String> {
+        let mut restore = Vec::new();
+        let mut kept = Vec::new();
+        let outcome = (|| {
+            for member in members {
+                let file = member.directory.join(PACKAGE_JSON);
+                let original = read(&file).ok_or_else(|| format!("Could not read {}", file.display()))?;
+                let mut edited = original.clone();
+                for (name, command) in &member.scripts {
+                    let current = json_edit::string_text(&edited, "scripts", name)?;
+                    if current.is_some() && !replace {
+                        kept.push(format!("{} keeps its {name} script", member.name));
+                        continue;
+                    }
+                    edited = json_edit::with_script(&edited, name, command)?;
+                }
+                if edited != original {
+                    restore.push((file.clone(), Some(original)));
+                    fs::write(&file, edited).map_err(|error| format!("Could not write {}: {error}", file.display()))?;
+                }
+            }
+            let file = root.root.join(TURBO_JSON);
+            let original = read(&file).ok_or_else(|| format!("Ward cannot write turbo.json: {} does not exist.", file.display()))?;
+            let defined = json_edit::names(&original, "tasks")?;
+            let entries: Vec<(String, String)> = tasks.iter().filter(|task| !defined.contains(task)).map(|task| (task.clone(), task_definition(task, defined.iter().any(|name| name == "build")))).collect();
+            if !entries.is_empty() {
+                let edited = json_edit::add_members(&original, "tasks", &entries)?;
+                restore.push((file.clone(), Some(original)));
+                fs::write(&file, edited).map_err(|error| format!("Could not write {}: {error}", file.display()))?;
+            }
+            log::info!("event=turbo-workspace-written members={} tasks={}", members.len(), entries.len());
+            Ok::<(), String>(())
+        })();
+        match outcome {
+            Ok(()) => Ok((restore, kept)),
+            Err(message) => {
+                for (file, original) in restore.iter().rev() {
+                    let _ = fs::write(file, original.as_deref().unwrap_or_default());
+                }
+                Err(message)
+            }
+        }
     }
 
     fn architecture(&self, project: &Project, _style: &str) -> Result<(Vec<String>, Vec<String>), String> {

@@ -119,6 +119,22 @@ pub fn marker(preset: Option<Preset>) -> String {
     preset.map_or_else(|| "# managed-by: ward\n".to_owned(), |preset| format!("# managed-by: ward preset={}\n", preset.id()))
 }
 
+/// A workspace member: its package name, the member as a project, and the scripts it has now.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WorkspaceMember {
+    pub name: String,
+    pub project: Project,
+    pub scripts: BTreeMap<String, String>,
+}
+
+/// The scripts init writes in a member, by the task that runs each.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MemberScripts {
+    pub name: String,
+    pub directory: PathBuf,
+    pub scripts: Vec<(String, String)>,
+}
+
 /// What init reads from a `package.json`: the declared packages, dev dependencies last, and the
 /// scripts that decide a gate's command.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -159,6 +175,8 @@ pub struct InitSelection {
     pub integrations: Vec<String>,
     pub architecture: String,
     pub prompt_hook: bool,
+    /// Whether a workspace member's script that runs another command is replaced.
+    pub replace_scripts: bool,
 }
 
 /// The architecture styles of the `ward` gate's layer boundaries.
@@ -234,6 +252,9 @@ pub struct XcodeTarget {
 }
 
 /// Whether the user accepts a version update of a tool the build already declares.
+/// Files with the content to put back, `None` for a file to remove.
+pub type Restore = Vec<(PathBuf, Option<String>)>;
+
 pub type Approval<'a> = &'a mut dyn FnMut(&compatibility::Finding) -> bool;
 
 /// The files and commands a toolchain changes when init configures it.
@@ -268,6 +289,19 @@ pub trait ToolchainSetup {
     /// Notes about gates the preset leaves out or cannot enforce on this project.
     fn notes(&self, _project: &Project, _preset: Option<Preset>) -> Vec<String> {
         Vec::new()
+    }
+    /// The members of a workspace root that hold sources; none for any other project.
+    fn workspace_members(&self, _project: &Project) -> Vec<WorkspaceMember> {
+        Vec::new()
+    }
+    /// The tasks the workspace root's `turbo.json` already defines.
+    fn defined_tasks(&self, _root: &Project) -> Vec<String> {
+        Vec::new()
+    }
+    /// Writes the members' scripts and the root's tasks; returns the files to restore and the
+    /// scripts kept because they run another command and `replace` is off.
+    fn apply_workspace(&self, _root: &Project, _members: &[MemberScripts], _tasks: &[String], _replace: bool) -> Result<(Restore, Vec<String>), String> {
+        Ok((Vec::new(), Vec::new()))
     }
     /// The tool config files init writes or keeps for the gates.
     fn config_targets(&self, _project: &Project, _preset: Option<Preset>, _gates: &[GateOption]) -> Vec<ConfigTarget> {

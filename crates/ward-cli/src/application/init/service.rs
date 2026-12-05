@@ -7,12 +7,13 @@ use super::node::{self, NodeTools};
 use super::python::{self, PythonTools};
 use super::rust::{self, RustTools};
 use super::swift::{self, SwiftTools};
+use super::turbo::{self, Member};
 use super::templates::{configuration, editorconfig, ward_rules, EDITORCONFIG, WARD_FORMAT};
 use crate::application::agent::AgentIntegration;
 use crate::domain::agent::{agent_ids, FileAction, IntegrationRequest, IntegrationResult, IntegrationStatus, PlannedFileChange};
 use crate::domain::gate_definitions;
 use crate::domain::init::{layers, Approval, BuildFileChange, ConfigTarget, GateOption, InitEnvironment, InitFiles, InitSelection, OwnedSection, OwnedSectionChange, OwnedSectionGeneration, Preset, ToolchainSetup, WardArchitecture, ARCHITECTURES};
-use crate::domain::project::{BuildTool, Framework, Project, Toolchain};
+use crate::domain::project::{BuildTool, Framework, Project, TaskRunner, Toolchain};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -58,6 +59,8 @@ struct Applied {
     integrations: Vec<(String, IntegrationStatus)>,
     build: Option<BuildFileChange>,
     rule_files: Vec<(PathBuf, Option<String>)>,
+    /// The members' files and the workspace files of a Turborepo root, restored after the root's build.
+    members: Vec<(PathBuf, Option<String>)>,
     sections: Vec<OwnedSectionChange>,
 }
 
@@ -94,17 +97,8 @@ impl InitService {
             Toolchain::Dotnet => DotnetTools { preset, available: setup.runner_available(project) }.gates(),
             Toolchain::Swift => SwiftTools { preset, available: setup.runner_available(project), xcode: setup.xcode(project)? }.gates(),
             Toolchain::Node => {
-                let manifest = setup.package_manifest(&project.root);
-                let test_gate = node::test_gate(project, &manifest);
-                NodeTools {
-                    project,
-                    preset,
-                    available: setup.runner_available(project),
-                    test_gate,
-                    own_test_config: setup.user_config(&project.root, test_gate).is_some(),
-                    check_syncs_svelte_kit: manifest.check.as_deref().is_some_and(|check| check.contains("svelte-kit sync")),
-                }
-                .gates()
+                let tools = self.node_tools(setup, project, preset);
+                if project.task_runner == TaskRunner::Turbo { turbo::root_gates(tools.gates(), project.build_tool) } else { tools.gates() }
             }
             _ => PythonTools {
                 project,
@@ -142,12 +136,74 @@ impl InitService {
         }
     }
 
+    /// A Node project's tools; a Turborepo root tests with its members' most common runner.
+    fn node_tools<'a>(&self, setup: &dyn ToolchainSetup, project: &'a Project, preset: Option<Preset>) -> NodeTools<'a> {
+        let mut tools = node::tools(setup, project, preset);
+        if project.task_runner == TaskRunner::Turbo {
+            tools.test_gate = turbo::test_gate(&turbo::members(setup, project, preset), tools.test_gate);
+        }
+        tools
+    }
+
+    fn members(&self, project: &Project, preset: Option<Preset>) -> Result<Vec<Member>, String> {
+        Ok(turbo::members(self.setup(project)?, project, preset))
+    }
+
+    /// The member scripts a run would replace, as `<member> <script>: <current> -> <proposed>`.
+    pub fn script_replacements(&self, project: &Project, selection: &InitSelection) -> Result<Vec<String>, String> {
+        let members = self.members(project, selection.preset)?;
+        Ok(members.iter().flat_map(|member| member.changed().into_iter().filter_map(|(name, current, proposed)| Some(format!("{} {name}: {} -> {proposed}", member.workspace.name, current?)))).collect())
+    }
+
+    /// The plan lines of a Turborepo workspace: each member's build, files and scripts, then the
+    /// root's new tasks.
+    fn plan_workspace(&self, project: &Project, selection: &InitSelection, gates: &[GateOption], approved: bool) -> Result<Vec<PlannedFileChange>, String> {
+        if project.task_runner != TaskRunner::Turbo {
+            return Ok(Vec::new());
+        }
+        let setup = self.setup(project)?;
+        let mut changes = Vec::new();
+        for member in self.members(project, selection.preset)? {
+            let member_project = &member.workspace.project;
+            changes.extend(setup.plan_build(member_project, &member.gates, selection.preset, &mut |_| approved)?);
+            changes.extend(self.rule_files(member_project, selection.preset, &member.gates).iter().map(|(target, action)| PlannedFileChange { file: target.file().to_path_buf(), action: *action, details: detail(target) }));
+            let details: Vec<String> = member.changed().into_iter().map(|(name, current, _)| if current.is_some() { format!("replace {name} script (requires approval)") } else { format!("add script {name}") }).collect();
+            if !details.is_empty() {
+                changes.push(PlannedFileChange { file: member_project.root.join("package.json"), action: FileAction::Modify, details });
+            }
+        }
+        let defined = setup.defined_tasks(project);
+        let details: Vec<String> = turbo::tasks(gates).into_iter().filter(|task| !defined.contains(task)).map(|task| format!("add task {task}")).collect();
+        if !details.is_empty() {
+            changes.push(PlannedFileChange { file: project.root.join("turbo.json"), action: FileAction::Modify, details });
+        }
+        Ok(changes)
+    }
+
+    /// Writes each member's build and files, then the scripts and tasks; returns the kept scripts.
+    fn apply_workspace(&self, project: &Project, selection: &InitSelection, gates: &[GateOption], applied: &mut Applied, approve: Approval) -> Result<Vec<String>, String> {
+        if project.task_runner != TaskRunner::Turbo {
+            return Ok(Vec::new());
+        }
+        let setup = self.setup(project)?;
+        let members = self.members(project, selection.preset)?;
+        for member in &members {
+            let build = setup.apply_build(&member.workspace.project, &member.gates, selection.preset, &mut *approve)?;
+            applied.members.extend(build.restore);
+            self.write_rule_files(&member.workspace.project, selection.preset, &member.gates, &mut applied.members, &mut Vec::new())?;
+        }
+        let scripts: Vec<_> = members.iter().map(Member::to_scripts).collect();
+        let (restore, kept) = setup.apply_workspace(project, &scripts, &turbo::tasks(gates), selection.replace_scripts)?;
+        applied.members.extend(restore);
+        Ok(kept)
+    }
+
     fn toolchain_preset_gates(&self, project: &Project, preset: Preset) -> Vec<String> {
         let gates = match project.build_tool.toolchain() {
-            Toolchain::Node => {
-                let manifest = self.setup(project).map(|setup| setup.package_manifest(&project.root)).unwrap_or_default();
-                node::preset_gates(project, node::test_gate(project, &manifest), preset)
-            }
+            Toolchain::Node => match self.setup(project) {
+                Ok(setup) => node::preset_gates(project, self.node_tools(setup, project, Some(preset)).test_gate, preset),
+                Err(_) => Vec::new(),
+            },
             Toolchain::Jvm => jvm::preset_gates(preset),
             Toolchain::Rust => rust::preset_gates(preset),
             Toolchain::Dotnet => dotnet::preset_gates(preset),
@@ -275,6 +331,7 @@ impl InitService {
         for adapter in self.adapters(selection) {
             changes.extend(adapter.plan(project.install_root(adapter.installs_at_repository_root()), &Self::request(project, adapter, selection.prompt_hook))?);
         }
+        changes.extend(self.plan_workspace(project, selection, &gates, approved)?);
         changes.extend(self.setup(project)?.plan_build(project, &gates, selection.preset, &mut |_| approved)?);
         let rule_files = self.rule_files(project, selection.preset, &gates);
         changes.extend(rule_files.iter().map(|(target, action)| PlannedFileChange { file: target.file().to_path_buf(), action: *action, details: detail(target) }));
@@ -365,28 +422,15 @@ impl InitService {
                 return Err(format!("Cannot initialize {}: selected integration conflicts with user-owned content.", project.root.display()));
             }
         }
+        let kept = self.apply_workspace(project, selection, gates, applied, &mut *approve)?;
         let build = self.setup(project)?.apply_build(project, gates, selection.preset, approve)?;
         result.tools_heading.clone_from(&build.heading);
         result.tools.clone_from(&build.tools);
         result.warnings.clone_from(&build.warnings);
         applied.build = Some(build);
         result.warnings.extend(self.notes(project, selection.preset)?);
-        for (target, action) in self.rule_files(project, selection.preset, gates) {
-            match (target, action) {
-                (ConfigTarget::Write { file, content }, FileAction::Create | FileAction::Modify) => {
-                    applied.rule_files.push((file.clone(), self.files.read(&file)));
-                    self.files.write(&file, &content)?;
-                }
-                (ConfigTarget::Remove { file, .. }, FileAction::Remove) if file.is_dir() => self.files.remove_tree(&file)?,
-                (ConfigTarget::Remove { file, .. }, FileAction::Remove) => {
-                    applied.rule_files.push((file.clone(), self.files.read(&file)));
-                    self.files.restore(&file, None)?;
-                }
-                // 0.12.x shows a kept file's detail in the plan only.
-                (target, FileAction::PreserveUserOwned) => result.preserved.push(target.file().to_path_buf()),
-                _ => {}
-            }
-        }
+        result.warnings.extend(kept);
+        self.write_rule_files(project, selection.preset, gates, &mut applied.rule_files, &mut result.preserved)?;
         for section in self.owned_sections(project, gates) {
             let change = self.sections.apply(&section)?;
             if change.changed {
@@ -397,6 +441,27 @@ impl InitService {
         Ok(result)
     }
 
+    /// Writes the tool config files and `ward-rules.toml`, recording what to restore and keep.
+    fn write_rule_files(&self, project: &Project, preset: Option<Preset>, gates: &[GateOption], restore: &mut Vec<(PathBuf, Option<String>)>, preserved: &mut Vec<PathBuf>) -> Result<(), String> {
+        for (target, action) in self.rule_files(project, preset, gates) {
+            match (target, action) {
+                (ConfigTarget::Write { file, content }, FileAction::Create | FileAction::Modify) => {
+                    restore.push((file.clone(), self.files.read(&file)));
+                    self.files.write(&file, &content)?;
+                }
+                (ConfigTarget::Remove { file, .. }, FileAction::Remove) if file.is_dir() => self.files.remove_tree(&file)?,
+                (ConfigTarget::Remove { file, .. }, FileAction::Remove) => {
+                    restore.push((file.clone(), self.files.read(&file)));
+                    self.files.restore(&file, None)?;
+                }
+                // 0.12.x shows a kept file's detail in the plan only.
+                (target, FileAction::PreserveUserOwned) => preserved.push(target.file().to_path_buf()),
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
     fn rollback(&self, project: &Project, applied: &Applied) {
         for change in applied.sections.iter().rev() {
             let _ = self.sections.rollback(change);
@@ -405,6 +470,9 @@ impl InitService {
             let _ = self.files.restore(file, original.as_deref());
         }
         for (file, original) in applied.build.iter().flat_map(|build| build.restore.iter()) {
+            let _ = self.files.restore(file, original.as_deref());
+        }
+        for (file, original) in applied.members.iter().rev() {
             let _ = self.files.restore(file, original.as_deref());
         }
         for (id, status) in &applied.integrations {
@@ -430,8 +498,9 @@ fn gitignore(project: &Project, gates: &[GateOption]) -> String {
         // Ward's formatter and analysis skip ignored files, so only the reports of these gates are listed.
         Toolchain::Node => {
             let coverage = if has(&[node::VITEST, node::JEST, node::BUN_TEST]) { "coverage/\n" } else { "" };
+            let turbo = if project.task_runner == TaskRunner::Turbo { ".turbo/\n" } else { "" };
             let stryker = if has(&["stryker"]) { ".stryker-tmp/\nreports/mutation/\n" } else { "" };
-            format!(".ward/reports/\n{coverage}{stryker}.ward/cache/\n")
+            format!(".ward/reports/\n{coverage}{turbo}{stryker}.ward/cache/\n")
         }
         _ => ".ward/cache/\n".to_owned(),
     }
