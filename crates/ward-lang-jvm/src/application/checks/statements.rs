@@ -1,5 +1,6 @@
 //! The factories of the loop, parameter, condition and throws checks.
 use super::typed::{Plain, built, plain, with_limit};
+use crate::domain::checks::classes_more;
 use crate::domain::checks::curly;
 use crate::domain::checks::members_misc;
 use crate::domain::checks::parameters;
@@ -8,7 +9,7 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 26] = [
+    let table: [Plain; 31] = [
         ("array-last-parameter", find::array_last_parameter),
         ("applet-constructor", find::applet_constructor),
         ("throws-exception", find::throws_exception),
@@ -20,6 +21,11 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("control-body-braces", find::control_body_braces),
         ("volatile-increment", find::volatile_increment),
         ("final-parameters", parameters::final_parameters),
+        ("detached-test-case", classes_more::detached_test_case),
+        ("invalid-regex-literal", classes_more::invalid_regex_literal),
+        ("unshared-boxed-lock", classes_more::unshared_boxed_lock),
+        ("assignment-to-non-final-static", classes_more::assignment_to_non_final_static),
+        ("equals-wrong-thing", classes_more::equals_wrong_thing),
         ("google-right-curly", curly::google_right_curly),
         ("self-recursive-method", curly::self_recursive_method),
         ("infinite-recursion", curly::infinite_recursion),
