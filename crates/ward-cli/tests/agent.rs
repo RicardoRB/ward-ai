@@ -58,7 +58,7 @@ impl Drop for Repository {
 }
 
 fn collect(root: &Path, dir: &Path, files: &mut Vec<String>) {
-    for entry in fs::read_dir(dir).expect("read") {
+    for entry in fs::read_dir(dir).unwrap_or_else(|e| panic!("read {}: {e}", dir.display())) {
         let path = entry.expect("entry").path();
         if path.is_dir() {
             collect(root, &path, files);
