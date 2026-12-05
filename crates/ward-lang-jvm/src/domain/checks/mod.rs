@@ -17,6 +17,7 @@ pub mod declared;
 pub mod descendant_count;
 pub mod design;
 pub mod enum_switch;
+pub mod exposed_state;
 pub mod field_accesses;
 pub mod field_checks;
 pub mod field_design;
