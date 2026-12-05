@@ -115,3 +115,43 @@ mod sharing {
         assert_eq!(shared.graphs.len(), 1);
     }
 }
+
+#[test]
+fn a_function_inside_a_function_is_a_graph_of_its_own() {
+    use ward_analysis_api::domain::ir::render_control_flow;
+    use ward_analysis_api::domain::port::ControlFlowLowering;
+    use ward_lang_rust::domain::flow::RustControlFlow;
+    let text = "fn outer() { fn inner() { let a = 1; } let b = 2; }";
+    let unit = SourceUnit::new("a.rs", AnalysisLanguage::Rust, text).expect("unit");
+    let tree = RustFrontend.parse(&unit).tree;
+    let graphs: Vec<String> =
+        RustControlFlow::default().lower(&unit, &tree).graphs.iter().map(render_control_flow).collect();
+    assert_eq!(graphs[0], "graph outer(0)\nB0 [letStatement@1] -> B1\n  w:b\nB1 [exit]\n");
+}
+
+#[test]
+fn super_climbs_from_the_file_module_and_a_bin_file_at_the_root_is_a_module() {
+    let found = edges(&[
+        ("src/lib.rs", "mod bin;\nmod a;"),
+        ("src/bin.rs", ""),
+        ("src/a/mod.rs", ""),
+        ("src/a/b.rs", "use super::c::X;"),
+        ("src/a/c.rs", ""),
+    ]);
+    let pairs: Vec<(&str, &str)> = found.iter().map(|(from, to, _)| (from.as_str(), to.as_str())).collect();
+    assert_eq!(
+        pairs,
+        [("src/lib.rs", "src/bin.rs"), ("src/lib.rs", "src/a/mod.rs"), ("src/a/b.rs", "src/a/c.rs")]
+    );
+}
+
+#[test]
+fn a_file_under_tests_is_exempt_only_from_the_test_rules() {
+    use ward_analysis_api::domain::ir::Span;
+    use ward_analysis_api::domain::port::FindingSuppression;
+    use ward_lang_rust::domain::suppression::RustSuppression;
+    let unit = SourceUnit::new("tests/it/x.rs", AnalysisLanguage::Rust, "fn f() {}").expect("unit");
+    let declared = RustSuppression.read(&unit, &RustFrontend.parse(&unit).tree);
+    assert!(declared.hides("ward:rust/unwrap-used", &Span::NOWHERE));
+    assert!(!declared.hides("ward:rust/too-many-lines", &Span::NOWHERE));
+}

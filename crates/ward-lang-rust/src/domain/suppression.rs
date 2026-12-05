@@ -190,5 +190,6 @@ mod tests {
         assert_eq!(lints, ["dead_code", "unwrap_used"]);
         assert!(test_only_all("#[cfg(all(unix,test))]"));
         assert!(!test_only_all("#[cfg(all(unix,not(test)))]"));
+        assert!(!test_only_all("#[cfg(all(any(x,test,y)))]"));
     }
 }

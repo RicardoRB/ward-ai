@@ -1,11 +1,15 @@
 //! Writes the scope and control-flow dumps of each Rust file of the syntax, rule and format fixtures into
 //! `target/rust-parity-dump/`, under the names a Java run of `ScopeDump` and `ControlFlowDump` writes (the path from the
 //! repository root with `/` and `.` as `_`), so the two folders can be compared with `diff -r`.
-//! Skipped unless `WARD_RUST_DUMP` is set.
+//! The dumps are written only when `WARD_RUST_DUMP` is set; every run compares the SHA-256 of each
+//! dump with `parity-digests.txt`, written from dumps that equal the Java ones, and
+//! `WARD_RUST_DUMP=write` rewrites that file after such a comparison.
 
+use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::ir::render_control_flow as render;
 use ward_analysis_api::domain::port::{ControlFlowLowering, LanguageFrontend, ScopeAnalysis};
@@ -33,15 +37,17 @@ fn sources(folder: &Path, found: &mut Vec<PathBuf>) {
 }
 
 #[test]
-fn writes_the_dumps_of_the_fixtures() {
-    if std::env::var_os("WARD_RUST_DUMP").is_none() {
-        return;
-    }
+fn the_dumps_of_the_fixtures_keep_their_digests() {
+    let mode = std::env::var("WARD_RUST_DUMP").ok();
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let out = root.join("target/rust-parity-dump");
-    fs::create_dir_all(&out).expect("output folder");
+    if mode.is_some() {
+        fs::create_dir_all(&out).expect("output folder");
+    }
     let mut files = Vec::new();
     FOLDERS.iter().for_each(|f| sources(&root.join(f), &mut files));
+    files.sort();
+    let mut digests = String::new();
     let scopes = RustScopes::new(Arc::new(RustBuiltins));
     for file in files {
         let text = fs::read_to_string(&file).expect("file");
@@ -52,14 +58,26 @@ fn writes_the_dumps_of_the_fixtures() {
         }
         let relative = file.strip_prefix(&root).expect("inside the repository");
         let name = relative.to_string_lossy().replace(['/', '.'], "_");
-        let unit_scopes = scopes.analyze(&unit, &parsed.tree);
-        fs::write(out.join(format!("{name}.scopes")), dump(&unit_scopes)).expect("write");
+        let scope_dump = dump(&scopes.analyze(&unit, &parsed.tree));
         let graphs: String = RustControlFlow::default()
             .lower(&unit, &parsed.tree)
             .graphs
             .iter()
             .map(|g| format!("{}\n----\n", render(g)))
             .collect();
-        fs::write(out.join(format!("{name}.cfg")), graphs).expect("write");
+        let _ = writeln!(digests, "{name} {} {}", sha256(&scope_dump), sha256(&graphs));
+        if mode.is_some() {
+            fs::write(out.join(format!("{name}.scopes")), scope_dump).expect("write");
+            fs::write(out.join(format!("{name}.cfg")), graphs).expect("write");
+        }
     }
+    let committed = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/parity-digests.txt");
+    if mode.as_deref() == Some("write") {
+        fs::write(&committed, &digests).expect("digests written");
+    }
+    let expected = fs::read_to_string(&committed).expect("digests");
+    for (actual, wanted) in digests.lines().zip(expected.lines()) {
+        assert_eq!(actual, wanted, "a scope or flow dump changed; compare it with the Java dump");
+    }
+    assert_eq!(digests.lines().count(), expected.lines().count(), "the fixture files changed");
 }
