@@ -1,0 +1,35 @@
+module
+  variable numbers @4:5
+  variable sorted @5:5
+  function Twice @12:5 [hoisted]
+  class Item @25:15
+  lambda @5:30
+    parameter n @5:30
+  block @7:1
+    variable n @7:14 [destructured]
+    block @8:1
+  function @12:1
+    parameter value @12:15
+  block @16:1
+    block @17:1
+  class @25:8
+    parameter Name @25:27
+references
+  4:5 numbers write -> module variable numbers @4:5
+  5:5 sorted write -> module variable sorted @5:5
+  5:14 numbers read -> module variable numbers @4:5
+  5:35 n read -> lambda parameter n @5:30
+  7:19 sorted read -> module variable sorted @5:5
+  9:5 Console read -> unresolved
+  9:23 n read -> block variable n @7:14
+  12:25 value read -> function parameter value @12:15
+  14:1 Console read -> unresolved
+  14:19 Twice read -> module function Twice @12:5
+  14:25 sorted read -> module variable sorted @5:5
+  16:5 args read -> unresolved
+  21:7 Task read -> unresolved
+== Twice(1)
+graph Twice(1)
+B0 [expression@12] -> B1
+  p:value r:value
+B1 [exit]

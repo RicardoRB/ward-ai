@@ -1,0 +1,546 @@
+//! The compilation unit: using directives, namespaces, attributes and type declarations.
+
+use super::builder::{B, ch, field, is_tok, named, is_value};
+use super::node::{J, r};
+use tree_sitter::Node;
+
+/// The tree-sitter kinds of a type declaration.
+pub(super) fn is_type_decl(kind: &str) -> bool {
+    matches!(
+        kind,
+        "class_declaration"
+            | "struct_declaration"
+            | "record_declaration"
+            | "interface_declaration"
+            | "enum_declaration"
+            | "delegate_declaration"
+    )
+}
+
+impl B<'_, '_> {
+    pub(super) fn compilation_unit(&self, root: Node) -> J {
+        let mut out = Vec::new();
+        self.namespace_members(root, &mut out);
+        if out.is_empty() {
+            return self.empty("compilation_unit", root.start_byte());
+        }
+        r("compilation_unit", out)
+    }
+
+    /// The members of a compilation unit or namespace body, each in `namespace_member_declaration`
+    /// except the extern alias directives; a file-scoped namespace's members follow it.
+    fn namespace_members(&self, parent: Node, out: &mut Vec<J>) {
+        for c in named(parent) {
+            match c.kind() {
+                "extern_alias_directive" => out.push(self.extern_alias(c)),
+                "file_scoped_namespace_declaration" => {
+                    out.push(member(self.file_scoped_namespace(c)));
+                    self.namespace_members(c, out);
+                }
+                "using_directive" => out.push(member(self.using_directive(c))),
+                "global_attribute" => out.push(member(self.global_attribute(c))),
+                "namespace_declaration" => out.push(member(self.namespace(c))),
+                "global_statement" => out.push(member(r(
+                    "global_statement",
+                    vec![self.statement(named(c)[0])],
+                ))),
+                k if is_type_decl(k) => out.push(member(self.type_declaration(c))),
+                _ => {}
+            }
+        }
+    }
+
+    fn extern_alias(&self, n: Node) -> J {
+        let parts = ch(n);
+        r(
+            "extern_alias_directive",
+            parts
+                .iter()
+                .map(|&p| {
+                    if p.kind() == "identifier" {
+                        self.ident(p)
+                    } else {
+                        self.t(p)
+                    }
+                })
+                .collect(),
+        )
+    }
+
+    fn file_scoped_namespace(&self, n: Node) -> J {
+        let mut out = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "namespace" | ";" => out.push(self.t(c)),
+                _ if field(n, "name").is_some_and(|f| f.id() == c.id()) => {
+                    out.push(self.qualified_identifier(c));
+                }
+                _ => {}
+            }
+        }
+        r("file_scoped_namespace_declaration", out)
+    }
+
+    fn namespace(&self, n: Node) -> J {
+        let mut out = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "namespace" | ";" => out.push(self.t(c)),
+                "declaration_list" => out.push(self.namespace_body(c)),
+                _ if field(n, "name").is_some_and(|f| f.id() == c.id()) => {
+                    out.push(self.qualified_identifier(c));
+                }
+                _ => {}
+            }
+        }
+        r("namespace_declaration", out)
+    }
+
+    fn namespace_body(&self, n: Node) -> J {
+        let parts = ch(n);
+        let mut out = vec![self.t(parts[0])];
+        self.namespace_members(n, &mut out);
+        out.push(self.t(parts[parts.len() - 1]));
+        r("namespace_body", out)
+    }
+
+    /// `identifier ('.' identifier)*` of a namespace name.
+    pub(super) fn qualified_identifier(&self, n: Node) -> J {
+        let mut out = Vec::new();
+        self.dotted(n, &mut out);
+        r("qualified_identifier", out)
+    }
+
+    fn dotted(&self, n: Node, out: &mut Vec<J>) {
+        if n.kind() == "qualified_name" {
+            for c in ch(n) {
+                if c.kind() == "." {
+                    out.push(self.t(c));
+                } else {
+                    self.dotted(c, out);
+                }
+            }
+        } else {
+            out.push(self.ident(n));
+        }
+    }
+
+    fn using_directive(&self, n: Node) -> J {
+        let mut out = Vec::new();
+        let alias = field(n, "name");
+        for c in ch(n) {
+            match c.kind() {
+                "global" | "using" | "static" | "unsafe" | "=" | ";" => out.push(self.t(c)),
+                _ if alias.is_some_and(|a| a.id() == c.id()) => out.push(self.ident(c)),
+                _ if alias.is_some() => out.push(self.ty(c)),
+                _ => out.push(self.namespace_or_type_name(c)),
+            }
+        }
+        r("using_directive", out)
+    }
+
+    fn global_attribute(&self, n: Node) -> J {
+        let parts = ch(n);
+        let mut out = vec![self.t(parts[0])];
+        let mut list = Vec::new();
+        let mut i = 1;
+        while i < parts.len() {
+            let c = parts[i];
+            if c.kind() == "identifier" || is_tok(c, "assembly") || is_tok(c, "module") {
+                let target = r(
+                    "global_attribute_target",
+                    vec![r("identifier", vec![self.tk("Simple_Identifier", c.start_byte(), c.end_byte())])],
+                );
+                out.push(r(
+                    "global_attribute_target_specifier",
+                    vec![target, self.t(parts[i + 1])],
+                ));
+                i += 2;
+                continue;
+            }
+            match c.kind() {
+                "attribute" => list.push(self.attribute(c)),
+                "," => list.push(self.t(c)),
+                "]" => {
+                    out.push(r("attribute_list", std::mem::take(&mut list)));
+                    out.push(self.t(c));
+                }
+                _ => {}
+            }
+            i += 1;
+        }
+        r("global_attribute_section", out)
+    }
+
+    /// `attributes` over the leading `attribute_list` nodes of a declaration, if any.
+    pub(super) fn attributes(&self, n: Node) -> Option<J> {
+        let sections: Vec<J> = ch(n)
+            .into_iter()
+            .take_while(|c| c.kind() == "attribute_list")
+            .map(|c| self.attribute_section(c))
+            .collect();
+        (!sections.is_empty()).then(|| r("attributes", sections))
+    }
+
+    pub(super) fn attribute_section(&self, n: Node) -> J {
+        let mut out = Vec::new();
+        let mut list = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "[" => out.push(self.t(c)),
+                "attribute_target_specifier" => out.push(self.attribute_target(c)),
+                "attribute" => list.push(self.attribute(c)),
+                "," => list.push(self.t(c)),
+                "]" => {
+                    out.push(r("attribute_list", std::mem::take(&mut list)));
+                    out.push(self.t(c));
+                }
+                _ => {}
+            }
+        }
+        r("attribute_section", out)
+    }
+
+    fn attribute_target(&self, n: Node) -> J {
+        let parts = ch(n);
+        let target = parts[0];
+        let text = self.text(target);
+        let inner = if super::builder::CONTEXTUAL.contains(&text) || text == "_" {
+            self.ident(target)
+        } else if text.chars().next().is_some_and(char::is_alphabetic) && is_keyword(text) {
+            r("keyword", vec![self.t(target)])
+        } else {
+            r("identifier", vec![self.tk("Simple_Identifier", target.start_byte(), target.end_byte())])
+        };
+        r(
+            "attribute_target_specifier",
+            vec![r("attribute_target", vec![inner]), self.t(parts[1])],
+        )
+    }
+
+    fn attribute(&self, n: Node) -> J {
+        let mut out = Vec::new();
+        for c in ch(n) {
+            if c.kind() == "attribute_argument_list" {
+                out.push(self.attribute_arguments(c));
+            } else {
+                out.push(r("attribute_name", vec![self.type_name(c)]));
+            }
+        }
+        r("attribute", out)
+    }
+
+    fn attribute_arguments(&self, n: Node) -> J {
+        let out = ch(n)
+            .into_iter()
+            .map(|c| {
+                if c.kind() == "attribute_argument" {
+                    self.attribute_argument(c)
+                } else {
+                    self.t(c)
+                }
+            })
+            .collect();
+        r("attribute_arguments", out)
+    }
+
+    fn attribute_argument(&self, n: Node) -> J {
+        let parts = ch(n);
+        let mut out = Vec::new();
+        let last = parts[parts.len() - 1];
+        for &c in &parts[..parts.len() - 1] {
+            if c.kind() == "identifier" {
+                out.push(self.ident(c));
+            } else {
+                out.push(self.t(c));
+            }
+        }
+        out.push(self.expr_at(last, super::expressions::Lv::NonAssign));
+        r("attribute_argument", out)
+    }
+
+    /// `type_declaration`: attributes, modifiers and the body.
+    pub(super) fn type_declaration(&self, n: Node) -> J {
+        let mut out = Vec::new();
+        out.extend(self.attributes(n));
+        out.extend(self.modifiers(n));
+        out.push(r("type_declaration_body", vec![self.type_body(n)]));
+        r("type_declaration", out)
+    }
+
+    /// The `modifier` nodes of a declaration; `const`, `event` and `fixed` are not modifiers.
+    pub(super) fn modifiers(&self, n: Node) -> Vec<J> {
+        ch(n)
+            .into_iter()
+            .filter(|c| c.kind() == "modifier" || (c.kind() == "ref" && n.kind() == "struct_declaration"))
+            .filter(|c| !matches!(self.text(*c), "const" | "fixed"))
+            .map(|c| r("modifier", vec![self.t(ch(c).first().copied().unwrap_or(c))]))
+            .chain(ref_type_of(n).into_iter().flat_map(|t| {
+                // `ref readonly T` of a member: the grammar reads `ref` and `readonly` as modifiers.
+                ch(t)
+                    .into_iter()
+                    .filter(|c| !is_value(*c))
+                    .map(|c| r("modifier", vec![self.t(c)]))
+            }))
+            .collect()
+    }
+
+    pub(super) fn type_body(&self, n: Node) -> J {
+        match n.kind() {
+            "enum_declaration" => self.enum_declaration(n),
+            "delegate_declaration" => self.delegate_declaration(n),
+            _ => self.class_like(n),
+        }
+    }
+
+    fn class_like(&self, n: Node) -> J {
+        let kind = match n.kind() {
+            "struct_declaration" => "struct_declaration",
+            "record_declaration" => "record_declaration",
+            "interface_declaration" => "interface_declaration",
+            _ => "class_declaration",
+        };
+        let mut out = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "class" | "struct" | "record" | "interface" | ";" => out.push(self.t(c)),
+                "identifier" => out.push(self.ident(c)),
+                "type_parameter_list" => out.push(self.type_parameter_list(c)),
+                "parameter_list" => out.push(r("primary_parameters", self.parameters(c))),
+                "base_list" => out.push(self.class_base(c)),
+                "type_parameter_constraints_clause" => out.push(self.constraints_clause(c)),
+                "declaration_list" => out.push(self.class_body(c)),
+                _ => {}
+            }
+        }
+        if ch(n).iter().any(|c| c.kind() == "declaration_list") {
+            out.extend(self.dropped_semicolon(n));
+        }
+        r(kind, out)
+    }
+
+    fn class_base(&self, n: Node) -> J {
+        let mut out = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                ":" | "," => out.push(self.t(c)),
+                "argument_list" => {
+                    if let Some(J::R(_, base)) = out.last_mut() {
+                        base.extend(self.arguments(c));
+                    }
+                }
+                "primary_constructor_base_type" => {
+                    let parts = named(c);
+                    let mut base = vec![self.type_name(parts[0])];
+                    base.extend(self.arguments(parts[1]));
+                    out.push(r("base_type", base));
+                }
+                _ => out.push(r("base_type", vec![self.type_name(c)])),
+            }
+        }
+        r("class_base", out)
+    }
+
+    fn enum_declaration(&self, n: Node) -> J {
+        let mut out = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "enum" | ";" => out.push(self.t(c)),
+                "identifier" => out.push(self.ident(c)),
+                "base_list" => {
+                    for b in ch(c) {
+                        if b.kind() == ":" {
+                            out.push(self.t(b));
+                        } else {
+                            out.push(self.ty(b));
+                        }
+                    }
+                }
+                "enum_member_declaration_list" => out.push(self.enum_body(c)),
+                _ => {}
+            }
+        }
+        out.extend(self.dropped_semicolon(n));
+        r("enum_declaration", out)
+    }
+
+    /// The `;` after a type body, which tree-sitter leaves out of the tree.
+    fn dropped_semicolon(&self, n: Node) -> Option<J> {
+        let last = ch(n).last().copied()?;
+        if last.kind() == ";" {
+            return None;
+        }
+        // The semicolon may sit inside the node's span or just after it.
+        let after = &self.src.text[last.end_byte()..];
+        let skip = after.len() - after.trim_start().len();
+        let at = last.end_byte() + skip;
+        after[skip..].starts_with(';').then(|| self.tk("';'", at, at + 1))
+    }
+
+    fn enum_body(&self, n: Node) -> J {
+        let out = ch(n)
+            .into_iter()
+            .map(|c| {
+                if c.kind() == "enum_member_declaration" {
+                    self.enum_member(c)
+                } else {
+                    self.t(c)
+                }
+            })
+            .collect();
+        r("enum_body", out)
+    }
+
+    fn enum_member(&self, n: Node) -> J {
+        let mut out = Vec::new();
+        out.extend(self.attributes(n));
+        let mut value = false;
+        for c in ch(n) {
+            match c.kind() {
+                "attribute_list" => {}
+                "=" => {
+                    value = true;
+                    out.push(self.t(c));
+                }
+                _ if value => out.push(self.constant_expression(c)),
+                _ => out.push(self.ident(c)),
+            }
+        }
+        r("enum_member_declaration", out)
+    }
+
+    fn delegate_declaration(&self, n: Node) -> J {
+        let mut out = Vec::new();
+        let ret = field(n, "type");
+        for c in ch(n) {
+            match c.kind() {
+                "delegate" | ";" => out.push(self.t(c)),
+                "attribute_list" | "modifier" => {}
+                "type_parameter_list" => out.push(self.type_parameter_list(c)),
+                "parameter_list" => out.extend(self.parameters(c)),
+                "type_parameter_constraints_clause" => out.push(self.constraints_clause(c)),
+                _ if ret.is_some_and(|t| t.id() == c.id()) => out.push(self.return_type(c)),
+                "identifier" => out.push(self.ident(c)),
+                _ => {}
+            }
+        }
+        r("delegate_declaration", out)
+    }
+
+    pub(super) fn type_parameter_list(&self, n: Node) -> J {
+        let out = ch(n)
+            .into_iter()
+            .map(|c| {
+                if c.kind() == "type_parameter" {
+                    self.type_parameter_declaration(c)
+                } else {
+                    self.t(c)
+                }
+            })
+            .collect();
+        r("type_parameter_list", out)
+    }
+
+    fn type_parameter_declaration(&self, n: Node) -> J {
+        let mut out = Vec::new();
+        out.extend(self.attributes(n));
+        for c in ch(n) {
+            match c.kind() {
+                "in" | "out" => out.push(r("variance_annotation", vec![self.t(c)])),
+                "identifier" => out.push(r("type_parameter", vec![self.ident(c)])),
+                _ => {}
+            }
+        }
+        r("type_parameter_declaration", out)
+    }
+
+    pub(super) fn constraints_clause(&self, n: Node) -> J {
+        let mut out = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "where" | ":" | "," => out.push(self.t(c)),
+                "identifier" => out.push(r("type_parameter", vec![self.ident(c)])),
+                "type_parameter_constraint" => out.push(self.constraint(c)),
+                _ => {}
+            }
+        }
+        r("type_parameter_constraints_clause", out)
+    }
+
+    /// The byte ranges of the words of `n`.
+    fn words(&self, n: Node) -> Vec<(usize, usize)> {
+        let mut out = Vec::new();
+        let mut start = None;
+        for (i, c) in self.text(n).char_indices() {
+            match (c.is_whitespace(), start) {
+                (false, None) => start = Some(i),
+                (true, Some(s)) => {
+                    out.push((n.start_byte() + s, n.start_byte() + i));
+                    start = None;
+                }
+                _ => {}
+            }
+        }
+        if let Some(s) = start {
+            out.push((n.start_byte() + s, n.end_byte()));
+        }
+        out
+    }
+
+    fn constraint(&self, n: Node) -> J {
+        let mut out = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "constructor_constraint" => out.extend(ch(c).into_iter().map(|t| self.t(t))),
+                "?" => out.push(r("nullable_type_annotation", vec![self.t(c)])),
+                "class" | "struct" | "notnull" | "unmanaged" | "default" | "allows" | "ref" => {
+                    out.push(self.t(c));
+                }
+                "identifier" if matches!(self.text(c), "notnull" | "unmanaged") => {
+                    out.push(self.t(c));
+                }
+                "identifier" if self.text(c) == "default" => {
+                    out.push(self.tk("'default'", c.start_byte(), c.end_byte()));
+                }
+                // `allows ref struct`, which the frontend fed to tree-sitter as one identifier.
+                "identifier" if self.text(c).starts_with("allows") => {
+                    out.extend(self.words(c).into_iter().map(|(s, e)| {
+                        let word = &self.src.text[s..e];
+                        self.tk(&format!("'{word}'"), s, e)
+                    }));
+                }
+                _ => out.push(self.ty(c)),
+            }
+        }
+        r("type_parameter_constraint", out)
+    }
+}
+
+fn member(j: J) -> J {
+    r("namespace_member_declaration", vec![j])
+}
+
+/// The keywords of the `keyword` rule.
+fn is_keyword(text: &str) -> bool {
+    const KEYWORDS: &[&str] = &[
+        "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked",
+        "class", "const", "continue", "decimal", "default", "delegate", "do", "double", "else",
+        "enum", "event", "explicit", "extern", "false", "finally", "fixed", "float", "for",
+        "foreach", "goto", "if", "implicit", "in", "int", "interface", "internal", "is", "lock",
+        "long", "namespace", "new", "null", "object", "operator", "out", "override", "params",
+        "private", "protected", "public", "readonly", "ref", "return", "sbyte", "sealed", "short",
+        "sizeof", "stackalloc", "static", "string", "struct", "switch", "this", "throw", "true",
+        "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual",
+        "void", "volatile", "while",
+    ];
+    KEYWORDS.contains(&text)
+}
+
+/// The `ref_type` a member declares as its type or return type.
+pub(super) fn ref_type_of(n: Node) -> Option<Node> {
+    let declaration = named(n).into_iter().find(|c| c.kind() == "variable_declaration");
+    let ty = field(n, "type")
+        .or_else(|| field(n, "returns"))
+        .or_else(|| declaration.and_then(|d| field(d, "type")))?;
+    (ty.kind() == "ref_type").then_some(ty)
+}

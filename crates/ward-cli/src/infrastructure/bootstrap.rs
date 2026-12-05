@@ -32,6 +32,7 @@ use super::doctor::{GithubReleaseLookup, ProcessRuntimeJdk, ProcessXcodeInspecti
 use crate::application::doctor::{DoctorService, ToolchainPorts, UpdateCheck, OPT_OUT};
 use std::rc::Rc;
 use ward_analysis_engine::domain::format::{FormatterEntry, FormatterRegistry};
+use ward_frontend::infrastructure::format::csharp::{CSharpFormatSyntax, CSharpFormatter};
 use ward_frontend::infrastructure::format::java::{JavaFormatSyntax, JavaFormatter};
 use ward_frontend::infrastructure::format::python::{PythonFormatSyntax, PythonFormatter};
 use ward_frontend::infrastructure::format::swift::{SwiftFormatSyntax, SwiftFormatter};
@@ -47,7 +48,8 @@ pub fn run_process() -> i32 {
     let registry = FormatterRegistry::new()
         .with(FormatterEntry { formatter: Box::new(JavaFormatter), syntax: Box::new(JavaFormatSyntax) })
         .with(FormatterEntry { formatter: Box::new(PythonFormatter), syntax: Box::new(PythonFormatSyntax) })
-        .with(FormatterEntry { formatter: Box::new(SwiftFormatter), syntax: Box::new(SwiftFormatSyntax) });
+        .with(FormatterEntry { formatter: Box::new(SwiftFormatter), syntax: Box::new(SwiftFormatSyntax) })
+        .with(FormatterEntry { formatter: Box::new(CSharpFormatter), syntax: Box::new(CSharpFormatSyntax) });
     let format = Rc::new(FormatService::new(
         registry,
         Box::new(EditorConfigFormatTargets::new(executor.clone())),
