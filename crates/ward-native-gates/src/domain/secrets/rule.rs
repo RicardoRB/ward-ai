@@ -23,3 +23,11 @@ pub struct SecretMatch {
     pub line: u32,
     pub column: u32,
 }
+
+/// The result of one rule on one file.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RuleRun {
+    pub matches: Vec<SecretMatch>,
+    /// The regex engine gave up on the file, so the rule did not finish it.
+    pub over_budget: bool,
+}

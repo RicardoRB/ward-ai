@@ -11,7 +11,7 @@ use crate::infrastructure::format::git_ignored;
 use std::rc::Rc;
 use ward_native_gates::application::secrets::{ScanInput, SecretsGate};
 use ward_native_gates::domain::gate::{Finding as NativeFinding, GateOutcome, Severity, Status};
-use ward_native_gates::infrastructure::secrets::{bundled_rules, read_text};
+use ward_native_gates::infrastructure::secrets::{bundled_rules, read_text, FileResultCache};
 
 pub struct CoreNativeGates {
     executor: Rc<dyn CommandExecutor>,
@@ -56,7 +56,8 @@ impl QualityGate for SecretsQualityGate {
         let ignored = git_ignored(self.executor.as_ref(), &project.root);
         let read = read_text(&project.root, &self.focus, &ignored, &|path| excludes.iter().any(|glob| glob.is_match(path)));
         let input = ScanInput { files: read.files, errors: read.errors, too_large: read.too_large };
-        into_result(SecretsGate { name: name.clone(), rules: &rules, global: &global }.execute(&input))
+        let cache = FileResultCache::new(&project.root);
+        into_result(SecretsGate { name: name.clone(), rules: &rules, global: &global, cache: Some(&cache) }.execute(&input))
     }
 }
 
