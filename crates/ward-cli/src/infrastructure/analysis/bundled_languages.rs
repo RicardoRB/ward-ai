@@ -18,6 +18,9 @@ use ward_frontend::infrastructure::swift::SwiftFrontend;
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
 use ward_lang_python::application::checks::python_providers;
+use ward_lang_python::domain::flow::PythonControlFlow;
+use ward_lang_python::domain::scopes::PythonScopes;
+use ward_lang_python::infrastructure::builtins::PythonBuiltins;
 use ward_lang_swift::application::checks::swift_providers;
 
 use super::rule_catalog;
@@ -87,7 +90,9 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
     RuleToolkit {
         engine: RuleEngine::new(Arc::new(DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(tables)))),
         frontends: vec![
-            support(AnalysisLanguage::Python, Arc::new(PythonFrontend)),
+            support(AnalysisLanguage::Python, Arc::new(PythonFrontend))
+                .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins))))
+                .with_flow(Arc::new(PythonControlFlow)),
             support(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),
             support(AnalysisLanguage::Java, Arc::new(JavaFrontend)),
             support(AnalysisLanguage::Swift, Arc::new(SwiftFrontend)),

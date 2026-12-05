@@ -6,10 +6,11 @@ use super::results;
 use crate::domain::config::AnalysisSettings;
 use crate::domain::gate::{GateResult, GateStatus, QualityGate};
 use crate::domain::project::Project;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit, finding_order};
+use ward_analysis_engine::application::rule::FrontendSupport;
 use ward_analysis_engine::application::selection::RuleSet;
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleRunResult};
 
@@ -70,9 +71,12 @@ impl AnalysisGate {
 
     fn analyse(&self, units: &[SourceUnit], rules: &[RuleDefinition], set: &RuleSet) -> RuleRunResult {
         let toolkit = &self.toolkit;
-        let run = toolkit.engine.run(units, &toolkit.frontends, rules);
+        // Each language's analyses also know the classes and names the other files declare.
+        let files = BTreeMap::new();
+        let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| support.for_units(units, &files)).collect();
+        let run = toolkit.engine.run(units, &frontends, rules);
         let mut findings = run.findings().to_vec();
-        findings.extend(toolkit.engine.run_project(units, &toolkit.frontends, rules));
+        findings.extend(toolkit.engine.run_project(units, &frontends, rules));
         findings.sort_by(finding_order);
         findings.dedup();
         let kept = self.focused(excluded(findings, set));

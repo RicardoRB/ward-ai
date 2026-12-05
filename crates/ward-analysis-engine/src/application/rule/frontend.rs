@@ -1,6 +1,6 @@
 //! What the engine knows of the frontend of one language.
 use crate::domain::rule::RuleCapability;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
@@ -108,6 +108,16 @@ impl FrontendSupport {
             .as_ref()
             .map(|flow| flow.for_project(project).unwrap_or_else(|| Arc::clone(flow)));
         projected
+    }
+
+    /// The same frontend, knowing the project made of `units` and the other `files` by path.
+    #[must_use]
+    pub fn for_units(&self, units: &[SourceUnit], files: &BTreeMap<String, String>) -> Self {
+        self.for_project(&ProjectContext {
+            units: units.to_vec(),
+            files: files.clone(),
+            frontend: Arc::clone(&self.frontend),
+        })
     }
 
     /// The scope analysis of the language, when the frontend has one.

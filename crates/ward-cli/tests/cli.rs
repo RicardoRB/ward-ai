@@ -611,3 +611,12 @@ fn vulnerabilities_without_a_subcommand_prints_its_usage_like_the_jar() {
         assert_eq!(stderr(&out), format!("{message}{}", golden("help-vulnerabilities.txt")));
     }
 }
+
+#[test]
+fn the_ward_gate_reads_the_exception_classes_of_the_other_modules() {
+    let out = Project::from("python-project").ward(&["check"]);
+    let text = stdout(&out);
+    assert_eq!(out.status.code(), Some(1), "{text}");
+    assert!(text.contains("wrong.py:7:5 ward:python/try-except-raise"), "{text}");
+    assert!(!text.contains("caught.py"), "{text}");
+}
