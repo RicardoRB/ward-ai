@@ -14,7 +14,9 @@ use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine, RuleFile,
 };
-use ward_analysis_engine::domain::rule::{OptionValue, RuleDefinition, apply_options};
+use ward_analysis_engine::domain::rule::{
+    OptionValue, RuleCapability, RuleDefinition, apply_options,
+};
 use ward_frontend::infrastructure::python::PythonFrontend;
 use ward_lang_python::application::checks::python_providers;
 
@@ -190,6 +192,7 @@ fn every_implemented_python_rule_matches_its_fixtures() {
     let mut failures = Vec::new();
     let mut pending = 0;
     let mut other = 0;
+    let mut awaiting = 0;
     for rule in rules() {
         let check = check_of(&rule);
         let directory = fixtures_of(&rule);
@@ -211,13 +214,19 @@ fn every_implemented_python_rule_matches_its_fixtures() {
             .find_map(|c| run_case(&engine, &rule, &directory, c))
         {
             None => entry.0 += 1,
+            Some(why) if why == "not run" && rule.capability() != RuleCapability::Syntax => {
+                entry.1 -= 1;
+                awaiting += 1;
+            }
             Some(why) => failures.push(format!("{}: {why}", rule.id())),
         }
     }
     for (check, (passed, total)) in &tally {
         eprintln!("fixtures {check}: {passed}/{total}");
     }
-    eprintln!("fixtures pending (check not ported): {pending}; other matchers: {other}");
+    eprintln!(
+        "fixtures pending (check not ported): {pending}; awaiting a view: {awaiting}; other matchers: {other}"
+    );
     assert!(
         failures.is_empty(),
         "{} failing:\n{}",

@@ -15,6 +15,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("class-protocol".to_owned(), with_body(class_protocol)),
         ("same-module-call".to_owned(), with_body(same_module_call)),
         ("class-override".to_owned(), with_body(class_override)),
+        ("docstring".to_owned(), with_body(docstring)),
         ("else-after-jump".to_owned(), with_body(else_after_jump)),
         (
             "try-body-length".to_owned(),
@@ -98,5 +99,11 @@ fn same_module_call(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError>
 fn class_override(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
     let problem = body.required("problem")?;
     c::class_override(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn docstring(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::docstring_check(&problem)
         .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
 }
