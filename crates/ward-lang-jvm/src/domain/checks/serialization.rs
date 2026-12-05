@@ -29,7 +29,7 @@ const MUTABLE: [&str; 21] = [
 ];
 
 /// The simple name of a type text: `List` for `java.util.List<String>`.
-fn simple(written: &str) -> String {
+pub fn simple(written: &str) -> String {
     let bare = match (written.find('<'), written.rfind('>')) {
         (Some(open), Some(close)) if close > open => format!("{}{}", &written[..open], &written[close + 1..]),
         _ => written.to_owned(),

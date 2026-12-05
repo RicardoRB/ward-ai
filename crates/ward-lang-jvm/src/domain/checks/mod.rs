@@ -33,6 +33,7 @@ pub mod serialization;
 pub mod hidden_field;
 pub mod lazy_loops;
 pub mod concurrency;
+pub mod junit_serial;
 pub mod inherited;
 pub mod format_string;
 pub mod numbers;

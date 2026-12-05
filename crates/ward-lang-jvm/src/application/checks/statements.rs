@@ -9,6 +9,7 @@ use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
 use crate::domain::checks::concurrency;
 use crate::domain::checks::hidden_field;
+use crate::domain::checks::junit_serial;
 use crate::domain::checks::lazy_loops;
 use crate::domain::checks::serialization;
 use crate::domain::checks::initialization;
@@ -25,7 +26,7 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 50] = [
+    let table: [Plain; 53] = [
         ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
@@ -33,6 +34,9 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("immutable-field", field_design::immutable_field),
         ("singular-field", field_design::singular_field),
         ("uninitialized-field", field_design::uninitialized_field),
+        ("junit3-test-not-run", junit_serial::junit3_test_not_run),
+        ("junit-parameter-method", junit_serial::junit_parameter_method),
+        ("incompatible-modifiers", junit_serial::incompatible_modifiers),
         ("lazy-initialization", lazy_loops::lazy_initialization),
         ("loop-condition", lazy_loops::loop_condition),
         ("private-lambda-field", lazy_loops::private_lambda_field),
@@ -187,6 +191,9 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         let mode = concurrency::WaitMode::named(&name)
             .ok_or_else(|| BodyError::Invalid(format!("unknown wait-context mode '{name}'")))?;
         built(body, concurrency::wait_context(mode))
+    })));
+    all.push(("serial-constructor".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, junit_serial::serial_constructor(body.required("mode")? == "externalizable"))
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))
