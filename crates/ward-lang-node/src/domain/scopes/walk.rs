@@ -48,6 +48,8 @@ pub(super) struct Walk {
     pub(super) expression_function: bool,
     /// Whether the parameters being walked belong to a signature without a body.
     pub(super) signature: bool,
+    /// The scope of the innermost conditional type being read.
+    pub(super) conditional_scope: Option<usize>,
     imports: Vec<Span>,
 }
 
@@ -58,6 +60,7 @@ impl Walk {
             exporting: false,
             expression_function: false,
             signature: false,
+            conditional_scope: None,
             imports,
         }
     }
