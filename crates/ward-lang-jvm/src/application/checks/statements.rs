@@ -6,6 +6,7 @@ use crate::domain::checks::classes_more;
 use crate::domain::checks::curly;
 use crate::domain::checks::design;
 use crate::domain::checks::initialization;
+use crate::domain::checks::lifecycle;
 use ward_analysis_engine::domain::regex::JavaRegex;
 use crate::domain::checks::members_misc;
 use crate::domain::checks::more2;
@@ -112,6 +113,14 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             other => return Err(BodyError::Invalid(format!("unknown static-initialization mode '{other}'"))),
         };
         built(body, initialization::static_initialization(circular))
+    })));
+    all.push(("proper-logger".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let names = lifecycle::LoggerNames {
+            class: body.string_or("logger-class", "org.apache.commons.logging.Log")?,
+            static_name: body.string_or("static-logger-name", "LOG")?,
+            instance_name: body.string_or("logger-name", "log")?,
+        };
+        built(body, lifecycle::proper_logger(names))
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))

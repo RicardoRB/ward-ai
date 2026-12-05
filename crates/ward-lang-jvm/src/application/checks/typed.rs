@@ -195,6 +195,18 @@ fn array_equals(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn call_super(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let position = body.required("position")?;
+    let first = match position.as_str() {
+        "first" => true,
+        "last" => false,
+        other => return Err(BodyError::Invalid(format!("unknown call-super position '{other}'"))),
+    };
+    let find = crate::domain::checks::lifecycle::call_super(first, body.strings("methods")?, body.strings("ancestors")?);
+    let check = TypedHitCheck::new(body.required("message")?, crate::domain::checks::lifecycle::call_super_need(), find);
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 fn misc_checks() -> Vec<(String, CheckFactory)> {
     vec![
         ("array-receiver-call".to_owned(), CheckFactory::new(array_receiver_call)),
@@ -212,6 +224,7 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
         ("array-equals".to_owned(), CheckFactory::new(array_equals)),
         ("byte-add".to_owned(), simple(misc::byte_need, misc::byte_add)),
         ("redundant-instanceof".to_owned(), simple(misc::instanceof_need, misc::redundant_instanceof)),
+        ("call-super".to_owned(), CheckFactory::new(call_super)),
         ("format-string".to_owned(), CheckFactory::new(format_string)),
         ("check-result-set".to_owned(), simple(misc::calls_need, misc::check_result_set)),
         ("enum-comparison".to_owned(), simple(misc::calls_and_shapes_need, misc::enum_comparison)),
