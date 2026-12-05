@@ -10,6 +10,10 @@ use ward_analysis_api::domain::ir::{FileSummary, Reference, SourceUnit, Span, Sy
 use ward_analysis_api::domain::port::FileSummarizer;
 use ward_analysis_engine::domain::regex::JavaRegex;
 
+/// The specifier prefix of an import, so the resolver can tell modules from other references.
+pub const MODULE_PREFIX: &str = "module:";
+/// The specifier prefix of a name use, which the resolver matches against declared types.
+pub const NAME_PREFIX: &str = "name:";
 /// The prefix of a name read in an inheritance clause.
 pub const CONFORMANCE_PREFIX: &str = "conformance:";
 /// The prefix of the kind of a public declaration.
@@ -78,7 +82,7 @@ impl FileSummarizer for SwiftFileSummarizer {
         let mut imports = std::mem::take(&mut found.imports);
         imports.extend(order.into_iter().map(|name| {
             let span = names[&name];
-            reference(format!("name:{name}"), span)
+            reference(format!("{NAME_PREFIX}{name}"), span)
         }));
         let mut exports = found.types.clone();
         exports.extend(found.publics.iter().cloned());
@@ -101,7 +105,9 @@ impl FileSummarizer for SwiftFileSummarizer {
     }
 }
 
-fn last_component(qualified: &str) -> &str {
+/// The last dot-separated part of a qualified name: the name a use of the type writes.
+#[must_use]
+pub fn last_component(qualified: &str) -> &str {
     qualified.rsplit('.').next().unwrap_or(qualified)
 }
 
@@ -191,7 +197,7 @@ fn name_of(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
 fn import_of(declaration: &SyntaxNode) -> Option<Reference> {
     let path = declaration.children.iter().find(|c| c.kind == "import_path")?;
     let module = path.children.iter().find(|c| c.kind == "import_path_identifier")?;
-    Some(reference(format!("module:{}", text_of(module)), declaration.span))
+    Some(reference(format!("{MODULE_PREFIX}{}", text_of(module)), declaration.span))
 }
 
 fn child_context(node: &SyntaxNode, context: Context) -> Context {

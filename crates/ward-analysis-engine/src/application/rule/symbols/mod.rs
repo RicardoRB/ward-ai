@@ -2,6 +2,7 @@
 //! Every file is summarized once, the language resolves the summaries into dependency edges, and
 //! each rule reads what it needs.
 
+mod accessibility;
 mod cyclic;
 mod unused;
 
@@ -16,7 +17,7 @@ use ward_analysis_api::domain::port::DependencySupport;
 /// `cyclic-import`.
 #[must_use]
 pub fn is_symbols_rule(rule: &RuleDefinition) -> bool {
-    unused::is_rule(rule) || cyclic::is_rule(rule)
+    unused::is_rule(rule) || accessibility::is_rule(rule) || cyclic::is_rule(rule)
 }
 
 /// The findings of the symbols rules among `rules`, over the summaries of `units`; `files` are the
@@ -43,6 +44,13 @@ pub(super) fn run(
         .filter(|r| unused::is_rule(r))
         .collect();
     let mut findings = unused::findings(&unused, &summaries, files);
+    let module_of = |path: &str| {
+        let language = units.iter().find(|unit| unit.path() == path)?.language();
+        dependencies.iter().find(|support| support.language == language)?.resolver.module_of(path)
+    };
+    for rule in chosen.iter().filter(|rule| accessibility::is_rule(rule)) {
+        findings.extend(accessibility::findings(rule, &summaries, &module_of));
+    }
     for rule in chosen.iter().filter(|rule| cyclic::is_rule(rule)) {
         findings.extend(cyclic::findings(rule, &edges));
     }

@@ -29,6 +29,7 @@ use ward_lang_swift::infrastructure::builtins::SwiftBuiltins;
 
 use super::file_cache::FileAnalysisCaches;
 use super::python_dependencies::PythonDependencyAdapters;
+use super::swift::SwiftDependencyAdapters;
 use super::rule_catalog;
 use super::rule_files_bundled::{JVM_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, SWIFT_RULE_FILES};
 
@@ -119,11 +120,13 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
                 .with_manifests(PYTHON_TEMPLATES.map(str::to_owned)),
             support(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),
             support(AnalysisLanguage::Java, Arc::new(JavaFrontend)),
-            support(AnalysisLanguage::Swift, Arc::new(SwiftFrontend)).with_scopes(Arc::new(SwiftScopes::new(Arc::new(SwiftBuiltins)))),
+            support(AnalysisLanguage::Swift, Arc::new(SwiftFrontend))
+                .with_scopes(Arc::new(SwiftScopes::new(Arc::new(SwiftBuiltins))))
+                .with_capabilities([RuleCapability::Symbols]),
         ],
         catalog,
         catalog_errors,
-        dependencies: vec![Box::new(PythonDependencyAdapters)],
+        dependencies: vec![Box::new(PythonDependencyAdapters), Box::new(SwiftDependencyAdapters)],
         caches: Box::new(FileAnalysisCaches),
         version: env!("CARGO_PKG_VERSION").to_owned(),
     }

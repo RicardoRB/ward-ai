@@ -42,10 +42,6 @@ enum Strategy {
 }
 
 /// The strategy, the symbol kind and the mode of an unused-definition rule.
-///
-/// shortcut: `ward:swift/redundant-public-accessibility` needs the module of each file, which no
-/// caller passes, so it reports nothing, as 0.12.x does without a module resolver; port
-/// `SwiftModuleAccessibility` when the CLI resolves Swift modules.
 fn binding(rule_id: &str) -> Option<(Strategy, &'static str, Mode)> {
     let python = |kind| Some((Strategy::Python, kind, Mode::Unused));
     match rule_id {
