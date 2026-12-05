@@ -9,6 +9,8 @@ use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
 use crate::domain::checks::concurrency;
 use crate::domain::checks::fields_misc;
+use crate::domain::checks::small_syntax;
+use crate::domain::checks::sync_accessor;
 use crate::domain::checks::hidden_field;
 use crate::domain::checks::junit_serial;
 use crate::domain::checks::lazy_loops;
@@ -27,7 +29,7 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 55] = [
+    let table: [Plain; 58] = [
         ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
@@ -36,6 +38,9 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("singular-field", field_design::singular_field),
         ("uninitialized-field", field_design::uninitialized_field),
         ("static-init-order", fields_misc::static_init_order),
+        ("sync-set-unsync-get", sync_accessor::sync_set_unsync_get),
+        ("put-if-absent-ignored", small_syntax::put_if_absent_ignored),
+        ("overridable-security-check", small_syntax::overridable_security_check),
         ("assisted-parameters", fields_misc::assisted_parameters),
         ("junit3-test-not-run", junit_serial::junit3_test_not_run),
         ("junit-parameter-method", junit_serial::junit_parameter_method),

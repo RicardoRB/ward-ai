@@ -10,6 +10,7 @@ use crate::domain::checks::typed_misc as misc;
 use crate::domain::checks::{enum_switch, typed_scope};
 use crate::domain::checks::call_facts;
 use crate::domain::checks::inherited;
+use crate::domain::checks::small_syntax;
 use crate::domain::checks::operands::{self, Range};
 use crate::domain::checks::blocks;
 use crate::domain::checks::bodies;
@@ -162,6 +163,15 @@ fn unsecured_cookie(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn static_qualified(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        small_syntax::static_qualified_need(),
+        small_syntax::static_qualified_using_expression(),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 fn for_override(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let check = TypedHitCheck::new(body.required("message")?, misc::calls_need(), misc::for_override());
     Ok(BuiltCheck::Unit(Box::new(check)))
@@ -225,6 +235,7 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
         ("unnecessary-varargs-array".to_owned(), simple(misc::varargs_need, misc::unnecessary_varargs_array)),
         ("must-invoke-super".to_owned(), simple(misc::super_need, misc::must_invoke_super)),
         ("for-override".to_owned(), CheckFactory::new(for_override)),
+        ("static-qualified-using-expression".to_owned(), CheckFactory::new(static_qualified)),
         ("close-in-finally".to_owned(), simple(misc::close_need, misc::close_in_finally)),
         ("for-loop-can-be-foreach".to_owned(), CheckFactory::new(for_loop_can_be_foreach)),
         ("string-range".to_owned(), simple(misc::string_range_need, misc::string_range)),
