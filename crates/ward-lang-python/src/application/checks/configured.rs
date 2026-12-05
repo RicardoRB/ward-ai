@@ -7,6 +7,7 @@ use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody}
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("statement-list".to_owned(), with_body(statement_list)),
+        ("else-after-jump".to_owned(), with_body(else_after_jump)),
         (
             "try-body-length".to_owned(),
             with_limit("max-try-statements", c::try_body_length),
@@ -24,4 +25,8 @@ fn statement_list(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
         "unnecessary-ellipsis" => Ok(c::statement_list(true)),
         other => Err(BodyError::Invalid(format!("unknown problem '{other}'"))),
     }
+}
+
+fn else_after_jump(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    Ok(c::else_after_jump(body.required("jump")?))
 }

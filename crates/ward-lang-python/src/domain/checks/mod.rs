@@ -2,6 +2,7 @@
 //! message is reported at each. Registration by name is in `application::checks`.
 mod batch1;
 mod batch2;
+mod batch3;
 pub mod bodies;
 pub mod helpers;
 pub mod shapes;
@@ -9,4 +10,5 @@ pub mod support;
 
 pub use batch1::*;
 pub use batch2::*;
+pub use batch3::*;
 pub use support::{Find, Hit};

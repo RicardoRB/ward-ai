@@ -11,7 +11,6 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{text, visits};
 
 /// `pass` or `...` next to other statements of a block.
-#[must_use]
 pub fn statement_list(ellipsis: bool) -> FindBoxed {
     let placeholder = if ellipsis { "..." } else { "pass" };
     Box::new(move |root, _| {
@@ -31,7 +30,6 @@ pub fn statement_list(ellipsis: bool) -> FindBoxed {
 }
 
 /// A `try` whose body holds more statements than `max`.
-#[must_use]
 pub fn try_body_length(max: usize) -> FindBoxed {
     Box::new(move |root, _| {
         of_kinds(root, &["try_stmt"])
@@ -101,7 +99,6 @@ pub fn reimported(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
 static METHOD_NAME: Pattern = Pattern::new(|| java_pattern("^def(\\w+)"));
 
 /// A class with more public methods than `max`.
-#[must_use]
 pub fn too_many_public_methods(max: usize) -> FindBoxed {
     Box::new(move |root, _| {
         of_kinds(root, &["classdef"])

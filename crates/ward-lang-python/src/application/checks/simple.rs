@@ -32,6 +32,17 @@ const CHECKS: &[(&str, Find)] = &[
     ("callable-comparison", c::callable_comparison),
     ("self-cls-assignment", c::self_cls_assignment),
     ("bare-capture-pattern", c::bare_capture_pattern),
+    ("useless-return", c::useless_return),
+    ("named-expr-without-context", c::named_expr_without_context),
+    ("argument-order", c::argument_order),
+    ("duplicate-handler", c::duplicate_handler),
+    ("set-duplicates", c::set_duplicates),
+    ("groupby-reuse", c::groupby_reuse),
+    ("duplicate-argument-name", c::duplicate_argument_name),
+    ("keyword-arg-before-vararg", c::keyword_arg_before_vararg),
+    ("no-method-argument", c::no_method_argument),
+    ("strip-characters", c::strip_characters),
+    ("simplifiable-condition", c::simplifiable_condition),
 ];
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
