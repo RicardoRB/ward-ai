@@ -28,6 +28,7 @@ pub mod lifecycle;
 pub mod unused;
 pub mod field_accesses;
 pub mod field_checks;
+pub mod field_design;
 pub mod inherited;
 pub mod format_string;
 pub mod numbers;

@@ -6,6 +6,7 @@ use crate::domain::checks::classes_more;
 use crate::domain::checks::curly;
 use crate::domain::checks::design;
 use crate::domain::checks::field_checks;
+use crate::domain::checks::field_design;
 use crate::domain::checks::initialization;
 use crate::domain::checks::lifecycle;
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -20,11 +21,14 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 42] = [
+    let table: [Plain; 45] = [
         ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
         ("unused-private-method", unused::unused_private_method),
+        ("immutable-field", field_design::immutable_field),
+        ("singular-field", field_design::singular_field),
+        ("uninitialized-field", field_design::uninitialized_field),
         ("chaining-constructor", lifecycle::chaining_constructor),
         ("useless-void-method", branches::useless_void_method),
         ("preserve-stack-trace", branches::preserve_stack_trace),
