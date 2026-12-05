@@ -82,6 +82,12 @@ const CHECKS: &[(&str, Find)] = &[
     ("repeated-keyword", c::repeated_keyword),
     ("pattern-count", c::pattern_count),
     ("shadowed-import", c::shadowed_import),
+    ("unreachable-statement", c::unreachable_statement),
+    (
+        "inconsistent-return-statements",
+        c::inconsistent_return_statements,
+    ),
+    ("overload-order", c::overload_order),
     ("slots-conflict", c::slots_conflict),
     ("slots-declare", c::slots_declare),
     ("slots-assign", c::slots_assign),
