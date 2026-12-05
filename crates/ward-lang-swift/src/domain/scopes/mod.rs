@@ -1,7 +1,7 @@
 //! The lexical scopes of a Swift file, as `SwiftScopeAnalysis` and `SwiftScopeWalk` build them:
 //! types, functions, closures and blocks open scopes; declarations, parameters and patterns bind
 //! names; plain identifiers read them and assignments write them.
-mod expressions;
+pub(crate) mod expressions;
 mod patterns;
 
 use std::collections::BTreeSet;

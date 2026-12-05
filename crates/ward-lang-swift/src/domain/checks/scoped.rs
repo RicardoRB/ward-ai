@@ -1,7 +1,7 @@
 //! The Swift checks that read the scopes, as `SwiftUnusedParameterCheck`,
 //! `SwiftUnusedClosureParameterCheck`, `SwiftHiddenFieldCheck` and `SwiftCaptureVariableCheck` find
 //! them. The patterns spell out Java's ASCII `\s` and `\w`.
-use super::trees::{descendants, has_token, leaves, token};
+use super::trees::{descendants, has_token, leaves, token, utf8_offset};
 use regex::Regex;
 use std::collections::HashSet;
 use std::sync::LazyLock;
@@ -35,17 +35,6 @@ pub fn plain_function(function: &Scope, unit: &SourceUnit) -> bool {
     looking_at(&PLAIN_FUNCTION, function, unit)
 }
 
-/// The byte offset of the UTF-16 offset `units` of `text`.
-fn utf8_offset(text: &str, units: usize) -> usize {
-    let mut seen = 0;
-    for (index, c) in text.char_indices() {
-        if seen >= units {
-            return index;
-        }
-        seen += c.len_utf16();
-    }
-    text.len()
-}
 
 /// `swift-unused-closure-parameter`: a closure parameter that is never read and not named `_…`.
 pub struct UnusedClosureParameter {
@@ -174,7 +163,8 @@ fn lazy_offsets(root: &SyntaxNode) -> HashSet<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::{INITIALIZER, PLAIN_FUNCTION, utf8_offset};
+    use super::super::trees::utf8_offset;
+    use super::{INITIALIZER, PLAIN_FUNCTION};
 
     #[test]
     fn a_utf16_offset_maps_to_its_byte_offset() {

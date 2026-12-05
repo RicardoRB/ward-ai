@@ -55,14 +55,14 @@ pub(super) fn run(
     findings
 }
 
-/// The rule body names a check that is one of the symbols checks.
+/// The rule body names a check that is one of the symbols checks; Swift names its own.
 fn has_check(rule: &RuleDefinition) -> bool {
     RuleBody::parse(rule.body())
         .and_then(|body| {
             body.required("check")
                 .map_err(|error| error.for_check(""))
         })
-        .is_ok_and(|check| check == "unused-definition" || check == "cyclic-import")
+        .is_ok_and(|check| matches!(check.as_str(), "unused-definition" | "swift-unused-definition" | "cyclic-import"))
 }
 
 /// The summary of each unit of a language that has dependency support; a unit that does not parse

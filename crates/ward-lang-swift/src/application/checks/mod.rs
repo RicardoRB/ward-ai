@@ -11,12 +11,14 @@ use crate::domain::checks::scoped::{self, CaptureVariable, HiddenField, UnusedCl
 use ward_analysis_engine::domain::check::{UnusedParameterCheck, VariableDistanceCheck};
 use crate::domain::checks::{access, accessors, comments, conditions, declarations, docs, members};
 use std::collections::BTreeMap;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::application::rule::{
     BodyError, BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider,
 };
 
 /// The checks that report the rule's message at each place one finder returns.
 const FINDERS: &[(&str, Find)] = &[
+    ("swift-unused-definition", whole_run),
     ("swift-duplicate-imports", declarations::duplicate_imports),
     (
         "swift-duplicate-enum-cases",
@@ -87,6 +89,12 @@ const VALUE_FINDERS: &[(&str, &str, ValueFind)] = &[
     ("swift-javadoc-method", "{value}", documentation::javadoc_method),
     ("swift-type-contents-order", "{kind}", contents::type_contents_order),
 ];
+
+/// `swift-unused-definition` reads every file's summary in the whole-run symbols pass, so over one
+/// file it finds nothing.
+fn whole_run(_root: &SyntaxNode) -> Vec<Span> {
+    Vec::new()
+}
 
 fn value_finder(mark: &'static str, find: ValueFind) -> CheckFactory {
     CheckFactory::new(move |body| Ok(BuiltCheck::Unit(Box::new(ValueCheck::new(body.required("message")?, mark, find)))))

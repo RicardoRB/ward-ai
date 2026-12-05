@@ -18,7 +18,8 @@ const PASSING: [&str; 8] = [
     "identifier_pattern",
 ];
 
-fn assignment(operators: &SyntaxNode) -> String {
+/// The assignment operator of the first operation, `=` for a plain assignment.
+pub(crate) fn assignment(operators: &SyntaxNode) -> String {
     match child(operators, "binary_expression").and_then(|first| first.children.first()) {
         Some(operator) if operator.kind == "assignment_operator" => "=".to_owned(),
         Some(operator) => text(operator),
@@ -26,7 +27,8 @@ fn assignment(operators: &SyntaxNode) -> String {
     }
 }
 
-fn plain_name(node: &SyntaxNode) -> Option<&SyntaxNode> {
+/// The identifier a chain of single-child expressions wraps, if it is just a name.
+pub(crate) fn plain_name(node: &SyntaxNode) -> Option<&SyntaxNode> {
     let mut current = node;
     while matches!(current.kind.as_str(), "prefix_expression" | "postfix_expression" | "primary_expression")
         && let [only] = current.children.as_slice()
