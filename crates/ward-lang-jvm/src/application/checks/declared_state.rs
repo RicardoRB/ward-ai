@@ -10,6 +10,7 @@ use crate::domain::checks::enclosing_method::{self, Criteria as EnclosingCriteri
 use crate::domain::checks::equals_inheritance::{self, Mode};
 use crate::domain::checks::exposed_state::{self, Criteria};
 use crate::domain::checks::god_class;
+use crate::domain::checks::import_control;
 use crate::domain::checks::import_order::{self, Order};
 use crate::domain::checks::inherited_signature::{self, Mode as SignatureMode};
 use crate::domain::checks::inner_class_use;
@@ -67,6 +68,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("data-class".to_owned(), CheckFactory::new(data_class)),
         ("god-class".to_owned(), CheckFactory::new(god_class)),
         ("import-order".to_owned(), CheckFactory::new(import_order)),
+        (
+            "import-control".to_owned(),
+            CheckFactory::new(import_control),
+        ),
         (
             "close-resource".to_owned(),
             CheckFactory::new(close_resource),
@@ -301,4 +306,15 @@ fn import_order(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         body,
         import_order::import_order(&order).map_err(BodyError::Invalid)?,
     )
+}
+
+fn import_control(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let rules = if body.contains("rules") {
+        body.string_list("rules")?
+    } else {
+        Vec::new()
+    };
+    let find = import_control::import_control(&rules, &body.required("path")?)
+        .map_err(BodyError::Invalid)?;
+    built(body, find)
 }
