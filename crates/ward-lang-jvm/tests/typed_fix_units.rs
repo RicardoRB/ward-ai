@@ -5,7 +5,7 @@
 mod fixtures;
 
 use fixtures::{assert_typed, fixture};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -13,6 +13,7 @@ use ward_analysis_engine::application::rule::parse_type_facts;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::check::RuleCheck;
+use ward_lang_jvm::domain::checks::operands::{BinaryRule, Range, binary_operand_type};
 use ward_lang_jvm::domain::checks::null_flow::{NullDataflowCheck, Pattern};
 use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, finder};
 use ward_lang_jvm::domain::checks::result_checks::vararg_primitive_array;
@@ -80,4 +81,24 @@ fn an_assignment_in_a_guarded_operand_makes_the_variable_unknown() {
         vec![5]
     );
     assert!(always_null_lines(&body.replace("&&", "||")).is_empty());
+}
+
+fn int_comparison() -> BinaryRule {
+    let range = Range {
+        min: Some(i128::from(i32::MIN)),
+        max: Some(i128::from(i32::MAX)),
+    };
+    BinaryRule {
+        operators: ["==", "!=", "<", ">", "<=", ">="].map(str::to_owned).into(),
+        types: BTreeMap::from([("int".to_owned(), range)]),
+        both: false,
+        skip_non_negative_constants: false,
+    }
+}
+
+#[test]
+fn int_literals_with_a_radix_wrap_like_the_language_reads_them() {
+    let rule = "int-bad-comparison-with-int-value";
+    assert_typed(rule, binary_operand_type(int_comparison()));
+    assert!(passing(rule, binary_operand_type(int_comparison())).is_empty());
 }
