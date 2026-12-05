@@ -9,6 +9,7 @@ use crate::domain::checks::identity::{
 use crate::domain::checks::typed_misc as misc;
 use crate::domain::checks::{enum_switch, typed_scope};
 use crate::domain::checks::call_facts;
+use crate::domain::checks::operands::{self, Range};
 use crate::domain::checks::support::{TypedCheck, TypedFind};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
@@ -47,7 +48,7 @@ fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 /// The typed checks, by name.
 pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
-    BTreeMap::from_iter(misc_checks().into_iter().chain(scope_checks()).chain([
+    BTreeMap::from_iter(misc_checks().into_iter().chain(scope_checks()).chain(operand_checks()).chain([
         ("call-match".to_owned(), CheckFactory::new(call_match)),
         ("lines".to_owned(), CheckFactory::new(lines)),
         ("call-facts".to_owned(), CheckFactory::new(call_facts)),
@@ -209,4 +210,89 @@ fn call_facts(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         call_facts::finder(criteria),
     );
     Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn optional_pattern(body: &RuleBody, key: &str) -> Result<Option<JavaRegex>, BodyError> {
+    body.string(key)?
+        .map(|text| JavaRegex::new(&text).map_err(|error| BodyError::Invalid(format!("{key}: {}", error.reason()))))
+        .transpose()
+}
+
+fn bound(body: &RuleBody, key: &str) -> Result<Option<i128>, BodyError> {
+    body.string(key)?
+        .map(|text| text.parse().map_err(|_| BodyError::Invalid(format!("{key} is not a number"))))
+        .transpose()
+}
+
+fn binary_operand_type(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let shared = Range {
+        min: bound(body, "literal-min")?,
+        max: bound(body, "literal-max")?,
+    };
+    let mut ranges: BTreeMap<String, Range> = body
+        .optional_strings("types")?
+        .into_iter()
+        .map(|name| (name, shared))
+        .collect();
+    for entry in body.optional_strings("type-ranges")? {
+        let parts: Vec<&str> = entry.split(':').collect();
+        let [name, min, max] = parts[..] else {
+            return Err(BodyError::Invalid("type-ranges entries are type:min:max".to_owned()));
+        };
+        let number = |text: &str| text.parse::<i128>().map_err(|_| BodyError::Invalid("type-ranges holds a bad number".to_owned()));
+        ranges.insert(name.to_owned(), Range { min: Some(number(min)?), max: Some(number(max)?) });
+    }
+    let find = operands::binary_operand_type(
+        body.strings("operators")?,
+        ranges,
+        body.boolean_or("both", false)?,
+    );
+    let check = TypedCheck::new(body.required("message")?, operands::type_need(), find);
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn typed_call(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let method = JavaRegex::new(&body.required("method")?)
+        .map_err(|error| BodyError::Invalid(error.reason().to_owned()))?;
+    let receiver = operands::Receiver {
+        text: optional_pattern(body, "receiver-text")?,
+        type_name: optional_pattern(body, "receiver-type")?,
+    };
+    let argument = operands::Argument {
+        index: body.integer_or("argument", 0)?,
+        types: body.optional_strings("argument-types")?,
+        text: optional_pattern(body, "argument-text")?,
+    };
+    let check = TypedCheck::new(
+        body.required("message")?,
+        operands::type_need(),
+        operands::typed_call(method, receiver, argument),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn call_arguments(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let criteria = operands::CallCriteria {
+        declaring_types: body.optional_strings("declaring-types")?,
+        names: body.optional_strings("names")?,
+        argument_types: body.optional_strings("argument-types")?,
+        odd_arguments: body.boolean_or("odd-arguments", false)?,
+        null_varargs: body.boolean_or("null-varargs", false)?,
+        null_to_non_null: body.boolean_or("null-to-non-null", false)?,
+        vararg_element_types: body.optional_strings("vararg-element-types")?,
+    };
+    let check = TypedCheck::new(
+        body.required("message")?,
+        operands::arguments_need(),
+        operands::call_arguments_check(criteria),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn operand_checks() -> Vec<(String, CheckFactory)> {
+    vec![
+        ("binary-operand-type".to_owned(), CheckFactory::new(binary_operand_type)),
+        ("typed-call".to_owned(), CheckFactory::new(typed_call)),
+        ("call-arguments".to_owned(), CheckFactory::new(call_arguments)),
+    ]
 }
