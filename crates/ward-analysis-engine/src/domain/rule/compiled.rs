@@ -1,5 +1,5 @@
 //! A rule ready to run, and the port that builds it.
-use super::{FactNeed, ProjectMatch, RuleDefinition, RuleMatch};
+use super::{FactNeed, ProjectFiles, ProjectMatch, RuleDefinition, RuleMatch};
 use crate::domain::check::UnitViews;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -60,6 +60,15 @@ pub trait CompiledRule: Send + Sync {
     /// The matches over every file of the rule's languages at once; only a project rule has any.
     fn project(&self, _trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
         Vec::new()
+    }
+
+    /// Like [`Self::project`], given the manifest files of the project.
+    fn project_with_files(
+        &self,
+        trees: &BTreeMap<String, SyntaxNode>,
+        _files: &ProjectFiles,
+    ) -> Vec<ProjectMatch> {
+        self.project(trees)
     }
 }
 

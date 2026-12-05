@@ -3,6 +3,7 @@
 mod cognitive;
 mod counted;
 mod declaration;
+mod duplicate;
 mod flow_checks;
 mod forbidden_node;
 mod identifier_pattern;
@@ -31,6 +32,7 @@ mod walk;
 pub use cognitive::CognitiveComplexityCheck;
 pub use counted::CountedKinds;
 pub use declaration::previous_siblings;
+pub use duplicate::DuplicateCheck;
 pub use flow_checks::UnreachableCodeCheck;
 pub use forbidden_node::{Condition, ForbiddenNodeCheck, Implicit, Position};
 pub use identifier_pattern::{IdentifierPatternCheck, NameSite, first_descendant};
@@ -45,7 +47,10 @@ pub use order::{GroupBy, OrderCheck};
 pub use preceding_comment::PrecedingCommentCheck;
 pub use required_node::{RequiredNodeCheck, Requirement};
 pub use rule_check::{ProjectCheck, RuleCheck};
-pub use scoped::{UndefinedNameCheck, UnusedBindingCheck, UnusedBindings};
+pub use scoped::{
+    ReassignedBindingCheck, UndefinedNameCheck, UnresolvedNameCheck, UnusedBindingCheck,
+    UnusedBindings,
+};
 pub use sources::Sources;
 pub use taint::TaintCheck;
 pub use text_match::{Target, TextMatchCheck, TextRule};

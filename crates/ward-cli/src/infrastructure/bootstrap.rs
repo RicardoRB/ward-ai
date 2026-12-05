@@ -1,7 +1,7 @@
 //! Wires the object graph of the process, explicitly: Rust has no runtime container and the
 //! 0.12.x Dagger component is explicit too.
 
-use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, bundled_catalog, bundled_toolkit};
+use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemManifests, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, bundled_catalog, bundled_toolkit};
 use super::cli::{self, AgentServices, DoctorServices, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::openapi::{GitRevisionFiles, OpenApiNativeGates};
@@ -10,7 +10,7 @@ use super::format::{EditorConfigFormatTargets, FileSystemSourceFiles};
 use super::process::{GitWorkingTree, ProcessAgentRunners, ProcessCommandExecutor};
 use super::project::{FilePathExistence, FileSystemProjectDiscovery, FileSystemProjectInspection};
 use super::report::FileReportSink;
-use crate::application::analysis::{RuleConfigurationFiles, SourceUnits};
+use crate::application::analysis::{ProjectManifests, ProjectReads, RuleConfigurationFiles, SourceUnits};
 use crate::application::check_service::CheckService;
 use crate::application::format::FormatService;
 use crate::application::run_mode::RunMode;
@@ -35,6 +35,7 @@ use ward_analysis_engine::domain::format::{FormatterEntry, FormatterRegistry};
 use ward_frontend::infrastructure::format::csharp::{CSharpFormatSyntax, CSharpFormatter};
 use ward_frontend::infrastructure::format::java::{JavaFormatSyntax, JavaFormatter};
 use ward_frontend::infrastructure::format::kotlin::{KotlinFormatSyntax, KotlinFormatter};
+use ward_frontend::infrastructure::format::ecma::{JavaScriptFormatSyntax, JavaScriptFormatter, TypeScriptFormatSyntax, TypeScriptFormatter};
 use ward_frontend::infrastructure::format::python::{PythonFormatSyntax, PythonFormatter};
 use ward_frontend::infrastructure::format::swift::{SwiftFormatSyntax, SwiftFormatter};
 use ward_frontend::infrastructure::format::rust::{RustFormatSyntax, RustFormatter};
@@ -53,7 +54,9 @@ pub fn run_process() -> i32 {
         .with(FormatterEntry { formatter: Box::new(PythonFormatter), syntax: Box::new(PythonFormatSyntax) })
         .with(FormatterEntry { formatter: Box::new(RustFormatter), syntax: Box::new(RustFormatSyntax) })
         .with(FormatterEntry { formatter: Box::new(SwiftFormatter), syntax: Box::new(SwiftFormatSyntax) })
-        .with(FormatterEntry { formatter: Box::new(CSharpFormatter), syntax: Box::new(CSharpFormatSyntax) });
+        .with(FormatterEntry { formatter: Box::new(CSharpFormatter), syntax: Box::new(CSharpFormatSyntax) })
+        .with(FormatterEntry { formatter: Box::new(TypeScriptFormatter), syntax: Box::new(TypeScriptFormatSyntax) })
+        .with(FormatterEntry { formatter: Box::new(JavaScriptFormatter), syntax: Box::new(JavaScriptFormatSyntax) });
     let format = Rc::new(FormatService::new(
         registry,
         Box::new(EditorConfigFormatTargets::new(executor.clone())),
@@ -61,6 +64,7 @@ pub fn run_process() -> i32 {
         Box::new(FileSystemSourceFiles),
     ));
     let sources: Rc<dyn SourceUnits> = Rc::new(FileSystemSourceUnits::new(executor.clone()));
+    let manifests: Rc<dyn ProjectManifests> = Rc::new(FileSystemManifests::new(executor.clone()));
     let configurations: Rc<dyn RuleConfigurationFiles> = Rc::new(FileSystemRuleConfigurations);
     let mode = Rc::new(RunMode::default());
     let locations = Locations { home: std::env::var_os("HOME").map(Into::into).unwrap_or_default(), gradle_home: std::env::var("GRADLE_USER_HOME").ok() };
@@ -72,7 +76,7 @@ pub fn run_process() -> i32 {
     let api_compat = ApiCompatNativeGates::new(Box::new(core));
     let behind = CoverageNativeGates::new(executor.clone(), Rc::clone(&sources), Box::new(api_compat));
     let openapi = OpenApiNativeGates::new(Rc::clone(&toolkit), Rc::clone(&configurations), executor.clone(), Box::new(behind));
-    let native = EngineNativeGates::new(toolkit, (Rc::clone(&sources), Rc::clone(&configurations)), Rc::clone(&format), Box::new(openapi));
+    let native = EngineNativeGates::new(toolkit, ProjectReads { sources: Rc::clone(&sources), manifests, configurations: Rc::clone(&configurations) }, Rc::clone(&format), Box::new(openapi));
     let factory = GateFactory::new(executor.clone(), Box::new(native));
     let check = CheckService::new(
         Box::new(FileSystemProjectInspection),

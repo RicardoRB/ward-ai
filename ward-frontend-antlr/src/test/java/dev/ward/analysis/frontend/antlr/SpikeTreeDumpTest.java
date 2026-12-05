@@ -17,10 +17,10 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Writes the syntax tree that rules see, one node per line, for every Python, Java, Swift, C# and Rust file under
- * the folders of {@code -Dward.spike.dump.in} (separated by the path separator) into
- * {@code -Dward.spike.dump.out}. The tree-sitter spike of the Rust migration compares its own
- * dump of the same files with these. Skipped unless both properties are set.
+ * Writes the syntax tree that rules see, one node per line, for every Python, Java, Swift, C#, Rust,
+ * TypeScript and JavaScript file under the folders of {@code -Dward.spike.dump.in} (separated by the
+ * path separator) into {@code -Dward.spike.dump.out}. The tree-sitter spike of the Rust migration
+ * compares its own dump of the same files with these. Skipped unless both properties are set.
  */
 class SpikeTreeDumpTest {
   private static final String IN = "ward.spike.dump.in";
@@ -38,7 +38,15 @@ class SpikeTreeDumpTest {
           ".cs",
           AnalysisLanguage.CSHARP,
           ".rs",
-          AnalysisLanguage.RUST
+          AnalysisLanguage.RUST,
+          ".ts",
+          AnalysisLanguage.TYPESCRIPT,
+          ".tsx",
+          AnalysisLanguage.TYPESCRIPT,
+          ".js",
+          AnalysisLanguage.JAVASCRIPT,
+          ".jsx",
+          AnalysisLanguage.JAVASCRIPT
       );
 
   private static final Logger LOG = Logger.getLogger(SpikeTreeDumpTest.class.getName());

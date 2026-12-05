@@ -20,6 +20,7 @@ pub struct FrontendSupport {
     scopes: Option<Arc<dyn ScopeAnalysis>>,
     flow: Option<Arc<dyn ControlFlowLowering>>,
     manifests: BTreeSet<String>,
+    project_languages: BTreeSet<AnalysisLanguage>,
 }
 
 /// A suppression that hides nothing.
@@ -52,6 +53,7 @@ impl FrontendSupport {
             scopes: None,
             flow: None,
             manifests: BTreeSet::new(),
+            project_languages: BTreeSet::new(),
         }
     }
 
@@ -96,15 +98,15 @@ impl FrontendSupport {
         self
     }
 
-    /// The same frontend reading the project files named `names` (an exact name, or `*` and a
-    /// suffix) as extra input, such as the templates that name members of Python objects.
+    /// The same frontend with the file names its project checks read as manifests, such as
+    /// `package.json`; a name may be a `prefix*suffix` glob.
     #[must_use]
     pub fn with_manifests(mut self, names: impl IntoIterator<Item = String>) -> Self {
         self.manifests.extend(names);
         self
     }
 
-    /// The names of the project files the frontend reads besides its sources.
+    /// The file names the project checks of the language read as manifests, in order.
     #[must_use]
     pub const fn manifests(&self) -> &BTreeSet<String> {
         &self.manifests
@@ -138,6 +140,20 @@ impl FrontendSupport {
             files: files.clone(),
             frontend: Arc::clone(&self.frontend),
         })
+    }
+
+    /// The same frontend whose project checks also read the files of `languages`, as TypeScript's
+    /// read the JavaScript files.
+    #[must_use]
+    pub fn with_project_languages(mut self, languages: impl IntoIterator<Item = AnalysisLanguage>) -> Self {
+        self.project_languages.extend(languages);
+        self
+    }
+
+    /// The other languages whose files the project checks of this language read too.
+    #[must_use]
+    pub const fn project_languages(&self) -> &BTreeSet<AnalysisLanguage> {
+        &self.project_languages
     }
 
     /// The scope analysis of the language, when the frontend has one.

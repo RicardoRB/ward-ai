@@ -209,6 +209,20 @@ fn skipped_source_dir(root: &Path, dir: &Path, name: &str) -> bool {
     super::jvm::skipped(name) || name == "coverage" || has_other_build_file(dir) || dir.join(PACKAGE_JSON).is_file() && !is_member(root, dir)
 }
 
+/// Every workspace member directory of `root`, sorted: a package the patterns list that no other
+/// language builds, outside `node_modules`.
+pub fn workspace_members(root: &Path) -> Vec<std::path::PathBuf> {
+    let patterns = patterns(root, &manifest(root));
+    if patterns.is_empty() {
+        return Vec::new();
+    }
+    let mut dirs = Vec::new();
+    walk(root, MAX_SEARCH_DEPTH, &mut dirs);
+    dirs.retain(|dir| !dir.to_string_lossy().contains("node_modules") && has_project_file(dir) && !has_other_build_file(dir) && globs::matches_any(&patterns, root, dir));
+    dirs.sort();
+    dirs
+}
+
 /// The workspace members of a Turborepo root that init plans for, sorted: packages the patterns
 /// list whose sources sit in a folder below the member, not in its own root.
 pub fn planned_members(root: &Path) -> Vec<std::path::PathBuf> {
