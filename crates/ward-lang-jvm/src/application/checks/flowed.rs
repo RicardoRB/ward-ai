@@ -3,6 +3,7 @@ use crate::domain::checks::dead_store::{DeadStoreCheck, Kind};
 use crate::domain::checks::impossible_conversion::{
     ImpossibleConversionCheck, Mode as ConversionMode,
 };
+use crate::domain::checks::non_terminating_loop::NonTerminatingLoopCheck;
 use crate::domain::checks::null_flow::{NullDataflowCheck, Pattern};
 use crate::domain::checks::qualifier_flow::{self, TypeQualifierCheck};
 use std::collections::BTreeMap;
@@ -15,6 +16,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "impossible-conversion".to_owned(),
             CheckFactory::new(impossible_conversion),
+        ),
+        (
+            "non-terminating-loop".to_owned(),
+            CheckFactory::new(non_terminating_loop),
         ),
         (
             "type-qualifier".to_owned(),
@@ -60,6 +65,12 @@ fn impossible_conversion(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         .ok_or_else(|| BodyError::Invalid("unknown impossible-conversion mode".to_owned()))?;
     Ok(BuiltCheck::Unit(Box::new(ImpossibleConversionCheck::new(
         mode,
+        body.required("message")?,
+    ))))
+}
+
+fn non_terminating_loop(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(NonTerminatingLoopCheck::new(
         body.required("message")?,
     ))))
 }

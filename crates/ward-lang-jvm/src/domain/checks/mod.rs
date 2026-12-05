@@ -69,6 +69,7 @@ pub mod more2;
 pub mod more3;
 pub mod more_small;
 pub mod names;
+pub mod non_terminating_loop;
 pub mod npath;
 pub mod null_flow;
 pub mod numbers;
