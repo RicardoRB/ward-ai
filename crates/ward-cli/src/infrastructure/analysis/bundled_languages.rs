@@ -16,10 +16,13 @@ use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::python::PythonFrontend;
 use ward_frontend::infrastructure::swift::SwiftFrontend;
+use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_csharp::application::checks::csharp_providers;
 use ward_lang_csharp::application::checks::taint::csharp_spec_source;
 use ward_lang_csharp::infrastructure::support::csharp_support;
 use ward_lang_jvm::application::checks::taint::java_spec_source;
+use ward_lang_node::application::checks::node_providers;
+use ward_lang_node::infrastructure::support::{javascript_support, typescript_support};
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
 use ward_lang_python::application::checks::python_providers;
@@ -32,11 +35,13 @@ use ward_lang_swift::application::checks::swift_providers;
 use super::file_cache::FileAnalysisCaches;
 use super::python_dependencies::PythonDependencyAdapters;
 use super::rule_catalog;
-use super::rule_files_bundled::{CSHARP_RULE_FILES, JVM_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, SWIFT_RULE_FILES};
+use super::rule_files_bundled::{CSHARP_RULE_FILES, JVM_RULE_FILES, NODE_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, SWIFT_RULE_FILES};
 
 const JAVA_MODIFIERS: &str = include_str!("../../../../../ward-lang-jvm/src/main/resources/rules/modifiers/java.toml");
 const SWIFT_MODIFIERS: &str = include_str!("../../../../../ward-lang-swift/src/main/resources/rules/modifiers/swift.toml");
 const CSHARP_MODIFIERS: &str = include_str!("../../../../../ward-lang-csharp/src/main/resources/rules/modifiers/csharp.toml");
+const TYPESCRIPT_MODIFIERS: &str = include_str!("../../../../../ward-lang-node/src/main/resources/rules/modifiers/typescript.toml");
+const JAVASCRIPT_MODIFIERS: &str = include_str!("../../../../../ward-lang-node/src/main/resources/rules/modifiers/javascript.toml");
 
 /// The templates that name the members of a Python project's objects, read as a source of used names.
 const PYTHON_TEMPLATES: [&str; 5] = ["*.html", "*.jinja", "*.jinja2", "*.j2", "*.txt"];
@@ -56,7 +61,7 @@ fn taint_specs() -> SpecSource {
 /// The check providers of every bundled language, the core ones first and once, then one taint
 /// provider over the specifications of all languages.
 fn providers() -> Vec<Box<dyn CheckProvider>> {
-    let languages = [python_providers(), openapi_providers(), java_providers(), swift_providers(), csharp_providers()];
+    let languages = [python_providers(), openapi_providers(), java_providers(), swift_providers(), csharp_providers(), node_providers()];
     let own = languages.into_iter().flatten().filter(|provider| provider.name() != CORE && provider.name() != TAINT);
     std::iter::once(Box::new(CoreCheckProvider) as Box<dyn CheckProvider>)
         .chain(own)
@@ -69,6 +74,8 @@ struct BundledModifiers {
     java: ModifierTable,
     swift: ModifierTable,
     csharp: ModifierTable,
+    typescript: ModifierTable,
+    javascript: ModifierTable,
 }
 
 impl ModifierTables for BundledModifiers {
@@ -77,6 +84,8 @@ impl ModifierTables for BundledModifiers {
             AnalysisLanguage::Java => self.java.clone(),
             AnalysisLanguage::Swift => self.swift.clone(),
             AnalysisLanguage::CSharp => self.csharp.clone(),
+            AnalysisLanguage::TypeScript => self.typescript.clone(),
+            AnalysisLanguage::JavaScript => self.javascript.clone(),
             _ => ModifierTable::none(),
         }
     }
@@ -93,11 +102,13 @@ fn modifiers(errors: &mut Vec<String>) -> BundledModifiers {
         java: table("modifiers/java.toml", JAVA_MODIFIERS),
         swift: table("modifiers/swift.toml", SWIFT_MODIFIERS),
         csharp: table("modifiers/csharp.toml", CSHARP_MODIFIERS),
+        typescript: table("modifiers/typescript.toml", TYPESCRIPT_MODIFIERS),
+        javascript: table("modifiers/javascript.toml", JAVASCRIPT_MODIFIERS),
     }
 }
 
 fn rule_files() -> Vec<(&'static str, &'static str)> {
-    PYTHON_RULE_FILES.iter().chain(OPENAPI_RULE_FILES).chain(JVM_RULE_FILES).chain(SWIFT_RULE_FILES).chain(CSHARP_RULE_FILES).copied().collect()
+    PYTHON_RULE_FILES.iter().chain(OPENAPI_RULE_FILES).chain(JVM_RULE_FILES).chain(SWIFT_RULE_FILES).chain(CSHARP_RULE_FILES).chain(NODE_RULE_FILES).copied().collect()
 }
 
 /// The engine with every bundled frontend and rule. A rule whose check is not ported yet stays in
@@ -130,6 +141,8 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             support(AnalysisLanguage::Java, Arc::new(JavaFrontend)),
             support(AnalysisLanguage::Swift, Arc::new(SwiftFrontend)),
             csharp_support(Arc::new(CSharpFrontend)),
+            typescript_support(Arc::new(TypeScriptFrontend)),
+            javascript_support(Arc::new(JavaScriptFrontend)),
         ],
         catalog,
         catalog_errors,

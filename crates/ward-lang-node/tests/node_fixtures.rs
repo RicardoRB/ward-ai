@@ -11,7 +11,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport, ModifierTables,
     RuleEngine, RuleFile, parse_modifier_table,
@@ -23,8 +22,7 @@ use ward_analysis_engine::domain::rule::{
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::application::checks::node_providers;
 use ward_lang_node::domain::project::implicit::config_file_names;
-use ward_lang_node::domain::scopes::NodeScopes;
-use ward_lang_node::infrastructure::builtins::NodeBuiltins;
+use ward_lang_node::infrastructure::support::{javascript_support, typescript_support};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -113,25 +111,11 @@ fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
     };
     let matcher = DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(modifiers));
     let engine = RuleEngine::new(Arc::new(matcher));
-    let typescript = Arc::new(TypeScriptFrontend) as Arc<dyn LanguageFrontend>;
-    let javascript = Arc::new(JavaScriptFrontend) as Arc<dyn LanguageFrontend>;
     (
         engine,
         vec![
-            FrontendSupport::new(AnalysisLanguage::TypeScript, typescript)
-                .with_scopes(Arc::new(NodeScopes::new(Arc::new(
-                    NodeBuiltins::typescript(),
-                ))))
-                .with_flow(Arc::new(
-                    ward_lang_node::domain::flow::NodeControlFlow::new(),
-                )),
-            FrontendSupport::new(AnalysisLanguage::JavaScript, javascript)
-                .with_scopes(Arc::new(NodeScopes::new(Arc::new(
-                    NodeBuiltins::javascript(),
-                ))))
-                .with_flow(Arc::new(
-                    ward_lang_node::domain::flow::NodeControlFlow::new(),
-                )),
+            typescript_support(Arc::new(TypeScriptFrontend)),
+            javascript_support(Arc::new(JavaScriptFrontend)),
         ],
     )
 }

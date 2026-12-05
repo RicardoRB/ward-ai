@@ -20,6 +20,7 @@ pub struct FrontendSupport {
     scopes: Option<Arc<dyn ScopeAnalysis>>,
     flow: Option<Arc<dyn ControlFlowLowering>>,
     manifests: BTreeSet<String>,
+    project_languages: BTreeSet<AnalysisLanguage>,
 }
 
 /// A suppression that hides nothing.
@@ -52,6 +53,7 @@ impl FrontendSupport {
             scopes: None,
             flow: None,
             manifests: BTreeSet::new(),
+            project_languages: BTreeSet::new(),
         }
     }
 
@@ -134,6 +136,20 @@ impl FrontendSupport {
             files: files.clone(),
             frontend: Arc::clone(&self.frontend),
         })
+    }
+
+    /// The same frontend whose project checks also read the files of `languages`, as TypeScript's
+    /// read the JavaScript files.
+    #[must_use]
+    pub fn with_project_languages(mut self, languages: impl IntoIterator<Item = AnalysisLanguage>) -> Self {
+        self.project_languages.extend(languages);
+        self
+    }
+
+    /// The other languages whose files the project checks of this language read too.
+    #[must_use]
+    pub const fn project_languages(&self) -> &BTreeSet<AnalysisLanguage> {
+        &self.project_languages
     }
 
     /// The scope analysis of the language, when the frontend has one.
