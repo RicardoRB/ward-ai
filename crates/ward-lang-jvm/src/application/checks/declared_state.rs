@@ -9,6 +9,7 @@ use crate::domain::checks::equals_inheritance::{self, Mode};
 use crate::domain::checks::exposed_state::{self, Criteria};
 use crate::domain::checks::inherited_signature::{self, Mode as SignatureMode};
 use crate::domain::checks::inner_class_use;
+use crate::domain::checks::literal_argument::{self, Mode as LiteralMode};
 use crate::domain::checks::related_types::{self, Comparison, Pair};
 use crate::domain::checks::support::{TypedCheck, TypedHitCheck};
 use std::collections::BTreeMap;
@@ -38,6 +39,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "constructor-calls-overridable-method".to_owned(),
             CheckFactory::new(constructor_calls),
+        ),
+        (
+            "invalid-literal-argument".to_owned(),
+            CheckFactory::new(literal_argument),
         ),
         (
             "close-resource".to_owned(),
@@ -198,5 +203,13 @@ fn constructor_calls(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         parameter_types: body.optional_strings("parameter-types")?,
     };
     let find = constructor_calls::constructor_calls_overridable_method(scanned);
+    built(body, find)
+}
+
+fn literal_argument(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let mode = LiteralMode::named(&body.required("mode")?)
+        .ok_or_else(|| BodyError::Invalid("unknown literal mode".to_owned()))?;
+    let find = literal_argument::literal_argument(mode, &body.required("call")?)
+        .map_err(BodyError::Invalid)?;
     built(body, find)
 }
