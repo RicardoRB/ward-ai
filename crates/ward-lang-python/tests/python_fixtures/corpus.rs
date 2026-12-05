@@ -1,0 +1,197 @@
+//! The Python rules over the pinned corpora (Healthchecks and CTFd), compared with the committed
+//! per-rule counts of `ward-cli/src/test/resources/benchmark/*-corpus-report.txt`. Each test is
+//! skipped unless its variable names the extracted archive (`WARD_CORPUS_PYTHON`,
+//! `WARD_CORPUS_FLASK`). A rule whose check is not registered yet is listed as not run and left out
+//! of the comparison; every other rule must report the committed count.
+
+use super::common::{check_of, engine, repository, rules};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_engine::application::rule::CheckRegistry;
+use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
+use ward_lang_python::application::checks::python_providers;
+
+const PREFIX: &str = "ward:python/";
+const SECURITY: &str = "security";
+
+fn selected() -> Vec<RuleDefinition> {
+    let mut chosen: Vec<_> = rules()
+        .into_iter()
+        .filter(|rule| rule.id().starts_with(PREFIX))
+        .filter(|rule| rule.category() == SECURITY || RulePreset::Strict.selects(rule))
+        .collect();
+    chosen.sort_by(|left, right| left.id().cmp(right.id()));
+    chosen
+}
+
+fn sources(root: &Path) -> Vec<SourceUnit> {
+    let mut files = Vec::new();
+    collect(root, &mut files);
+    files.sort();
+    files
+        .iter()
+        .map(|file| {
+            let name = file.strip_prefix(root).expect("below root");
+            let text = fs::read_to_string(file).expect("utf-8 source");
+            let path = name.to_string_lossy().replace('\\', "/");
+            SourceUnit::new(&path, AnalysisLanguage::Python, &text).expect("unit")
+        })
+        .collect()
+}
+
+fn collect(dir: &Path, files: &mut Vec<std::path::PathBuf>) {
+    for entry in fs::read_dir(dir).expect("directory").flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect(&path, files);
+        } else if path.extension().is_some_and(|ext| ext == "py") {
+            files.push(path);
+        }
+    }
+}
+
+/// The committed `findings N` of each rule, and the committed file count.
+fn committed(report: &str) -> (usize, BTreeMap<String, usize>) {
+    let mut files = 0;
+    let mut counts = BTreeMap::new();
+    for line in report.lines().filter(|line| !line.starts_with('#')) {
+        let fields: Vec<_> = line.split(" | ").collect();
+        if let Some(rest) = fields[0].strip_prefix("files ") {
+            files = rest.parse().expect("file count");
+        } else if let Some(count) = fields.get(1).and_then(|f| f.strip_prefix("findings ")) {
+            counts.insert(fields[0].to_owned(), count.parse().expect("count"));
+        }
+    }
+    (files, counts)
+}
+
+/// The reviewed differences: `missing-function-docstring` also reports a method that overrides a
+/// method of a base class imported from another module of the project, because the resolved-imports
+/// view that exempts it is not ported yet. The number is how many findings more than the committed
+/// report, so a fix or a regression changes it and fails the test.
+const KNOWN_EXTRA: [(&str, &str, usize); 2] = [
+    (
+        "python-corpus-report.txt",
+        "ward:python/missing-function-docstring",
+        49,
+    ),
+    (
+        "flask-corpus-report.txt",
+        "ward:python/missing-function-docstring",
+        3,
+    ),
+];
+
+fn verify(variable: &str, report: &str) {
+    let Ok(root) = std::env::var(variable) else {
+        return;
+    };
+    let units = sources(Path::new(&root));
+    let rules = selected();
+    let registry = CheckRegistry::new(python_providers()).expect("registry");
+    let (runner, frontends) = engine(registry);
+    let result = runner.run(&units, &frontends, &rules);
+    let mut found: BTreeMap<String, std::collections::BTreeSet<(String, usize)>> = BTreeMap::new();
+    let project = runner.run_project(&units, &frontends, &rules);
+    for finding in result.findings().iter().chain(&project) {
+        found
+            .entry(finding.rule_id().to_owned())
+            .or_default()
+            .insert((
+                finding.file().unwrap_or_default().to_owned(),
+                finding.line().unwrap_or(0),
+            ));
+    }
+    let text = fs::read_to_string(
+        repository()
+            .join("ward-cli/src/test/resources/benchmark")
+            .join(report),
+    )
+    .expect("report");
+    let (files, counts) = committed(&text);
+    let not_run: Vec<_> = result
+        .not_run()
+        .iter()
+        .map(|rule| rule.rule_id.as_str())
+        .collect();
+    let known: Vec<String> = CheckRegistry::new(python_providers())
+        .expect("registry")
+        .names()
+        .iter()
+        .map(|name| (*name).to_owned())
+        .collect();
+    // A rule that did not compile has no matcher yet (the measure bodies, the clone detector).
+    let uncompiled: Vec<_> = result
+        .execution_errors()
+        .iter()
+        .filter(|error| error.path.is_none())
+        .filter_map(|error| error.rule_id.as_deref())
+        .collect();
+    let pending: Vec<_> = rules
+        .iter()
+        .filter(|rule| {
+            let check = check_of(rule);
+            uncompiled.contains(&rule.id())
+                || (!check.is_empty() && check != "forbidden-node" && !known.contains(&check))
+        })
+        .map(RuleDefinition::id)
+        .collect();
+    let mut differing = Vec::new();
+    let mut matching = 0;
+    for rule in &rules {
+        if pending.contains(&rule.id()) {
+            continue;
+        }
+        let ours = found
+            .get(rule.id())
+            .map_or(0, std::collections::BTreeSet::len);
+        let theirs = counts.get(rule.id()).copied().unwrap_or(0);
+        let known = KNOWN_EXTRA
+            .iter()
+            .any(|(file, id, extra)| *file == report && *id == rule.id() && ours == theirs + extra);
+        if ours == theirs || known {
+            matching += 1;
+        } else {
+            differing.push(format!("{} ours {ours} committed {theirs}", rule.id()));
+        }
+    }
+    eprintln!(
+        "{report}: files {} of {files}, rules {} selected, {matching} match, {} differ, {} pending ({} not run by capability)",
+        units.len(),
+        rules.len(),
+        differing.len(),
+        pending.len(),
+        not_run.len()
+    );
+    differing
+        .iter()
+        .for_each(|line| eprintln!("  differs: {line}"));
+    pending.iter().for_each(|id| eprintln!("  pending: {id}"));
+    assert_eq!(units.len(), files, "files analysed");
+    assert!(
+        result
+            .execution_errors()
+            .iter()
+            .all(|error| error.path.is_none()),
+        "files left without analysis: {:?}",
+        result
+            .execution_errors()
+            .iter()
+            .filter(|e| e.path.is_some())
+            .take(5)
+            .collect::<Vec<_>>()
+    );
+    assert!(differing.is_empty(), "rules that differ: {differing:?}");
+}
+
+#[test]
+fn healthchecks_reports_the_committed_counts() {
+    verify("WARD_CORPUS_PYTHON", "python-corpus-report.txt");
+}
+
+#[test]
+fn ctfd_reports_the_committed_counts() {
+    verify("WARD_CORPUS_FLASK", "flask-corpus-report.txt");
+}
