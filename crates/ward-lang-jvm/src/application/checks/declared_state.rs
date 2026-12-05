@@ -3,6 +3,7 @@ use super::typed::built;
 use crate::domain::checks::annotation_structure::{self, Criteria as AnnotationCriteria};
 use crate::domain::checks::close_resource::{self, Resources};
 use crate::domain::checks::declaration_facts::Declared;
+use crate::domain::checks::enclosing_method::{self, Criteria as EnclosingCriteria};
 use crate::domain::checks::equals_inheritance::{self, Mode};
 use crate::domain::checks::exposed_state::{self, Criteria};
 use crate::domain::checks::inherited_signature::{self, Mode as SignatureMode};
@@ -28,6 +29,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "inherited-signature".to_owned(),
             CheckFactory::new(inherited_signature),
+        ),
+        (
+            "enclosing-method".to_owned(),
+            CheckFactory::new(enclosing_method),
         ),
         (
             "close-resource".to_owned(),
@@ -168,4 +173,16 @@ fn inherited_signature(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         inherited_signature::inherited_signature(mode),
     );
     Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn enclosing_method(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let child = body.string_or("child", "")?;
+    let criteria = EnclosingCriteria {
+        kinds: body.optional_strings("kinds")?,
+        text: optional_pattern(body, "text")?,
+        methods: body.optional_strings("methods")?,
+        annotation: optional_pattern(body, "annotation")?,
+        child: (!child.is_empty()).then_some(child),
+    };
+    built(body, enclosing_method::enclosing_method(criteria))
 }

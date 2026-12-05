@@ -19,6 +19,7 @@ pub mod declaration_facts;
 pub mod declared;
 pub mod descendant_count;
 pub mod design;
+pub mod enclosing_method;
 pub mod enum_switch;
 pub mod equals_inheritance;
 pub mod exposed_state;
