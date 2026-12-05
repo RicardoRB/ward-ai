@@ -12,6 +12,7 @@ use crate::domain::checks::call_facts;
 use crate::domain::checks::operands::{self, Range};
 use crate::domain::checks::blocks;
 use crate::domain::checks::classes;
+use crate::domain::checks::declared;
 use crate::domain::checks::imports::{self, IllegalImports};
 use crate::domain::checks::limits;
 use crate::domain::checks::names::{self, IllegalThrows};
@@ -346,6 +347,7 @@ fn syntax_checks() -> Vec<(String, CheckFactory)> {
     all.extend(name_checks());
     all.extend(block_checks());
     all.extend(class_checks());
+    all.extend(declared_checks());
     all
 }
 
@@ -533,6 +535,28 @@ fn class_checks() -> Vec<(String, CheckFactory)> {
     all.push(("avoid-module-import".to_owned(), CheckFactory::new(|body: &RuleBody| {
         let max = body.integer_or("max-allowed-module-imports", 0)?;
         built(body, imports::avoid_module_import(body.optional_strings("excludes")?, max))
+    })));
+    all
+}
+
+fn declared_checks() -> Vec<(String, CheckFactory)> {
+    let table: [Plain; 5] = [
+        ("non-final-compile-time-constant", declared::non_final_compile_time_constant),
+        ("empty-if", declared::empty_if),
+        ("thread-safe-fields", declared::thread_safe_fields),
+        ("useless-qualified-this", declared::useless_qualified_this),
+        ("type-name-mismatch", declared::type_name_mismatch),
+    ];
+    let mut all: Vec<(String, CheckFactory)> =
+        table.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect();
+    all.push(("interface-is-type".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, declared::interface_is_type(body.boolean_or("allow-marker-interfaces", false)?))
+    })));
+    all.push(("throws-count".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let max = body.integer("max")?;
+        let find = declared::throws_count(max, body.boolean_or("ignore-private-methods", false)?);
+        let message = body.required("message")?.replace("{max}", &max.to_string());
+        Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
     })));
     all
 }

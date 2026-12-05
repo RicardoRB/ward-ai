@@ -3,6 +3,7 @@ pub mod blocks;
 pub mod call_match;
 pub mod classes;
 pub mod call_facts;
+pub mod declared;
 pub mod descendant_count;
 pub mod enum_switch;
 pub mod identity;

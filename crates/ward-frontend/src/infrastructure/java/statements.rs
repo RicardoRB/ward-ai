@@ -137,10 +137,13 @@ impl B<'_, '_> {
                 c.push(self.statement(k[2]));
             }
             "if_statement" | "while_statement" | "do_statement" | "synchronized_statement" => {
-                for x in k {
+                let last = k.len().saturating_sub(1);
+                for (index, x) in k.into_iter().enumerate() {
                     match x.kind() {
                         "parenthesized_expression" => self.paren(x, &mut c),
-                        "if" | "else" | "while" | "do" | "synchronized" | ";" => c.push(self.t(x)),
+                        // Only the `;` that ends a `do` loop is a token; elsewhere it is an empty body.
+                        ";" if s.kind() == "do_statement" && index == last => c.push(self.t(x)),
+                        "if" | "else" | "while" | "do" | "synchronized" => c.push(self.t(x)),
                         "block" if s.kind() == "synchronized_statement" => c.push(self.block(x)),
                         _ => c.push(self.statement(x)),
                     }

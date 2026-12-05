@@ -180,3 +180,10 @@ pub fn resolves(imports: &BTreeSet<String>, simple: &str, qualified: &str) -> bo
 pub fn flat(node: &SyntaxNode) -> String {
     leaves(node).into_iter().map(|l| leaf_text(l).to_owned()).collect()
 }
+
+/// The simple name of an annotation written as text, such as `@a.B(1)` giving `B`.
+pub fn annotation_simple_name(annotation: &str) -> &str {
+    let bare = annotation.strip_prefix('@').unwrap_or(annotation);
+    let bare = bare.split('(').next().unwrap_or(bare);
+    simple_name(bare)
+}
