@@ -27,5 +27,7 @@ enum CSharpRole {
   /** The dots of a spread element or a slice pattern, which take a space before what follows. */
   SPREAD,
   /** The sign of an overloaded operator, which stands next to its parameter list. */
-  OPERATOR_NAME
+  OPERATOR_NAME,
+  /** A {@code >} or {@code >=} of a shift operator the lexer splits, such as {@code >>=}. */
+  SHIFT_PART
 }

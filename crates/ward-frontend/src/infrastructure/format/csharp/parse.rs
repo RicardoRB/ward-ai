@@ -3,6 +3,7 @@
 //! interpolated string it belongs to, and the extra indent levels of statement bodies that are not
 //! blocks and of switch sections.
 
+use super::directives::add_directive_items;
 use super::roles::{Role, role_of};
 use crate::infrastructure::csharp::CSharpFrontend;
 use std::collections::HashMap;
@@ -38,6 +39,7 @@ pub(super) fn parse(source: &str) -> Result<Parsed, usize> {
     let mut walk = Walk::default();
     walk.visit(&tree, None, source);
     let mut items = walk.items;
+    add_directive_items(source, &mut items);
     items.sort_by_key(|item| item.start);
     let index: HashMap<usize, usize> =
         items.iter().enumerate().map(|(i, item)| (item.start, i)).collect();
