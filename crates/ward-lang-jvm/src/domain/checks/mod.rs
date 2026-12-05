@@ -11,6 +11,7 @@ pub mod class_rules;
 pub mod class_shape;
 pub mod classes;
 pub mod classes_more;
+pub mod close_resource;
 pub mod concurrency;
 pub mod curly;
 pub mod dead_store;

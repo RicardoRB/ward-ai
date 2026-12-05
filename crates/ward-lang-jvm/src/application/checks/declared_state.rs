@@ -1,9 +1,10 @@
 //! The Java checks ported from the declaration and exposure families.
 use super::typed::built;
 use crate::domain::checks::annotation_structure::{self, Criteria as AnnotationCriteria};
+use crate::domain::checks::close_resource::{self, Resources};
 use crate::domain::checks::declaration_facts::Declared;
 use crate::domain::checks::exposed_state::{self, Criteria};
-use crate::domain::checks::support::TypedCheck;
+use crate::domain::checks::support::{TypedCheck, TypedHitCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -11,6 +12,10 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("exposed-state".to_owned(), CheckFactory::new(exposed_state)),
+        (
+            "close-resource".to_owned(),
+            CheckFactory::new(close_resource),
+        ),
         (
             "declaration-facts".to_owned(),
             CheckFactory::new(declaration_facts),
@@ -81,6 +86,26 @@ fn declaration_facts(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         body.required("message")?,
         declared.need(),
         declared.finder(),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn close_resource(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let types = body.optional_strings("types")?;
+    let resources = Resources {
+        types: if types.is_empty() {
+            ["java.lang.AutoCloseable".to_owned()].into()
+        } else {
+            types
+        },
+        ignored: body.optional_strings("ignored")?,
+        created_here: body.boolean_or("created-here", false)?,
+        exception_path: body.boolean_or("exception-path", false)?,
+    };
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        close_resource::need(),
+        close_resource::close_resource(resources),
     );
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
