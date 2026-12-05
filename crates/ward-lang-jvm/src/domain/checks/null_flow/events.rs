@@ -30,7 +30,7 @@ const NESTED: [&str; 9] = [
 
 /// What an event does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Kind {
+pub(crate) enum Kind {
     /// A local gets a value.
     Write,
     /// A local gets a value that is not tracked.
@@ -51,7 +51,7 @@ pub(super) enum Kind {
 
 /// An expression as the analysis sees it.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Operand {
+pub(crate) struct Operand {
     /// The local it names.
     pub variable: Option<Span>,
     /// Whether it is the literal null.
@@ -71,7 +71,7 @@ impl Operand {
 
 /// An argument of a call: its value and its expression.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Arg<'a> {
+pub(crate) struct Arg<'a> {
     /// The value.
     pub operand: Operand,
     /// The expression.
@@ -80,7 +80,7 @@ pub(super) struct Arg<'a> {
 
 /// One thing a block does to the nullness of its local variables.
 #[derive(Debug, Clone)]
-pub(super) struct NullEvent<'a> {
+pub(crate) struct NullEvent<'a> {
     /// What happens.
     pub kind: Kind,
     /// The declaration of the variable written, killed, dereferenced or compared.
@@ -174,7 +174,7 @@ pub(super) struct Test {
 }
 
 /// The events of the nodes of `block`, in evaluation order.
-pub(super) fn of(block: &BasicBlock) -> Vec<NullEvent<'_>> {
+pub(crate) fn of(block: &BasicBlock) -> Vec<NullEvent<'_>> {
     let mut reader = Reader {
         operands: NullOperands::new(block),
         out: block

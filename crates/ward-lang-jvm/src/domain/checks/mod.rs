@@ -52,6 +52,7 @@ pub mod null_flow;
 pub mod numbers;
 pub mod operands;
 pub mod parameters;
+pub mod qualifier_flow;
 pub mod quick_checks;
 pub mod serialization;
 pub mod shape;
