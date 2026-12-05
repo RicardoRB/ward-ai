@@ -657,6 +657,7 @@ dependencies = [
  "ward-analysis-engine",
  "ward-frontend",
  "ward-lang-python",
+ "ward-native-gates",
 ]
 
 [[package]]
@@ -727,6 +728,7 @@ dependencies = [
  "sha2",
  "toml",
  "ureq",
+ "ward-analysis-engine",
  "zip",
 ]
 
