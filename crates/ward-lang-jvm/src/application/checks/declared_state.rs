@@ -4,10 +4,12 @@ use crate::domain::checks::annotation_structure::{self, Criteria as AnnotationCr
 use crate::domain::checks::class_coupling::{self, Counting, Coupling};
 use crate::domain::checks::close_resource::{self, Resources};
 use crate::domain::checks::constructor_calls::{self, Scanned};
+use crate::domain::checks::data_class;
 use crate::domain::checks::declaration_facts::Declared;
 use crate::domain::checks::enclosing_method::{self, Criteria as EnclosingCriteria};
 use crate::domain::checks::equals_inheritance::{self, Mode};
 use crate::domain::checks::exposed_state::{self, Criteria};
+use crate::domain::checks::god_class;
 use crate::domain::checks::inherited_signature::{self, Mode as SignatureMode};
 use crate::domain::checks::inner_class_use;
 use crate::domain::checks::int_limit_comparison;
@@ -61,6 +63,8 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             "int-limit-comparison".to_owned(),
             CheckFactory::new(int_limit_comparison),
         ),
+        ("data-class".to_owned(), CheckFactory::new(data_class)),
+        ("god-class".to_owned(), CheckFactory::new(god_class)),
         (
             "close-resource".to_owned(),
             CheckFactory::new(close_resource),
@@ -265,4 +269,17 @@ fn class_coupling(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 fn int_limit_comparison(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     built(body, int_limit_comparison::int_limit_comparison())
+}
+
+fn data_class(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    built(body, data_class::data_class())
+}
+
+fn god_class(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        god_class::need(),
+        god_class::god_class(),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }
