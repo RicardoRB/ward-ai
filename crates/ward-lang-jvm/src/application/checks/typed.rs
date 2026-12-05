@@ -11,6 +11,7 @@ use crate::domain::checks::{enum_switch, typed_scope};
 use crate::domain::checks::call_facts;
 use crate::domain::checks::operands::{self, Range};
 use crate::domain::checks::blocks;
+use crate::domain::checks::classes;
 use crate::domain::checks::imports::{self, IllegalImports};
 use crate::domain::checks::limits;
 use crate::domain::checks::names::{self, IllegalThrows};
@@ -344,6 +345,7 @@ fn syntax_checks() -> Vec<(String, CheckFactory)> {
     all.extend(limit_checks());
     all.extend(name_checks());
     all.extend(block_checks());
+    all.extend(class_checks());
     all
 }
 
@@ -507,4 +509,30 @@ fn block_checks() -> Vec<(String, CheckFactory)> {
             Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
         })),
     ]
+}
+
+/// A check name and the finder that takes no parameters.
+type Plain = (&'static str, fn() -> FindBoxed);
+
+fn class_checks() -> Vec<(String, CheckFactory)> {
+    let table: [Plain; 11] = [
+        ("call-super-in-constructor", classes::call_super_in_constructor),
+        ("suspicious-equals-name", classes::suspicious_equals_name),
+        ("more-than-one-logger", classes::more_than_one_logger),
+        ("empty-method-in-abstract-class", classes::empty_method_in_abstract_class),
+        ("inject-on-member-and-constructor", classes::inject_on_member_and_constructor),
+        ("misplaced-scope", classes::misplaced_scope),
+        ("method-returns-internal-array", classes::method_returns_internal_array),
+        ("enclosed-runner-tests", classes::enclosed_runner_tests),
+        ("iterable-path-parameter", classes::iterable_path_parameter),
+        ("covariant-equals", classes::covariant_equals),
+        ("type-parameter-qualifier", classes::type_parameter_qualifier),
+    ];
+    let mut all: Vec<(String, CheckFactory)> =
+        table.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect();
+    all.push(("avoid-module-import".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let max = body.integer_or("max-allowed-module-imports", 0)?;
+        built(body, imports::avoid_module_import(body.optional_strings("excludes")?, max))
+    })));
+    all
 }
