@@ -12,6 +12,8 @@ use ward_analysis_api::domain::types::UnitTypeFacts;
 use ward_analysis_engine::application::rule::parse_type_facts;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::check::RuleCheck;
+use ward_lang_jvm::domain::checks::null_flow::{NullDataflowCheck, Pattern};
 use ward_lang_jvm::domain::checks::call_match::{CallContext, Criteria, finder};
 use ward_lang_jvm::domain::checks::result_checks::vararg_primitive_array;
 
@@ -56,4 +58,26 @@ fn ignored_result_call_match_skips_void_methods() {
     };
     assert!(passing(rule, find()).is_empty());
     assert_typed(rule, find());
+}
+
+fn always_null_lines(body: &str) -> Vec<usize> {
+    let text = format!("class A {{\n{body}\n}}\n");
+    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, &text).expect("unit");
+    let tree = JavaFrontend.parse(&unit).tree;
+    NullDataflowCheck::new(Pattern::AlwaysNull, "null".to_owned())
+        .matches_typed(&tree, &unit, &UnitTypeFacts::default())
+        .iter()
+        .filter_map(|hit| hit.span.map(|span| span.start_line()))
+        .collect()
+}
+
+#[test]
+fn an_assignment_in_a_guarded_operand_makes_the_variable_unknown() {
+    let body = "boolean t(boolean f) {\nString s = null;\nboolean b = f && (s = \"x\").isEmpty();\nreturn s.isEmpty();\n}";
+    assert!(always_null_lines(body).is_empty());
+    assert_eq!(
+        always_null_lines(&body.replace("s = \"x\"", "x = \"x\"")),
+        vec![5]
+    );
+    assert!(always_null_lines(&body.replace("&&", "||")).is_empty());
 }
