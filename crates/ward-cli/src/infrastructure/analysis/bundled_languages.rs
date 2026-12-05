@@ -33,7 +33,8 @@ use ward_lang_swift::infrastructure::builtins::SwiftBuiltins;
 
 use super::file_cache::FileAnalysisCaches;
 use super::python_dependencies::PythonDependencyAdapters;
-use super::swift::SwiftDependencyAdapters;
+use super::swift::{LAYOUT_FILES, SwiftDependencyAdapters, layout_of};
+use ward_lang_swift::domain::types::SwiftTypeFacts;
 use super::rule_catalog;
 use super::rule_files_bundled::{CSHARP_RULE_FILES, JVM_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, SWIFT_RULE_FILES};
 
@@ -133,7 +134,9 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             support(AnalysisLanguage::Java, Arc::new(JavaFrontend)),
             support(AnalysisLanguage::Swift, Arc::new(SwiftFrontend))
                 .with_scopes(Arc::new(SwiftScopes::new(Arc::new(SwiftBuiltins))))
-                .with_capabilities([RuleCapability::Symbols]),
+                .with_capabilities([RuleCapability::Symbols])
+                .with_type_facts(Arc::new(SwiftTypeFacts::new(Arc::new(layout_of))))
+                .with_manifests(LAYOUT_FILES.map(str::to_owned)),
             csharp_support(Arc::new(CSharpFrontend)),
         ],
         catalog,

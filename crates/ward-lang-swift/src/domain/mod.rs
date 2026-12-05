@@ -3,3 +3,4 @@ pub mod checks;
 pub mod dependency;
 pub mod scopes;
 pub mod summary;
+pub mod types;

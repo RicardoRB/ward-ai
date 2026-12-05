@@ -140,7 +140,8 @@ fn project_version(engine: &str, frontends: &[FrontendSupport]) -> String {
         .iter()
         .map(|support| {
             let scopes = support.scopes().map(|scopes| scopes.project_digest()).unwrap_or_default();
-            scopes + &support.flow().map(|flow| flow.project_digest()).unwrap_or_default()
+            let facts = support.type_facts().map(|facts| facts.project_digest()).unwrap_or_default();
+            scopes + &support.flow().map(|flow| flow.project_digest()).unwrap_or_default() + &facts
         })
         .collect();
     if digest.iter().all(String::is_empty) { engine.to_owned() } else { format!("{engine}+{}", sha256(&digest.join("|"))) }
