@@ -90,6 +90,20 @@ fn line_starts(text: &str) -> Vec<usize> {
 
 fn position(text: &str, starts: &[usize], at: usize) -> SecretMatch {
     let index = starts.partition_point(|start| *start <= at) - 1;
-    let column = text[starts[index]..at].chars().count() + 1;
+    let column = text[starts[index]..at].chars().map(char::len_utf16).sum::<usize>() + 1;
     SecretMatch { line: u32::try_from(index + 1).unwrap_or(u32::MAX), column: u32::try_from(column).unwrap_or(u32::MAX) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{line_starts, position};
+
+    #[test]
+    fn the_column_counts_utf16_units_so_an_astral_character_takes_two() {
+        let text = "a😀b\nxy";
+        let starts = line_starts(text);
+        let at = text.find('b').expect("b is in the text");
+        assert_eq!(position(text, &starts, at).column, 4);
+        assert_eq!(position(text, &starts, text.find('y').expect("y")).column, 2);
+    }
 }

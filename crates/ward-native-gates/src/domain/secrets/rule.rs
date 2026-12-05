@@ -17,7 +17,7 @@ pub struct SecretRule {
     pub message: String,
 }
 
-/// Where a match begins: 1-based line and column (in code points).
+/// Where a match begins: 1-based line and column (in UTF-16 units, as Java counts).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SecretMatch {
     pub line: u32,
