@@ -2,7 +2,7 @@
 use super::jnodes::kids;
 use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_engine::domain::check::{text, visits};
+use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 const STATEMENT: &str = "statement";
@@ -33,7 +33,7 @@ fn first_leaf(node: &SyntaxNode) -> &SyntaxNode {
     node.children.first().map_or(node, first_leaf)
 }
 
-fn leaves(statement: &SyntaxNode) -> bool {
+fn leaves_switch(statement: &SyntaxNode) -> bool {
     if LEAVING.contains(&first_leaf(statement).kind.as_str()) {
         return true;
     }
@@ -42,7 +42,7 @@ fn leaves(statement: &SyntaxNode) -> bool {
         .flat_map(|child| kids(child, "block"))
         .flat_map(|block| kids(block, BLOCK_STATEMENT))
         .collect();
-    inner.last().is_some_and(|last| leaves(last))
+    inner.last().is_some_and(|last| leaves_switch(last))
 }
 
 fn marked(source: &str, statement: &Span, label: &Span, mark: &JavaRegex) -> bool {
@@ -73,7 +73,7 @@ pub fn fall_through(check_last: bool) -> FindBoxed {
                 let target = &all[if last { index } else { index + 1 }];
                 let Some(label) = target.labels.first() else { continue };
                 let meant = !last && marked(unit.text(), &final_statement.span, &label.span, &mark);
-                if !leaves(final_statement) && !meant {
+                if !leaves_switch(final_statement) && !meant {
                     hits.push(Hit::at(label.span));
                 }
             }
@@ -107,5 +107,73 @@ pub fn simplify_boolean() -> FindBoxed {
             .filter(|node| redundant(&node.children))
             .map(|node| Hit::at(node.span))
             .collect()
+    })
+}
+
+const ACCESS: [&str; 3] = ["public", "protected", "private"];
+const STATIC_VARIABLE: usize = 0;
+const INSTANCE_VARIABLE: usize = 1;
+const CONSTRUCTOR_GROUP: usize = 2;
+const METHOD_GROUP: usize = 3;
+const PACKAGE_RANK: usize = 2;
+const PRIVATE_RANK: usize = 3;
+
+struct Placed {
+    group: usize,
+    access: usize,
+    start: Span,
+}
+
+fn placed(declaration: &SyntaxNode) -> Option<Placed> {
+    if declaration.kind != "classBodyDeclaration" {
+        return None;
+    }
+    let member = kids(declaration, "memberDeclaration").into_iter().next()?;
+    let kind = member.children.first()?.kind.as_str();
+    let first = leaves(declaration);
+    let member_start = leaves(member).first()?.span.start_offset();
+    let words: Vec<String> = first
+        .iter()
+        .take_while(|leaf| leaf.span.start_offset() < member_start)
+        .map(|leaf| leaf_text(leaf).to_owned())
+        .collect();
+    let group = match kind {
+        "fieldDeclaration" if words.iter().any(|w| w == "static") => STATIC_VARIABLE,
+        "fieldDeclaration" => INSTANCE_VARIABLE,
+        "constructorDeclaration" | "genericConstructorDeclaration" => CONSTRUCTOR_GROUP,
+        "methodDeclaration" | "genericMethodDeclaration" => METHOD_GROUP,
+        _ => return None,
+    };
+    let access = words
+        .iter()
+        .find(|w| ACCESS.contains(&w.as_str()))
+        .map_or(PACKAGE_RANK, |w| match w.as_str() {
+            "public" => 0,
+            "protected" => 1,
+            _ => PRIVATE_RANK,
+        });
+    Some(Placed { group, access, start: first.first()?.span })
+}
+
+/// A member declared before one of an earlier group, or with a looser access than the one before it.
+pub fn declaration_order() -> FindBoxed {
+    Box::new(|root, _| {
+        let mut hits = Vec::new();
+        for visit in visits(root, &|k| k == "classBody") {
+            let mut furthest = STATIC_VARIABLE;
+            let mut last_access: [Option<usize>; 2] = [None, None];
+            for member in visit.node.children.iter().filter_map(placed) {
+                let loose = member.group <= INSTANCE_VARIABLE
+                    && last_access[member.group].is_some_and(|previous| member.access < previous);
+                if member.group < furthest || loose {
+                    hits.push(Hit::at(member.start));
+                }
+                furthest = furthest.max(member.group);
+                if member.group <= INSTANCE_VARIABLE {
+                    last_access[member.group] = Some(member.access);
+                }
+            }
+        }
+        hits
     })
 }

@@ -179,6 +179,11 @@ fn format_string(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn for_loop_can_be_foreach(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = crate::domain::checks::foreach::ForeachCheck::new(body.required("message")?);
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 fn misc_checks() -> Vec<(String, CheckFactory)> {
     vec![
         ("array-receiver-call".to_owned(), CheckFactory::new(array_receiver_call)),
@@ -189,6 +194,7 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
         ("must-invoke-super".to_owned(), simple(misc::super_need, misc::must_invoke_super)),
         ("for-override".to_owned(), CheckFactory::new(for_override)),
         ("close-in-finally".to_owned(), simple(misc::close_need, misc::close_in_finally)),
+        ("for-loop-can-be-foreach".to_owned(), CheckFactory::new(for_loop_can_be_foreach)),
         ("format-string".to_owned(), CheckFactory::new(format_string)),
         ("check-result-set".to_owned(), simple(misc::calls_need, misc::check_result_set)),
         ("enum-comparison".to_owned(), simple(misc::calls_and_shapes_need, misc::enum_comparison)),
