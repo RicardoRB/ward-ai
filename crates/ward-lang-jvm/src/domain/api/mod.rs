@@ -3,6 +3,7 @@
 mod classes;
 mod jdk;
 mod jtype;
+mod kotlin;
 mod members;
 mod reader;
 mod scope;
@@ -10,4 +11,5 @@ mod syntax;
 mod types;
 
 pub use jdk::JdkClasses;
+pub use kotlin::KotlinApiSurfaceReader;
 pub use reader::JavaApiSurfaceReader;

@@ -1,12 +1,17 @@
-//! The dependencies between the JVM files of a project: each Kotlin file is summarised by its
-//! package, imports, declarations and the names it reads, and linked to the files that declare them.
+//! The dependencies between the JVM files of a project: each Java and Kotlin file is summarised by
+//! its package, imports, declarations and the names it reads, and linked to the files that declare
+//! them. Both languages index one set of declarations, so a file of either language links to a file
+//! of the other, and each file is resolved with the lookup order of its own language.
 
 mod index;
+mod java_resolution;
+mod java_scan;
 mod kotlin_resolution;
 mod kotlin_scan;
 mod names;
 
 pub use index::JvmSourceRoot;
+pub use java_scan::JavaFileSummarizer;
 pub use kotlin_scan::KotlinFileSummarizer;
 
 use index::JvmSourceIndex;
@@ -33,9 +38,13 @@ impl DependencyResolver for JvmDependencyResolver {
         let index = JvmSourceIndex::new(summaries, &self.roots);
         let mut seen = BTreeMap::new();
         let mut edges = Vec::new();
-        // shortcut: only Kotlin files are resolved; Java's resolution joins here with its summarizer.
-        for summary in summaries.iter().filter(|summary| summary.path.ends_with(".kt")) {
-            for edge in kotlin_resolution::edges(&index, summary) {
+        for summary in summaries {
+            let found = if summary.path.ends_with(".kt") {
+                kotlin_resolution::edges(&index, summary)
+            } else {
+                java_resolution::edges(&index, summary)
+            };
+            for edge in found {
                 if seen.insert((edge.from.clone(), edge.to.clone()), ()).is_none() {
                     edges.push(edge);
                 }

@@ -1,4 +1,5 @@
-//! The dependency analysis of Kotlin files: each module's source folders come from its `pom.xml` or
+//! The dependency analysis of Java and Kotlin files, through one resolver so each language sees the
+//! other's declarations: each module's source folders come from its `pom.xml` or
 //! Gradle build script (the conventional folders when neither names one), and files link through
 //! the types they declare, a test folder seen only from the tests of its own module.
 
@@ -11,25 +12,28 @@ use std::path::Path;
 use std::sync::{Arc, OnceLock};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::DependencySupport;
-use ward_lang_jvm::domain::dependency::{JvmDependencyResolver, JvmSourceRoot, KotlinFileSummarizer};
+use ward_lang_jvm::domain::dependency::{JavaFileSummarizer, JvmDependencyResolver, JvmSourceRoot, KotlinFileSummarizer};
 
 const MAIN_DEFAULT: &str = "src/main/java";
 const TEST_DEFAULT: &str = "src/test/java";
 const KOTLIN_MAIN: &str = "src/main/kotlin";
 const KOTLIN_TEST: &str = "src/test/kotlin";
 
-/// The Kotlin dependency support of a project.
+/// The Java and Kotlin dependency support of a project.
 pub struct JvmDependencyAdapters;
 
 impl DependencyAdapters for JvmDependencyAdapters {
     fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport> {
-        if units.iter().all(|unit| unit.language() != AnalysisLanguage::Kotlin) {
+        if !units.iter().any(|unit| matches!(unit.language(), AnalysisLanguage::Java | AnalysisLanguage::Kotlin)) {
             return Vec::new();
         }
         let roots = source_roots(root);
         log::debug!("event=jvm-source-layout roots={}", roots.len());
-        // shortcut: the Java summarizer is not ported, so only Kotlin files are linked; Java joins with it.
-        vec![DependencySupport { language: AnalysisLanguage::Kotlin, summarizer: Arc::new(KotlinFileSummarizer), resolver: Arc::new(JvmDependencyResolver::new(roots)) }]
+        let resolver: Arc<JvmDependencyResolver> = Arc::new(JvmDependencyResolver::new(roots));
+        vec![
+            DependencySupport { language: AnalysisLanguage::Java, summarizer: Arc::new(JavaFileSummarizer), resolver: resolver.clone() },
+            DependencySupport { language: AnalysisLanguage::Kotlin, summarizer: Arc::new(KotlinFileSummarizer), resolver },
+        ]
     }
 }
 
@@ -144,12 +148,13 @@ mod tests {
     }
 
     #[test]
-    fn a_project_without_kotlin_files_has_no_support() {
-        let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, "class A {}").unwrap();
+    fn java_and_kotlin_share_one_resolver_and_other_projects_have_no_support() {
+        let unit = SourceUnit::new("a.py", AnalysisLanguage::Python, "x = 1").unwrap();
         assert!(JvmDependencyAdapters.for_project(Path::new("/nowhere"), &[unit]).is_empty());
         let unit = SourceUnit::new("src/main/kotlin/A.kt", AnalysisLanguage::Kotlin, "class A").unwrap();
         let support = JvmDependencyAdapters.for_project(Path::new("/nowhere"), &[unit]);
-        assert_eq!(support.len(), 1);
+        assert_eq!(support.iter().map(|s| s.language).collect::<Vec<_>>(), [AnalysisLanguage::Java, AnalysisLanguage::Kotlin]);
+        assert!(Arc::ptr_eq(&support[0].resolver, &support[1].resolver));
         assert_eq!(source_roots(Path::new("/nowhere")).len(), 4);
     }
 }
