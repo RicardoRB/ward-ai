@@ -343,13 +343,6 @@ fn a_directory_without_a_project_is_an_error() {
 }
 
 #[test]
-fn commands_that_the_rust_build_does_not_have_yet_say_so() {
-    let out = Project::from("commands").ward(&["init"]);
-    assert_eq!(stderr(&out), "ward init: not available in the Rust build yet\n");
-    assert_eq!(out.status.code(), Some(2));
-}
-
-#[test]
 fn the_ward_and_format_gates_report_findings_sections_and_counts_like_the_jar() {
     assert_python(&["check"], "python-check.txt", 1);
     assert_python(&["check", "--format", "json"], "python-check.json", 1);

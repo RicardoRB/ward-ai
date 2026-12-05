@@ -1,7 +1,7 @@
 //! Writes Ward-owned sections into files, and reads the files they go into.
 
 use crate::domain::agent::{FileAction, PlannedFileChange};
-use crate::domain::init::{update, ConfigurationStorage, OwnedSection, OwnedSectionChange, OwnedSectionGeneration};
+use crate::domain::init::{update, ConfigurationStorage, InitFiles, OwnedSection, OwnedSectionChange, OwnedSectionGeneration};
 use std::fs;
 use std::path::Path;
 
@@ -13,6 +13,20 @@ pub struct FileConfigurationStorage;
 impl ConfigurationStorage for FileConfigurationStorage {
     fn read(&self, file: &Path) -> Option<String> {
         fs::read_to_string(file).ok()
+    }
+}
+
+impl InitFiles for FileConfigurationStorage {
+    fn write(&self, file: &Path, content: &str) -> Result<(), String> {
+        fs::write(file, content).map_err(|error| format!("Could not write {}: {error}", file.display()))
+    }
+
+    fn restore(&self, file: &Path, original: Option<&str>) -> Result<(), String> {
+        let restored = match original {
+            Some(text) => fs::write(file, text),
+            None => fs::remove_file(file).or_else(|error| if error.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(error) }),
+        };
+        restored.map_err(|error| format!("Could not restore {}: {error}", file.display()))
     }
 }
 

@@ -1,0 +1,16 @@
+Selected quality gate 'mypy': AVAILABLE
+Selected quality gate 'pytest': AVAILABLE
+Selected quality gate 'coverage': AVAILABLE
+Ward will make these changes:
+
+  create     ward.toml
+  conflict   requirements-ward.txt  (user-owned, blocks initialization)
+               pip installs into .venv, which this project does not have. Create it with `python -m venv .venv`, then run init again.
+  create     mypy.ini
+  create     .coveragerc
+  create     ward-rules.toml
+  create     .gitignore
+               Ward section
+  create     .editorconfig
+               Ward section
+

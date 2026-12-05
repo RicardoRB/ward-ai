@@ -23,7 +23,8 @@ use crate::application::init::prompt_hook::PromptHookConfiguration;
 use crate::application::learning::LearningService;
 use crate::domain::project::ProjectInspection;
 use super::agent::integrations;
-use super::init::{FileConfigurationStorage, OwnedSectionWriter};
+use super::init::{FileConfigurationStorage, OwnedSectionWriter, PythonSetup};
+use crate::application::init::service::InitService;
 use super::learning::{system_instant, JsonLearningStore};
 use super::process::{GitProjectChanges, ProcessConsole};
 use super::doctor::{GithubReleaseLookup, ProcessRuntimeJdk, ProcessXcodeInspection, SystemEnvironmentInspection};
@@ -76,8 +77,14 @@ pub fn run_process() -> i32 {
     let prompts = PromptGuard::new(Box::new(FileSystemProjectInspection), Box::new(TomlConfigurationReader), Box::new(FilePathExistence), Box::new(NativePromptScans::new(executor.clone(), Rc::clone(&configurations))));
     let agents = agent_services(&executor);
     let doctor = doctor_services(&executor);
-    let services = Services { agents, doctor, check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
+    let init = init_service(&executor);
+    let services = Services { agents, doctor, init, check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
     cli::run(&args, &environment, &services, &mut std::io::stdout().lock(), &mut std::io::stderr().lock())
+}
+
+/// The use case of `ward init`.
+fn init_service(executor: &Rc<ProcessCommandExecutor>) -> InitService {
+    InitService::new(Box::new(PythonSetup::new(executor.clone())), Box::new(FileConfigurationStorage), Box::new(OwnedSectionWriter), Rc::new(integrations()))
 }
 
 /// The use cases of `ward integrate` and `ward hook`.

@@ -1,0 +1,58 @@
+Usage: ward init [-hV] [--accept-compatibility-updates] [--agent-rules]
+                 [--dry-run] [--overwrite] [--prompt-hook] [--quality-hooks]
+                 [--remove-quality-hooks] [--replace-scripts] [--verbose]
+                 [--yes] [--shared-hooks[=<dir>]]
+                 [--architecture=<architecture>] [-C=<dir>] [--ci=<ci>]
+                 [--preset=<preset>] [--scheme=<name>] [--gate=<gates>[,
+                 <gates>...]]... [--install-tool=<installTools>[,
+                 <installTools>...]]... [--integration=<integrations>[,
+                 <integrations>...]]... [--project=<dir>]...
+Create ward.toml with an interactive setup wizard.
+      --accept-compatibility-updates
+                          Approve validated Maven compatibility updates without
+                            prompting.
+      --agent-rules       Write the selected gates' rules into a Ward-owned
+                            section of AGENTS.md.
+      --architecture=<architecture>
+                          Architecture style of the ward layer boundaries in
+                            ward.toml: layered, hexagonal, or clean.
+  -C, --directory=<dir>   Run as if started in <dir> (default: current
+                            directory).
+      --ci=<ci>           Write a Ward-owned CI workflow that runs the ci
+                            profile: github.
+      --dry-run           Show the files init would change, then exit without
+                            changing anything.
+      --gate=<gates>[,<gates>...]
+                          Quality gate(s) to enable. Repeat or comma-separate.
+  -h, --help              Show this help message and exit.
+      --install-tool=<installTools>[,<installTools>...]
+                          Accepted for compatibility; init installs no gate
+                            executable, so it has no effect.
+      --integration=<integrations>[,<integrations>...]
+                          Agent integration(s): none, opencode, or claude-code.
+                            Repeat or comma-separate.
+      --overwrite         Overwrite an existing ward.toml without prompting.
+      --preset=<preset>   Quality preset: standard, strict or agent.
+      --project=<dir>     Maven or Gradle project to configure, relative to -C.
+                            Repeat to configure several.
+      --prompt-hook       Also register the agent hook that blocks a prompt
+                            containing a secret, for the integrations that have
+                            a prompt event. It scans only while ward.toml has
+                            [checks.secrets.prompts] enabled = true.
+      --quality-hooks     Install Ward pre-commit and pre-push quality hooks.
+      --remove-quality-hooks
+                          Remove Ward-managed quality-hook sections without
+                            changing user content. With --dry-run, list the
+                            files without changing them.
+      --replace-scripts   Replace the Turborepo member scripts that differ from
+                            the plan, without asking.
+      --scheme=<name>     Xcode scheme that the tests run, when the project has
+                            several.
+      --shared-hooks[=<dir>]
+                          Write the quality hooks into a tracked folder of the
+                            repository (default .githooks) that every clone
+                            shares; implies --quality-hooks.
+  -V, --version           Print version information and exit.
+      --verbose           Enable diagnostic logs on stderr.
+      --yes               Accept defaults for unanswered questions, skip the
+                            review, and approve validated compatibility updates.

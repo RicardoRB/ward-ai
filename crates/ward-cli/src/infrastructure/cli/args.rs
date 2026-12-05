@@ -26,6 +26,7 @@ pub const COMMANDS: [&str; 12] = [
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Topic {
     Root,
+    Init,
     Check,
     Format,
     Detect,
@@ -101,6 +102,7 @@ pub enum Action {
     Format(FormatArgs),
     Detect(Option<PathBuf>),
     Doctor(Option<PathBuf>),
+    Init(InitArgs),
     Sbom(DocumentArgs),
     Licenses(DocumentArgs),
     Loop(LoopArgs),
@@ -112,6 +114,23 @@ pub enum Action {
     /// Nothing is printed and the run exits with the code, as 0.12.x does for `ward hook` alone.
     Silent(i32),
     Other(String),
+}
+
+/// The arguments of `ward init`. `unported` names the first option this build does not run yet;
+/// `--install-tool`, `--accept-compatibility-updates`, `--replace-scripts` and `--scheme` change
+/// nothing for the projects it supports, so they are accepted and dropped.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct InitArgs {
+    pub directory: Option<PathBuf>,
+    pub preset: Option<String>,
+    pub gates: Vec<String>,
+    pub integrations: Vec<String>,
+    pub architecture: Option<String>,
+    pub dry_run: bool,
+    pub overwrite: bool,
+    pub yes: bool,
+    pub prompt_hook: bool,
+    pub unported: Option<&'static str>,
 }
 
 /// The arguments of `ward integrate`.
@@ -276,6 +295,35 @@ static INTEGRATE_OPTIONS: [Opt; 6] = [
     flag("--remove", None),
     one("--directory", Some('C'), "<dir>", Convert::Text),
 ];
+
+static INIT_OPTIONS: [Opt; 22] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    flag("--accept-compatibility-updates", None),
+    flag("--agent-rules", None),
+    flag("--dry-run", None),
+    flag("--overwrite", None),
+    flag("--prompt-hook", None),
+    flag("--quality-hooks", None),
+    flag("--remove-quality-hooks", None),
+    flag("--replace-scripts", None),
+    flag("--yes", None),
+    flag("--shared-hooks", None),
+    one("--architecture", None, "<architecture>", Convert::Text),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+    one("--ci", None, "<ci>", Convert::Text),
+    one("--preset", None, "<preset>", Convert::Text),
+    one("--scheme", None, "<name>", Convert::Text),
+    many("--gate", "<gates>"),
+    many("--install-tool", "<installTools>"),
+    many("--integration", "<integrations>"),
+    many("--project", "<dir>"),
+];
+
+/// The `ward init` options whose files this build does not write yet.
+const INIT_UNPORTED_FLAGS: [&str; 4] = ["--agent-rules", "--quality-hooks", "--remove-quality-hooks", "--shared-hooks"];
+const INIT_UNPORTED_VALUES: [&str; 2] = ["--ci", "--project"];
 
 static HOOK_CLAUDE_OPTIONS: [Opt; 4] = [
     flag(VERBOSE, None),
@@ -535,6 +583,7 @@ fn command_action(name: &str, rest: &[String], base: usize, jobs_default: Option
         "format" => format_action(rest, base),
         "detect" => detect_action(rest, base),
         "doctor" => doctor_action(rest, base),
+        "init" => init_action(rest, base),
         "sbom" => document_action(rest, base, Topic::Sbom),
         "licenses" => document_action(rest, base, Topic::Licenses),
         "loop" => loop_action(rest, base),
@@ -609,6 +658,28 @@ fn doctor_action(rest: &[String], base: usize) -> Action {
         // 0.12.x declares no version for the command, so `-V` prints nothing.
         Ok(found) if found.has(VERSION) => Action::Silent(0),
         Ok(found) => Action::Doctor(found.last("--directory").map(PathBuf::from)),
+    }
+}
+
+fn init_action(rest: &[String], base: usize) -> Action {
+    let topic = Topic::Init;
+    match Scanner::new(INIT_OPTIONS.iter().collect(), rest, base, false).scan() {
+        Err(message) => Action::Error { message, topic },
+        Ok(found) if found.has(HELP) => Action::Help(topic),
+        // 0.12.x declares no version for the command, so `-V` prints nothing.
+        Ok(found) if found.has(VERSION) => Action::Silent(0),
+        Ok(found) => Action::Init(InitArgs {
+            directory: found.last("--directory").map(PathBuf::from),
+            preset: found.last("--preset").map(str::to_owned),
+            gates: split(found.all("--gate")),
+            integrations: split(found.all("--integration")),
+            architecture: found.last("--architecture").map(str::to_owned),
+            dry_run: found.has("--dry-run"),
+            overwrite: found.has("--overwrite"),
+            yes: found.has("--yes"),
+            prompt_hook: found.has("--prompt-hook"),
+            unported: INIT_UNPORTED_FLAGS.iter().find(|option| found.has(option)).or_else(|| INIT_UNPORTED_VALUES.iter().find(|option| found.last(option).is_some())).copied(),
+        }),
     }
 }
 
@@ -848,7 +919,8 @@ mod tests {
         assert!(parse(&words("--verbose check"), None).verbose);
         assert!(parse(&words("check --verbose"), None).verbose);
         assert!(!parse(&words("check"), None).verbose);
-        assert_eq!(action("init --anything"), Action::Other("init".to_owned()));
+        assert_eq!(action("init --gate mypy,pytest --integration none -C app --ci github --yes"), Action::Init(InitArgs { directory: Some(PathBuf::from("app")), gates: vec!["mypy".into(), "pytest".into()], integrations: vec!["none".into()], yes: true, unported: Some("--ci"), ..InitArgs::default() }));
+        assert_eq!(action("init -V"), Action::Silent(0));
         assert_eq!(action("doctor -C app"), Action::Doctor(Some(PathBuf::from("app"))));
         assert_eq!(action("doctor -V"), Action::Silent(0));
         assert_eq!(action("detect"), Action::Detect(None));

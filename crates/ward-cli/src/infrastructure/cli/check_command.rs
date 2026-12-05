@@ -3,7 +3,7 @@
 use super::args::{self, Action, CheckArgs, Format, Topic};
 use super::integrate_command::AgentServices;
 use super::doctor_command::{self, DoctorServices};
-use super::{hook_command, integrate_command, detect_command, document_command, emit, format_command, loop_command, help, json, rules_command, sarif, text, vulnerabilities_command};
+use super::{init_command, hook_command, integrate_command, detect_command, document_command, emit, format_command, loop_command, help, json, rules_command, sarif, text, vulnerabilities_command};
 use crate::application::check_service::{CheckRunOptions, CheckService};
 use crate::application::documents::Documents;
 use crate::application::format::FormatService;
@@ -39,6 +39,8 @@ pub struct Services {
     pub agents: AgentServices,
     /// `ward doctor`.
     pub doctor: DoctorServices,
+    /// `ward init`.
+    pub init: crate::application::init::service::InitService,
 }
 
 /// What the process gives a run: its directory and `$WARD_JOBS`.
@@ -88,6 +90,7 @@ fn dispatch(action: Action, env: &Environment, services: &Services, out: &mut dy
         Action::Doctor(directory) => doctor_command::run(directory.as_deref(), env, services, out),
         Action::Sbom(args) => document_command::run(document_command::Kind::Sbom, &args, env, services, out, err),
         Action::Licenses(args) => document_command::run(document_command::Kind::Licenses, &args, env, services, out, err),
+        Action::Init(args) => init_command::run(&args, env, services, out, err),
         Action::Integrate(args) => integrate_command::run(&args, env, services, out, err),
         Action::Hook(args) => hook_command::run(&args, env, services, out, err),
         Action::Silent(code) => code,

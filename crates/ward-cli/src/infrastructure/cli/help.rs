@@ -4,6 +4,7 @@
 use super::args::Topic;
 
 const ROOT: &str = include_str!("help/root.txt");
+const INIT: &str = include_str!("help/init.txt");
 const CHECK: &str = include_str!("help/check.txt");
 const FORMAT: &str = include_str!("help/format.txt");
 const DETECT: &str = include_str!("help/detect.txt");
@@ -26,6 +27,7 @@ const HOOK_NATIVE: &str = include_str!("help/hook-native.txt");
 pub fn text(topic: Topic) -> &'static str {
     match topic {
         Topic::Root => ROOT,
+        Topic::Init => INIT,
         Topic::Check => CHECK,
         Topic::Format => FORMAT,
         Topic::Detect => DETECT,

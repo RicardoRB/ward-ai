@@ -73,6 +73,145 @@ fn append(section: &OwnedSection, original: &str) -> Option<String> {
     Some(format!("{original}{}{}", if original.ends_with('\n') { "\n" } else { "\n\n" }, section.text()))
 }
 
+/// The quality presets `ward init` offers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Preset {
+    Standard,
+    Strict,
+    Agent,
+}
+
+impl Preset {
+    pub const ALL: [Preset; 3] = [Preset::Standard, Preset::Strict, Preset::Agent];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Preset::Standard => "standard",
+            Preset::Strict => "strict",
+            Preset::Agent => "agent",
+        }
+    }
+
+    pub fn parse(id: &str) -> Result<Preset, String> {
+        Preset::ALL.into_iter().find(|preset| preset.id() == id).ok_or_else(|| {
+            let ids: Vec<&str> = Preset::ALL.iter().map(|preset| preset.id()).collect();
+            format!("Unknown preset '{id}'. Supported presets: {}", ids.join(", "))
+        })
+    }
+
+    /// Whether the preset selects the strict gates and thresholds; `None` is no preset.
+    pub fn strict_gates(preset: Option<Preset>) -> bool {
+        matches!(preset, Some(Preset::Strict | Preset::Agent))
+    }
+
+    /// Whether the `ward` gate also checks cycles and feature independence.
+    pub fn architecture_cycles(preset: Option<Preset>) -> bool {
+        preset == Some(Preset::Strict)
+    }
+}
+
+/// The `# managed-by` first line of a file init owns.
+pub fn marker(preset: Option<Preset>) -> String {
+    preset.map_or_else(|| "# managed-by: ward\n".to_owned(), |preset| format!("# managed-by: ward preset={}\n", preset.id()))
+}
+
+/// One quality gate init can configure: its command and the settings ward.toml gets.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GateOption {
+    pub id: String,
+    pub command: Vec<String>,
+    pub available: bool,
+    pub availability: String,
+    pub settings: Vec<(String, String)>,
+}
+
+impl GateOption {
+    /// A gate that runs inside Ward, so it is always available.
+    pub fn native(id: &str, availability: &str) -> GateOption {
+        GateOption { id: id.to_owned(), command: Vec::new(), available: true, availability: availability.to_owned(), settings: Vec::new() }
+    }
+}
+
+/// The answers of one init run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InitSelection {
+    pub preset: Option<Preset>,
+    pub gates: Vec<String>,
+    pub integrations: Vec<String>,
+    pub architecture: String,
+    pub prompt_hook: bool,
+}
+
+/// The architecture styles of the `ward` gate's layer boundaries.
+pub const ARCHITECTURES: [&str; 3] = ["layered", "hexagonal", "clean"];
+
+/// The layer boundary of `style`, widened with the FastAPI folder names for a FastAPI project.
+pub fn layers(style: &str, fastapi: bool) -> (Vec<String>, Vec<String>) {
+    let (from, forbidden): (&[&str], &[&str]) = match style {
+        "hexagonal" => (&["domain", "application"], &["adapter", "infrastructure"]),
+        "clean" => (&["domain", "core"], &["controller", "adapter", "infrastructure"]),
+        _ => (&["controller"], &["repository"]),
+    };
+    let names = |base: &[&str], extra: &[&str]| -> Vec<String> { base.iter().chain(if fastapi { extra.iter() } else { [].iter() }).map(|name| (*name).to_owned()).collect() };
+    (names(from, &["routers", "api", "endpoints"]), names(forbidden, &["repositories", "crud"]))
+}
+
+/// The `ward` gate's architecture tables.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct WardArchitecture {
+    pub from: Vec<String>,
+    pub forbidden: Vec<String>,
+    pub cycle_roots: Vec<String>,
+    pub independence: Vec<String>,
+}
+
+/// What a toolchain's build-file edit changed, enough to roll it back.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BuildFileChange {
+    /// The tools added, as the result lists them.
+    pub tools: Vec<String>,
+    pub restore: Vec<(PathBuf, Option<String>)>,
+}
+
+/// A file a toolchain owns next to ward.toml, such as mypy.ini, and what init does with it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ConfigTarget {
+    Write { file: PathBuf, content: String },
+    Keep { file: PathBuf, detail: Option<String> },
+}
+
+impl ConfigTarget {
+    pub fn file(&self) -> &Path {
+        match self {
+            ConfigTarget::Write { file, .. } | ConfigTarget::Keep { file, .. } => file,
+        }
+    }
+}
+
+/// The files and commands a toolchain changes when init configures it.
+pub trait ToolchainSetup {
+    /// Whether the gates' executable runner (`uv`, `poetry`, `python3`) is on the path.
+    fn runner_available(&self, project: &crate::domain::project::Project) -> bool;
+    fn plan_build(&self, project: &crate::domain::project::Project, gates: &[GateOption]) -> Result<PlannedFileChange, String>;
+    fn apply_build(&self, project: &crate::domain::project::Project, gates: &[GateOption]) -> Result<BuildFileChange, String>;
+    /// The user's own config file of `tool` (`mypy`, `coverage`, `pytest`), if any.
+    fn user_config(&self, root: &Path, tool: &str) -> Option<PathBuf>;
+    /// The tool config files init writes or keeps for the gates.
+    fn config_targets(&self, project: &crate::domain::project::Project, preset: Option<Preset>, gates: &[GateOption]) -> Vec<ConfigTarget>;
+    /// Whether Git tracks `openapi.yml`, `openapi.yaml` or `openapi.json` at the root or in
+    /// `src/main/resources`.
+    fn tracked_openapi_spec(&self, root: &Path) -> bool;
+    /// The cycle roots and the feature folders of the `ward` gate's strict tables.
+    fn architecture(&self, project: &crate::domain::project::Project, style: &str) -> Result<(Vec<String>, Vec<String>), String>;
+}
+
+/// Reads, writes and deletes the files init owns.
+pub trait InitFiles: ConfigurationStorage {
+    fn write(&self, file: &Path, content: &str) -> Result<(), String>;
+    /// Restores `file` to `original`, deleting it when it did not exist.
+    fn restore(&self, file: &Path, original: Option<&str>) -> Result<(), String>;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
