@@ -46,7 +46,7 @@ fn unlocked(method: &Member<'_>) -> bool {
         && !holder_modifiers(method.holder)
             .iter()
             .any(|m| m == "synchronized")
-        && !leaves(method.node)
+            && !leaves(method.node)
             .into_iter()
             .any(|l| LOCK_CALLS.contains(&leaf_text(l)))
 }

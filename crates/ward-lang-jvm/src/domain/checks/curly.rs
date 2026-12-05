@@ -283,7 +283,7 @@ pub fn infinite_recursion() -> FindBoxed {
                 let written = spaced_text(only);
                 (call.is_whole_match(&written)
                     && reaches_itself(&v.ancestors, v.node, &name, &written))
-                .then(|| Hit::with(v.node.span, name))
+                    .then(|| Hit::with(v.node.span, name))
             })
             .collect()
     })

@@ -396,8 +396,8 @@ fn uninitialized_candidate(member: &SyntaxNode) -> bool {
             .children
             .iter()
             .any(|c| c.kind == "modifier" && text(c).starts_with('@'))
-        && !text(declaration).contains('=')
-        && !all_descendants(declaration)
+            && !text(declaration).contains('=')
+            && !all_descendants(declaration)
             .into_iter()
             .any(|n| n.kind == "primitiveType")
 }

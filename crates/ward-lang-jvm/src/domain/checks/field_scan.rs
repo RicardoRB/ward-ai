@@ -146,10 +146,10 @@ impl CallGraph {
         self.non_private.contains(method)
             || (visited.insert(method.to_owned())
                 && self
-                    .calls
-                    .iter()
-                    .filter(|c| c.callee == method && c.caller != method && c.lock == Lock::None)
-                    .any(|c| self.reachable(&c.caller, visited)))
+                .calls
+                .iter()
+                .filter(|c| c.callee == method && c.caller != method && c.lock == Lock::None)
+                .any(|c| self.reachable(&c.caller, visited)))
     }
 }
 
@@ -231,8 +231,8 @@ fn releases(child: &SyntaxNode, key: &str) -> bool {
     plain == unlock
         || (written.starts_with("try")
             && written
-                .find("finally")
-                .is_some_and(|at| written[at..].contains(&unlock)))
+            .find("finally")
+            .is_some_and(|at| written[at..].contains(&unlock)))
 }
 
 fn unary(parts: &[SyntaxNode], index: usize) -> bool {
@@ -556,24 +556,24 @@ pub fn multi_threaded(class: &SyntaxNode, root_imports: &BTreeSet<String>) -> bo
         .any(|n| n == "Runnable")
         || super::junit_serial::superclass(class).is_some_and(|n| n == "Thread")
         || all
-            .iter()
-            .filter(|m| m.node.kind == members::FIELD)
-            .any(|m| {
-                holder_modifiers(m.holder).iter().any(|x| x == "volatile")
-                    || concurrent(
-                        &m.node
-                            .children
-                            .iter()
-                            .find(|c| c.kind == "typeType" || c.kind == "typeTypeOrVoid")
-                            .map(text)
-                            .unwrap_or_default(),
-                        root_imports,
-                    )
-            })
+        .iter()
+        .filter(|m| m.node.kind == members::FIELD)
+        .any(|m| {
+            holder_modifiers(m.holder).iter().any(|x| x == "volatile")
+                || concurrent(
+                    &m.node
+                        .children
+                        .iter()
+                        .find(|c| c.kind == "typeType" || c.kind == "typeTypeOrVoid")
+                        .map(text)
+                        .unwrap_or_default(),
+                    root_imports,
+                )
+        })
         || all
-            .iter()
-            .filter(|m| m.node.kind == members::METHOD || m.node.kind == members::CONSTRUCTOR)
-            .any(|m| locks(m.holder))
+        .iter()
+        .filter(|m| m.node.kind == members::METHOD || m.node.kind == members::CONSTRUCTOR)
+        .any(|m| locks(m.holder))
 }
 
 /// The imports of a file.

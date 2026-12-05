@@ -243,7 +243,7 @@ fn is_step(node: &SyntaxNode) -> bool {
             .children
             .iter()
             .any(|c| STEPS.contains(&c.kind.as_str()))
-        && node.children.iter().any(|c| c.kind == EXPRESSION)
+            && node.children.iter().any(|c| c.kind == EXPRESSION)
 }
 
 fn selects_member(node: &SyntaxNode, parent: Option<&SyntaxNode>) -> bool {

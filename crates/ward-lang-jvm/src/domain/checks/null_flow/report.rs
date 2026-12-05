@@ -64,7 +64,7 @@ impl<'a> NullReport<'a> {
             Kind::Return => returned(body, event, normal),
             Kind::Store => self.stored(body, event, normal),
             _ => None,
-        }?;
+        } ?;
         event.node.map(|node| Finding::at(pattern, node.span))
     }
 

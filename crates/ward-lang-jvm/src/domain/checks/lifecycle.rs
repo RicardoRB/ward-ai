@@ -30,8 +30,8 @@ fn is_lifecycle_class(
         .type_of(&class.span)
         .is_some_and(|ty| ancestors.contains(&ty.name))
         || types
-            .members_of(&class.span)
-            .is_some_and(|m| m.ancestors.iter().any(|ty| ancestors.contains(&ty.name)))
+        .members_of(&class.span)
+        .is_some_and(|m| m.ancestors.iter().any(|ty| ancestors.contains(&ty.name)))
 }
 
 fn calls_super(method: &SyntaxNode, first: bool) -> bool {
@@ -195,8 +195,8 @@ fn ignores(own: &Parameters, target: &Parameters, args: &[&SyntaxNode]) -> bool 
             .find(|(n, _)| n == name)
             .is_some_and(|(_, own_type)| own_type == ty)
             && !super::support::all_descendants(argument)
-                .into_iter()
-                .any(|n| n.kind == "identifier" && text(n) == *name)
+            .into_iter()
+            .any(|n| n.kind == "identifier" && text(n) == *name)
     })
 }
 

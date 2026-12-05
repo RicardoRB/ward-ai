@@ -299,6 +299,6 @@ fn returns_declaring(call: &CallTarget, pure: &BTreeMap<String, BTreeSet<String>
         .as_ref()
         .is_some_and(|r| r.name.rsplit('.').next().unwrap_or(&r.name) == owner)
         && pure
-            .get(&owner)
-            .is_some_and(|names| names.contains(&call.name))
+        .get(&owner)
+        .is_some_and(|names| names.contains(&call.name))
 }

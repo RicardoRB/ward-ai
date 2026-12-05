@@ -91,7 +91,7 @@ pub fn inherit_doc() -> FindBoxed {
                         .modifiers(visit.node, &modifier_kinds)
                         .iter()
                         .any(|m| m == "Override")
-                    && !OBJECT_METHODS.contains(&method_name(visit.node).as_str())
+                        && !OBJECT_METHODS.contains(&method_name(visit.node).as_str())
             };
             if lacks
                 && let Some(row) = rows_of(comment)
@@ -159,8 +159,8 @@ pub fn missing_deprecated(tag: &str, annotation: String, methods_only: bool) -> 
                 pattern.is_match(javadoc)
                     && (!methods_only
                         || all_descendants(member)
-                            .into_iter()
-                            .any(|n| METHOD_KINDS.contains(&n.kind.as_str())))
+                        .into_iter()
+                        .any(|n| METHOD_KINDS.contains(&n.kind.as_str())))
                     && !member
                         .children
                         .iter()

@@ -99,8 +99,8 @@ fn is_utility(type_node: &SyntaxNode) -> bool {
         && !inner
         && (constructors.is_empty()
             || constructors
-                .iter()
-                .any(|c| !holder_modifiers(c.holder).iter().any(|w| w == "private")))
+            .iter()
+            .any(|c| !holder_modifiers(c.holder).iter().any(|w| w == "private")))
 }
 
 /// A utility class whose constructor is not hidden.
