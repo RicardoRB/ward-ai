@@ -65,11 +65,18 @@ impl B<'_, '_> {
             "type_predicate" => self.predicate_type(n),
             _ => {
                 let mut children = Vec::new();
-                // A leading `|` or `&` sits before the union.
-                let leading = (n.kind() == "union_type" || n.kind() == "intersection_type")
-                    && ch(n).first().is_some_and(|c| !c.is_named());
-                if leading {
-                    children.push(self.lit(ch(n)[0]));
+                // A leading `|` or `&` sits before the union; tree-sitter keeps it in the
+                // leftmost nested union.
+                let mut first = n;
+                while first.kind() == "union_type" || first.kind() == "intersection_type" {
+                    match ch(first).first() {
+                        Some(c) if !c.is_named() => {
+                            children.push(self.lit(*c));
+                            break;
+                        }
+                        Some(c) => first = *c,
+                        None => break,
+                    }
                 }
                 children.push(self.uoip(n));
                 r("type_", children)
