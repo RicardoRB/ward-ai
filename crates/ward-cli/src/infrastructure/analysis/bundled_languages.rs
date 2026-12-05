@@ -22,6 +22,7 @@ use ward_lang_csharp::application::checks::taint::csharp_spec_source;
 use ward_lang_csharp::infrastructure::support::csharp_support;
 use ward_lang_jvm::application::checks::taint::java_spec_source;
 use ward_lang_node::application::checks::node_providers;
+use ward_lang_node::infrastructure::matcher::NodeRuleMatcher;
 use ward_lang_node::infrastructure::support::{javascript_support, typescript_support};
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
@@ -130,7 +131,7 @@ pub fn bundled_toolkit() -> RuleToolkit {
 fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleDefinition>, catalog_errors: Vec<String>) -> RuleToolkit {
     let support = |language, frontend: Arc<dyn LanguageFrontend>| FrontendSupport::new(language, frontend);
     RuleToolkit {
-        engine: RuleEngine::new(Arc::new(DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(tables)))),
+        engine: RuleEngine::new(Arc::new(NodeRuleMatcher::new(Arc::new(DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(tables)))))),
         frontends: vec![
             support(AnalysisLanguage::Python, Arc::new(PythonFrontend))
                 .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins))))

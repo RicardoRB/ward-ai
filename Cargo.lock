@@ -689,6 +689,7 @@ dependencies = [
  "ward-frontend",
  "ward-lang-csharp",
  "ward-lang-jvm",
+ "ward-lang-node",
  "ward-lang-openapi",
  "ward-lang-python",
  "ward-lang-swift",

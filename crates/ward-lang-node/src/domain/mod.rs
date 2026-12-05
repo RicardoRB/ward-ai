@@ -4,3 +4,4 @@ pub mod flow;
 pub mod project;
 pub mod scopes;
 pub mod syntax;
+pub mod structural;

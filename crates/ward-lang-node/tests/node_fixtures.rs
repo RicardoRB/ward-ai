@@ -22,6 +22,7 @@ use ward_analysis_engine::domain::rule::{
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::application::checks::node_providers;
 use ward_lang_node::domain::project::implicit::config_file_names;
+use ward_lang_node::infrastructure::matcher::NodeRuleMatcher;
 use ward_lang_node::infrastructure::support::{javascript_support, typescript_support};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
@@ -110,7 +111,7 @@ fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
         javascript: modifier_table("javascript.toml"),
     };
     let matcher = DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(modifiers));
-    let engine = RuleEngine::new(Arc::new(matcher));
+    let engine = RuleEngine::new(Arc::new(NodeRuleMatcher::new(Arc::new(matcher))));
     (
         engine,
         vec![
@@ -392,11 +393,13 @@ fn every_implemented_node_rule_matches_its_fixtures() {
         if !directory.is_dir() || (!only.is_empty() && !only.contains(&check)) {
             continue;
         }
-        if check.is_empty() {
+        let check = if check.is_empty() {
             other += 1;
-            continue;
-        }
-        if check != "forbidden-node" && !known.contains(&check) {
+            "structural".to_owned()
+        } else {
+            check
+        };
+        if check != "forbidden-node" && check != "structural" && !known.contains(&check) {
             pending += 1;
             *pending_by.entry(check).or_default() += 1;
             continue;
@@ -422,7 +425,7 @@ fn every_implemented_node_rule_matches_its_fixtures() {
         eprintln!("pending {check}: {count}");
     }
     eprintln!(
-        "fixtures pending (check not ported): {pending}; awaiting a view: {awaiting}; other matchers: {other}"
+        "fixtures pending (check not ported): {pending}; awaiting a view: {awaiting}; structural: {other}"
     );
     assert!(
         failures.is_empty(),
