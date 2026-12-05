@@ -13,5 +13,6 @@ pub use toolchains::ToolchainDependencies;
 mod globs;
 mod lock_files;
 mod locked;
+pub mod resolving;
 mod tool_run;
 mod toolchains;
