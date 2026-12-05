@@ -186,12 +186,11 @@ impl BodyLowering<'_> {
             Some(value) => self.nested(value),
             None => {}
         }
-        let step = if control {
-            child(node, "patternNoTopAlt")
+        if control {
+            self.add(child(node, "patternNoTopAlt"));
         } else {
-            Some(node)
-        };
-        self.add(step);
+            self.flow.add(head(node), false);
+        }
         self.propagates(value);
         if let Some(otherwise) = child(node, BLOCK) {
             let ok = self.flow.new_block();
@@ -397,6 +396,31 @@ impl BodyLowering<'_> {
             self.expression(body);
             self.edge_from_current(after);
         }
+    }
+}
+
+/// The `let` without its `else` block, which runs only on the branch that does not match: its
+/// accesses are not those of the statement (#1077).
+fn head(node: &SyntaxNode) -> SyntaxNode {
+    let Some(split) = node.children.iter().position(|c| is_token(c, "'else'")) else {
+        return node.clone();
+    };
+    let kept = &node.children[..split];
+    let end = kept.last().map_or(node.span, |last| last.span);
+    let span = Span::new(
+        node.span.start_line(),
+        node.span.start_column(),
+        end.end_line(),
+        end.end_column(),
+        node.span.start_offset(),
+        end.end_offset(),
+    )
+    .unwrap_or(node.span);
+    SyntaxNode {
+        kind: node.kind.clone(),
+        span,
+        fields: node.fields.clone(),
+        children: kept.to_vec(),
     }
 }
 
