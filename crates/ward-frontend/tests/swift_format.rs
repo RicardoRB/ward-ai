@@ -1,5 +1,6 @@
 //! Every Swift syntax and format fixture, formatted with three option sets, equals what the Java
-//! formatter wrote (`SwiftFormatDumpTest`), and a second run changes nothing.
+//! formatter wrote (`SwiftFormatDumpTest`); a source it refuses is refused with the same reason
+//! and line; a second run changes nothing.
 //!
 //! ```text
 //! R=crates/ward-frontend/src/test/resources
@@ -7,15 +8,13 @@
 //!   -Dtest=SwiftFormatDumpTest -Dward.format.dump.in=$R/swift:$R/swift-format \
 //!   -Dward.format.dump.out=crates/ward-frontend/tests/golden/format-swift test
 //! ```
-//!
-//! shortcut: the safety checks need `SwiftFormatSyntax`, which waits for the Swift parser, so a
-//! source the Java run refused is not compared yet.
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use ward_analysis_api::domain::format::{FormatOptions, FormatResult, SourceFormatter};
-use ward_frontend::infrastructure::format::swift::SwiftFormatter;
+use ward_analysis_engine::domain::format::FormatSafety;
+use ward_frontend::infrastructure::format::swift::{SwiftFormatSyntax, SwiftFormatter};
 
 const FOLDERS: [&str; 2] = ["swift", "swift-format"];
 const VARIANTS: [(&str, [(&str, &str); 4]); 3] = [
@@ -61,13 +60,21 @@ fn manifest() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
 }
 
-/// What the Java dump wrote, or `None` when it refused the source.
-fn golden(folder: &str, name: &str, variant: &str) -> Option<String> {
+/// What the Java dump wrote: the text, or the reason and line of a refusal; a text equal to the
+/// source is `Unchanged`.
+fn golden(folder: &str, name: &str, variant: &str, source: &str) -> FormatResult {
     let base = manifest()
         .join("tests/golden/format-swift")
         .join(folder)
         .join(format!("{name}.{variant}"));
-    fs::read_to_string(base).ok()
+    if let Ok(text) = fs::read_to_string(format!("{}.refused", base.display())) {
+        let (reason, line) = text.trim_end().split_once('\n').unwrap();
+        return FormatResult::Refused { reason: reason.to_owned(), line: line.parse().unwrap() };
+    }
+    match fs::read_to_string(base).unwrap() {
+        text if text == source => FormatResult::Unchanged,
+        text => FormatResult::Formatted(text),
+    }
 }
 
 fn sources() -> Vec<(String, String, String)> {
@@ -89,26 +96,22 @@ fn sources() -> Vec<(String, String, String)> {
     found
 }
 
-fn formatted(source: &str, pairs: &[(&str, &str); 4]) -> String {
-    match SwiftFormatter.format(source, &options(pairs)) {
-        FormatResult::Formatted(text) => text,
-        _ => source.to_owned(),
-    }
-}
-
 #[test]
 fn every_fixture_formats_as_the_java_formatter_does() {
+    let syntax = SwiftFormatSyntax;
+    let safety = FormatSafety::new(&syntax);
     let (mut matched, mut refused, mut different) = (0, 0, Vec::new());
     for (folder, name, source) in sources() {
         for (variant, pairs) in &VARIANTS {
-            let Some(theirs) = golden(&folder, &name, variant) else {
+            let ours = safety.format_safely(&SwiftFormatter, &options(pairs), &source);
+            let theirs = golden(&folder, &name, variant, &source);
+            if matches!(theirs, FormatResult::Refused { .. }) {
                 refused += 1;
-                continue;
-            };
-            if formatted(&source, pairs) == theirs {
+            }
+            if ours == theirs {
                 matched += 1;
             } else {
-                different.push(format!("{folder}/{name}.{variant}"));
+                different.push(format!("{folder}/{name}.{variant}: {ours:?} vs {theirs:?}"));
             }
         }
     }
@@ -117,16 +120,21 @@ fn every_fixture_formats_as_the_java_formatter_does() {
         "{matched} match, differ:\n{}",
         different.join("\n")
     );
-    assert_eq!((matched, refused), (246, 3), "83 sources, 3 option sets each");
+    assert_eq!((matched, refused), (249, 3), "83 sources, 3 option sets each");
 }
 
 #[test]
 fn a_second_run_changes_nothing() {
+    let syntax = SwiftFormatSyntax;
+    let safety = FormatSafety::new(&syntax);
     for (folder, name, source) in sources() {
         for (variant, pairs) in &VARIANTS {
-            if golden(&folder, &name, variant).is_some() {
-                let text = formatted(&source, pairs);
-                assert_eq!(formatted(&text, pairs), text, "{folder}/{name}.{variant}");
+            let opts = options(pairs);
+            if let FormatResult::Formatted(text) =
+                safety.format_safely(&SwiftFormatter, &opts, &source)
+            {
+                let again = safety.format_safely(&SwiftFormatter, &opts, &text);
+                assert_eq!(again, FormatResult::Unchanged, "{folder}/{name}.{variant}");
             }
         }
     }

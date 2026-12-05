@@ -9,6 +9,8 @@ mod builder;
 mod formatter;
 mod gaps;
 mod source;
+mod syntax;
 mod tokens;
 
 pub use formatter::SwiftFormatter;
+pub use syntax::SwiftFormatSyntax;

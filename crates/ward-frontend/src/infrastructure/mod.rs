@@ -2,5 +2,5 @@
 pub mod format;
 pub mod java;
 pub mod python;
-mod swift;
+pub mod swift;
 mod source;
