@@ -47,6 +47,14 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             with_limit("max-try-statements", c::try_body_length),
         ),
         (
+            "too-many-locals".to_owned(),
+            with_limit("max-locals", c::too_many_locals),
+        ),
+        (
+            "positional-parameter-count".to_owned(),
+            with_limit("max-positional-arguments", c::positional_parameter_count),
+        ),
+        (
             "too-many-public-methods".to_owned(),
             with_limit("max-public-methods", c::too_many_public_methods),
         ),
