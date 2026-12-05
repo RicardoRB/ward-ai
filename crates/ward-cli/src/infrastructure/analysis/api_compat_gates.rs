@@ -1,4 +1,5 @@
-//! The native `api-compat` gate: Java, Rust and C# sources compared with the sources of the latest release.
+//! The native `api-compat` gate: Java, Kotlin, Rust and C# sources compared with the sources of
+//! the latest release.
 //! Every other native type goes to the gates behind this one.
 
 use super::core_gates::into_result;
@@ -13,9 +14,10 @@ use ward_analysis_api::domain::api::{ApiSurfaceError, ApiSurfaceReader, ApiType}
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_csharp::domain::api::CSharpApiSurfaceReader;
-use ward_lang_jvm::domain::api::{JavaApiSurfaceReader, JdkClasses};
+use ward_lang_jvm::domain::api::{JavaApiSurfaceReader, JdkClasses, KotlinApiSurfaceReader};
 use ward_lang_rust::domain::api::RustApiSurfaceReader;
 use ward_native_gates::application::api_compat::ApiCompatGate;
 use ward_native_gates::domain::api_compat::ApiSurfaces;
@@ -64,20 +66,26 @@ impl QualityGate for ApiCompatQualityGate {
     }
 }
 
-/// Reads the API of Java, Rust and C# sources, each with its own reader; Kotlin files are not
-/// read yet.
+/// Reads the API of Java, Kotlin, Rust and C# sources, each with its own reader.
 struct BundledSurfaces {
     jdk: JdkClasses,
 }
 
+fn of_language(units: &[SourceUnit], language: AnalysisLanguage) -> Vec<SourceUnit> {
+    units.iter().filter(|unit| unit.language() == language).cloned().collect()
+}
+
 impl ApiSurfaces for BundledSurfaces {
     fn read(&self, _root: &Path, units: &[SourceUnit]) -> Result<Vec<ApiType>, ApiSurfaceError> {
-        let of = |language: AnalysisLanguage| -> Vec<SourceUnit> {
-            units.iter().filter(|unit| unit.language() == language).cloned().collect()
-        };
-        let mut found = JavaApiSurfaceReader.read(&of(AnalysisLanguage::Java), &JavaFrontend, &|name| self.jdk.exists(name))?;
-        found.extend(RustApiSurfaceReader.read(&of(AnalysisLanguage::Rust), &RustFrontend, &|_| false)?);
-        found.extend(CSharpApiSurfaceReader.read(&of(AnalysisLanguage::CSharp), &CSharpFrontend, &|_| false)?);
+        let jdk = |name: &str| self.jdk.exists(name);
+        let java = of_language(units, AnalysisLanguage::Java);
+        let mut found = JavaApiSurfaceReader.read(&java, &JavaFrontend, &jdk)?;
+        let kotlin = of_language(units, AnalysisLanguage::Kotlin);
+        found.extend(KotlinApiSurfaceReader.read(&kotlin, &KotlinFrontend, &jdk)?);
+        let rust = of_language(units, AnalysisLanguage::Rust);
+        found.extend(RustApiSurfaceReader.read(&rust, &RustFrontend, &|_| false)?);
+        let csharp = of_language(units, AnalysisLanguage::CSharp);
+        found.extend(CSharpApiSurfaceReader.read(&csharp, &CSharpFrontend, &|_| false)?);
         found.sort_by(|a, b| a.name.cmp(&b.name));
         Ok(found)
     }

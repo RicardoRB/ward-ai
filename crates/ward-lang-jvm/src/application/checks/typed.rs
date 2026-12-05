@@ -5,7 +5,6 @@ use crate::domain::checks::call_facts;
 use crate::domain::checks::call_match::{CallContext, Criteria, finder, need};
 use crate::domain::checks::class_rules;
 use crate::domain::checks::classes;
-use crate::domain::checks::cognitive_complexity::{CognitiveComplexityCheck, CognitiveTokens};
 use crate::domain::checks::declared;
 use crate::domain::checks::descendant_count::{CountedKinds, DescendantCountCheck};
 use crate::domain::checks::identity::{
@@ -37,7 +36,7 @@ fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
     JavaRegex::new(&text).map_err(|error| BodyError::Invalid(format!("{key}: {}", error.reason())))
 }
 
-fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+pub(super) fn call_finder(body: &RuleBody) -> Result<TypedFind, BodyError> {
     let criteria = Criteria {
         declaring_types: body.optional_strings("declaring-types")?,
         names: body.optional_strings("names")?,
@@ -54,7 +53,11 @@ fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         inside: body.optional_strings("inside")?,
         not_inside: body.optional_strings("not-inside")?,
     };
-    let check = TypedCheck::new(body.required("message")?, need(), finder(criteria, context));
+    Ok(finder(criteria, context))
+}
+
+fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = TypedCheck::new(body.required("message")?, need(), call_finder(body)?);
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
@@ -81,10 +84,6 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
                     "descendant-count".to_owned(),
                     CheckFactory::new(descendant_count),
                 ),
-                (
-                    "cognitive-complexity".to_owned(),
-                    CheckFactory::new(cognitive_complexity),
-                ),
             ]),
     )
 }
@@ -98,24 +97,6 @@ fn descendant_count(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
             cancelled_by: body.string_map("cancelled-by")?,
         },
         base: body.integer_or("base", 0)?,
-        max: body.integer("max")?,
-        message: body.required("message")?,
-    };
-    Ok(BuiltCheck::Unit(Box::new(check)))
-}
-
-fn cognitive_complexity(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-    let check = CognitiveComplexityCheck {
-        kinds: body.strings("kinds")?,
-        tokens: CognitiveTokens {
-            structures: CountedKinds {
-                kinds: body.strings("structures")?,
-                requires_sibling: body.string_map("requires-sibling")?,
-                cancelled_by: body.string_map("cancelled-by")?,
-            },
-            flat: body.strings("flat")?,
-            chaining: body.optional_strings("chaining")?,
-        },
         max: body.integer("max")?,
         message: body.required("message")?,
     };

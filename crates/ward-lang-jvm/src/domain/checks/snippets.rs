@@ -54,7 +54,7 @@ pub fn wrong_test_annotation() -> FindBoxed {
     })
 }
 
-fn uses_junit4(root: &SyntaxNode) -> bool {
+pub(super) fn uses_junit4(root: &SyntaxNode) -> bool {
     let imports: Vec<String> = visits(root, &|k| k == "importDeclaration")
         .into_iter()
         .map(|v| text(v.node))
@@ -65,7 +65,7 @@ fn uses_junit4(root: &SyntaxNode) -> bool {
         && imports.iter().any(|t| junit4.is_whole_match(t))
 }
 
-fn has_no_parameters(method: &SyntaxNode) -> bool {
+pub(super) fn has_no_parameters(method: &SyntaxNode) -> bool {
     kids(method, "formalParameters")
         .iter()
         .all(|list| list.children.iter().all(|c| c.kind != "formalParameter"))

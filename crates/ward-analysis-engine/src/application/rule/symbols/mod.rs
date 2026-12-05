@@ -10,8 +10,9 @@ use super::body::RuleBody;
 use super::frontend::FrontendSupport;
 use crate::domain::rule::RuleDefinition;
 use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::{AnalysisFinding, FileSummary, SourceUnit};
-use ward_analysis_api::domain::port::DependencySupport;
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, FileSummary, SourceUnit};
+use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport};
 
 /// Whether `rule` reads the summaries of the project: its check is `unused-definition` or
 /// `cyclic-import`.
@@ -91,21 +92,99 @@ pub(in crate::application::rule) fn summaries(
     summaries
 }
 
-/// The dependency edges between the files of `units`, as the languages resolve their summaries.
+/// The dependency edges between the files of `units`, as the languages resolve their summaries. A
+/// resolver that several languages share (Java and Kotlin) is called once with all their files.
 pub(in crate::application::rule) fn edges(
     units: &[SourceUnit],
     dependencies: &[DependencySupport],
     summaries: &BTreeMap<String, FileSummary>,
 ) -> Vec<ward_analysis_api::domain::ir::DependencyEdge> {
-    dependencies
-        .iter()
-        .flat_map(|support| {
-            let of_language: Vec<FileSummary> = units
+    resolver_groups(dependencies)
+        .into_iter()
+        .flat_map(|(resolver, languages)| {
+            let of_languages: Vec<FileSummary> = units
                 .iter()
-                .filter(|unit| unit.language() == support.language)
+                .filter(|unit| languages.contains(&unit.language()))
                 .filter_map(|unit| summaries.get(unit.path()).cloned())
                 .collect();
-            support.resolver.resolve(&of_language)
+            resolver.resolve(&of_languages)
         })
         .collect()
+}
+
+/// Each distinct resolver with the languages it is registered for, in registration order.
+fn resolver_groups(
+    dependencies: &[DependencySupport],
+) -> Vec<(&Arc<dyn DependencyResolver>, Vec<AnalysisLanguage>)> {
+    let mut groups: Vec<(&Arc<dyn DependencyResolver>, Vec<AnalysisLanguage>)> = Vec::new();
+    for support in dependencies {
+        match groups.iter_mut().find(|(resolver, _)| Arc::ptr_eq(resolver, &support.resolver)) {
+            Some((_, languages)) => languages.push(support.language),
+            None => groups.push((&support.resolver, vec![support.language])),
+        }
+    }
+    groups
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+    use ward_analysis_api::domain::ir::{DependencyEdge, SyntaxNode};
+    use ward_analysis_api::domain::port::FileSummarizer;
+
+    /// Records the paths of each call.
+    #[derive(Default)]
+    struct Recording(Mutex<Vec<Vec<String>>>);
+
+    impl DependencyResolver for Recording {
+        fn resolve(&self, summaries: &[FileSummary]) -> Vec<DependencyEdge> {
+            let paths = summaries.iter().map(|summary| summary.path.clone()).collect();
+            self.0.lock().expect("calls").push(paths);
+            Vec::new()
+        }
+    }
+
+    struct Nothing;
+
+    impl FileSummarizer for Nothing {
+        fn summarize(&self, unit: &SourceUnit, _tree: &SyntaxNode) -> FileSummary {
+            FileSummary::declarations(unit.path(), Vec::new(), Vec::new(), Vec::new())
+        }
+    }
+
+    fn support(language: AnalysisLanguage, resolver: &Arc<Recording>) -> DependencySupport {
+        let resolver: Arc<dyn DependencyResolver> = resolver.clone();
+        DependencySupport {
+            language,
+            summarizer: Arc::new(Nothing),
+            resolver,
+        }
+    }
+
+    #[test]
+    fn a_resolver_shared_by_two_languages_is_called_once_with_the_files_of_both() {
+        let jvm = Arc::new(Recording::default());
+        let python = Arc::new(Recording::default());
+        let supports = [
+            support(AnalysisLanguage::Java, &jvm),
+            support(AnalysisLanguage::Python, &python),
+            support(AnalysisLanguage::Kotlin, &jvm),
+        ];
+        let units = [
+            SourceUnit::new("A.java", AnalysisLanguage::Java, "class A {}").expect("unit"),
+            SourceUnit::new("b.py", AnalysisLanguage::Python, "x = 1").expect("unit"),
+            SourceUnit::new("C.kt", AnalysisLanguage::Kotlin, "class C").expect("unit"),
+        ];
+        let summaries = units
+            .iter()
+            .map(|unit| {
+                let summary = FileSummary::declarations(unit.path(), Vec::new(), Vec::new(), Vec::new());
+                (unit.path().to_owned(), summary)
+            })
+            .collect();
+        edges(&units, &supports, &summaries);
+        assert_eq!(*jvm.0.lock().expect("calls"), [vec!["A.java".to_owned(), "C.kt".to_owned()]]);
+        assert_eq!(*python.0.lock().expect("calls"), [vec!["b.py".to_owned()]]);
+    }
 }

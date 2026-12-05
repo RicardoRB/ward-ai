@@ -1,0 +1,236 @@
+//! Names the class of a call's receiver, so a call through a variable, a field or a parameter
+//! reaches the method of that class, as `Owner.m(x)` does. The class is the one the receiver was
+//! created as, when the frontend recorded it as a `ward:created-as:` annotation of the call, and
+//! otherwise the declared type of the receiver. A call is renamed only when that class declares a
+//! body for the method that the graphs know and no source, sink or sanitizer entry of the
+//! specification already matches the call, so calls to library types keep their own matching.
+//!
+//! A receiver whose class cannot be decided is followed only when one subtype of its declared type
+//! declares the method. A validated use (`what:validator@index`) is renamed the same way, by the
+//! validator it names and its `ward:arity:` annotation.
+
+use super::local::LocalMethod;
+use super::spec::TaintSpec;
+use std::collections::{BTreeMap, BTreeSet};
+use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSite, FlowSiteKind};
+
+const CREATED_AS: &str = "ward:created-as:";
+const SUPER_MARK: &str = "#ward:super:";
+const ARITY: &str = "ward:arity:";
+
+/// The methods the graphs declare, as `owner#name/arity`, and the subtypes of each type.
+struct Known {
+    methods: BTreeSet<String>,
+    subtypes: BTreeMap<String, BTreeSet<String>>,
+}
+
+/// `graphs` with each call through a receiver of a known class named by that class.
+pub(super) fn apply(
+    graphs: &[ControlFlowGraph],
+    related: &[ControlFlowGraph],
+    spec: &TaintSpec,
+) -> Vec<ControlFlowGraph> {
+    let known = known(graphs, related);
+    graphs.iter().map(|graph| dispatched(graph, &known, spec)).collect()
+}
+
+fn known(graphs: &[ControlFlowGraph], related: &[ControlFlowGraph]) -> Known {
+    let mut methods = BTreeSet::new();
+    let mut subtypes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for graph in graphs.iter().chain(related) {
+        if let Some(method) = LocalMethod::parse(graph).filter(|method| !method.owner.is_empty()) {
+            methods.insert(format!("{}#{}", method.owner, method.name_key()));
+        }
+        if let Some((supertype, subtype)) = subtype_of(graph) {
+            subtypes.entry(supertype).or_default().insert(subtype);
+        }
+    }
+    Known { methods, subtypes }
+}
+
+fn subtype_of(graph: &ControlFlowGraph) -> Option<(String, String)> {
+    let body = graph.body();
+    let mark = body.find(SUPER_MARK).filter(|mark| *mark > 0)?;
+    Some((body[mark + SUPER_MARK.len()..].to_owned(), owner(&body[..mark])))
+}
+
+fn owner(scope: &str) -> String {
+    match scope.split_once(':') {
+        Some((package, chain)) if !chain.is_empty() => format!("{package}.{chain}"),
+        Some((_, chain)) => chain.to_owned(),
+        None => scope.to_owned(),
+    }
+}
+
+fn dispatched(graph: &ControlFlowGraph, known: &Known, spec: &TaintSpec) -> ControlFlowGraph {
+    let mut changed = false;
+    let blocks = graph
+        .blocks()
+        .iter()
+        .map(|block| {
+            let mut renamed = block.clone();
+            for site in &mut renamed.sites {
+                if let Some(owner) = owner_of(site, known, spec) {
+                    site.qualifier = owner;
+                    changed = true;
+                }
+            }
+            renamed
+        })
+        .collect();
+    if !changed {
+        return graph.clone();
+    }
+    ControlFlowGraph::new(graph.body(), graph.span(), blocks, graph.entry(), graph.exit())
+        .unwrap_or_else(|_| graph.clone())
+}
+
+/// The class a call or a validated use is renamed to.
+fn owner_of(site: &FlowSite, known: &Known, spec: &TaintSpec) -> Option<String> {
+    if !matches!(site.kind, FlowSiteKind::Call | FlowSiteKind::Validated)
+        || site.qualifier.is_empty() && site.receiver_type.is_none()
+        || matched(site, spec)
+    {
+        return None;
+    }
+    let key = call_key(site)?;
+    if site.qualifier.is_empty() {
+        return site
+            .receiver_type
+            .clone()
+            .filter(|kind| known.methods.contains(&format!("{kind}#{key}")));
+    }
+    direct_owner(site, known, &key).or_else(|| only_implementor(site, known, &key))
+}
+
+/// `name/arity` of the method a site reaches; a validated use without its arity reaches none.
+fn call_key(site: &FlowSite) -> Option<String> {
+    if site.kind != FlowSiteKind::Validated {
+        return Some(LocalMethod::key_of(&site.name, site.arguments.len()));
+    }
+    let start = site.name.find(':')? + 1;
+    let end = site.name.rfind('@').filter(|end| *end >= start)?;
+    let arity = site
+        .annotations
+        .iter()
+        .find_map(|annotation| annotation.strip_prefix(ARITY))?
+        .parse()
+        .ok()?;
+    Some(LocalMethod::key_of(&site.name[start..end], arity))
+}
+
+fn direct_owner(site: &FlowSite, known: &Known, key: &str) -> Option<String> {
+    let created = site
+        .annotations
+        .iter()
+        .find_map(|annotation| annotation.strip_prefix(CREATED_AS).map(str::to_owned));
+    let full = created.or_else(|| site.receiver_type.clone())?;
+    if known.methods.contains(&format!("{full}#{key}")) {
+        return Some(full);
+    }
+    let simple = full.rsplit('.').next().unwrap_or(&full).to_owned();
+    known
+        .methods
+        .contains(&format!("{simple}#{key}"))
+        .then_some(simple)
+}
+
+fn only_implementor(site: &FlowSite, known: &Known, key: &str) -> Option<String> {
+    let declared = site.receiver_type.as_ref()?;
+    let mut found = BTreeSet::new();
+    let mut pending = vec![declared.clone()];
+    while let Some(next) = pending.pop() {
+        for sub in known.subtypes.get(&next).into_iter().flatten() {
+            if found.insert(sub.clone()) {
+                pending.push(sub.clone());
+            }
+        }
+    }
+    let owners: Vec<String> = found
+        .into_iter()
+        .filter(|owner| known.methods.contains(&format!("{owner}#{key}")))
+        .collect();
+    match owners.as_slice() {
+        [only] => Some(only.clone()),
+        _ => None,
+    }
+}
+
+fn matched(site: &FlowSite, spec: &TaintSpec) -> bool {
+    spec.sources
+        .iter()
+        .chain(&spec.sinks)
+        .chain(&spec.sanitizers)
+        .any(|entry| entry.matches(site))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::{BasicBlock, Span};
+
+    fn graph(body: &str, sites: Vec<FlowSite>) -> ControlFlowGraph {
+        let blocks = vec![
+            BasicBlock::plain(0, Vec::new(), Vec::new()),
+            BasicBlock::plain(1, Vec::new(), Vec::new()),
+        ];
+        let mut graph = ControlFlowGraph::new(body, Span::NOWHERE, blocks, 0, 1).unwrap();
+        if !sites.is_empty() {
+            let mut blocks = graph.blocks().to_vec();
+            blocks[0].sites = sites;
+            graph = ControlFlowGraph::new(body, Span::NOWHERE, blocks, 0, 1).unwrap();
+        }
+        graph
+    }
+
+    fn call(qualifier: &str, receiver_type: Option<&str>) -> FlowSite {
+        FlowSite {
+            kind: FlowSiteKind::Call,
+            name: "byName".to_owned(),
+            qualifier: qualifier.to_owned(),
+            receiver_type: receiver_type.map(str::to_owned),
+            annotations: Vec::new(),
+            arguments: vec![Span::NOWHERE],
+            span: Span::NOWHERE,
+        }
+    }
+
+    fn qualifier_after(site: FlowSite, others: &[ControlFlowGraph]) -> String {
+        let mut all = vec![graph("Caller#run(0)", vec![site])];
+        all.extend_from_slice(others);
+        let renamed = apply(&all, &[], &TaintSpec::default());
+        renamed[0].blocks()[0].sites[0].qualifier.clone()
+    }
+
+    #[test]
+    fn a_call_through_a_receiver_of_a_known_class_names_the_class() {
+        let users = graph("Users#byName(1)", Vec::new());
+        assert_eq!(qualifier_after(call("users", Some("Users")), std::slice::from_ref(&users)), "Users");
+        assert_eq!(qualifier_after(call("users", Some("Other")), &[users]), "users");
+    }
+
+    #[test]
+    fn a_validated_use_is_renamed_by_its_validator_and_arity() {
+        let users = graph("Users#check(1)", Vec::new());
+        let validated = |notes: &[&str]| FlowSite {
+            kind: FlowSiteKind::Validated,
+            name: "path:check@0".to_owned(),
+            annotations: notes.iter().map(|note| (*note).to_owned()).collect(),
+            arguments: Vec::new(),
+            ..call("users", Some("Users"))
+        };
+        let found = std::slice::from_ref(&users);
+        assert_eq!(qualifier_after(validated(&["ward:arity:1"]), found), "Users");
+        assert_eq!(qualifier_after(validated(&["ward:arity:2"]), found), "users");
+        assert_eq!(qualifier_after(validated(&[]), found), "users");
+    }
+
+    #[test]
+    fn a_call_through_an_interface_names_its_only_implementor() {
+        let found = [
+            graph("Impl#byName(1)", Vec::new()),
+            graph("Impl#ward:super:Port", Vec::new()),
+        ];
+        assert_eq!(qualifier_after(call("port", Some("Port")), &found), "Impl");
+    }
+}

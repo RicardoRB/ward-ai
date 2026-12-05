@@ -16,17 +16,42 @@ pub struct LineLengthCheck {
     pub message: String,
 }
 
+/// The length in UTF-16 units, as 0.12.x measured it, with tabs expanded.
 fn expanded_length(line: &str, tab: usize) -> usize {
-    line.chars().fold(0, |column, c| if c == '\t' { column + tab - column % tab } else { column + 1 })
+    line.chars().fold(0, |column, c| if c == '\t' { column + tab - column % tab } else { column + c.len_utf16() })
+}
+
+/// The lines of `source` with their byte offsets, split at `\r\n`, `\n` or a lone `\r`.
+fn lines(source: &str) -> Vec<(usize, &str)> {
+    let mut found = Vec::new();
+    let (mut start, mut index) = (0, 0);
+    let bytes = source.as_bytes();
+    while index < bytes.len() {
+        match bytes[index] {
+            b'\n' => {
+                found.push((start, &source[start..index]));
+                start = index + 1;
+            }
+            b'\r' => {
+                found.push((start, &source[start..index]));
+                if bytes.get(index + 1) == Some(&b'\n') {
+                    index += 1;
+                }
+                start = index + 1;
+            }
+            _ => {}
+        }
+        index += 1;
+    }
+    found.push((start, &source[start..]));
+    found
 }
 
 impl RuleCheck for LineLengthCheck {
     fn matches(&self, _root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
         let source = unit.text();
-        let mut start = 0;
         let mut found = Vec::new();
-        for chunk in source.split_inclusive('\n') {
-            let line = chunk.trim_end_matches('\n').trim_end_matches('\r');
+        for (start, line) in lines(source) {
             let length = expanded_length(line, self.tab_width);
             if length > self.max
                 && !self.ignore.is_match(line)
@@ -34,7 +59,6 @@ impl RuleCheck for LineLengthCheck {
             {
                 found.push(RuleMatch::at(span, self.message.replace("{value}", &length.to_string())));
             }
-            start += chunk.len();
         }
         found
     }
@@ -52,5 +76,7 @@ mod tests {
         let found: Vec<(usize, String)> = check.matches(&SyntaxNode::leaf("x", Span::NOWHERE), &unit).into_iter().map(|m| (m.span.unwrap().start_line(), m.message)).collect();
         assert_eq!(found, [(2, "5>4".to_owned()), (3, "6>4".to_owned())]);
         assert_eq!(expanded_length("a\tb", 4), 5);
+        assert_eq!(expanded_length("a\u{1F600}", 4), 3);
+        assert_eq!(lines("a\rb\r\nc\nd"), [(0, "a"), (2, "b"), (5, "c"), (7, "d")]);
     }
 }

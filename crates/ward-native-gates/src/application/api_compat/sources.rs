@@ -1,6 +1,6 @@
-//! The sources of a revision or of the working tree: the modules of the build and the files under
-//! their main source directories (`src` for a Cargo crate without a Maven or Gradle build), and the
-//! C# projects (a directory with a `.csproj`) with the `.cs` files below them.
+//! The sources of a revision or of the working tree: the modules of the build and the Java, Kotlin
+//! and Rust files under their main source directories (`src` for a Cargo crate without a Maven or
+//! Gradle build), and the C# projects (a directory with a `.csproj`) with the `.cs` files below them.
 
 use crate::domain::api_compat::{
     CARGO_CHILDREN, CARGO_MANIFEST, RevisionReadError, cargo_members, main_roots, modules as listed_modules,
@@ -11,6 +11,7 @@ const POM: &str = "pom.xml";
 const GRADLE_SCRIPTS: [&str; 2] = ["build.gradle.kts", "build.gradle"];
 const GRADLE_SETTINGS: [&str; 2] = ["settings.gradle.kts", "settings.gradle"];
 const JAVA: &str = ".java";
+const KOTLIN: &str = ".kt";
 const RUST: &str = ".rs";
 const CARGO_SOURCES: &str = "src";
 const CSHARP_PROJECT: &str = ".csproj";
@@ -117,7 +118,7 @@ impl Tree<'_> {
             files.extend(
                 (self.files)(&directory)
                     .into_iter()
-                    .filter(|file| file.ends_with(JAVA) || file.ends_with(RUST))
+                    .filter(|file| [JAVA, KOTLIN, RUST].iter().any(|extension| file.ends_with(extension)))
                     .map(|file| format!("{directory}/{file}")),
             );
         }
@@ -150,9 +151,11 @@ impl Tree<'_> {
     }
 }
 
-/// The language of `path`; anything else is Java.
+/// The language of a source file by its extension; anything else is Java.
 fn language_of(path: &str) -> AnalysisLanguage {
-    if path.ends_with(RUST) {
+    if path.ends_with(KOTLIN) {
+        AnalysisLanguage::Kotlin
+    } else if path.ends_with(RUST) {
         AnalysisLanguage::Rust
     } else if path.ends_with(CSHARP) {
         AnalysisLanguage::CSharp
@@ -187,7 +190,15 @@ fn is_build_output(file: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::csharp_sources;
+    use super::{csharp_sources, language_of};
+    use ward_analysis_api::domain::ir::AnalysisLanguage;
+
+    #[test]
+    fn a_source_file_is_read_with_the_language_of_its_extension() {
+        assert_eq!(language_of("src/main/kotlin/p/A.kt"), AnalysisLanguage::Kotlin);
+        assert_eq!(language_of("Lib/A.cs"), AnalysisLanguage::CSharp);
+        assert_eq!(language_of("src/main/java/p/A.java"), AnalysisLanguage::Java);
+    }
 
     #[test]
     fn csharp_projects_are_the_folders_of_csproj_files_without_their_build_output() {
