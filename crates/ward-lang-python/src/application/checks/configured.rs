@@ -31,6 +31,16 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("min-max-builtin".to_owned(), with_body(min_max_builtin)),
         ("logging-format".to_owned(), with_body(logging_format)),
         ("logging-args".to_owned(), with_body(logging_args)),
+        ("unused-name".to_owned(), with_body(unused_name)),
+        ("unpacking-count".to_owned(), with_body(unpacking_count)),
+        (
+            "consecutive-statements".to_owned(),
+            with_body(consecutive_statements),
+        ),
+        (
+            "metaclass-argument".to_owned(),
+            with_body(metaclass_argument),
+        ),
         ("else-after-jump".to_owned(), with_body(else_after_jump)),
         (
             "try-body-length".to_owned(),
@@ -211,4 +221,28 @@ fn strict_call(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
         &target,
     )
     .ok_or_else(|| BodyError::Invalid(format!("target version {target} is not of the form py3NN")))
+}
+
+fn unused_name(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::unused_name(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn unpacking_count(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::unpacking_count(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn consecutive_statements(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::consecutive_statements(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn metaclass_argument(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::metaclass_argument(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
 }
