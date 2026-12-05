@@ -3,9 +3,10 @@ use super::body::RuleBody;
 use super::generic::{FORBIDDEN_NODE, forbidden_node};
 use super::modifiers::{ModifierTables, NoModifierTables};
 use super::registry::{BuiltCheck, CheckRegistry};
-use crate::domain::check::ModifierTable;
+use crate::domain::check::{ModifierTable, UnitViews};
 use crate::domain::rule::{
-    CompiledRule, FactNeed, ProjectMatch, RuleConfigurationError, RuleDefinition, RuleMatch, RuleMatcher,
+    CompiledRule, FactNeed, ProjectMatch, RuleConfigurationError, RuleDefinition, RuleMatch,
+    RuleMatcher,
 };
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -115,6 +116,18 @@ impl CompiledRule for CheckedRule {
     ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
         Ok(match &self.check {
             BuiltCheck::Unit(check) => check.matches_typed(root, unit, types),
+            BuiltCheck::Project(_) => Vec::new(),
+        })
+    }
+
+    fn matches_viewed(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+        views: &UnitViews,
+    ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+        Ok(match &self.check {
+            BuiltCheck::Unit(check) => check.matches_viewed(root, unit, views),
             BuiltCheck::Project(_) => Vec::new(),
         })
     }

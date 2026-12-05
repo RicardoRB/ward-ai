@@ -5,7 +5,8 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{
-    FindingSuppression, LanguageFrontend, SuppressionDeclared, TypeFacts,
+    ControlFlowLowering, FindingSuppression, LanguageFrontend, ScopeAnalysis, SuppressionDeclared,
+    TypeFacts,
 };
 
 /// The frontend of a language and the capabilities it provides.
@@ -16,6 +17,8 @@ pub struct FrontendSupport {
     frontend: Arc<dyn LanguageFrontend>,
     suppression: Arc<dyn FindingSuppression>,
     type_facts: Option<Arc<dyn TypeFacts>>,
+    scopes: Option<Arc<dyn ScopeAnalysis>>,
+    flow: Option<Arc<dyn ControlFlowLowering>>,
 }
 
 /// A suppression that hides nothing.
@@ -45,6 +48,8 @@ impl FrontendSupport {
             frontend,
             suppression: Arc::new(HidesNothing),
             type_facts: None,
+            scopes: None,
+            flow: None,
         }
     }
 
@@ -69,6 +74,36 @@ impl FrontendSupport {
         self.capabilities.insert(RuleCapability::Types);
         self.type_facts = Some(facts);
         self
+    }
+
+    /// The same frontend with the scope analysis of its language, which gives it the `Scopes`
+    /// capability.
+    #[must_use]
+    pub fn with_scopes(mut self, scopes: Arc<dyn ScopeAnalysis>) -> Self {
+        self.capabilities.insert(RuleCapability::Scopes);
+        self.scopes = Some(scopes);
+        self
+    }
+
+    /// The same frontend with the control-flow lowering of its language, which gives it the `Cfg`
+    /// capability.
+    #[must_use]
+    pub fn with_flow(mut self, flow: Arc<dyn ControlFlowLowering>) -> Self {
+        self.capabilities.insert(RuleCapability::Cfg);
+        self.flow = Some(flow);
+        self
+    }
+
+    /// The scope analysis of the language, when the frontend has one.
+    #[must_use]
+    pub fn scopes(&self) -> Option<&Arc<dyn ScopeAnalysis>> {
+        self.scopes.as_ref()
+    }
+
+    /// The control-flow lowering of the language, when the frontend has one.
+    #[must_use]
+    pub fn flow(&self) -> Option<&Arc<dyn ControlFlowLowering>> {
+        self.flow.as_ref()
     }
 
     /// The type facts of the language, when the frontend has them.

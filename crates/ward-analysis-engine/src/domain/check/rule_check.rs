@@ -1,4 +1,5 @@
 //! One check of a declarative rule.
+use super::views::UnitViews;
 use crate::domain::rule::{FactNeed, ProjectMatch, RuleMatch};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
@@ -17,6 +18,17 @@ pub trait RuleCheck: Send + Sync {
     /// What the check reads from the type facts; nothing by default.
     fn needs(&self) -> FactNeed {
         FactNeed::none()
+    }
+
+    /// Like [`Self::matches`], given the scopes and graphs of the unit; a check that reads neither
+    /// ignores them.
+    fn matches_viewed(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+        _views: &UnitViews,
+    ) -> Vec<RuleMatch> {
+        self.matches(root, unit)
     }
 
     /// Like [`Self::matches`], given the type facts the check asked for. A fact the resolver could

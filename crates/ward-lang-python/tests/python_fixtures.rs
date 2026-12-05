@@ -19,6 +19,9 @@ use ward_analysis_engine::domain::rule::{
 };
 use ward_frontend::infrastructure::python::PythonFrontend;
 use ward_lang_python::application::checks::python_providers;
+use ward_lang_python::domain::flow::PythonControlFlow;
+use ward_lang_python::domain::scopes::PythonScopes;
+use ward_lang_python::infrastructure::builtins::PythonBuiltins;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -73,10 +76,10 @@ fn fixtures_of(rule: &RuleDefinition) -> PathBuf {
 fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
     let engine = RuleEngine::new(Arc::new(DeclarativeRuleMatcher::new(registry)));
     let frontend = Arc::new(PythonFrontend) as Arc<dyn LanguageFrontend>;
-    (
-        engine,
-        vec![FrontendSupport::new(AnalysisLanguage::Python, frontend)],
-    )
+    let support = FrontendSupport::new(AnalysisLanguage::Python, frontend)
+        .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins))))
+        .with_flow(Arc::new(PythonControlFlow));
+    (engine, vec![support])
 }
 
 fn option_value(value: &Value) -> OptionValue {
