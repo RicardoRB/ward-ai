@@ -8,6 +8,7 @@ mod engine;
 mod loading;
 mod options;
 mod regex;
+mod scoped_checks;
 mod registry;
 mod selection;
 mod syntax_errors;
