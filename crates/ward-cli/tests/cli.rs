@@ -545,6 +545,15 @@ fn rules_enable_and_disable_edit_ward_rules_toml_like_the_jar() {
     assert!(selected.0.contains("ward:python/") && !selected.0.contains("bare-except"));
 }
 
+/// Empty Java and Kotlin sources the detection reads. The test writes them, because the Java `ward`
+/// gate checks every committed `.java` and `.kt` file outside `src/<set>/resources`.
+const DETECT_SOURCES: [&str; 4] = [
+    "maven-both/mod/src/main/kotlin/A.kt",
+    "maven-both/src/main/java/A.java",
+    "maven-modules/a/src/main/kotlin/K.kt",
+    "maven-spring/src/main/kotlin/A.kt",
+];
+
 #[test]
 fn detect_names_the_project_of_every_toolchain_like_the_jar() {
     let cases = [
@@ -556,6 +565,11 @@ fn detect_names_the_project_of_every_toolchain_like_the_jar() {
         let (fixture, sub) = case.split_once(':').unwrap_or((case, "."));
         let project = Project::from(&format!("detect/{fixture}"));
         fs::create_dir_all(project.0.join(".git")).expect("git dir");
+        for source in DETECT_SOURCES.iter().filter_map(|s| s.strip_prefix(&format!("{fixture}/"))) {
+            let file = project.0.join(source);
+            fs::create_dir_all(file.parent().expect("parent")).expect("source dir");
+            fs::write(file, "").expect("source file");
+        }
         let start = project.0.join(sub);
         let out = project.ward(&["detect", "-C", start.to_str().expect("utf-8 path")]);
         let golden_file = format!("detect-{}.txt", case.replace([':', '/'], "-"));
