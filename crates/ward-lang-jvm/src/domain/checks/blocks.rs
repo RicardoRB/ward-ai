@@ -209,26 +209,3 @@ pub fn one_statement_per_line(treat_resources: bool) -> FindBoxed {
         hits
     })
 }
-
-fn expanded_length(line: &str, tab: usize) -> usize {
-    line.chars().fold(0, |column, c| if c == '\t' { column + tab - column % tab } else { column + 1 })
-}
-
-/// A line longer than `max` columns that `ignore` does not match.
-pub fn line_length(max: usize, tab: usize, ignore: JavaRegex) -> FindBoxed {
-    Box::new(move |_, unit| {
-        let source = unit.text();
-        let mut start = 0;
-        let mut hits = Vec::new();
-        for chunk in source.split_inclusive('\n') {
-            let line = chunk.trim_end_matches('\n').trim_end_matches('\r');
-            let length = expanded_length(line, tab);
-            let span = Span::from_byte_range(source, start..start + line.len());
-            if let (true, Ok(span)) = (length > max && !ignore.is_match(line), span) {
-                hits.push(Hit::with(span, length.to_string()));
-            }
-            start += chunk.len();
-        }
-        hits
-    })
-}

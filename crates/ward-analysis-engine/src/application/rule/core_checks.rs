@@ -3,8 +3,8 @@ use super::body::{BodyError, RuleBody};
 use super::generic::{filter, position, regex};
 use super::registry::{BuiltCheck, CheckFactory, CheckProvider};
 use crate::domain::check::{
-    CountCheck, DepthCheck, IdentifierPatternCheck, ModifierTable, NameSite, Narrowing, NodeFilter,
-    Position, RuleCheck, Sources, Target, TextMatchCheck, TextRule, UndefinedNameCheck,
+    CountCheck, DepthCheck, IdentifierPatternCheck, LineLengthCheck, ModifierTable, NameSite, Narrowing, NodeFilter,
+    Position, RequiredNodeCheck, Requirement, RuleCheck, Sources, Target, TextMatchCheck, TextRule, UndefinedNameCheck,
     UnusedBindingCheck,
 };
 use crate::domain::regex::JavaRegex;
@@ -37,6 +37,8 @@ impl CheckProvider for CoreCheckProvider {
             ("identifier-pattern".to_owned(), factory(identifier_pattern)),
             ("undefined-name".to_owned(), factory(undefined_name)),
             ("unused-binding".to_owned(), factory(unused_binding)),
+            ("line-length".to_owned(), factory(line_length)),
+            ("required-node".to_owned(), factory(required_node)),
             ("unused-definition".to_owned(), factory(whole_run)),
             ("cyclic-import".to_owned(), factory(whole_run)),
             ("duplicate-code".to_owned(), factory(whole_run)),
@@ -56,6 +58,31 @@ impl RuleCheck for WholeRunCheck {
     fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         Vec::new()
     }
+}
+
+fn line_length(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    let max = body.integer("max")?;
+    let ignore = body.string_or("ignore-pattern", "")?;
+    Ok(unit(LineLengthCheck {
+        max,
+        tab_width: body.integer("tab-width")?,
+        ignore: JavaRegex::new(&ignore).map_err(|error| BodyError::Invalid(format!("'ignore-pattern': {error}")))?,
+        message: body.required("message")?.replace("{max}", &max.to_string()),
+    }))
+}
+
+fn required_node(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    let requirement = Requirement {
+        child: body.optional_strings("child")?,
+        descendant: body.optional_strings("descendant")?,
+        skip: body.optional_strings("skip")?,
+        sibling: body.optional_strings("sibling")?,
+        empty_body: body.optional_strings("empty-body")?,
+    };
+    if requirement.child.is_empty() && requirement.descendant.is_empty() && requirement.sibling.is_empty() {
+        return Err(BodyError::Invalid("a requirement needs a child, descendant or sibling".to_owned()));
+    }
+    Ok(unit(RequiredNodeCheck { filter: filter(body, table.clone())?, requirement, message: body.required("message")? }))
 }
 
 fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {

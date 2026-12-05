@@ -16,7 +16,6 @@ pub mod jsyntax;
 pub mod limits;
 pub mod lines;
 pub mod operands;
-pub mod required_node;
 pub mod shape;
 pub mod simple;
 pub mod branches;
