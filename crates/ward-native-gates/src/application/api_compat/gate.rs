@@ -105,6 +105,7 @@ impl ApiCompatGate<'_> {
             errors: findings.len(),
             warnings: 0,
             findings,
+            stderr: String::new(),
         }
     }
 

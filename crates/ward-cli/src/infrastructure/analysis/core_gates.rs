@@ -10,8 +10,10 @@ use crate::domain::project::Project;
 use crate::infrastructure::format::git_ignored;
 use std::rc::Rc;
 use ward_native_gates::application::secrets::{ScanInput, SecretsGate};
+use ward_native_gates::application::secrets_history::History;
+use ward_native_gates::infrastructure::process::ProcessRunner;
 use ward_native_gates::domain::gate::{Finding as NativeFinding, GateOutcome, Severity, Status};
-use ward_native_gates::infrastructure::secrets::{bundled_rules, read_text};
+use ward_native_gates::infrastructure::secrets::{bundled_rules, read_text, FileResultCache, GitCliHistory};
 
 pub struct CoreNativeGates {
     executor: Rc<dyn CommandExecutor>,
@@ -56,7 +58,14 @@ impl QualityGate for SecretsQualityGate {
         let ignored = git_ignored(self.executor.as_ref(), &project.root);
         let read = read_text(&project.root, &self.focus, &ignored, &|path| excludes.iter().any(|glob| glob.is_match(path)));
         let input = ScanInput { files: read.files, errors: read.errors, too_large: read.too_large };
-        into_result(SecretsGate { name: name.clone(), rules: &rules, global: &global }.execute(&input))
+        let cache = FileResultCache::new(&project.root);
+        let runner = ProcessRunner;
+        let git = GitCliHistory::new(&runner);
+        // The history is the whole repository, so a run focused on some files does not read it.
+        let history = (self.check.secrets.scan_history && self.focus.is_empty())
+            .then(|| History { git: &git, since: self.check.secrets.history_since.clone(), excluded: &excludes });
+        let gate = SecretsGate { name: name.clone(), rules: &rules, global: &global, cache: Some(&cache), history, root: project.root.clone() };
+        into_result(gate.execute(&input))
     }
 }
 
@@ -95,7 +104,7 @@ pub fn into_result(outcome: GateOutcome) -> GateResult {
         Status::Failed => GateStatus::Failed,
         Status::ExecutionError => GateStatus::ExecutionError,
     };
-    let stderr = if status == GateStatus::ExecutionError { outcome.summary.clone() } else { String::new() };
+    let stderr = if status == GateStatus::ExecutionError { outcome.summary.clone() } else { outcome.stderr };
     GateResult {
         summary: Some(outcome.summary),
         stderr,
@@ -143,6 +152,35 @@ mod tests {
         assert_eq!(gates().create(&excluded, &[]).execute(&project(dir.clone())).status, GateStatus::Passed);
         let bad = GateConfiguration { exclude_paths: vec!["[".to_owned()], ..check };
         assert_eq!(gates().create(&bad, &[]).execute(&project(dir.clone())).status, GateStatus::ExecutionError);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn git(dir: &std::path::Path, arguments: &[&str]) {
+        let status = std::process::Command::new("git").args(["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]).args(arguments).current_dir(dir).status();
+        assert!(status.is_ok_and(|status| status.success()), "git {arguments:?}");
+    }
+
+    #[test]
+    fn the_secrets_gate_finds_a_token_a_commit_added_and_a_later_commit_removed() {
+        let dir = scratch("history");
+        git(&dir, &["init", "-q"]);
+        let token = format!("ghp_{}", "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8");
+        assert!(std::fs::write(dir.join("leak.txt"), format!("token = \"{token}\"\n")).is_ok());
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-qm", "add"]);
+        git(&dir, &["rm", "-q", "leak.txt"]);
+        git(&dir, &["commit", "-qm", "remove"]);
+        let check = GateConfiguration { gate_type: "secrets".to_owned(), ..GateConfiguration::simple("secrets", true, &[]) };
+        assert_eq!(gates().create(&check, &[]).execute(&project(dir.clone())).status, GateStatus::Passed);
+        let scanning = GateConfiguration { secrets: crate::domain::config::SecretsSettings { scan_history: true, ..Default::default() }, ..check };
+        let found = gates().create(&scanning, &[]).execute(&project(dir.clone()));
+        assert_eq!(found.status, GateStatus::Failed);
+        let visible = found.findings.visible(crate::domain::gate::SeverityThreshold::Info);
+        let finding = visible.items[0];
+        assert!(finding.message.contains(" in commit "), "{}", finding.message);
+        assert_eq!((finding.file.as_deref(), finding.line), (Some("leak.txt"), Some(1)));
+        let focused = gates().create(&scanning, &["leak.txt".to_owned()]).execute(&project(dir.clone()));
+        assert_eq!(focused.status, GateStatus::Passed);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

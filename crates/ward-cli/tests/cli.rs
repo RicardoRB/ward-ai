@@ -305,6 +305,20 @@ fn the_document_commands_report_bad_scopes_and_missing_projects_with_exit_code_t
 }
 
 #[test]
+fn the_vulnerabilities_group_has_the_help_and_usage_of_the_jar_and_needs_a_project() {
+    assert_run(&["vulnerabilities", "update", "--help"], "help-vulnerabilities-update.txt", 0);
+    let project = Project::from("documents");
+    let usage = project.ward(&["vulnerabilities"]);
+    assert_eq!((usage.status.code(), stderr(&usage)), (Some(2), golden("help-vulnerabilities.txt")));
+    let empty = std::env::temp_dir().join(format!("ward-cli-novuln-{}", std::process::id()));
+    fs::create_dir_all(&empty).expect("dir");
+    let none = Command::new(env!("CARGO_BIN_EXE_ward")).args(["vulnerabilities", "update"]).current_dir(&empty).output().expect("run ward");
+    let _ = fs::remove_dir_all(&empty);
+    assert_eq!(none.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&none.stderr).contains("ward vulnerabilities update: No supported project detected in "));
+}
+
+#[test]
 fn output_writes_the_json_to_a_file_and_the_text_to_stdout() {
     let project = Project::from("commands");
     let file = project.0.join("report.json");
@@ -543,4 +557,48 @@ fn rules_enable_and_disable_edit_ward_rules_toml_like_the_jar() {
     assert_eq!((unknown.1.as_str(), unknown.2), ("ward rules disable: unknown rule id \"ward:java/nope\"\n", 2));
     let selected = run(&["rules", "list", "--selected", "--language", "python"]);
     assert!(selected.0.contains("ward:python/") && !selected.0.contains("bare-except"));
+}
+
+/// Empty Java and Kotlin sources the detection reads. The test writes them, because the Java `ward`
+/// gate checks every committed `.java` and `.kt` file outside `src/<set>/resources`.
+const DETECT_SOURCES: [&str; 4] = [
+    "maven-both/mod/src/main/kotlin/A.kt",
+    "maven-both/src/main/java/A.java",
+    "maven-modules/a/src/main/kotlin/K.kt",
+    "maven-spring/src/main/kotlin/A.kt",
+];
+
+#[test]
+fn detect_names_the_project_of_every_toolchain_like_the_jar() {
+    let cases = [
+        "maven-spring", "maven-both", "maven-modules:a", "gradle-android-mod", "node-turbo", "node-turbo:packages/a", "node-pnpmws",
+        "node-pythonmember", "node-pythonmember:svc", "python-venv", "python-uvws", "python-uvws:pkgs/a", "cargo-ws", "cargo-ws:crates/a",
+        "swiftpm", "xcode", "tuist", "dotnet-sln", "dotnet-sln:src/A", "sources-mixed", "go",
+    ];
+    for case in cases {
+        let (fixture, sub) = case.split_once(':').unwrap_or((case, "."));
+        let project = Project::from(&format!("detect/{fixture}"));
+        fs::create_dir_all(project.0.join(".git")).expect("git dir");
+        for source in DETECT_SOURCES.iter().filter_map(|s| s.strip_prefix(&format!("{fixture}/"))) {
+            let file = project.0.join(source);
+            fs::create_dir_all(file.parent().expect("parent")).expect("source dir");
+            fs::write(file, "").expect("source file");
+        }
+        let start = project.0.join(sub);
+        let out = project.ward(&["detect", "-C", start.to_str().expect("utf-8 path")]);
+        let golden_file = format!("detect-{}.txt", case.replace([':', '/'], "-"));
+        assert_eq!(normalise(&stdout(&out), &project.0), golden(&golden_file), "detect of {case}");
+    }
+}
+
+#[test]
+fn vulnerabilities_without_a_subcommand_prints_its_usage_like_the_jar() {
+    let project = Project::from("commands");
+    let usage = project.ward(&["vulnerabilities"]);
+    assert_eq!((usage.status.code(), stderr(&usage)), (Some(2), golden("help-vulnerabilities.txt")));
+    for (args, message) in [(["vulnerabilities", "--help"], "Unknown option: '--help'\n"), (["vulnerabilities", "bogus"], "Unmatched argument at index 1: 'bogus'\n")] {
+        let out = project.ward(&args);
+        assert_eq!(out.status.code(), Some(2));
+        assert_eq!(stderr(&out), format!("{message}{}", golden("help-vulnerabilities.txt")));
+    }
 }

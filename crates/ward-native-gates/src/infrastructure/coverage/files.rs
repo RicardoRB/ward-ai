@@ -30,9 +30,9 @@ fn below(directory: &Path, depth: usize, found: &mut Vec<PathBuf>) {
     }
 }
 
-/// The files under `root` whose root-relative path matches the glob (`**`, `*`, `?`), sorted.
+/// The files under `root` whose root-relative path matches the glob (`java.nio` glob syntax), sorted.
 pub fn matching(root: &Path, glob: &str) -> Vec<PathBuf> {
-    let Ok(pattern) = crate::domain::secrets::exclude_glob(glob) else { return Vec::new() };
+    let Ok(pattern) = crate::domain::path_glob::path_glob(glob) else { return Vec::new() };
     let mut files = Vec::new();
     collect(root, root, &pattern, &mut files);
     files.sort();

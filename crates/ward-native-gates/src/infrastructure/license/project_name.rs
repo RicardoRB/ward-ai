@@ -49,7 +49,7 @@ mod tests {
     use std::path::PathBuf;
 
     fn project(root: &Path, build_tool: BuildTool) -> Project {
-        Project { root: PathBuf::from(root), build_tool, wrapper: false }
+        Project::new(PathBuf::from(root), build_tool, false)
     }
 
     #[test]

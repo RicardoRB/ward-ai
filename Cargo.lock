@@ -657,6 +657,7 @@ dependencies = [
  "ward-analysis-engine",
  "ward-frontend",
  "ward-lang-jvm",
+ "ward-lang-openapi",
  "ward-lang-python",
  "ward-native-gates",
 ]
@@ -698,6 +699,11 @@ version = "0.13.0-SNAPSHOT"
 [[package]]
 name = "ward-lang-openapi"
 version = "0.13.0-SNAPSHOT"
+dependencies = [
+ "toml",
+ "ward-analysis-api",
+ "ward-analysis-engine",
+]
 
 [[package]]
 name = "ward-lang-python"

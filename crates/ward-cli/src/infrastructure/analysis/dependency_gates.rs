@@ -6,7 +6,7 @@ use crate::application::gates::NativeGates;
 use crate::application::run_mode::RunMode;
 use crate::domain::config::GateConfiguration;
 use crate::domain::gate::{GateResult, QualityGate};
-use crate::domain::project::{BuildTool, Project};
+use crate::domain::project::{BuildTool, Project, ProjectDiscovery};
 use crate::infrastructure::analysis::core_gates::{failure, into_result};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -16,6 +16,7 @@ use ward_native_gates::application::license::LicenseGate;
 use ward_native_gates::application::vulnerability::{ScanOptions, ScanTarget, VulnerabilityGate, VulnerabilityScan};
 use ward_native_gates::domain::gate::{Finding, GateOutcome, Severity};
 use ward_native_gates::domain::license::{LicenseSettings, Mode};
+use ward_native_gates::infrastructure::dependency::repository_root;
 use ward_native_gates::domain::project::{BuildTool as NativeTool, Project as NativeProject};
 use ward_native_gates::domain::vulnerability::severity::AdvisorySeverity;
 use ward_native_gates::infrastructure::bootstrap::license_service;
@@ -38,14 +39,15 @@ pub struct Locations {
 pub struct DependencyNativeGates {
     rules: Rc<dyn RuleConfigurationFiles>,
     mode: Rc<RunMode>,
+    discovery: Rc<dyn ProjectDiscovery>,
     locations: Locations,
     version: String,
     others: Box<dyn NativeGates>,
 }
 
 impl DependencyNativeGates {
-    pub fn new(rules: Rc<dyn RuleConfigurationFiles>, mode: Rc<RunMode>, locations: Locations, version: &str, others: Box<dyn NativeGates>) -> DependencyNativeGates {
-        DependencyNativeGates { rules, mode, locations, version: version.to_owned(), others }
+    pub fn new(rules: Rc<dyn RuleConfigurationFiles>, mode: Rc<RunMode>, discovery: Rc<dyn ProjectDiscovery>, locations: Locations, version: &str, others: Box<dyn NativeGates>) -> DependencyNativeGates {
+        DependencyNativeGates { rules, mode, discovery, locations, version: version.to_owned(), others }
     }
 }
 
@@ -54,13 +56,14 @@ impl NativeGates for DependencyNativeGates {
         if !TYPES.contains(&check.gate_type.as_str()) || !check.command.is_empty() {
             return self.others.create(check, focus);
         }
-        Box::new(DependencyGate { check: check.clone(), rules: Rc::clone(&self.rules), offline: self.mode.offline(), locations: self.locations.clone(), version: self.version.clone() })
+        Box::new(DependencyGate { check: check.clone(), rules: Rc::clone(&self.rules), discovery: Rc::clone(&self.discovery), offline: self.mode.offline(), locations: self.locations.clone(), version: self.version.clone() })
     }
 }
 
 struct DependencyGate {
     check: GateConfiguration,
     rules: Rc<dyn RuleConfigurationFiles>,
+    discovery: Rc<dyn ProjectDiscovery>,
     offline: bool,
     locations: Locations,
     version: String,
@@ -68,11 +71,22 @@ struct DependencyGate {
 
 pub(super) fn native_project(project: &Project) -> NativeProject {
     let build_tool = match project.build_tool {
+        BuildTool::Maven => NativeTool::Maven,
+        BuildTool::Gradle => NativeTool::Gradle,
+        BuildTool::Npm => NativeTool::Npm,
+        BuildTool::Pnpm => NativeTool::Pnpm,
+        BuildTool::Yarn => NativeTool::Yarn,
+        BuildTool::Bun => NativeTool::Bun,
         BuildTool::Uv => NativeTool::Uv,
         BuildTool::Poetry => NativeTool::Poetry,
-        BuildTool::Pdm | BuildTool::Hatch | BuildTool::Pip | BuildTool::None => NativeTool::Pip,
+        BuildTool::Cargo => NativeTool::Cargo,
+        BuildTool::SwiftPm => NativeTool::SwiftPm,
+        BuildTool::Xcode | BuildTool::Tuist | BuildTool::XcodeGen => NativeTool::Xcode,
+        BuildTool::Dotnet => NativeTool::Dotnet,
+        BuildTool::Pdm | BuildTool::Hatch | BuildTool::Pip | BuildTool::Go | BuildTool::None => NativeTool::Pip,
     };
-    NativeProject { root: project.root.clone(), build_tool, wrapper: false }
+    let wrapper = project.wrapper && matches!(build_tool, NativeTool::Maven | NativeTool::Gradle);
+    NativeProject { repository_root: repository_root(&project.root), ..NativeProject::new(project.root.clone(), build_tool, wrapper) }
 }
 
 impl QualityGate for DependencyGate {
@@ -85,7 +99,7 @@ impl QualityGate for DependencyGate {
         match self.check.gate_type.as_str() {
             "build-policy" => self.build_policy(&native),
             "license" => into_result(self.license(&native)),
-            _ => into_result(self.vulnerabilities(native)),
+            _ => into_result(self.vulnerabilities(project, native)),
         }
     }
 }
@@ -130,7 +144,14 @@ impl DependencyGate {
         LicenseGate::new(&self.check.name, service, settings).execute(project)
     }
 
-    fn vulnerabilities(&self, project: NativeProject) -> GateOutcome {
+    /// The root and every project nested below it, each with the prefix its files carry.
+    fn targets(&self, project: &Project, native: NativeProject) -> Vec<ScanTarget> {
+        let nested = self.discovery.nested(&project.root).into_iter().filter(|found| found.root != project.root);
+        let nested = nested.map(|found| ScanTarget { prefix: relative(&project.root, &found.root), project: native_project(&found) });
+        std::iter::once(ScanTarget { project: native, prefix: String::new() }).chain(nested).collect()
+    }
+
+    fn vulnerabilities(&self, project: &Project, native: NativeProject) -> GateOutcome {
         let name = &self.check.name;
         let options = &self.check.dependencies.vulnerabilities;
         let Some(minimum) = AdvisorySeverity::parse(&options.minimum_severity) else {
@@ -143,8 +164,12 @@ impl DependencyGate {
         let inventory = self.inventory();
         let scan = VulnerabilityScan { inventory: &inventory, store: &FileAdvisoryDatabase, source: &source, clock: &SystemClock };
         let gate = VulnerabilityGate { name: name.clone(), scan, options: ScanOptions { offline: self.offline, minimum, max_age_days: options.max_age_days } };
-        gate.execute(&[ScanTarget { project, prefix: String::new() }])
+        gate.execute(&self.targets(project, native))
     }
+}
+
+fn relative(root: &std::path::Path, dir: &std::path::Path) -> String {
+    dir.strip_prefix(root).map(|rest| rest.to_string_lossy().replace('\\', "/")).unwrap_or_default()
 }
 
 fn no_rule_selected(gate: &str) -> Finding {
@@ -181,7 +206,7 @@ mod tests {
     fn gates(offline: bool) -> DependencyNativeGates {
         let mode = Rc::new(RunMode::default());
         mode.use_offline(offline);
-        DependencyNativeGates::new(Rc::new(FileSystemRuleConfigurations), mode, Locations { home: PathBuf::from("/nonexistent-ward-home"), gradle_home: None }, "0.0.0", Box::new(UnavailableNativeGates))
+        DependencyNativeGates::new(Rc::new(FileSystemRuleConfigurations), mode, Rc::new(crate::infrastructure::project::FileSystemProjectDiscovery), Locations { home: PathBuf::from("/nonexistent-ward-home"), gradle_home: None }, "0.0.0", Box::new(UnavailableNativeGates))
     }
 
     fn check(kind: &str) -> GateConfiguration {
@@ -237,6 +262,19 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(missing.status, GateStatus::ExecutionError);
         assert_eq!(invalid.status, GateStatus::ExecutionError);
+    }
+
+    #[test]
+    fn the_vulnerabilities_gate_reads_nested_projects_and_lists_those_it_could_not_resolve() {
+        let manifest = "[project]\nname = \"sub\"\ndependencies = [\"requests\"]\n[tool.uv]\n";
+        let (project, dir) = scratch("nested", &[("requirements.txt", "")]);
+        assert!(std::fs::create_dir_all(dir.join("sub")).is_ok());
+        assert!(std::fs::write(dir.join("sub/pyproject.toml"), manifest).is_ok());
+        let result = run(&gates(true), &check("vulnerabilities"), &project);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!((result.status, result.warnings), (GateStatus::Passed, Some(1)));
+        assert!(result.summary.as_deref().is_some_and(|summary| summary.ends_with(", 1 not scanned")));
+        assert!(result.stderr.starts_with("warning: sub/uv.lock: the project declares dependencies and has no lockfile"));
     }
 
     #[test]

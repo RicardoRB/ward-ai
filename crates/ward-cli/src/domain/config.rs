@@ -110,6 +110,17 @@ pub struct DependencySettings {
     pub vulnerabilities: VulnerabilityOptions,
 }
 
+/// The options of a `secrets` check besides `exclude-paths`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SecretsSettings {
+    /// Also scan the lines every commit added.
+    pub scan_history: bool,
+    /// The first day of the history to scan, as an ISO date; all of it when unset.
+    pub history_since: Option<String>,
+    /// `[checks.<name>.prompts] enabled`: the agent hooks scan prompts with this check.
+    pub scan_prompts: bool,
+}
+
 /// One `[checks.<name>]` table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GateConfiguration {
@@ -124,6 +135,7 @@ pub struct GateConfiguration {
     pub analysis: AnalysisSettings,
     /// `exclude-paths` of a `secrets` check: globs of root-relative paths it does not scan.
     pub exclude_paths: Vec<String>,
+    pub secrets: SecretsSettings,
     pub coverage: CoverageSettings,
     pub dependencies: DependencySettings,
     /// `base`, `include` and `modules` of an `api-compat` check.
@@ -143,6 +155,7 @@ impl GateConfiguration {
             minimum: None,
             analysis: AnalysisSettings::default(),
             exclude_paths: Vec::new(),
+            secrets: SecretsSettings::default(),
             coverage: CoverageSettings::default(),
             dependencies: DependencySettings::default(),
             api_compat: ApiCompatOptions::default(),

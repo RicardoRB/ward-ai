@@ -34,28 +34,43 @@ fn keyword_before(all: &[&SyntaxNode], start: usize, word: &str) -> bool {
     all.iter().any(|leaf| leaf.span.start_offset() < start && leaf_text(leaf) == word)
 }
 
-fn parse(node: &SyntaxNode) -> Option<Import> {
+fn parse(node: &SyntaxNode) -> Option<(Import, bool)> {
     let name = node.children.iter().find(|c| c.kind == NAME)?;
     let all = leaves(node);
-    if keyword_before(&all, name.span.start_offset(), "module") {
-        return None;
-    }
+    let module = keyword_before(&all, name.span.start_offset(), "module");
     let star = all
         .iter()
         .any(|leaf| leaf.span.start_offset() >= name.span.end_offset() && leaf_text(leaf) == "*");
-    Some(Import {
+    let import = Import {
         name: text(name),
         is_static: keyword_before(&all, name.span.start_offset(), "static"),
         star,
         span: node.span,
-    })
+    };
+    Some((import, module))
 }
 
-fn declarations(root: &SyntaxNode) -> Vec<Import> {
+fn all_imports(root: &SyntaxNode) -> Vec<(Import, bool)> {
     visits(root, &|k| k == IMPORT)
         .into_iter()
         .filter_map(|visit| parse(visit.node))
         .collect()
+}
+
+fn declarations(root: &SyntaxNode) -> Vec<Import> {
+    all_imports(root).into_iter().filter(|(_, module)| !module).map(|(import, _)| import).collect()
+}
+
+/// A module import past the first `max_allowed` that are not excluded.
+pub fn avoid_module_import(excludes: BTreeSet<String>, max_allowed: usize) -> FindBoxed {
+    Box::new(move |root, _| {
+        all_imports(root)
+            .into_iter()
+            .filter(|(import, module)| *module && !excludes.contains(&import.name))
+            .skip(max_allowed)
+            .map(|(import, _)| Hit::with(import.span, import.name))
+            .collect()
+    })
 }
 
 /// A static import that is not excluded.

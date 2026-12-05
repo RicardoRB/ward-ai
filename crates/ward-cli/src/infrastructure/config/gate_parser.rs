@@ -4,6 +4,7 @@ use super::analysis_parser;
 use super::api_compat_parser;
 use super::coverage_parser;
 use super::dependency_parser;
+use super::secrets_parser;
 use crate::domain::command_line;
 use crate::domain::command_type;
 use crate::domain::config::{GateConfiguration, PartialGateConfiguration, WardError, DEFAULT_PROFILE};
@@ -35,6 +36,7 @@ pub fn parse(name: &str, gate: &Table) -> Result<GateConfiguration, WardError> {
         minimum: minimum(&at, &gate_type, gate)?,
         analysis: analysis_parser::parse(&at, &gate_type, gate)?,
         exclude_paths: exclude_paths(&at, &gate_type, gate)?,
+        secrets: secrets_parser::parse(&at, &gate_type, gate)?,
         coverage: coverage_parser::parse(&at, &gate_type, gate)?,
         dependencies: dependency_parser::parse(&at, &gate_type, gate, &command)?,
         api_compat: api_compat_parser::parse(&at, &gate_type, gate)?,

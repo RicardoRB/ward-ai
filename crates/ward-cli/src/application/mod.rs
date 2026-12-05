@@ -10,5 +10,6 @@ pub mod prerequisites;
 pub mod run_mode;
 pub mod quality_loop;
 pub mod rules;
+pub mod vulnerabilities;
 pub mod runner;
 pub mod selection;

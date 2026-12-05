@@ -109,7 +109,7 @@ mod tests {
             fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
             fs::write(root.join(name), content).unwrap();
         }
-        let result = SwiftDependencySource.read(&Project { root: root.clone(), build_tool: tool, wrapper: false });
+        let result = SwiftDependencySource.read(&Project::new(root.clone(), tool, false));
         let _ = fs::remove_dir_all(&root);
         result
     }

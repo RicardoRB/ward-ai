@@ -8,23 +8,57 @@ use super::tsv;
 use crate::domain::dependency::{DependencyInventory, DependencySource, InventoryError};
 use crate::domain::process::CommandRunner;
 use crate::domain::project::Project;
+use crate::infrastructure::dependency::resolving::ResolvingDependencySource;
 use crate::infrastructure::dependency::tool_run::run;
+use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 const SCRIPT: &str = include_str!("../../../../resources/gradle/ward-dependencies.init.gradle");
 const SCRIPT_NAME: &str = "ward-dependencies.init.gradle";
 
+/// The Gradle inventory: the lockfile when it locks every configuration, otherwise the resolved
+/// graph, kept under `.ward/cache/dependencies/`.
 pub struct GradleDependencySource {
-    runner: Rc<dyn CommandRunner>,
-    offline: bool,
+    graph: ResolvingDependencySource,
 }
 
 impl GradleDependencySource {
     pub fn new(runner: Rc<dyn CommandRunner>, offline: bool) -> GradleDependencySource {
-        GradleDependencySource { runner, offline }
+        let digest: String = Sha256::digest(SCRIPT.as_bytes()).iter().map(|byte| format!("{byte:02x}")).collect();
+        let identity = format!("{SCRIPT_NAME}:{digest}");
+        GradleDependencySource { graph: ResolvingDependencySource::new(Box::new(GradleGraph { runner, offline }), build_files, &identity) }
     }
+}
 
+impl DependencySource for GradleDependencySource {
+    fn read(&self, project: &Project) -> Result<DependencyInventory, InventoryError> {
+        match lock_source::read(project)? {
+            Some(inventory) => Ok(inventory),
+            None => self.graph.read(project),
+        }
+    }
+}
+
+/// The files that can change a resolved graph: build scripts, settings scripts,
+/// `gradle.properties`, version catalogs and the wrapper properties.
+fn build_files(project: &Project) -> Result<Vec<PathBuf>, InventoryError> {
+    let root = &project.root;
+    let scripts = modules::paths(root).into_iter().filter_map(|module| {
+        let dir = modules::dir(root, &module);
+        modules::build_script(&dir).map(|script| dir.join(script))
+    });
+    let named = ["settings.gradle", "settings.gradle.kts", "gradle.properties", "gradle/wrapper/gradle-wrapper.properties"].map(|name| root.join(name));
+    let catalogs = std::fs::read_dir(root.join("gradle")).into_iter().flatten().filter_map(Result::ok).map(|entry| entry.path()).filter(|path| path.to_string_lossy().ends_with(".versions.toml"));
+    scripts.chain(named).chain(catalogs).filter(|path| path.is_file()).map(Ok).collect()
+}
+
+struct GradleGraph {
+    runner: Rc<dyn CommandRunner>,
+    offline: bool,
+}
+
+impl GradleGraph {
     fn resolve(&self, project: &Project) -> Result<DependencyInventory, InventoryError> {
         let work = project.root.join(".ward").join("cache").join("dependencies").join("gradle-run");
         let result = self.run_in(project, &work);
@@ -63,12 +97,9 @@ impl GradleDependencySource {
     }
 }
 
-impl DependencySource for GradleDependencySource {
+impl DependencySource for GradleGraph {
     fn read(&self, project: &Project) -> Result<DependencyInventory, InventoryError> {
-        match lock_source::read(project)? {
-            Some(inventory) => Ok(inventory),
-            None => self.resolve(project),
-        }
+        self.resolve(project)
     }
 }
 
@@ -115,7 +146,7 @@ mod tests {
             fs::create_dir_all(root.join(file).parent().unwrap()).unwrap();
             fs::write(root.join(file), content).unwrap();
         }
-        Project { root, build_tool: BuildTool::Gradle, wrapper: false }
+        Project::new(root, BuildTool::Gradle, false)
     }
 
     fn source(files: Vec<(&'static str, &'static str)>, exit_code: i32, offline: bool) -> (GradleDependencySource, Rc<Fake>) {
@@ -161,7 +192,7 @@ mod tests {
 
     #[test]
     fn an_unwritable_project_folder_is_an_error() {
-        let missing = Project { root: PathBuf::from("/nonexistent-ward/project"), build_tool: BuildTool::Gradle, wrapper: false };
+        let missing = Project::new(PathBuf::from("/nonexistent-ward/project"), BuildTool::Gradle, false);
         let (source, _) = source(Vec::new(), 0, false);
         assert_eq!(source.read(&missing).unwrap_err().reason, "the Gradle listing cannot be written or read");
     }
@@ -172,5 +203,16 @@ mod tests {
         let (app, root) = (build_file(&project.root, "app"), build_file(&project.root, ""));
         let _ = fs::remove_dir_all(&project.root);
         assert_eq!((app.as_str(), root.as_str()), ("app/build.gradle.kts", "settings.gradle"));
+    }
+
+    #[test]
+    fn the_files_that_can_change_the_graph_are_scripts_settings_properties_catalogs_and_the_wrapper() {
+        let names = ["build.gradle", "app/build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle/libs.versions.toml", "gradle/wrapper/gradle-wrapper.properties", "gradle/notes.txt"];
+        let project = project("buildfiles", &names.map(|name| (name, "")));
+        let found = build_files(&project).unwrap();
+        let mut relative: Vec<String> = found.iter().map(|path| path.strip_prefix(&project.root).unwrap().to_string_lossy().into_owned()).collect();
+        relative.sort();
+        let _ = fs::remove_dir_all(&project.root);
+        assert_eq!(relative, ["app/build.gradle.kts", "build.gradle", "gradle.properties", "gradle/libs.versions.toml", "gradle/wrapper/gradle-wrapper.properties", "settings.gradle.kts"]);
     }
 }

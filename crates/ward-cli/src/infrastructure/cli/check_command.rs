@@ -1,13 +1,14 @@
 //! Runs a parsed command line: the usage and help paths, and `ward check`.
 
 use super::args::{self, Action, CheckArgs, Format, Topic};
-use super::{detect_command, document_command, emit, format_command, loop_command, help, json, rules_command, sarif, text};
+use super::{detect_command, document_command, emit, format_command, loop_command, help, json, rules_command, sarif, text, vulnerabilities_command};
 use crate::application::check_service::{CheckRunOptions, CheckService};
 use crate::application::documents::Documents;
 use crate::application::format::FormatService;
 use crate::application::quality_loop::QualityLoop;
 use crate::application::rules::RulesService;
 use crate::application::runner::{CheckProgress, NoProgress};
+use crate::application::vulnerabilities::VulnerabilityDatabases;
 use crate::domain::config::WardError;
 use crate::domain::gate::{CheckReport, GateResult, ReportSink};
 use crate::domain::paths;
@@ -23,6 +24,7 @@ const ERROR: i32 = 2;
 pub struct Services {
     pub check: CheckService,
     pub documents: Box<dyn Documents>,
+    pub vulnerabilities: Box<dyn VulnerabilityDatabases>,
     pub quality_loop: QualityLoop,
     pub rules: RulesService,
     pub format: Rc<FormatService>,
@@ -72,6 +74,7 @@ fn dispatch(action: Action, env: &Environment, services: &Services, out: &mut dy
         Action::Format(args) => format_command::run(&args, env, &services.format, out, err),
         Action::Loop(args) => loop_command::run(&args, env, services, out, err),
         Action::Rules(args) => rules_command::run(&args, env, services, out, err),
+        Action::VulnerabilitiesUpdate(directory) => vulnerabilities_command::run(directory.as_deref(), env, services, out, err),
         Action::Detect(directory) => detect_command::run(directory.as_deref(), env, services, out),
         Action::Sbom(args) => document_command::run(document_command::Kind::Sbom, &args, env, services, out, err),
         Action::Licenses(args) => document_command::run(document_command::Kind::Licenses, &args, env, services, out, err),
