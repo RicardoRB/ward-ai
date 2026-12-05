@@ -55,12 +55,20 @@ impl Order {
 }
 
 /// A method with the text of its decorators.
-pub struct Method {
+pub struct Method<'t> {
     /// The decorators, as text.
     pub decorators: String,
+    /// The `funcdef`.
+    pub node: &'t SyntaxNode,
 }
 
-impl Method {
+impl Method<'_> {
+    /// Whether the function is decorated with `decorator`, bare or as an attribute.
+    #[must_use]
+    pub fn decorated_with(&self, decorator: &str) -> bool {
+        java_pattern(&format!("@(?:[\\w.]+\\.)?{decorator}(?=[@(]|$)")).is_match(&self.decorators)
+    }
+
     /// Whether an abstract decorator marks it.
     #[must_use]
     pub fn is_abstract(&self) -> bool {
@@ -79,7 +87,7 @@ pub struct ClassInfo<'t> {
     /// Whether the metaclass is `ABCMeta`.
     pub abc_metaclass: bool,
     /// The methods by name.
-    pub methods: BTreeMap<String, Method>,
+    pub methods: BTreeMap<String, Method<'t>>,
     /// The names the body assigns, and its nested classes.
     pub attributes: BTreeSet<String>,
 }
@@ -262,7 +270,7 @@ fn read_header(source: &str) -> (Vec<String>, bool) {
     (bases, abc)
 }
 
-fn collect_methods(scope: &SyntaxNode, methods: &mut BTreeMap<String, Method>) {
+fn collect_methods<'t>(scope: &'t SyntaxNode, methods: &mut BTreeMap<String, Method<'t>>) {
     for child in &scope.children {
         match child.kind.as_str() {
             "decorated" => add_decorated(child, methods),
@@ -273,7 +281,7 @@ fn collect_methods(scope: &SyntaxNode, methods: &mut BTreeMap<String, Method>) {
     }
 }
 
-fn add_decorated(decorated: &SyntaxNode, methods: &mut BTreeMap<String, Method>) {
+fn add_decorated<'t>(decorated: &'t SyntaxNode, methods: &mut BTreeMap<String, Method<'t>>) {
     if let Some(inner) = decorated.children.iter().find(|c| c.kind == "funcdef") {
         let (whole, own) = (text(decorated), text(inner));
         let prefix = whole.strip_suffix(own.as_str()).unwrap_or("");
@@ -281,8 +289,18 @@ fn add_decorated(decorated: &SyntaxNode, methods: &mut BTreeMap<String, Method>)
     }
 }
 
-fn add_method(function: &SyntaxNode, decorators: String, methods: &mut BTreeMap<String, Method>) {
+fn add_method<'t>(
+    function: &'t SyntaxNode,
+    decorators: String,
+    methods: &mut BTreeMap<String, Method<'t>>,
+) {
     if let Some(name) = defined_name(function) {
-        methods.insert(name, Method { decorators });
+        methods.insert(
+            name,
+            Method {
+                decorators,
+                node: function,
+            },
+        );
     }
 }
