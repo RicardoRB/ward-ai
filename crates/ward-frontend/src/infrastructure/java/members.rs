@@ -225,13 +225,27 @@ impl B<'_, '_> {
                         return self.t(p);
                     }
                     let mut rc = self.annos(p);
+                    let mut dots: Option<usize> = None;
                     for y in ch(p) {
                         match y.kind() {
                             "modifiers" => {}
-                            "..." => rc.push(self.t(y)),
+                            "..." => {
+                                dots = Some(rc.len());
+                                rc.push(self.t(y));
+                            }
                             "identifier" | "underscore_pattern" => rc.push(self.ident(y)),
                             "variable_declarator" => rc.push(self.ident(ch(y)[0])),
-                            _ if is_annotation(y) => rc.push(self.annotation(y)),
+                            // The grammar writes the annotations of a varargs before its ellipsis.
+                            _ if is_annotation(y) => {
+                                let annotation = self.annotation(y);
+                                match dots {
+                                    Some(at) => {
+                                        rc.insert(at, annotation);
+                                        dots = Some(at + 1);
+                                    }
+                                    None => rc.push(annotation),
+                                }
+                            }
                             _ => rc.push(self.type_type(y)),
                         }
                     }
