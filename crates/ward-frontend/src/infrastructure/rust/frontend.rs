@@ -1,7 +1,7 @@
 //! The Rust `LanguageFrontend`: parse with tree-sitter, shape the tree, report a broken file once.
 
 use super::builder::B;
-use super::lexer::lex;
+use super::lexer::{Lexeme, PUNCTUATION, lex};
 use crate::infrastructure::java::node::{Comment, comment, convert, place};
 use crate::infrastructure::source::Src;
 use tree_sitter::{Node, Parser, Tree};
@@ -35,6 +35,9 @@ impl RustFrontend {
         }
         let src = Src::new(text);
         let lexed = lex(text);
+        if let Some(at) = split_token(root, &lexed.tokens) {
+            return Err(byte_position(text, at));
+        }
         let b = B {
             src: &src,
             toks: lexed.tokens,
@@ -130,6 +133,47 @@ fn first_error(node: Node) -> Option<Node> {
         .into_iter()
         .filter(Node::has_error)
         .find_map(first_error)
+}
+
+/// The start of the first punctuation token that a tree-sitter leaf starts or ends inside, as
+/// `>` in `Vec<u8>=x` where `RustLexer.g4` reads `>=`: `RustParser.g4` then has no alternative,
+/// so 0.12.x reports a syntax error there.
+/// `&&` and `||` the grammar splits itself; tree-sitter reads `..=x` as `..` and `=x`, which the
+/// shape pass joins again.
+const SPLIT_BY_GRAMMAR: [&str; 3] = ["&&", "||", "..="];
+
+fn split_token(root: Node, tokens: &[Lexeme]) -> Option<usize> {
+    let mut cursor = root.walk();
+    let mut pending = vec![root];
+    let mut found: Option<usize> = None;
+    while let Some(node) = pending.pop() {
+        if node.child_count() == 0 {
+            for boundary in [node.start_byte(), node.end_byte()] {
+                if let Some(token) = inside(tokens, boundary) {
+                    found = Some(found.map_or(token.start, |f| f.min(token.start)));
+                }
+            }
+        }
+        pending.extend(node.children(&mut cursor));
+    }
+    found
+}
+
+fn inside(tokens: &[Lexeme], byte: usize) -> Option<&Lexeme> {
+    let at = tokens.partition_point(|t| t.start < byte).checked_sub(1)?;
+    let token = &tokens[at];
+    let punctuation = token
+        .kind
+        .strip_prefix('\'')
+        .and_then(|k| k.strip_suffix('\''))
+        .is_some_and(|k| PUNCTUATION.contains(&k) && !SPLIT_BY_GRAMMAR.contains(&k));
+    (punctuation && token.start < byte && byte < token.end).then_some(token)
+}
+
+fn byte_position(text: &str, at: usize) -> (usize, usize) {
+    let before = &text[..at];
+    let line_start = before.rfind('\n').map_or(0, |n| n + 1);
+    (before.matches('\n').count() + 1, before[line_start..].chars().count() + 1)
 }
 
 fn position(node: Node, text: &str) -> (usize, usize) {

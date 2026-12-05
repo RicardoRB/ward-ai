@@ -99,3 +99,14 @@ fn a_nul_byte_does_not_stop_the_parse() {
     let parsed = RustFrontend.parse(&unit("const S: &str = \"\0\";\n"));
     assert!(parsed.diagnostics.is_empty());
 }
+
+#[test]
+fn a_generic_close_glued_to_an_equals_sign_is_a_syntax_error_as_in_the_java_lexer() {
+    // `RustLexer.g4` reads `>=`, so `Vec<u8>=` has no parse; `a..=b` and `&&x` still parse.
+    let glued = RustFrontend.parse(&unit("fn main(){let v:Vec<u8>=vec![];}\n"));
+    assert_eq!(glued.diagnostics.len(), 1);
+    assert_eq!(glued.diagnostics[0].line(), Some(1));
+    assert_eq!(glued.diagnostics[0].column(), Some(23));
+    let fine = RustFrontend.parse(&unit("fn f(a:&&u8,s:&[u8]){let _=&s[..=1];}\n"));
+    assert!(fine.diagnostics.is_empty());
+}

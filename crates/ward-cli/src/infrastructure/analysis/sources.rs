@@ -65,12 +65,13 @@ fn add(path: &Path, relative: &str, language: AnalysisLanguage, ignored: &BTreeS
     }
 }
 
-/// Python and Java have a frontend in the Rust build so far.
+/// Python, Java and Rust have a frontend in the Rust build so far.
 fn language_of(file_name: &str) -> Option<AnalysisLanguage> {
     let (_, extension) = file_name.rsplit_once('.')?;
     match extension.to_lowercase().as_str() {
         "py" => Some(AnalysisLanguage::Python),
         "java" => Some(AnalysisLanguage::Java),
+        "rs" => Some(AnalysisLanguage::Rust),
         _ => None,
     }
 }
