@@ -30,7 +30,7 @@ impl B<'_, '_> {
                 "type_annotation" | "asserts_annotation" | "type_predicate_annotation" => {
                     children.push(self.type_annotation(c))
                 }
-                "statement_block" => children.extend(self.function_body(c)),
+                "statement_block" => children.extend(self.body_children(c)),
                 _ => {}
             }
         }
@@ -508,7 +508,7 @@ impl B<'_, '_> {
                 "type_parameters" => children.push(self.type_parameters(c)),
                 "formal_parameters" => children.extend(self.formal_parameters(c)),
                 "type_annotation" => children.push(self.type_annotation(c)),
-                "statement_block" => children.extend(self.function_body(c)),
+                "statement_block" => children.extend(self.body_children(c)),
                 _ if field(n, "name") == Some(c) => children.push(self.property_name(c)),
                 _ => {}
             }

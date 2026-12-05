@@ -209,7 +209,7 @@ impl B<'_, '_> {
         match n.kind() {
             "class_static_block" => {
                 let parts = ch(n);
-                let mut v = vec![self.lit(parts[0])];
+                let mut v = vec![self.static_name(parts[0])];
                 if let Some(b) = parts.get(1) {
                     v.push(self.block(*b));
                 }
@@ -290,6 +290,11 @@ impl B<'_, '_> {
 
     /// `propertyMemberBase`: the modifiers, or an empty rule before the name.
     fn member_base(&self, n: Node) -> J {
+        self.member_base_with(n, None)
+    }
+
+    /// `propertyMemberBase`, ending with the `accessor` that tree-sitter read as the name.
+    fn member_base_with(&self, n: Node, accessor: Option<Node>) -> J {
         let mut tokens = Vec::new();
         let mut first_other = n.start_byte();
         for c in ch(n) {
@@ -308,6 +313,10 @@ impl B<'_, '_> {
                     break;
                 }
             }
+        }
+        if let Some(a) = accessor {
+            let word = self.tk("'accessor'", a.start_byte(), a.end_byte());
+            tokens.push(r("accessorModifier", vec![word]));
         }
         if tokens.is_empty() {
             self.empty("propertyMemberBase", first_other)
@@ -374,12 +383,17 @@ impl B<'_, '_> {
     }
 
     fn field_member(&self, n: Node, semi: Option<Node>) -> (J, bool) {
-        let mut children = vec![self.member_base(n)];
+        let gap = accessor_gap(n, self.src.text);
+        let mut children = vec![self.member_base_with(n, gap.map(|(accessor, _)| accessor))];
+        if let Some((_, name)) = gap {
+            children.push(self.property_name(name));
+        }
         for c in ch(n) {
             match c.kind() {
                 "?" | "!" => children.push(self.lit(c)),
                 "type_annotation" => children.push(self.type_annotation(c)),
                 "=" => {}
+                _ if gap.is_some_and(|(accessor, _)| accessor == c) => {}
                 _ if field(n, "name") == Some(c) || field(n, "property") == Some(c) => {
                     if c.kind() == "private_property_identifier" {
                         children.push(self.private_identifier(c));
@@ -418,7 +432,7 @@ impl B<'_, '_> {
         match n.kind() {
             "class_static_block" => {
                 let parts = ch(n);
-                let mut v = vec![self.lit(parts[0])];
+                let mut v = vec![self.static_name(parts[0])];
                 if let Some(b) = parts.get(1) {
                     v.push(self.block(*b));
                 }
@@ -426,24 +440,32 @@ impl B<'_, '_> {
             }
             "method_definition" => {
                 let parts = ch(n);
+                // The lexer reads `static` as an Identifier outside strict code.
                 if let Some(s) = parts.iter().find(|c| c.kind() == "static") {
-                    children.push(self.lit(*s));
+                    children.push(self.static_name(*s));
                 }
                 children.push(self.method_definition(n));
                 (r("classElement", children), false)
             }
             "field_definition" => {
                 let parts = ch(n);
+                // The lexer reads `static` as an Identifier outside strict code.
                 if let Some(s) = parts.iter().find(|c| c.kind() == "static") {
-                    children.push(self.lit(*s));
+                    children.push(self.static_name(*s));
                 }
                 let mut f = Vec::new();
                 if let Some(a) = parts.iter().find(|c| c.kind() == "accessor") {
                     f.push(r("accessorModifier", vec![self.identifier(*a)]));
                 }
+                let gap = accessor_gap(n, self.src.text);
+                if let Some((accessor, name)) = gap {
+                    let word = self.tk("Identifier", accessor.start_byte(), accessor.end_byte());
+                    f.push(r("accessorModifier", vec![r("identifier", vec![word])]));
+                    f.push(self.class_element_name(name));
+                }
                 for c in &parts {
                     match c.kind() {
-                        _ if field(n, "property") == Some(*c) => {
+                        _ if field(n, "property") == Some(*c) && gap.is_none() => {
                             f.push(self.class_element_name(*c))
                         }
                         _ if field(n, "value") == Some(*c) => {
@@ -463,6 +485,17 @@ impl B<'_, '_> {
             }
             _ => (r("classElement", vec![self.statement(n)]), false),
         }
+    }
+
+    /// `static` in a JavaScript class: the lexer reads it as an `Identifier` outside strict code.
+    fn static_name(&self, n: Node) -> J {
+        if self.ts() {
+            return self.lit(n);
+        }
+        r(
+            "identifier",
+            vec![self.tk("Identifier", n.start_byte(), n.end_byte())],
+        )
     }
 
     /// `methodDefinition` of a JavaScript class.
@@ -511,4 +544,18 @@ fn is_type_name(n: Node) -> bool {
         }
         _ => false,
     }
+}
+
+/// `accessor x` where the grammar knows no `accessor` (JavaScript, and TypeScript after `static`):
+/// tree-sitter takes `accessor` as the field name and reports an error at the real one. The
+/// `accessor` node and the name.
+pub(super) fn accessor_gap<'t>(n: Node<'t>, text: &str) -> Option<(Node<'t>, Node<'t>)> {
+    let name = n
+        .child_by_field_name("name")
+        .or_else(|| n.child_by_field_name("property"))?;
+    let error = name
+        .next_sibling()
+        .filter(|e| e.is_error() && e.named_child_count() == 1)?;
+    let real = error.named_child(0).filter(|c| c.kind() == "identifier")?;
+    (text.get(name.start_byte()..name.end_byte()) == Some("accessor")).then_some((name, real))
 }

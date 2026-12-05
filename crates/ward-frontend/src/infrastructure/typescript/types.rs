@@ -474,6 +474,8 @@ impl B<'_, '_> {
                     children.push(self.lit(*c));
                 }
                 "," => list.push(self.lit(*c)),
+                // The conjured name of `<>`.
+                _ if c.child(0).is_some_and(|name| name.is_missing()) => {}
                 _ => list.push(self.type_parameter(*c)),
             }
         }

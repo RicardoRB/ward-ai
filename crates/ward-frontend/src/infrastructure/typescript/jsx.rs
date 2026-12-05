@@ -55,7 +55,11 @@ impl B<'_, '_> {
                         pos = None;
                         continue;
                     }
-                    if c.kind() == "jsx_text" || c.kind() == "html_character_reference" {
+                    // A bare `&` that tree-sitter cannot read as an entity is text as well.
+                    if c.kind() == "jsx_text"
+                        || c.kind() == "html_character_reference"
+                        || c.is_error()
+                    {
                         continue;
                     }
                     self.jsx_text_gap(pos, c.start_byte(), &mut children);

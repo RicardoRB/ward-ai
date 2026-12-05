@@ -138,6 +138,7 @@ impl B<'_, '_> {
                 ))
             }
             "empty_statement" => statement(r("emptyStatement_", vec![self.lit(n)])),
+            "using_declaration" => statement(self.js_using(n)),
             "labeled_statement" => statement(self.labelled(n)),
             "switch_statement" => statement(self.switch_statement(n)),
             "try_statement" => statement(self.try_statement(n)),
@@ -179,7 +180,7 @@ impl B<'_, '_> {
         if let Some(using) = self.using_declaration(n, e) {
             return statement(using);
         }
-        if e.kind() == "yield_expression" {
+        if self.ts() && e.kind() == "yield_expression" {
             // `yield x;` is a statement of its own.
             return statement(self.yield_as_statement(n, e));
         }
@@ -243,6 +244,24 @@ impl B<'_, '_> {
         children.push(r("variableDeclarationList", joined));
         children.push(self.eos(stmt));
         Some(r("usingDeclaration", children))
+    }
+
+    /// `usingDeclaration` of JavaScript: `Await? identifier variableDeclaration (',' ...)* eos`.
+    fn js_using(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "await" | "," => children.push(self.lit(c)),
+                "using" => children.push(r(
+                    "identifier",
+                    vec![self.tk("Identifier", c.start_byte(), c.end_byte())],
+                )),
+                "variable_declarator" => children.push(self.variable_declaration(c)),
+                _ => {}
+            }
+        }
+        children.push(self.eos(n));
+        r("usingDeclaration", children)
     }
 
     /// `[a, b] = c;`: the first alternative of `variableStatement`.

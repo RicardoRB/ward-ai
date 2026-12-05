@@ -642,7 +642,8 @@ impl B<'_, '_> {
             out.push_back(Item::Post(Op::TemplateString, vec![self.template(args)]));
             return;
         }
-        let chain = ch(n).into_iter().find(|c| c.kind() == "?.");
+        let chain =
+            field(n, "optional_chain").or_else(|| ch(n).into_iter().find(|c| c.kind() == "?."));
         if let (Some(chain), Dialect::TypeScript) = (chain, self.dialect) {
             // `f?.(a)`: the optional chain reads a parenthesized expression; with no argument, or
             // a spread one, it is an optional call.
@@ -794,7 +795,19 @@ impl B<'_, '_> {
             "yield_expression" => vec![self.yield_statement(n)],
             "private_property_identifier" => vec![self.private_identifier(n)],
             "sequence_expression" => vec![self.lit(n)],
+            _ if !self.ts() => vec![self.js_name(n)],
             _ => vec![self.identifier_name(n)],
+        }
+    }
+
+    /// A name as a JavaScript expression: `identifier`, a `literal` for `null`, `true` and
+    /// `false`, or the `super` token.
+    fn js_name(&self, n: Node) -> J {
+        let (s, e) = (n.start_byte(), n.end_byte());
+        match self.src.text(n) {
+            "null" | "true" | "false" => r("literal", vec![self.word(s, e)]),
+            "super" => self.lit(n),
+            _ => r("identifier", vec![self.word(s, e)]),
         }
     }
 

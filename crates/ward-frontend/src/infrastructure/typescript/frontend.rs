@@ -2,6 +2,7 @@
 //! report a broken file once.
 
 use super::builder::{B, Dialect};
+use super::classes::accessor_gap;
 use super::node::{Comment, convert, place};
 use crate::infrastructure::source::Src;
 use std::cell::RefCell;
@@ -72,7 +73,7 @@ fn shape_with(
         return Err((1, 1));
     };
     let root = tree.root_node();
-    if let Some(error) = first_error(root) {
+    if let Some(error) = first_error(root, text) {
         return Err(position(error, text));
     }
     let src = Src::new(text);
@@ -159,18 +160,46 @@ fn hidden_spaces(text: &str, leaves: &[(usize, usize)], comments: &mut Vec<(usiz
 }
 
 /// The first `ERROR` or `MISSING` node under `node`.
-fn first_error(node: Node) -> Option<Node> {
+fn first_error<'t>(node: Node<'t>, text: &str) -> Option<Node<'t>> {
     if !node.has_error() {
         return None;
     }
-    if node.is_error() || node.is_missing() {
+    if (node.is_error() || node.is_missing())
+        && !empty_type_parameters(node)
+        && !bare_ampersand(node)
+        && !node.parent().is_some_and(|p| {
+            accessor_gap(p, text).is_some_and(|(a, _)| a.next_sibling() == Some(node))
+        })
+    {
         return Some(node);
     }
     let mut cursor = node.walk();
     node.children(&mut cursor)
         .collect::<Vec<_>>()
         .into_iter()
-        .find_map(first_error)
+        .find_map(|child| first_error(child, text))
+}
+
+/// A `&` in JSX text that starts no character reference: tree-sitter reports an error, while the
+/// ANTLR lexer reads it as text.
+fn bare_ampersand(node: Node) -> bool {
+    node.is_error()
+        && node.parent().is_some_and(|p| p.kind() == "jsx_element")
+        && node.child(0).is_some_and(|c| c.kind() == "&")
+}
+
+/// `<>`: tree-sitter-typescript conjures a missing name for it, while the ANTLR grammar takes
+/// type parameters without any (rule `no-empty-type-parameters` reports them).
+fn empty_type_parameters(node: Node) -> bool {
+    node.is_missing()
+        && node.kind() == "type_identifier"
+        && node.parent().is_some_and(|parameter| {
+            parameter.kind() == "type_parameter"
+                && parameter.child_count() == 1
+                && parameter
+                    .parent()
+                    .is_some_and(|list| list.kind() == "type_parameters" && list.child_count() == 3)
+        })
 }
 
 fn position(node: Node, text: &str) -> (usize, usize) {

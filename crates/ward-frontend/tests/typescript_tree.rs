@@ -92,12 +92,14 @@ fn compare(folder: &str) -> Vec<String> {
     failures
 }
 
-/// Fixtures that tree-sitter-typescript 0.23.2 does not parse, so the shape pass never sees them;
+/// Fixtures that tree-sitter-typescript 0.23.2 or tree-sitter-javascript 0.25.0 does not parse, so the shape pass never sees them;
 /// each needs a known-gap repair like those of the Java frontend. A fixture that starts to match
 /// fails the test until it leaves this list.
 const GRAMMAR_GAPS: &[(&str, &str)] = &[
-    ("tsx/component.tsx", "an apostrophe in JSX text"),
-    ("typescript/accessor-field.ts", "`static accessor x`"),
+    (
+        "javascript/import-attributes.js",
+        "`export { x } from \"m\" with { ... }`",
+    ),
     (
         "typescript/class-members-no-semicolon.ts",
         "an index signature after a field without `;`",
@@ -124,7 +126,7 @@ const GRAMMAR_GAPS: &[(&str, &str)] = &[
 
 #[test]
 fn every_typescript_syntax_fixture_gives_the_java_tree() {
-    let failures: Vec<String> = ["typescript", "tsx"]
+    let failures: Vec<String> = ["typescript", "tsx", "javascript", "jsx"]
         .iter()
         .flat_map(|f| compare(f))
         .collect();
