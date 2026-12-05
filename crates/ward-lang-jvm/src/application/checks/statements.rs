@@ -1,11 +1,13 @@
 //! The factories of the loop, parameter, condition and throws checks.
 use super::typed::{Plain, built, plain, with_limit};
+use crate::domain::checks::members_misc;
 use crate::domain::checks::parameters;
+use crate::domain::checks::snippets;
 use crate::domain::checks::statements as find;
-use ward_analysis_engine::application::rule::{CheckFactory, RuleBody};
+use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 13] = [
+    let table: [Plain; 22] = [
         ("array-last-parameter", find::array_last_parameter),
         ("applet-constructor", find::applet_constructor),
         ("throws-exception", find::throws_exception),
@@ -17,6 +19,15 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("control-body-braces", find::control_body_braces),
         ("volatile-increment", find::volatile_increment),
         ("final-parameters", parameters::final_parameters),
+        ("local-declaration-order", members_misc::local_declaration_order),
+        ("synchronized-null-check", members_misc::synchronized_null_check),
+        ("constructor-throw", members_misc::constructor_throw),
+        ("entry-set-reuse", members_misc::entry_set_reuse),
+        ("wrong-test-annotation", snippets::wrong_test_annotation),
+        ("annotation-reflection", snippets::annotation_reflection),
+        ("constant-clamp", snippets::constant_clamp),
+        ("bit-mask-comparison", snippets::bit_mask_comparison),
+        ("unused-class-literal", snippets::unused_class_literal),
         ("final-local-variable", parameters::final_local_variable),
         ("unnecessary-parentheses", parameters::unnecessary_parentheses),
     ];
@@ -45,6 +56,22 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             public: body.integer("max-public")?,
         };
         built(body, parameters::method_count(limits))
+    })));
+    all.push(("unit-test-lifecycle".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let find = snippets::unit_test_lifecycle(
+            body.required("method")?,
+            body.strings("annotations")?.into_iter().collect(),
+            body.boolean_or("junit4-only", false)?,
+        );
+        built(body, find)
+    })));
+    all.push(("member-named-after-class".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let fields = match body.required("member")?.as_str() {
+            "field" => true,
+            "method" => false,
+            other => return Err(BodyError::Invalid(format!("member must be field or method: {other}"))),
+        };
+        built(body, members_misc::member_named_after_class(fields))
     })));
     all
 }

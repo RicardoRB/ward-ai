@@ -251,7 +251,7 @@ pub fn overriding_thread_run() -> FindBoxed {
 
 const ASSERT: &str = "'assert'";
 
-fn declares_modifier(ancestors: &[&SyntaxNode], modifier: &str) -> bool {
+pub(super) fn declares_modifier(ancestors: &[&SyntaxNode], modifier: &str) -> bool {
     ancestors
         .iter()
         .rfind(|n| n.kind == "typeDeclaration" || n.kind == members::MEMBER)
