@@ -11,6 +11,8 @@ mod documents;
 mod engine_gates;
 mod file_cache;
 mod java_functions;
+mod jvm_dependencies;
+mod kotlin_functions;
 mod minimum_gates;
 mod prompt_scans;
 mod python_dependencies;

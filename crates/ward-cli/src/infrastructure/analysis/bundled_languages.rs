@@ -30,6 +30,7 @@ use ward_lang_python::application::checks::taint::python_spec_source;
 use ward_lang_swift::application::checks::swift_providers;
 
 use super::file_cache::FileAnalysisCaches;
+use super::jvm_dependencies::JvmDependencyAdapters;
 use super::python_dependencies::PythonDependencyAdapters;
 use super::rule_catalog;
 use super::rule_files_bundled::{JVM_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, SWIFT_RULE_FILES};
@@ -128,7 +129,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
         ],
         catalog,
         catalog_errors,
-        dependencies: vec![Box::new(PythonDependencyAdapters)],
+        dependencies: vec![Box::new(PythonDependencyAdapters), Box::new(JvmDependencyAdapters)],
         caches: Box::new(FileAnalysisCaches),
         version: env!("CARGO_PKG_VERSION").to_owned(),
     }

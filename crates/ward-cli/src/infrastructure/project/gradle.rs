@@ -58,7 +58,7 @@ fn android_modules(root: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-fn script_text(dir: &Path) -> String {
+pub(super) fn script_text(dir: &Path) -> String {
     ["build.gradle.kts", "build.gradle"]
         .iter()
         .map(|file| dir.join(file))
@@ -67,7 +67,7 @@ fn script_text(dir: &Path) -> String {
         .unwrap_or_default()
 }
 
-fn nested(root: &Path, dir: &Path) -> bool {
+pub(super) fn nested(root: &Path, dir: &Path) -> bool {
     dir.ancestors()
         .take_while(|current| *current != root)
         .any(|current| current.file_name().is_some_and(|name| name == BUILD_SRC) || SETTINGS.iter().any(|file| current.join(file).is_file()))
