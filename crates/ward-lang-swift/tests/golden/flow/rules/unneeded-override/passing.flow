@@ -1,0 +1,21 @@
+== A#foo(1)
+graph A#foo(1)
+B0 [expression@3] -> B1
+  p:a r:a
+B1 [exit]
+== A#bar(1)
+graph A#bar(1)
+B0 [expression@6, expression@7] -> B1
+  p:a r:a r:a
+  s:call print(1)
+B1 [exit]
+== A#baz(1)
+graph A#baz(1)
+B0 [expression@10] -> B1
+  p:a r:a
+B1 [exit]
+== A#qux(1)
+graph A#qux(1)
+B0 [expression@13] -> B1
+  p:a r:a
+B1 [exit]

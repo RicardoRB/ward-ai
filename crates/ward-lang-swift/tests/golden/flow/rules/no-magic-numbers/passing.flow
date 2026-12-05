@@ -1,0 +1,34 @@
+== fine(3)
+graph fine(3)
+B0 [declaration@10, declaration@11, declaration@12, declaration@13, declaration@14, declaration@15, declaration@16, declaration@17, declaration@18, declaration@19, declaration@20, declaration@21, declaration@22, declaration@23, expression@24, return_statement@26] -> B1
+  p:b p:array p:opacity w:width r:array r:array w:first r:b w:percent w:x w:y r:b w:bits w:r w:up w:from w:lo w:hi w:pair w:notFound w:negative r:x r:y w:combo r:b
+  s:call Double(1)
+  s:call print(1)
+B1 [exit]
+== version(0)
+graph version(0)
+B0 [condition@36] -> B4:true B3:false
+B1 [exit]
+B2 [empty] -> B1
+B3 [empty] -> B2
+B4 [return_statement@37] -> B1
+== addsUp(0)
+graph addsUp(0)
+B0 [declaration@54] -> B1
+  w:_
+B1 [exit]
+== Cases#helper(0)
+graph Cases#helper(0)
+B0 [declaration@59] -> B1
+  w:_
+B1 [exit]
+== Checks#pairs(0)
+graph Checks#pairs(0)
+B0 [declaration@65] -> B1
+  w:_
+B1 [exit]
+== LaterTests#a(0)
+graph LaterTests#a(0)
+B0 [return_statement@77] -> B1
+  s:call Int(1)
+B1 [exit]

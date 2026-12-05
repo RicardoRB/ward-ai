@@ -1,0 +1,10 @@
+== hand(1)
+graph hand(1)
+B0 [entry] -> B1
+  p:value
+B1 [exit]
+== make(0)
+graph make(0)
+B0 [return_statement@4] -> B1
+  s:call Buffer(0)
+B1 [exit]

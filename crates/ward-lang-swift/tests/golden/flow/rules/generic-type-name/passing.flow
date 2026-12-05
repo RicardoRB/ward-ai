@@ -1,0 +1,14 @@
+== foo(0)
+graph foo(0)
+B0 [entry] -> B1
+B1 [exit]
+== foo(1)
+graph foo(1)
+B0 [entry] -> B1
+  p:param
+B1 [exit]
+== foo(1)
+graph foo(1)
+B0 [entry] -> B1
+  p:e
+B1 [exit]

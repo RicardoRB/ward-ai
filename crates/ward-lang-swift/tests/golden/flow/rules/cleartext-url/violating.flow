@@ -1,0 +1,7 @@
+== endpoints(0)
+graph endpoints(0)
+B0 [declaration@4, declaration@5, expression@6] -> B1
+  w:api w:login r:api r:login
+  s:call URL(string:)(1)
+  s:call URL(string:)(1)
+B1 [exit]

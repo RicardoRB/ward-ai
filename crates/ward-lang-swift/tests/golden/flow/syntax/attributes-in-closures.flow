@@ -1,0 +1,23 @@
+== Panel#init(2)
+graph Panel#init(2)
+B0 [expression@5] -> B1
+  p:isOpen p:content r:content
+  s:write content@this(1)
+B1 [exit]
+== Panel#refresh(0)
+graph Panel#refresh(0)
+B0 [expression@9, expression@12] -> B1
+  r:name w:lines r:lines
+  s:call reload(0)
+  s:call Task(1)
+  s:call Task(priority:)(1)
+  s:call load@this(1)
+  s:call print(1)
+B1 [exit]
+== Panel#status(1)
+graph Panel#status(1)
+B0 [expression@20] -> B2:true B3:true
+  p:state r:state
+B1 [exit]
+B2 [case_label@21, return_statement@21] -> B1
+B3 [default_label@22, return_statement@22] -> B1

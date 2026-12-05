@@ -1,0 +1,11 @@
+== run(0)
+graph run(0)
+B0 [expression@3, expression@8, expression@11] -> B1
+  r:continuation r:response
+  s:call resume@continuation(1)
+  s:call onResponse(1)
+  s:call withContinuation(1)
+  s:call onResponse@stream(1)
+  s:call print(1)
+  s:call forEach@items(1)
+B1 [exit]

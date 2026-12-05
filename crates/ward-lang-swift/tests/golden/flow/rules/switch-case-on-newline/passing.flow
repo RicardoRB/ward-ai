@@ -1,0 +1,26 @@
+== describe(1)
+graph describe(1)
+B0 [expression@2] -> B2:true B3:true B4:true B5:true B6:true
+  p:value r:value
+B1 [exit]
+B2 [case_label@3, return_statement@4] -> B1
+B3 [case_label@5, return_statement@6] -> B1
+  w:other r:other
+B4 [case_label@7, return_statement@8] -> B1
+B5 [case_label@9, return_statement@11] -> B1
+B6 [default_label@12, return_statement@13] -> B1
+== other(1)
+graph other(1)
+B0 [condition@23] -> B4:true B3:false
+  p:values w:x r:values
+B1 [exit]
+B2 [declaration@24] -> B5:exception B6
+  w:keyed
+B3 [empty] -> B2
+B4 [return_statement@23] -> B1
+  r:x
+B5 [empty] -> B7 B1:exception
+B6 [return_statement@26] -> B5:exception B1
+  s:call load(0)
+B7 [throw_statement@27] -> B1:exception
+  r:error

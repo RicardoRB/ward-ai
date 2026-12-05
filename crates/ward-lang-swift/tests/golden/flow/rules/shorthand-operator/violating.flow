@@ -1,0 +1,6 @@
+== run(0)
+graph run(0)
+B0 [declaration@2, expression@3, expression@4] -> B1
+  w:count r:count w:count r:count
+  s:call print(1)
+B1 [exit]

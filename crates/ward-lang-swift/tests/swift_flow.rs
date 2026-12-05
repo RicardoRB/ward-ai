@@ -1,6 +1,16 @@
-//! The Swift control-flow lowering read through the taint analysis, the scenarios of
-//! `SwiftBodyFlowTest`, `SwiftBranchFlowTest` and `SwiftLoopFlowTest`.
-use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FlowSite, FlowSiteKind, SourceUnit};
+//! The Swift control-flow lowering: the graphs of every syntax and rule fixture equal the Java
+//! `ControlFlowDump`, and the scenarios of `SwiftBodyFlowTest`, `SwiftBranchFlowTest` and
+//! `SwiftLoopFlowTest` read through the taint analysis.
+//!
+//! `golden/flow/syntax/<name>.flow` belongs to `ward-frontend/src/test/resources/swift` and
+//! `golden/flow/rules/<rule>/<case>.flow` to `ward-cli/src/test/resources/rules/swift`. Each holds
+//! `== <body>` and the `ControlFlowDump` of every graph of `SwiftControlFlow`, the unit named
+//! `m.swift`, as a throwaway Java test wrote them over the same sources.
+use std::fs;
+use std::path::{Path, PathBuf};
+use ward_analysis_api::domain::ir::{
+    AnalysisLanguage, ControlFlowGraph, FlowSite, FlowSiteKind, SourceUnit, render_control_flow,
+};
 use ward_analysis_api::domain::port::{ControlFlowLowering, LanguageFrontend};
 use ward_analysis_engine::domain::flow::taint::{TaintEntry, TaintSpec, run};
 use ward_frontend::infrastructure::swift::SwiftFrontend;
@@ -130,4 +140,52 @@ fn loops_switches_and_handlers_carry_their_values() {
 fn calls_between_functions_of_a_file_are_followed() {
     assert_eq!(file("struct C {\nfunc make() -> String {\nreturn src()\n}\nfunc use() {\nsink(make())\n}\n}\n"), 1);
     assert_eq!(file("struct C {\nfunc show(_ v: String) {\nsink(v)\n}\nfunc use() {\nself.show(src())\n}\n}\n"), 1);
+}
+
+fn dumps(folder: &Path, out: &mut Vec<PathBuf>) {
+    for entry in fs::read_dir(folder).expect("golden folder") {
+        let path = entry.expect("entry").path();
+        if path.is_dir() {
+            dumps(&path, out);
+        } else if path.extension().is_some_and(|e| e == "flow") {
+            out.push(path);
+        }
+    }
+}
+
+fn dump_of(source: &str) -> String {
+    let unit = SourceUnit::new("m.swift", AnalysisLanguage::Swift, source).expect("unit");
+    SwiftControlFlow
+        .lower(&unit, &SwiftFrontend.parse(&unit).tree)
+        .graphs
+        .iter()
+        .map(|graph| format!("== {}\n{}", graph.body(), render_control_flow(graph)))
+        .collect()
+}
+
+#[test]
+fn every_syntax_and_rule_fixture_gives_the_java_graphs() {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let golden = manifest.join("tests/golden/flow");
+    let sources = [
+        (golden.join("syntax"), manifest.join("../ward-frontend/src/test/resources/swift")),
+        (golden.join("rules"), manifest.join("../../ward-cli/src/test/resources/rules/swift")),
+    ];
+    let (mut checked, mut graphs, mut different) = (0, 0, Vec::new());
+    for (folder, root) in sources {
+        let mut found = Vec::new();
+        dumps(&folder, &mut found);
+        for path in found {
+            let relative = path.strip_prefix(&folder).expect("below golden").with_extension("swift");
+            let expected = fs::read_to_string(&path).expect("golden");
+            checked += 1;
+            graphs += expected.lines().filter(|line| line.starts_with("== ")).count();
+            if dump_of(&fs::read_to_string(root.join(&relative)).expect("source")) != expected {
+                different.push(relative.display().to_string());
+            }
+        }
+    }
+    assert!(different.is_empty(), "{} of {checked} differ: {different:?}", different.len());
+    assert_eq!(checked, 469);
+    assert!(graphs > 0);
 }

@@ -1,0 +1,7 @@
+== load(0)
+graph load(0)
+B0 [declaration@2, declaration@3, return_statement@4] -> B1
+  w:first w:second r:first r:second
+  s:call fetchFirst(0)
+  s:call fetchSecond(0)
+B1 [exit]

@@ -1,0 +1,9 @@
+== parse(0)
+graph parse(0)
+B0 [expression@2, return_statement@3] -> B1
+  s:call load(0)
+B1 [exit]
+== plain(0)
+graph plain(0)
+B0 [expression@5] -> B1
+B1 [exit]

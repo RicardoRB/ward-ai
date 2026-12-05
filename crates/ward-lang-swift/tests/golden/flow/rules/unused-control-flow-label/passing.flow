@@ -1,0 +1,9 @@
+== f(1)
+graph f(1)
+B0 [entry] -> B2
+  p:xs
+B1 [exit]
+B2 [empty] -> B3:true B4:false
+B3 [for_header@2, break_statement@3] -> B4
+  r:xs w:x
+B4 [empty] -> B1

@@ -1,0 +1,11 @@
+== read(1)
+graph read(1)
+B0 [entry] -> B1
+  p:buffer
+B1 [exit]
+== take(1)
+graph take(1)
+B0 [declaration@6, expression@7] -> B1
+  p:buffer r:buffer w:moved r:moved
+  s:call read(1)
+B1 [exit]

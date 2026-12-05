@@ -1,0 +1,15 @@
+== S#==(2)
+graph S#==(2)
+B0 [expression@2] -> B1
+  p:lhs p:rhs
+B1 [exit]
+== C#==(2)
+graph C#==(2)
+B0 [expression@5] -> B1
+  p:lhs p:rhs
+B1 [exit]
+== E#isEqual(1)
+graph E#isEqual(1)
+B0 [expression@8] -> B1
+  p:other
+B1 [exit]

@@ -1,0 +1,33 @@
+== rewards(1)
+graph rewards(1)
+B0 [expression@6] -> B1
+  p:data r:data
+  s:call map@data:Score(1)
+B1 [exit]
+== names(1)
+graph names(1)
+B0 [expression@10] -> B1
+  p:data r:data
+  s:call map@data:Score(1)
+B1 [exit]
+== inner(1)
+graph inner(1)
+B0 [expression@16] -> B1
+  p:data r:data
+  s:call map@data:Int(1)
+B1 [exit]
+== innerFirst(1)
+graph innerFirst(1)
+B0 [expression@20] -> B1
+  p:data r:data
+  s:call map@data:Int(1)
+B1 [exit]
+== plain(1)
+graph plain(1)
+B0 [expression@24] -> B1
+  p:t r:t r:t
+  s:member 1@t:Int(1)
+  s:member 0@t.1(1)
+  s:member 1@t:Int(1)
+  s:member 1@t.1(1)
+B1 [exit]
