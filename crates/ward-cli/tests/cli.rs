@@ -562,3 +562,15 @@ fn detect_names_the_project_of_every_toolchain_like_the_jar() {
         assert_eq!(normalise(&stdout(&out), &project.0), golden(&golden_file), "detect of {case}");
     }
 }
+
+#[test]
+fn vulnerabilities_without_a_subcommand_prints_its_usage_like_the_jar() {
+    let project = Project::from("commands");
+    let usage = project.ward(&["vulnerabilities"]);
+    assert_eq!((usage.status.code(), stderr(&usage)), (Some(2), golden("help-vulnerabilities.txt")));
+    for (args, message) in [(["vulnerabilities", "--help"], "Unknown option: '--help'\n"), (["vulnerabilities", "bogus"], "Unmatched argument at index 1: 'bogus'\n")] {
+        let out = project.ward(&args);
+        assert_eq!(out.status.code(), Some(2));
+        assert_eq!(stderr(&out), format!("{message}{}", golden("help-vulnerabilities.txt")));
+    }
+}

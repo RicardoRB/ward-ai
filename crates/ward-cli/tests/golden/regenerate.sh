@@ -25,6 +25,7 @@ for sub in "" list show enable disable; do
   if [ -z "$sub" ]; then java -jar "$jar" rules 2>&1 >/dev/null | grep -v '^WARNING' > "$here/help-$name.txt" || true
   else ward rules "$sub" --help > "$here/help-$name.txt"; fi
 done
+java -jar "$jar" vulnerabilities 2>&1 >/dev/null | grep -v '^WARNING' > "$here/help-vulnerabilities.txt" || true
 ward rules list --language openapi > "$here/rules-list-openapi.txt"
 ward rules list --language swift --preset strict --format json > "$here/rules-list-swift-strict.json"
 ward rules list --category build > "$here/rules-list-build.txt"
