@@ -1,8 +1,9 @@
 //! Small typed checks: calls on arrays, ignored results, enum use, logging and cookies.
-use super::support::{TypedFind, all_descendants, descendants};
+use super::jnodes::name;
+use super::support::{Hit, TypedFind, TypedHitFind, all_descendants, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::{CallTarget, FactKind, TypeKind, UnitTypeFacts};
+use ward_analysis_api::domain::types::{CallTarget, ConstantValue, FactKind, TypeKind, TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
@@ -273,4 +274,474 @@ fn quote(word: &str) -> String {
     word.chars()
         .map(|c| if c.is_alphanumeric() || c == '_' { c.to_string() } else { format!("\\{c}") })
         .collect()
+}
+
+const COMPARISON_OPERATORS: [&str; 6] = ["==", "!=", "<", ">", "<=", ">="];
+const COMPARE_NAMES: [&str; 2] = ["compareTo", "compare"];
+const MIN_OPERANDS: usize = 3;
+
+fn is_compare_call(operand: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    types.call_target(&operand.span).is_some_and(|call| {
+        COMPARE_NAMES.contains(&call.name.as_str())
+            && call.return_type.as_ref().is_some_and(|ty| ty.name == "int")
+    })
+}
+
+fn is_nonzero_literal(operand: &SyntaxNode, literal: &JavaRegex) -> bool {
+    literal.is_whole_match(&text(operand))
+}
+
+/// Reports a comparison of a `compareTo` or `compare` result with an integer other than zero.
+pub fn compare_to_zero() -> TypedFind {
+    let literal = pattern("-?(?!0+L?$)\\d+L?");
+    Box::new(move |root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|node| node.children.len() >= MIN_OPERANDS)
+            .filter(|node| {
+                let parts = &node.children;
+                let (left, right) = (&parts[0], &parts[parts.len() - 1]);
+                let operator: String = parts[1..parts.len() - 1].iter().map(text).collect();
+                COMPARISON_OPERATORS.contains(&operator.as_str())
+                    && (is_compare_call(left, types) && is_nonzero_literal(right, &literal)
+                        || is_compare_call(right, types) && is_nonzero_literal(left, &literal))
+            })
+            .map(|node| node.span)
+            .collect()
+    })
+}
+
+/// What `compare-to-zero` reads.
+#[must_use]
+pub fn compare_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Call, FactKind::Type])
+}
+
+const CREATOR: &str = "creator";
+const STRING_TYPE: &str = "java.lang.String";
+
+fn copies_a_string(creator: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let string = creator
+        .children
+        .iter()
+        .any(|part| part.kind == "createdName" && matches!(text(part).as_str(), "String" | STRING_TYPE));
+    let arguments: Vec<&SyntaxNode> = creator
+        .children
+        .iter()
+        .filter(|part| part.kind == "classCreatorRest")
+        .flat_map(all_descendants)
+        .find(|node| node.kind == "expressionList")
+        .map(|list| list.children.iter().filter(|c| c.kind == EXPRESSION).collect())
+        .unwrap_or_default();
+    string && arguments.len() == 1 && is_string(arguments[0], types)
+}
+
+fn is_string(argument: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    text(argument).starts_with('"')
+        || types.type_of(&argument.span).is_some_and(|ty| ty.name == STRING_TYPE && ty.array_depth == 0)
+}
+
+/// Reports `new String(x)` where `x` is already a string; it starts at `new`.
+pub fn string_instantiation() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == CREATOR)
+            .into_iter()
+            .filter(|visit| copies_a_string(visit.node, types))
+            .map(|visit| visit.ancestors.last().map_or(visit.node.span, |up| up.span))
+            .collect()
+    })
+}
+
+/// What `string-instantiation` reads.
+#[must_use]
+pub fn string_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Type])
+}
+
+const PRIMITIVES: [&str; 8] = ["boolean", "byte", "char", "short", "int", "long", "float", "double"];
+
+fn same_array(element: &str, depth: usize, expected: &ward_analysis_api::domain::types::TypeRef) -> bool {
+    depth == expected.array_depth && (!PRIMITIVES.contains(&element) || element == expected.name)
+}
+
+fn varargs_array_creator<'a>(
+    call: &'a SyntaxNode,
+    types: &UnitTypeFacts,
+    array: &JavaRegex,
+) -> Option<&'a SyntaxNode> {
+    let target = types.call_target(&call.span).filter(|t| t.is_varargs)?;
+    let arguments = super::call_match::call_arguments(call);
+    if arguments.len() != target.parameters.len() {
+        return None;
+    }
+    let expected = target.parameters.last()?;
+    let last = arguments.last()?;
+    let found = array.captures(&text(last))?;
+    same_array(found.text(1), found.text(2).len() / 2, expected)
+        .then(|| last.children.iter().find(|child| child.kind == CREATOR))?
+}
+
+/// Reports an array with an initializer passed as the variadic argument.
+pub fn unnecessary_varargs_array() -> TypedFind {
+    let array = pattern("^new([^\\[(]+)((?:\\[\\])+)\\{");
+    Box::new(move |root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .filter_map(|visit| varargs_array_creator(visit.node, types, &array))
+            .map(|creator| creator.span)
+            .collect()
+    })
+}
+
+/// What `unnecessary-varargs-array` reads.
+#[must_use]
+pub fn varargs_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Call])
+}
+
+const MARKERS: [&str; 2] = ["OverridingMethodsMustInvokeSuper", "OverrideMustInvoke"];
+const FOR_OVERRIDE: &str = "com.google.errorprone.annotations.ForOverride";
+const METHOD_DECLARATION: &str = "methodDeclaration";
+
+fn overrides_marked(method: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    types.at(&method.span).overrides.iter().flat_map(|target| target.annotations.iter()).any(|annotation| {
+        MARKERS.contains(&annotation.rsplit('.').next().unwrap_or(annotation))
+    })
+}
+
+/// Reports an override of a method that must be invoked through `super` which does not call it.
+pub fn must_invoke_super() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == METHOD_DECLARATION)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|method| {
+                overrides_marked(method, types) && !text(method).contains(&format!("super.{}(", name(method)))
+            })
+            .map(|method| method.span)
+            .collect()
+    })
+}
+
+/// What `must-invoke-super` reads.
+#[must_use]
+pub fn super_need() -> FactNeed {
+    FactNeed::of(&[METHOD_DECLARATION], &[FactKind::Overrides])
+}
+
+fn simple_type_name(qualified: &str) -> &str {
+    qualified.rsplit(['.', '$']).next().unwrap_or(qualified)
+}
+
+/// Reports a call of a `@ForOverride` method from outside its declaring class.
+pub fn for_override() -> TypedHitFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .filter(|visit| {
+                let written = text(visit.node);
+                written.ends_with(')') && !written.starts_with("super.")
+            })
+            .filter_map(|visit| {
+                let target = types.call_target(&visit.node.span)?;
+                let declaring = simple_type_name(&target.declaring_type.as_ref()?.name);
+                let inside = visit
+                    .ancestors
+                    .iter()
+                    .any(|a| a.kind == "classDeclaration" && name(a) == declaring);
+                (target.annotations.iter().any(|a| a == FOR_OVERRIDE) && !inside)
+                    .then(|| Hit::with(visit.node.span, target.name.clone()))
+            })
+            .collect()
+    })
+}
+
+const AUTO_CLOSEABLE: &str = "java.lang.AutoCloseable";
+
+fn closeable(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let Some(receiver) = call.children.first().filter(|part| part.kind == EXPRESSION) else {
+        return false;
+    };
+    let own = types.type_of(&receiver.span).is_some_and(|ty| ty.name == AUTO_CLOSEABLE);
+    own || types
+        .members_of(&receiver.span)
+        .is_some_and(|members| members.ancestors.iter().any(|ty| ty.name == AUTO_CLOSEABLE))
+}
+
+/// Reports `x.close()` in a `finally` block where `x` is an `AutoCloseable`.
+pub fn close_in_finally() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == "finallyBlock")
+            .into_iter()
+            .flat_map(|visit| all_descendants(visit.node))
+            .filter(|node| node.kind == EXPRESSION && text(node).ends_with(".close()"))
+            .filter(|node| closeable(node, types))
+            .map(|node| node.span)
+            .collect()
+    })
+}
+
+/// What `close-in-finally` reads.
+#[must_use]
+pub fn close_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Members])
+}
+
+const BYTE_BITS: usize = 8;
+const SUM_PARTS: usize = 3;
+const TYPE_TYPE: &str = "typeType";
+
+fn shifted_by_a_byte(operand: &SyntaxNode, shift: &JavaRegex) -> bool {
+    shift
+        .captures(&text(operand))
+        .is_some_and(|found| found.text(1).parse::<usize>().is_ok_and(|bits| bits >= BYTE_BITS))
+}
+
+fn is_byte(operand: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    types
+        .type_of(&operand.span)
+        .is_some_and(|ty| ty.primitive && ty.name == "byte" && ty.array_depth == 0)
+}
+
+/// Reports `(x << 8) + b` where `b` is a byte, which sign-extends.
+pub fn byte_add() -> TypedFind {
+    let shift = pattern("<<(\\d+)\\)?$");
+    Box::new(move |root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|sum| {
+                let parts = &sum.children;
+                parts.len() == SUM_PARTS
+                    && text(&parts[1]) == "+"
+                    && (shifted_by_a_byte(&parts[0], &shift) && is_byte(&parts[2], types)
+                        || shifted_by_a_byte(&parts[2], &shift) && is_byte(&parts[0], types))
+            })
+            .map(|sum| sum.span)
+            .collect()
+    })
+}
+
+/// What `byte-add` reads.
+#[must_use]
+pub fn byte_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Type])
+}
+
+fn same_static_type(operand: &SyntaxNode, target: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let written = if target.kind == TYPE_TYPE {
+        Some(target)
+    } else {
+        all_descendants(target).into_iter().find(|node| node.kind == TYPE_TYPE)
+    };
+    let declared = written.and_then(|node| types.type_of(&node.span));
+    let actual = types.type_of(&operand.span);
+    matches!((declared, actual), (Some(d), Some(a)) if !a.primitive && a.name == d.name && a.array_depth == d.array_depth)
+}
+
+/// Reports `x instanceof T` where the static type of `x` is already `T`.
+pub fn redundant_instanceof() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|test| {
+                let parts = &test.children;
+                (1..parts.len().saturating_sub(1))
+                    .find(|&i| text(&parts[i]) == "instanceof")
+                    .is_some_and(|i| same_static_type(&parts[0], &parts[i + 1], types))
+            })
+            .map(|test| test.span)
+            .collect()
+    })
+}
+
+/// What `redundant-instanceof` reads.
+#[must_use]
+pub fn instanceof_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION, TYPE_TYPE], &[FactKind::Type])
+}
+
+fn constant_integer(argument: &SyntaxNode, types: &UnitTypeFacts) -> Option<i64> {
+    match types.constant(&argument.span)? {
+        ConstantValue::Long(n) => Some(*n),
+        ConstantValue::Double(d) => Some(*d as i64),
+        _ => None,
+    }
+}
+
+fn substring_outside(length: i64, index: &[i64]) -> bool {
+    match index {
+        [from] => *from < 0 || *from > length,
+        [from, to] => *from < 0 || *to > length || from > to,
+        _ => false,
+    }
+}
+
+fn range_violated(method: &str, length: i64, index: &[i64]) -> bool {
+    match method {
+        "charAt" | "codePointAt" => matches!(index, [at] if *at < 0 || *at >= length),
+        "substring" => substring_outside(length, index),
+        _ => false,
+    }
+}
+
+fn string_out_of_range(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let (Some(receiver), Some(invoked)) = (
+        call.children.first().filter(|part| part.kind == EXPRESSION),
+        call.children.iter().find(|part| part.kind == METHOD_CALL),
+    ) else {
+        return false;
+    };
+    let Some(ConstantValue::Text(constant)) = types.constant(&receiver.span) else {
+        return false;
+    };
+    let length = i64::try_from(constant.encode_utf16().count()).unwrap_or(i64::MAX);
+    let method = invoked
+        .children
+        .iter()
+        .find(|c| c.kind == IDENTIFIER)
+        .map(text)
+        .unwrap_or_default();
+    let arguments: Vec<&SyntaxNode> = descendants(invoked, "expressionList")
+        .first()
+        .map(|list| list.children.iter().filter(|c| c.kind == EXPRESSION).collect())
+        .unwrap_or_default();
+    let indexes: Option<Vec<i64>> = arguments.iter().map(|a| constant_integer(a, types)).collect();
+    indexes.is_some_and(|index| range_violated(&method, length, &index))
+}
+
+/// Reports `charAt`, `codePointAt` and `substring` of a constant string with an index outside it.
+pub fn string_range() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|call| string_out_of_range(call, types))
+            .map(|call| call.span)
+            .collect()
+    })
+}
+
+/// What `string-range` reads.
+#[must_use]
+pub fn string_range_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Constant])
+}
+
+const TIME_METHODS: [&str; 3] = ["ofEpochMilli", "ofEpochSecond", "setTime"];
+const FLOATING: [&str; 4] = ["float", "double", "java.lang.Float", "java.lang.Double"];
+
+fn only_argument(owner: &SyntaxNode) -> Option<&SyntaxNode> {
+    let list = descendants(owner, "expressionList").into_iter().next()?;
+    let arguments: Vec<&SyntaxNode> = list.children.iter().filter(|c| c.kind == EXPRESSION).collect();
+    (arguments.len() == 1).then(|| arguments[0])
+}
+
+fn time_argument(time: &SyntaxNode) -> Option<&SyntaxNode> {
+    if let Some(creator) = time.children.iter().find(|c| c.kind == CREATOR) {
+        let date = all_descendants(creator).into_iter().any(|node| {
+            let written = text(node);
+            node.kind == "createdName" && written.ends_with("Date") && !written.ends_with("SqlDate")
+        });
+        return if date { only_argument(creator) } else { None };
+    }
+    time.children
+        .iter()
+        .filter(|c| c.kind == METHOD_CALL)
+        .find(|c| c.children.iter().any(|id| id.kind == IDENTIFIER && TIME_METHODS.contains(&text(id).as_str())))
+        .and_then(only_argument)
+}
+
+fn int_product(argument: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    argument.children.len() == SUM_PARTS
+        && text(&argument.children[1]) == "*"
+        && types.type_of(&argument.span).is_some_and(|ty| ty.primitive && ty.name == "int")
+}
+
+/// Reports an absolute time built from an `int` product, which overflows before it widens.
+pub fn time_from_int() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|time| time_argument(time).is_some_and(|argument| int_product(argument, types)))
+            .map(|time| time.span)
+            .collect()
+    })
+}
+
+fn floating_operand(conditional: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let Some(first) = conditional.children.first().and_then(|condition| condition.children.first()) else {
+        return false;
+    };
+    types
+        .type_of(&first.span)
+        .is_some_and(|ty| ty.array_depth == 0 && FLOATING.contains(&ty.name.as_str()))
+}
+
+/// Reports `a < b ? -1 : a > b ? 1 : 0` in `compareTo` or `compare` over floating operands.
+pub fn floating_compare_to() -> TypedFind {
+    let idiom = pattern("^(.+)<(.+)\\?-1:\\1>\\2\\?1:0$|^(.+)>(.+)\\?1:\\3<\\4\\?-1:0$");
+    Box::new(move |root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .filter(|visit| idiom.is_whole_match(&text(visit.node)))
+            .filter(|visit| {
+                let method = visit.ancestors.iter().rfind(|a| a.kind == METHOD_DECLARATION);
+                method.is_some_and(|m| COMPARE_NAMES.contains(&name(m).as_str()))
+                    && floating_operand(visit.node, types)
+            })
+            .map(|visit| visit.node.span)
+            .collect()
+    })
+}
+
+const ARRAY_SUPERTYPES: [&str; 3] = ["java.lang.Object", "java.lang.Cloneable", "java.io.Serializable"];
+
+fn array_types_differ(left: &TypeRef, right: &TypeRef, arrays_vs_other: bool) -> bool {
+    let (left_array, right_array) = (left.array_depth > 0, right.array_depth > 0);
+    if arrays_vs_other {
+        let other = if left_array { right } else { left };
+        return left_array != right_array && !ARRAY_SUPERTYPES.contains(&other.name.as_str());
+    }
+    left_array
+        && right_array
+        && (left.primitive || right.primitive)
+        && (left.array_depth != right.array_depth || left.name != right.name)
+}
+
+fn equals_mismatch(call: &SyntaxNode, types: &UnitTypeFacts, arrays_vs_other: bool) -> bool {
+    let (Some(receiver), Some(invoked)) = (
+        call.children.first().filter(|part| part.kind == EXPRESSION),
+        call.children.iter().find(|part| part.kind == METHOD_CALL),
+    ) else {
+        return false;
+    };
+    let arguments: Vec<&SyntaxNode> = descendants(invoked, "expressionList")
+        .first()
+        .map(|list| list.children.iter().filter(|c| c.kind == EXPRESSION).collect())
+        .unwrap_or_default();
+    let named_equals = invoked.children.iter().any(|c| c.kind == IDENTIFIER && text(c) == "equals");
+    if arguments.len() != 1 || !named_equals {
+        return false;
+    }
+    matches!(
+        (types.type_of(&receiver.span), types.type_of(&arguments[0].span)),
+        (Some(l), Some(r)) if array_types_differ(l, r, arrays_vs_other)
+    )
+}
+
+/// Reports `a.equals(b)` where no value can be both: `arrays_vs_other` selects an array against a
+/// type no array has, otherwise two arrays of different primitive element types or depths.
+pub fn array_equals(arrays_vs_other: bool) -> TypedFind {
+    Box::new(move |root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|call| equals_mismatch(call, types, arrays_vs_other))
+            .map(|call| call.span)
+            .collect()
+    })
 }

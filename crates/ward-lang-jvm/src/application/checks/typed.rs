@@ -21,7 +21,7 @@ use crate::domain::checks::shape;
 use crate::domain::checks::structure;
 use crate::domain::checks::simple as syntax;
 use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
-use crate::domain::checks::support::{TypedCheck, TypedFind};
+use crate::domain::checks::support::{TypedCheck, TypedFind, TypedHitCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
     BodyError, BuiltCheck, CheckFactory, RuleBody, node_filter,
@@ -161,10 +161,58 @@ fn unsecured_cookie(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn for_override(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = TypedHitCheck::new(body.required("message")?, misc::calls_need(), misc::for_override());
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn format_string(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let find = crate::domain::checks::format_string::format_string(
+        body.strings("declaring-types")?.into_iter().collect(),
+        body.strings("names")?.into_iter().collect(),
+    );
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        crate::domain::checks::format_string::need(),
+        find,
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn for_loop_can_be_foreach(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = crate::domain::checks::foreach::ForeachCheck::new(body.required("message")?);
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn array_equals(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let mismatch = body.required("mismatch")?;
+    let arrays_vs_other = match mismatch.as_str() {
+        "array-and-non-array" => true,
+        "incompatible-arrays" => false,
+        other => return Err(BodyError::Invalid(format!("unknown array-equals mismatch '{other}'"))),
+    };
+    let check = TypedCheck::new(body.required("message")?, misc::byte_need(), misc::array_equals(arrays_vs_other));
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 fn misc_checks() -> Vec<(String, CheckFactory)> {
     vec![
         ("array-receiver-call".to_owned(), CheckFactory::new(array_receiver_call)),
         ("unsecured-cookie".to_owned(), CheckFactory::new(unsecured_cookie)),
+        ("compare-to-zero".to_owned(), simple(misc::compare_need, misc::compare_to_zero)),
+        ("string-instantiation".to_owned(), simple(misc::string_need, misc::string_instantiation)),
+        ("unnecessary-varargs-array".to_owned(), simple(misc::varargs_need, misc::unnecessary_varargs_array)),
+        ("must-invoke-super".to_owned(), simple(misc::super_need, misc::must_invoke_super)),
+        ("for-override".to_owned(), CheckFactory::new(for_override)),
+        ("close-in-finally".to_owned(), simple(misc::close_need, misc::close_in_finally)),
+        ("for-loop-can-be-foreach".to_owned(), CheckFactory::new(for_loop_can_be_foreach)),
+        ("string-range".to_owned(), simple(misc::string_range_need, misc::string_range)),
+        ("time-from-int".to_owned(), simple(misc::byte_need, misc::time_from_int)),
+        ("floating-compare-to".to_owned(), simple(misc::byte_need, misc::floating_compare_to)),
+        ("array-equals".to_owned(), CheckFactory::new(array_equals)),
+        ("byte-add".to_owned(), simple(misc::byte_need, misc::byte_add)),
+        ("redundant-instanceof".to_owned(), simple(misc::instanceof_need, misc::redundant_instanceof)),
+        ("format-string".to_owned(), CheckFactory::new(format_string)),
         ("check-result-set".to_owned(), simple(misc::calls_need, misc::check_result_set)),
         ("enum-comparison".to_owned(), simple(misc::calls_and_shapes_need, misc::enum_comparison)),
         ("use-enum-collections".to_owned(), simple(misc::shapes_need, misc::use_enum_collections)),
@@ -315,7 +363,7 @@ fn message_only(find: Find) -> CheckFactory {
     })
 }
 
-fn with_limit(key: &'static str, build: fn(usize) -> FindBoxed) -> CheckFactory {
+pub(super) fn with_limit(key: &'static str, build: fn(usize) -> FindBoxed) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
         let max = body.integer(key)?;
         let message = body.required("message")?.replace("{max}", &max.to_string());
@@ -349,13 +397,14 @@ fn syntax_checks() -> Vec<(String, CheckFactory)> {
     all.extend(name_checks());
     all.extend(block_checks());
     all.extend(class_checks());
+    all.extend(super::statements::checks());
     all.extend(declared_checks());
     all.extend(structure_checks());
     all.extend(body_checks());
     all
 }
 
-fn plain(build: fn() -> FindBoxed) -> CheckFactory {
+pub(super) fn plain(build: fn() -> FindBoxed) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
         let check = FindCheck::new(body.required("message")?, build());
         Ok(BuiltCheck::Unit(Box::new(check)))
@@ -429,7 +478,7 @@ const ILLEGAL_TYPES: [&str; 12] = [
     "java.util.TreeSet",
 ];
 
-fn built(body: &RuleBody, find: FindBoxed) -> Result<BuiltCheck, BodyError> {
+pub(super) fn built(body: &RuleBody, find: FindBoxed) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(FindCheck::new(body.required("message")?, find))))
 }
 
@@ -518,7 +567,7 @@ fn block_checks() -> Vec<(String, CheckFactory)> {
 }
 
 /// A check name and the finder that takes no parameters.
-type Plain = (&'static str, fn() -> FindBoxed);
+pub(super) type Plain = (&'static str, fn() -> FindBoxed);
 
 fn class_checks() -> Vec<(String, CheckFactory)> {
     let table: [Plain; 11] = [

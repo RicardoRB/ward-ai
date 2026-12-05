@@ -100,8 +100,9 @@ jobs:
             fi
             scope=(--in-diff change.diff)
           fi
+          # Exit 2 means missed mutants and 3 timeouts; the summary job applies the threshold.
           cargo mutants --workspace --jobs 2 --shard ${{ matrix.shard }}/8 "${scope[@]}" \
-            --cargo-arg=--locked || test $? -eq 2
+            --cargo-arg=--locked || test $? -eq 2 -o $? -eq 3
           for kind in caught missed timeout; do
             cat "mutants.out/$kind.txt" 2>/dev/null | wc -l > "counts/$kind"
           done
