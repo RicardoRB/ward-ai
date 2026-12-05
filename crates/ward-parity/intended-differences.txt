@@ -1,0 +1,4 @@
+# Intended differences between the 0.12.x jar and the Rust binary, one per line:
+#   <project> | <JSON location> | <reason>
+# The location is a path such as checks[1].findings[0].message; it covers everything below it.
+# The syntax-error finding of a broken file needs no entry: the harness ignores its line, column and message.
