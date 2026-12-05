@@ -80,8 +80,8 @@ fn calls_on_array(
             .children
             .iter()
             .any(|child| child.kind == IDENTIFIER && text(child) == method)
-        && argument_count(invoked) == arguments
-        && types
+            && argument_count(invoked) == arguments
+            && types
             .type_of(&first.span)
             .is_some_and(|ty| ty.array_depth > 0)
 }
@@ -153,8 +153,8 @@ fn compares_enum(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
         .find(|child| child.kind == EXPRESSION)
         .is_some_and(|receiver| is_enum(receiver, types))
         || super::call_match::call_arguments(call)
-            .iter()
-            .any(|node| is_enum(node, types))
+        .iter()
+        .any(|node| is_enum(node, types))
 }
 
 /// What `use-enum-collections` reads.

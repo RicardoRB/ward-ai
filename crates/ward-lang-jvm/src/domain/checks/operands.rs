@@ -82,8 +82,8 @@ fn reported(
         && range.is_some_and(|range| {
             (!both
                 || facts
-                    .type_of(&right.span)
-                    .is_some_and(|ty| types.contains_key(&ty.name)))
+                .type_of(&right.span)
+                .is_some_and(|ty| types.contains_key(&ty.name)))
                 && outside_range(right, *range)
         })
 }
@@ -161,9 +161,9 @@ fn typed_reported(
         .iter()
         .any(|c| c.kind == "identifier" && method.is_whole_match(&text(c)))
         && receiver
-            .text
-            .as_ref()
-            .is_none_or(|p| p.is_whole_match(&text(target)))
+        .text
+        .as_ref()
+        .is_none_or(|p| p.is_whole_match(&text(target)))
         && receiver.type_name.as_ref().is_none_or(|p| {
             facts
                 .type_of(&target.span)
@@ -193,8 +193,8 @@ fn argument_fits(arguments: &[&SyntaxNode], argument: &Argument, facts: &UnitTyp
     };
     (argument.types.is_empty()
         || facts
-            .type_of(&node.span)
-            .is_some_and(|ty| argument.types.contains(&ty.name)))
+        .type_of(&node.span)
+        .is_some_and(|ty| argument.types.contains(&ty.name)))
         && argument
             .text
             .as_ref()
