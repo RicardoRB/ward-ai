@@ -3,6 +3,7 @@
 mod ancestor;
 mod batch1;
 mod batch10;
+mod batch11;
 mod batch2;
 mod batch3;
 mod batch5;
@@ -11,11 +12,11 @@ mod batch8;
 mod batch9;
 pub mod bodies;
 pub mod class_index;
+mod class_model;
 mod class_protocol;
 mod class_rules;
 mod docstring;
 mod dunder;
-mod exceptions;
 mod formats;
 mod handlers;
 pub mod helpers;
@@ -33,6 +34,7 @@ pub use batch7::{consecutive_statements, metaclass_argument, unpacking_count, un
 pub use batch8::*;
 pub use batch9::*;
 pub use batch10::*;
+pub use batch11::*;
 pub use class_protocol::class_protocol;
 pub use class_rules::{class_override, same_module_call};
 pub use docstring::docstring_check;

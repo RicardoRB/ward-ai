@@ -191,6 +191,7 @@ fn every_implemented_python_rule_matches_its_fixtures() {
     let mut tally: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     let mut failures = Vec::new();
     let mut pending = 0;
+    let mut pending_names: BTreeMap<String, Vec<RuleCapability>> = BTreeMap::new();
     let mut other = 0;
     let mut awaiting = 0;
     for rule in rules() {
@@ -205,6 +206,10 @@ fn every_implemented_python_rule_matches_its_fixtures() {
         }
         if check != "forbidden-node" && !known.contains(&check) {
             pending += 1;
+            pending_names
+                .entry(check)
+                .or_default()
+                .push(rule.capability());
             continue;
         }
         let entry = tally.entry(check).or_default();
@@ -223,6 +228,9 @@ fn every_implemented_python_rule_matches_its_fixtures() {
     }
     for (check, (passed, total)) in &tally {
         eprintln!("fixtures {check}: {passed}/{total}");
+    }
+    for (check, rules) in &pending_names {
+        eprintln!("pending {check}: {} {:?}", rules.len(), rules[0]);
     }
     eprintln!(
         "fixtures pending (check not ported): {pending}; awaiting a view: {awaiting}; other matchers: {other}"

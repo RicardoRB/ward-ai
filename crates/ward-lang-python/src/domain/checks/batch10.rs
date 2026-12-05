@@ -1,5 +1,5 @@
 //! Exceptions handled in the wrong order and context managers without cleanup.
-use super::exceptions::{ancestors, canonical};
+use super::helpers::{ancestors, canonical};
 use super::helpers::{defined_name, of_kinds};
 use super::shapes::top_level_arguments;
 use super::support::{Hit, Pattern, java_pattern};
@@ -59,7 +59,7 @@ fn shadowed_handlers(
         else {
             continue;
         };
-        let name = canonical(&text(kind)).to_owned();
+        let name = canonical(&text(kind));
         let above = ancestors(&name, bases);
         if caught.iter().any(|c| above.contains(c)) {
             found.push(Hit::at(kind.span));
