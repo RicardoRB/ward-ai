@@ -1,5 +1,7 @@
 //! The scenarios of #1039 against fake Ward programs (shell scripts that print canned JSON), so
 //! they need no jar. `tests/altered-candidate.sh` runs the real jar against an altered wrapper.
+// The fake programs are shell scripts, so these scenarios run on Unix only.
+#![cfg(unix)]
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;

@@ -41,9 +41,9 @@ jobs:
             ward-windows-x86_64.zip ward-windows-x86_64.zip.sha256 | sort > expected.txt
           ls assets | sort > actual.txt
           diff expected.txt actual.txt
-          # The checksum files read `<hash>  <archive name>`, as shasum writes them.
+          # The checksum files read `<hash>  <archive name>`, as shasum writes them (CRLF on Windows, as in 0.12.x).
           for sum in assets/*.sha256; do
-            test "$(cut -d ' ' -f 3 "$sum")" = "$(basename "$sum" .sha256)"
+            test "$(cut -d ' ' -f 3 "$sum" | tr -d '\r')" = "$(basename "$sum" .sha256)"
           done
 
   install:
