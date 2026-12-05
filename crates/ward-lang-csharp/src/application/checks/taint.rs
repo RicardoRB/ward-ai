@@ -14,9 +14,14 @@ fn bundled(path: &str) -> Option<String> {
     Some(text.to_owned())
 }
 
+/// The specification files of the C# rules, by path.
+#[must_use]
+pub fn csharp_spec_source() -> SpecSource {
+    Arc::new(bundled)
+}
+
 /// The `taint` check over the specifications of the C# rules.
 #[must_use]
 pub fn csharp_taint_provider() -> TaintCheckProvider {
-    let source: SpecSource = Arc::new(bundled);
-    TaintCheckProvider::new(source)
+    TaintCheckProvider::new(csharp_spec_source())
 }
