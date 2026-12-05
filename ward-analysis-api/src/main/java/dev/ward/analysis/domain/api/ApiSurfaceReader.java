@@ -13,7 +13,7 @@ public interface ApiSurfaceReader {
 
   /**
    * Returns the types the units declare that are part of an API, with their API members, ordered by
-   * qualified name.
+   * qualified name. The result must be deterministic and identical across multiple calls for the same input.
    *
    * @param units the source files, all of {@link #language()}
    * @param frontend parses a unit

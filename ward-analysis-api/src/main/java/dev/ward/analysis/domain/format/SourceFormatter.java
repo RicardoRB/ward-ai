@@ -6,7 +6,8 @@ import java.util.List;
 /**
  * Rewrites the whitespace of one language's source. A formatter changes only line breaks,
  * indentation and spaces, and never a token; {@code FormatSafety} in the engine checks that before
- * any result is written.
+ * any result is written. The formatter must be idempotent: formatting the output of a format call
+ * must return {@link FormatResult.Unchanged}.
  */
 public interface SourceFormatter {
   /**
