@@ -1,7 +1,8 @@
 //! The `ward` gate: chooses the rules of the check, runs them over the project's source units and
 //! reports the findings.
 
-use super::ports::{ProjectReads, RuleToolkit};
+use super::ports::{ProjectManifests, RuleConfigurationFiles, RuleToolkit, SourceUnits};
+use crate::domain::config::WardError;
 use super::results;
 use crate::domain::config::AnalysisSettings;
 use crate::domain::gate::{GateResult, GateStatus, QualityGate};
@@ -9,7 +10,10 @@ use crate::domain::project::Project;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::rc::Rc;
-use ward_analysis_api::domain::ir::{AnalysisFinding, SourceUnit, finding_order};
+use ward_analysis_api::application::sha256;
+use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit, finding_order};
+use ward_analysis_api::domain::port::DependencySupport;
+use ward_analysis_engine::application::rule::FrontendSupport;
 use ward_analysis_engine::application::selection::RuleSet;
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleRunResult};
 
@@ -19,7 +23,10 @@ pub struct AnalysisGate {
     settings: AnalysisSettings,
     focus: Vec<String>,
     toolkit: Rc<RuleToolkit>,
-    files: ProjectReads,
+    sources: Rc<dyn SourceUnits>,
+    configurations: Rc<dyn RuleConfigurationFiles>,
+    openapi: bool,
+    manifests: Option<Rc<dyn ProjectManifests>>,
 }
 
 impl AnalysisGate {
@@ -28,20 +35,38 @@ impl AnalysisGate {
         settings: AnalysisSettings,
         focus: &[String],
         toolkit: Rc<RuleToolkit>,
-        files: ProjectReads,
+        files: (Rc<dyn SourceUnits>, Rc<dyn RuleConfigurationFiles>),
     ) -> AnalysisGate {
-        AnalysisGate { name: name.to_owned(), settings, focus: focus.to_vec(), toolkit, files }
+        AnalysisGate { name: name.to_owned(), settings, focus: focus.to_vec(), toolkit, sources: files.0, configurations: files.1, openapi: false, manifests: None }
+    }
+
+    /// Runs only the OpenAPI rules the rule file chooses, as `openapi-lint` does; by default the
+    /// OpenAPI rules are left out, since they read one specification, not the source files.
+    pub fn only_openapi(mut self) -> AnalysisGate {
+        self.openapi = true;
+        self
+    }
+
+    /// The same gate handing the project checks the manifest files `manifests` reads, such as
+    /// `package.json`.
+    pub fn with_manifests(mut self, manifests: Rc<dyn ProjectManifests>) -> AnalysisGate {
+        self.manifests = Some(manifests);
+        self
     }
 
     /// The rules of the check: the file selects and tunes them, else the check's own list, else all.
     fn rule_set(&self, root: &Path) -> Result<RuleSet, Vec<String>> {
         let catalog = &self.toolkit.catalog;
-        let set = match self.files.configurations.read(root, self.settings.rules_file.as_deref()) {
-            Some(file) if !self.settings.rules.is_empty() => return Err(vec![both(&self.name, file.name())]),
+        let set = match self.configurations.read(root, self.settings.rules_file.as_deref()) {
+            Some(file) if !self.settings.rules.is_empty() => return Err(vec![listed_with_file(&self.name, file.name())]),
             Some(file) => RuleSet::resolve(&file, catalog, 0, &[]),
             None => RuleSet::of(self.listed(catalog)?),
         };
         if set.problems().is_empty() { Ok(set) } else { Err(set.problems().to_vec()) }
+    }
+
+    fn in_scope(&self, rule: &RuleDefinition) -> bool {
+        rule.languages().contains(&AnalysisLanguage::OpenApi) == self.openapi
     }
 
     fn listed(&self, catalog: &[RuleDefinition]) -> Result<Vec<RuleDefinition>, Vec<String>> {
@@ -55,15 +80,35 @@ impl AnalysisGate {
             .collect()
     }
 
-    fn analyse(&self, units: &[SourceUnit], files: &ProjectFiles, rules: &[RuleDefinition], set: &RuleSet) -> RuleRunResult {
+    /// What 0.12.x's gate runs: the per-unit rules through the result cache, then the rules over the
+    /// whole project (project rules, unused definitions and import cycles from the summaries,
+    /// duplicate code). The cache key of a unit holds the project's digest and what the unit
+    /// follows into other files.
+    fn analyse(&self, root: &Path, units: &[SourceUnit], project: &ProjectFiles, rules: &[RuleDefinition], set: &RuleSet) -> RuleRunResult {
         let toolkit = &self.toolkit;
-        let run = toolkit.engine.run(units, &toolkit.frontends, rules);
+        let names: BTreeSet<String> = toolkit.frontends.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
+        // Each language's analyses also know the classes and names the other files declare.
+        let files = self.sources.manifests(root, &names);
+        let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| support.for_units(units, &files)).collect();
+        let dependencies: Vec<DependencySupport> = toolkit.dependencies.iter().flat_map(|adapters| adapters.for_project(root, units)).collect();
+        let engine = toolkit.engine.clone().with_dependencies(dependencies.clone());
+        let cache = toolkit.caches.open(root);
+        let cached = engine.run_cached(units, &frontends, rules, cache.as_ref(), &project_version(&toolkit.version, &frontends));
+        log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
+        let run = cached.result;
         let mut findings = run.findings().to_vec();
-        findings.extend(toolkit.engine.run_project_with_files(units, &toolkit.frontends, rules, files));
+        findings.extend(engine.run_project_with_files(units, &frontends, rules, project));
+        findings.extend(engine.run_symbols(units, &frontends, &dependencies, rules, &files));
+        findings.extend(engine.run_duplicates(units, &frontends, rules));
         findings.sort_by(finding_order);
         findings.dedup();
         let kept = self.focused(excluded(findings, set));
         RuleRunResult::new(kept, run.execution_errors().to_vec(), run.not_run().to_vec())
+    }
+
+    /// The manifest files the project checks read; none without a manifest reader.
+    fn project_files(&self, root: &Path) -> Result<ProjectFiles, WardError> {
+        self.manifests.as_ref().map_or_else(|| Ok(ProjectFiles::empty()), |manifests| manifests.read(root, &self.toolkit.manifests()))
     }
 
     /// Keeps the findings in the edited files. Execution errors and rules that did not run stay, so
@@ -93,15 +138,28 @@ impl QualityGate for AnalysisGate {
             Ok(set) => set,
             Err(problems) => return results::configuration_error(&self.name, &problems),
         };
-        let rules: Vec<RuleDefinition> = set.rules().iter().filter(|rule| rule.capability() != RuleCapability::Text).cloned().collect();
+        let rules: Vec<RuleDefinition> = set.rules().iter().filter(|rule| rule.capability() != RuleCapability::Text && self.in_scope(rule)).cloned().collect();
         log::debug!("event=ward-gate rules={}", rules.len());
-        let read = self.files.sources.read(&project.root, &self.toolkit.languages());
-        let files = read.and_then(|units| Ok((units, self.files.manifests.read(&project.root, &self.toolkit.manifests())?)));
+        let read = self.sources.read(&project.root, &self.toolkit.languages());
+        let files = read.and_then(|units| Ok((units, self.project_files(&project.root)?)));
         match files {
-            Ok((units, manifests)) => results::result(&self.name, &self.analyse(&units, &manifests, &rules, &set), &rules),
+            Ok((units, manifests)) => results::result(&self.name, &self.analyse(&project.root, &units, &manifests, &rules, &set), &rules),
             Err(error) => GateResult { summary: Some(error.0.clone()), stderr: error.0, ..GateResult::new(&self.name, GateStatus::ExecutionError) },
         }
     }
+}
+
+/// The engine version joined with the project digest of each language, so a result is not reused
+/// after the classes or names the project declares change.
+fn project_version(engine: &str, frontends: &[FrontendSupport]) -> String {
+    let digest: Vec<String> = frontends
+        .iter()
+        .map(|support| {
+            let scopes = support.scopes().map(|scopes| scopes.project_digest()).unwrap_or_default();
+            scopes + &support.flow().map(|flow| flow.project_digest()).unwrap_or_default()
+        })
+        .collect();
+    if digest.iter().all(String::is_empty) { engine.to_owned() } else { format!("{engine}+{}", sha256(&digest.join("|"))) }
 }
 
 fn excluded(findings: Vec<AnalysisFinding>, set: &RuleSet) -> Vec<AnalysisFinding> {
@@ -116,7 +174,8 @@ fn excluded(findings: Vec<AnalysisFinding>, set: &RuleSet) -> Vec<AnalysisFindin
     findings.into_iter().filter(|finding| !leaves_out(finding)).collect()
 }
 
-fn both(check: &str, file: &str) -> String {
+/// The problem of a check that lists rules in ward.toml while its rule file exists.
+pub fn listed_with_file(check: &str, file: &str) -> String {
     format!("ward.toml: [checks.{check}] rules: the list is set in ward.toml and {file} exists; remove it and select rules in {file} under [select]")
 }
 
@@ -145,11 +204,13 @@ mod tests {
     use crate::domain::project::{BuildTool, Framework, Language};
     use std::path::PathBuf;
     use std::sync::Arc;
+    use crate::application::analysis::AnalysisCaches;
     use ward_analysis_api::domain::ir::{AnalysisLanguage, AnalysisSeverity, FindingDetail};
     use ward_analysis_api::domain::ir::SyntaxNode;
     use ward_analysis_api::domain::ir::Span;
     use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
     use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine};
+    use ward_analysis_api::domain::port::AnalysisCache;
     use ward_analysis_engine::application::selection::RuleConfigFile;
     use ward_analysis_engine::domain::check::ProjectCheck;
     use ward_analysis_engine::domain::rule::ProjectMatch;
@@ -181,10 +242,6 @@ mod tests {
         }
     }
 
-    fn no_manifests() -> Rc<Manifests> {
-        Rc::new(Manifests(Ok(ProjectFiles::empty()), RefCell::new(Vec::new())))
-    }
-
     /// Reports each manifest it is given at the first file.
     struct EachManifest;
 
@@ -211,6 +268,21 @@ mod tests {
         }
     }
 
+    struct NoCaches;
+
+    impl AnalysisCaches for NoCaches {
+        fn open(&self, _: &Path) -> Arc<dyn AnalysisCache> {
+            struct Nothing;
+            impl AnalysisCache for Nothing {
+                fn read(&self, _: &str) -> Option<String> {
+                    None
+                }
+                fn write(&self, _: &str, _: &str) {}
+            }
+            Arc::new(Nothing)
+        }
+    }
+
     struct Configuration(Option<(String, String)>);
 
     impl RuleConfigurationFiles for Configuration {
@@ -229,12 +301,15 @@ mod tests {
             frontends: Vec::<FrontendSupport>::new(),
             catalog: vec![rule("ward:python/a"), rule("ward:python/b")],
             catalog_errors: errors.iter().map(|e| (*e).to_owned()).collect(),
+            dependencies: Vec::new(),
+            caches: Box::new(NoCaches),
+            version: "test".to_owned(),
         })
     }
 
     fn gate(settings: AnalysisSettings, errors: &[&str], units: Result<Vec<SourceUnit>, String>, file: Option<(&str, &str)>) -> GateResult {
         let configuration = file.map(|(name, text)| (name.to_owned(), text.to_owned()));
-        let files = ProjectReads { sources: Rc::new(Sources(units)), manifests: no_manifests(), configurations: Rc::new(Configuration(configuration)) };
+        let files = (Rc::new(Sources(units)) as Rc<dyn SourceUnits>, Rc::new(Configuration(configuration)) as Rc<dyn RuleConfigurationFiles>);
         let gate = AnalysisGate::new("ward", settings, &[], toolkit(errors), files);
         assert_eq!(gate.name(), "ward");
         gate.execute(&Project::new(PathBuf::from("/p"), Language::Python, BuildTool::Pip, Framework::None))
@@ -302,7 +377,7 @@ mod tests {
             let detail = FindingDetail { rule_id: "ward:python/a".to_owned(), severity: AnalysisSeverity::Error, message: "m".to_owned() };
             AnalysisFinding::new(detail, Some(file.to_owned()), Some((1, 1))).expect("finding")
         };
-        let files = ProjectReads { sources: Rc::new(Sources(Ok(Vec::new()))), manifests: no_manifests(), configurations: Rc::new(Configuration(None)) };
+        let files = (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
         let focused = AnalysisGate::new("ward", settings(&[], &[]), &["a.py".to_owned()], toolkit(&[]), files);
         let kept = focused.focused(vec![finding("a.py"), finding("b.py")]);
         assert_eq!(kept.len(), 1);
@@ -318,10 +393,13 @@ mod tests {
             frontends: vec![FrontendSupport::new(AnalysisLanguage::Python, frontend).with_manifests(["package.json".to_owned()])],
             catalog: vec![rule],
             catalog_errors: Vec::new(),
+            dependencies: Vec::new(),
+            caches: Box::new(NoCaches),
+            version: "test".to_owned(),
         });
         let units = Ok(vec![SourceUnit::new("a.py", AnalysisLanguage::Python, "x = 1\n").expect("unit")]);
-        let files = ProjectReads { sources: Rc::new(Sources(units)), manifests, configurations: Rc::new(Configuration(None)) };
-        let gate = AnalysisGate::new("ward", settings(&[], &[]), &[], toolkit, files);
+        let files = (Rc::new(Sources(units)) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+        let gate = AnalysisGate::new("ward", settings(&[], &[]), &[], toolkit, files).with_manifests(manifests);
         gate.execute(&Project::new(PathBuf::from("/p"), Language::Python, BuildTool::Pip, Framework::None))
     }
 

@@ -92,6 +92,6 @@ fn single_valid(token: &str) -> bool {
 fn multi_valid(first: &str, second: &str, tokens: &[&str]) -> bool {
     first.starts_with(SECTION_PREFIX)
         || matches!(first, "billing" | "shipping")
-            && (BILLING_AND_SHIPPING_ADDRESS.contains(&second) || VALID_VALUES.contains(&second))
+        && (BILLING_AND_SHIPPING_ADDRESS.contains(&second) || VALID_VALUES.contains(&second))
         || tokens.iter().all(|token| VALID_VALUES.contains(token))
 }

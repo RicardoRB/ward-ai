@@ -229,7 +229,7 @@ impl AriaHiddenOnFocusableCheck {
             });
         reading == TabIndexReading::NonNegative
             || reading != TabIndexReading::Blocked
-                && !elements::element_not_interactive(self.0.table(), element)
+            && !elements::element_not_interactive(self.0.table(), element)
     }
 }
 

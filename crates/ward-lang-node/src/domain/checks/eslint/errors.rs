@@ -84,9 +84,9 @@ impl CatchParameterAssignCheck {
             .first()
             .is_some_and(|first| leaf_text(first) == name)
             && node
-                .children
-                .iter()
-                .any(|child| WRITES.contains(&child.kind.as_str()))
+            .children
+            .iter()
+            .any(|child| WRITES.contains(&child.kind.as_str()))
     }
 }
 

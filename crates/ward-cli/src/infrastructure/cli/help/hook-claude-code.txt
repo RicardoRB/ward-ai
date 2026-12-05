@@ -1,0 +1,10 @@
+Usage: ward hook claude-code [--event-stdin] [--verbose] [-C=<dir>]
+                             [--learn-after=<threshold>]
+Run the Claude Code edit/write and stop hook.
+  -C, --directory=<dir>   Run as if started in <dir> (default: current
+                            directory).
+      --event-stdin       Read the Claude Code hook event JSON from stdin (used
+                            by generated hooks).
+      --learn-after=<threshold>
+
+      --verbose           Enable diagnostic logs on stderr.

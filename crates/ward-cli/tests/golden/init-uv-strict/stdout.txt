@@ -1,0 +1,15 @@
+Selected quality gate 'mypy': AVAILABLE
+Selected quality gate 'pytest': AVAILABLE
+Selected quality gate 'coverage': AVAILABLE
+Selected quality gate 'mutmut': AVAILABLE
+Created ROOT/ward.toml
+Updated the Python ward dependency group with tools:
+- mypy
+- pytest
+- coverage
+- mutmut
+Wrote Ward section: ROOT/.gitignore
+Wrote Ward section: ROOT/.editorconfig
+Integration: Created Ward-owned Claude Code edit/write integration (or refreshed it).
+ROOT/.claude/settings.json
+ROOT/.claude/hooks/ward-edit-write

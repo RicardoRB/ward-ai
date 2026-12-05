@@ -98,10 +98,10 @@ pub fn hidden(element: &SyntaxNode) -> bool {
             .is_none_or(|literal| !(literal.is_empty() || literal == "false"));
     aria_hidden
         || jsx::element_name(element) == "input"
-            && facts
-                .literals
-                .get("type")
-                .is_some_and(|kind| kind == "hidden")
+        && facts
+            .literals
+            .get("type")
+            .is_some_and(|kind| kind == "hidden")
 }
 
 /// Whether the element is editable: contentEditable set to the static value true.
@@ -150,7 +150,7 @@ pub fn static_element(table: &AriaRoleTable, element: &SyntaxNode, source: &str)
     !STATIC_BY_NAME.contains(&name)
         && (NOT_STATIC_BY_NAME.contains(&name)
             || role_of(table, element, source)
-                .is_none_or(|role| role == "presentation" || role == "generic"))
+            .is_none_or(|role| role == "presentation" || role == "generic"))
 }
 
 /// Whether `raw` is a valid value of the attribute, as Biome's `AriaValueType::contains` decides

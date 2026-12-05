@@ -310,9 +310,9 @@ fn is_octal(line: &[char], digit: usize) -> bool {
     let first = line[digit];
     ('1'..='7').contains(&first)
         || first == '0'
-            && line
-                .get(digit + 1)
-                .is_some_and(|next| ('0'..='7').contains(next))
+        && line
+            .get(digit + 1)
+            .is_some_and(|next| ('0'..='7').contains(next))
 }
 
 impl RuleCheck for StringEscapeCheck {

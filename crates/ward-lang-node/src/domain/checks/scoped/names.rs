@@ -88,8 +88,8 @@ impl NamespaceAccessCheck {
         let parts = &node.children;
         has_child(node, "'['")
             || parts.len() == 2
-                && parts[1].kind == EXPRESSION
-                && has_child(&parts[1], "arrayLiteral")
+            && parts[1].kind == EXPRESSION
+            && has_child(&parts[1], "arrayLiteral")
     }
 
     fn is_namespace(binding: &Binding) -> bool {
@@ -234,10 +234,10 @@ impl UnassignedVarsCheck {
         child.kind == ARRAY
             || child.kind == OBJECT
             || child.kind == "assignable"
-                && child
-                    .children
-                    .iter()
-                    .any(|c| c.kind == ARRAY || c.kind == OBJECT)
+            && child
+                .children
+                .iter()
+                .any(|c| c.kind == ARRAY || c.kind == OBJECT)
     }
 
     /// The identifier of a declaration without an initializer, when it is a plain name.

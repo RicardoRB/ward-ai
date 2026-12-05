@@ -92,8 +92,8 @@ fn declares_variable(ancestors: &[&SyntaxNode]) -> bool {
     let parent = up(ancestors, PATTERN_LEVEL).kind.as_str();
     parent == "variableDeclaration"
         || parent == "assignable"
-            && ancestors.len() >= MIN_WRAPPED_DEPTH
-            && is_kind(up(ancestors, WRAPPER_PATTERN_LEVEL), "variableDeclaration")
+        && ancestors.len() >= MIN_WRAPPED_DEPTH
+        && is_kind(up(ancestors, WRAPPER_PATTERN_LEVEL), "variableDeclaration")
 }
 
 impl MemberPropertyCheck {

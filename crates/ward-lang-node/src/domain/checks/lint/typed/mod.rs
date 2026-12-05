@@ -118,9 +118,9 @@ fn is_named(ty: &TypeRef, name: &str) -> bool {
     ty.array_depth == 0
         && (ty.name == name
             || ty
-                .name
-                .strip_prefix(name)
-                .is_some_and(|rest| rest.starts_with('<')))
+            .name
+            .strip_prefix(name)
+            .is_some_and(|rest| rest.starts_with('<')))
 }
 
 /// Whether a type is a promise, possibly with its type argument.

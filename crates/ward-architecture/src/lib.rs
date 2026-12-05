@@ -23,7 +23,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
         "ward-lang-android",
         &["ward-analysis-api", "ward-analysis-engine"],
     ),
-    ("ward-native-gates", &["ward-analysis-engine"]),
+    ("ward-native-gates", &["ward-analysis-api", "ward-analysis-engine"]),
     ("ward-lang-jvm", FRONTEND_USERS),
     ("ward-lang-node", FRONTEND_USERS),
     ("ward-lang-python", FRONTEND_USERS),
@@ -199,6 +199,11 @@ fn code_of(line: &str) -> String {
     while at < chars.len() {
         if chars[at] == '/' && chars.get(at + 1) == Some(&'/') {
             break;
+        }
+        if chars[at..].starts_with(&['\'', '"', '\'']) {
+            code.push_str("' '");
+            at += 3;
+            continue;
         }
         at = match raw_string_end(&chars, at).or_else(|| string_end(&chars, at)) {
             Some(end) => {

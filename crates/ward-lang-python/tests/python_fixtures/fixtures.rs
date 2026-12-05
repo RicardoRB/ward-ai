@@ -4,7 +4,7 @@
 //! summary names the families, so a check that lands moves its rules from pending to passing.
 //! `WARD_FIXTURES_CHECK=a,b` limits the run to the rules of those checks.
 
-use super::common::{check_of, engine, repository, rules};
+use super::common::{check_of, dependencies, engine, repository, rules};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -55,8 +55,8 @@ fn positions(
         .expect("name")
         .to_string_lossy()
         .into_owned();
-    let unit = SourceUnit::new(&name, AnalysisLanguage::Python, &text).expect("unit");
-    let units = [unit];
+    let mut units = vec![SourceUnit::new(&name, AnalysisLanguage::Python, &text).expect("unit")];
+    units.extend(peers(file));
     let result = engine.0.run(&units, &engine.1, std::slice::from_ref(rule));
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
         return Err("not run".to_owned());
@@ -64,13 +64,40 @@ fn positions(
     let project = engine
         .0
         .run_project(&units, &engine.1, std::slice::from_ref(rule));
+    let symbols = engine.0.run_symbols(
+        &units,
+        &engine.1,
+        &dependencies(),
+        std::slice::from_ref(rule),
+        &BTreeMap::new(),
+    );
+    let duplicates = engine
+        .0
+        .run_duplicates(&units, &engine.1, std::slice::from_ref(rule));
     Ok(result
         .findings()
         .iter()
         .chain(project.iter())
+        .chain(symbols.iter())
+        .chain(duplicates.iter())
+        .filter(|f| f.file().is_none_or(|path| path == name))
         .filter(|f| f.rule_id() == rule.id())
         .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
         .collect())
+}
+
+/// The files `<stem>_peer.py` beside `file`: the other half of a project rule's fixture.
+fn peers(file: &Path) -> Vec<SourceUnit> {
+    let stem = file.file_stem().expect("stem").to_string_lossy().into_owned();
+    let peer = file.with_file_name(format!("{stem}_peer.py"));
+    fs::read_to_string(&peer)
+        .ok()
+        .and_then(|text| {
+            let name = peer.file_name()?.to_string_lossy().into_owned();
+            SourceUnit::new(&name, AnalysisLanguage::Python, &text).ok()
+        })
+        .into_iter()
+        .collect()
 }
 
 fn cases(directory: &Path) -> Vec<String> {
@@ -151,9 +178,7 @@ fn every_implemented_python_rule_matches_its_fixtures() {
         }
         if check.is_empty() {
             other += 1;
-            continue;
-        }
-        if check != "forbidden-node" && !known.contains(&check) {
+        } else if check != "forbidden-node" && !known.contains(&check) {
             pending += 1;
             pending_names
                 .entry(check)

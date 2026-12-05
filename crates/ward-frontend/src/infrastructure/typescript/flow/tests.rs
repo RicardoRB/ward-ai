@@ -227,14 +227,14 @@ fn a_multibyte_annotation_becomes_one_space_per_utf16_unit() {
     assert_eq!(strip_always("let x: A<😀> = 1;"), "let x        = 1;");
 }
 
-/// Compares with the Java dump under `WARD_FLOW_DUMP` (`<name>.strip` and `<name>.toks` beside
+/// With `WARD_FLOW_DUMP` set, compares with the Java dump in `target/ts-flow-dump` (`<name>.strip` and `<name>.toks` beside
 /// the sources listed in `<dir>/list.txt`); a development aid, skipped when unset.
 #[test]
 fn the_java_dumps_match() {
-    let Some(dir) = std::env::var_os("WARD_FLOW_DUMP") else {
+    if std::env::var_os("WARD_FLOW_DUMP").is_none() {
         return;
-    };
-    let dir = std::path::PathBuf::from(dir);
+    }
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/ts-flow-dump");
     let list = std::fs::read_to_string(dir.join("list.txt")).unwrap();
     let mut failures = Vec::new();
     for line in list.lines() {

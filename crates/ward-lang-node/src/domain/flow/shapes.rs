@@ -136,7 +136,7 @@ pub(super) fn concat_receiver<'t>(callee: &[&'t SyntaxNode]) -> Option<&'t Synta
         && text(callee[1]) == "."
         && text(callee[2]) == "concat"
         && literal_text(callee[0]).is_some())
-    .then(|| callee[0])
+        .then(|| callee[0])
 }
 
 /// The template literal of a `singleExpression` that is one.

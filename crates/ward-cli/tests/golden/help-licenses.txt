@@ -1,0 +1,16 @@
+Usage: ward licenses [-hV] [--verbose] [-C=<dir>] [-o=<file>] [--scopes=<scope>
+                     [,<scope>...]]...
+Write the third-party license notice of the project.
+  -C, --directory=<dir>   Run as if started in <dir> (default: current
+                            directory).
+  -h, --help              Show this help message and exit.
+  -o, --output=<file>     Write the document to <file> instead of standard
+                            output.
+      --scopes=<scope>[,<scope>...]
+                          Only include packages of these scopes: runtime,
+                            provided, test, development (default: every scope).
+  -V, --version           Print version information and exit.
+      --verbose           Enable diagnostic logs on stderr.
+
+Exit codes: 0 = written, 2 = error (for example an unusable dependency
+inventory)

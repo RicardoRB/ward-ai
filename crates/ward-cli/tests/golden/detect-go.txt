@@ -1,0 +1,6 @@
+Project detected
+
+Language:     Go
+Build tool:   Go
+Framework:    None
+Project root: <ROOT>

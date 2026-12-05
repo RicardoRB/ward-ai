@@ -1,0 +1,149 @@
+//! The languages of the Rust build and the one engine that runs their rules, as `BundledLanguages`
+//! joins them in 0.12.x: the core checks once, then each language's own providers, in a registry
+//! that rejects a check name registered twice.
+
+use crate::application::analysis::RuleToolkit;
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::AnalysisLanguage;
+use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_analysis_engine::application::rule::{
+    CheckProvider, CheckRegistry, CoreCheckProvider, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine,
+    SpecSource, TaintCheckProvider, parse_modifier_table,
+};
+use ward_analysis_engine::domain::check::ModifierTable;
+use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition};
+use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_frontend::infrastructure::python::PythonFrontend;
+use ward_frontend::infrastructure::swift::SwiftFrontend;
+use ward_lang_jvm::application::checks::taint::java_spec_source;
+use ward_lang_jvm::application::checks::java_providers;
+use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
+use ward_lang_python::application::checks::python_providers;
+use ward_lang_python::domain::flow::PythonControlFlow;
+use ward_lang_python::domain::scopes::PythonScopes;
+use ward_lang_python::infrastructure::builtins::PythonBuiltins;
+use ward_lang_python::application::checks::taint::python_spec_source;
+use ward_lang_swift::application::checks::swift_providers;
+
+use super::file_cache::FileAnalysisCaches;
+use super::python_dependencies::PythonDependencyAdapters;
+use super::rule_catalog;
+use super::rule_files_bundled::{JVM_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, SWIFT_RULE_FILES};
+
+const JAVA_MODIFIERS: &str = include_str!("../../../../../ward-lang-jvm/src/main/resources/rules/modifiers/java.toml");
+const SWIFT_MODIFIERS: &str = include_str!("../../../../../ward-lang-swift/src/main/resources/rules/modifiers/swift.toml");
+
+/// The templates that name the members of a Python project's objects, read as a source of used names.
+const PYTHON_TEMPLATES: [&str; 5] = ["*.html", "*.jinja", "*.jinja2", "*.j2", "*.txt"];
+
+/// The core provider's name: each language lists it, the registry takes it once.
+const CORE: &str = "core";
+
+/// The name of the taint provider: each language lists its own, the registry takes one.
+const TAINT: &str = "taint";
+
+/// The taint specification files of every bundled language; their paths name the language.
+fn taint_specs() -> SpecSource {
+    let sources = [python_spec_source(), java_spec_source()];
+    Arc::new(move |path: &str| sources.iter().find_map(|source| source(path)))
+}
+
+/// The check providers of every bundled language, the core ones first and once, then one taint
+/// provider over the specifications of all languages.
+fn providers() -> Vec<Box<dyn CheckProvider>> {
+    let languages = [python_providers(), openapi_providers(), java_providers(), swift_providers()];
+    let own = languages.into_iter().flatten().filter(|provider| provider.name() != CORE && provider.name() != TAINT);
+    std::iter::once(Box::new(CoreCheckProvider) as Box<dyn CheckProvider>)
+        .chain(own)
+        .chain(std::iter::once(Box::new(TaintCheckProvider::new(taint_specs())) as Box<dyn CheckProvider>))
+        .collect()
+}
+
+/// The modifier table of each language that has one. Python keeps none, as its toolkit did.
+struct BundledModifiers {
+    java: ModifierTable,
+    swift: ModifierTable,
+}
+
+impl ModifierTables for BundledModifiers {
+    fn for_language(&self, language: AnalysisLanguage) -> ModifierTable {
+        match language {
+            AnalysisLanguage::Java => self.java.clone(),
+            AnalysisLanguage::Swift => self.swift.clone(),
+            _ => ModifierTable::none(),
+        }
+    }
+}
+
+fn modifiers(errors: &mut Vec<String>) -> BundledModifiers {
+    let mut table = |name: &str, text: &str| {
+        parse_modifier_table(name, text).unwrap_or_else(|error| {
+            errors.push(error.to_string());
+            ModifierTable::none()
+        })
+    };
+    BundledModifiers { java: table("modifiers/java.toml", JAVA_MODIFIERS), swift: table("modifiers/swift.toml", SWIFT_MODIFIERS) }
+}
+
+fn rule_files() -> Vec<(&'static str, &'static str)> {
+    PYTHON_RULE_FILES.iter().chain(OPENAPI_RULE_FILES).chain(JVM_RULE_FILES).chain(SWIFT_RULE_FILES).copied().collect()
+}
+
+/// The engine with every bundled frontend and rule. A rule whose check is not ported yet stays in
+/// the catalog: choosing it ends in an execution error that names it, not in a silent pass.
+pub fn bundled_toolkit() -> RuleToolkit {
+    let (catalog, mut catalog_errors) = rule_catalog::load(&rule_files());
+    let tables = modifiers(&mut catalog_errors);
+    let registry = CheckRegistry::new(providers()).unwrap_or_else(|error| {
+        catalog_errors.push(error.to_string());
+        CheckRegistry::empty()
+    });
+    let mut toolkit = toolkit(registry, tables, catalog, catalog_errors);
+    // Kotlin rules share the JVM files but wait for the Kotlin frontend.
+    let languages = toolkit.languages();
+    toolkit.catalog.retain(|rule| rule.languages().iter().any(|language| languages.contains(language)));
+    toolkit
+}
+
+fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleDefinition>, catalog_errors: Vec<String>) -> RuleToolkit {
+    let support = |language, frontend: Arc<dyn LanguageFrontend>| FrontendSupport::new(language, frontend);
+    RuleToolkit {
+        engine: RuleEngine::new(Arc::new(DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(tables)))),
+        frontends: vec![
+            support(AnalysisLanguage::Python, Arc::new(PythonFrontend))
+                .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins))))
+                .with_flow(Arc::new(PythonControlFlow))
+                .with_capabilities([RuleCapability::Symbols, RuleCapability::Taint])
+                .with_manifests(PYTHON_TEMPLATES.map(str::to_owned)),
+            support(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),
+            support(AnalysisLanguage::Java, Arc::new(JavaFrontend)),
+            support(AnalysisLanguage::Swift, Arc::new(SwiftFrontend)),
+        ],
+        catalog,
+        catalog_errors,
+        dependencies: vec![Box::new(PythonDependencyAdapters)],
+        caches: Box::new(FileAnalysisCaches),
+        version: env!("CARGO_PKG_VERSION").to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_rule_file_and_modifier_table_is_read_and_the_core_checks_are_registered_once() {
+        let toolkit = bundled_toolkit();
+        assert!(toolkit.catalog_errors.is_empty(), "{:?}", toolkit.catalog_errors);
+        assert_eq!(providers().iter().filter(|provider| provider.name() == CORE).count(), 1);
+        assert!(CheckRegistry::new(providers()).is_ok());
+    }
+
+    #[test]
+    fn every_rule_language_has_a_frontend() {
+        let toolkit = bundled_toolkit();
+        let languages = toolkit.languages();
+        let missing: Vec<&str> = toolkit.catalog.iter().filter(|rule| !rule.languages().iter().any(|l| languages.contains(l))).map(RuleDefinition::id).collect();
+        assert!(missing.is_empty(), "{missing:?}");
+    }
+}

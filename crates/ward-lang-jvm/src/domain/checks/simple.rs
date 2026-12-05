@@ -1,0 +1,259 @@
+//! Java checks that read only the shape of the tree and report with the rule message.
+use super::jsyntax::{
+    assignment_target, assignments, calls_probable_assertion, name_of, parameter_count,
+    test_methods, top_level, type_modifiers, types,
+};
+use super::members;
+use super::support::{Find, FindBoxed, Hit, all_descendants};
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_engine::domain::check::{text, visits};
+
+fn only<'a>(kind: &str, root: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
+    visits(root, &|k| k == kind)
+        .into_iter()
+        .map(|visit| visit.node)
+        .collect()
+}
+
+/// A type declaration in `package-info.java`.
+pub const PACKAGE_INFO_TYPES: Find = |root, unit| {
+    if !unit.path().ends_with("package-info.java") {
+        return Vec::new();
+    }
+    only("typeDeclaration", root)
+        .into_iter()
+        .map(|node| Hit::at(node.span))
+        .collect()
+};
+
+/// Every top-level type after the first.
+pub const ONE_TOP_LEVEL_CLASS: Find = |root, _| {
+    types(root)
+        .into_iter()
+        .filter(top_level)
+        .skip(1)
+        .map(|visit| Hit::with(visit.node.span, name_of(visit.node)))
+        .collect()
+};
+
+/// A test method that calls nothing like an assertion.
+pub const UNIT_TEST_WITHOUT_ASSERT: Find = |root, _| {
+    test_methods(root)
+        .into_iter()
+        .filter(|method| !calls_probable_assertion(method))
+        .map(|method| Hit::with(method.span, name_of(method)))
+        .collect()
+};
+
+/// A branch or loop statement inside a test method.
+pub const CONTROL_FLOW_IN_TEST: Find = |root, _| {
+    test_methods(root)
+        .into_iter()
+        .flat_map(all_descendants)
+        .filter(|node| {
+            node.kind == "statement"
+                && node.children.iter().any(|c| {
+                    matches!(
+                        c.kind.as_str(),
+                        "'if'" | "'for'" | "'while'" | "'do'" | "'switch'"
+                    )
+                })
+        })
+        .map(|node| Hit::at(node.span))
+        .collect()
+};
+
+/// A comma written directly in an enum declaration, which is the trailing one.
+pub const NO_ENUM_TRAILING_COMMA: Find = |root, _| {
+    only("enumDeclaration", root)
+        .into_iter()
+        .flat_map(|declaration| declaration.children.iter())
+        .filter(|child| child.kind == "','")
+        .map(|child| Hit::at(child.span))
+        .collect()
+};
+
+/// A sealed type that lists no permitted subtypes.
+pub const SEALED_SHOULD_HAVE_PERMITS_LIST: Find = |root, _| {
+    types(root)
+        .into_iter()
+        .filter(|visit| {
+            type_modifiers(visit).iter().any(|m| m == "sealed")
+                && !visit.node.children.iter().any(|c| text(c) == "permits")
+        })
+        .map(|visit| Hit::with(visit.node.span, name_of(visit.node)))
+        .collect()
+};
+
+/// An assignment to the variable of a `catch` clause.
+pub const AVOID_REASSIGNING_CATCH_VARIABLES: Find = |root, _| {
+    let mut hits = Vec::new();
+    for clause in only("catchClause", root) {
+        let name = name_of(clause);
+        hits.extend(
+            assignments(clause)
+                .into_iter()
+                .filter(|assignment| assignment_target(assignment) == name)
+                .map(|assignment| Hit::with(assignment.span, name.clone())),
+        );
+    }
+    hits
+};
+
+/// A method named like `hashCode` that does not return `int` or takes parameters.
+pub const SUSPICIOUS_HASH_CODE_NAME: Find = |root, _| {
+    only("methodDeclaration", root)
+        .into_iter()
+        .filter(|method| {
+            name_of(method).eq_ignore_ascii_case("hashcode")
+                && parameter_count(method) == 0
+                && method.children.first().is_none_or(|ret| text(ret) != "int")
+        })
+        .map(|method| Hit::at(method.span))
+        .collect()
+};
+
+fn static_import_count_inner(max: usize) -> FindBoxed {
+    Box::new(move |root, _| {
+        let count = root
+            .children
+            .iter()
+            .filter(|c| {
+                c.kind == "importDeclaration" && c.children.iter().any(|k| k.kind == "'static'")
+            })
+            .count();
+        if count > max {
+            vec![Hit::with(root.span, count.to_string())]
+        } else {
+            Vec::new()
+        }
+    })
+}
+
+/// More than `max` static imports in the file.
+pub fn static_import_count_limit(max: usize) -> FindBoxed {
+    static_import_count_inner(max)
+}
+
+/// A file with at least `minimum` imports.
+pub fn import_count(minimum: usize) -> FindBoxed {
+    Box::new(move |root, _| {
+        only("compilationunit", root)
+            .into_iter()
+            .filter_map(|unit| {
+                let count = unit
+                    .children
+                    .iter()
+                    .filter(|c| c.kind == "importDeclaration")
+                    .count();
+                (count >= minimum).then(|| Hit::with(unit.span, count.to_string()))
+            })
+            .collect()
+    })
+}
+
+fn assertion_count(method: &SyntaxNode) -> usize {
+    all_descendants(method)
+        .into_iter()
+        .filter(|node| {
+            node.kind == "methodCall"
+                && node
+                    .children
+                    .iter()
+                    .any(|c| c.kind == "identifier" && text(c).starts_with("assert"))
+        })
+        .count()
+}
+
+/// A test method with more than `max` assertions.
+pub fn unit_test_assert_count(max: usize) -> FindBoxed {
+    Box::new(move |root, _| {
+        test_methods(root)
+            .into_iter()
+            .filter_map(|method| {
+                let count = assertion_count(method);
+                (count > max).then(|| Hit::with(method.span, count.to_string()))
+            })
+            .collect()
+    })
+}
+
+/// A second and later `getInstance` method of a class.
+pub const SINGLE_METHOD_SINGLETON: Find = |root, _| {
+    only("classDeclaration", root)
+        .into_iter()
+        .flat_map(|class| {
+            let methods: Vec<&SyntaxNode> = members::body(class)
+                .map(members::members)
+                .unwrap_or_default()
+                .into_iter()
+                .map(members::declaration_of)
+                .filter(|d| d.kind == members::METHOD && name_of(d) == "getInstance")
+                .collect();
+            methods
+                .into_iter()
+                .skip(1)
+                .map(|m| Hit::at(m.span))
+                .collect::<Vec<_>>()
+        })
+        .collect()
+};
+
+/// A `@SuppressWarnings` annotation or a `NOPMD` comment.
+pub const UNNECESSARY_WARNING_SUPPRESSION: Find = |root, _| {
+    let mut hits = Vec::new();
+    for node in all_descendants(root) {
+        let comment = node.kind == "comment";
+        let body = if comment {
+            node.fields.get("text").cloned().unwrap_or_default()
+        } else {
+            text(node)
+        };
+        let reported = if comment {
+            !body.starts_with("/**") && body.contains("NOPMD")
+        } else {
+            node.kind == "annotation" && body.contains("SuppressWarnings")
+        };
+        if reported {
+            hits.push(Hit::with(node.span, body));
+        }
+    }
+    hits
+};
+
+fn modifier_words(node: &SyntaxNode) -> Vec<String> {
+    node.children
+        .iter()
+        .filter(|c| c.kind == "modifier" || c.kind == "classOrInterfaceModifier")
+        .map(text)
+        .collect()
+}
+
+/// A protected member of a final class, unless it overrides.
+pub const PROTECTED_IN_FINAL: Find = |root, _| {
+    let mut hits = Vec::new();
+    for visit in visits(root, &|k| k == "classDeclaration") {
+        let wrapper = visit
+            .ancestors
+            .iter()
+            .rev()
+            .find(|a| a.kind == "classBodyDeclaration" || a.kind == "typeDeclaration");
+        if !wrapper.is_some_and(|w| modifier_words(w).iter().any(|m| m == "final")) {
+            continue;
+        }
+        let members = members::body(visit.node)
+            .map(members::members)
+            .unwrap_or_default();
+        hits.extend(
+            members
+                .into_iter()
+                .filter(|member| {
+                    let words = modifier_words(member);
+                    words.iter().any(|m| m == "protected")
+                        && !words.iter().any(|m| m == "@Override")
+                })
+                .map(|member| Hit::at(member.span)),
+        );
+    }
+    hits
+};

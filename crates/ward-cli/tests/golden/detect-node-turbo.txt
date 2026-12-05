@@ -1,0 +1,8 @@
+Project detected
+
+Language:     TypeScript
+Build tool:   npm
+Framework:    None
+Task runner:  Turborepo
+Node:         24
+Project root: <ROOT>

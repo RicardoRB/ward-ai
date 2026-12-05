@@ -1,8 +1,8 @@
 //! Reports each selected node that lacks what a requirement asks for.
-use super::{NodeFilter, RuleCheck, Visit};
-use crate::domain::rule::RuleMatch;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use super::{NodeFilter, RuleCheck, Visit};
+use crate::domain::rule::RuleMatch;
 
 /// What a node must have; every non-empty part must hold.
 #[derive(Debug, Clone, Default)]

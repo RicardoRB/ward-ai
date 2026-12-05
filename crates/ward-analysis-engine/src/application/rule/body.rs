@@ -143,6 +143,19 @@ impl RuleBody {
         }
     }
 
+    /// A required list of strings, in the order the body gives them.
+    ///
+    /// # Errors
+    /// Fails when the key is missing or is not a list of strings.
+    pub fn string_list(&self, key: &str) -> Result<Vec<String>, BodyError> {
+        match self.table.get(key) {
+            Some(Value::Array(items)) => items.iter().map(|item| strings_item(key, item)).collect(),
+            _ => Err(BodyError::missing(format!(
+                "'{key}' must be a list of strings"
+            ))),
+        }
+    }
+
     /// A table of strings, empty when the key is absent.
     ///
     /// # Errors
@@ -156,20 +169,6 @@ impl RuleBody {
                 .collect(),
             Some(_) => Err(BodyError::missing(format!(
                 "'{key}' must be a table of strings"
-            ))),
-        }
-    }
-
-    /// A list of strings in its order, empty when the key is absent.
-    ///
-    /// # Errors
-    /// Fails when the value is not a list of strings.
-    pub fn string_list(&self, key: &str) -> Result<Vec<String>, BodyError> {
-        match self.table.get(key) {
-            None => Ok(Vec::new()),
-            Some(Value::Array(items)) => items.iter().map(|item| strings_item(key, item)).collect(),
-            Some(_) => Err(BodyError::missing(format!(
-                "'{key}' must be a list of strings"
             ))),
         }
     }

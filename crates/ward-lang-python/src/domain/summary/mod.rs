@@ -1,0 +1,27 @@
+//! What a Python file offers to the rest of the project: its summary.
+
+mod definitions;
+mod imports;
+mod members;
+
+use super::exports;
+use ward_analysis_api::domain::ir::{FileSummary, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::port::FileSummarizer;
+
+/// Summarizes a Python file from its syntax tree: its imports, exported names, declared functions
+/// and classes, and used names.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct PythonFileSummarizer;
+
+impl FileSummarizer for PythonFileSummarizer {
+    fn summarize(&self, unit: &SourceUnit, tree: &SyntaxNode) -> FileSummary {
+        FileSummary {
+            path: unit.path().to_owned(),
+            exports: exports::exported(tree),
+            imports: imports::references(tree),
+            declared: definitions::declared(tree),
+            used_names: definitions::used_names(tree),
+            assigned_names: std::collections::BTreeSet::new(),
+        }
+    }
+}

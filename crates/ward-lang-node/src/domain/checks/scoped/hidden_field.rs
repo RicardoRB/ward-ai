@@ -27,9 +27,9 @@ fn is_constructor(element: &SyntaxNode) -> bool {
     code(element).iter().any(|part| {
         part.kind == "constructorDeclaration"
             || part.kind == METHOD
-                && leaf_texts(part)
-                    .first()
-                    .is_some_and(|first| first == "constructor")
+            && leaf_texts(part)
+                .first()
+                .is_some_and(|first| first == "constructor")
     })
 }
 

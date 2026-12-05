@@ -173,7 +173,7 @@ impl B<'_, '_> {
         if self.ts()
             && e.kind() == "assignment_expression"
             && let Some(left) =
-                field(e, "left").filter(|l| matches!(l.kind(), "array_pattern" | "object_pattern"))
+            field(e, "left").filter(|l| matches!(l.kind(), "array_pattern" | "object_pattern"))
         {
             return statement(self.binding_statement(n, e, left));
         }

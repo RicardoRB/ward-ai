@@ -37,8 +37,9 @@ impl NativeGates for EngineNativeGates {
                 check.analysis.clone(),
                 focus,
                 Rc::clone(&self.toolkit),
-                self.files.clone(),
-            )),
+                (Rc::clone(&self.files.sources), Rc::clone(&self.files.configurations)),
+            )
+            .with_manifests(Rc::clone(&self.files.manifests))),
             "ward-format" => Box::new(FormatGate::new(&check.name, Rc::clone(&self.format), focus)),
             _ => self.others.create(check, focus),
         }

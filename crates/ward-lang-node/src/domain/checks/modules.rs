@@ -191,11 +191,11 @@ impl GlobalDirnameFilenameCheck {
     fn declares_module_item(node: &SyntaxNode) -> bool {
         matches!(node.kind.as_str(), "importStatement" | "exportStatement")
             || node.kind == "sourceElement"
-                && node
-                    .children
-                    .first()
-                    .is_some_and(|first| text(first) == "export")
-            || node.children.iter().any(Self::declares_module_item)
+            && node
+                .children
+                .first()
+                .is_some_and(|first| text(first) == "export")
+                || node.children.iter().any(Self::declares_module_item)
     }
 }
 

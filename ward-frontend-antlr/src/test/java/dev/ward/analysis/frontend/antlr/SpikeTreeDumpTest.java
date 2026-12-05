@@ -17,8 +17,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Writes the syntax tree that rules see, one node per line, for every Python, Java, TypeScript and
- * JavaScript file under the folders of {@code -Dward.spike.dump.in} (separated by the path
+ * Writes the syntax tree that rules see, one node per line, for every Python, Java, C#, TypeScript
+ * and JavaScript file under the folders of {@code -Dward.spike.dump.in} (separated by the path
  * separator) into {@code -Dward.spike.dump.out}. The tree-sitter spike of the Rust migration compares its own
  * dump of the same files with these. Skipped unless both properties are set.
  */
@@ -29,12 +29,22 @@ class SpikeTreeDumpTest {
   private static final long NANOS_PER_MILLI = 1_000_000L;
   private static final Map<String, AnalysisLanguage> LANGUAGES =
       Map.of(
-          ".py", AnalysisLanguage.PYTHON,
-          ".java", AnalysisLanguage.JAVA,
-          ".ts", AnalysisLanguage.TYPESCRIPT,
-          ".tsx", AnalysisLanguage.TYPESCRIPT,
-          ".js", AnalysisLanguage.JAVASCRIPT,
-          ".jsx", AnalysisLanguage.JAVASCRIPT
+          ".py",
+          AnalysisLanguage.PYTHON,
+          ".java",
+          AnalysisLanguage.JAVA,
+          ".swift",
+          AnalysisLanguage.SWIFT,
+          ".cs",
+          AnalysisLanguage.CSHARP,
+          ".ts",
+          AnalysisLanguage.TYPESCRIPT,
+          ".tsx",
+          AnalysisLanguage.TYPESCRIPT,
+          ".js",
+          AnalysisLanguage.JAVASCRIPT,
+          ".jsx",
+          AnalysisLanguage.JAVASCRIPT
       );
 
   private static final Logger LOG = Logger.getLogger(SpikeTreeDumpTest.class.getName());

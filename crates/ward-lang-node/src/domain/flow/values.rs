@@ -281,6 +281,6 @@ pub(crate) fn sink_value(expression: &SyntaxNode, first: bool) -> Option<&Syntax
     } else {
         Vec::new()
     };
-    let argument = if first { values.first() } else { values.last() }?;
+    let argument = if first { values.first() } else { values.last() } ?;
     Some(first_of(&parts(argument), SINGLE).unwrap_or(argument))
 }

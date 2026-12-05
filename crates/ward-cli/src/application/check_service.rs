@@ -1,6 +1,7 @@
 //! The `check` use case: detect the project, select the gates, run them and report.
 
-use crate::application::gates::{GateFactory, SkippedQualityGate, TypedQualityGate};
+use crate::application::gates::{GateFactory, GatePreflight, SkippedQualityGate, TypedQualityGate};
+use crate::application::run_mode::RunMode;
 use crate::application::runner::{self, CheckProgress};
 use crate::application::selection;
 use crate::domain::config::{ConfigurationReader, GateConfiguration, WardConfiguration, WardError, EDIT_PROFILE};
@@ -9,6 +10,7 @@ use crate::domain::partial::{GatePlan, PartialCheckPlan, PathExistence, Scope};
 use crate::domain::paths;
 use crate::domain::project::{Project, ProjectInspection};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 /// What a caller chooses for one run.
 #[derive(Debug, Clone, Default)]
@@ -18,6 +20,8 @@ pub struct CheckRunOptions {
     pub gates: Vec<String>,
     /// `--max-findings`; without it `max-findings` of `ward.toml` decides.
     pub max_findings: Option<usize>,
+    /// `--offline`: no network request.
+    pub offline: bool,
 }
 
 /// Caps the findings each gate lists; 0 lists all.
@@ -32,6 +36,8 @@ pub struct CheckService {
     reader: Box<dyn ConfigurationReader>,
     factory: GateFactory,
     existence: Box<dyn PathExistence>,
+    mode: Rc<RunMode>,
+    preflight: Option<Box<dyn GatePreflight>>,
 }
 
 impl CheckService {
@@ -41,7 +47,26 @@ impl CheckService {
         factory: GateFactory,
         existence: Box<dyn PathExistence>,
     ) -> CheckService {
-        CheckService { inspection, reader, factory, existence }
+        CheckService { inspection, reader, factory, existence, mode: Rc::new(RunMode::default()), preflight: None }
+    }
+
+    /// Checks the enabled gates against the project before any of them is created.
+    pub fn with_preflight(mut self, preflight: Box<dyn GatePreflight>) -> CheckService {
+        self.preflight = Some(preflight);
+        self
+    }
+
+    fn verify<'a>(&self, project: &Project, checks: impl Iterator<Item = &'a GateConfiguration>) -> Result<(), WardError> {
+        let Some(preflight) = &self.preflight else {
+            return Ok(());
+        };
+        checks.filter(|check| check.enabled).try_for_each(|check| preflight.verify(check, project))
+    }
+
+    /// Shares the mode that the gates read with the service, which sets it from the options.
+    pub fn with_run_mode(mut self, mode: Rc<RunMode>) -> CheckService {
+        self.mode = mode;
+        self
     }
 
     /// Runs the gates the options select. The `edit` profile runs as a partial check without paths.
@@ -51,6 +76,7 @@ impl CheckService {
     }
 
     pub fn check(&self, start: &Path, options: &CheckRunOptions, progress: &mut dyn CheckProgress) -> Result<CheckReport, WardError> {
+        self.mode.use_offline(options.offline);
         if options.profiles.iter().any(|profile| profile == EDIT_PROFILE) {
             return self.check_partial(start, &[], options, progress);
         }
@@ -58,6 +84,7 @@ impl CheckService {
         let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &options.profiles, &options.gates)? else {
             return Ok(CheckReport::new(project, Vec::new()));
         };
+        self.verify(&project, selected.checks.iter())?;
         let gates = self.factory.create(&selected, &[]);
         let results = runner::run(&project, &gates, options.fail_fast, progress);
         Ok(CheckReport::new(project, limited(results, options.max_findings.unwrap_or(selected.max_findings))))
@@ -72,6 +99,7 @@ impl CheckService {
         options: &CheckRunOptions,
         progress: &mut dyn CheckProgress,
     ) -> Result<CheckReport, WardError> {
+        self.mode.use_offline(options.offline);
         let project = self.detect(start)?;
         let profiles = if options.profiles.is_empty() { vec![EDIT_PROFILE.to_owned()] } else { options.profiles.clone() };
         let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &profiles, &options.gates)? else {
@@ -82,6 +110,7 @@ impl CheckService {
         } else {
             PartialCheckPlan::create(&project.root, &selected.checks, paths, self.existence.as_ref())
         };
+        self.verify(&project, selected.checks.iter().filter(|check| !skipped(check, &plan)))?;
         let gates = self.partial_gates(&selected, &plan);
         let results = runner::run(&project, &gates, options.fail_fast, progress);
         let results = limited(results, options.max_findings.unwrap_or(selected.max_findings));
@@ -303,6 +332,20 @@ mod tests {
     }
 
     #[test]
+    fn the_offline_option_reaches_the_shared_run_mode_for_full_and_partial_runs() {
+        let mode = Rc::new(RunMode::default());
+        let setup = setup(Some(project()), vec![check("a", "command", &["default", "edit"], None)]);
+        let service = setup.service.with_run_mode(Rc::clone(&mode));
+        let offline = CheckRunOptions { offline: true, ..options(&[]) };
+        service.check(Path::new("/p"), &offline, &mut NoProgress).unwrap();
+        assert!(mode.offline());
+        service.check_partial(Path::new("/p"), &[], &options(&[]), &mut NoProgress).unwrap();
+        assert!(!mode.offline());
+        service.check_partial(Path::new("/p"), &[], &offline, &mut NoProgress).unwrap();
+        assert!(mode.offline());
+    }
+
+    #[test]
     fn a_full_run_executes_the_selected_command_gates() {
         let setup = setup(Some(project()), vec![check("a", "command", &["default"], None), check("b", "command", &["ci"], None)]);
         let report = setup.service.check(Path::new("/p"), &options(&[]), &mut NoProgress).unwrap();
@@ -345,6 +388,8 @@ mod tests {
         assert_eq!(setup.focus.borrow().as_slice(), [vec!["src/a.py".to_owned()]]);
         let scopes: Vec<Option<GateScope>> = report.results.iter().map(|r| r.scope).collect();
         assert_eq!(scopes, [Some(GateScope::Narrowed), Some(GateScope::Narrowed), Some(GateScope::Skipped)]);
-        assert_eq!(report.partial_paths, ["src/a.py", "/elsewhere/x"]);
+        // A path outside the project is reported as the platform writes it.
+        let outside = crate::domain::paths::normalize(Path::new("/elsewhere/x")).to_string_lossy().into_owned();
+        assert_eq!(report.partial_paths, ["src/a.py".to_owned(), outside]);
     }
 }

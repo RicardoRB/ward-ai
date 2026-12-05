@@ -1,16 +1,67 @@
 //! The names a file lists in a literal `__all__`.
 
-use super::syntax::{children, dotted_name, text, tokens};
-use ward_analysis_api::domain::ir::SyntaxNode;
+use super::syntax::{children, dotted_name, is_identifier, text, tokens};
+use ward_analysis_api::domain::ir::{Symbol, SyntaxNode};
 
 const VALUE_INDEX: usize = 2;
 const MIN_LIST_TOKENS: usize = 2;
+const ASSIGNMENT_PARTS: usize = 2;
 const MIN_STRING_LENGTH: usize = 2;
 
 /// The names of the first top-level `__all__ = [...]` made only of plain strings.
 #[must_use]
 pub fn declared_all(tree: &SyntaxNode) -> Option<Vec<String>> {
     top_level_statements(tree).into_iter().find_map(literal_all)
+}
+
+/// The exports of the module `tree`; a literal `__all__` replaces them.
+#[must_use]
+pub fn exported(tree: &SyntaxNode) -> Vec<Symbol> {
+    let mut names = Vec::new();
+    let mut all = Vec::new();
+    let mut literal = false;
+    for statement in top_level_statements(tree) {
+        names.extend(definition(statement));
+        if let Some(listed) = literal_all(statement) {
+            literal = true;
+            all.extend(listed.into_iter().map(|name| symbol(name, statement)));
+        }
+    }
+    if literal { all } else { names }
+}
+
+fn symbol(name: String, statement: &SyntaxNode) -> Symbol {
+    Symbol {
+        name,
+        span: statement.span,
+        kind: String::new(),
+        detail: String::new(),
+    }
+}
+
+/// The names a top-level statement defines: a function, a class or an assignment target.
+fn definition(statement: &SyntaxNode) -> Vec<Symbol> {
+    match statement.kind.as_str() {
+        "decorated" => statement.children.iter().flat_map(definition).collect(),
+        "funcdef" | "classdef" => children(statement, "name")
+            .into_iter()
+            .take(1)
+            .map(|name| symbol(dotted_name(name), statement))
+            .collect(),
+        "expr_stmt" => assigned_name(statement).into_iter().collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The target of `name = value` or `name: type = value`; augmented ones define none.
+fn assigned_name(statement: &SyntaxNode) -> Option<Symbol> {
+    let parts = &statement.children;
+    if parts.len() < ASSIGNMENT_PARTS {
+        return None;
+    }
+    let target = dotted_name(&parts[0]);
+    let assigns = text(&parts[1]) == "=" || parts[1].kind == "annassign";
+    (assigns && is_identifier(&target)).then(|| symbol(target, statement))
 }
 
 /// The statements at the top of the file: compound statements and the parts of simple lines.

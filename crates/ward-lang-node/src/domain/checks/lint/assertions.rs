@@ -127,7 +127,7 @@ impl PreferAsConstCheck {
         (parts.len() == INFIX_PARTS
             && is_token(parts.get(1), "as")
             && is_same_literal(&parts[0], &parts[2]))
-        .then(|| &parts[2])
+            .then(|| &parts[2])
     }
 
     fn declared_type(node: &SyntaxNode) -> Option<&SyntaxNode> {

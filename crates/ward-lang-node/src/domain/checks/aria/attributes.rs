@@ -184,9 +184,9 @@ impl RuleCheck for VoidElementChildrenCheck {
                     .filter(|child| child.kind == jsx::OPENING)
                     .any(|opening| selected_by(&self.elements, opening))
                     && element
-                        .children
-                        .iter()
-                        .any(|child| child.kind != jsx::OPENING && child.kind != jsx::CLOSING)
+                    .children
+                    .iter()
+                    .any(|child| child.kind != jsx::OPENING && child.kind != jsx::CLOSING)
             })
             .collect();
         all(nodes, &self.message)

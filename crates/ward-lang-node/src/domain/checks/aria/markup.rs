@@ -194,9 +194,9 @@ fn tag_text(tag: &SyntaxNode, source: &str) -> Option<String> {
 fn tag_hidden(tag: &SyntaxNode, source: &str) -> bool {
     jsx::truthy_attribute(tag, "aria-hidden", source).is_some()
         || jsx::element_name(tag) == "input"
-            && jsx::attribute_named(tag, "type")
-                .and_then(|kind| jsx::raw_literal(kind, source))
-                .is_some_and(|kind| kind == "hidden")
+        && jsx::attribute_named(tag, "type")
+            .and_then(|kind| jsx::raw_literal(kind, source))
+            .is_some_and(|kind| kind == "hidden")
 }
 
 /// Lower-cases the text, drops the punctuation Biome drops, and collapses the spaces.

@@ -98,15 +98,16 @@ pub fn comment_globals(text: &str) -> BTreeSet<String> {
     let mut from = 0;
     while let Some(found) = text[from..].find("/*") {
         let start = from + found + 2;
-        let Some(body) = global_body(&text[start..]) else {
-            from = start;
-            continue;
+        from = match global_body(&text[start..]) {
+            None => start,
+            Some(body) => {
+                let Some(end) = text[start + body..].find("*/") else {
+                    break;
+                };
+                declare_list(&text[start + body..start + body + end], &mut names);
+                start + body + end + 2
+            }
         };
-        let Some(end) = text[start + body..].find("*/") else {
-            break;
-        };
-        declare_list(&text[start + body..start + body + end], &mut names);
-        from = start + body + end + 2;
     }
     names
 }

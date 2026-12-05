@@ -1,10 +1,17 @@
 //! Runs a parsed command line: the usage and help paths, and `ward check`.
 
 use super::args::{self, Action, CheckArgs, Format, Topic};
-use super::{detect_command, emit, format_command, help, json, sarif, text};
+use super::integrate_command::AgentServices;
+use super::doctor_command::{self, DoctorServices};
+use super::{init_command, hook_command, integrate_command, detect_command, document_command, emit, format_command, loop_command, help, json, rules_command, sarif, text, vulnerabilities_command};
 use crate::application::check_service::{CheckRunOptions, CheckService};
+use crate::application::documents::Documents;
 use crate::application::format::FormatService;
+use crate::application::prompt_guard::PromptGuard;
+use crate::application::quality_loop::QualityLoop;
+use crate::application::rules::RulesService;
 use crate::application::runner::{CheckProgress, NoProgress};
+use crate::application::vulnerabilities::VulnerabilityDatabases;
 use crate::domain::config::WardError;
 use crate::domain::gate::{CheckReport, GateResult, ReportSink};
 use crate::domain::paths;
@@ -19,9 +26,21 @@ const ERROR: i32 = 2;
 /// The use cases and ports of a run.
 pub struct Services {
     pub check: CheckService,
+    pub documents: Box<dyn Documents>,
+    pub vulnerabilities: Box<dyn VulnerabilityDatabases>,
+    pub quality_loop: QualityLoop,
+    /// The guard of the agent prompt hooks.
+    pub prompts: PromptGuard,
+    pub rules: RulesService,
     pub format: Rc<FormatService>,
     pub sink: Box<dyn ReportSink>,
     pub version: String,
+    /// `ward integrate` and `ward hook`.
+    pub agents: AgentServices,
+    /// `ward doctor`.
+    pub doctor: DoctorServices,
+    /// `ward init`.
+    pub init: crate::application::init::service::InitService,
 }
 
 /// What the process gives a run: its directory and `$WARD_JOBS`.
@@ -64,7 +83,17 @@ fn dispatch(action: Action, env: &Environment, services: &Services, out: &mut dy
         }
         Action::Error { message, topic } => usage_error(err, &message, topic),
         Action::Format(args) => format_command::run(&args, env, &services.format, out, err),
+        Action::Loop(args) => loop_command::run(&args, env, services, out, err),
+        Action::Rules(args) => rules_command::run(&args, env, services, out, err),
+        Action::VulnerabilitiesUpdate(directory) => vulnerabilities_command::run(directory.as_deref(), env, services, out, err),
         Action::Detect(directory) => detect_command::run(directory.as_deref(), env, services, out),
+        Action::Doctor(directory) => doctor_command::run(directory.as_deref(), env, services, out),
+        Action::Sbom(args) => document_command::run(document_command::Kind::Sbom, &args, env, services, out, err),
+        Action::Licenses(args) => document_command::run(document_command::Kind::Licenses, &args, env, services, out, err),
+        Action::Init(args) => init_command::run(&args, env, services, out, err),
+        Action::Integrate(args) => integrate_command::run(&args, env, services, out, err),
+        Action::Hook(args) => hook_command::run(&args, env, services, out, err),
+        Action::Silent(code) => code,
         Action::Other(name) => unavailable(err, &name),
         Action::Check(check) => run_check(&check, env, services, out, err),
     }
@@ -138,6 +167,7 @@ fn execute(check: &CheckArgs, env: &Environment, service: &CheckService, progres
         fail_fast: check.fail_fast,
         gates: check.gates.iter().map(|g| g.trim().to_owned()).collect(),
         max_findings: check.max_findings.and_then(|max| usize::try_from(max).ok()),
+        offline: check.offline,
     };
     let start = check.directory.clone().unwrap_or_else(|| env.directory.clone());
     if check.paths.is_empty() {

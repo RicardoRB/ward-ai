@@ -130,7 +130,7 @@ fn unsafe_value_positions(body: &str, file: &Path) -> Vec<String> {
     let graphs = NodeControlFlow::new().lower(&unit, &parsed.tree).graphs;
     let views = UnitViews {
         scopes: None,
-        flow: Some(FlowView { graphs }),
+        flow: Some(FlowView { graphs, related: std::sync::Arc::default() }),
     };
     check
         .matches_viewed(&parsed.tree, &unit, &views)

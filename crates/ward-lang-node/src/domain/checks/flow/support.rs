@@ -118,7 +118,7 @@ fn collect_super_calls<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>
             .children
             .first()
             .is_some_and(|callee| first_leaf(callee).kind == "'super'")
-        && node.children.iter().any(|child| child.kind == "arguments");
+            && node.children.iter().any(|child| child.kind == "arguments");
     if call {
         found.push(node);
     }
@@ -131,7 +131,7 @@ fn collect_super_calls<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>
 pub(super) fn is_class(node: &SyntaxNode) -> bool {
     node.kind == "classDeclaration"
         || node.kind == "singleExpression"
-            && node.children.iter().any(|child| child.kind == "'class'")
+        && node.children.iter().any(|child| child.kind == "'class'")
 }
 
 /// A class extends a base when its heritage has an extends clause, or its tail has `extends`.
@@ -151,9 +151,9 @@ pub(super) fn has_child(node: &SyntaxNode, kind: &str) -> bool {
 pub(super) fn is_constructor(node: &SyntaxNode) -> bool {
     node.kind == "constructorDeclaration"
         || node.kind == "methodDefinition"
-            && node.children.iter().any(|child| {
-                child.kind == "classElementName"
-                    && first_leaf(child).fields.get("text").map(String::as_str)
-                        == Some("constructor")
-            })
+        && node.children.iter().any(|child| {
+            child.kind == "classElementName"
+                && first_leaf(child).fields.get("text").map(String::as_str)
+                == Some("constructor")
+        })
 }

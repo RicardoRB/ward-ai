@@ -117,7 +117,7 @@ fn returns_only_cache(tokens: &Tokens<'_>, cache: &str, key: &str) -> bool {
     (0..tokens.size()).all(|index| {
         !tokens.is_keyword(index, "return")
             || tokens.is(index + 1, &[cache, "[", key, "]"])
-                && ENDS.contains(&tokens.text(index + INDEXED + 1))
+            && ENDS.contains(&tokens.text(index + INDEXED + 1))
     })
 }
 

@@ -1,17 +1,19 @@
 name: Rust
 
 on:
+  workflow_dispatch:
   pull_request:
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml", "ward-cli/src/test/resources/corpus/**"]
   push:
     branches: [main, "0.*"]
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml", "ward-cli/src/test/resources/corpus/**"]
 
 permissions:
   contents: read
 
 env:
   CARGO_TERM_COLOR: always
+  MAVEN_ARGS: -ntp -Daether.connector.http.retryHandler.count=10
 
 jobs:
   test:
@@ -53,19 +55,136 @@ jobs:
         run: |
           awk -F: '/^BRF:/{f+=$2} /^BRH:/{h+=$2} END{p=100*h/f; print "branches " p "%"; exit (p<75)}' .ward/reports/coverage.lcov
 
-  mutants:
-    name: cargo-mutants (60)
+  # The workspace has over 12,000 mutants and each runs its package's tests, so the work is split
+  # into 8 shards. A push mutates only the Rust lines it changes; pull requests into main, pushes
+  # to main and manual runs mutate the whole workspace.
+  mutants-shard:
+    name: cargo-mutants shard ${{ matrix.shard }}/8
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 150
+    env:
+      FULL: >-
+        ${{ github.event_name == 'workflow_dispatch'
+        || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        || (github.event_name == 'pull_request' && github.base_ref == 'main') }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: rustup show active-toolchain || rustup toolchain install
       - run: cargo install --locked cargo-mutants@27.1.0
-      - name: Mutate and require a 60 % score
+      - name: Diff of this change
+        if: env.FULL != 'true'
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          cargo mutants --workspace --cargo-arg=--locked || test $? -eq 2
-          caught=$(wc -l < mutants.out/caught.txt); missed=$(wc -l < mutants.out/missed.txt)
-          timeout=$(wc -l < mutants.out/timeout.txt)
+          if [ -n "$BASE_REF" ]; then base=$(git merge-base "origin/$BASE_REF" HEAD)
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base=$BEFORE
+          else base=HEAD~1; fi
+          git diff "$base" HEAD -- '*.rs' > change.diff
+          wc -l < change.diff
+      - name: Mutate shard ${{ matrix.shard }} of 8
+        run: |
+          mkdir -p counts
+          scope=()
+          if [ "$FULL" != true ]; then
+            if [ ! -s change.diff ]; then
+              echo "no Rust change"
+              for kind in caught missed timeout; do echo 0 > "counts/$kind"; done
+              exit 0
+            fi
+            scope=(--in-diff change.diff)
+          fi
+          # Exit 2 means missed mutants and 3 timeouts; the summary job applies the threshold.
+          cargo mutants --workspace --jobs 2 --shard ${{ matrix.shard }}/8 "${scope[@]}" \
+            --cargo-arg=--locked || test $? -eq 2 -o $? -eq 3
+          for kind in caught missed timeout; do
+            cat "mutants.out/$kind.txt" 2>/dev/null | wc -l > "counts/$kind"
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: mutants-shard-${{ matrix.shard }}
+          path: counts/
+
+  mutants:
+    name: cargo-mutants (60)
+    needs: mutants-shard
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: mutants-shard-*
+      - name: Require a 60 % score over all shards
+        run: |
+          test "$(ls -d mutants-shard-* | wc -l)" -eq 8
+          sum() { cat mutants-shard-*/"$1" | awk '{n+=$1} END{print n+0}'; }
+          caught=$(sum caught); missed=$(sum missed); timeout=$(sum timeout)
           total=$((caught + missed + timeout))
           echo "caught $caught of $total"
           test $((caught + timeout)) -ge $(( (total * 60 + 99) / 100 ))
+
+  # The Rust ports against the 0.12.x Java code over the pinned corpora (the sources are only
+  # unpacked, never committed). Goldens come from the Java dump tests; the formatter test runs a
+  # 0.12.x jar as `ward`.
+  corpus:
+    name: corpus comparisons
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CORPUS: ${{ github.workspace }}/target/corpus
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            !target/corpus
+          key: rust-corpus-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Archive cache (by pinned hash)
+        uses: actions/cache@v4
+        with:
+          path: target/corpus/cache
+          key: corpus-archives-${{ hashFiles('ward-cli/src/test/resources/corpus/archives.txt') }}
+      - name: Fetch the pinned archives (sha-256 checked)
+        run: >-
+          sh ward-cli/src/test/resources/corpus/fetch-corpora.sh
+          ward-cli/src/test/resources/corpus/archives.txt "$CORPUS/cache" "$CORPUS/out"
+      - name: Java goldens (tree dumps, then scope and control-flow dumps)
+        run: |
+          ./mvnw -q -pl ward-frontend-antlr -am -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false \
+            -Dtest=SpikeTreeDumpTest \
+            -Dward.spike.dump.in="$CORPUS/out/python/healthchecks-5.0.3:$CORPUS/out/flask/CTFd-3.8.9:$CORPUS/out/java/commons-lang-rel-commons-lang-3.22.0:$CORPUS/out/java/spring-petclinic-500158f732419217507c7656904b8e6aa1bcc0d6" \
+            -Dward.spike.dump.out="$CORPUS/golden" test
+          ./mvnw -q -pl ward-lang-python -am -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false \
+            -Dtest=PythonAnalysisDumpTest \
+            -Dward.python.dump.in="$CORPUS/out/python/healthchecks-5.0.3:$CORPUS/out/flask/CTFd-3.8.9:${{ github.workspace }}/crates/ward-frontend/tests/fixtures/python" \
+            -Dward.python.dump.out="$CORPUS/dump" test
+      - name: The 0.12.x jar as the formatter reference
+        run: |
+          ./mvnw -q -DskipTests package
+          mkdir -p "$RUNNER_TEMP/ref"
+          printf '#!/bin/sh\nexec java --sun-misc-unsafe-memory-access=allow -jar "%s" "$@"\n' "$PWD/ward-cli/target/ward.jar" > "$RUNNER_TEMP/ref/ward"
+          chmod +x "$RUNNER_TEMP/ref/ward"
+      - name: Corpus tests
+        env:
+          WARD_CORPUS_PYTHON: '1'
+          WARD_CORPUS_JAVA: '1'
+          WARD_FORMAT_CORPUS: '1'
+        run: |
+          PATH="$RUNNER_TEMP/ref:$PATH"
+          cargo test --locked -p ward-frontend --test python_corpus --test java_corpus
+          cargo test --locked -p ward-lang-python --test python_corpus --test python_fixtures
+          cargo test --locked -p ward-cli --test python_corpus_format

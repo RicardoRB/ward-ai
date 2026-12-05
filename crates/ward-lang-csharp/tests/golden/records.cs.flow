@@ -1,0 +1,53 @@
+module
+  class Money @3:15
+  class Customer @10:28
+  class Point @15:31
+  class Person @17:15
+  class Shape @19:24
+  class @3:8
+    parameter Amount @3:29
+    parameter Currency @3:44
+    variable Zero @5:25
+    function Add @7:18 [hoisted]
+    function @7:12
+      parameter other @7:28
+  class @10:15 open
+    parameter Name @10:44
+    parameter Age @10:54
+    variable Nickname @12:20
+    function @12:31
+      variable field @12:31
+    function @12:36
+      parameter value @12:36
+      variable field @12:36
+  class @15:17
+    parameter X @15:41
+    parameter Y @15:48
+  class @17:8
+    parameter Name @17:29
+  class @19:17
+    variable Area @21:28
+    function @21:35
+      variable field @21:35
+references
+  7:59 Amount read -> class parameter Amount @3:29
+  7:68 other read -> function parameter other @7:28
+  10:68 Name read -> class parameter Name @10:44
+== Money#Add(1)
+graph Money#Add(1)
+B0 [expression@7] -> B1
+  p:other r:other
+  s:member Amount@other:Money(1)
+B1 [exit]
+== Customer#.get(0)
+graph Customer#.get(0)
+B0 [entry] -> B1
+B1 [exit]
+== Customer#.init(0)
+graph Customer#.init(0)
+B0 [entry] -> B1
+B1 [exit]
+== Shape#.get(0)
+graph Shape#.get(0)
+B0 [entry] -> B1
+B1 [exit]

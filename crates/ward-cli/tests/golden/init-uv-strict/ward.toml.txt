@@ -1,0 +1,49 @@
+version = 2
+
+[checks.mypy]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "uv run --group ward mypy . -O json"
+
+[checks.pytest]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "uv run --group ward coverage run -m pytest --ignore=mutants"
+
+[checks.coverage]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "uv run --group ward coverage lcov -o .ward/reports/coverage.lcov"
+minimum = 85
+minimum-branches = 75
+report = ".ward/reports/coverage.lcov"
+
+[checks.mutmut]
+enabled = true
+profiles = ["ci"]
+command = "uv run --group ward mutmut run"
+minimum = 60
+
+[checks.ward-format]
+enabled = true
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward-format"
+
+[checks.ward-format.paths]
+match = ["**/*.py"]
+full = [".editorconfig"]
+
+[checks.ward]
+enabled = true
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward"
+
+[[checks.ward.layers]]
+from = ["controller"]
+forbidden = ["repository"]
+
+[checks.ward.cycles]
+roots = ["x"]
+
+[[checks.ward.independence]]
+modules = ["x/billing", "x/orders"]

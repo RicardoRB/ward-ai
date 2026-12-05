@@ -1,7 +1,7 @@
 //! Reads a Python project's package manager, target version and framework from its files.
 
 use crate::domain::project::{BuildTool, Framework, Language, Project};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::path::Path;
 use toml::{Table, Value};
@@ -9,18 +9,121 @@ use toml::{Table, Value};
 const DEFAULT_PYTHON_VERSION: &str = "3.14";
 const MARKERS: [&str; 3] = ["pyproject.toml", "setup.py", "setup.cfg"];
 
-/// The Python project at `dir`, when it holds a Python build file.
+/// Whether `dir` holds `pyproject.toml`, `setup.py` or `setup.cfg`.
+pub fn has_build_file(dir: &Path) -> bool {
+    MARKERS.iter().any(|marker| dir.join(marker).is_file())
+}
+
+/// Whether `candidate` is a uv workspace member of `root`: it has a `pyproject.toml`, is listed in
+/// `tool.uv.workspace.members` of the root and not in `exclude`.
+pub fn is_member(root: &Path, candidate: &Path) -> bool {
+    if !candidate.join("pyproject.toml").is_file() {
+        return false;
+    }
+    let table = pyproject(root);
+    let globs = |key: &str| -> Vec<String> {
+        path(&table, &["tool", "uv", "workspace", key]).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect()
+    };
+    super::globs::matches_any(&globs("members"), root, candidate) && !super::globs::matches_any(&globs("exclude"), root, candidate)
+}
+
+/// The source roots of the Python project at `root`, read from its `pyproject.toml` without running
+/// a tool: a uv workspace gives the roots of its members, a project the `from` directories of its
+/// Poetry `packages`, else its `src/` directory, else the project directory. A root is relative to
+/// `root` and ends with `/`; the project directory itself is the empty string.
+pub fn source_roots(root: &Path) -> Vec<String> {
+    let table = pyproject(root);
+    let mut roots = BTreeSet::new();
+    if workspace_globs(&table, "members").is_empty() {
+        roots.extend(roots_of(root, root, &table));
+    } else {
+        for member in workspace_members(root) {
+            roots.extend(roots_of(root, &member, &pyproject(&member)));
+        }
+    }
+    log::debug!("event=python-layout roots={}", roots.len());
+    roots.into_iter().collect()
+}
+
+fn workspace_globs(table: &Table, key: &str) -> Vec<String> {
+    path(table, &["tool", "uv", "workspace", key]).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect()
+}
+
+/// The directories below `root` that uv accepts as workspace members, sorted.
+///
+/// shortcut: the search stops at `MEMBER_DEPTH` levels, as the 0.12.x search does; upgrade when a
+/// workspace nests members deeper.
+fn workspace_members(root: &Path) -> Vec<std::path::PathBuf> {
+    let mut found = BTreeSet::new();
+    collect_members(root, root, 0, &mut found);
+    found.into_iter().collect()
+}
+
+const MEMBER_DEPTH: usize = 8;
+
+fn collect_members(root: &Path, dir: &Path, depth: usize, found: &mut BTreeSet<std::path::PathBuf>) {
+    if depth >= MEMBER_DEPTH {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for path in entries.flatten().map(|entry| entry.path()).filter(|path| path.is_dir()) {
+        let hidden = path.file_name().is_some_and(|name| name.to_string_lossy().starts_with('.'));
+        if hidden {
+            continue;
+        }
+        if is_member(root, &path) {
+            found.insert(path.clone());
+        }
+        collect_members(root, &path, depth + 1, found);
+    }
+}
+
+/// The roots one project directory contributes.
+fn roots_of(root: &Path, dir: &Path, table: &Table) -> Vec<String> {
+    let packages: Vec<String> = path(table, &["tool", "poetry", "packages"])
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_table)
+        .map(|package| package.get("from").and_then(Value::as_str).unwrap_or_default().to_owned())
+        .collect();
+    if !packages.is_empty() {
+        return packages.iter().map(|from| relative_root(root, &dir.join(from))).collect();
+    }
+    let src = dir.join("src");
+    vec![relative_root(root, if src.is_dir() { &src } else { dir })]
+}
+
+fn relative_root(root: &Path, dir: &Path) -> String {
+    let relative = dir.strip_prefix(root).unwrap_or(dir);
+    let parts: Vec<String> = relative.components().filter_map(|part| match part {
+        std::path::Component::Normal(name) => Some(name.to_string_lossy().into_owned()),
+        _ => None,
+    }).collect();
+    if parts.is_empty() { String::new() } else { format!("{}/", parts.join("/")) }
+}
+
+/// Whether `dir` holds a Python marker: a build file or a requirements file.
+pub fn has_marker(dir: &Path) -> bool {
+    has_build_file(dir) || !requirement_files(dir).is_empty()
+}
+
+/// The Python project at `dir`, when it holds a Python build file or a requirements file. A `.venv`
+/// of a pip project is its wrapper, the executable that pip projects run through.
 pub fn project_at(dir: &Path) -> Option<Project> {
-    if !MARKERS.iter().any(|marker| dir.join(marker).is_file()) {
+    if !has_marker(dir) {
         return None;
     }
     let pyproject = pyproject(dir);
+    let build_tool = manager(dir, &pyproject);
     Some(Project {
-        root: dir.to_path_buf(),
-        language: Language::Python,
-        build_tool: manager(dir, &pyproject),
+        build_tool,
         framework: framework(dir, &pyproject),
         language_version: version(dir, &pyproject),
+        wrapper: build_tool == BuildTool::Pip && dir.join(".venv").is_dir(),
+        ..Project::new(dir.to_path_buf(), Language::Python, build_tool, Framework::None)
     })
 }
 
@@ -237,5 +340,35 @@ mod tests {
         assert_eq!(name_of("  Foo__Bar.baz>=1"), Some("foo-bar-baz".to_owned()));
         assert_eq!(name_of("-r other.txt"), None);
         assert_eq!(name_of(""), None);
+    }
+
+    fn roots(label: &str, files: &[(&str, &str)]) -> Vec<String> {
+        let dir = temp(label);
+        for (name, text) in files {
+            let file = dir.join(name);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, text).unwrap();
+        }
+        let found = source_roots(&dir);
+        fs::remove_dir_all(dir).unwrap();
+        found
+    }
+
+    #[test]
+    fn the_source_roots_are_poetry_packages_then_src_then_the_project_directory() {
+        assert_eq!(roots("roots-plain", &[("pyproject.toml", "")]), [""]);
+        assert_eq!(roots("roots-src", &[("pyproject.toml", ""), ("src/app/__init__.py", "")]), ["src/"]);
+        let poetry = "[tool.poetry]\npackages = [{ include = \"app\", from = \"lib\" }, { include = \"b\" }]\n";
+        assert_eq!(roots("roots-poetry", &[("pyproject.toml", poetry)]), ["", "lib/"]);
+    }
+
+    #[test]
+    fn a_uv_workspace_contributes_the_roots_of_its_members() {
+        let root = "[tool.uv.workspace]\nmembers = [\"libs/*\"]\nexclude = [\"libs/old\"]\n";
+        let found = roots(
+            "roots-uv",
+            &[("pyproject.toml", root), ("libs/a/pyproject.toml", ""), ("libs/a/src/a/__init__.py", ""), ("libs/b/pyproject.toml", ""), ("libs/old/pyproject.toml", "")],
+        );
+        assert_eq!(found, ["libs/a/src/", "libs/b/"]);
     }
 }

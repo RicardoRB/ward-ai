@@ -221,10 +221,14 @@ fn positions(
         std::slice::from_ref(rule),
         &manifests(file),
     );
+    let duplicates = engine
+        .0
+        .run_duplicates(&units, &supports, std::slice::from_ref(rule));
     Ok(result
         .findings()
         .iter()
         .chain(&project)
+        .chain(&duplicates)
         .filter(|f| f.rule_id() == rule.id())
         .filter(|f| {
             !f.file()

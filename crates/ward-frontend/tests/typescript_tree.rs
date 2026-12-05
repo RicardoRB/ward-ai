@@ -1,7 +1,7 @@
 //! The TypeScript, TSX, JavaScript, JSX and Flow syntax fixtures give the tree of the Java
 //! `SpikeTreeDumpTest`, and a broken file gives one syntax finding.
 //!
-//! `WARD_TREE_GOLDEN=<dir>` compares every source under `<dir>/in` with `<dir>/golden` instead
+//! `WARD_TREE_GOLDEN=1` compares every source under `target/ts-tree-golden/in` with its `golden` instead
 //! and prints the first difference of each file (used to compare the rule fixtures while the
 //! shape pass grows).
 
@@ -181,13 +181,13 @@ fn a_typescript_file_with_a_syntax_error_gives_one_finding_and_no_tree() {
     assert!(parsed.tree.children.is_empty());
 }
 
-/// Compares the sources under `WARD_TREE_GOLDEN`; a development aid, skipped when unset.
+/// With `WARD_TREE_GOLDEN` set, compares the sources under `target/ts-tree-golden`; a development aid.
 #[test]
 fn the_sources_of_a_golden_folder_give_their_trees() {
-    let Some(dir) = std::env::var_os("WARD_TREE_GOLDEN") else {
+    if std::env::var_os("WARD_TREE_GOLDEN").is_none() {
         return;
-    };
-    let dir = PathBuf::from(dir);
+    }
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/ts-tree-golden");
     let (mut same, mut total, mut report) = (0, 0, Vec::new());
     let mut pending = vec![dir.join("golden")];
     while let Some(folder) = pending.pop() {

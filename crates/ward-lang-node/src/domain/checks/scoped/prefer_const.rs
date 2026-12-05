@@ -76,7 +76,7 @@ fn enclosing_declaration<'t>(node: &'t SyntaxNode, at: &Span) -> Option<&'t Synt
     inner.or_else(|| {
         (node.kind == "variableDeclaration"
             && super::support::holds_offset(&node.span, at.start_offset()))
-        .then_some(node)
+            .then_some(node)
     })
 }
 

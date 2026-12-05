@@ -38,7 +38,7 @@ fn is_accessor(node: &SyntaxNode) -> bool {
 fn is_member(child: &SyntaxNode) -> bool {
     child.kind == "methodDefinition"
         || child.kind == "propertyMemberDeclaration"
-            && (child.children.iter().any(is_accessor) || has_body(child))
+        && (child.children.iter().any(is_accessor) || has_body(child))
 }
 
 fn has_body(member: &SyntaxNode) -> bool {

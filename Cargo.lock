@@ -536,6 +536,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tree-sitter-c-sharp"
+version = "0.24.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "54b3cdb7aeae9018e60908aa18937708de29338c83ecf3701de534b23d365c30"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
 name = "tree-sitter-java"
 version = "0.23.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -673,10 +683,14 @@ dependencies = [
  "regex",
  "serde_json",
  "toml",
+ "ureq",
  "ward-analysis-api",
  "ward-analysis-engine",
  "ward-frontend",
+ "ward-lang-jvm",
+ "ward-lang-openapi",
  "ward-lang-python",
+ "ward-lang-swift",
  "ward-native-gates",
 ]
 
@@ -685,6 +699,7 @@ name = "ward-frontend"
 version = "0.13.0-SNAPSHOT"
 dependencies = [
  "tree-sitter",
+ "tree-sitter-c-sharp",
  "tree-sitter-java",
  "tree-sitter-javascript",
  "tree-sitter-python",
@@ -700,6 +715,12 @@ version = "0.13.0-SNAPSHOT"
 [[package]]
 name = "ward-lang-csharp"
 version = "0.13.0-SNAPSHOT"
+dependencies = [
+ "toml",
+ "ward-analysis-api",
+ "ward-analysis-engine",
+ "ward-frontend",
+]
 
 [[package]]
 name = "ward-lang-jvm"
@@ -709,6 +730,7 @@ dependencies = [
  "ward-analysis-api",
  "ward-analysis-engine",
  "ward-frontend",
+ "ward-native-gates",
 ]
 
 [[package]]
@@ -724,6 +746,11 @@ dependencies = [
 [[package]]
 name = "ward-lang-openapi"
 version = "0.13.0-SNAPSHOT"
+dependencies = [
+ "toml",
+ "ward-analysis-api",
+ "ward-analysis-engine",
+]
 
 [[package]]
 name = "ward-lang-python"
@@ -743,6 +770,13 @@ version = "0.13.0-SNAPSHOT"
 [[package]]
 name = "ward-lang-swift"
 version = "0.13.0-SNAPSHOT"
+dependencies = [
+ "regex",
+ "toml",
+ "ward-analysis-api",
+ "ward-analysis-engine",
+ "ward-frontend",
+]
 
 [[package]]
 name = "ward-native-gates"
@@ -756,6 +790,7 @@ dependencies = [
  "sha2",
  "toml",
  "ureq",
+ "ward-analysis-api",
  "ward-analysis-engine",
  "zip",
 ]

@@ -245,10 +245,10 @@ const NESTED_BODIES: [&str; 6] = [
 fn is_constructor(node: &SyntaxNode) -> bool {
     node.kind == "constructorDeclaration"
         || node.kind == "methodDefinition"
-            && node
-                .children
-                .iter()
-                .any(|child| child.kind == "classElementName" && text(child) == "constructor")
+        && node
+            .children
+            .iter()
+            .any(|child| child.kind == "classElementName" && text(child) == "constructor")
 }
 
 impl ConstructorReturnCheck {
@@ -466,7 +466,7 @@ impl IllegalTokenCheck {
         (token.kind != COMMENT_KIND
             && self.tokens.contains(&token.kind)
             && self.format.is_match(value))
-        .then(|| RuleMatch::at(token.span, self.message.replace("{value}", value)))
+            .then(|| RuleMatch::at(token.span, self.message.replace("{value}", value)))
     }
 }
 

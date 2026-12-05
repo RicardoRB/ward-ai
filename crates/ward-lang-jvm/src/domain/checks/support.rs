@@ -54,6 +54,54 @@ impl RuleCheck for TypedCheck {
     }
 }
 
+/// Finds the places, with their `{value}`, of one typed check in a tree.
+pub type TypedHitFind = Box<dyn Fn(&SyntaxNode, &UnitTypeFacts) -> Vec<Hit> + Send + Sync>;
+
+/// Like [`TypedCheck`], for a message that names a value per place.
+pub struct TypedHitCheck {
+    message: String,
+    need: FactNeed,
+    find: TypedHitFind,
+}
+
+impl TypedHitCheck {
+    /// A check with the message of the rule, what it reads and its finder.
+    #[must_use]
+    pub fn new(message: String, need: FactNeed, find: TypedHitFind) -> Self {
+        Self {
+            message,
+            need,
+            find,
+        }
+    }
+}
+
+impl RuleCheck for TypedHitCheck {
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn needs(&self) -> FactNeed {
+        self.need.clone()
+    }
+
+    fn matches_typed(
+        &self,
+        root: &SyntaxNode,
+        _unit: &SourceUnit,
+        types: &UnitTypeFacts,
+    ) -> Vec<RuleMatch> {
+        (self.find)(root, types)
+            .into_iter()
+            .map(|hit| RuleMatch::at(hit.span, self.message.replace("{value}", &hit.value)))
+            .collect()
+    }
+
+    fn node_kinds(&self) -> BTreeSet<String> {
+        BTreeSet::new()
+    }
+}
+
 /// The descendants of `node` of kind `kind`, in source order, `node` excluded.
 #[must_use]
 pub fn descendants<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
@@ -65,4 +113,98 @@ pub fn descendants<'a>(node: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> 
         found.extend(descendants(child, kind));
     }
     found
+}
+
+/// Every descendant of `node`, in source order, `node` excluded.
+#[must_use]
+pub fn all_descendants(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let mut found = Vec::new();
+    for child in &node.children {
+        found.push(child);
+        found.extend(all_descendants(child));
+    }
+    found
+}
+
+/// A place a check found; `{value}` in the rule message becomes `value`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hit {
+    /// Where.
+    pub span: Span,
+    /// What `{value}` stands for, empty when the message has none.
+    pub value: String,
+    /// What `{max}` stands for when it differs per place; empty keeps the rule's own limit.
+    pub limit: String,
+}
+
+impl Hit {
+    /// A place with nothing to say about it.
+    #[must_use]
+    pub const fn at(span: Span) -> Self {
+        Self {
+            span,
+            value: String::new(),
+            limit: String::new(),
+        }
+    }
+
+    /// A place, with the text `{value}` stands for.
+    #[must_use]
+    pub fn with(span: Span, value: impl Into<String>) -> Self {
+        Self {
+            span,
+            value: value.into(),
+            limit: String::new(),
+        }
+    }
+
+    /// A place, with the text `{value}` and the text `{max}` stand for.
+    #[must_use]
+    pub fn with_limit(span: Span, value: impl Into<String>, limit: impl Into<String>) -> Self {
+        Self {
+            span,
+            value: value.into(),
+            limit: limit.into(),
+        }
+    }
+}
+
+/// Finds the places of one check in a tree.
+pub type Find = fn(&SyntaxNode, &SourceUnit) -> Vec<Hit>;
+
+/// A boxed finder that captured the parameters of a rule body.
+pub type FindBoxed = Box<dyn Fn(&SyntaxNode, &SourceUnit) -> Vec<Hit> + Send + Sync>;
+
+/// A check that reports its message at each place its finder returns.
+pub struct FindCheck {
+    message: String,
+    find: FindBoxed,
+}
+
+impl FindCheck {
+    /// A check with the message of the rule.
+    #[must_use]
+    pub fn new(message: String, find: FindBoxed) -> Self {
+        Self { message, find }
+    }
+}
+
+impl FindCheck {
+    fn fill(&self, hit: &Hit) -> String {
+        let message = self.message.replace("{value}", &hit.value);
+        if hit.limit.is_empty() {
+            message
+        } else {
+            message.replace("{max}", &hit.limit)
+        }
+    }
+}
+
+impl RuleCheck for FindCheck {
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        (self.find)(root, unit)
+            .into_iter()
+            .map(|hit| RuleMatch::at(hit.span, self.fill(&hit)))
+            .collect()
+    }
 }

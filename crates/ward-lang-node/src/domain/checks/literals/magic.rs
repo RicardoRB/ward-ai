@@ -112,8 +112,8 @@ impl MagicNumberCheck {
         self.flags.ignore_default_values && role == Role::Default
             || self.flags.ignore_class_field_initial_values && role == Role::ClassField
             || self.flags.ignore_array_indexes
-                && role == Role::MemberIndex
-                && value.is_index_up_to(MAX_INDEX)
+            && role == Role::MemberIndex
+            && value.is_index_up_to(MAX_INDEX)
     }
 
     fn ignored(&self, value: &Decimal) -> bool {

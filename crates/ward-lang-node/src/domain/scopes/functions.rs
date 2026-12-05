@@ -42,7 +42,7 @@ fn is_declaration(node: &SyntaxNode) -> bool {
 fn is_method_signature(node: &SyntaxNode) -> bool {
     METHODS.contains(&node.kind.as_str())
         || node.kind == "propertyMemberDeclaration"
-            && first_of(&parts(node), "callSignature").is_some()
+        && first_of(&parts(node), "callSignature").is_some()
 }
 
 fn is_property_modifier(part: &SyntaxNode) -> bool {

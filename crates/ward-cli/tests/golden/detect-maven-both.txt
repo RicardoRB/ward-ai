@@ -1,0 +1,7 @@
+Project detected
+
+Language:     Java
+Languages:    Java, Kotlin
+Build tool:   Maven
+Framework:    None
+Project root: <ROOT>

@@ -36,11 +36,13 @@ pub struct GateOutcome {
     pub errors: usize,
     pub warnings: usize,
     pub findings: Vec<Finding>,
+    /// Diagnostics the gate prints to stderr beside its findings, one line each.
+    pub stderr: String,
 }
 
 impl GateOutcome {
     pub fn execution_error(name: &str, summary: &str) -> GateOutcome {
-        GateOutcome { name: name.to_owned(), status: Status::ExecutionError, summary: summary.to_owned(), errors: 0, warnings: 0, findings: Vec::new() }
+        GateOutcome { name: name.to_owned(), status: Status::ExecutionError, summary: summary.to_owned(), errors: 0, warnings: 0, findings: Vec::new(), stderr: String::new() }
     }
 
     /// FAILED when any finding is an error, PASSED otherwise, with the count in the summary.
@@ -54,6 +56,7 @@ impl GateOutcome {
             errors,
             warnings,
             findings,
+            stderr: String::new(),
         }
     }
 }
