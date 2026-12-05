@@ -3,7 +3,11 @@ use super::collector::RuleRunCollector;
 use super::prepared::{PreparedRule, Support};
 use super::trees::UnitTree;
 use crate::domain::rule::{CompiledRule, RuleDefinition, RuleExecutionError, RuleMatch};
-use ward_analysis_api::domain::ir::{AnalysisFinding, FindingDetail, SourceUnit, SyntaxNode};
+use crate::domain::check::visits;
+use ward_analysis_api::domain::ir::{
+    AnalysisFinding, FindingDetail, SourceUnit, Span, SyntaxNode,
+};
+use ward_analysis_api::domain::port::AnalysisFailed;
 use ward_analysis_api::domain::port::{FilePhase, FileWork, time};
 
 /// Runs every rule that covers `unit`, in rule order, over one tree and one collector.
@@ -40,7 +44,7 @@ fn run_rule(
     frontend: &super::frontend::FrontendSupport,
     collector: &mut RuleRunCollector,
 ) {
-    match rule.matches(root, unit) {
+    match matches_of(rule, unit, root, frontend) {
         Ok(matches) => report(rule.definition(), unit, root, &matches, frontend, collector),
         Err(_) => {
             log::debug!("event=rule-failed rule={}", rule.definition().id());
@@ -51,6 +55,24 @@ fn run_rule(
             });
         }
     }
+}
+
+/// The matches of `rule`, asking the type facts first when the rule reads them.
+fn matches_of(
+    rule: &dyn CompiledRule,
+    unit: &SourceUnit,
+    root: &SyntaxNode,
+    frontend: &super::frontend::FrontendSupport,
+) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+    let need = rule.needs();
+    let Some(facts) = frontend.type_facts().filter(|_| !need.is_none()) else {
+        return rule.matches(root, unit);
+    };
+    let spans: Vec<Span> = visits(root, &|kind| need.node_kinds.contains(kind))
+        .iter()
+        .map(|visit| visit.node.span)
+        .collect();
+    rule.matches_typed(root, unit, &facts.facts_of(unit, &spans, &need.facts))
 }
 
 /// Records the matches that the unit's own declarations do not hide, as findings of the rule.

@@ -1,7 +1,7 @@
 //! Statements: simple and compound.
 
 use super::builder::{B, SIMPLE, index_of, kids, r, statements, unwrap};
-use super::source::N;
+use crate::infrastructure::source::N;
 use tree_sitter::Node;
 
 impl B<'_, '_> {

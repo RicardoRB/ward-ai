@@ -2,8 +2,8 @@
 
 use super::builder::B;
 use super::layout::{layout, leaves};
-use super::source::Src;
 use super::tree::convert;
+use crate::infrastructure::source::Src;
 use tree_sitter::{Node, Parser};
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,

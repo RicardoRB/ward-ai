@@ -15,7 +15,7 @@ pub use forbidden_node::{Condition, ForbiddenNodeCheck, Implicit, Position};
 pub use identifier_pattern::{IdentifierPatternCheck, NameSite, first_descendant};
 pub use measured::{CountCheck, DepthCheck};
 pub use modifier::ModifierTable;
-pub use node_filter::{Narrowing, NodeFilter};
+pub use node_filter::{Narrowing, NodeFilter, selects};
 pub use rule_check::{ProjectCheck, RuleCheck};
 pub use sources::Sources;
 pub use text_match::{Target, TextMatchCheck, TextRule};
