@@ -134,7 +134,11 @@ impl Walk {
         }
     }
 
+    /// In `typeof import('m').x` the name is a member of the module, so nothing is read.
     pub(super) fn type_query(&mut self, node: &SyntaxNode) {
+        if node.children.iter().any(|child| child.kind == "importType") {
+            return;
+        }
         let found = leaves(node);
         if let Some(name) = found
             .into_iter()
