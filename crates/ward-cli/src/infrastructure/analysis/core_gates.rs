@@ -60,7 +60,7 @@ impl QualityGate for SecretsQualityGate {
     }
 }
 
-fn failure(name: &str, message: &str) -> GateResult {
+pub(super) fn failure(name: &str, message: &str) -> GateResult {
     GateResult { summary: Some(message.lines().next().unwrap_or_default().to_owned()), stderr: message.to_owned(), ..GateResult::new(name, GateStatus::ExecutionError) }
 }
 

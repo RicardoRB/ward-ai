@@ -1,34 +1,40 @@
-//! Reads the inventory of a Node project from its lockfile and the `package.json` of its members.
-//! shortcut: only npm lockfiles and the root member; pnpm, Yarn, Bun and workspaces follow in
-//! #1055 (the fixtures `pnpm-*`, `yarn-*`, `bun*` and `*-workspace` are still `ignore`d).
+//! Reads the inventory of a Node project from the lockfile of its package manager and the
+//! `package.json` of its workspace members.
+//! shortcut: the lockfile must sit in the project root; 0.12.x also looked in the parent folders
+//! up to the repository root, which needs the repository root in `Project`.
 
 use super::lock::NodeLock;
 use super::member::NodeMember;
-use super::npm;
 use super::resolution::{Located, NodeResolution};
+use super::{bun, npm, pnpm, yarn_berry, yarn_classic};
 use crate::domain::dependency::{DependencyInventory, DependencySource, InventoryError, ModuleDependencies};
 use crate::domain::project::{BuildTool, Project};
 use std::collections::HashMap;
 
-const LOCK_FILES: [&str; 2] = ["npm-shrinkwrap.json", "package-lock.json"];
+const BUN_BINARY: &str = "bun.lockb";
 
 #[derive(Default)]
 pub struct NodeDependencySource;
 
+fn lock_names(tool: BuildTool) -> &'static [&'static str] {
+    match tool {
+        BuildTool::Pnpm => &["pnpm-lock.yaml"],
+        BuildTool::Yarn => &["yarn.lock"],
+        BuildTool::Bun => &["bun.lock"],
+        _ => &["npm-shrinkwrap.json", "package-lock.json"],
+    }
+}
+
 impl DependencySource for NodeDependencySource {
     fn read(&self, project: &Project) -> Result<DependencyInventory, InventoryError> {
         let root = project.root.to_string_lossy().into_owned();
-        if project.build_tool != BuildTool::Npm {
-            let tool = project.build_tool.executable();
-            return Err(InventoryError::new(&root, tool, "this package manager is not read natively yet", "use the 0.12.x jar for this project"));
-        }
-        let members = vec![NodeMember::read(&project.root, "")];
-        let Some(lock_name) = LOCK_FILES.iter().find(|name| project.root.join(name).is_file()) else {
-            return missing(&root, &members);
+        let members = NodeMember::read_all(&project.root);
+        let Some(lock_name) = lock_names(project.build_tool).iter().find(|name| project.root.join(name).is_file()) else {
+            return missing(project, &members);
         };
         let lock = parse(&root, project, lock_name)?;
         let workspace: HashMap<String, NodeMember> = members.iter().filter(|member| !member.name.is_empty()).map(|member| (member.name.clone(), member.clone())).collect();
-        let located = Located { root: &root, lock: &lock, lock_path: lock_name, offset: "", workspace: &workspace, executable: "npm" };
+        let located = Located { root: &root, lock: &lock, lock_path: lock_name, offset: "", workspace: &workspace, executable: project.build_tool.executable() };
         let modules: Result<Vec<ModuleDependencies>, InventoryError> = members.iter().map(|member| NodeResolution::new(&located).resolve(member)).collect();
         let inventory = DependencyInventory::new(modules?);
         log::debug!("event=dependency-source source={lock_name} modules={} entries={}", inventory.modules.len(), inventory.entry_count());
@@ -38,12 +44,32 @@ impl DependencySource for NodeDependencySource {
 
 fn parse(root: &str, project: &Project, name: &str) -> Result<NodeLock, InventoryError> {
     let text = std::fs::read_to_string(project.root.join(name)).map_err(|_| InventoryError::new(root, name, "it cannot be read", "check the file's permissions"))?;
-    npm::read(&text).map_err(|reason| InventoryError::new(root, name, &reason, "run `npm install` with a supported version"))
+    let read = match project.build_tool {
+        BuildTool::Pnpm => pnpm::read(&text),
+        BuildTool::Yarn => yarn(&text),
+        BuildTool::Bun => bun::read(&text),
+        _ => npm::read(&text),
+    };
+    read.map_err(|reason| InventoryError::new(root, name, &reason, &format!("run `{} install` with a supported version", project.build_tool.executable())))
 }
 
-fn missing(root: &str, members: &[NodeMember]) -> Result<DependencyInventory, InventoryError> {
+fn yarn(text: &str) -> Result<NodeLock, String> {
+    if text.contains(yarn_classic::HEADER) {
+        yarn_classic::read(text)
+    } else if text.contains("__metadata:") {
+        yarn_berry::read(text)
+    } else {
+        Err("it is neither a Yarn classic nor a Yarn Berry lockfile".to_owned())
+    }
+}
+
+fn missing(project: &Project, members: &[NodeMember]) -> Result<DependencyInventory, InventoryError> {
     if members.iter().any(NodeMember::declares_packages) {
-        return Err(InventoryError::new(root, "package-lock.json", "the project declares dependencies and has no lockfile", "run `npm install`"));
+        let bun = project.build_tool == BuildTool::Bun;
+        let binary = if bun && project.root.join(BUN_BINARY).is_file() { format!("; {BUN_BINARY} is binary and cannot be read") } else { String::new() };
+        let fix = if bun { "run `bun install --save-text-lockfile`".to_owned() } else { format!("run `{} install`", project.build_tool.executable()) };
+        let subject = lock_names(project.build_tool).last().copied().unwrap_or("package-lock.json");
+        return Err(InventoryError::new(&project.root.to_string_lossy(), subject, &format!("the project declares dependencies and has no lockfile{binary}"), &fix));
     }
     log::debug!("event=dependency-source source=none reason=no-dependencies");
     Ok(DependencyInventory::new(members.iter().map(|member| ModuleDependencies::new(&member.path, Vec::new())).collect()))
@@ -53,7 +79,13 @@ fn missing(root: &str, members: &[NodeMember]) -> Result<DependencyInventory, In
 mod tests {
     use super::*;
     use std::fs;
-    use std::path::Path;
+
+    fn yarn_reason(lock: &str) -> String {
+        let (project, root) = project(&[MANIFEST, ("yarn.lock", lock)], BuildTool::Yarn);
+        let error = NodeDependencySource.read(&project).unwrap_err();
+        let _ = fs::remove_dir_all(&root);
+        format!("{}|{}", error.subject, error.reason)
+    }
 
     fn project(files: &[(&str, &str)], tool: BuildTool) -> (Project, std::path::PathBuf) {
         static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -105,12 +137,31 @@ mod tests {
     }
 
     #[test]
-    fn other_package_managers_are_not_read_yet() {
-        let (project, root) = project(&[MANIFEST], BuildTool::Pnpm);
-        let error = NodeDependencySource.read(&project).unwrap_err();
-        assert_eq!((error.subject.as_str(), error.reason.as_str()), ("pnpm", "this package manager is not read natively yet"));
+    fn a_missing_lockfile_names_the_file_and_the_fix_of_the_package_manager() {
+        let (pnpm, root) = project(&[MANIFEST], BuildTool::Pnpm);
+        let error = NodeDependencySource.read(&pnpm).unwrap_err();
+        assert_eq!((error.subject.as_str(), error.fix.as_str()), ("pnpm-lock.yaml", "run `pnpm install`"));
+        let (bun, bun_root) = project(&[MANIFEST, ("bun.lockb", "binary")], BuildTool::Bun);
+        let error = NodeDependencySource.read(&bun).unwrap_err();
+        assert_eq!((error.reason.as_str(), error.fix.as_str()), ("the project declares dependencies and has no lockfile; bun.lockb is binary and cannot be read", "run `bun install --save-text-lockfile`"));
         let _ = fs::remove_dir_all(&root);
-        assert!(Path::new("/").exists());
+        let _ = fs::remove_dir_all(&bun_root);
+    }
+
+    #[test]
+    fn a_yarn_lockfile_must_say_which_yarn_wrote_it() {
+        assert_eq!(yarn_reason("something else"), "yarn.lock|it is neither a Yarn classic nor a Yarn Berry lockfile");
+        assert_eq!(yarn_reason("# yarn lockfile v1\nx:\n"), "yarn.lock|line 2 is not a package descriptor");
+    }
+
+    #[test]
+    fn a_broken_lockfile_of_each_package_manager_is_named() {
+        for (tool, file, reason) in [(BuildTool::Pnpm, "pnpm-lock.yaml", "line 1 has a shape"), (BuildTool::Bun, "bun.lock", "it is not valid JSON")] {
+            let (project, root) = project(&[MANIFEST, (file, "{")], tool);
+            let error = NodeDependencySource.read(&project).unwrap_err();
+            let _ = fs::remove_dir_all(&root);
+            assert_eq!((error.subject.as_str(), error.reason.starts_with(reason)), (file, true), "{file}: {}", error.reason);
+        }
     }
 
     #[test]

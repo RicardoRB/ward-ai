@@ -4,7 +4,7 @@ use crate::application::license::{LicenseService, NoticeService, SbomService};
 use crate::domain::dependency::Ecosystem;
 use crate::domain::license::LicenseMetadata;
 use crate::domain::process::CommandRunner;
-use crate::infrastructure::dependency::maven::MavenDependencySource;
+use crate::infrastructure::dependency::ToolchainDependencies;
 use crate::infrastructure::license::{BundledLicenseCatalog, BundledLicenseTexts, JvmProjectName, PomLicenseMetadata};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -19,7 +19,7 @@ fn gradle_cache(home: &Path, gradle_home: Option<&str>) -> PathBuf {
 pub fn license_service(runner: Rc<dyn CommandRunner>, home: &Path, gradle_home: Option<&str>, offline: bool) -> LicenseService {
     let mut readers: HashMap<Ecosystem, Box<dyn LicenseMetadata>> = HashMap::new();
     readers.insert(Ecosystem::Maven, Box::new(PomLicenseMetadata::new(home.join(".m2/repository"), gradle_cache(home, gradle_home))));
-    LicenseService::new(Box::new(MavenDependencySource::new(runner, offline)), readers, Box::new(BundledLicenseCatalog::new()))
+    LicenseService::new(Box::new(ToolchainDependencies::new(runner, offline)), readers, Box::new(BundledLicenseCatalog::new()))
 }
 
 pub fn sbom_service(runner: Rc<dyn CommandRunner>, home: &Path, gradle_home: Option<&str>, offline: bool, version: &str) -> SbomService {

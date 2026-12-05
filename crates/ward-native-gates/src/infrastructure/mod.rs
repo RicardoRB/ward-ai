@@ -8,3 +8,4 @@ pub mod process;
 pub mod vulnerability;
 pub mod xml;
 pub mod secrets;
+pub mod coverage;

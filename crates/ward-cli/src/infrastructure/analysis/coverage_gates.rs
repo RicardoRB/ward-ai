@@ -1,0 +1,274 @@
+//! The `coverage` and `crap` gates over the file system and the Python frontend.
+
+use crate::application::analysis::SourceUnits;
+use crate::application::command_gate::CommandQualityGate;
+use crate::application::gates::NativeGates;
+use crate::domain::config::GateConfiguration;
+use crate::domain::gate::{GateResult, GateStatus, QualityGate};
+use crate::domain::process::CommandExecutor;
+use crate::domain::project::{BuildTool, Project};
+use crate::infrastructure::analysis::core_gates::into_result;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::time::{Duration, SystemTime};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_frontend::infrastructure::python::PythonFrontend;
+use ward_native_gates::application::coverage::{
+    CoverageFiles, CoverageGate, CoverageSettings, CrapGate, CrapSettings, FunctionMeasures, SourceFile, SourceListing,
+};
+use ward_native_gates::domain::coverage::{Function, LineHits};
+use ward_native_gates::infrastructure::coverage as reports;
+
+const CONVENTIONAL: &str = "coverage.lcov";
+
+/// The check types this module runs.
+const TYPES: [&str; 2] = ["coverage", "crap"];
+
+pub struct FileSystemCoverage;
+
+impl CoverageFiles for FileSystemCoverage {
+    fn module_directories(&self, root: &Path) -> Vec<PathBuf> {
+        reports::module_directories(root)
+    }
+
+    fn matching(&self, root: &Path, glob: &str) -> Vec<PathBuf> {
+        reports::matching(root, glob)
+    }
+
+    fn is_file(&self, file: &Path) -> bool {
+        file.is_file()
+    }
+
+    fn modified(&self, file: &Path) -> SystemTime {
+        reports::modified(file)
+    }
+
+    fn read(&self, path: &Path) -> Result<LineHits, String> {
+        reports::read_report(path)
+    }
+}
+
+/// The Python files of the project, and the functions in them.
+pub struct PythonSources {
+    units: Rc<dyn SourceUnits>,
+}
+
+impl SourceListing for PythonSources {
+    fn sources(&self, root: &Path) -> Vec<SourceFile> {
+        let units = self.units.read(root, &[AnalysisLanguage::Python]).unwrap_or_default();
+        units.iter().map(|unit| SourceFile { path: unit.path().to_owned(), text: unit.text().to_owned() }).collect()
+    }
+}
+
+impl FunctionMeasures for PythonSources {
+    fn functions(&self, file: &SourceFile) -> Result<Option<Vec<Function>>, String> {
+        if !file.path.ends_with(".py") {
+            return Ok(None);
+        }
+        let unit = SourceUnit::new(&file.path, AnalysisLanguage::Python, &file.text).map_err(|_| "invalid source".to_owned())?;
+        let parsed = PythonFrontend.parse(&unit);
+        if !parsed.diagnostics.is_empty() {
+            return Err("syntax errors".to_owned());
+        }
+        let mut found = Vec::new();
+        measure(&parsed.tree, &mut found);
+        Ok(Some(found))
+    }
+}
+
+/// `measure=decision-points; node=funcdef; name=name` of `ward:python/complexity`.
+const NESTED: [&str; 3] = ["funcdef", "classdef", "lambdef"];
+const DECISIONS: [&str; 8] = ["if_stmt", "while_stmt", "for_stmt", "except_clause", "case_block", "comp_for", "comp_if", "test>if"];
+const TOKEN_DECISIONS: [&str; 3] = ["if_stmt>elif", "and_test>and", "or_test>or"];
+
+fn token_text(node: &SyntaxNode) -> String {
+    node.fields.get("text").cloned().unwrap_or_else(|| node.children.iter().map(token_text).collect())
+}
+
+fn counts(parent: &SyntaxNode, child: &SyntaxNode) -> u32 {
+    let by_text = format!("{}#{}", child.kind, token_text(child));
+    let is_token = child.fields.contains_key("text");
+    let token = format!("{}>{}", parent.kind, child.kind.replace('\'', ""));
+    u32::from(DECISIONS.contains(&child.kind.as_str()) || DECISIONS.contains(&by_text.as_str()) || (is_token && TOKEN_DECISIONS.contains(&token.as_str())))
+}
+
+fn decisions(node: &SyntaxNode) -> u32 {
+    node.children.iter().filter(|child| !NESTED.contains(&child.kind.as_str())).map(|child| counts(node, child) + decisions(child)).sum()
+}
+
+fn measure(node: &SyntaxNode, found: &mut Vec<Function>) {
+    if node.kind == "funcdef" {
+        let place = |value: usize| u32::try_from(value).unwrap_or(u32::MAX);
+        found.push(Function { start_line: place(node.span.start_line()), end_line: place(node.span.end_line()), start_column: place(node.span.start_column()), complexity: 1 + decisions(node) });
+    }
+    node.children.iter().for_each(|child| measure(child, found));
+}
+
+pub struct CoverageNativeGates {
+    executor: Rc<dyn CommandExecutor>,
+    sources: Rc<PythonSources>,
+    others: Box<dyn NativeGates>,
+}
+
+impl CoverageNativeGates {
+    pub fn new(executor: Rc<dyn CommandExecutor>, units: Rc<dyn SourceUnits>, others: Box<dyn NativeGates>) -> CoverageNativeGates {
+        CoverageNativeGates { executor, sources: Rc::new(PythonSources { units }), others }
+    }
+}
+
+impl NativeGates for CoverageNativeGates {
+    fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
+        if TYPES.contains(&check.gate_type.as_str()) && check.minimum.is_some() == (check.gate_type == "coverage") {
+            return Box::new(ReportGate { check: check.clone(), sources: Rc::clone(&self.sources), executor: Rc::clone(&self.executor) });
+        }
+        self.others.create(check, focus)
+    }
+}
+
+struct ReportGate {
+    check: GateConfiguration,
+    sources: Rc<PythonSources>,
+    executor: Rc<dyn CommandExecutor>,
+}
+
+fn conventional(tool: BuildTool) -> Result<String, String> {
+    if tool == BuildTool::None { Err(tool.display_name().to_owned()) } else { Ok(CONVENTIONAL.to_owned()) }
+}
+
+/// What the command of the check did before the reports are read.
+enum Ran {
+    NoCommand,
+    Passed(Box<GateResult>, SystemTime),
+    Failed(Box<GateResult>),
+}
+
+impl ReportGate {
+    fn ran(&self, project: &Project) -> Ran {
+        if self.check.command.is_empty() {
+            return Ran::NoCommand;
+        }
+        let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_secs());
+        let result = CommandQualityGate::new(&self.check.name, Rc::clone(&self.executor), self.check.command.clone()).execute(project);
+        if result.status == GateStatus::Passed {
+            Ran::Passed(Box::new(result), SystemTime::UNIX_EPOCH + Duration::from_secs(now))
+        } else {
+            Ran::Failed(Box::new(result))
+        }
+    }
+}
+
+impl QualityGate for ReportGate {
+    fn name(&self) -> &str {
+        &self.check.name
+    }
+
+    fn execute(&self, project: &Project) -> GateResult {
+        let (ran, started) = match self.ran(project) {
+            Ran::NoCommand => (None, None),
+            Ran::Passed(result, since) => (Some(result), Some(since)),
+            Ran::Failed(result) => return *result,
+        };
+        let files = FileSystemCoverage;
+        let settings = &self.check.coverage;
+        let outcome = if self.check.gate_type == "crap" {
+            let crap = CrapSettings { max: settings.crap_max.unwrap_or(30), reports: settings.reports.clone(), conventional: conventional(project.build_tool) };
+            CrapGate { name: self.check.name.clone(), settings: crap, files: &files, sources: &*self.sources, measures: &*self.sources }.execute(&project.root)
+        } else {
+            let minimum = u64::try_from(self.check.minimum.unwrap_or(0)).unwrap_or(0);
+            let cover = CoverageSettings { minimum, minimum_branches: settings.minimum_branches.map(u64::from), reports: settings.reports.clone(), conventional: conventional(project.build_tool) };
+            CoverageGate { name: self.check.name.clone(), settings: cover, files: &files, sources: &*self.sources }.execute(&project.root, started)
+        };
+        let mut result = into_result(outcome);
+        if self.check.gate_type == "coverage" {
+            result.errors = None;
+            result.warnings = None;
+        }
+        if let Some(command) = ran {
+            result = GateResult { command: command.command, exit_code: command.exit_code, duration: command.duration, stdout: command.stdout, ..result };
+        }
+        result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::infrastructure::analysis::UnavailableNativeGates;
+    use crate::infrastructure::analysis::FileSystemSourceUnits;
+    use crate::infrastructure::process::ProcessCommandExecutor;
+
+    const SOURCE: &str = "def risky(a, b):\n    if a and b:\n        return 1\n    elif a or b:\n        for _ in range(3):\n            pass\n    return [x for x in b if x]\n\n\ndef plain():\n    def inner():\n        if True:\n            pass\n    return 1\n";
+
+    fn sources() -> PythonSources {
+        let executor: Rc<dyn CommandExecutor> = Rc::new(ProcessCommandExecutor);
+        PythonSources { units: Rc::new(FileSystemSourceUnits::new(executor)) }
+    }
+
+    #[test]
+    fn complexity_counts_decisions_and_leaves_nested_functions_to_themselves() {
+        let file = SourceFile { path: "a.py".to_owned(), text: SOURCE.to_owned() };
+        let found = sources().functions(&file).expect("parses").expect("python");
+        let summary: Vec<(u32, u32)> = found.iter().map(|function| (function.start_line, function.complexity)).collect();
+        assert_eq!(summary, [(1, 8), (10, 1), (11, 2)]);
+        assert_eq!(sources().functions(&SourceFile { path: "a.rs".to_owned(), text: String::new() }), Ok(None));
+        assert!(sources().functions(&SourceFile { path: "b.py".to_owned(), text: "def (".to_owned() }).is_err());
+    }
+
+    #[test]
+    fn the_measure_keys_are_the_ones_of_the_python_complexity_rule() {
+        let rules = include_str!("../../../../../ward-lang-python/src/main/resources/rules/python-structural.toml");
+        let decisions = "decisions=if_stmt,while_stmt,for_stmt,except_clause,case_block,comp_for,comp_if,if_stmt>elif,and_test>and,or_test>or,test>if;";
+        assert!(rules.contains("nested=funcdef,classdef,lambdef; ") && rules.contains(decisions));
+        let all: Vec<&str> = DECISIONS.iter().chain(&TOKEN_DECISIONS).copied().collect();
+        assert_eq!(decisions.trim_start_matches("decisions=").trim_end_matches(';').split(',').collect::<Vec<_>>().len(), all.len());
+    }
+
+    fn project(name: &str) -> (Project, PathBuf) {
+        use crate::domain::project::{Framework, Language};
+        let dir = std::env::temp_dir().join(format!("ward-covgate-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(std::fs::create_dir_all(&dir).is_ok());
+        (Project::new(dir.clone(), Language::Python, BuildTool::Pip, Framework::None), dir)
+    }
+
+    fn gates() -> CoverageNativeGates {
+        let executor: Rc<dyn CommandExecutor> = Rc::new(ProcessCommandExecutor);
+        let units: Rc<dyn SourceUnits> = Rc::new(FileSystemSourceUnits::new(Rc::clone(&executor)));
+        CoverageNativeGates::new(executor, units, Box::new(UnavailableNativeGates))
+    }
+
+    #[test]
+    fn coverage_and_crap_gates_read_the_lcov_report_of_the_project() {
+        let (project, dir) = project("run");
+        assert!(std::fs::write(dir.join("a.py"), SOURCE).is_ok());
+        std::thread::sleep(Duration::from_millis(1100));
+        assert!(std::fs::write(dir.join("coverage.lcov"), "SF:a.py\nDA:2,1\nDA:3,1\nDA:4,0\nDA:7,0\nend_of_record\n").is_ok());
+        let coverage = GateConfiguration { gate_type: "coverage".to_owned(), minimum: Some(50), ..GateConfiguration::simple("coverage", true, &[]) };
+        let passed = gates().create(&coverage, &[]).execute(&project);
+        assert_eq!((passed.status, passed.summary.as_deref()), (GateStatus::Passed, Some("Line coverage 50% meets the minimum of 50%.")));
+        let strict = GateConfiguration { minimum: Some(90), ..coverage };
+        assert_eq!(gates().create(&strict, &[]).execute(&project).status, GateStatus::Failed);
+        let mut crap = GateConfiguration { gate_type: "crap".to_owned(), ..GateConfiguration::simple("crap", true, &[]) };
+        crap.coverage.crap_max = Some(10);
+        let scored = gates().create(&crap, &[]).execute(&project);
+        assert_eq!(scored.status, GateStatus::Failed);
+        assert_eq!(scored.summary.as_deref(), Some("3 function(s) scored, 1 above 10"));
+        let (empty, empty_dir) = self::project("none");
+        assert_eq!(gates().create(&strict_none(), &[]).execute(&empty).status, GateStatus::ExecutionError);
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&empty_dir);
+    }
+
+    fn strict_none() -> GateConfiguration {
+        GateConfiguration { gate_type: "coverage".to_owned(), minimum: Some(1), ..GateConfiguration::simple("coverage", true, &[]) }
+    }
+
+    #[test]
+    fn a_crap_check_with_a_minimum_and_other_native_types_stay_with_the_gates_behind() {
+        let (project, dir) = project("other");
+        let odd = GateConfiguration { gate_type: "crap".to_owned(), minimum: Some(5), ..GateConfiguration::simple("crap", true, &[]) };
+        assert_eq!(gates().create(&odd, &[]).execute(&project).status, GateStatus::Unavailable);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

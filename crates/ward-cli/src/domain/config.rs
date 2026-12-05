@@ -54,6 +54,61 @@ pub struct AnalysisSettings {
     pub unsupported: Vec<String>,
 }
 
+/// The `report`, `minimum-branches` and `max` keys of a `coverage` or `crap` check.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CoverageSettings {
+    /// Project-relative report paths or globs; empty means the conventional report.
+    pub reports: Vec<String>,
+    pub minimum_branches: Option<u32>,
+    /// The CRAP score above which a function is a finding.
+    pub crap_max: Option<u32>,
+}
+
+/// The policy of a `license` check: a deny or an allow list of SPDX identifiers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LicenseOptions {
+    /// `allow = [...]` was set: only the listed licenses pass.
+    pub allow: bool,
+    pub patterns: Vec<String>,
+    pub exceptions: Vec<String>,
+    /// Lower-case scope names; empty checks every scope.
+    pub scopes: Vec<String>,
+    /// `unknown = "fail"` (the default) or `"warn"`.
+    pub unknown_fails: bool,
+}
+
+impl Default for LicenseOptions {
+    fn default() -> LicenseOptions {
+        LicenseOptions {
+            allow: false,
+            patterns: vec!["GPL-*".to_owned(), "AGPL-*".to_owned()],
+            exceptions: vec!["Classpath-exception-2.0".to_owned()],
+            scopes: Vec::new(),
+            unknown_fails: true,
+        }
+    }
+}
+
+/// `minimum-severity` and `max-age-days` of a `vulnerabilities` check.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VulnerabilityOptions {
+    pub minimum_severity: String,
+    pub max_age_days: u32,
+}
+
+impl Default for VulnerabilityOptions {
+    fn default() -> VulnerabilityOptions {
+        VulnerabilityOptions { minimum_severity: "low".to_owned(), max_age_days: 7 }
+    }
+}
+
+/// The keys of the checks that read the dependency inventory.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DependencySettings {
+    pub license: LicenseOptions,
+    pub vulnerabilities: VulnerabilityOptions,
+}
+
 /// One `[checks.<name>]` table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GateConfiguration {
@@ -68,6 +123,8 @@ pub struct GateConfiguration {
     pub analysis: AnalysisSettings,
     /// `exclude-paths` of a `secrets` check: globs of root-relative paths it does not scan.
     pub exclude_paths: Vec<String>,
+    pub coverage: CoverageSettings,
+    pub dependencies: DependencySettings,
 }
 
 impl GateConfiguration {
@@ -83,6 +140,8 @@ impl GateConfiguration {
             minimum: None,
             analysis: AnalysisSettings::default(),
             exclude_paths: Vec::new(),
+            coverage: CoverageSettings::default(),
+            dependencies: DependencySettings::default(),
         }
     }
 

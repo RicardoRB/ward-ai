@@ -247,15 +247,61 @@ fn native_gates_are_reported_as_not_available_yet_and_never_pass() {
     let project = Project::from("native");
     let out = project.ward(&["check", "--format", "json"]);
     let json = stdout(&out);
-    for gate in ["ward", "format", "secrets", "coverage"] {
+    for gate in ["ward", "format", "secrets", "trust"] {
         assert!(json.contains(&format!("\"name\":\"{gate}\"")), "{json}");
     }
     assert!(json.contains("\"status\":\"UNAVAILABLE\""));
     assert!(json.contains("not available in the Rust build yet"), "{json}");
-    for gate in ["ward", "coverage"] {
+    for gate in ["ward", "trust"] {
         assert!(!json.contains(&format!("\"name\":\"{gate}\",\"type\":\"{gate}\",\"status\":\"PASSED\"")), "{json}");
     }
     assert_eq!(out.status.code(), Some(1));
+}
+
+#[test]
+fn the_dependency_gates_run_offline_on_a_project_without_dependencies() {
+    let project = Project::from("dependencies");
+    let out = project.ward(&["check", "--offline", "--format", "json"]);
+    let json = stdout(&out);
+    for gate in ["policy", "licenses", "vulnerabilities"] {
+        assert!(json.contains(&format!("\"name\":\"{gate}\"")), "{json}");
+    }
+    assert!(!json.contains("UNAVAILABLE") && !json.contains("EXECUTION_ERROR"), "{json}");
+    assert_eq!(out.status.code(), Some(0), "{json}");
+}
+
+#[test]
+fn the_document_commands_have_the_help_of_the_jar() {
+    assert_run(&["sbom", "--help"], "help-sbom.txt", 0);
+    assert_run(&["licenses", "--help"], "help-licenses.txt", 0);
+}
+
+#[test]
+fn sbom_and_licenses_list_the_pinned_packages_to_stdout_or_a_file() {
+    let project = Project::from("documents");
+    let sbom = project.ward(&["sbom", "--name", "app"]);
+    let text = stdout(&sbom);
+    assert!(text.contains("pkg:pypi/alpha@1.0") && text.contains("\"name\": \"app\""), "{text}");
+    assert_eq!(sbom.status.code(), Some(0));
+    let file = project.0.join("bom.json");
+    assert_eq!(project.ward(&["sbom", "-o", "bom.json", "--scopes", "runtime"]).status.code(), Some(0));
+    assert!(fs::read_to_string(file).expect("sbom file").contains("pkg:pypi/alpha@1.0"));
+    let notice = project.ward(&["licenses"]);
+    assert!(stdout(&notice).contains("alpha"), "{}", stdout(&notice));
+}
+
+#[test]
+fn the_document_commands_report_bad_scopes_and_missing_projects_with_exit_code_two() {
+    let project = Project::from("documents");
+    let out = project.ward(&["sbom", "--scopes", "bogus"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("ward sbom: --scopes must name scopes from [runtime, provided, test, development], not 'bogus'"));
+    let empty = std::env::temp_dir().join(format!("ward-cli-nodocs-{}", std::process::id()));
+    fs::create_dir_all(&empty).expect("dir");
+    let none = Command::new(env!("CARGO_BIN_EXE_ward")).args(["licenses"]).current_dir(&empty).output().expect("run ward");
+    let _ = fs::remove_dir_all(&empty);
+    assert_eq!(none.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&none.stderr).contains("ward licenses: No supported project detected in "));
 }
 
 #[test]

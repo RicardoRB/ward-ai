@@ -6,13 +6,14 @@ pub(super) mod check_command;
 mod format_command;
 mod help;
 mod detect_command;
+mod document_command;
 mod json;
 mod loop_command;
 mod rules_command;
 mod sarif;
 mod text;
 
-pub use args::{parse, Action, CheckArgs, Format, FormatArgs, Parsed, Topic};
+pub use args::{parse, Action, CheckArgs, DocumentArgs, Format, FormatArgs, Parsed, Topic};
 pub use check_command::{run, Environment, Services};
 
 use std::io::Write;

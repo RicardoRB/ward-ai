@@ -1,8 +1,9 @@
 //! Runs a parsed command line: the usage and help paths, and `ward check`.
 
 use super::args::{self, Action, CheckArgs, Format, Topic};
-use super::{detect_command, emit, format_command, loop_command, help, json, rules_command, sarif, text};
+use super::{detect_command, document_command, emit, format_command, loop_command, help, json, rules_command, sarif, text};
 use crate::application::check_service::{CheckRunOptions, CheckService};
+use crate::application::documents::Documents;
 use crate::application::format::FormatService;
 use crate::application::quality_loop::QualityLoop;
 use crate::application::rules::RulesService;
@@ -21,6 +22,7 @@ const ERROR: i32 = 2;
 /// The use cases and ports of a run.
 pub struct Services {
     pub check: CheckService,
+    pub documents: Box<dyn Documents>,
     pub quality_loop: QualityLoop,
     pub rules: RulesService,
     pub format: Rc<FormatService>,
@@ -71,6 +73,8 @@ fn dispatch(action: Action, env: &Environment, services: &Services, out: &mut dy
         Action::Loop(args) => loop_command::run(&args, env, services, out, err),
         Action::Rules(args) => rules_command::run(&args, env, services, out, err),
         Action::Detect(directory) => detect_command::run(directory.as_deref(), env, services, out),
+        Action::Sbom(args) => document_command::run(document_command::Kind::Sbom, &args, env, services, out, err),
+        Action::Licenses(args) => document_command::run(document_command::Kind::Licenses, &args, env, services, out, err),
         Action::Other(name) => unavailable(err, &name),
         Action::Check(check) => run_check(&check, env, services, out, err),
     }
@@ -144,6 +148,7 @@ fn execute(check: &CheckArgs, env: &Environment, service: &CheckService, progres
         fail_fast: check.fail_fast,
         gates: check.gates.iter().map(|g| g.trim().to_owned()).collect(),
         max_findings: check.max_findings.and_then(|max| usize::try_from(max).ok()),
+        offline: check.offline,
     };
     let start = check.directory.clone().unwrap_or_else(|| env.directory.clone());
     if check.paths.is_empty() {

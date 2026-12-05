@@ -17,6 +17,8 @@ ward check --help > "$here/help-check.txt"
 ward format --help > "$here/help-format.txt"
 ward --version > "$here/version.txt"
 ward detect --help > "$here/help-detect.txt"
+ward sbom --help > "$here/help-sbom.txt"
+ward licenses --help > "$here/help-licenses.txt"
 ward loop --help > "$here/help-loop.txt"
 for sub in "" list show enable disable; do
   name=rules${sub:+-$sub}
