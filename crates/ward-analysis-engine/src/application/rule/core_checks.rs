@@ -3,7 +3,7 @@ use super::body::{BodyError, RuleBody};
 use super::generic::{filter, position, regex};
 use super::registry::{BuiltCheck, CheckFactory, CheckProvider};
 use crate::domain::check::{
-    CountCheck, DepthCheck, IdentifierPatternCheck, LineLengthCheck, ModifierTable, NameSite, Narrowing, NodeFilter,
+    CountCheck, DepthCheck, IdentifierPatternCheck, GroupBy, LineLengthCheck, LiteralCheck, ModifierTable, OrderCheck, PrecedingCommentCheck, NameSite, Narrowing, NodeFilter,
     Position, RequiredNodeCheck, Requirement, RuleCheck, Sources, Target, TextMatchCheck, TextRule, UndefinedNameCheck,
     UnusedBindingCheck,
 };
@@ -39,6 +39,9 @@ impl CheckProvider for CoreCheckProvider {
             ("unused-binding".to_owned(), factory(unused_binding)),
             ("line-length".to_owned(), factory(line_length)),
             ("required-node".to_owned(), factory(required_node)),
+            ("literal".to_owned(), factory(literal)),
+            ("order".to_owned(), factory(order)),
+            ("preceding-comment".to_owned(), factory(preceding_comment)),
             ("unused-definition".to_owned(), factory(whole_run)),
             ("cyclic-import".to_owned(), factory(whole_run)),
             ("duplicate-code".to_owned(), factory(whole_run)),
@@ -83,6 +86,41 @@ fn required_node(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, B
         return Err(BodyError::Invalid("a requirement needs a child, descendant or sibling".to_owned()));
     }
     Ok(unit(RequiredNodeCheck { filter: filter(body, table.clone())?, requirement, message: body.required("message")? }))
+}
+
+fn literal(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    let max_repeats = if body.contains("max-repeats") { Some(body.integer("max-repeats")?) } else { None };
+    Ok(unit(LiteralCheck {
+        filter: filter(body, table.clone())?,
+        ignore: body.optional_strings("ignore")?,
+        ignore_contexts: body.optional_strings("ignore-contexts")?,
+        max_repeats,
+        min_length: body.integer_or("min-length", 0)?,
+        message: body.required("message")?,
+    }))
+}
+
+fn order(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    let order = if body.contains("order") { body.string_list("order")? } else { Vec::new() };
+    let group_by = match body.string("group-by")? {
+        Some(name_kind) => Some(GroupBy { name_kind, skip: body.optional_strings("group-skip")? }),
+        None => None,
+    };
+    if order.is_empty() && group_by.is_none() {
+        return Err(BodyError::Invalid("an order needs an order list or a group-by".to_owned()));
+    }
+    Ok(unit(OrderCheck { filter: filter(body, table.clone())?, order, group_by, message: body.required("message")? }))
+}
+
+fn preceding_comment(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(PrecedingCommentCheck {
+        kinds: body.strings("kinds")?,
+        modifier_kinds: body.strings("modifiers")?,
+        required: body.string("required")?,
+        excluded: body.string("excluded")?,
+        exempt_annotation: body.string("exempt-annotation")?,
+        message: body.required("message")?,
+    }))
 }
 
 fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
