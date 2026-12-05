@@ -33,7 +33,10 @@ pub(super) fn analyze_unit(
             if let Some(root) = tree.get(unit, frontend, &mut collector) {
                 let wants = matches!(
                     compiled.definition().capability(),
-                    RuleCapability::Scopes | RuleCapability::Cfg | RuleCapability::Taint
+                    RuleCapability::Scopes
+                        | RuleCapability::Cfg
+                        | RuleCapability::Dataflow
+                        | RuleCapability::Taint
                 );
                 let none = UnitViews::default();
                 let seen = if wants {

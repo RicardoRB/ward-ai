@@ -11,6 +11,7 @@ mod engine_gates;
 mod java_functions;
 mod minimum_gates;
 mod prompt_scans;
+mod language_taint;
 mod python_rules;
 mod rule_catalog;
 mod rule_files_bundled;

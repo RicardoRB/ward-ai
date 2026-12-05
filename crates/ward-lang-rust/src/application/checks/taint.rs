@@ -1,0 +1,24 @@
+//! The taint specification files that the Rust rules name, bundled into the binary.
+
+use std::sync::Arc;
+use ward_analysis_engine::application::rule::{SpecSource, TaintCheckProvider};
+
+/// The text of the bundled Rust taint specification at `path`, such as `taint/rust/sources.toml`.
+#[must_use]
+pub fn rust_taint_spec(path: &str) -> Option<String> {
+    let text = match path {
+        "taint/rust/sources.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-lang-rust/src/main/resources/taint/rust/sources.toml")),
+        "taint/rust/ward-command-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-lang-rust/src/main/resources/taint/rust/ward-command-injection.toml")),
+        "taint/rust/ward-path-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-lang-rust/src/main/resources/taint/rust/ward-path-injection.toml")),
+        "taint/rust/ward-sql-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-lang-rust/src/main/resources/taint/rust/ward-sql-injection.toml")),
+        _ => return None,
+    };
+    Some(text.to_owned())
+}
+
+/// The `taint` check over the specifications of the Rust rules.
+#[must_use]
+pub fn rust_taint_provider() -> TaintCheckProvider {
+    let source: SpecSource = Arc::new(rust_taint_spec);
+    TaintCheckProvider::new(source)
+}

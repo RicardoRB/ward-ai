@@ -18,6 +18,14 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::{BuiltinNames, ScopeAnalysis};
 use ward_analysis_api::domain::scope::{ClassScopes, ScopeBuilder, UnitScopes};
 
+/// The scopes of the file whose tree is `tree`, which need no builtin names.
+#[must_use]
+pub fn scopes_of(tree: &SyntaxNode) -> UnitScopes {
+    let mut walk = Walk::new(ScopeBuilder::new(tree.span, ClassScopes::Visible));
+    walk.visit(tree);
+    walk.builder.build()
+}
+
 /// The scopes of Rust files, over the names of the Rust prelude.
 #[derive(Clone)]
 pub struct RustScopes {
@@ -34,9 +42,7 @@ impl RustScopes {
 
 impl ScopeAnalysis for RustScopes {
     fn analyze(&self, _unit: &SourceUnit, tree: &SyntaxNode) -> Arc<UnitScopes> {
-        let mut walk = Walk::new(ScopeBuilder::new(tree.span, ClassScopes::Visible));
-        walk.visit(tree);
-        Arc::new(walk.builder.build())
+        Arc::new(scopes_of(tree))
     }
 
     fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {

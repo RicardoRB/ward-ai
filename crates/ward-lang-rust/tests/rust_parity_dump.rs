@@ -1,5 +1,5 @@
-//! Writes the scope dump of each Rust file of the syntax, rule and format fixtures into
-//! `target/rust-parity-dump/`, under the names a Java run of `ScopeDump` writes (the path from the
+//! Writes the scope and control-flow dumps of each Rust file of the syntax, rule and format fixtures into
+//! `target/rust-parity-dump/`, under the names a Java run of `ScopeDump` and `ControlFlowDump` writes (the path from the
 //! repository root with `/` and `.` as `_`), so the two folders can be compared with `diff -r`.
 //! Skipped unless `WARD_RUST_DUMP` is set.
 
@@ -7,9 +7,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::{LanguageFrontend, ScopeAnalysis};
+use ward_analysis_api::domain::ir::render_control_flow as render;
+use ward_analysis_api::domain::port::{ControlFlowLowering, LanguageFrontend, ScopeAnalysis};
 use ward_analysis_api::domain::scope::dump;
 use ward_frontend::infrastructure::rust::RustFrontend;
+use ward_lang_rust::domain::flow::RustControlFlow;
 use ward_lang_rust::domain::scopes::RustScopes;
 use ward_lang_rust::infrastructure::builtins::RustBuiltins;
 
@@ -52,5 +54,12 @@ fn writes_the_dumps_of_the_fixtures() {
         let name = relative.to_string_lossy().replace(['/', '.'], "_");
         let unit_scopes = scopes.analyze(&unit, &parsed.tree);
         fs::write(out.join(format!("{name}.scopes")), dump(&unit_scopes)).expect("write");
+        let graphs: String = RustControlFlow
+            .lower(&unit, &parsed.tree)
+            .graphs
+            .iter()
+            .map(|g| format!("{}\n----\n", render(g)))
+            .collect();
+        fs::write(out.join(format!("{name}.cfg")), graphs).expect("write");
     }
 }

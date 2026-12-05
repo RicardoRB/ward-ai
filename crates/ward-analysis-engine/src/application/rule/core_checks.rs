@@ -5,7 +5,7 @@ use super::registry::{BuiltCheck, CheckFactory, CheckProvider};
 use crate::domain::check::{
     CountCheck, DepthCheck, IdentifierPatternCheck, ModifierTable, NameSite, Narrowing, NodeFilter,
     Position, RuleCheck, Sources, Target, TextMatchCheck, TextRule, UndefinedNameCheck,
-    UnusedBindingCheck,
+    UnreachableCodeCheck, UnusedAssignmentCheck, UnusedBindingCheck,
 };
 use crate::domain::regex::JavaRegex;
 use crate::domain::rule::RuleMatch;
@@ -37,6 +37,8 @@ impl CheckProvider for CoreCheckProvider {
             ("identifier-pattern".to_owned(), factory(identifier_pattern)),
             ("undefined-name".to_owned(), factory(undefined_name)),
             ("unused-binding".to_owned(), factory(unused_binding)),
+            ("unused-assignment".to_owned(), factory(unused_assignment)),
+            ("unreachable-code".to_owned(), factory(unreachable_code)),
             ("unused-definition".to_owned(), factory(whole_run)),
             ("cyclic-import".to_owned(), factory(whole_run)),
             ("duplicate-code".to_owned(), factory(whole_run)),
@@ -56,6 +58,17 @@ impl RuleCheck for WholeRunCheck {
     fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         Vec::new()
     }
+}
+
+fn unused_assignment(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(UnusedAssignmentCheck::new(body.required("message")?)))
+}
+
+fn unreachable_code(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(UnreachableCodeCheck::new(
+        body.required("message")?,
+        regex(body, "exempt")?,
+    )))
 }
 
 fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {

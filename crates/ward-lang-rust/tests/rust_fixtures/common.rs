@@ -8,8 +8,9 @@ use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine, RuleFile,
 };
-use ward_analysis_engine::domain::rule::RuleDefinition;
+use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition};
 use ward_frontend::infrastructure::rust::RustFrontend;
+use ward_lang_rust::domain::flow::RustControlFlow;
 use ward_lang_rust::domain::scopes::RustScopes;
 use ward_lang_rust::domain::suppression::RustSuppression;
 use ward_lang_rust::infrastructure::builtins::RustBuiltins;
@@ -57,6 +58,8 @@ pub fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
     let frontend = Arc::new(RustFrontend) as Arc<dyn LanguageFrontend>;
     let support = FrontendSupport::new(AnalysisLanguage::Rust, frontend)
         .with_suppression(Arc::new(RustSuppression))
-        .with_scopes(Arc::new(RustScopes::new(Arc::new(RustBuiltins))));
+        .with_scopes(Arc::new(RustScopes::new(Arc::new(RustBuiltins))))
+        .with_flow(Arc::new(RustControlFlow))
+        .with_capabilities([RuleCapability::Dataflow, RuleCapability::Taint]);
     (engine, vec![support])
 }

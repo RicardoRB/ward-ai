@@ -1,4 +1,6 @@
 //! The declarative checks that only Rust rules use, and the providers a Rust run registers.
+pub mod taint;
+
 use crate::domain::checks::lines::LinesCheck;
 use crate::domain::typed::{GetFirstCheck, LenZeroCheck, MapCloneCheck, RedundantClosureCheck};
 use std::collections::BTreeMap;
@@ -47,5 +49,9 @@ fn lines(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 /// Every provider a run over Rust files registers: the shared checks, then the Rust ones.
 #[must_use]
 pub fn rust_providers() -> Vec<Box<dyn CheckProvider>> {
-    vec![Box::new(CoreCheckProvider), Box::new(RustCheckProvider)]
+    vec![
+        Box::new(CoreCheckProvider),
+        Box::new(RustCheckProvider),
+        Box::new(taint::rust_taint_provider()),
+    ]
 }

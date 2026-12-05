@@ -1,6 +1,7 @@
 //! The generic checks a declarative rule body selects with `check = "<kind>"`.
 
 mod declaration;
+mod flow_checks;
 mod forbidden_node;
 mod identifier_pattern;
 mod measured;
@@ -15,6 +16,7 @@ mod text_match;
 mod views;
 mod walk;
 
+pub use flow_checks::{UnreachableCodeCheck, UnusedAssignmentCheck};
 pub use forbidden_node::{Condition, ForbiddenNodeCheck, Implicit, Position};
 pub use identifier_pattern::{IdentifierPatternCheck, NameSite, first_descendant};
 pub use measured::{CountCheck, DepthCheck};
