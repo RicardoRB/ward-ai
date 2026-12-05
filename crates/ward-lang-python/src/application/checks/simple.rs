@@ -43,6 +43,14 @@ const CHECKS: &[(&str, Find)] = &[
     ("no-method-argument", c::no_method_argument),
     ("strip-characters", c::strip_characters),
     ("simplifiable-condition", c::simplifiable_condition),
+    ("raise-without-from", c::raise_without_from),
+    ("empty-abstract-method", c::empty_abstract_method),
+    ("finally-jump", c::finally_jump),
+    ("string-annotation", c::string_annotation),
+    ("and-or-ternary", c::and_or_ternary),
+    ("init-generator", c::init_generator),
+    ("unassigned-call-expression", c::unassigned_call_expression),
+    ("thread-instantiation", c::thread_instantiation),
 ];
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
