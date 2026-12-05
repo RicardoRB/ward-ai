@@ -14,20 +14,25 @@ fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests")
 }
 
+// Java fixtures sit under src/test/resources, which the Java `ward` gate skips.
+fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("src/test/resources/java")
+}
+
 fn unit(text: &str) -> SourceUnit {
     SourceUnit::new("m.java", AnalysisLanguage::Java, text).unwrap()
 }
 
 #[test]
 fn every_syntax_fixture_gives_the_java_tree() {
-    let mut names: Vec<_> = fs::read_dir(root().join("fixtures/java"))
+    let mut names: Vec<_> = fs::read_dir(fixtures())
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
     names.sort();
     assert_eq!(names.len(), 11);
     for name in names {
-        let text = fs::read_to_string(root().join("fixtures/java").join(&name)).unwrap();
+        let text = fs::read_to_string(fixtures().join(&name)).unwrap();
         let parsed = JavaFrontend.parse(&unit(&text));
         assert!(parsed.diagnostics.is_empty(), "{name}");
         let mut actual = String::new();
