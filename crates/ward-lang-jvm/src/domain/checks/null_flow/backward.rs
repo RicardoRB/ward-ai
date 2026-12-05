@@ -1,0 +1,225 @@
+//! The backward half of the null data-flow: at each point, the variables that every path from
+//! there dereferences, or passes to a parameter, returns or stores where a value that is not null
+//! is required, before they are written again, with the places where that first happens. Paths
+//! that end in a `throw` and the edges that statements take when they throw do not count.
+
+use super::events::{Kind, NullEvent};
+use super::solved::{Needs, NullGraph};
+use std::collections::{BTreeMap, BTreeSet};
+use ward_analysis_api::domain::ir::{BasicBlock, FlowEdgeKind, Span};
+use ward_analysis_engine::domain::check::text;
+
+/// Why a place needs a value that is not null.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Use {
+    /// A dereference.
+    Plain,
+    /// An argument for a parameter that must not be null.
+    Parameter,
+    /// A return from a method that must not return null.
+    Return,
+    /// A store into a field that must not be null.
+    Field,
+}
+
+/// A place that needs a value that is not null: the expression, why, and its block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct Site {
+    /// The expression.
+    pub at: Span,
+    /// Why it needs it.
+    pub need: Use,
+    /// The block it is in.
+    pub block: usize,
+}
+
+/// What is dereferenced on every path from a point.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(super) struct Fact {
+    /// Whether the point has no path to the end, so any variable counts.
+    pub everything: bool,
+    /// The places per variable.
+    pub sites: BTreeMap<Span, BTreeSet<Site>>,
+}
+
+impl Fact {
+    const fn top() -> Self {
+        Self {
+            everything: true,
+            sites: BTreeMap::new(),
+        }
+    }
+
+    /// Whether the variable is dereferenced on every path.
+    pub(super) fn has(&self, variable: Span) -> bool {
+        self.sites.contains_key(&variable)
+    }
+}
+
+/// The solved backward data-flow of one body.
+pub(super) struct Backward {
+    entries: BTreeMap<usize, Fact>,
+    points: BTreeMap<usize, Vec<Fact>>,
+}
+
+impl Backward {
+    /// Solves the data-flow of `graph`, whose required uses `needs` tells.
+    pub(super) fn solve(graph: &NullGraph<'_>, needs: &Needs<'_>) -> Self {
+        let mut solved = Self {
+            entries: BTreeMap::new(),
+            points: BTreeMap::new(),
+        };
+        let blocks = graph.graph.blocks();
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for block in blocks.iter().rev() {
+                let start = solved.walk(graph, needs, block);
+                if solved.entries.get(&block.id) != Some(&start) {
+                    solved.entries.insert(block.id, start);
+                    changed = true;
+                }
+            }
+        }
+        for block in blocks {
+            solved.walk(graph, needs, block);
+        }
+        solved
+    }
+
+    /// The fact at the start of `block`.
+    pub(super) fn in_fact(&self, block: usize) -> Fact {
+        self.entries.get(&block).cloned().unwrap_or_else(Fact::top)
+    }
+
+    /// The fact before event `index` of `block`; the last index is the end.
+    pub(super) fn before(&self, block: usize, index: usize) -> Fact {
+        self.points
+            .get(&block)
+            .and_then(|facts| facts.get(index))
+            .cloned()
+            .unwrap_or_else(Fact::top)
+    }
+
+    fn out(&self, block: &BasicBlock) -> Fact {
+        block
+            .successors
+            .iter()
+            .filter(|edge| edge.kind != FlowEdgeKind::Exception)
+            .map(|edge| self.in_fact(edge.target))
+            .reduce(|met, next| meet(&met, &next))
+            .unwrap_or_else(|| ending(block))
+    }
+
+    fn walk(&mut self, graph: &NullGraph<'_>, needs: &Needs<'_>, block: &BasicBlock) -> Fact {
+        let events = graph.events_of(block.id);
+        let mut facts = vec![Fact::default(); events.len() + 1];
+        facts[events.len()] = self.out(block);
+        for (index, event) in events.iter().enumerate().rev() {
+            facts[index] = step(&facts[index + 1], event, block.id, needs);
+        }
+        let start = facts[0].clone();
+        self.points.insert(block.id, facts);
+        start
+    }
+}
+
+/// What holds at the end of a block with no successor: nothing, or everything after a `throw`.
+fn ending(block: &BasicBlock) -> Fact {
+    let throwing = block
+        .nodes
+        .last()
+        .is_some_and(|node| text(node).starts_with("throw"));
+    if throwing {
+        Fact::top()
+    } else {
+        Fact::default()
+    }
+}
+
+/// Keeps the variables that both facts dereference, with the places of both.
+fn meet(left: &Fact, right: &Fact) -> Fact {
+    if left.everything {
+        return right.clone();
+    }
+    if right.everything {
+        return left.clone();
+    }
+    let sites = left
+        .sites
+        .iter()
+        .filter_map(|(variable, sites)| {
+            right.sites.get(variable).map(|others| {
+                (
+                    *variable,
+                    sites.union(others).copied().collect::<BTreeSet<_>>(),
+                )
+            })
+        })
+        .collect();
+    Fact {
+        everything: false,
+        sites,
+    }
+}
+
+fn step(after: &Fact, event: &NullEvent<'_>, block: usize, needs: &Needs<'_>) -> Fact {
+    if after.everything {
+        return after.clone();
+    }
+    let mut sites = after.sites.clone();
+    match event.kind {
+        Kind::Deref => {
+            if let (Some(variable), Some(node)) = (event.variable, event.node) {
+                sites.insert(variable, site(node.span, Use::Plain, block));
+            }
+        }
+        Kind::Call => arguments(&mut sites, event, block, needs),
+        Kind::Return | Kind::Store => required(&mut sites, event, block, needs),
+        Kind::Write | Kind::Kill => {
+            if let Some(variable) = event.variable {
+                sites.remove(&variable);
+            }
+        }
+        Kind::Compare | Kind::Equality => {}
+    }
+    Fact {
+        everything: false,
+        sites,
+    }
+}
+
+fn arguments(
+    sites: &mut BTreeMap<Span, BTreeSet<Site>>,
+    call: &NullEvent<'_>,
+    block: usize,
+    needs: &Needs<'_>,
+) {
+    for (index, arg) in call.args.iter().enumerate() {
+        if let (Some(need), Some(variable)) = (needs.argument(call, index), arg.operand.variable) {
+            sites.insert(variable, site(arg.node.span, need, block));
+        }
+    }
+}
+
+fn required(
+    sites: &mut BTreeMap<Span, BTreeSet<Site>>,
+    event: &NullEvent<'_>,
+    block: usize,
+    needs: &Needs<'_>,
+) {
+    let returned = event.kind == Kind::Return;
+    let needed = if returned {
+        needs.returns()
+    } else {
+        needs.field(&event.name)
+    };
+    if let (true, Some(variable), Some(node)) = (needed, event.operand.variable, event.node) {
+        let need = if returned { Use::Return } else { Use::Field };
+        sites.insert(variable, site(node.span, need, block));
+    }
+}
+
+fn site(at: Span, need: Use, block: usize) -> BTreeSet<Site> {
+    BTreeSet::from([Site { at, need, block }])
+}

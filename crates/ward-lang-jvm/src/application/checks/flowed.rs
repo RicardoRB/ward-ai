@@ -1,10 +1,14 @@
 //! The checks that read the control-flow graphs of a unit.
 use crate::domain::checks::dead_store::{DeadStoreCheck, Kind};
+use crate::domain::checks::null_flow::{NullDataflowCheck, Pattern};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
-    BTreeMap::from([("dead-store".to_owned(), CheckFactory::new(dead_store))])
+    BTreeMap::from([
+        ("dead-store".to_owned(), CheckFactory::new(dead_store)),
+        ("null-dataflow".to_owned(), CheckFactory::new(null_dataflow)),
+    ])
 }
 
 fn dead_store(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
@@ -15,6 +19,16 @@ fn dead_store(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     };
     Ok(BuiltCheck::Unit(Box::new(DeadStoreCheck::new(
         kind,
+        body.required("message")?,
+    ))))
+}
+
+fn null_dataflow(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let mode = body.required("mode")?;
+    let pattern = Pattern::named(&mode)
+        .ok_or_else(|| BodyError::Invalid(format!("'mode': unknown mode {mode}")))?;
+    Ok(BuiltCheck::Unit(Box::new(NullDataflowCheck::new(
+        pattern,
         body.required("message")?,
     ))))
 }
