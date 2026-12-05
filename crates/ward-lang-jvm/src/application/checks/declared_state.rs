@@ -2,6 +2,7 @@
 use super::typed::built;
 use crate::domain::checks::annotation_structure::{self, Criteria as AnnotationCriteria};
 use crate::domain::checks::close_resource::{self, Resources};
+use crate::domain::checks::constructor_calls::{self, Scanned};
 use crate::domain::checks::declaration_facts::Declared;
 use crate::domain::checks::enclosing_method::{self, Criteria as EnclosingCriteria};
 use crate::domain::checks::equals_inheritance::{self, Mode};
@@ -33,6 +34,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "enclosing-method".to_owned(),
             CheckFactory::new(enclosing_method),
+        ),
+        (
+            "constructor-calls-overridable-method".to_owned(),
+            CheckFactory::new(constructor_calls),
         ),
         (
             "close-resource".to_owned(),
@@ -185,4 +190,13 @@ fn enclosing_method(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         child: (!child.is_empty()).then_some(child),
     };
     built(body, enclosing_method::enclosing_method(criteria))
+}
+
+fn constructor_calls(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let scanned = Scanned {
+        methods: body.optional_strings("methods")?,
+        parameter_types: body.optional_strings("parameter-types")?,
+    };
+    let find = constructor_calls::constructor_calls_overridable_method(scanned);
+    built(body, find)
 }

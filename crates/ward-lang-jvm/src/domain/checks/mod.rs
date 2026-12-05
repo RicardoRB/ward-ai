@@ -13,6 +13,7 @@ pub mod classes;
 pub mod classes_more;
 pub mod close_resource;
 pub mod concurrency;
+pub mod constructor_calls;
 pub mod curly;
 pub mod dead_store;
 pub mod declaration_facts;
