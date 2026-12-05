@@ -1,8 +1,12 @@
 //! The checks only Java rules use.
 pub mod call_match;
+pub mod call_facts;
 pub mod descendant_count;
+pub mod enum_switch;
 pub mod identity;
+pub mod members;
 pub mod lines;
 pub mod required_node;
 pub mod typed_misc;
+pub mod typed_scope;
 pub mod support;

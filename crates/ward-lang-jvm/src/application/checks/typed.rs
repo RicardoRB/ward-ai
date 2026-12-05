@@ -7,6 +7,8 @@ use crate::domain::checks::identity::{
     equality_need, reference_equality, synchronized_need, synchronized_on_type,
 };
 use crate::domain::checks::typed_misc as misc;
+use crate::domain::checks::{enum_switch, typed_scope};
+use crate::domain::checks::call_facts;
 use crate::domain::checks::support::{TypedCheck, TypedFind};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
@@ -45,9 +47,10 @@ fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 
 /// The typed checks, by name.
 pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
-    BTreeMap::from_iter(misc_checks().into_iter().chain([
+    BTreeMap::from_iter(misc_checks().into_iter().chain(scope_checks()).chain([
         ("call-match".to_owned(), CheckFactory::new(call_match)),
         ("lines".to_owned(), CheckFactory::new(lines)),
+        ("call-facts".to_owned(), CheckFactory::new(call_facts)),
         (
             "synchronized-on-type".to_owned(),
             identity(synchronized_need, synchronized_on_type),
@@ -155,4 +158,55 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
         ("use-enum-collections".to_owned(), simple(misc::shapes_need, misc::use_enum_collections)),
         ("guard-log-statement".to_owned(), simple(misc::calls_need, misc::guard_log_statement)),
     ]
+}
+
+fn repeated_call_argument(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let find = typed_scope::repeated_call_argument(
+        body.strings("declaring-types")?,
+        &body.strings("names")?,
+    );
+    let check = TypedCheck::new(body.required("message")?, typed_scope::repeated_need(), find);
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn method_outside_scope(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let find =
+        typed_scope::method_outside_scope(body.strings("annotations")?, body.strings("scopes")?);
+    let check = TypedCheck::new(body.required("message")?, typed_scope::scope_need(), find);
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn scope_checks() -> Vec<(String, CheckFactory)> {
+    vec![
+        ("repeated-call-argument".to_owned(), CheckFactory::new(repeated_call_argument)),
+        ("method-outside-scope".to_owned(), CheckFactory::new(method_outside_scope)),
+        (
+            "exhaustive-switch-has-default".to_owned(),
+            simple(enum_switch::need, enum_switch::exhaustive_has_default),
+        ),
+        (
+            "non-exhaustive-switch".to_owned(),
+            simple(enum_switch::need, enum_switch::non_exhaustive),
+        ),
+    ]
+}
+
+fn call_facts(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let criteria = call_facts::Criteria {
+        declaring_types: body.optional_strings("declaring-types")?,
+        names: body.optional_strings("names")?,
+        parameter_lists: body.optional_strings("parameter-lists")?,
+        method_annotations: body.optional_strings("method-annotations")?,
+        declaring_annotations: body.optional_strings("declaring-annotations")?,
+        receiver_ancestors: body.optional_strings("receiver-ancestors")?,
+        text: pattern(body, "text")?,
+        ignored: body.boolean_or("ignored", false)?,
+        outside_resource: body.boolean_or("outside-resource", false)?,
+    };
+    let check = TypedCheck::new(
+        body.required("message")?,
+        call_facts::need(),
+        call_facts::finder(criteria),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }
