@@ -1,0 +1,14 @@
+module
+  constant set @1:5
+  constant other @2:5
+  constant c @3:5
+  constant d @4:5
+references
+  1:5 set write -> module constant set @1:5
+  1:11 Set read -> unresolved
+  2:5 other write -> module constant other @2:5
+  2:13 Set read -> unresolved
+  3:5 c write -> module constant c @3:5
+  3:9 LocalizedStringKey read -> unresolved
+  4:5 d write -> module constant d @4:5
+  4:9 Int read -> unresolved

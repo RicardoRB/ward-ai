@@ -28,3 +28,31 @@ impl RuleCheck for FindCheck {
             .collect()
     }
 }
+
+/// Finds the places of one check in a tree, each with the text that stands for its placeholder.
+pub type ValueFind = fn(&SyntaxNode) -> Vec<(Span, String)>;
+
+/// A check that reports its message, `mark` replaced by the value, at each place its finder
+/// returns.
+pub struct ValueCheck {
+    message: String,
+    mark: &'static str,
+    find: ValueFind,
+}
+
+impl ValueCheck {
+    /// A check with the message of the rule, the placeholder it uses and its finder.
+    #[must_use]
+    pub const fn new(message: String, mark: &'static str, find: ValueFind) -> Self {
+        Self { message, mark, find }
+    }
+}
+
+impl RuleCheck for ValueCheck {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        (self.find)(root)
+            .into_iter()
+            .map(|(span, value)| RuleMatch::at(span, self.message.replace(self.mark, &value)))
+            .collect()
+    }
+}

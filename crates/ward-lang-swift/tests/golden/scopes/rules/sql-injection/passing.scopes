@@ -1,0 +1,59 @@
+module
+  import Foundation @1:8 from Foundation
+  import SQLite3 @2:8 from SQLite3
+  function findBound @4:6
+  function findById @11:6
+  function findFixed @18:6
+  function searchBound @24:6
+  function @4:1
+    parameter url @4:18
+    parameter db @4:28
+    block @4:48
+      constant name @5:7
+      variable statement @6:7
+  function @11:1
+    parameter url @11:17
+    parameter db @11:27
+    block @11:47
+      constant raw @12:7
+      constant id @13:7
+      variable statement @14:7
+  function @18:1
+    parameter db @18:16
+    block @18:36
+      variable statement @19:7
+      constant sql @20:7
+  function @24:1
+    parameter url @24:20
+    parameter database @24:30
+    block @24:59
+      constant term @25:7
+references
+  5:7 name write -> block constant name @5:7
+  5:14 URLComponents read -> unresolved
+  5:33 url read -> function parameter url @4:18
+  7:3 sqlite3_prepare_v2 read -> unresolved
+  7:22 db read -> function parameter db @4:28
+  7:69 statement read -> block variable statement @6:7
+  8:3 sqlite3_bind_text read -> unresolved
+  8:21 statement read -> block variable statement @6:7
+  8:35 name read -> block constant name @5:7
+  12:7 raw write -> block constant raw @12:7
+  12:13 url read -> function parameter url @11:17
+  13:7 id write -> block constant id @13:7
+  13:12 Int read -> unresolved
+  13:16 raw read -> block constant raw @12:7
+  15:3 sqlite3_prepare_v2 read -> unresolved
+  15:22 db read -> function parameter db @11:27
+  15:26 id read -> block constant id @13:7
+  15:71 statement read -> block variable statement @14:7
+  20:7 sql write -> block constant sql @20:7
+  21:3 sqlite3_prepare_v2 read -> unresolved
+  21:22 db read -> function parameter db @18:16
+  21:26 sql read -> block constant sql @20:7
+  21:36 statement read -> block variable statement @19:7
+  25:7 term write -> block constant term @25:7
+  25:14 url read -> function parameter url @24:20
+  26:3 _ write -> unresolved
+  26:11 database read -> function parameter database @24:30
+  26:83 term read -> block constant term @25:7

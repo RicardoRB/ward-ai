@@ -1,0 +1,5 @@
+module
+  constant a @1:5
+references
+  1:5 a write -> module constant a @1:5
+  1:9 foo read -> unresolved

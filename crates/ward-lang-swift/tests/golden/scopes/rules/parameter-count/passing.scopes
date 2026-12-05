@@ -1,0 +1,19 @@
+module
+  class Client @1:8
+  class @1:1
+    function process @6:10
+    function @2:5
+      parameter host @2:10
+      parameter port @2:24
+      parameter secure @2:40
+      block @2:62
+    function @6:5
+      parameter first @6:18
+      parameter second @6:30
+      parameter third @6:43
+      parameter fourth @6:55
+      parameter fifth @6:68
+      block @6:87
+references
+  3:21 host read -> function parameter host @2:10
+  7:16 first read -> function parameter first @6:18

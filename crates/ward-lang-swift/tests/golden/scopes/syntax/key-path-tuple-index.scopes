@@ -1,0 +1,37 @@
+module
+  class Score @1:8
+  function rewards @5:6
+  function names @9:6
+  constant nested @13:5
+  function inner @15:6
+  function innerFirst @19:6
+  function plain @23:6
+  constant ratio @27:5
+  constant version @28:5
+  class @1:1
+    variable rewards @2:9
+  function @5:1
+    parameter data @5:16
+    block @5:50
+  function @9:1
+    parameter data @9:14
+    block @9:51
+  function @15:1
+    parameter data @15:14
+    block @15:50
+  function @19:1
+    parameter data @19:19
+    block @19:55
+  function @23:1
+    parameter t @23:14
+    block @23:43
+references
+  6:5 data read -> function parameter data @5:16
+  10:5 data read -> function parameter data @9:14
+  13:5 nested write -> module constant nested @13:5
+  16:5 data read -> function parameter data @15:14
+  20:5 data read -> function parameter data @19:19
+  24:5 t read -> function parameter t @23:14
+  24:13 t read -> function parameter t @23:14
+  27:5 ratio write -> module constant ratio @27:5
+  28:5 version write -> module constant version @28:5

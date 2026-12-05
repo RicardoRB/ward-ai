@@ -1,0 +1,27 @@
+module
+  class Point @1:8
+  class Headers @7:8
+  class @1:1
+    function scale @4:10
+    function @2:5
+      parameter x @2:10
+      block @2:18
+    function @3:5
+      block @3:12
+    function @4:5
+      block @4:18
+  class @7:1
+    variable items @8:17
+    function @11:5
+      block @11:12
+    function @14:5
+      parameter items @14:12
+      block @14:29
+    function @19:5
+      parameter item @19:14
+      block @19:28
+references
+  8:17 items write -> class variable items @8:17
+  15:22 items read -> function parameter items @14:12
+  20:9 items write -> class variable items @8:17
+  20:18 item read -> function parameter item @19:14

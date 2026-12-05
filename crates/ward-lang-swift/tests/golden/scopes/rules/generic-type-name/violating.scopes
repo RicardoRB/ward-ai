@@ -1,0 +1,13 @@
+module
+  function foo @1:6
+  function foo @2:6
+  class Foo @3:8
+  function foo @4:6
+  function @1:1
+    block @1:19
+  function @2:1
+    block @2:18
+  class @3:1
+  function @4:1
+    block @4:35
+references

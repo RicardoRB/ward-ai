@@ -1,0 +1,6 @@
+module
+  class Kind @1:6
+  class @1:1 open
+    constant alpha @2:10
+    constant beta @3:10
+references

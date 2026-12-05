@@ -14,6 +14,7 @@ path = "src/main.rs"
 ward-analysis-api = { path = "../ward-analysis-api" }
 ward-analysis-engine = { path = "../ward-analysis-engine" }
 ward-frontend = { path = "../ward-frontend" }
+ward-lang-csharp = { path = "../ward-lang-csharp" }
 ward-lang-jvm = { path = "../ward-lang-jvm" }
 ward-lang-openapi = { path = "../ward-lang-openapi" }
 ward-lang-python = { path = "../ward-lang-python" }

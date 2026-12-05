@@ -1,0 +1,27 @@
+module
+  class Settings @1:8
+  class @1:1
+    variable retries @2:9
+    constant label @3:9
+    constant limit @3:25
+    variable shared @4:16
+    class Loader @5:11
+    function total @9:10
+    class @5:5
+      variable kind @6:19
+    function @9:5
+      block @9:25
+        constant base @10:13
+        variable extra @11:13
+references
+  2:9 retries write -> class variable retries @2:9
+  3:9 label write -> class constant label @3:9
+  3:25 limit write -> class constant limit @3:25
+  4:16 shared write -> class variable shared @4:16
+  4:25 Settings read -> module class Settings @1:8
+  6:19 kind write -> class variable kind @6:19
+  10:13 base write -> block constant base @10:13
+  11:13 extra write -> block variable extra @11:13
+  11:21 Int read -> unresolved
+  12:16 base read -> block constant base @10:13
+  12:23 extra read -> block variable extra @11:13

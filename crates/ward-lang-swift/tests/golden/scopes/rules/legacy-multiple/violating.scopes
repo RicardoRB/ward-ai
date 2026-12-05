@@ -1,0 +1,8 @@
+module
+  constant even @1:5
+  constant odd @2:5
+references
+  1:5 even write -> module constant even @1:5
+  1:12 count read -> unresolved
+  2:5 odd write -> module constant odd @2:5
+  2:11 count read -> unresolved

@@ -1,0 +1,10 @@
+module
+  class Screen @1:7
+  class @1:1
+    function tapped @2:20
+    function other @3:16
+    function @2:5
+      block @2:29
+    function @3:5
+      block @3:24
+references

@@ -1,0 +1,7 @@
+module
+  constant foo @1:5
+  lambda @1:19 open
+references
+  1:5 foo write -> module constant foo @1:5
+  1:11 bar read -> unresolved
+  1:21 $0 read -> unresolved open

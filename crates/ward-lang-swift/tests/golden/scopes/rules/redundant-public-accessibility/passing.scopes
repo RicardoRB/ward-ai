@@ -1,0 +1,7 @@
+module
+  class Cart @2:8
+  class @2:1
+    function total @3:10
+    function @3:5
+      block @3:25
+references

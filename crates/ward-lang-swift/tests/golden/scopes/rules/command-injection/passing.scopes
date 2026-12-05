@@ -1,0 +1,50 @@
+module
+  import Foundation @1:8 from Foundation
+  function listFixed @3:6
+  function countLines @10:6
+  function notAProcess @20:6
+  function @3:1
+    block @3:25
+      constant process @4:7
+  function @10:1
+    parameter url @10:19
+    block @10:36
+      constant components @11:7
+      constant raw @12:7
+      constant count @13:7
+      constant process @14:7
+  function @20:1
+    parameter url @20:20
+    block @20:30
+      constant query @21:7
+      constant task @23:7
+references
+  4:7 process write -> block constant process @4:7
+  4:17 Process read -> unresolved
+  5:3 process read -> block constant process @4:7
+  5:27 URL read -> unresolved
+  6:3 process read -> block constant process @4:7
+  7:7 process read -> block constant process @4:7
+  11:7 components write -> block constant components @11:7
+  11:20 URLComponents read -> unresolved
+  11:39 url read -> function parameter url @10:19
+  12:7 raw write -> block constant raw @12:7
+  12:13 components read -> block constant components @11:7
+  13:7 count write -> block constant count @13:7
+  13:15 Int read -> unresolved
+  13:19 raw read -> block constant raw @12:7
+  14:7 process write -> block constant process @14:7
+  14:17 Process read -> unresolved
+  15:3 process read -> block constant process @14:7
+  15:27 URL read -> unresolved
+  16:3 process read -> block constant process @14:7
+  16:30 count read -> block constant count @13:7
+  17:7 process read -> block constant process @14:7
+  21:7 query write -> block constant query @21:7
+  21:15 url read -> function parameter url @20:20
+  22:3 print read -> unresolved
+  22:9 query read -> block constant query @21:7
+  23:7 task write -> block constant task @23:7
+  23:14 Task read -> unresolved
+  24:3 task read -> block constant task @23:7
+  24:21 query read -> block constant query @21:7

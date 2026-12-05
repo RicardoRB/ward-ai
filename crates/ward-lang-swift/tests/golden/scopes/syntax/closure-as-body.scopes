@@ -1,0 +1,15 @@
+module
+  function destination @1:6
+  function @1:1
+    parameter directory @1:21
+    block @1:71
+      lambda @2:5
+        parameter temporaryURL @2:7
+        parameter response @2:21
+        constant urls @3:13
+references
+  3:13 urls write -> lambda constant urls @3:13
+  3:20 FileManager read -> unresolved
+  3:50 directory read -> function parameter directory @1:21
+  4:17 urls read -> lambda constant urls @3:13
+  4:31 temporaryURL read -> lambda parameter temporaryURL @2:7

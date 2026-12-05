@@ -1,0 +1,8 @@
+module
+  constant whitelist @1:5
+  constant master @2:5
+  class MasterViewController @3:7
+  class @3:1
+references
+  1:5 whitelist write -> module constant whitelist @1:5
+  2:5 master write -> module constant master @2:5
