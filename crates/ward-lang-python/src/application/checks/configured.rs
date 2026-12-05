@@ -1,8 +1,9 @@
 //! The checks whose rule body carries a parameter besides the message.
 use super::{with_body, with_limit};
 use crate::domain::checks as c;
+use crate::domain::checks::support::FindCheck;
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
@@ -21,6 +22,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             "comparison-operator".to_owned(),
             with_body(comparison_operator),
         ),
+        ("call-signature".to_owned(), with_body(call_signature)),
+        ("class-hierarchy".to_owned(), with_body(class_hierarchy)),
+        ("method-body".to_owned(), with_body(method_body)),
+        ("class-limit".to_owned(), class_limit_factory()),
         ("else-after-jump".to_owned(), with_body(else_after_jump)),
         (
             "try-body-length".to_owned(),
@@ -128,4 +133,42 @@ fn handler_body(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
     let pattern =
         JavaRegex::new(&body.required("body")?).map_err(|e| BodyError::Invalid(e.to_string()))?;
     Ok(c::handler_body(pattern, body.boolean_or("sole", false)?))
+}
+
+fn call_signature(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::call_signature(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn class_hierarchy(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::class_hierarchy(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+fn method_body(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let problem = body.required("problem")?;
+    c::method_body(&problem)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))
+}
+
+/// The class limits: `min` for public-methods, `max` for the others; the message names both.
+fn class_limit_factory() -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let problem = body.required("problem")?;
+        let key = if problem == "public-methods" {
+            "min"
+        } else {
+            "max"
+        };
+        let limit = body.integer(key)?;
+        let message = body
+            .required("message")?
+            .replace("{min}", &limit.to_string())
+            .replace("{max}", &limit.to_string());
+        let find = c::class_limit(&problem, limit)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))?;
+        Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
+    })
 }
