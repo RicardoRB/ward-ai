@@ -5,12 +5,13 @@ use super::modifiers::{ModifierTables, NoModifierTables};
 use super::registry::{BuiltCheck, CheckRegistry};
 use crate::domain::check::ModifierTable;
 use crate::domain::rule::{
-    CompiledRule, ProjectMatch, RuleConfigurationError, RuleDefinition, RuleMatch, RuleMatcher,
+    CompiledRule, FactNeed, ProjectMatch, RuleConfigurationError, RuleDefinition, RuleMatch, RuleMatcher,
 };
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;
+use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// Compiles rules whose body is `check = "<name>"` and that check's parameters. The body format is
 /// owned here, so the engine never reads it.
@@ -95,6 +96,25 @@ impl CompiledRule for CheckedRule {
     ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
         Ok(match &self.check {
             BuiltCheck::Unit(check) => check.matches(root, unit),
+            BuiltCheck::Project(_) => Vec::new(),
+        })
+    }
+
+    fn needs(&self) -> FactNeed {
+        match &self.check {
+            BuiltCheck::Unit(check) => check.needs(),
+            BuiltCheck::Project(_) => FactNeed::none(),
+        }
+    }
+
+    fn matches_typed(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+        types: &UnitTypeFacts,
+    ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+        Ok(match &self.check {
+            BuiltCheck::Unit(check) => check.matches_typed(root, unit, types),
             BuiltCheck::Project(_) => Vec::new(),
         })
     }

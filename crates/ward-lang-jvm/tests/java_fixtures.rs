@@ -12,7 +12,7 @@ use toml::Value;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::{
-    CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
+    CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
     parse_modifier_table,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
@@ -126,6 +126,22 @@ fn unit_name(file: &Path) -> String {
     fs::read_to_string(named).map_or(fixture, |text| text.trim().to_owned())
 }
 
+/// The frontend, with the facts of the `types.json` beside the fixture when there is one.
+fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path) -> Vec<FrontendSupport> {
+    let types = file.with_file_name("types.json");
+    if !types.is_file() {
+        return engine.1.clone();
+    }
+    let json = fs::read_to_string(&types).expect("types.json");
+    let facts = FixtureTypeFacts::parse(&json)
+        .unwrap_or_else(|e| panic!("{}: {e}", types.display()));
+    engine
+        .1
+        .iter()
+        .map(|support| support.clone().with_type_facts(Arc::new(facts.clone())))
+        .collect()
+}
+
 fn positions(
     engine: &(RuleEngine, Vec<FrontendSupport>),
     rule: &RuleDefinition,
@@ -134,7 +150,8 @@ fn positions(
     let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
     let name = unit_name(file);
     let unit = SourceUnit::new(&name, AnalysisLanguage::Java, &text).expect("unit");
-    let result = engine.0.run(&[unit], &engine.1, std::slice::from_ref(rule));
+    let supports = supports_for(engine, file);
+    let result = engine.0.run(&[unit], &supports, std::slice::from_ref(rule));
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
         return Err("not run".to_owned());
     }

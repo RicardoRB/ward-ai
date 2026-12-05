@@ -1,4 +1,6 @@
 //! The declarative checks that only Java rules use, and the providers a Java run registers.
+mod typed;
+
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{CheckFactory, CheckProvider, CoreCheckProvider};
 
@@ -12,7 +14,9 @@ impl CheckProvider for JvmCheckProvider {
     }
 
     fn checks(&self) -> BTreeMap<String, CheckFactory> {
-        BTreeMap::new()
+        let mut all = BTreeMap::new();
+        all.extend(typed::checks());
+        all
     }
 }
 

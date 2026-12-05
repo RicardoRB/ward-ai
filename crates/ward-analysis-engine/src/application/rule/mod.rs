@@ -15,6 +15,7 @@ mod project;
 mod registry;
 mod rule_file;
 mod trees;
+mod type_facts_json;
 mod unit_run;
 
 pub use body::{BodyError, RuleBody};
@@ -28,3 +29,4 @@ pub use matcher::DeclarativeRuleMatcher;
 pub use modifiers::{ModifierTables, NoModifierTables, parse_modifier_table};
 pub use registry::{BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, RegistryError};
 pub use rule_file::RuleFile;
+pub use type_facts_json::{FixtureTypeFacts, parse_type_facts};

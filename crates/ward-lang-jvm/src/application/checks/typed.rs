@@ -1,0 +1,37 @@
+//! The Java checks that match calls and operand types by the type facts of a file.
+use crate::domain::checks::call_match::{CallContext, Criteria, finder, need};
+use crate::domain::checks::support::TypedCheck;
+use std::collections::BTreeMap;
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
+use ward_analysis_engine::domain::regex::JavaRegex;
+
+fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
+    let text = body.string_or(key, "")?;
+    JavaRegex::new(&text).map_err(|error| BodyError::Invalid(format!("{key}: {}", error.reason())))
+}
+
+fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let criteria = Criteria {
+        declaring_types: body.optional_strings("declaring-types")?,
+        names: body.optional_strings("names")?,
+        receiver_types: body.optional_strings("receiver-types")?,
+        receiver_array: body.boolean_or("receiver-array", false)?,
+        text: pattern(body, "text")?,
+        spaced_text: pattern(body, "spaced-text")?,
+        ignored: body.boolean_or("ignored", false)?,
+        argument_types: body.optional_strings("argument-types")?,
+        any_argument_types: body.optional_strings("any-argument-types")?,
+        argument_primitive_array: body.boolean_or("argument-primitive-array", false)?,
+    };
+    let context = CallContext {
+        inside: body.optional_strings("inside")?,
+        not_inside: body.optional_strings("not-inside")?,
+    };
+    let check = TypedCheck::new(body.required("message")?, need(), finder(criteria, context));
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+/// The typed checks, by name.
+pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
+    BTreeMap::from([("call-match".to_owned(), CheckFactory::new(call_match))])
+}
