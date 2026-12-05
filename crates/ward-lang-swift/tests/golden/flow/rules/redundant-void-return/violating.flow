@@ -1,0 +1,12 @@
+== foo(0)
+graph foo(0)
+B0 [entry] -> B1
+B1 [exit]
+== foo(0)
+graph foo(0)
+B0 [entry] -> B1
+B1 [exit]
+== foo(0)
+graph foo(0)
+B0 [entry] -> B1
+B1 [exit]

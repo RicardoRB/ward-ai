@@ -1,0 +1,16 @@
+== work(2)
+graph work(2)
+B0 [declaration@2, declaration@3] -> B2
+  p:path p:items w:total r:items r:items w:first w:second
+B1 [exit]
+B2 [empty] -> B3:true B4:false
+B3 [for_header@4, expression@5] -> B2
+  r:items w:item r:total r:item w:total
+B4 [condition@7] -> B7:true B6:false
+  r:items w:found
+  s:member first@items:Int(1)
+B5 [return_statement@10] -> B1
+  r:total r:first
+B6 [empty] -> B5
+B7 [expression@8] -> B5
+  r:total r:found w:total

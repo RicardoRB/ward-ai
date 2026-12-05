@@ -1,0 +1,6 @@
+== f(1)
+graph f(1)
+B0 [declaration@6, declaration@7, expression@8] -> B1
+  p:p w:local r:local r:p r:local r:p w:c r:c
+  s:call print(2)
+B1 [exit]

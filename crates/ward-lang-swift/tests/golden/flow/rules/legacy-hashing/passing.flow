@@ -1,0 +1,5 @@
+== Key#hash(1)
+graph Key#hash(1)
+B0 [entry] -> B1
+  p:hasher
+B1 [exit]

@@ -1,0 +1,18 @@
+== merge(3)
+graph merge(3)
+B0 [expression@2, condition@3] -> B4:true B3:false
+  p:sales p:other p:id r:sales r:id r:other r:id
+B1 [exit]
+B2 [empty] -> B1
+B3 [empty] -> B2
+B4 [expression@4] -> B2
+  r:sales r:id
+  s:call print(1)
+== paths(1)
+graph paths(1)
+B0 [declaration@9, declaration@10, declaration@11, expression@12] -> B1
+  p:monitors r:monitors w:all r:all w:names w:first r:names r:first
+  s:call read@monitors:Protected(1)
+  s:call map@all(1)
+  s:call print(2)
+B1 [exit]

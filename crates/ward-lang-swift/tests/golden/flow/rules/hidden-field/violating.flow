@@ -1,0 +1,6 @@
+== Point#move(1)
+graph Point#move(1)
+B0 [expression@4] -> B1
+  p:x r:x
+  s:call print(1)
+B1 [exit]

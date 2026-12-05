@@ -1,0 +1,6 @@
+== check(1)
+graph check(1)
+B0 [expression@3] -> B1
+  p:flag r:flag
+  s:call print(1)
+B1 [exit]

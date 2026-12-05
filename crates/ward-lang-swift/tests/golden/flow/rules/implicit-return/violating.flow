@@ -1,0 +1,21 @@
+== e(0)
+graph e(0)
+B0 [return_statement@12] -> B1
+B1 [exit]
+== Box#f(0)
+graph Box#f(0)
+B0 [return_statement@15] -> B1
+B1 [exit]
+== Box#g(0)
+graph Box#g(0)
+B0 [return_statement@17] -> B1
+B1 [exit]
+== Box#init(0)
+graph Box#init(0)
+B0 [return_statement@29] -> B1
+B1 [exit]
+== Box#init(1)
+graph Box#init(1)
+B0 [return_statement@32] -> B1
+  p:flag
+B1 [exit]

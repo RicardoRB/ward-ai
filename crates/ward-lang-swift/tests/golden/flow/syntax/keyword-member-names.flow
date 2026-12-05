@@ -1,0 +1,16 @@
+== setUp(1)
+graph setUp(1)
+B0 [declaration@2, declaration@3, expression@4, declaration@7, declaration@8, declaration@9, expression@10] -> B1
+  p:queue w:configuration w:files r:queue r:configuration r:files w:name w:first w:total r:name r:first r:total
+  s:member default@SessionConfiguration:SessionConfiguration(1)
+  s:member default@FileManager:FileManager(1)
+  s:member temporaryDirectory@FileManager.default:FileManager(1)
+  s:call print(2)
+  s:call async@queue:DispatchQueue(1)
+  s:member self@String:String(1)
+  s:call as@value(1)
+  s:member 0@pair(1)
+  s:call reduce@counts(1)
+  s:member 1@$1(1)
+  s:call print(3)
+B1 [exit]

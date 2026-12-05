@@ -1,0 +1,7 @@
+== fail(3)
+graph fail(3)
+B0 [expression@2] -> B1
+  p:message p:file p:line r:message r:file r:line
+  s:call message(0)
+  s:call fatalError(3)
+B1 [exit]

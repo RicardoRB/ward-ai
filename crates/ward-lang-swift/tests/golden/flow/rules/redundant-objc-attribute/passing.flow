@@ -1,0 +1,8 @@
+== Screen#tapped(0)
+graph Screen#tapped(0)
+B0 [entry] -> B1
+B1 [exit]
+== Screen#other(0)
+graph Screen#other(0)
+B0 [entry] -> B1
+B1 [exit]

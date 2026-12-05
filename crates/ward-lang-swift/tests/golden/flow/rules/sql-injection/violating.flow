@@ -1,0 +1,33 @@
+== find(2)
+graph find(2)
+B0 [declaration@5, declaration@6, declaration@7, expression@8] -> B1
+  p:url p:db r:url w:name r:name w:sql r:db r:sql r:statement
+  s:call URLComponents(url:)(2)
+  s:member queryItems@URLComponents():URLComponents(1)
+  s:member first@URLComponents().queryItems(1)
+  s:member value@URLComponents().queryItems.first(1)
+  s:call sqlite3_prepare_v2(5)
+B1 [exit]
+== findInterpolated(2)
+graph findInterpolated(2)
+B0 [declaration@12, declaration@13, expression@14] -> B1
+  p:req p:db r:req w:city r:db r:city r:statement
+  s:member query@req:Request(1)
+  s:call get@req.query(1)
+  s:call sqlite3_prepare_v2(5)
+B1 [exit]
+== removeOld(2)
+graph removeOld(2)
+B0 [declaration@18, expression@19] -> B1
+  p:url p:db r:url w:table r:db r:table
+  s:member query@url:URL(1)
+  s:call sqlite3_exec(5)
+B1 [exit]
+== search(2)
+graph search(2)
+B0 [declaration@23, expression@24] -> B1
+  p:url p:database r:url w:term r:database r:term
+  s:call URLComponents(url:)(2)
+  s:member query@URLComponents():URLComponents(1)
+  s:call executeQuery@database:FMDatabase(2)
+B1 [exit]
