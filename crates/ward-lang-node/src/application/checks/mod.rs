@@ -2,8 +2,10 @@
 //! over those files registers. Each family of checks has its own module and map.
 mod aria;
 mod eslint;
+mod flow;
 mod lint;
 mod literals;
+mod project;
 mod scoped;
 mod statements;
 mod style;
@@ -26,6 +28,8 @@ impl CheckProvider for NodeCheckProvider {
         all.extend(lint::checks());
         all.extend(statements::checks());
         all.extend(eslint::checks());
+        all.extend(flow::checks());
+        all.extend(project::checks());
         all.extend(literals::checks());
         all.extend(scoped::checks());
         all.extend(style::checks());

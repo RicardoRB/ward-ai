@@ -194,16 +194,88 @@ fn positions(
     let language = *rule.languages().iter().next().expect("a language");
     let unit = SourceUnit::new(&name, language, &text).expect("unit");
     let supports = supports_for(engine, file);
-    let result = engine.0.run(&[unit], &supports, std::slice::from_ref(rule));
+    let result = engine.0.run(
+        std::slice::from_ref(&unit),
+        &supports,
+        std::slice::from_ref(rule),
+    );
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
         return Err("not run".to_owned());
     }
+    let others = other_sources(file, language);
+    let other_paths: Vec<String> = others.iter().map(|o| o.path().to_owned()).collect();
+    let mut units = vec![unit];
+    units.extend(others);
+    let project = engine
+        .0
+        .run_project(&units, &supports, std::slice::from_ref(rule));
     Ok(result
         .findings()
         .iter()
+        .chain(&project)
         .filter(|f| f.rule_id() == rule.id())
+        .filter(|f| {
+            !f.file()
+                .is_some_and(|path| other_paths.iter().any(|o| o == path))
+        })
         .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
         .collect())
+}
+
+/// The project folder of a case, as the Java fixture runner picks it: `passing-project` for a
+/// passing case that has one, else `project`.
+fn project_folder(file: &Path) -> PathBuf {
+    let own = file.with_file_name("passing-project");
+    let passing = file
+        .file_name()
+        .is_some_and(|name| name.to_string_lossy().starts_with("passing"));
+    if passing && own.is_dir() {
+        own
+    } else {
+        file.with_file_name("project")
+    }
+}
+
+/// The language of a project file by its extension, as the Java source walk maps it.
+fn language_of(path: &Path) -> Option<AnalysisLanguage> {
+    match path.extension()?.to_str()? {
+        "ts" | "tsx" => Some(AnalysisLanguage::TypeScript),
+        "js" | "jsx" | "mjs" | "cjs" => Some(AnalysisLanguage::JavaScript),
+        _ => None,
+    }
+}
+
+fn walk(directory: &Path, found: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(directory) else {
+        return;
+    };
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        if path.is_dir() {
+            walk(&path, found);
+        } else if path.is_file() {
+            found.push(path);
+        }
+    }
+}
+
+/// The other sources of the case's project folder in the rule's language, by their path in the
+/// folder: project rules read them for cross-file facts, and their own findings are not compared.
+fn other_sources(file: &Path, language: AnalysisLanguage) -> Vec<SourceUnit> {
+    let project = project_folder(file);
+    let mut files = Vec::new();
+    walk(&project, &mut files);
+    files.sort();
+    files
+        .iter()
+        .filter(|path| language_of(path) == Some(language))
+        .map(|path| {
+            let relative = path.strip_prefix(&project).expect("inside the project");
+            let name = relative.to_string_lossy().replace('\\', "/");
+            let text = fs::read_to_string(path).expect("project source");
+            SourceUnit::new(&name, language, &text).expect("unit")
+        })
+        .collect()
 }
 
 /// The fixture `<stem>.<ext>` of a folder, whatever its extension.
