@@ -1,4 +1,5 @@
 //! The checks only Java rules use.
+pub mod blocks;
 pub mod call_match;
 pub mod call_facts;
 pub mod descendant_count;

@@ -10,6 +10,7 @@ use crate::domain::checks::typed_misc as misc;
 use crate::domain::checks::{enum_switch, typed_scope};
 use crate::domain::checks::call_facts;
 use crate::domain::checks::operands::{self, Range};
+use crate::domain::checks::blocks;
 use crate::domain::checks::imports::{self, IllegalImports};
 use crate::domain::checks::limits;
 use crate::domain::checks::names::{self, IllegalThrows};
@@ -342,6 +343,7 @@ fn syntax_checks() -> Vec<(String, CheckFactory)> {
     all.extend(shape_checks());
     all.extend(limit_checks());
     all.extend(name_checks());
+    all.extend(block_checks());
     all
 }
 
@@ -464,6 +466,45 @@ fn name_checks() -> Vec<(String, CheckFactory)> {
         ("return-count".to_owned(), CheckFactory::new(|body: &RuleBody| {
             let find = names::return_count(body.integer("max")?, body.integer("max-for-void")?);
             built(body, find)
+        })),
+    ]
+}
+
+fn pattern_or(body: &RuleBody, key: &str, fallback: &str) -> Result<JavaRegex, BodyError> {
+    let source = body.string_or(key, fallback)?;
+    JavaRegex::new(&source).map_err(|error| BodyError::Invalid(format!("'{key}': {error}")))
+}
+
+fn block_checks() -> Vec<(String, CheckFactory)> {
+    vec![
+        ("need-braces".to_owned(), CheckFactory::new(|body: &RuleBody| {
+            built(body, blocks::need_braces(body.boolean_or("allow-empty-loop-body", false)?))
+        })),
+        ("avoid-nested-blocks".to_owned(), CheckFactory::new(|body: &RuleBody| {
+            built(body, blocks::avoid_nested_blocks(body.boolean_or("allow-in-switch-case", false)?))
+        })),
+        ("empty-block".to_owned(), CheckFactory::new(|body: &RuleBody| {
+            let text_allowed = match body.required("option")?.as_str() {
+                "text" => true,
+                "statement" => false,
+                other => return Err(BodyError::Invalid(format!("option must be statement or text, not {other}"))),
+            };
+            built(body, blocks::empty_block(text_allowed))
+        })),
+        ("empty-catch-block".to_owned(), CheckFactory::new(|body: &RuleBody| {
+            let find = blocks::empty_catch(
+                pattern_or(body, "comment-format", ".*")?,
+                pattern_or(body, "exception-variable-name", "^$")?,
+            );
+            built(body, find)
+        })),
+        ("one-statement-per-line".to_owned(), CheckFactory::new(|body: &RuleBody| {
+            built(body, blocks::one_statement_per_line(body.boolean_or("treat-try-resources-as-statement", false)?))
+        })),
+        ("line-length".to_owned(), CheckFactory::new(|body: &RuleBody| {
+            let find = blocks::line_length(body.integer("max")?, body.integer("tab-width")?, pattern_or(body, "ignore-pattern", "")?);
+            let message = body.required("message")?.replace("{max}", &body.integer("max")?.to_string());
+            Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
         })),
     ]
 }
