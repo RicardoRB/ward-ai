@@ -127,7 +127,7 @@ fn overrides(
     ancestors: &[&SyntaxNode],
     known: &BTreeMap<String, Info<'_>>,
 ) -> bool {
-    let name = leaves(function).get(1).map(text).unwrap_or_default();
+    let name = leaves(function).get(1).map(|l| text(l)).unwrap_or_default();
     known
         .get(&enclosing_class(ancestors))
         .is_some_and(|info| inherits_member(info, &name, known, &mut BTreeSet::new()))
