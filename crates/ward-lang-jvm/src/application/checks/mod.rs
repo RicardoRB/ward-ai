@@ -1,5 +1,6 @@
 //! The declarative checks that only Java rules use, and the providers a Java run registers.
 mod statements;
+pub mod taint;
 mod typed;
 
 use std::collections::BTreeMap;
@@ -24,5 +25,5 @@ impl CheckProvider for JvmCheckProvider {
 /// Every provider a run over Java files registers: the shared checks, then the Java ones.
 #[must_use]
 pub fn java_providers() -> Vec<Box<dyn CheckProvider>> {
-    vec![Box::new(CoreCheckProvider), Box::new(JvmCheckProvider)]
+    vec![Box::new(CoreCheckProvider), Box::new(JvmCheckProvider), Box::new(taint::java_taint_provider())]
 }

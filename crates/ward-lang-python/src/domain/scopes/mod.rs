@@ -5,28 +5,33 @@
 mod bindings;
 mod definitions;
 mod imports;
+pub mod project;
 mod statements;
 mod walk;
 
 use super::exports::declared_all;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 use walk::Walk;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
-use ward_analysis_api::domain::port::{BuiltinNames, ScopeAnalysis};
+use ward_analysis_api::domain::port::{BuiltinNames, ProjectContext, ScopeAnalysis};
 use ward_analysis_api::domain::scope::{ClassScopes, ScopeBuilder, UnitScopes};
 
 /// The scopes of Python files, over the builtin names of Python.
 #[derive(Clone)]
 pub struct PythonScopes {
     builtins: Arc<dyn BuiltinNames>,
+    classes: Arc<project::ProjectClasses>,
 }
 
 impl PythonScopes {
     /// The analysis over `builtins`.
     #[must_use]
     pub fn new(builtins: Arc<dyn BuiltinNames>) -> Self {
-        Self { builtins }
+        Self {
+            builtins,
+            classes: Arc::default(),
+        }
     }
 }
 
@@ -42,5 +47,20 @@ impl ScopeAnalysis for PythonScopes {
 
     fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {
         self.builtins.of(environments)
+    }
+
+    fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ScopeAnalysis>> {
+        Some(Arc::new(Self {
+            builtins: Arc::clone(&self.builtins),
+            classes: Arc::new(project::exceptions(project)),
+        }))
+    }
+
+    fn project_digest(&self) -> String {
+        project::digest(&self.classes)
+    }
+
+    fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
+        (*self.classes).clone()
     }
 }

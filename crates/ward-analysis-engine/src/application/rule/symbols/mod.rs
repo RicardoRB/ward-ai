@@ -36,18 +36,12 @@ pub(super) fn run(
         return Vec::new();
     }
     let summaries = summaries(units, frontends, dependencies);
-    let edges: Vec<_> = dependencies
+    let edges = edges(units, dependencies, &summaries);
+    let unused: Vec<&RuleDefinition> = chosen
         .iter()
-        .flat_map(|support| {
-            let of_language: Vec<FileSummary> = units
-                .iter()
-                .filter(|unit| unit.language() == support.language)
-                .filter_map(|unit| summaries.get(unit.path()).cloned())
-                .collect();
-            support.resolver.resolve(&of_language)
-        })
+        .copied()
+        .filter(|r| unused::is_rule(r))
         .collect();
-    let unused: Vec<&RuleDefinition> = chosen.iter().copied().filter(|r| unused::is_rule(r)).collect();
     let mut findings = unused::findings(&unused, &summaries, files);
     for rule in chosen.iter().filter(|rule| cyclic::is_rule(rule)) {
         findings.extend(cyclic::findings(rule, &edges));
@@ -58,16 +52,13 @@ pub(super) fn run(
 /// The rule body names a check that is one of the symbols checks.
 fn has_check(rule: &RuleDefinition) -> bool {
     RuleBody::parse(rule.body())
-        .and_then(|body| {
-            body.required("check")
-                .map_err(|error| error.for_check(""))
-        })
+        .and_then(|body| body.required("check").map_err(|error| error.for_check("")))
         .is_ok_and(|check| check == "unused-definition" || check == "cyclic-import")
 }
 
 /// The summary of each unit of a language that has dependency support; a unit that does not parse
 /// has none.
-fn summaries(
+pub(in crate::application::rule) fn summaries(
     units: &[SourceUnit],
     frontends: &[FrontendSupport],
     dependencies: &[DependencySupport],
@@ -88,4 +79,23 @@ fn summaries(
         }
     }
     summaries
+}
+
+/// The dependency edges between the files of `units`, as the languages resolve their summaries.
+pub(in crate::application::rule) fn edges(
+    units: &[SourceUnit],
+    dependencies: &[DependencySupport],
+    summaries: &BTreeMap<String, FileSummary>,
+) -> Vec<ward_analysis_api::domain::ir::DependencyEdge> {
+    dependencies
+        .iter()
+        .flat_map(|support| {
+            let of_language: Vec<FileSummary> = units
+                .iter()
+                .filter(|unit| unit.language() == support.language)
+                .filter_map(|unit| summaries.get(unit.path()).cloned())
+                .collect();
+            support.resolver.resolve(&of_language)
+        })
+        .collect()
 }

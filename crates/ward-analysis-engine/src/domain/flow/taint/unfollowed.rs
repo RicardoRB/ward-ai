@@ -5,9 +5,7 @@ use super::local::LocalMethod;
 use super::spans::contains;
 use super::spec::TaintSpec;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::{
-    BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span,
-};
+use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span};
 
 /// The annotation that marks a call as not followed.
 pub(super) const MARK: &str = "ward:unfollowed";
@@ -44,10 +42,15 @@ impl<'a> Unfollowed<'a> {
     /// The marks for a file whose bodies are `graphs`, whose read methods are `methods`.
     pub(super) fn of(
         graphs: &[ControlFlowGraph],
+        related: &[ControlFlowGraph],
         methods: &BTreeMap<String, LocalMethod>,
         spec: &'a TaintSpec,
     ) -> Self {
-        let parsed: Vec<LocalMethod> = graphs.iter().filter_map(LocalMethod::parse).collect();
+        let parsed: Vec<LocalMethod> = graphs
+            .iter()
+            .chain(related)
+            .filter_map(LocalMethod::parse)
+            .collect();
         let mut followed: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         for method in methods.values() {
             followed
@@ -77,8 +80,14 @@ impl<'a> Unfollowed<'a> {
                 ..block.clone()
             })
             .collect();
-        ControlFlowGraph::new(graph.body(), graph.span(), blocks, graph.entry(), graph.exit())
-            .unwrap_or_else(|_| graph.clone())
+        ControlFlowGraph::new(
+            graph.body(),
+            graph.span(),
+            blocks,
+            graph.entry(),
+            graph.exit(),
+        )
+        .unwrap_or_else(|_| graph.clone())
     }
 
     fn marked(&self, site: &FlowSite) -> FlowSite {
@@ -99,9 +108,12 @@ impl<'a> Unfollowed<'a> {
         }
         let key = LocalMethod::key_of(&site.name, site.arguments.len());
         self.declared.contains(&key)
-            && site.receiver_type.as_deref().is_none_or(|type_| self.is_project_type(type_))
-            && !self.matched(site)
-            && !self
+            && site
+                .receiver_type
+                .as_deref()
+                .is_none_or(|type_| self.is_project_type(type_))
+                && !self.matched(site)
+                && !self
                 .followed
                 .get(&key)
                 .is_some_and(|qualifiers| qualifiers.contains(&site.qualifier))

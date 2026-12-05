@@ -1,6 +1,7 @@
 //! Runs the prepared rules over one unit.
 use super::collector::RuleRunCollector;
 use super::prepared::{PreparedRule, Support};
+use super::related::Related;
 use super::trees::UnitTree;
 use crate::domain::check::{FlowView, ScopeView, UnitViews, visits};
 use crate::domain::rule::{
@@ -16,6 +17,7 @@ pub(super) fn analyze_unit(
     support: &Support,
     prepared: &[PreparedRule],
     file_work: &dyn FileWork,
+    related: &Related,
 ) -> RuleRunCollector {
     let mut collector = RuleRunCollector::default();
     let mut tree = UnitTree::default();
@@ -37,7 +39,7 @@ pub(super) fn analyze_unit(
                 );
                 let none = UnitViews::default();
                 let seen = if wants {
-                    views.get_or_insert_with(|| views_of(unit, root, frontend))
+                    views.get_or_insert_with(|| views_of(unit, root, frontend, related))
                 } else {
                     &none
                 };
@@ -149,6 +151,7 @@ fn views_of(
     unit: &SourceUnit,
     root: &SyntaxNode,
     frontend: &super::frontend::FrontendSupport,
+    related: &Related,
 ) -> UnitViews {
     UnitViews {
         scopes: frontend
@@ -156,6 +159,7 @@ fn views_of(
             .map(|analysis| ScopeView::new(analysis.analyze(unit, root), analysis.clone())),
         flow: frontend.flow().map(|lowering| FlowView {
             graphs: lowering.lower(unit, root).graphs,
+            related: related.of(unit.path()),
         }),
     }
 }

@@ -43,12 +43,50 @@ impl LocalMethod {
         found
     }
 
+    /// The same method as one of another file, called as `owner.name`; `bare` lets a call name the
+    /// owner by its simple name or a new instance of it.
+    pub(super) fn into_external(self, bare: bool) -> Self {
+        Self {
+            external: true,
+            bare,
+            ..self
+        }
+    }
+
+    /// Indexes the graphs of other files by owner, name and arity, leaving out the ambiguous ones
+    /// and the methods with no owner.
+    pub(super) fn index_external(graphs: &[ControlFlowGraph]) -> BTreeMap<String, Self> {
+        let mut found: BTreeMap<String, Self> = BTreeMap::new();
+        let mut ambiguous = BTreeSet::new();
+        for method in graphs
+            .iter()
+            .filter_map(Self::parse)
+            .filter(|method| !method.owner.is_empty())
+            .map(|method| method.into_external(false))
+        {
+            match found.entry(method.key()) {
+                Entry::Occupied(taken) => {
+                    ambiguous.insert(taken.key().clone());
+                }
+                Entry::Vacant(free) => {
+                    free.insert(method);
+                }
+            }
+        }
+        found.retain(|key, _| !ambiguous.contains(key));
+        found
+    }
+
     /// The method that `graph` is the body of, when its body name has the form.
     pub(super) fn parse(graph: &ControlFlowGraph) -> Option<Self> {
         let body = graph.body();
         let (head, declared) = split_arity(body);
         let (scope, name) = head.rsplit_once('#').unwrap_or(("", head));
-        if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '$') {
+        if name.is_empty()
+            || !name
+                .chars()
+                .all(|c| c.is_alphanumeric() || c == '_' || c == '$')
+        {
             return None;
         }
         if head.contains('#') && scope.is_empty() && !head.starts_with('#') {
@@ -137,6 +175,11 @@ impl LocalMethod {
             graph,
             ..self.clone()
         }
+    }
+
+    /// The type that a call of this method names as its receiver: the owner of an external method.
+    pub(super) fn receiver(&self) -> Option<String> {
+        self.external.then(|| self.owner.clone())
     }
 
     /// The graph with a parameter site on `parameter`, so that a taint run treats it as a source.
