@@ -46,6 +46,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             "try-body-length".to_owned(),
             with_limit("max-try-statements", c::try_body_length),
         ),
+        (
+            "modified-iteration".to_owned(),
+            with_body(modified_iteration),
+        ),
         ("python-import-order".to_owned(), import_order_factory()),
         (
             "too-many-locals".to_owned(),
@@ -261,4 +265,9 @@ fn import_order_factory() -> CheckFactory {
         let check = c::ImportOrderCheck::new(body.required("message")?);
         Ok(BuiltCheck::Project(Box::new(check)))
     })
+}
+
+fn modified_iteration(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let kind = body.required("kind")?;
+    c::modified_iteration(&kind).ok_or_else(|| BodyError::Invalid(format!("unknown kind '{kind}'")))
 }
