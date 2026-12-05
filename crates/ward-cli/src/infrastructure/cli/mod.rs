@@ -2,10 +2,12 @@
 //! ports it is given and starts no process and reads no file itself.
 
 mod args;
-mod check_command;
+pub(super) mod check_command;
 mod format_command;
 mod help;
+mod detect_command;
 mod json;
+mod sarif;
 mod text;
 
 pub use args::{parse, Action, CheckArgs, Format, FormatArgs, Parsed, Topic};

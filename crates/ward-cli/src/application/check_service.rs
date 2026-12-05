@@ -45,6 +45,11 @@ impl CheckService {
     }
 
     /// Runs the gates the options select. The `edit` profile runs as a partial check without paths.
+    /// The project that contains `start`.
+    pub fn find_project(&self, start: &Path) -> Option<Project> {
+        self.inspection.detect(start)
+    }
+
     pub fn check(&self, start: &Path, options: &CheckRunOptions, progress: &mut dyn CheckProgress) -> Result<CheckReport, WardError> {
         if options.profiles.iter().any(|profile| profile == EDIT_PROFILE) {
             return self.check_partial(start, &[], options, progress);
