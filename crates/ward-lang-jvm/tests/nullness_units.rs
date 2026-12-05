@@ -163,3 +163,16 @@ fn a_class_without_constructor_leaves_its_non_null_field_unset() {
     let set = "class A { @NonNull String s; A(String t) { this.s = t; } }";
     assert!(plain_hits(plain::nonnull_field_init, set).is_empty());
 }
+
+#[test]
+fn get_on_an_absent_optional_needs_an_optional_receiver_that_is_not_reassigned() {
+    let guard = |declared: &str, body: &str| {
+        format!("class A {{ String f({declared} x) {{ if (x.isEmpty()) {{ {body} }} return \"\"; }} }}")
+    };
+    let read = "return x.get();";
+    assert_eq!(values("get-on-empty-optional", &guard("Optional<String>", read)), ["x"]);
+    assert!(values("get-on-empty-optional", &guard("java.util.List<String>", "return x.get(0);")).is_empty());
+    assert!(values("get-on-empty-optional", &guard("Box", read)).is_empty());
+    let refilled = "x = other(); return x.get();";
+    assert!(values("get-on-empty-optional", &guard("Optional<String>", refilled)).is_empty());
+}
