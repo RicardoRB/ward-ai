@@ -4,6 +4,7 @@ mod allowlist;
 pub mod cache;
 mod entropy;
 mod glob;
+pub mod prompt;
 pub mod history;
 mod regions;
 mod rule;

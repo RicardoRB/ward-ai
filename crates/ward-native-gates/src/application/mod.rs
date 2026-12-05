@@ -6,4 +6,5 @@ pub mod license;
 pub mod vulnerability;
 pub mod secrets;
 pub mod secrets_history;
+pub mod secrets_prompt;
 pub mod coverage;
