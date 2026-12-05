@@ -1,0 +1,131 @@
+//! The `for-loop-can-be-foreach` check: a counting loop whose index only reads elements.
+use super::support::all_descendants;
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
+use ward_analysis_engine::domain::check::{RuleCheck, text, visits};
+use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
+
+const ITERABLES: [&str; 3] = ["java.lang.Iterable", "java.util.Collection", "java.util.List"];
+const ASSIGNED: &str = "(?!(?:[-+*/%&|^]|<<|>>>?)?=(?!=)|\\+\\+|--)";
+const CONTROL_PARTS: usize = 3;
+const EXPRESSION: &str = "expression";
+
+/// Reports a loop `for (int i = 0; i < c.size(); i++)` that only reads `c.get(i)` or `c[i]`.
+pub struct ForeachCheck {
+    message: String,
+    bound: JavaRegex,
+}
+
+impl ForeachCheck {
+    /// The check; `{value}` in the message is the collection.
+    #[must_use]
+    pub fn new(message: String) -> Self {
+        let bound = JavaRegex::new("^([A-Za-z_]\\w*)<([A-Za-z_][\\w.]*)(\\.size\\(\\)|\\.length)$")
+            .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+        Self { message, bound }
+    }
+
+    fn loops(&self, root: &SyntaxNode, types: Option<&UnitTypeFacts>) -> Vec<RuleMatch> {
+        visits(root, &|k| k == "statement")
+            .into_iter()
+            .filter_map(|visit| {
+                let control = visit.node.children.iter().find(|c| c.kind == "forControl")?;
+                let collection = self.collection_of(control, visit.node, types)?;
+                Some(RuleMatch::at(visit.node.span, self.message.replace("{value}", &collection)))
+            })
+            .collect()
+    }
+
+    fn collection_of(
+        &self,
+        control: &SyntaxNode,
+        node: &SyntaxNode,
+        types: Option<&UnitTypeFacts>,
+    ) -> Option<String> {
+        let parts: Vec<&SyntaxNode> = control.children.iter().filter(|c| !c.kind.starts_with('\'')).collect();
+        if parts.len() < CONTROL_PARTS || parts[0].kind != "forInit" {
+            return None;
+        }
+        let index = index_name(parts[0]);
+        if !counts_up_from_zero(&parts, &index) {
+            return None;
+        }
+        let bound = self.bound.whole_captures(&text(parts[1]))?;
+        if bound.text(1) != index {
+            return None;
+        }
+        let collection = bound.text(2).to_owned();
+        let body = node.children.last()?;
+        only_reads(body, &index, &collection, types, bound.text(3) == ".length").then_some(collection)
+    }
+}
+
+fn index_name(init: &SyntaxNode) -> String {
+    all_descendants(init)
+        .into_iter()
+        .find(|n| n.kind == "variableDeclarator")
+        .and_then(|d| all_descendants(d).into_iter().find(|n| n.kind == "identifier"))
+        .map(text)
+        .unwrap_or_default()
+}
+
+fn counts_up_from_zero(parts: &[&SyntaxNode], index: &str) -> bool {
+    let update = text(parts[2]);
+    let init = JavaRegex::new(&format!("[\\w.]*\\Q{index}\\E=0"))
+        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    !index.is_empty()
+        && init.is_whole_match(&text(parts[0]))
+        && (update == format!("{index}++") || update == format!("++{index}"))
+}
+
+fn only_reads(
+    body: &SyntaxNode,
+    index: &str,
+    collection: &str,
+    types: Option<&UnitTypeFacts>,
+    array: bool,
+) -> bool {
+    let named = all_descendants(body).into_iter().filter(|n| n.kind == "identifier" && text(n) == index).count();
+    let reads = JavaRegex::new(&format!(
+        "(?<![\\w.])\\Q{collection}\\E(\\[\\Q{index}\\E\\]|\\.get\\(\\Q{index}\\E\\)){ASSIGNED}"
+    ))
+    .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    let allowed = reads.captures_all(&text(body)).len();
+    allowed > 0 && allowed == named && (array || iterable(body, collection, types))
+}
+
+fn iterable(body: &SyntaxNode, collection: &str, types: Option<&UnitTypeFacts>) -> bool {
+    types.is_some_and(|facts| {
+        all_descendants(body)
+            .into_iter()
+            .filter(|n| n.kind == EXPRESSION && n.children.len() > 1 && text(&n.children[0]) == collection)
+            .any(|n| is_iterable(&n.children[0], facts))
+    })
+}
+
+fn is_iterable(receiver: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    types.type_of(&receiver.span).is_some_and(|ty| ITERABLES.contains(&ty.name.as_str()))
+        || types
+            .members_of(&receiver.span)
+            .is_some_and(|m| m.ancestors.iter().any(|ty| ITERABLES.contains(&ty.name.as_str())))
+}
+
+impl RuleCheck for ForeachCheck {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        self.loops(root, None)
+    }
+
+    fn needs(&self) -> FactNeed {
+        FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Members])
+    }
+
+    fn matches_typed(&self, root: &SyntaxNode, _unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+        self.loops(root, Some(types))
+    }
+
+    fn node_kinds(&self) -> BTreeSet<String> {
+        BTreeSet::new()
+    }
+}
