@@ -118,7 +118,6 @@ const GRAMMAR_GAPS: &[(&str, &str)] = &[
         "typescript/contextual-keyword-names.ts",
         "`using` and `in`/`out` as names",
     ),
-    ("typescript/export-type.ts", "`export type * from`"),
     (
         "typescript/import-attributes.ts",
         "`export { x } from \"m\" with { ... }`",

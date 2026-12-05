@@ -228,6 +228,9 @@ impl B<'_, '_> {
                 children.push(r("typeOnlyModifier", vec![self.lit(*c)]));
             }
         }
+        if let Some(at) = self.masked_type_before_star(export, &parts) {
+            children.push(r("typeOnlyModifier", vec![self.tk("'type'", at, at + 4)]));
+        }
         let mut block = Vec::new();
         let mut from = None;
         for c in &parts {
@@ -271,6 +274,17 @@ impl B<'_, '_> {
         children.push(r("exportFromBlock", block));
         children.push(self.eos_at(n.end_byte()));
         statement(r("exportStatement", children))
+    }
+
+    /// The offset of the `type` of `export type *`, which the parser read as spaces (see
+    /// `mask_export_type_star`).
+    fn masked_type_before_star(&self, export: Option<Node>, parts: &[Node]) -> Option<usize> {
+        let export = export?;
+        let star = parts
+            .iter()
+            .find(|c| matches!(c.kind(), "*" | "namespace_export"))?;
+        let gap = self.src.text.get(export.end_byte()..star.start_byte())?;
+        (gap.trim() == "type").then(|| export.end_byte() + gap.find("type").unwrap_or(0))
     }
 
     fn export_declaration(

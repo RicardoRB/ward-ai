@@ -44,8 +44,36 @@ impl TypeScriptFrontend {
         } else {
             tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
         };
-        shape_with(text, text, &language, Dialect::TypeScript)
+        let plain = shape_with(text, text, &language, Dialect::TypeScript);
+        if plain.is_ok() {
+            return plain;
+        }
+        let masked = mask_export_type_star(text);
+        if masked == text {
+            return plain;
+        }
+        shape_with(text, &masked, &language, Dialect::TypeScript).or(plain)
     }
+}
+
+/// Returns the text with the `type` of each `export type *` overwritten by spaces:
+/// tree-sitter-typescript 0.23 does not parse it, while the ANTLR grammar reads a
+/// `typeOnlyModifier`. Every byte offset stays; the builder reads the word from the original text.
+fn mask_export_type_star(text: &str) -> String {
+    let mut out = text.to_owned();
+    for (at, _) in text.match_indices("type") {
+        let before = text[..at].trim_end();
+        let after = text[at + 4..].trim_start();
+        let word_before = before.strip_suffix("export").is_some_and(|rest| {
+            rest.chars()
+                .last()
+                .is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == '$'))
+        });
+        if word_before && before.len() < at && after.starts_with('*') {
+            out.replace_range(at..at + 4, "    ");
+        }
+    }
+    out
 }
 
 impl JavaScriptFrontend {
@@ -109,6 +137,8 @@ fn shape_with(
     let mut leaves = Vec::new();
     let mut comments = Vec::new();
     collect(root, &mut leaves, &mut comments);
+    leaves.extend(masked_words(text, parse_text));
+    leaves.sort_unstable();
     hidden_spaces(text, &leaves, &mut comments);
     let b = B {
         src: &src,
@@ -124,6 +154,28 @@ fn shape_with(
     let comments: Vec<Comment> = comments.iter().map(|&(s, e)| b.comment(s, e)).collect();
     let placed = place(shaped, &mut comments.into_iter(), &mut None);
     Ok(convert(&placed, &src))
+}
+
+/// The runs of the original text that the parse text overwrote with spaces: words a repair hid from
+/// tree-sitter, which the builder still reads as tokens.
+fn masked_words(text: &str, parse_text: &str) -> Vec<(usize, usize)> {
+    let mut words = Vec::new();
+    let mut start: Option<usize> = None;
+    for (i, (a, b)) in text.bytes().zip(parse_text.bytes()).enumerate() {
+        let hidden = a != b && b == b' ' && !a.is_ascii_whitespace();
+        match (hidden, start) {
+            (true, None) => start = Some(i),
+            (false, Some(s)) => {
+                words.push((s, i));
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    if let Some(s) = start {
+        words.push((s, text.len()));
+    }
+    words
 }
 
 fn is_comment(node: Node) -> bool {
