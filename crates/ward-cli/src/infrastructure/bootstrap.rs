@@ -14,6 +14,7 @@ use crate::application::format::FormatService;
 use crate::application::gates::GateFactory;
 use std::rc::Rc;
 use ward_analysis_engine::domain::format::{FormatterEntry, FormatterRegistry};
+use ward_frontend::infrastructure::format::ecma::{JavaScriptFormatSyntax, JavaScriptFormatter, TypeScriptFormatSyntax, TypeScriptFormatter};
 use ward_frontend::infrastructure::format::python::{PythonFormatSyntax, PythonFormatter};
 
 /// Runs `ward` with the arguments, directory and streams of this process; returns its exit code.
@@ -25,7 +26,9 @@ pub fn run_process() -> i32 {
     };
     let executor = Rc::new(ProcessCommandExecutor);
     let registry = FormatterRegistry::new()
-        .with(FormatterEntry { formatter: Box::new(PythonFormatter), syntax: Box::new(PythonFormatSyntax) });
+        .with(FormatterEntry { formatter: Box::new(PythonFormatter), syntax: Box::new(PythonFormatSyntax) })
+        .with(FormatterEntry { formatter: Box::new(TypeScriptFormatter), syntax: Box::new(TypeScriptFormatSyntax) })
+        .with(FormatterEntry { formatter: Box::new(JavaScriptFormatter), syntax: Box::new(JavaScriptFormatSyntax) });
     let format = Rc::new(FormatService::new(
         registry,
         Box::new(EditorConfigFormatTargets::new(executor.clone())),
