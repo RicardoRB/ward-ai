@@ -1,5 +1,6 @@
-//! The Java sources of a revision or of the working tree: the modules of the build and the files
-//! under their main source directories.
+//! The sources of a revision or of the working tree: the modules of the build and the files under
+//! their main source directories, and the C# projects (a directory with a `.csproj`) with the
+//! `.cs` files below them.
 
 use crate::domain::api_compat::{RevisionReadError, main_roots, modules as listed_modules};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
@@ -8,6 +9,8 @@ const POM: &str = "pom.xml";
 const GRADLE_SCRIPTS: [&str; 2] = ["build.gradle.kts", "build.gradle"];
 const GRADLE_SETTINGS: [&str; 2] = ["settings.gradle.kts", "settings.gradle"];
 const JAVA: &str = ".java";
+const CSHARP_PROJECT: &str = ".csproj";
+const CSHARP: &str = ".cs";
 
 /// The files of one tree, read through closures: a revision or the working tree.
 pub(super) struct Tree<'a> {
@@ -15,6 +18,8 @@ pub(super) struct Tree<'a> {
     pub files: &'a dyn Fn(&str) -> Vec<String>,
     /// ` at <ref>` or ` in the working tree`, for the messages.
     pub where_: String,
+    /// Whether the project uses C#, so its projects are read too.
+    pub csharp: bool,
 }
 
 /// The source units and the module directories of a tree.
@@ -80,10 +85,15 @@ impl Tree<'_> {
     }
 
     pub(super) fn read_sources(&self) -> Result<Sources, String> {
-        let modules = self.modules()?;
+        let mut modules = self.modules()?;
         let mut files = Vec::new();
         for module in &modules {
             files.extend(self.source_files(module)?);
+        }
+        if self.csharp {
+            let (projects, sources) = csharp_sources(&(self.files)(""));
+            modules.extend(projects.into_iter().filter(|project| !modules.contains(project)).collect::<Vec<_>>());
+            files.extend(sources);
         }
         files.sort();
         files.dedup();
@@ -92,9 +102,51 @@ impl Tree<'_> {
             let text = self
                 .text(&path)?
                 .ok_or_else(|| format!("Cannot read {path}{}.", self.where_))?;
-            let unit = SourceUnit::new(path, AnalysisLanguage::Java, text).map_err(|e| e.to_string())?;
+            let language = if path.ends_with(CSHARP) { AnalysisLanguage::CSharp } else { AnalysisLanguage::Java };
+            let unit = SourceUnit::new(path, language, text).map_err(|e| e.to_string())?;
             units.push(unit);
         }
         Ok(Sources { units, modules })
+    }
+}
+
+/// The C# project directories (`""` for the root) of a recursive listing, and the `.cs` files
+/// below them outside the `bin` and `obj` build output.
+fn csharp_sources(all: &[String]) -> (Vec<String>, Vec<String>) {
+    let mut projects: Vec<String> = all
+        .iter()
+        .filter(|file| file.ends_with(CSHARP_PROJECT))
+        .map(|file| file.rsplit_once('/').map_or_else(String::new, |(parent, _)| parent.to_owned()))
+        .collect();
+    projects.sort();
+    projects.dedup();
+    let sources = all
+        .iter()
+        .filter(|file| file.ends_with(CSHARP) && !is_build_output(file))
+        .filter(|file| projects.iter().any(|project| project.is_empty() || file.starts_with(&format!("{project}/"))))
+        .cloned()
+        .collect();
+    (projects, sources)
+}
+
+fn is_build_output(file: &str) -> bool {
+    let rooted = format!("/{file}");
+    rooted.contains("/bin/") || rooted.contains("/obj/")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::csharp_sources;
+
+    #[test]
+    fn csharp_projects_are_the_folders_of_csproj_files_without_their_build_output() {
+        let all: Vec<String> = ["Lib/Lib.csproj", "Lib/A.cs", "Lib/obj/G.cs", "Lib/bin/B.cs", "Loose/C.cs", "App/App.csproj", "App/Sub/D.cs"]
+            .map(str::to_owned)
+            .to_vec();
+        let (projects, sources) = csharp_sources(&all);
+        assert_eq!(projects, ["App", "Lib"]);
+        assert_eq!(sources, ["Lib/A.cs", "App/Sub/D.cs"]);
+        let (root, files) = csharp_sources(&["Root.csproj".to_owned(), "X.cs".to_owned()]);
+        assert_eq!((root, files), (vec![String::new()], vec!["X.cs".to_owned()]));
     }
 }

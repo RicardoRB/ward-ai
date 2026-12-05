@@ -6,12 +6,14 @@ use super::jdk_image::running_jdk;
 use crate::application::gates::NativeGates;
 use crate::domain::config::GateConfiguration;
 use crate::domain::gate::{GateResult, QualityGate};
-use crate::domain::project::Project;
+use crate::domain::project::{Language, Project};
 use std::path::Path;
 use std::rc::Rc;
 use ward_analysis_api::domain::api::{ApiSurfaceError, ApiSurfaceReader, ApiType};
-use ward_analysis_api::domain::ir::SourceUnit;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_lang_csharp::domain::api::CSharpApiSurfaceReader;
 use ward_lang_jvm::domain::api::{JavaApiSurfaceReader, JdkClasses};
 use ward_native_gates::application::api_compat::ApiCompatGate;
 use ward_native_gates::domain::api_compat::ApiSurfaces;
@@ -53,20 +55,27 @@ impl QualityGate for ApiCompatQualityGate {
             options: self.check.api_compat.clone(),
             revisions: &revisions,
             working: &FileSystemWorkingFiles,
-            surfaces: &JavaSurfaces { jdk: running_jdk(&ProcessRunner) },
+            surfaces: &BundledSurfaces { jdk: running_jdk(&ProcessRunner) },
+            csharp: project.language == Language::CSharp || project.languages.contains(&Language::CSharp),
         };
         into_result(gate.execute(&project.root))
     }
 }
 
-/// Reads the API of Java sources; Kotlin, Rust and C# files are not read yet.
-struct JavaSurfaces {
+/// Reads the API of Java and C# sources, each with its own reader; Kotlin and Rust files are not
+/// read yet.
+struct BundledSurfaces {
     jdk: JdkClasses,
 }
 
-impl ApiSurfaces for JavaSurfaces {
+impl ApiSurfaces for BundledSurfaces {
     fn read(&self, _root: &Path, units: &[SourceUnit]) -> Result<Vec<ApiType>, ApiSurfaceError> {
-        JavaApiSurfaceReader.read(units, &JavaFrontend, &|name| self.jdk.exists(name))
+        let (csharp, java): (Vec<SourceUnit>, Vec<SourceUnit>) =
+            units.iter().cloned().partition(|unit| unit.language() == AnalysisLanguage::CSharp);
+        let mut found = JavaApiSurfaceReader.read(&java, &JavaFrontend, &|name| self.jdk.exists(name))?;
+        found.extend(CSharpApiSurfaceReader.read(&csharp, &CSharpFrontend, &|_| false)?);
+        found.sort_by(|a, b| a.name.cmp(&b.name));
+        Ok(found)
     }
 }
 
@@ -74,7 +83,7 @@ impl ApiSurfaces for JavaSurfaces {
 mod tests {
     use super::*;
     use crate::domain::gate::GateStatus;
-    use crate::domain::project::{BuildTool, Framework, Language};
+    use crate::domain::project::{BuildTool, Framework};
     use crate::infrastructure::analysis::UnavailableNativeGates;
     use std::path::PathBuf;
 
@@ -110,12 +119,25 @@ mod tests {
 
     #[test]
     fn the_java_reader_reads_units_and_names_a_broken_file() {
-        let surfaces = JavaSurfaces { jdk: JdkClasses::bundled() };
+        let surfaces = BundledSurfaces { jdk: JdkClasses::bundled() };
         let unit = |text: &str| SourceUnit::new("A.java", ward_analysis_api::domain::ir::AnalysisLanguage::Java, text).ok();
         let good = unit("public class A { public void m() {} }");
         let bad = unit("public class A { void m( }");
         assert_eq!(good.map(|u| surfaces.read(Path::new("."), &[u]).map(|types| types.len())), Some(Ok(1)));
         let broken = bad.map(|u| surfaces.read(Path::new("."), &[u]));
         assert!(matches!(broken, Some(Err(ref found)) if found.path == "A.java"));
+    }
+
+    #[test]
+    fn java_and_csharp_units_are_read_by_their_own_readers_and_sorted_together() {
+        let surfaces = BundledSurfaces { jdk: JdkClasses::bundled() };
+        let units = [
+            SourceUnit::new("Z.java", AnalysisLanguage::Java, "package p; public class Z {}").expect("unit"),
+            SourceUnit::new("A.cs", AnalysisLanguage::CSharp, "namespace N; public class A {}").expect("unit"),
+        ];
+        let names: Vec<String> = surfaces.read(Path::new("."), &units).expect("readable").into_iter().map(|t| t.name).collect();
+        assert_eq!(names, ["N.A", "p.Z"]);
+        let broken = SourceUnit::new("B.cs", AnalysisLanguage::CSharp, "class B {").expect("unit");
+        assert!(matches!(surfaces.read(Path::new("."), &[broken]), Err(ref found) if found.path == "B.cs"));
     }
 }

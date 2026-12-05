@@ -60,7 +60,8 @@ fn static_before_opener(member: &SyntaxNode) -> bool {
     false
 }
 
-fn static_context(ancestors: &[&SyntaxNode]) -> bool {
+/// Whether the innermost member around these ancestors is static.
+pub fn static_context(ancestors: &[&SyntaxNode]) -> bool {
     ancestors
         .iter()
         .rev()
