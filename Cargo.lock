@@ -730,6 +730,13 @@ dependencies = [
 [[package]]
 name = "ward-lang-rust"
 version = "0.13.0-SNAPSHOT"
+dependencies = [
+ "regex",
+ "toml",
+ "ward-analysis-api",
+ "ward-analysis-engine",
+ "ward-frontend",
+]
 
 [[package]]
 name = "ward-lang-swift"
