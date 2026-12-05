@@ -88,7 +88,8 @@ fn misplaced(
     order.ordered && compare(&left, &right, order.case_sensitive).is_gt()
 }
 
-fn lines_of(unit: &SourceUnit) -> Vec<String> {
+/// The lines of a unit, empty when its text is missing.
+pub(super) fn lines_of(unit: &SourceUnit) -> Vec<String> {
     if unit.text().is_empty() {
         return Vec::new();
     }
@@ -101,11 +102,15 @@ fn lines_of(unit: &SourceUnit) -> Vec<String> {
 }
 
 fn unseparated(previous: &Import, current: &Import, lines: &[String]) -> bool {
-    if lines.is_empty() {
-        return false;
-    }
+    !lines.is_empty() && blank_between(lines, previous, current) == 0
+}
+
+/// The blank lines strictly between the end of `previous` and the start of `current`.
+pub(super) fn blank_between(lines: &[String], previous: &Import, current: &Import) -> usize {
     let (after, before) = (previous.span.end_line(), current.span.start_line());
-    !((after + 1)..before).any(|line| lines.get(line - 1).is_some_and(|l| l.trim().is_empty()))
+    ((after + 1)..before)
+        .filter(|line| lines.get(line - 1).is_some_and(|l| l.trim().is_empty()))
+        .count()
 }
 
 fn compare(left: &str, right: &str, case_sensitive: bool) -> std::cmp::Ordering {

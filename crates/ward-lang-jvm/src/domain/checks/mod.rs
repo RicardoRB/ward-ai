@@ -17,6 +17,7 @@ pub mod close_resource;
 pub mod concurrency;
 pub mod constructor_calls;
 pub mod curly;
+pub mod custom_import_order;
 pub mod data_class;
 pub mod dead_store;
 pub mod declaration_facts;

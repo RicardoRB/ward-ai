@@ -4,6 +4,7 @@ use crate::domain::checks::annotation_structure::{self, Criteria as AnnotationCr
 use crate::domain::checks::class_coupling::{self, Counting, Coupling};
 use crate::domain::checks::close_resource::{self, Resources};
 use crate::domain::checks::constructor_calls::{self, Scanned};
+use crate::domain::checks::custom_import_order::{self, Rules};
 use crate::domain::checks::data_class;
 use crate::domain::checks::declaration_facts::Declared;
 use crate::domain::checks::enclosing_method::{self, Criteria as EnclosingCriteria};
@@ -71,6 +72,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "import-control".to_owned(),
             CheckFactory::new(import_control),
+        ),
+        (
+            "custom-import-order".to_owned(),
+            CheckFactory::new(custom_import_order),
         ),
         (
             "close-resource".to_owned(),
@@ -317,4 +322,19 @@ fn import_control(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let find = import_control::import_control(&rules, &body.required("path")?)
         .map_err(BodyError::Invalid)?;
     built(body, find)
+}
+
+fn custom_import_order(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let rules = Rules {
+        order: body.required("custom-import-order-rules")?,
+        special: body.required("special-imports-regexp")?,
+        standard: body.required("standard-package-regexp")?,
+        third_party: body.required("third-party-package-regexp")?,
+        sort_alphabetically: body.boolean_or("sort-imports-in-group-alphabetically", false)?,
+        separate_lines: body.boolean_or("separate-line-between-groups", true)?,
+    };
+    built(
+        body,
+        custom_import_order::custom_import_order(&rules).map_err(BodyError::Invalid)?,
+    )
 }
