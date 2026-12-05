@@ -3,7 +3,7 @@ mod configured;
 mod flowed;
 mod scoped;
 mod simple;
-mod taint;
+pub mod taint;
 mod weak_digest;
 
 use crate::domain::checks::support::{

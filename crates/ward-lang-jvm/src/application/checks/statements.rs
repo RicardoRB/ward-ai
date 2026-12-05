@@ -9,7 +9,7 @@ use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
 use crate::domain::checks::concurrency;
 use crate::domain::checks::fields_misc;
-use crate::domain::checks::{accessors, class_rules};
+use crate::domain::checks::{accessors, class_rules, class_shape};
 use crate::domain::checks::guarded_by;
 use crate::domain::checks::javadoc;
 use crate::domain::checks::javadoc_layout;
@@ -39,7 +39,7 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 79] = [
+    let table: [Plain; 80] = [
         ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
@@ -55,6 +55,7 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("inherit-doc", javadoc_more::inherit_doc),
         ("inline-me", more_small::inline_me),
         ("exception-flow", class_rules::exception_flow),
+        ("consecutive-appends-should-reuse", class_shape::consecutive_appends),
         ("qualifier-count", class_rules::qualifier_count),
         ("static-ejb-field", class_rules::static_ejb_field),
         ("non-runtime-annotation-lookup", more_small::non_runtime_annotation_lookup),
@@ -248,6 +249,15 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         let mode = shared_variable::Mode::named(&mode)
             .ok_or_else(|| BodyError::Invalid(format!("unknown shared-variable mode {mode}")))?;
         built(body, shared_variable::shared_variable(mode))
+    })));
+    all.push(("class-shape".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let mode = body.required("mode")?;
+        let mode = class_shape::Mode::named(&mode)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown class-shape mode {mode}")))?;
+        built(body, class_shape::class_shape(mode))
+    })));
+    all.push(("covariant-compare-to".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, class_shape::covariant_compare_to(body.boolean_or("abstract-class", false)?))
     })));
     all.push(("guarded-by".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, guarded_by::guarded_by(body.boolean_or("skip-private", false)?))
