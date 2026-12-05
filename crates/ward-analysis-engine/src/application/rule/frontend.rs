@@ -5,8 +5,8 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{
-    ControlFlowLowering, FindingSuppression, LanguageFrontend, ProjectContext, ScopeAnalysis,
-    SuppressionDeclared, TypeFacts,
+    ControlFlowLowering, FindingSuppression, LanguageFrontend, ParseResult, ProjectContext,
+    ScopeAnalysis, SuppressionDeclared, TypeFacts,
 };
 
 /// The frontend of a language and the capabilities it provides.
@@ -140,6 +140,17 @@ impl FrontendSupport {
     #[must_use]
     pub fn scopes(&self) -> Option<&Arc<dyn ScopeAnalysis>> {
         self.scopes.as_ref()
+    }
+
+    /// The parse of `unit`, or none when the frontend panicked on it: as 0.12.x isolates a file
+    /// whose frontend throws, the other files are still analysed.
+    #[must_use]
+    pub fn parse(&self, unit: &SourceUnit) -> Option<ParseResult> {
+        let parsed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.frontend.parse(unit)));
+        if parsed.is_err() {
+            log::warn!("event=frontend-panic language={:?}", self.language);
+        }
+        parsed.ok()
     }
 
     /// The control-flow lowering of the language, when the frontend has one.
