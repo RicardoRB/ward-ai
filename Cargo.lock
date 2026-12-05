@@ -428,6 +428,11 @@ version = "0.13.0-SNAPSHOT"
 [[package]]
 name = "ward-lang-python"
 version = "0.13.0-SNAPSHOT"
+dependencies = [
+ "regex",
+ "ward-analysis-api",
+ "ward-frontend",
+]
 
 [[package]]
 name = "ward-lang-rust"
