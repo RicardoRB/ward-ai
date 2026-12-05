@@ -1,5 +1,6 @@
 //! The factories of the loop, parameter, condition and throws checks.
 use super::typed::{Plain, built, plain, with_limit};
+use crate::domain::checks::branches;
 use crate::domain::checks::classes_more;
 use crate::domain::checks::curly;
 use crate::domain::checks::members_misc;
@@ -11,7 +12,8 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 35] = [
+    let table: [Plain; 36] = [
+        ("simplify-boolean-expression", branches::simplify_boolean),
         ("array-last-parameter", find::array_last_parameter),
         ("applet-constructor", find::applet_constructor),
         ("throws-exception", find::throws_exception),
@@ -53,6 +55,9 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     all.push(("avoid-reassigning-loop-variables".to_owned(), CheckFactory::new(|body: &RuleBody| {
         let modes = (body.string_or("for-reassign", "deny")?, body.string_or("foreach-reassign", "deny")?);
         built(body, find::avoid_reassigning_loop_variables(modes.0, modes.1))
+    })));
+    all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))
     })));
     all.push(("if-literal".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, find::if_literal(body.optional_strings("ignore-magic-numbers")?))
