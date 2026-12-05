@@ -1,6 +1,8 @@
 //! The Python checks of the declarative rules: each finds the places in a tree, and the rule's
 //! message is reported at each. Registration by name is in `application::checks`.
+mod aliased_text;
 mod ancestor;
+mod assignment;
 mod batch1;
 mod batch10;
 mod batch11;
@@ -27,13 +29,22 @@ mod imports;
 mod logging;
 mod modified;
 mod overloads;
+mod overrides;
 mod returns;
+mod scoped1;
+mod scoped2;
+mod scoped3;
+mod scoped4;
 pub mod shapes;
 mod slots;
 mod stdlib;
 pub mod support;
 
+pub use aliased_text::aliased_text;
 pub use ancestor::{Boundary, ancestor_check};
+pub use assignment::{
+    possibly_used_before_assignment, undefined_loop_variable, used_before_assignment,
+};
 pub use batch1::*;
 pub use batch2::*;
 pub use batch3::*;
@@ -56,6 +67,11 @@ pub use imports::{ImportOrderCheck, ungrouped_imports};
 pub use logging::{logging_args, logging_format, min_max_builtin, module_order, strict_call};
 pub use modified::modified_iteration;
 pub use overloads::overload_order;
+pub use overrides::{override_parameter_renamed, override_signature_differs};
 pub use returns::{inconsistent_return_statements, statement_leaves, unreachable_statement};
+pub use scoped1::*;
+pub use scoped2::*;
+pub use scoped3::*;
+pub use scoped4::*;
 pub use slots::*;
 pub use support::{Find, Hit};

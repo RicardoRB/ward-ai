@@ -1,8 +1,12 @@
 //! The declarative checks that only Python rules use, and the providers a Python run registers.
 mod configured;
+mod flowed;
+mod scoped;
 mod simple;
 
-use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
+use crate::domain::checks::support::{
+    Find, FindBoxed, FindCheck, FlowCheck, FlowFind, ScopedBoxed, ScopedCheck, UnitScopedBoxed,
+};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
     BodyError, BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody,
@@ -16,6 +20,54 @@ pub struct PythonCheckProvider;
 pub(crate) fn message_only(find: Find) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
         let check = FindCheck::new(body.required("message")?, Box::new(find));
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })
+}
+
+/// A check whose finder reads the control-flow graphs of the unit.
+pub(crate) fn flow(find: FlowFind) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        Ok(BuiltCheck::Unit(Box::new(FlowCheck::new(
+            body.required("message")?,
+            find,
+        ))))
+    })
+}
+
+/// A check whose finder reads the scopes of the unit; the rule body is the `message`.
+pub(crate) fn scoped(build: fn() -> ScopedBoxed) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = ScopedCheck::of_scopes(body.required("message")?, build());
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })
+}
+
+/// A scoped check whose finder reads more of the rule body than the `message`.
+pub(crate) fn scoped_with_body(
+    build: fn(&RuleBody) -> Result<ScopedBoxed, BodyError>,
+) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = ScopedCheck::of_scopes(body.required("message")?, build(body)?);
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })
+}
+
+/// A scoped check with a limit in the rule body, which `{max}` in the message stands for.
+pub(crate) fn scoped_limit(key: &'static str, build: fn(usize) -> ScopedBoxed) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let max = body.integer(key)?;
+        let message = body.required("message")?.replace("{max}", &max.to_string());
+        Ok(BuiltCheck::Unit(Box::new(ScopedCheck::of_scopes(
+            message,
+            build(max),
+        ))))
+    })
+}
+
+/// A scoped check whose finder also reads the unit.
+pub(crate) fn scoped_unit(build: fn() -> UnitScopedBoxed) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = ScopedCheck::new(body.required("message")?, build());
         Ok(BuiltCheck::Unit(Box::new(check)))
     })
 }
@@ -49,6 +101,8 @@ impl CheckProvider for PythonCheckProvider {
         let mut all = BTreeMap::new();
         all.extend(simple::checks());
         all.extend(configured::checks());
+        all.extend(scoped::checks());
+        all.extend(flowed::checks());
         all
     }
 }

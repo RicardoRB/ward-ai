@@ -1,0 +1,95 @@
+//! The checks that read the scopes of a unit.
+use super::{scoped, scoped_limit, scoped_unit, scoped_with_body};
+use crate::domain::checks as c;
+use crate::domain::checks::support::ScopedBoxed;
+use std::collections::BTreeMap;
+use ward_analysis_api::domain::scope::ScopeKind;
+use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
+
+pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
+    BTreeMap::from([
+        (
+            "unused-import-binding".to_owned(),
+            scoped(|| Box::new(c::unused_import_binding)),
+        ),
+        (
+            "star-import-usage".to_owned(),
+            scoped(|| Box::new(c::star_import_usage)),
+        ),
+        (
+            "unused-annotation".to_owned(),
+            scoped(|| Box::new(c::unused_annotation)),
+        ),
+        (
+            "undefined-export".to_owned(),
+            scoped(|| Box::new(c::undefined_export)),
+        ),
+        (
+            "redefined-outer-name".to_owned(),
+            scoped(|| Box::new(c::redefined_outer_name)),
+        ),
+        (
+            "unused-unpacked-binding".to_owned(),
+            scoped(|| Box::new(c::unused_unpacked_binding)),
+        ),
+        (
+            "unbound-local".to_owned(),
+            scoped(|| Box::new(c::unbound_local)),
+        ),
+        (
+            "sys-exit-call".to_owned(),
+            scoped(|| Box::new(c::sys_exit_call)),
+        ),
+        (
+            "redefinition".to_owned(),
+            scoped(|| Box::new(c::redefinition)),
+        ),
+        (
+            "loop-closure".to_owned(),
+            scoped(|| Box::new(c::loop_closure)),
+        ),
+        (
+            "module-constant-name".to_owned(),
+            scoped_unit(|| Box::new(c::module_constant_name)),
+        ),
+        (
+            "function-redefined".to_owned(),
+            scoped(|| Box::new(c::function_redefined)),
+        ),
+        (
+            "possibly-unused-variable".to_owned(),
+            scoped(|| Box::new(c::possibly_unused_variable)),
+        ),
+        (
+            "python-variable-distance".to_owned(),
+            scoped_limit("max", c::variable_distance),
+        ),
+        ("outside-scope".to_owned(), scoped_with_body(outside_scope)),
+    ])
+}
+
+fn outside_scope(body: &RuleBody) -> Result<ScopedBoxed, BodyError> {
+    let kinds = body.strings("kinds")?;
+    let mut within = Vec::new();
+    for name in body.strings("within")? {
+        within.push(
+            scope_kind(&name)
+                .ok_or_else(|| BodyError::Invalid(format!("unknown scope kind {name}")))?,
+        );
+    }
+    Ok(Box::new(move |root, view| {
+        c::outside_scope(root, view, &kinds, &within)
+    }))
+}
+
+fn scope_kind(name: &str) -> Option<ScopeKind> {
+    match name {
+        "MODULE" => Some(ScopeKind::Module),
+        "CLASS" => Some(ScopeKind::Class),
+        "FUNCTION" => Some(ScopeKind::Function),
+        "BLOCK" => Some(ScopeKind::Block),
+        "COMPREHENSION" => Some(ScopeKind::Comprehension),
+        "LAMBDA" => Some(ScopeKind::Lambda),
+        _ => None,
+    }
+}

@@ -1,0 +1,328 @@
+//! Loop targets, closures over them, module constants and redefined definitions.
+use super::helpers::decorator_names;
+use super::support::{FindBoxed, Hit, Pattern, java_pattern};
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::scope::{Binding, BindingKind, ReferenceAccess, ScopeKind};
+use ward_analysis_engine::domain::check::{ScopeView, leaves, text, visits};
+
+// ---- loop-variable ----
+
+static NAME: Pattern = Pattern::new(|| java_pattern("^[A-Za-z_]\\w*$"));
+static F_STRING: Pattern = Pattern::new(|| java_pattern("^(?i:f|rf|fr)[\"'][\\s\\S]*\\{"));
+
+fn single_name(target: &SyntaxNode) -> Option<String> {
+    let tokens = leaves(target);
+    let [only] = tokens.as_slice() else {
+        return None;
+    };
+    let word = text(only);
+    NAME.is_match(&word).then_some(word)
+}
+
+fn formats(token: &str, name: &str) -> bool {
+    F_STRING.is_match(token) && java_pattern(&format!("(?<![\\w.]){name}(?!\\w)")).is_match(token)
+}
+
+fn uses(name: &str, nodes: &[&SyntaxNode]) -> bool {
+    nodes
+        .iter()
+        .flat_map(|node| leaves(node))
+        .map(text)
+        .any(|token| token == name || formats(&token, name))
+}
+
+fn loop_body(lp: &SyntaxNode) -> Vec<&SyntaxNode> {
+    lp.children
+        .iter()
+        .filter(|child| child.kind == "block")
+        .take(1)
+        .collect()
+}
+
+fn iterable(lp: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let children = &lp.children;
+    (2..children.len())
+        .find(|&index| text(&children[index - 1]) == "in")
+        .map_or_else(Vec::new, |index| vec![&children[index]])
+}
+
+fn bound_names(statement: &SyntaxNode) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut previous = String::new();
+    for leaf in leaves(statement) {
+        let word = text(leaf);
+        if NAME.is_match(&word) && ["import", ",", "as"].contains(&previous.as_str()) {
+            names.push(word.clone());
+        }
+        previous = word;
+    }
+    names
+}
+
+fn imported_names(root: &SyntaxNode) -> Vec<String> {
+    visits(root, &|kind| kind == "import_name" || kind == "import_from")
+        .iter()
+        .filter(|visit| {
+            visit
+                .ancestors
+                .iter()
+                .all(|node| node.kind != "funcdef" && node.kind != "classdef")
+        })
+        .flat_map(|visit| bound_names(visit.node))
+        .collect()
+}
+
+/// A `for` target that has the given problem: `unused`, `overrides-iterator` or `shadows-import`.
+pub fn loop_variable(problem: &str) -> Option<FindBoxed> {
+    let problem = problem.to_owned();
+    if !["unused", "overrides-iterator", "shadows-import"].contains(&problem.as_str()) {
+        return None;
+    }
+    Some(Box::new(move |root, _unit| {
+        let imported = imported_names(root);
+        visits(root, &|kind| kind == "for_stmt")
+            .iter()
+            .filter_map(|visit| {
+                let target = &visit.node.children[1];
+                let name = single_name(target)?;
+                let reported = match problem.as_str() {
+                    "unused" => !name.starts_with('_') && !uses(&name, &loop_body(visit.node)),
+                    "overrides-iterator" => uses(&name, &iterable(visit.node)),
+                    _ => imported.contains(&name),
+                };
+                reported.then(|| Hit::at(target.span))
+            })
+            .collect()
+    }))
+}
+
+// ---- loop-closure ----
+
+fn within(outer: &Span, inner: &Span) -> bool {
+    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
+}
+
+/// A closure that reads the target of the `for` loop around it, which the loop rebinds.
+pub fn loop_closure(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
+    let scopes = view.scopes_in(&BTreeSet::new());
+    let targets: Vec<Span> = visits(root, &|kind| kind == "for_stmt")
+        .iter()
+        .map(|visit| visit.node.children[1].span)
+        .collect();
+    let closure = |id: usize| {
+        scopes.scopes().iter().any(|scope| {
+            scope.id == id && matches!(scope.kind, ScopeKind::Function | ScopeKind::Lambda)
+        })
+    };
+    scopes
+        .references()
+        .iter()
+        .filter(|reference| {
+            reference.resolved.as_ref().is_some_and(|binding| {
+                targets
+                    .iter()
+                    .any(|target| within(target, &binding.declaration))
+                    && reference.scope != binding.scope
+                    && closure(reference.scope)
+            })
+        })
+        .map(|reference| Hit::with(reference.span, reference.name.clone()))
+        .collect()
+}
+
+// ---- module-constant-name ----
+
+static CONSTANT: Pattern = Pattern::new(|| java_pattern("^(?:[A-Z_][A-Z0-9_]*|__.*__)$"));
+static LITERAL: Pattern = Pattern::new(|| {
+    java_pattern("(?s)^(?:\\d[\\w.+-]*|\\.\\d\\w*|[rRbBuU]{0,2}['\"].*|True|False|None|[-+()])$")
+});
+
+fn last_assignment(tokens: &[String]) -> Option<usize> {
+    let mut depth = 0_i32;
+    let mut last = None;
+    for (index, token) in tokens.iter().enumerate() {
+        match token.as_str() {
+            "(" | "[" | "{" => depth += 1,
+            ")" | "]" | "}" => depth -= 1,
+            "=" if depth == 0 => last = Some(index),
+            _ => {}
+        }
+    }
+    last
+}
+
+fn value_is_literal(assignment: &SyntaxNode) -> bool {
+    let tokens: Vec<String> = leaves(assignment).into_iter().map(text).collect();
+    last_assignment(&tokens).is_some_and(|assign| {
+        let value = &tokens[assign + 1..];
+        !value.is_empty() && value.iter().all(|token| LITERAL.is_whole_match(token))
+    })
+}
+
+// shortcut: only a literal counts as a constant, so a value pylint infers to a constant through a
+// name or a call is not checked; upgrade when the check can read inferred constant values.
+fn assigns_literal(root: &SyntaxNode, binding: &Binding) -> bool {
+    let offset = binding.declaration.start_offset();
+    visits(root, &|kind| kind == "expr_stmt")
+        .iter()
+        .find(|visit| {
+            visit.node.span.start_offset() <= offset && offset < visit.node.span.end_offset()
+        })
+        .is_some_and(|visit| value_is_literal(visit.node))
+}
+
+/// A module variable that is assigned one literal and is not named like a constant.
+pub fn module_constant_name(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
+    let scopes = view.scopes();
+    if unit.path().ends_with(".conf.py") {
+        return Vec::new();
+    }
+    let mut found: Vec<Hit> = scopes
+        .module()
+        .bindings
+        .iter()
+        .filter(|binding| {
+            binding.kind == BindingKind::Variable
+                && !CONSTANT.is_whole_match(&binding.name)
+                && scopes
+                    .uses_of(binding)
+                    .iter()
+                    .filter(|usage| usage.access == ReferenceAccess::Write)
+                    .count()
+                    == 1
+                    && assigns_literal(root, binding)
+        })
+        .map(|binding| Hit::with(binding.declaration, binding.name.clone()))
+        .collect();
+    found.sort_by_key(|hit| hit.span.start_offset());
+    found
+}
+
+// ---- redefinition ----
+
+fn covers(node: &SyntaxNode, place: &Span) -> bool {
+    within(&node.span, place)
+}
+
+fn end_of(statement: &SyntaxNode, index: usize) -> usize {
+    statement
+        .children
+        .get(index + 1)
+        .map_or(statement.span.end_offset(), |next| next.span.start_offset())
+}
+
+fn alternatives(statement: &SyntaxNode) -> Vec<(usize, usize)> {
+    let mut blocks = Vec::new();
+    let mut handler = false;
+    for (index, part) in statement.children.iter().enumerate() {
+        handler |= part.kind == "except_clause";
+        if part.kind == "block" {
+            if statement.kind == "if_stmt" || blocks.is_empty() || handler {
+                blocks.push((part.span.start_offset(), end_of(statement, index)));
+            }
+            handler = false;
+        }
+    }
+    blocks
+}
+
+fn block_of(blocks: &[(usize, usize)], place: &Span) -> Option<usize> {
+    blocks
+        .iter()
+        .position(|&(start, end)| start <= place.start_offset() && place.end_offset() <= end)
+}
+
+/// Whether the two places lie in different branches of one `if` or `try` statement.
+fn exclusive(node: &SyntaxNode, first: &Span, second: &Span) -> bool {
+    if node.kind == "if_stmt" || node.kind == "try_stmt" {
+        let blocks = alternatives(node);
+        let (one, other) = (block_of(&blocks, first), block_of(&blocks, second));
+        if one.is_some() && other.is_some() && one != other {
+            return true;
+        }
+    }
+    node.children
+        .iter()
+        .filter(|child| covers(child, first) && covers(child, second))
+        .any(|child| exclusive(child, first, second))
+}
+
+fn is_definition(binding: &Binding) -> bool {
+    matches!(
+        binding.kind,
+        BindingKind::Function | BindingKind::Class | BindingKind::Import
+    )
+}
+
+fn submodule(previous: &Binding, current: &Binding) -> bool {
+    previous.kind == BindingKind::Import
+        && current.kind == BindingKind::Import
+        && current
+            .origin
+            .as_ref()
+            .is_some_and(|origin| origin.specifier.starts_with(&format!("{}.", current.name)))
+}
+
+/// A `typing.overload` stub is completed by the next definition of its name.
+fn overload_stub(previous: &Binding, root: &SyntaxNode) -> bool {
+    if previous.kind != BindingKind::Function {
+        return false;
+    }
+    let start = previous.declaration.start_offset();
+    visits(root, &|kind| kind == "decorated")
+        .iter()
+        .filter(|visit| {
+            visit
+                .node
+                .children
+                .iter()
+                .filter(|child| child.kind == "funcdef")
+                .any(|function| {
+                    let tokens = leaves(function);
+                    tokens.len() > 1 && tokens[1].span.start_offset() == start
+                })
+        })
+        .any(|visit| {
+            decorator_names(visit.node)
+                .iter()
+                .any(|name| name.rsplit('.').next() == Some("overload"))
+        })
+}
+
+fn used_between(view: &ScopeView, previous: &Binding, current: &Binding) -> bool {
+    view.scopes().uses_of(previous).iter().any(|usage| {
+        usage.span.start_offset() >= previous.declaration.end_offset()
+            && usage.span.start_offset() < current.declaration.start_offset()
+    })
+}
+
+fn previous_definition<'b>(earlier: &'b [Binding], current: &Binding) -> Option<&'b Binding> {
+    earlier
+        .iter()
+        .rfind(|binding| binding.name == current.name && is_definition(binding))
+}
+
+/// A function, class or import that replaces an earlier one that nothing used.
+pub fn redefinition(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
+    let mut found = Vec::new();
+    for scope in view.scopes().scopes().iter().filter(|scope| !scope.open) {
+        for (index, current) in scope.bindings.iter().enumerate() {
+            let Some(previous) = is_definition(current)
+                .then(|| previous_definition(&scope.bindings[..index], current))
+                .flatten()
+            else {
+                continue;
+            };
+            if !submodule(previous, current)
+                && !exclusive(root, &previous.declaration, &current.declaration)
+                && !overload_stub(previous, root)
+                && !used_between(view, previous, current)
+            {
+                found.push(Hit::with(current.declaration, current.name.clone()));
+            }
+        }
+    }
+    found.sort_by_key(|hit| hit.span.start_offset());
+    found
+}
