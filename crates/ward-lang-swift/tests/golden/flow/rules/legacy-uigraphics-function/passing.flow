@@ -1,0 +1,6 @@
+== draw(0)
+graph draw(0)
+B0 [declaration@2] -> B1
+  w:renderer
+  s:call UIGraphicsImageRenderer(size:)(1)
+B1 [exit]

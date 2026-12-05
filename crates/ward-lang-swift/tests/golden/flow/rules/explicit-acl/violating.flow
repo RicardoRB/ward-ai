@@ -1,0 +1,24 @@
+== Pair#init(0)
+graph Pair#init(0)
+B0 [entry] -> B1
+B1 [exit]
+== Pair#reset(0)
+graph Pair#reset(0)
+B0 [entry] -> B1
+B1 [exit]
+== helper(0)
+graph helper(0)
+B0 [entry] -> B1
+B1 [exit]
+== next(0)
+graph next(0)
+B0 [entry] -> B1
+B1 [exit]
+== Pair#total(0)
+graph Pair#total(0)
+B0 [entry] -> B1
+B1 [exit]
+== Pair#make(0)
+graph Pair#make(0)
+B0 [entry] -> B1
+B1 [exit]

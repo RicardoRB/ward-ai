@@ -1,0 +1,9 @@
+== compute(0)
+graph compute(0)
+B0 [declaration@2, return_statement@3] -> B1
+  w:unused
+B1 [exit]
+== onlyInOneBranch(0)
+graph onlyInOneBranch(0)
+B0 [entry] -> B1
+B1 [exit]

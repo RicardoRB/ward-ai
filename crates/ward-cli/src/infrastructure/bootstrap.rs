@@ -34,6 +34,7 @@ use std::rc::Rc;
 use ward_analysis_engine::domain::format::{FormatterEntry, FormatterRegistry};
 use ward_frontend::infrastructure::format::csharp::{CSharpFormatSyntax, CSharpFormatter};
 use ward_frontend::infrastructure::format::java::{JavaFormatSyntax, JavaFormatter};
+use ward_frontend::infrastructure::format::kotlin::{KotlinFormatSyntax, KotlinFormatter};
 use ward_frontend::infrastructure::format::ecma::{JavaScriptFormatSyntax, JavaScriptFormatter, TypeScriptFormatSyntax, TypeScriptFormatter};
 use ward_frontend::infrastructure::format::python::{PythonFormatSyntax, PythonFormatter};
 use ward_frontend::infrastructure::format::swift::{SwiftFormatSyntax, SwiftFormatter};
@@ -49,6 +50,7 @@ pub fn run_process() -> i32 {
     let executor = Rc::new(ProcessCommandExecutor);
     let registry = FormatterRegistry::new()
         .with(FormatterEntry { formatter: Box::new(JavaFormatter), syntax: Box::new(JavaFormatSyntax) })
+        .with(FormatterEntry { formatter: Box::new(KotlinFormatter), syntax: Box::new(KotlinFormatSyntax) })
         .with(FormatterEntry { formatter: Box::new(PythonFormatter), syntax: Box::new(PythonFormatSyntax) })
         .with(FormatterEntry { formatter: Box::new(RustFormatter), syntax: Box::new(RustFormatSyntax) })
         .with(FormatterEntry { formatter: Box::new(SwiftFormatter), syntax: Box::new(SwiftFormatSyntax) })

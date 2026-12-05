@@ -1,0 +1,50 @@
+== classify(1)
+graph classify(1)
+B0 [declaration@2, condition@3] -> B4:true B3:false
+  p:value w:total r:value
+B1 [exit]
+B2 [condition@4] -> B7:true B6:false
+  r:value
+B3 [empty] -> B2
+B4 [expression@3] -> B2
+  r:total w:total
+B5 [condition@5] -> B10:true B9:false
+  r:value
+B6 [empty] -> B5
+B7 [expression@4] -> B5
+  r:total w:total
+B8 [condition@6] -> B13:true B12:false
+  r:value
+B9 [empty] -> B8
+B10 [expression@5] -> B8
+  r:total w:total
+B11 [condition@7] -> B16:true B15:false
+  r:value
+B12 [empty] -> B11
+B13 [expression@6] -> B11
+  r:total w:total
+B14 [condition@8] -> B19:true B18:false
+  r:value
+B15 [empty] -> B14
+B16 [expression@7] -> B14
+  r:total w:total
+B17 [condition@9] -> B22:true B21:false
+  r:value
+B18 [empty] -> B17
+B19 [expression@8] -> B17
+  r:total w:total
+B20 [condition@10] -> B25:true B24:false
+  r:value
+B21 [empty] -> B20
+B22 [expression@9] -> B20
+  r:total w:total
+B23 [condition@11] -> B28:true B27:false
+  r:value
+B24 [empty] -> B23
+B25 [expression@10] -> B23
+  r:total w:total
+B26 [return_statement@12] -> B1
+  r:total
+B27 [empty] -> B26
+B28 [expression@11] -> B26
+  r:total w:total

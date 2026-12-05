@@ -163,12 +163,16 @@ pub trait FindingSuppression: Send + Sync {
     /// The suppressions `unit` declares, whose tree is `tree`.
     fn read(&self, unit: &SourceUnit, tree: &SyntaxNode) -> Box<dyn SuppressionDeclared>;
 
-    /// Whether the project hides a finding in a place the file itself does not name; no finding
-    /// by default.
-    fn hides_in_project(&self, _units: &[SourceUnit], _finding: &AnalysisFinding) -> bool {
-        false
+    /// What the files of the whole run declare about each other, such as a parent module that
+    /// declares a file as test code, which no per-file run sees: true for a finding the project
+    /// hides. `units` are every unit of the run in this language; nothing is hidden by default.
+    fn project(&self, _units: &[SourceUnit]) -> ProjectHides {
+        Box::new(|_| false)
     }
 }
+
+/// Whether the project hides a finding; see [`FindingSuppression::project`].
+pub type ProjectHides = Box<dyn Fn(&AnalysisFinding) -> bool + Send + Sync>;
 
 /// Answers the type of expressions.
 pub trait TypeResolver: Send + Sync {
@@ -185,6 +189,16 @@ pub trait TypeFacts: Send + Sync {
         spans: &[Span],
         kinds: &BTreeSet<FactKind>,
     ) -> Arc<UnitTypeFacts>;
+
+    /// The facts that know `project`, or none when these are already the ones to use.
+    fn for_project(&self, _project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
+        None
+    }
+
+    /// A digest of what the project adds to the facts, empty when it adds nothing.
+    fn project_digest(&self) -> String {
+        String::new()
+    }
 
     /// The display type of each of `expressions`, from the [`FactKind::Type`] facts.
     fn types_of(&self, unit: &SourceUnit, expressions: &[Span]) -> ExpressionTypes {

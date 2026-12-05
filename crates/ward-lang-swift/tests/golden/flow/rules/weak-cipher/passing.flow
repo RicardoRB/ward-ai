@@ -1,0 +1,9 @@
+== encrypt(2)
+graph encrypt(2)
+B0 [declaration@5, expression@6, return_statement@7] -> B1
+  p:data p:key w:algorithm r:algorithm r:data r:key
+  s:call CCAlgorithm(1)
+  s:member GCM@AES:AES(1)
+  s:call seal@AES.GCM(2)
+  s:member combined@AES.GCM.seal()(1)
+B1 [exit]

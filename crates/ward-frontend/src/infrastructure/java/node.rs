@@ -1,10 +1,11 @@
-//! The rebuilt tree: rule nodes, tokens, comments and empty rules, and how they become the
-//! `SyntaxNode` of the analysis API.
+//! The rebuilt ANTLR tree that the Java and Kotlin shape passes share: rule nodes, tokens, comments
+//! and empty rules, and how they become the `SyntaxNode` of the analysis API.
 
 use crate::infrastructure::source::{Src, Tok, span_between, token_span};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 /// A comment on the hidden channel.
+#[derive(Clone)]
 pub(crate) struct Comment {
     /// Code-point index of its first character.
     pub(crate) start: i64,
@@ -12,6 +13,7 @@ pub(crate) struct Comment {
     pub(crate) text: String,
 }
 
+#[derive(Clone)]
 pub(crate) enum J {
     R(&'static str, Vec<J>),
     T(Tok),
@@ -61,6 +63,11 @@ fn first_index(node: &J) -> Option<i64> {
     }
 }
 
+/// The kind of a group whose nodes were parsed again on their own, as the arguments of a Rust std macro statement are in
+/// 0.12.x: a comment before one of them goes before it, a comment inside one waits for the next node after the group,
+/// and the group's nodes join its parent.
+pub(crate) const UNPLACED: &str = "#unplaced";
+
 /// Puts each comment before the outermost node that starts at the token after it, as
 /// `SyntaxTreeMapper.commentsBefore` does.
 pub(crate) fn place(
@@ -73,10 +80,34 @@ pub(crate) fn place(
     };
     let mut out = Vec::with_capacity(children.len());
     for child in children {
+        if let J::R(UNPLACED, kids) = child {
+            for kid in kids {
+                if let Some(first) = first_index(&kid) {
+                    drain_before(first, comments, pending, &mut out);
+                }
+                out.push(unwrapped(kid));
+            }
+            continue;
+        }
         if let Some(first) = first_index(&child) {
             drain_before(first, comments, pending, &mut out);
         }
         out.push(place(child, comments, pending));
+    }
+    J::R(kind, out)
+}
+
+/// `node` with the nodes of every `UNPLACED` group in it joined to the group's parent.
+fn unwrapped(node: J) -> J {
+    let J::R(kind, children) = node else {
+        return node;
+    };
+    let mut out = Vec::with_capacity(children.len());
+    for child in children {
+        match child {
+            J::R(UNPLACED, kids) => out.extend(kids.into_iter().map(unwrapped)),
+            other => out.push(unwrapped(other)),
+        }
     }
     J::R(kind, out)
 }

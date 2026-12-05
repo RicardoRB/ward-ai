@@ -3,7 +3,7 @@
 use super::builder::{B, ch, field, named, parts};
 use super::expressions::block_like;
 use crate::infrastructure::java::node::{J, r};
-use tree_sitter::Node;
+use tree_sitter::{Node, Parser};
 
 const ITEMS: &[&str] = &[
     "function_item",
@@ -207,6 +207,10 @@ impl B<'_, '_> {
             match c.kind() {
                 "inner_attribute_item" => out.push(self.inner_attr(*c)),
                 "attribute_item" => attrs.push(self.outer_attr(*c)),
+                _ if let Some(mac) = self.leading_curly(*c) => {
+                    statements.push(self.statement(std::mem::take(&mut attrs), mac, false));
+                    statements.extend(self.after_macro(mac.end_byte(), c.end_byte(), last));
+                }
                 _ if self.curly_with_semi(*c) => {
                     let mac = named(*c)[0];
                     statements.push(self.statement(std::mem::take(&mut attrs), mac, false));
@@ -291,6 +295,34 @@ impl B<'_, '_> {
         }
     }
 
+    /// The `m! { .. }` that starts a statement tree-sitter reads on as one expression (`m! {} (x).await;` as a call of
+    /// the macro): rustc and ANTLR end the statement at `}`.
+    fn leading_curly<'t>(&self, c: Node<'t>) -> Option<Node<'t>> {
+        let mut node = c;
+        while node.kind() != "macro_invocation" {
+            node = node.child(0).filter(|first| first.start_byte() == c.start_byte())?;
+        }
+        (node.id() != c.id() && self.curly(node) && node.end_byte() < named(c).first()?.end_byte()).then_some(node)
+    }
+
+    /// The statements of the text from `start` to `end`, parsed again on their own at their own offsets.
+    fn after_macro(&self, start: usize, end: usize, last: bool) -> Vec<J> {
+        const WRAP: &str = "fn f(){";
+        if start < WRAP.len() {
+            return Vec::new();
+        }
+        let text = format!("{WRAP}{}{}}}", " ".repeat(start - WRAP.len()), &self.src.text[start..end]);
+        let mut parser = Parser::new();
+        let Some(tree) = parser.set_language(&tree_sitter_rust::LANGUAGE.into()).ok().and_then(|()| parser.parse(&text, None)) else {
+            return Vec::new();
+        };
+        let Some(block) = tree.root_node().named_child(0).and_then(|f| f.child_by_field_name("body")) else {
+            return Vec::new();
+        };
+        let kids: Vec<Node> = named(block).into_iter().filter(|k| !k.kind().ends_with("comment")).collect();
+        kids.iter().enumerate().map(|(k, c)| self.statement(Vec::new(), *c, last && k + 1 == kids.len())).collect()
+    }
+
     /// Whether a block child is a macro call that ANTLR reads as an item.
     fn is_macro_item(&self, c: Node) -> bool {
         match c.kind() {
@@ -312,7 +344,7 @@ impl B<'_, '_> {
             && named(c)[0].end_byte() < c.end_byte()
     }
 
-    fn curly(&self, m: Node) -> bool {
+    pub(super) fn curly(&self, m: Node) -> bool {
         named(m)
             .into_iter()
             .find(|c| c.kind() == "token_tree")

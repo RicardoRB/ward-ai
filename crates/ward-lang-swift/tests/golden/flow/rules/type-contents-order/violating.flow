@@ -1,0 +1,17 @@
+== Screen#refresh(0)
+graph Screen#refresh(0)
+B0 [entry] -> B1
+B1 [exit]
+== Screen#init(0)
+graph Screen#init(0)
+B0 [entry] -> B1
+B1 [exit]
+== Mode#describe(0)
+graph Mode#describe(0)
+B0 [expression@9] -> B1
+B1 [exit]
+== Box#make(0)
+graph Box#make(0)
+B0 [expression@19] -> B1
+  s:call Box(0)
+B1 [exit]

@@ -36,7 +36,7 @@ fn pattern(body: &RuleBody, key: &str) -> Result<JavaRegex, BodyError> {
     JavaRegex::new(&text).map_err(|error| BodyError::Invalid(format!("{key}: {}", error.reason())))
 }
 
-fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+pub(super) fn call_finder(body: &RuleBody) -> Result<TypedFind, BodyError> {
     let criteria = Criteria {
         declaring_types: body.optional_strings("declaring-types")?,
         names: body.optional_strings("names")?,
@@ -53,7 +53,11 @@ fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         inside: body.optional_strings("inside")?,
         not_inside: body.optional_strings("not-inside")?,
     };
-    let check = TypedCheck::new(body.required("message")?, need(), finder(criteria, context));
+    Ok(finder(criteria, context))
+}
+
+fn call_match(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let check = TypedCheck::new(body.required("message")?, need(), call_finder(body)?);
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 

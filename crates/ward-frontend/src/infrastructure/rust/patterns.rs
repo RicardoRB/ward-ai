@@ -127,7 +127,8 @@ impl B<'_, '_> {
                 node = inner;
             }
         let mut out = vec![self.tok(i)];
-        for c in named(node) {
+        // `_` is an unnamed child of a reference pattern.
+        for c in ch(node).into_iter().filter(|c| c.is_named() || c.kind() == "_") {
             if c.kind() == "mutable_specifier" {
                 out.push(self.tok_at(c.start_byte()));
             } else {

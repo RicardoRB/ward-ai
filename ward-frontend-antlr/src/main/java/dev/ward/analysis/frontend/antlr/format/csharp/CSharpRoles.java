@@ -47,7 +47,15 @@ final class CSharpRoles {
           "slice_pattern",
           CSharpRole.SPREAD,
           "overloadable_operator",
-          CSharpRole.OPERATOR_NAME
+          CSharpRole.OPERATOR_NAME,
+          "right_shift",
+          CSharpRole.SHIFT_PART,
+          "right_shift_assignment",
+          CSharpRole.SHIFT_PART,
+          "right_shift_unsigned",
+          CSharpRole.SHIFT_PART,
+          "right_shift_unsigned_assignment",
+          CSharpRole.SHIFT_PART
       );
 
   private CSharpRoles() {}

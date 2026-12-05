@@ -1,0 +1,164 @@
+//! The rules about where a nullness annotation sits, and about `Optional.get`.
+use super::flow::call;
+use super::syntax::{self, first, simple_name};
+use super::{Unit, hit, written};
+use crate::domain::checks::support::Hit;
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_engine::domain::check::{Visit, text, visits};
+
+const NULLABLE: &str = "Nullable";
+const ANNOTATION: &str = "annotation";
+/// The index of the then-statement among the children of an if statement.
+const THEN: usize = 4;
+const TYPE_USE_IMPORTS: [&str; 2] = [
+    "org.jspecify.annotations.Nullable",
+    "org.checkerframework.checker.nullness.qual.Nullable",
+];
+const ENTRIES: [&str; 4] = [
+    "classBodyDeclaration",
+    "interfaceBodyDeclaration",
+    "formalParameter",
+    "localVariableDeclaration",
+];
+const DECLARING: [&str; 12] = [
+    "typeTypeOrVoid",
+    "fieldDeclaration",
+    "methodDeclaration",
+    "memberDeclaration",
+    "interfaceMemberDeclaration",
+    "interfaceMethodDeclaration",
+    "interfaceCommonBodyDeclaration",
+    "genericMethodDeclaration",
+    "classBodyDeclaration",
+    "interfaceBodyDeclaration",
+    "formalParameter",
+    "localVariableDeclaration",
+];
+
+/// Whether the file imports a type-use `Nullable`.
+fn imports_type_use(root: &SyntaxNode) -> bool {
+    visits(root, &|kind| kind == "importDeclaration")
+        .iter()
+        .map(|visit| text(visit.node))
+        .any(|written| TYPE_USE_IMPORTS.iter().any(|name| written.contains(name)))
+}
+
+/// The annotations before a type: its own, and those of the field, parameter, local or method
+/// whose type it is. A type nested in type arguments has only its own.
+fn leading<'a>(visit: &Visit<'a>) -> Vec<&'a SyntaxNode> {
+    let mut notes = syntax::annotations(visit.node);
+    for ancestor in visit.ancestors.iter().rev() {
+        if !DECLARING.contains(&ancestor.kind.as_str()) {
+            break;
+        }
+        notes.extend(syntax::annotations(ancestor));
+        if ENTRIES.contains(&ancestor.kind.as_str()) {
+            break;
+        }
+    }
+    notes
+}
+
+/// A type-use `@Nullable` that is written before a qualified name, so it marks the outer class.
+pub(super) fn wrong_nested_level(unit: &Unit<'_>) -> Vec<Hit> {
+    if !imports_type_use(unit.root) {
+        return Vec::new();
+    }
+    let mut hits = Vec::new();
+    for visit in visits(unit.root, &|kind| kind == "typeType") {
+        let notes = leading(&visit);
+        if notes.iter().any(|note| simple_name(note) == NULLABLE) && qualified(visit.node) {
+            hits.push(hit(notes[0], written(visit.node)));
+        }
+    }
+    hits
+}
+
+fn qualified(node: &SyntaxNode) -> bool {
+    first(node, "classOrInterfaceType").is_some_and(|named| {
+        let head = syntax::base_name(named);
+        head.find('.').is_some_and(|at| at > 0)
+            && head.chars().next().is_some_and(char::is_uppercase)
+            && visits(named, &|kind| kind == ANNOTATION).is_empty()
+    })
+}
+
+/// A type-use `@Nullable` written on a primitive type.
+pub(super) fn annotation_location(unit: &Unit<'_>) -> Vec<Hit> {
+    if !imports_type_use(unit.root) {
+        return Vec::new();
+    }
+    let mut hits = Vec::new();
+    for visit in visits(unit.root, &|kind| kind == "typeType") {
+        if !syntax::is_primitive(visit.node) {
+            continue;
+        }
+        if let Some(note) = leading(&visit)
+            .into_iter()
+            .find(|note| simple_name(note) == NULLABLE)
+        {
+            hits.push(hit(note, written(visit.node)));
+        }
+    }
+    hits
+}
+
+/// A `@Nullable` written between the type of a variable-arity parameter and its dots.
+pub(super) fn varargs(unit: &Unit<'_>) -> Vec<Hit> {
+    let mut hits = Vec::new();
+    for visit in visits(unit.root, &|kind| kind == "formalParameter") {
+        for child in &visit.node.children {
+            if child.kind == ANNOTATION && simple_name(child) == NULLABLE {
+                hits.push(hit(child, written(visit.node)));
+            }
+        }
+    }
+    hits
+}
+
+/// A `get` on an optional that is known to be empty.
+pub(super) fn get_on_empty_optional(unit: &Unit<'_>) -> Vec<Hit> {
+    let mut hits = Vec::new();
+    for visit in visits(unit.root, &|kind| kind == "expression") {
+        if let Some(found) = call(visit.node)
+            && found.name == "get"
+            && found.args.is_empty()
+            && found.receiver == "Optional.empty()"
+        {
+            hits.push(hit(visit.node, found.receiver));
+        }
+    }
+    for visit in visits(unit.root, &|kind| kind == "statement") {
+        guarded(visit.node, &mut hits);
+    }
+    hits
+}
+
+/// The `get` calls in the then-branch of `if (!x.isPresent())` or `x.isEmpty()`.
+fn guarded(statement: &SyntaxNode, hits: &mut Vec<Hit>) {
+    let parts = &statement.children;
+    if parts.len() <= THEN || text(&parts[0]) != "if" {
+        return;
+    }
+    let condition = text(&parts[2]);
+    let Some(name) = absent_name(&condition) else {
+        return;
+    };
+    for expression in syntax::expressions(Some(&parts[THEN])) {
+        if let Some(found) = call(expression)
+            && found.name == "get"
+            && found.receiver == name
+        {
+            hits.push(hit(expression, name));
+        }
+    }
+}
+
+/// The variable of `!x.isPresent()` or `x.isEmpty()`, when the condition is exactly that.
+fn absent_name(condition: &str) -> Option<&str> {
+    let name = match condition.strip_prefix('!') {
+        Some(rest) => rest.strip_suffix(".isPresent()")?,
+        None => condition.strip_suffix(".isEmpty()")?,
+    };
+    (!name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')).then_some(name)
+}

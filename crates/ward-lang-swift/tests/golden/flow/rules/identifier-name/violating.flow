@@ -1,0 +1,21 @@
+== run(2)
+graph run(2)
+B0 [condition@4] -> B4:true B3:false
+  p:y p:zs r:y w:x
+B1 [exit]
+B2 [expression@5] -> B1
+  r:zs r:i
+  s:call map@zs:Int(1)
+B3 [empty] -> B2
+B4 [expression@4] -> B2
+  r:x
+== Box#init(1)
+graph Box#init(1)
+B0 [entry] -> B1
+  p:_dataDict
+B1 [exit]
+== Box#grab(1)
+graph Box#grab(1)
+B0 [entry] -> B1
+  p:a
+B1 [exit]

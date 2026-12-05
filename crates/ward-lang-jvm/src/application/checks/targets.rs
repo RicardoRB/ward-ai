@@ -1,0 +1,129 @@
+//! The factories of the checks that judge calls by their resolved targets and argument types.
+use super::typed::plain;
+use crate::domain::checks::compact_accessor::compact_constructor_accessor;
+use crate::domain::checks::support::{TypedCheck, TypedFind, TypedHitCheck, TypedHitFind};
+use crate::domain::checks::equals_checks as equals;
+use crate::domain::checks::expression_checks as expr;
+use crate::domain::checks::result_checks as results;
+use crate::domain::checks::target_facts as facts;
+use std::collections::BTreeMap;
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
+use ward_analysis_engine::domain::rule::FactNeed;
+
+pub(super) fn spans(need: fn() -> FactNeed, build: fn() -> TypedFind) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| -> Result<BuiltCheck, BodyError> {
+        Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(
+            body.required("message")?,
+            need(),
+            build(),
+        ))))
+    })
+}
+
+pub(super) fn hits(need: fn() -> FactNeed, build: fn() -> TypedHitFind) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| -> Result<BuiltCheck, BodyError> {
+        Ok(BuiltCheck::Unit(Box::new(TypedHitCheck::new(
+            body.required("message")?,
+            need(),
+            build(),
+        ))))
+    })
+}
+
+pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
+    BTreeMap::from([
+        (
+            "format-string-annotation".to_owned(),
+            spans(facts::format_string_need, facts::format_string_annotation),
+        ),
+        (
+            "private-security-contract-proto-access".to_owned(),
+            spans(
+                facts::proto_access_need,
+                facts::private_security_contract_proto_access,
+            ),
+        ),
+        (
+            "from-temporal-accessor".to_owned(),
+            hits(facts::temporal_need, facts::from_temporal_accessor),
+        ),
+        (
+            "to-array-cast".to_owned(),
+            spans(facts::to_array_need, facts::to_array_cast),
+        ),
+        (
+            "do-not-mock".to_owned(),
+            spans(facts::do_not_mock_need, facts::do_not_mock),
+        ),
+        (
+            "parameter-string-comparison".to_owned(),
+            spans(facts::string_comparison_need, facts::parameter_string_comparison),
+        ),
+        (
+            "ignored-result".to_owned(),
+            CheckFactory::new(ignored_result),
+        ),
+        (
+            "proto-string-equality".to_owned(),
+            spans(results::proto_string_need, results::proto_string_equality),
+        ),
+        (
+            "vararg-primitive-array".to_owned(),
+            spans(results::vararg_need, results::vararg_primitive_array),
+        ),
+        (
+            "confusing-argument-to-varargs-method".to_owned(),
+            hits(results::vararg_need, results::confusing_vararg),
+        ),
+        (
+            "unchecked-equals-cast".to_owned(),
+            plain(equals::unchecked_equals_cast),
+        ),
+        (
+            "incompatible-equals-operand".to_owned(),
+            spans(equals::incompatible_need, equals::incompatible_equals_operand),
+        ),
+        (
+            "compute-if-absent-reference".to_owned(),
+            spans(expr::compute_need, expr::compute_if_absent_reference),
+        ),
+        (
+            "ternary-coercion".to_owned(),
+            spans(expr::type_need, expr::ternary_coercion),
+        ),
+        ("casted-argument".to_owned(), CheckFactory::new(casted_argument)),
+        (
+            "pattern-variable-assignment".to_owned(),
+            plain(expr::pattern_variable_assignment),
+        ),
+        (
+            "compact-constructor-accessor".to_owned(),
+            plain(compact_constructor_accessor),
+        ),
+    ])
+}
+
+fn ignored_result(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(
+        body.required("message")?,
+        results::ignored_need(),
+        results::ignored_result(
+            body.optional_strings("types")?,
+            body.optional_strings("return-types")?,
+        ),
+    ))))
+}
+
+fn casted_argument(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let rule = expr::Cast {
+        receiver: body.required("receiver")?,
+        method: body.required("method")?,
+        cast: body.required("cast")?,
+        operand_types: body.strings("operand-types")?,
+    };
+    Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(
+        body.required("message")?,
+        expr::type_need(),
+        expr::casted_argument(rule),
+    ))))
+}

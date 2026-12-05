@@ -8,7 +8,8 @@ use ward_analysis_api::domain::ir::{
     AnalysisLanguage, AnalysisSeverity, SourceUnit, Span, SyntaxNode,
 };
 use ward_analysis_api::domain::port::{
-    AnalysisFailed, FilePhase, FileWork, FindingSuppression, LanguageFrontend, SuppressionDeclared,
+    AnalysisFailed, FilePhase, FileWork, FindingSuppression, LanguageFrontend, ProjectHides,
+    SuppressionDeclared,
     WorkLimit,
 };
 use ward_analysis_engine::application::rule::{
@@ -342,6 +343,37 @@ fn a_finding_that_the_file_declares_acceptable_is_dropped() {
     let result = super::common::engine().run(&[unit("a.py", Python, "x")], &[hidden], &rules);
     let left: Vec<_> = result.findings().iter().map(|f| f.rule_id()).collect();
     assert_eq!(left, ["ward:python/other"]);
+}
+
+/// Hides every finding in a file that another unit of the run names.
+struct NamedByAnother;
+
+impl FindingSuppression for NamedByAnother {
+    fn read(&self, _unit: &SourceUnit, _tree: &SyntaxNode) -> Box<dyn SuppressionDeclared> {
+        Box::new(Declared)
+    }
+
+    fn project(&self, units: &[SourceUnit]) -> ProjectHides {
+        let named: Vec<String> = units.iter().map(|unit| unit.text().to_owned()).collect();
+        Box::new(move |finding| finding.file().is_some_and(|file| named.iter().any(|n| n == file)))
+    }
+}
+
+#[test]
+fn a_finding_that_the_other_files_declare_acceptable_is_dropped() {
+    let frontend = frontend(&["a.py", "b.py"]);
+    let hidden = support(Python, &frontend).with_suppression(Arc::new(NamedByAnother));
+    let rules = [forbidden("ward:python/other", Python, &["NAME"], "")];
+    let units = [unit("a.py", Python, "b.py"), unit("b.py", Python, "x")];
+    let result = super::common::engine().run(&units, std::slice::from_ref(&hidden), &rules);
+    let files: Vec<_> = result.findings().iter().map(|f| f.file()).collect();
+    assert_eq!(files, [Some("a.py")]);
+    let all = super::common::engine()
+        .run_cached(&units, std::slice::from_ref(&hidden), &rules, &super::common::MemoryCache::default(), "0")
+        .result;
+    assert_eq!(all.findings().len(), 2, "a cached run leaves the project suppression to the caller");
+    let kept = RuleEngine::without_declared(all.findings().to_vec(), &units, &[hidden]);
+    assert_eq!(kept, result.findings());
 }
 
 #[derive(Default)]

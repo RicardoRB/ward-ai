@@ -12,11 +12,12 @@ use body::BodyLowering;
 use sites::{RustFlowSites, locals};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, ControlFlowBuilder, FindingDetail, SourceUnit, Span,
     SyntaxNode,
 };
-use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult};
+use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult, ScopeAnalysis};
 use ward_analysis_api::domain::scope::{NameReference, UnitScopes};
 
 const OTHER_BODIES: [&str; 8] = [
@@ -31,12 +32,26 @@ const OTHER_BODIES: [&str; 8] = [
 ];
 
 /// The control-flow lowering of Rust.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct RustControlFlow;
+#[derive(Clone, Default)]
+pub struct RustControlFlow {
+    scopes: Option<Arc<dyn ScopeAnalysis>>,
+}
+
+impl RustControlFlow {
+    /// A lowering that reads the scopes of a file from `scopes`, so a file whose scope rules
+    /// already built them does not build them again.
+    #[must_use]
+    pub fn sharing(scopes: Arc<dyn ScopeAnalysis>) -> Self {
+        Self { scopes: Some(scopes) }
+    }
+}
 
 impl ControlFlowLowering for RustControlFlow {
-    fn lower(&self, _unit: &SourceUnit, tree: &SyntaxNode) -> ControlFlowResult {
-        let scopes = scopes_of(tree);
+    fn lower(&self, unit: &SourceUnit, tree: &SyntaxNode) -> ControlFlowResult {
+        let scopes = self
+            .scopes
+            .as_ref()
+            .map_or_else(|| Arc::new(scopes_of(tree)), |shared| shared.analyze(unit, tree));
         let mut collector = Collector {
             references: Rc::new(scopes.references().to_vec()),
             scopes: &scopes,

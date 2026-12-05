@@ -108,13 +108,13 @@ fn implemented(class: &SyntaxNode) -> Vec<String> {
         .collect()
 }
 
-fn implements_serializable(class: &SyntaxNode) -> bool {
+pub(crate) fn implements_serializable(class: &SyntaxNode) -> bool {
     implemented(class)
         .iter()
         .any(|name| SERIALIZABLE.contains(&name.as_str()))
 }
 
-fn field_members(class: &SyntaxNode) -> Vec<(&SyntaxNode, &SyntaxNode)> {
+pub(crate) fn field_members(class: &SyntaxNode) -> Vec<(&SyntaxNode, &SyntaxNode)> {
     let Some(body) = members::body(class) else {
         return Vec::new();
     };

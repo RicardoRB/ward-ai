@@ -1,0 +1,8 @@
+== destination(1)
+graph destination(1)
+B0 [expression@2] -> B1
+  p:directory r:directory w:urls r:urls r:temporaryURL
+  s:member default@FileManager:FileManager(1)
+  s:call urls@FileManager.default:FileManager(1)
+  s:member first@urls(1)
+B1 [exit]

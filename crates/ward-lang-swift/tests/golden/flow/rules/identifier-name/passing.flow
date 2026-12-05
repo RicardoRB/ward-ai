@@ -1,0 +1,49 @@
+== Sales#<(2)
+graph Sales#<(2)
+B0 [expression@3] -> B1
+  p:lhs p:rhs
+B1 [exit]
+== Sales#total(1)
+graph Sales#total(1)
+B0 [expression@4] -> B1
+  p:amount r:amount
+B1 [exit]
+== label(2)
+graph label(2)
+B0 [expression@10] -> B2:true B3:true B4:true
+  p:language p:money r:language
+B1 [exit]
+B2 [case_label@11, return_statement@11] -> B1
+B3 [case_label@12, return_statement@12] -> B1
+B4 [default_label@13, return_statement@13] -> B1
+== unwrap(1)
+graph unwrap(1)
+B0 [expression@17] -> B3:true B4:true B2:false
+  p:value r:value
+B1 [exit]
+B2 [empty] -> B1
+B3 [case_label@18, return_statement@18] -> B1
+  w:item r:item
+  s:member count@item(1)
+B4 [case_label@19, return_statement@19] -> B1
+== handle(2)
+graph handle(2)
+B0 [condition@23] -> B4:true B3:false
+  p:value p:items r:value w:count
+B1 [exit]
+B2 [expression@24] -> B5
+  r:items r:item
+  s:call map@items:Int(1)
+B3 [empty] -> B2
+B4 [expression@23] -> B2
+  r:count
+B5 [empty] -> B6:true B7:false
+B6 [for_header@25, expression@25] -> B5
+  r:items w:index w:element r:index r:element
+  s:call enumerated@items:Int(0)
+B7 [empty] -> B1
+== Fine#init(1)
+graph Fine#init(1)
+B0 [entry] -> B1
+  p:data
+B1 [exit]
