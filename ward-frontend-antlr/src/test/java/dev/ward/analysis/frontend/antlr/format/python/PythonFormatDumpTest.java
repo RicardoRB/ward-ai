@@ -10,6 +10,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -71,32 +72,36 @@ class PythonFormatDumpTest {
     assumeTrue(in != null && out != null, "set -D" + IN + " and -D" + OUT);
     final FormatSafety safety = new FormatSafety(new PythonFormatSyntax());
     final PythonFormatter formatter = new PythonFormatter();
+    final Map<String, FormatOptions> options = new LinkedHashMap<>();
+    VARIANTS.forEach((name, values) -> options.put(name, new FormatOptions(values)));
     int files = 0;
     for (final String folder : in.split(File.pathSeparator)) {
       final Path root = Path.of(folder);
       for (final Path file : sources(root)) {
         files++;
         final String source = Files.readString(file).replace("\r\n", "\n");
-        for (final Map.Entry<String, Map<String, String>> variant : VARIANTS.entrySet()) {
-          final FormatResult result =
-              safety.formatSafely(formatter, new FormatOptions(variant.getValue()), source);
-          write(Path.of(out), root, file, variant.getKey(), source, result);
+        for (final Map.Entry<String, FormatOptions> variant : options.entrySet()) {
+          final FormatResult result = safety.formatSafely(formatter, variant.getValue(), source);
+          write(target(Path.of(out), root, file, variant.getKey(), result), source, result);
         }
       }
     }
     assertThat(files).as("Python files under " + in).isPositive();
   }
 
-  private static void write(
+  private static Path target(
       final Path out,
       final Path root,
       final Path file,
       final String variant,
-      final String source,
       final FormatResult result
-  ) throws IOException {
+  ) {
     final String name = root.getFileName() + "/" + root.relativize(file) + "." + variant;
-    final Path target = out.resolve(result instanceof FormatResult.Refused ? name + ".refused" : name);
+    return out.resolve(result instanceof FormatResult.Refused ? name + ".refused" : name);
+  }
+
+  private static void write(final Path target, final String source, final FormatResult result)
+      throws IOException {
     Files.createDirectories(target.getParent());
     if (result instanceof FormatResult.Refused refused) {
       Files.writeString(target, refused.reason() + "\n" + refused.line() + "\n");
