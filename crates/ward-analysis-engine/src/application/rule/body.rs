@@ -160,6 +160,20 @@ impl RuleBody {
         }
     }
 
+    /// A list of strings in its order, empty when the key is absent.
+    ///
+    /// # Errors
+    /// Fails when the value is not a list of strings.
+    pub fn string_list(&self, key: &str) -> Result<Vec<String>, BodyError> {
+        match self.table.get(key) {
+            None => Ok(Vec::new()),
+            Some(Value::Array(items)) => items.iter().map(|item| strings_item(key, item)).collect(),
+            Some(_) => Err(BodyError::missing(format!(
+                "'{key}' must be a list of strings"
+            ))),
+        }
+    }
+
     /// A list of strings as a set, empty when the key is absent.
     ///
     /// # Errors

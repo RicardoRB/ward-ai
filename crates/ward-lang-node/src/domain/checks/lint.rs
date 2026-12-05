@@ -1,0 +1,1 @@
+//! The TypeScript lint checks.

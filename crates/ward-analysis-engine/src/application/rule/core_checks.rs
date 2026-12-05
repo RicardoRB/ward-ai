@@ -3,9 +3,10 @@ use super::body::{BodyError, RuleBody};
 use super::generic::{filter, position, regex};
 use super::registry::{BuiltCheck, CheckFactory, CheckProvider};
 use crate::domain::check::{
-    CountCheck, DepthCheck, IdentifierPatternCheck, ModifierTable, NameSite, Narrowing, NodeFilter,
-    Position, RuleCheck, Sources, Target, TextMatchCheck, TextRule, UndefinedNameCheck,
-    UnusedBindingCheck,
+    CountCheck, DepthCheck, DuplicateCheck, GroupBy, IdentifierPatternCheck, ModifierTable,
+    NameSite, Narrowing, NodeFilter, OrderCheck, Position, ReassignedBindingCheck,
+    RequiredNodeCheck, Requirement, RuleCheck, Sources, Target, TextMatchCheck, TextRule,
+    UndefinedNameCheck, UnresolvedNameCheck, UnusedBindingCheck,
 };
 use crate::domain::regex::JavaRegex;
 use std::collections::{BTreeMap, BTreeSet};
@@ -35,6 +36,11 @@ impl CheckProvider for CoreCheckProvider {
             ("identifier-pattern".to_owned(), factory(identifier_pattern)),
             ("undefined-name".to_owned(), factory(undefined_name)),
             ("unused-binding".to_owned(), factory(unused_binding)),
+            ("required-node".to_owned(), factory(required_node)),
+            ("duplicate".to_owned(), factory(duplicate)),
+            ("order".to_owned(), factory(order)),
+            ("reassigned-binding".to_owned(), factory(reassigned_binding)),
+            ("unresolved-name".to_owned(), factory(unresolved_name)),
         ])
     }
 }
@@ -62,10 +68,82 @@ fn depth(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError
     )))
 }
 
+fn required_node(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    let requirement = Requirement {
+        child: body.optional_strings("child")?,
+        descendant: body.optional_strings("descendant")?,
+        skip: body.optional_strings("skip")?,
+        sibling: body.optional_strings("sibling")?,
+        empty_body: body.optional_strings("empty-body")?,
+    };
+    if requirement.child.is_empty()
+        && requirement.descendant.is_empty()
+        && requirement.sibling.is_empty()
+    {
+        return Err(BodyError::Invalid(
+            "a requirement needs a child, descendant or sibling".to_owned(),
+        ));
+    }
+    Ok(unit(RequiredNodeCheck {
+        filter: filter(body, table.clone())?,
+        requirement,
+        message: body.required("message")?,
+    }))
+}
+
+fn duplicate(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(DuplicateCheck::new(
+        filter(body, table.clone())?,
+        body.strings("items")?,
+        body.string("key")?,
+        body.required("message")?,
+    )))
+}
+
+fn order(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    let group_by = match body.string("group-by")? {
+        Some(name_kind) => Some(GroupBy {
+            name_kind,
+            skip: body.optional_strings("group-skip")?,
+        }),
+        None => None,
+    };
+    let check = OrderCheck::new(
+        filter(body, table.clone())?,
+        body.string_list("order")?,
+        group_by,
+        body.required("message")?,
+    )
+    .map_err(BodyError::Invalid)?;
+    Ok(unit(check))
+}
+
 fn undefined_name(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
     Ok(unit(UndefinedNameCheck::new(
         body.required("message")?,
         body.optional_strings("environments")?,
+    )))
+}
+
+fn reassigned_binding(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    let kinds = body
+        .string_list("binding-kinds")?
+        .iter()
+        .map(|name| {
+            ReassignedBindingCheck::kind_named(name)
+                .ok_or_else(|| BodyError::Invalid(format!("unknown binding kind '{name}'")))
+        })
+        .collect::<Result<BTreeSet<_>, _>>()?;
+    Ok(unit(ReassignedBindingCheck::new(
+        kinds,
+        body.required("message")?,
+    )))
+}
+
+fn unresolved_name(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
+    Ok(unit(UnresolvedNameCheck::new(
+        body.required("message")?,
+        pattern(body, "names")?,
     )))
 }
 

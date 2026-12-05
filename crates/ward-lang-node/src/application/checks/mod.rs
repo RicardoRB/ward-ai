@@ -1,0 +1,33 @@
+//! The declarative checks that only TypeScript and JavaScript rules use, and the providers a run
+//! over those files registers. Each family of checks has its own module and map.
+mod aria;
+mod lint;
+mod statements;
+
+use std::collections::BTreeMap;
+use ward_analysis_engine::application::rule::{CheckFactory, CheckProvider, CoreCheckProvider};
+
+/// The checks of the Node module; each family adds its map to [`NodeCheckProvider::checks`].
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NodeCheckProvider;
+
+impl CheckProvider for NodeCheckProvider {
+    fn name(&self) -> &str {
+        "node"
+    }
+
+    fn checks(&self) -> BTreeMap<String, CheckFactory> {
+        let mut all = BTreeMap::new();
+        all.extend(aria::checks());
+        all.extend(lint::checks());
+        all.extend(statements::checks());
+        all
+    }
+}
+
+/// Every provider a run over TypeScript and JavaScript files registers: the shared checks, then
+/// the Node ones.
+#[must_use]
+pub fn node_providers() -> Vec<Box<dyn CheckProvider>> {
+    vec![Box::new(CoreCheckProvider), Box::new(NodeCheckProvider)]
+}
