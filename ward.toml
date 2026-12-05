@@ -165,7 +165,7 @@ full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 [checks.cargo-clippy]
 enabled = true
 uses = "cargo-clippy"
-profiles = ["pre-push", "ci"]
+profiles = ["pre-commit", "pre-push", "ci"]
 command = ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
 
 [checks.cargo-clippy.paths]
