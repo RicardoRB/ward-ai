@@ -7,6 +7,8 @@ license.workspace = true
 publish = false
 
 [dependencies]
+# Java regex semantics for the secret rules (java_compat, JavaRegex).
+ward-analysis-engine = { path = "../ward-analysis-engine" }
 # POM files and the Maven reactor.
 quick-xml = "0.42"
 # License and notice patterns, and the TGF lines of the Maven dependency plugin.

@@ -66,6 +66,8 @@ pub struct GateConfiguration {
     /// The `minimum` of a mutation or coverage check, when set.
     pub minimum: Option<i64>,
     pub analysis: AnalysisSettings,
+    /// `exclude-paths` of a `secrets` check: globs of root-relative paths it does not scan.
+    pub exclude_paths: Vec<String>,
 }
 
 impl GateConfiguration {
@@ -80,6 +82,7 @@ impl GateConfiguration {
             partial: None,
             minimum: None,
             analysis: AnalysisSettings::default(),
+            exclude_paths: Vec::new(),
         }
     }
 

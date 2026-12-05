@@ -7,3 +7,4 @@ pub mod license;
 pub mod process;
 pub mod vulnerability;
 pub mod xml;
+pub mod secrets;

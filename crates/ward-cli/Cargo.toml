@@ -15,6 +15,7 @@ ward-analysis-api = { path = "../ward-analysis-api" }
 ward-analysis-engine = { path = "../ward-analysis-engine" }
 ward-frontend = { path = "../ward-frontend" }
 ward-lang-python = { path = "../ward-lang-python" }
+ward-native-gates = { path = "../ward-native-gates" }
 # Decision points of the use cases, as the JUL logs of 0.12.x; the CLI installs the stderr logger.
 log = "0.4"
 # The globs of `.editorconfig` sections become regular expressions.

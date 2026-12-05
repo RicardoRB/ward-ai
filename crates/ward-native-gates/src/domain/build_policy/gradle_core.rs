@@ -1,14 +1,10 @@
 //! The plugins that ship with Gradle: no version to pin.
 
-const IDS: [&str; 34] = [
-    "java", "java-library", "java-platform", "java-gradle-plugin", "java-test-fixtures", "application", "groovy", "scala", "war", "ear", "jacoco",
-    "maven-publish", "ivy-publish", "publishing", "signing", "codenarc", "distribution", "base", "idea", "eclipse", "version-catalog", "jvm-test-suite",
-    "antlr", "visual-studio", "xcode", "cpp-application", "cpp-library", "swift-application", "swift-library", "build-dashboard", "project-report-plugin",
-    "reporting-base", "lifecycle-base", "wrapper",
-];
+/// One id per line.
+const IDS: &str = include_str!("../../../resources/gradle-core-plugins.txt");
 
 pub fn contains(id: &str) -> bool {
-    IDS.contains(&id)
+    !id.is_empty() && IDS.lines().any(|line| line == id)
 }
 
 #[cfg(test)]
