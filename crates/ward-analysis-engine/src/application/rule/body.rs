@@ -1,6 +1,6 @@
 //! Typed reads of the parameters of a rule body.
 use crate::domain::rule::RuleConfigurationError;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use toml::{Table, Value};
 
 /// Why a parameter of a rule body cannot be used.
@@ -140,6 +140,23 @@ impl RuleBody {
             Err(BodyError::missing(format!(
                 "'{key}' must be a list of strings"
             )))
+        }
+    }
+
+    /// A table of strings, empty when the key is absent.
+    ///
+    /// # Errors
+    /// Fails when the value is not a table of strings.
+    pub fn string_map(&self, key: &str) -> Result<BTreeMap<String, String>, BodyError> {
+        match self.table.get(key) {
+            None => Ok(BTreeMap::new()),
+            Some(Value::Table(entries)) => entries
+                .iter()
+                .map(|(name, item)| strings_item(key, item).map(|text| (name.clone(), text)))
+                .collect(),
+            Some(_) => Err(BodyError::missing(format!(
+                "'{key}' must be a table of strings"
+            ))),
         }
     }
 

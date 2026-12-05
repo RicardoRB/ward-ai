@@ -16,6 +16,10 @@ ward --help > "$here/help-root.txt"
 ward check --help > "$here/help-check.txt"
 ward format --help > "$here/help-format.txt"
 ward --version > "$here/version.txt"
+ward detect --help > "$here/help-detect.txt"
+ward detect | norm > "$here/detect-commands.txt"
+mkdir "$work/empty"
+(cd "$work/empty" && ward detect > "$here/detect-none.txt")
 ward check | norm > "$here/check-default.txt"
 ward check --format json | norm > "$here/check-default.json"
 ward check --profile pre-push | norm > "$here/check-pre-push.txt"
@@ -28,6 +32,7 @@ ward check --profile nope --format json | norm > "$here/check-unknown-profile.js
 ward check --gate nope | norm > "$here/check-unknown-gate.txt"
 ward check --severity info | norm > "$here/check-severity-info.txt"
 ward check --severity info --format json | norm > "$here/check-severity-info.json"
+ward check --format sarif | norm > "$here/check-sarif.json"
 
 # A Python project: the `ward` and `ward-format` gates with findings, sections and counts.
 rm -rf "$work/py"
@@ -45,3 +50,7 @@ ward check --severity info --format json | norm > "$here/python-severity-info.js
 ward check --profile edit --path m2.py --format json | norm > "$here/python-edit-one-file.json"
 ward check --profile edit --path m2.py --path unformatted.py | norm > "$here/python-edit-two-files.txt"
 ward check --profile edit --path README.md --format json | norm > "$here/python-edit-other-file.json"
+ward check --format sarif | norm > "$here/python-sarif.json"
+ward check --format sarif --severity info --max-findings 1 | norm > "$here/python-sarif-info-capped.json"
+ward check --profile edit --path m2.py --format sarif | norm > "$here/python-sarif-edit.json"
+ward detect | norm > "$here/detect-python.txt"

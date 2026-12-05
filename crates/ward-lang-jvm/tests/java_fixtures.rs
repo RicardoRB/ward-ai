@@ -232,6 +232,7 @@ fn every_implemented_java_rule_matches_its_fixtures() {
     let mut tally: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     let mut failures = Vec::new();
     let mut pending = 0;
+    let mut pending_by: BTreeMap<String, usize> = BTreeMap::new();
     let mut other = 0;
     let mut awaiting = 0;
     for rule in rules() {
@@ -246,6 +247,10 @@ fn every_implemented_java_rule_matches_its_fixtures() {
         }
         if check != "forbidden-node" && !known.contains(&check) {
             pending += 1;
+            if std::env::var("WARD_SHOW").is_ok_and(|w| w == check) {
+                eprintln!("SHOW {}\n{}", rule.id(), rule.body());
+            }
+            *pending_by.entry(check).or_default() += 1;
             continue;
         }
         let entry = tally.entry(check).or_default();
@@ -264,6 +269,9 @@ fn every_implemented_java_rule_matches_its_fixtures() {
     }
     for (check, (passed, total)) in &tally {
         eprintln!("fixtures {check}: {passed}/{total}");
+    }
+    for (check, count) in &pending_by {
+        eprintln!("pending {check}: {count}");
     }
     eprintln!(
         "fixtures pending (check not ported): {pending}; awaiting a view: {awaiting}; other matchers: {other}"

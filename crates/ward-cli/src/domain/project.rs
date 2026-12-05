@@ -15,6 +15,13 @@ impl Language {
             Language::Python => "PYTHON",
         }
     }
+
+    pub fn display_name(self) -> &'static str {
+        match self {
+            Language::Java => "Java",
+            Language::Python => "Python",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +45,17 @@ impl BuildTool {
             BuildTool::None => "NONE",
         }
     }
+
+    pub fn display_name(self) -> &'static str {
+        match self {
+            BuildTool::Uv => "uv",
+            BuildTool::Poetry => "Poetry",
+            BuildTool::Pdm => "PDM",
+            BuildTool::Hatch => "Hatch",
+            BuildTool::Pip => "pip",
+            BuildTool::None => "sources only",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,6 +73,15 @@ impl Framework {
             Framework::FastApi => "FASTAPI",
             Framework::Flask => "FLASK",
             Framework::None => "NONE",
+        }
+    }
+
+    pub fn display_name(self) -> &'static str {
+        match self {
+            Framework::Django => "Django",
+            Framework::FastApi => "FastAPI",
+            Framework::Flask => "Flask",
+            Framework::None => "None",
         }
     }
 }

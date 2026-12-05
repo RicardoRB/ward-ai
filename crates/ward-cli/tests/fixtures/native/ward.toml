@@ -8,3 +8,7 @@ uses = "ward-format"
 
 [checks.secrets]
 uses = "secrets"
+
+[checks.coverage]
+uses = "coverage"
+minimum = 80

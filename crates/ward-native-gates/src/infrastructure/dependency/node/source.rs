@@ -1,0 +1,131 @@
+//! Reads the inventory of a Node project from its lockfile and the `package.json` of its members.
+//! shortcut: only npm lockfiles and the root member; pnpm, Yarn, Bun and workspaces follow in
+//! #1055 (the fixtures `pnpm-*`, `yarn-*`, `bun*` and `*-workspace` are still `ignore`d).
+
+use super::lock::NodeLock;
+use super::member::NodeMember;
+use super::npm;
+use super::resolution::{Located, NodeResolution};
+use crate::domain::dependency::{DependencyInventory, DependencySource, InventoryError, ModuleDependencies};
+use crate::domain::project::{BuildTool, Project};
+use std::collections::HashMap;
+
+const LOCK_FILES: [&str; 2] = ["npm-shrinkwrap.json", "package-lock.json"];
+
+#[derive(Default)]
+pub struct NodeDependencySource;
+
+impl DependencySource for NodeDependencySource {
+    fn read(&self, project: &Project) -> Result<DependencyInventory, InventoryError> {
+        let root = project.root.to_string_lossy().into_owned();
+        if project.build_tool != BuildTool::Npm {
+            let tool = project.build_tool.executable();
+            return Err(InventoryError::new(&root, tool, "this package manager is not read natively yet", "use the 0.12.x jar for this project"));
+        }
+        let members = vec![NodeMember::read(&project.root, "")];
+        let Some(lock_name) = LOCK_FILES.iter().find(|name| project.root.join(name).is_file()) else {
+            return missing(&root, &members);
+        };
+        let lock = parse(&root, project, lock_name)?;
+        let workspace: HashMap<String, NodeMember> = members.iter().filter(|member| !member.name.is_empty()).map(|member| (member.name.clone(), member.clone())).collect();
+        let located = Located { root: &root, lock: &lock, lock_path: lock_name, offset: "", workspace: &workspace, executable: "npm" };
+        let modules: Result<Vec<ModuleDependencies>, InventoryError> = members.iter().map(|member| NodeResolution::new(&located).resolve(member)).collect();
+        let inventory = DependencyInventory::new(modules?);
+        log::debug!("event=dependency-source source={lock_name} modules={} entries={}", inventory.modules.len(), inventory.entry_count());
+        Ok(inventory)
+    }
+}
+
+fn parse(root: &str, project: &Project, name: &str) -> Result<NodeLock, InventoryError> {
+    let text = std::fs::read_to_string(project.root.join(name)).map_err(|_| InventoryError::new(root, name, "it cannot be read", "check the file's permissions"))?;
+    npm::read(&text).map_err(|reason| InventoryError::new(root, name, &reason, "run `npm install` with a supported version"))
+}
+
+fn missing(root: &str, members: &[NodeMember]) -> Result<DependencyInventory, InventoryError> {
+    if members.iter().any(NodeMember::declares_packages) {
+        return Err(InventoryError::new(root, "package-lock.json", "the project declares dependencies and has no lockfile", "run `npm install`"));
+    }
+    log::debug!("event=dependency-source source=none reason=no-dependencies");
+    Ok(DependencyInventory::new(members.iter().map(|member| ModuleDependencies::new(&member.path, Vec::new())).collect()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use std::path::Path;
+
+    fn project(files: &[(&str, &str)], tool: BuildTool) -> (Project, std::path::PathBuf) {
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!("ward-node-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        for (name, content) in files {
+            fs::write(root.join(name), content).unwrap();
+        }
+        (Project { root: root.clone(), build_tool: tool, wrapper: false }, root)
+    }
+
+    fn reason(files: &[(&str, &str)]) -> String {
+        let (project, root) = project(files, BuildTool::Npm);
+        let error = NodeDependencySource.read(&project).unwrap_err();
+        let _ = fs::remove_dir_all(&root);
+        format!("{}|{}", error.subject, error.reason)
+    }
+
+    const MANIFEST: (&str, &str) = ("package.json", r#"{"dependencies":{"a":"1.0.0"},"peerDependencies":{"p":"1"}}"#);
+
+    #[test]
+    fn a_project_with_dependencies_needs_a_lockfile() {
+        assert_eq!(reason(&[MANIFEST]), "package-lock.json|the project declares dependencies and has no lockfile");
+    }
+
+    #[test]
+    fn a_project_without_dependencies_has_an_empty_module() {
+        let (project, root) = project(&[("package.json", r#"{"peerDependencies":{"p":"1"}}"#)], BuildTool::Npm);
+        let inventory = NodeDependencySource.read(&project).unwrap();
+        assert_eq!((inventory.modules.len(), inventory.entry_count()), (1, 0));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_broken_lockfile_names_the_problem() {
+        assert_eq!(reason(&[MANIFEST, ("package-lock.json", "{")]), "package-lock.json|it is not valid JSON");
+        assert_eq!(reason(&[MANIFEST, ("package-lock.json", "[]")]), "package-lock.json|it is not a JSON object");
+        assert_eq!(reason(&[MANIFEST, ("package-lock.json", r#"{"lockfileVersion":4}"#)]), "package-lock.json|unsupported lockfileVersion 4");
+        assert_eq!(reason(&[MANIFEST, ("package-lock.json", r#"{}"#)]), "package-lock.json|unsupported lockfileVersion null");
+        assert_eq!(reason(&[MANIFEST, ("package-lock.json", r#"{"lockfileVersion":"x"}"#)]), "package-lock.json|unsupported lockfileVersion x");
+        assert_eq!(reason(&[MANIFEST, ("package-lock.json", r#"{"lockfileVersion":3}"#)]), "package-lock.json|it has no packages section");
+    }
+
+    #[test]
+    fn a_declared_package_missing_from_the_lockfile_is_an_error_but_a_peer_is_not() {
+        let lock = r#"{"lockfileVersion":3,"packages":{"":{},"node_modules/other":{"version":"1.0.0"}}}"#;
+        assert_eq!(reason(&[MANIFEST, ("package-lock.json", lock)]), "package-lock.json|the lockfile has no entry for a declared in package.json");
+    }
+
+    #[test]
+    fn other_package_managers_are_not_read_yet() {
+        let (project, root) = project(&[MANIFEST], BuildTool::Pnpm);
+        let error = NodeDependencySource.read(&project).unwrap_err();
+        assert_eq!((error.subject.as_str(), error.reason.as_str()), ("pnpm", "this package manager is not read natively yet"));
+        let _ = fs::remove_dir_all(&root);
+        assert!(Path::new("/").exists());
+    }
+
+    #[test]
+    fn nested_and_linked_packages_resolve_like_node_does() {
+        let lock = r#"{"lockfileVersion":3,"packages":{
+            "":{},
+            "node_modules/a":{"version":"1.0.0","resolved":"https://r.example/a/-/a-1.0.0.tgz","dependencies":{"b":"2"},"optionalDependencies":{"gone":"1"}},
+            "node_modules/a/node_modules/b":{"version":"2.0.0","resolved":"git+https://x/b.git"},
+            "node_modules/b":{"version":"1.5.0"},
+            "node_modules/linked":{"resolved":"../linked","link":true},
+            "node_modules/@s/n":{"name":"@s/n","version":"3.0.0"}}}"#;
+        let (project, root) = project(&[("package.json", r#"{"dependencies":{"a":"1","@s/n":"3"},"devDependencies":{"b":"1.5.0"}}"#), ("package-lock.json", lock)], BuildTool::Npm);
+        let inventory = NodeDependencySource.read(&project).unwrap();
+        let entries: Vec<String> = inventory.modules[0].dependencies.iter().map(|d| format!("{} {} {} {}", d.id.name, d.id.version, d.released, d.direct())).collect();
+        assert_eq!(entries, vec!["@s/n 3.0.0 true true", "a 1.0.0 true true", "b 1.5.0 true true", "b 2.0.0 false false"]);
+        let _ = fs::remove_dir_all(&root);
+    }
+}

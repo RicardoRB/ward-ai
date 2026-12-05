@@ -28,6 +28,7 @@ pub enum Topic {
     Root,
     Check,
     Format,
+    Detect,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,6 +74,7 @@ pub enum Action {
     Error { message: String, topic: Topic },
     Check(CheckArgs),
     Format(FormatArgs),
+    Detect(Option<PathBuf>),
     Other(String),
 }
 
@@ -143,6 +145,13 @@ static CHECK_OPTIONS: [Opt; 14] = [
 ];
 
 static PROFILE: Opt = many("--profile", "<profiles>");
+
+static DETECT_OPTIONS: [Opt; 4] = [
+    flag(HELP, Some('h')),
+    flag(VERSION, Some('V')),
+    flag(VERBOSE, None),
+    one("--directory", Some('C'), "<dir>", Convert::Text),
+];
 
 static FORMAT_OPTIONS: [Opt; 6] = [
     flag(HELP, Some('h')),
@@ -380,7 +389,17 @@ fn command_action(name: &str, rest: &[String], base: usize, jobs_default: Option
     match name {
         "check" => check_action(rest, base, jobs_default),
         "format" => format_action(rest, base),
+        "detect" => detect_action(rest, base),
         other => Action::Other(other.to_owned()),
+    }
+}
+
+fn detect_action(rest: &[String], base: usize) -> Action {
+    match Scanner::new(DETECT_OPTIONS.iter().collect(), rest, base, false).scan() {
+        Err(message) => Action::Error { message, topic: Topic::Detect },
+        Ok(found) if found.has(HELP) => Action::Help(Topic::Detect),
+        Ok(found) if found.has(VERSION) => Action::Version,
+        Ok(found) => Action::Detect(found.last("--directory").map(PathBuf::from)),
     }
 }
 
@@ -473,6 +492,11 @@ mod tests {
         assert!(parse(&words("check --verbose"), None).verbose);
         assert!(!parse(&words("check"), None).verbose);
         assert_eq!(action("doctor --anything"), Action::Other("doctor".to_owned()));
+        assert_eq!(action("detect"), Action::Detect(None));
+        assert_eq!(action("detect -C app"), Action::Detect(Some(PathBuf::from("app"))));
+        assert_eq!(action("detect --help"), Action::Help(Topic::Detect));
+        assert_eq!(action("detect -V"), Action::Version);
+        assert!(matches!(action("detect --nope"), Action::Error { topic: Topic::Detect, .. }));
     }
 
     #[test]

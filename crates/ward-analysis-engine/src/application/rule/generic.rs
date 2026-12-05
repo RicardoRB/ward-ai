@@ -73,7 +73,7 @@ pub fn forbidden_node(
     ))
 }
 
-pub(super) fn filter(body: &RuleBody, table: ModifierTable) -> Result<NodeFilter, BodyError> {
+pub fn filter(body: &RuleBody, table: ModifierTable) -> Result<NodeFilter, BodyError> {
     let sources = Sources::parse(&body.string_or("sources", "all")?).map_err(BodyError::Invalid)?;
     let narrowing = Narrowing {
         modifiers: body.optional_strings("modifiers")?,
