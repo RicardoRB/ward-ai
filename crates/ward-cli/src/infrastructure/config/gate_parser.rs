@@ -1,6 +1,7 @@
 //! Parses one `[checks.<name>]` table.
 
 use super::analysis_parser;
+use super::api_compat_parser;
 use super::coverage_parser;
 use super::dependency_parser;
 use super::openapi_parser;
@@ -41,6 +42,7 @@ pub fn parse(name: &str, gate: &Table) -> Result<GateConfiguration, WardError> {
         coverage: coverage_parser::parse(&at, &gate_type, gate)?,
         dependencies: dependency_parser::parse(&at, &gate_type, gate, &command)?,
         openapi: openapi_parser::parse(&at, &gate_type, gate, enabled)?,
+        api_compat: api_compat_parser::parse(&at, &gate_type, gate)?,
         gate_type,
         command,
     })

@@ -23,7 +23,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
         "ward-lang-android",
         &["ward-analysis-api", "ward-analysis-engine"],
     ),
-    ("ward-native-gates", &["ward-analysis-engine"]),
+    ("ward-native-gates", &["ward-analysis-api", "ward-analysis-engine"]),
     ("ward-lang-jvm", FRONTEND_USERS),
     ("ward-lang-node", FRONTEND_USERS),
     ("ward-lang-python", FRONTEND_USERS),

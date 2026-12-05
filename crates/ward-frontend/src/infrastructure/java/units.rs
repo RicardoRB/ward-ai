@@ -107,8 +107,10 @@ impl B<'_, '_> {
             match x.kind() {
                 "module_body" => {
                     for d in ch(x) {
-                        if d.kind() == "module_directive" {
-                            let inner = ch(d)[0];
+                        // tree-sitter-java puts the concrete directive in the body; `module_directive`
+                        // is only its supertype.
+                        if d.kind().ends_with("module_directive") {
+                            let inner = if d.kind() == "module_directive" { ch(d)[0] } else { d };
                             let dc = ch(inner)
                                 .into_iter()
                                 .map(|y| match y.kind() {

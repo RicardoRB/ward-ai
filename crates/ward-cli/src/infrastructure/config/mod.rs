@@ -2,6 +2,7 @@
 
 mod analysis_parser;
 mod coverage_parser;
+mod api_compat_parser;
 mod dependency_parser;
 mod gate_parser;
 mod openapi_parser;

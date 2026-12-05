@@ -1,6 +1,7 @@
 //! The parsed `ward.toml`: checks in declaration order, and how profiles and names select them.
 
 use std::fmt;
+use ward_native_gates::domain::api_compat::ApiCompatOptions;
 
 pub const FILE_NAME: &str = "ward.toml";
 pub const DEFAULT_PROFILE: &str = "default";
@@ -153,6 +154,8 @@ pub struct GateConfiguration {
     pub dependencies: DependencySettings,
     /// `spec` and `base` of an `openapi-*` check; none for other checks and for a disabled one without `spec`.
     pub openapi: Option<OpenApiSettings>,
+    /// `base`, `include` and `modules` of an `api-compat` check.
+    pub api_compat: ApiCompatOptions,
 }
 
 impl GateConfiguration {
@@ -172,6 +175,7 @@ impl GateConfiguration {
             coverage: CoverageSettings::default(),
             dependencies: DependencySettings::default(),
             openapi: None,
+            api_compat: ApiCompatOptions::default(),
         }
     }
 
