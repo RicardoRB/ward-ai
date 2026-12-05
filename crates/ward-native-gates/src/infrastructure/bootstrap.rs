@@ -5,7 +5,7 @@ use crate::domain::dependency::Ecosystem;
 use crate::domain::license::LicenseMetadata;
 use crate::domain::process::CommandRunner;
 use crate::infrastructure::dependency::ToolchainDependencies;
-use crate::infrastructure::license::{BuildFileProjectName, BundledLicenseCatalog, BundledLicenseTexts, CargoLicenseMetadata, NodeLicenseMetadata, NugetLicenseMetadata, PomLicenseMetadata, SwiftLicenseMetadata};
+use crate::infrastructure::license::{BuildFileProjectName, BundledLicenseCatalog, BundledLicenseTexts, CargoLicenseMetadata, NodeLicenseMetadata, NugetLicenseMetadata, PomLicenseMetadata, PythonLicenseMetadata, SwiftLicenseMetadata};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -29,6 +29,7 @@ fn nuget_packages(home: &Path, configured: Option<String>) -> PathBuf {
 pub fn license_service(runner: Rc<dyn CommandRunner>, home: &Path, gradle_home: Option<&str>, offline: bool) -> LicenseService {
     let mut readers: HashMap<Ecosystem, Box<dyn LicenseMetadata>> = HashMap::new();
     readers.insert(Ecosystem::Maven, Box::new(PomLicenseMetadata::new(home.join(".m2/repository"), gradle_cache(home, gradle_home))));
+    readers.insert(Ecosystem::PyPi, Box::new(PythonLicenseMetadata::new(Box::new(BundledLicenseCatalog::new()), std::env::var("VIRTUAL_ENV").ok())));
     readers.insert(Ecosystem::Npm, Box::new(NodeLicenseMetadata));
     readers.insert(Ecosystem::CratesIo, Box::new(CargoLicenseMetadata::new(cargo_home(home, std::env::var("CARGO_HOME").ok()))));
     readers.insert(Ecosystem::NuGet, Box::new(NugetLicenseMetadata::new(nuget_packages(home, std::env::var("NUGET_PACKAGES").ok()))));

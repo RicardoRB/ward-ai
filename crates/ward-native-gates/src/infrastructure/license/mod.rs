@@ -5,6 +5,7 @@ mod cargo;
 mod node;
 mod nuget;
 mod pom;
+mod python;
 mod project_name;
 mod swift;
 
@@ -13,5 +14,6 @@ pub use cargo::CargoLicenseMetadata;
 pub use node::NodeLicenseMetadata;
 pub use nuget::NugetLicenseMetadata;
 pub use pom::PomLicenseMetadata;
+pub use python::PythonLicenseMetadata;
 pub use project_name::BuildFileProjectName;
 pub use swift::SwiftLicenseMetadata;
