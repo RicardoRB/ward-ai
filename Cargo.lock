@@ -420,6 +420,7 @@ dependencies = [
  "tree-sitter",
  "tree-sitter-python",
  "ward-analysis-api",
+ "ward-analysis-engine",
 ]
 
 [[package]]
