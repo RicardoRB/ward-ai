@@ -1,5 +1,6 @@
 //! The factories of the loop, parameter, condition and throws checks.
 use super::typed::{Plain, built, plain, with_limit};
+use crate::domain::checks::curly;
 use crate::domain::checks::members_misc;
 use crate::domain::checks::parameters;
 use crate::domain::checks::snippets;
@@ -7,7 +8,7 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 22] = [
+    let table: [Plain; 26] = [
         ("array-last-parameter", find::array_last_parameter),
         ("applet-constructor", find::applet_constructor),
         ("throws-exception", find::throws_exception),
@@ -19,6 +20,10 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("control-body-braces", find::control_body_braces),
         ("volatile-increment", find::volatile_increment),
         ("final-parameters", parameters::final_parameters),
+        ("google-right-curly", curly::google_right_curly),
+        ("self-recursive-method", curly::self_recursive_method),
+        ("infinite-recursion", curly::infinite_recursion),
+        ("variable-can-be-inlined", curly::variable_can_be_inlined),
         ("local-declaration-order", members_misc::local_declaration_order),
         ("synchronized-null-check", members_misc::synchronized_null_check),
         ("constructor-throw", members_misc::constructor_throw),
@@ -72,6 +77,17 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             other => return Err(BodyError::Invalid(format!("member must be field or method: {other}"))),
         };
         built(body, members_misc::member_named_after_class(fields))
+    })));
+    all.push(("left-curly".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, curly::left_curly(body.boolean_or("ignore-enums", false)?))
+    })));
+    all.push(("right-curly".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let alone = match body.required("option")?.as_str() {
+            "alone" => true,
+            "same" => false,
+            other => return Err(BodyError::Invalid(format!("option must be same or alone, not {other}"))),
+        };
+        built(body, curly::right_curly(alone))
     })));
     all
 }

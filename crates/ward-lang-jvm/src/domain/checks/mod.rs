@@ -21,6 +21,7 @@ pub mod shape;
 pub mod simple;
 pub mod typed_misc;
 pub mod typed_scope;
+pub mod curly;
 pub mod members_misc;
 pub mod parameters;
 pub mod snippets;
