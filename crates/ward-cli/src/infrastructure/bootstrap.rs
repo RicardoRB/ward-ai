@@ -1,7 +1,7 @@
 //! Wires the object graph of the process, explicitly: Rust has no runtime container and the
 //! 0.12.x Dagger component is explicit too.
 
-use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, bundled_catalog, python_toolkit};
+use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, bundled_catalog, bundled_toolkit};
 use super::cli::{self, AgentServices, DoctorServices, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::openapi::{GitRevisionFiles, OpenApiNativeGates};
@@ -60,7 +60,7 @@ pub fn run_process() -> i32 {
     let documents = NativeDocuments::new(locations.clone(), env!("CARGO_PKG_VERSION"));
     let dependencies = DependencyNativeGates::new(Rc::clone(&configurations), Rc::clone(&mode), Rc::new(FileSystemProjectDiscovery), locations, env!("CARGO_PKG_VERSION"), Box::new(UnavailableNativeGates));
     let rules = RulesService::new(bundled_catalog().0, Rc::clone(&configurations), Box::new(FileRuleSelection));
-    let toolkit = Rc::new(python_toolkit());
+    let toolkit = Rc::new(bundled_toolkit());
     let core = CoreNativeGates::new(executor.clone(), Rc::clone(&configurations), Box::new(dependencies));
     let api_compat = ApiCompatNativeGates::new(Box::new(core));
     let behind = CoverageNativeGates::new(executor.clone(), Rc::clone(&sources), Box::new(api_compat));

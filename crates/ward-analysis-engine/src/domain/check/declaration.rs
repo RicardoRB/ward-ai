@@ -57,3 +57,14 @@ fn only_modifiers_before(
     }
     inside || candidate.span.start_offset() >= node.span.start_offset()
 }
+
+/// The sibling just before the outermost modifier wrapper of `visit`'s node, as
+/// `Declaration.previousSibling` finds it.
+#[must_use]
+pub fn previous_sibling<'a>(visit: &Visit<'a>, kinds: &BTreeSet<String>) -> Option<&'a SyntaxNode> {
+    let chain = visit.chain();
+    let outer = outer_index(&chain, visit.node, kinds);
+    let parent = chain.get(outer.checked_sub(1)?)?;
+    let index = parent.children.iter().skip(1).position(|child| child == chain[outer])?;
+    parent.children.get(index)
+}

@@ -17,6 +17,7 @@ ward-frontend = { path = "../ward-frontend" }
 ward-lang-jvm = { path = "../ward-lang-jvm" }
 ward-lang-openapi = { path = "../ward-lang-openapi" }
 ward-lang-python = { path = "../ward-lang-python" }
+ward-lang-swift = { path = "../ward-lang-swift" }
 ward-native-gates = { path = "../ward-native-gates" }
 # Decision points of the use cases, as the JUL logs of 0.12.x; the CLI installs the stderr logger.
 log = "0.4"
