@@ -14,6 +14,7 @@ pub mod class_shape;
 pub mod classes;
 pub mod classes_more;
 pub mod close_resource;
+pub mod cognitive_complexity;
 pub mod concurrency;
 pub mod constructor_calls;
 pub mod curly;
