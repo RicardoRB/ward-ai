@@ -141,7 +141,7 @@ pub fn top_level(visit: &Visit) -> bool {
         .all(|a| a.kind == "compilationunit" || a.kind == TYPE_DECLARATION)
 }
 
-fn modifier_texts(wrapper: &SyntaxNode) -> Vec<String> {
+pub fn modifier_texts(wrapper: &SyntaxNode) -> Vec<String> {
     wrapper
         .children
         .iter()

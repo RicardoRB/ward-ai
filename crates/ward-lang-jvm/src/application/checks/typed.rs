@@ -10,6 +10,7 @@ use crate::domain::checks::typed_misc as misc;
 use crate::domain::checks::{enum_switch, typed_scope};
 use crate::domain::checks::call_facts;
 use crate::domain::checks::operands::{self, Range};
+use crate::domain::checks::limits;
 use crate::domain::checks::shape;
 use crate::domain::checks::simple as syntax;
 use crate::domain::checks::support::{Find, FindBoxed, FindCheck};
@@ -337,6 +338,39 @@ fn syntax_checks() -> Vec<(String, CheckFactory)> {
     all.push(("import-count".to_owned(), with_limit("minimum", syntax::import_count)));
     all.push(("unit-test-assert-count".to_owned(), with_limit("max", syntax::unit_test_assert_count)));
     all.extend(shape_checks());
+    all.extend(limit_checks());
+    all
+}
+
+fn plain(build: fn() -> FindBoxed) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = FindCheck::new(body.required("message")?, build());
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })
+}
+
+/// A check name, the body key holding its limit, and the finder built from it.
+type Limited = (&'static str, &'static str, fn(usize) -> FindBoxed);
+
+fn limit_checks() -> Vec<(String, CheckFactory)> {
+    let limited: [Limited; 6] = [
+        ("nested-if", "problem-depth", limits::nested_if),
+        ("parameter-limit", "minimum", limits::parameter_limit),
+        ("field-limit", "max", limits::field_limit),
+        ("method-limit", "max", limits::method_limit),
+        ("public-count", "minimum", limits::public_count),
+        ("switch-density", "minimum", limits::switch_density),
+    ];
+    let mut all: Vec<(String, CheckFactory)> = limited
+        .into_iter()
+        .map(|(name, key, build)| (name.to_owned(), with_limit(key, build)))
+        .collect();
+    all.push(("utility-class".to_owned(), plain(limits::utility_class)));
+    all.push(("public-in-non-public".to_owned(), plain(limits::public_in_non_public)));
+    all.push(("no-clone".to_owned(), plain(|| limits::object_method("clone", false))));
+    all.push(("no-finalizer".to_owned(), plain(|| limits::object_method("finalize", false))));
+    all.push(("super-clone".to_owned(), plain(|| limits::object_method("clone", true))));
+    all.push(("super-finalize".to_owned(), plain(|| limits::object_method("finalize", true))));
     all
 }
 

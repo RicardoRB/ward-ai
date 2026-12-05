@@ -6,6 +6,7 @@ pub mod enum_switch;
 pub mod identity;
 pub mod members;
 pub mod jsyntax;
+pub mod limits;
 pub mod lines;
 pub mod operands;
 pub mod required_node;
