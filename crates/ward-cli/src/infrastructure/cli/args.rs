@@ -37,6 +37,15 @@ pub enum Format {
     Sarif,
 }
 
+/// The arguments of `ward format`; the output format is checked when the command runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FormatArgs {
+    pub directory: Option<PathBuf>,
+    pub check: bool,
+    pub format: String,
+    pub paths: Vec<PathBuf>,
+}
+
 /// The options of `ward check`, converted and checked one by one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckArgs {
@@ -63,7 +72,7 @@ pub enum Action {
     Usage(Topic),
     Error { message: String, topic: Topic },
     Check(CheckArgs),
-    Format,
+    Format(FormatArgs),
     Other(String),
 }
 
@@ -149,7 +158,7 @@ static FORMAT_OPTIONS: [Opt; 6] = [
 struct Found {
     flags: Vec<&'static str>,
     values: Vec<(&'static str, String)>,
-    positionals: bool,
+    positionals: Vec<String>,
 }
 
 impl Found {
@@ -206,7 +215,7 @@ impl<'a> Scanner<'a> {
 
     fn positional(&mut self, arg: &str) -> Result<(), String> {
         if self.allow_positionals {
-            self.found.positionals = true;
+            self.found.positionals.push(arg.to_owned());
             return Ok(());
         }
         Err(format!("Unmatched argument at index {}: '{}'", self.base + self.at - 1, arg))
@@ -380,7 +389,12 @@ fn format_action(rest: &[String], base: usize) -> Action {
         Err(message) => Action::Error { message, topic: Topic::Format },
         Ok(found) if found.has(HELP) => Action::Help(Topic::Format),
         Ok(found) if found.has(VERSION) => Action::Version,
-        Ok(_) => Action::Format,
+        Ok(found) => Action::Format(FormatArgs {
+            directory: found.last("--directory").map(PathBuf::from),
+            check: found.has("--check"),
+            format: found.last("--format").unwrap_or("text").to_owned(),
+            paths: found.positionals.iter().map(PathBuf::from).collect(),
+        }),
     }
 }
 
@@ -567,8 +581,19 @@ mod tests {
 
     #[test]
     fn format_takes_paths_and_its_own_options() {
-        assert_eq!(action("format --check -C d a.py src"), Action::Format);
-        assert_eq!(action("format -- -odd"), Action::Format);
+        assert_eq!(
+            action("format --check -C d --format json a.py src"),
+            Action::Format(FormatArgs {
+                directory: Some(PathBuf::from("d")),
+                check: true,
+                format: "json".to_owned(),
+                paths: vec![PathBuf::from("a.py"), PathBuf::from("src")],
+            })
+        );
+        assert_eq!(
+            action("format -- -odd"),
+            Action::Format(FormatArgs { directory: None, check: false, format: "text".to_owned(), paths: vec![PathBuf::from("-odd")] })
+        );
         assert_eq!(message("format --bogus"), "Unknown option: '--bogus'");
     }
 }

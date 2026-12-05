@@ -3,11 +3,12 @@
 
 mod args;
 mod check_command;
+mod format_command;
 mod help;
 mod json;
 mod text;
 
-pub use args::{parse, Action, CheckArgs, Format, Parsed, Topic};
+pub use args::{parse, Action, CheckArgs, Format, FormatArgs, Parsed, Topic};
 pub use check_command::{run, Environment, Services};
 
 use std::io::Write;

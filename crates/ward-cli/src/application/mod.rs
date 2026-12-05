@@ -2,6 +2,7 @@
 
 pub mod check_service;
 pub mod command_gate;
+pub mod format;
 pub mod gates;
 pub mod prerequisites;
 pub mod runner;
