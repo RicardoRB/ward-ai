@@ -1,14 +1,14 @@
 //! Wires the object graph of the process, explicitly: Rust has no runtime container and the
 //! 0.12.x Dagger component is explicit too.
 
-use super::analysis::{CoreNativeGates, EngineNativeGates, FileSystemRuleConfigurations, FileSystemSourceUnits, UnavailableNativeGates, python_toolkit};
+use super::analysis::{CoreNativeGates, EngineNativeGates, FileSystemManifests, FileSystemRuleConfigurations, FileSystemSourceUnits, UnavailableNativeGates, python_toolkit};
 use super::cli::{self, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::format::{EditorConfigFormatTargets, FileSystemSourceFiles};
 use super::process::ProcessCommandExecutor;
 use super::project::{FilePathExistence, FileSystemProjectInspection};
 use super::report::FileReportSink;
-use crate::application::analysis::{RuleConfigurationFiles, SourceUnits};
+use crate::application::analysis::{ProjectManifests, ProjectReads, RuleConfigurationFiles, SourceUnits};
 use crate::application::check_service::CheckService;
 use crate::application::format::FormatService;
 use crate::application::gates::GateFactory;
@@ -36,10 +36,11 @@ pub fn run_process() -> i32 {
         Box::new(FileSystemSourceFiles),
     ));
     let sources: Rc<dyn SourceUnits> = Rc::new(FileSystemSourceUnits::new(executor.clone()));
+    let manifests: Rc<dyn ProjectManifests> = Rc::new(FileSystemManifests::new(executor.clone()));
     let configurations: Rc<dyn RuleConfigurationFiles> = Rc::new(FileSystemRuleConfigurations);
     let native = EngineNativeGates::new(
         Rc::new(python_toolkit()),
-        (sources, configurations),
+        ProjectReads { sources, manifests, configurations },
         Rc::clone(&format),
         Box::new(CoreNativeGates::new(executor.clone(), Box::new(UnavailableNativeGates))),
     );

@@ -17,8 +17,8 @@ use ward_analysis_engine::application::rule::{
 };
 use ward_analysis_engine::domain::check::{ProjectCheck, RuleCheck};
 use ward_analysis_engine::domain::rule::{
-    CompiledRule, ProjectMatch, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatch,
-    RuleMatcher,
+    CompiledRule, ProjectFiles, ProjectMatch, RuleCapability, RuleDefinition, RuleExecutionError,
+    RuleMatch, RuleMatcher,
 };
 
 fn tree() -> SyntaxNode {
@@ -147,6 +147,31 @@ impl ProjectCheck for Counting {
     }
 }
 
+/// Reports each manifest of the project at the first file, to show that the files reach the check.
+struct Manifests;
+
+impl ProjectCheck for Manifests {
+    fn project(&self, _trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
+        Vec::new()
+    }
+
+    fn project_with_files(
+        &self,
+        trees: &BTreeMap<String, SyntaxNode>,
+        files: &ProjectFiles,
+    ) -> Vec<ProjectMatch> {
+        let first = trees.keys().next().cloned().unwrap_or_default();
+        files
+            .paths()
+            .map(|path| ProjectMatch {
+                path: first.clone(),
+                span: None,
+                message: format!("{path}={}", files.text(path).unwrap_or_default()),
+            })
+            .collect()
+    }
+}
+
 struct FirstToken;
 
 impl RuleCheck for FirstToken {
@@ -167,6 +192,10 @@ impl CheckProvider for Provider {
             (
                 "project-fact".to_owned(),
                 CheckFactory::new(|_| Ok(BuiltCheck::Project(Box::new(Counting)))),
+            ),
+            (
+                "manifests".to_owned(),
+                CheckFactory::new(|_| Ok(BuiltCheck::Project(Box::new(Manifests)))),
             ),
             (
                 "first-token".to_owned(),
@@ -228,6 +257,30 @@ fn a_project_rule_runs_once_over_the_files_of_its_language_after_the_file_rules(
         .map(|f| (f.file().unwrap_or(""), f.message(), f.line()))
         .collect();
     assert_eq!(shown, [("a.py", "of 2", None), ("b.py", "of 2", None)]);
+}
+
+#[test]
+fn a_project_rule_reads_the_manifest_files_it_is_given() {
+    let frontend = frontend(&["a.py"]);
+    let rule = rule_of(
+        "ward:python/manifests",
+        Python,
+        RuleCapability::Syntax,
+        "check = \"manifests\"",
+    );
+    let units = [unit("a.py", Python, "x")];
+    let supports = [support(Python, &frontend)];
+    let engine = provider_engine();
+    let rules = [rule];
+    assert!(engine.run_project(&units, &supports, &rules).is_empty());
+    let texts = BTreeMap::from([("package.json".to_owned(), "{}".to_owned())]);
+    let files = ProjectFiles::new(texts);
+    let whole = engine.run_project_with_files(&units, &supports, &rules, &files);
+    let shown: Vec<_> = whole
+        .iter()
+        .map(|f| (f.file().unwrap_or(""), f.message()))
+        .collect();
+    assert_eq!(shown, [("a.py", "package.json={}")]);
 }
 
 #[test]

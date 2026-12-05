@@ -1,14 +1,19 @@
-//! Reports a relative import that names no file of the project, as knip reports unresolved imports.
-//! A specifier through a hidden folder or build output (`node_modules`, `dist`, ...) is not checked,
-//! since those files are not analysed.
+//! Reports a relative import, re-export or require that names no file of the project, as knip
+//! reports an unresolved import. A file counts when it exists, whatever its language, so an import
+//! of a `.vue` file or a stylesheet resolves. A specifier through a hidden folder or build output
+//! (`node_modules`, `dist`, ...) is not checked, since those files are not analysed.
+//!
+//! shortcut: resolves relative specifiers against the project's files and the module resolver's
+//! extension and index rules, without tsconfig paths or package exports; upgrade by passing the
+//! project layout to the check.
 
 use super::reported;
 use crate::domain::project::modules::scan;
 use crate::domain::project::paths::ModuleResolver;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::ProjectCheck;
-use ward_analysis_engine::domain::rule::ProjectMatch;
+use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const RELATIVE: &str = ".";
 const CURRENT_OR_PARENT: [&str; 2] = [".", ".."];
@@ -30,7 +35,17 @@ impl UnresolvedImportCheck {
 
 impl ProjectCheck for UnresolvedImportCheck {
     fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        let resolver = ModuleResolver::new(trees.keys().cloned().collect());
+        self.project_with_files(trees, &ProjectFiles::empty())
+    }
+
+    fn project_with_files(
+        &self,
+        trees: &BTreeMap<String, SyntaxNode>,
+        files: &ProjectFiles,
+    ) -> Vec<ProjectMatch> {
+        let mut known: BTreeSet<String> = trees.keys().cloned().collect();
+        known.extend(files.existing_paths().into_iter().map(str::to_owned));
+        let resolver = ModuleResolver::new(known);
         let mut found = Vec::new();
         for (path, tree) in trees {
             for module in scan(tree).specifiers {

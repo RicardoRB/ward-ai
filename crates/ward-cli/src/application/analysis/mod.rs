@@ -5,4 +5,4 @@ mod ports;
 mod results;
 
 pub use gate::AnalysisGate;
-pub use ports::{RuleConfigurationFiles, RuleToolkit, SourceUnits};
+pub use ports::{ProjectManifests, ProjectReads, RuleConfigurationFiles, RuleToolkit, SourceUnits};

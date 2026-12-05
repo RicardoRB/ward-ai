@@ -19,6 +19,7 @@ pub struct FrontendSupport {
     type_facts: Option<Arc<dyn TypeFacts>>,
     scopes: Option<Arc<dyn ScopeAnalysis>>,
     flow: Option<Arc<dyn ControlFlowLowering>>,
+    manifests: BTreeSet<String>,
 }
 
 /// A suppression that hides nothing.
@@ -50,6 +51,7 @@ impl FrontendSupport {
             type_facts: None,
             scopes: None,
             flow: None,
+            manifests: BTreeSet::new(),
         }
     }
 
@@ -92,6 +94,20 @@ impl FrontendSupport {
         self.capabilities.insert(RuleCapability::Cfg);
         self.flow = Some(flow);
         self
+    }
+
+    /// The same frontend with the file names its project checks read as manifests, such as
+    /// `package.json`; a name may be a `prefix*suffix` glob.
+    #[must_use]
+    pub fn with_manifests(mut self, names: impl IntoIterator<Item = String>) -> Self {
+        self.manifests.extend(names);
+        self
+    }
+
+    /// The file names the project checks of the language read as manifests, in order.
+    #[must_use]
+    pub const fn manifests(&self) -> &BTreeSet<String> {
+        &self.manifests
     }
 
     /// The scope analysis of the language, when the frontend has one.

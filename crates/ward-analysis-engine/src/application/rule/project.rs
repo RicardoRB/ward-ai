@@ -2,7 +2,7 @@
 use super::collector::RuleRunCollector;
 use super::prepared::{Support, prepare_all};
 use super::trees::UnitTree;
-use crate::domain::rule::{ProjectMatch, RuleDefinition, RuleMatcher};
+use crate::domain::rule::{ProjectFiles, ProjectMatch, RuleDefinition, RuleMatcher};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisFinding, FindingDetail, SourceUnit, SyntaxNode};
 
@@ -11,6 +11,7 @@ pub(super) fn run_project(
     units: &[SourceUnit],
     support: &Support,
     rules: &[RuleDefinition],
+    files: &ProjectFiles,
 ) -> Vec<AnalysisFinding> {
     let mut collector = RuleRunCollector::default();
     let prepared = prepare_all(rules, support, matcher, &mut collector);
@@ -21,7 +22,7 @@ pub(super) fn run_project(
         };
         let trees = parsed_trees(rule.definition(), units, support, &mut collector);
         findings.extend(
-            rule.project(&trees)
+            rule.project_with_files(&trees, files)
                 .iter()
                 .filter_map(|m| finding(rule.definition(), m)),
         );

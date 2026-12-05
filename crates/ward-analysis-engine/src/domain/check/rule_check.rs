@@ -1,6 +1,6 @@
 //! One check of a declarative rule.
 use super::views::UnitViews;
-use crate::domain::rule::{FactNeed, ProjectMatch, RuleMatch};
+use crate::domain::rule::{FactNeed, ProjectFiles, ProjectMatch, RuleMatch};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
@@ -47,4 +47,14 @@ pub trait RuleCheck: Send + Sync {
 pub trait ProjectCheck: Send + Sync {
     /// The matches over the trees of every file of the rule's languages, by path.
     fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch>;
+
+    /// Like [`Self::project`], given the manifest files of the project; a check that reads none
+    /// ignores them.
+    fn project_with_files(
+        &self,
+        trees: &BTreeMap<String, SyntaxNode>,
+        _files: &ProjectFiles,
+    ) -> Vec<ProjectMatch> {
+        self.project(trees)
+    }
 }

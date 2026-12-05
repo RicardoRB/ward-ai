@@ -1,16 +1,20 @@
 //! Reports a file that no entry point reaches through relative imports, as knip reports unused
-//! files. Entry points are, by convention, index, test and config files.
+//! files. Entry points are the manifest fields that name a file, and by convention index, test and
+//! config files. A file of a framework workspace is silent: its entries follow the framework's
+//! conventions.
 //!
 //! shortcut: reaches files through relative specifiers only, and treats built output (for example
 //! `dist`) as no entry; upgrade by mapping build output to its source and reading framework plugins.
 
-use crate::domain::project::entries::conventional_entries;
+use crate::domain::project::entries::entry_paths;
+use crate::domain::project::frameworks::is_framework_workspace;
+use crate::domain::project::manifests::{Manifest, by_directory, nearest};
 use crate::domain::project::modules::scan;
 use crate::domain::project::paths::ModuleResolver;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::ProjectCheck;
-use ward_analysis_engine::domain::rule::ProjectMatch;
+use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 /// The check; the message is reported at the start of each unused file.
 #[derive(Debug, Clone)]
@@ -28,11 +32,20 @@ impl UnusedFileCheck {
 
 impl ProjectCheck for UnusedFileCheck {
     fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        let reached = reached(trees);
+        self.project_with_files(trees, &ProjectFiles::empty())
+    }
+
+    fn project_with_files(
+        &self,
+        trees: &BTreeMap<String, SyntaxNode>,
+        files: &ProjectFiles,
+    ) -> Vec<ProjectMatch> {
+        let reached = reached(trees, files);
+        let manifests = by_directory(files);
         let start = Span::new(1, 1, 1, 1, 0, 0).ok();
         trees
             .keys()
-            .filter(|path| !reached.contains(*path))
+            .filter(|path| !reached.contains(*path) && !in_framework_workspace(path, &manifests))
             .map(|path| ProjectMatch {
                 path: path.clone(),
                 span: start,
@@ -42,11 +55,17 @@ impl ProjectCheck for UnusedFileCheck {
     }
 }
 
+/// Whether the nearest manifest of `path` depends on a framework whose entries Ward does not model.
+fn in_framework_workspace(path: &str, manifests: &BTreeMap<String, Manifest>) -> bool {
+    nearest(path, manifests).is_some_and(is_framework_workspace)
+}
+
 /// The files the entry points reach through relative imports, the entries included.
-fn reached(trees: &BTreeMap<String, SyntaxNode>) -> BTreeSet<String> {
-    let resolver = ModuleResolver::new(trees.keys().cloned().collect());
+fn reached(trees: &BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> BTreeSet<String> {
+    let paths: BTreeSet<String> = trees.keys().cloned().collect();
+    let mut queue: VecDeque<String> = entry_paths(files, &paths).into_iter().collect();
+    let resolver = ModuleResolver::new(paths);
     let mut reached = BTreeSet::new();
-    let mut queue: VecDeque<String> = conventional_entries(trees.keys()).into_iter().collect();
     while let Some(path) = queue.pop_front() {
         if !reached.insert(path.clone()) {
             continue;

@@ -1,12 +1,13 @@
-//! The factories of the project checks: the dead-code checks that read every file at once.
-//!
-//! The checks that read the manifests of the project (`node-unused-dependency`,
-//! `node-unlisted-import`, `node-unlisted-binary`, `node-optional-peer`, `node-catalog` and
-//! `node-catalog-reference`) are not registered: the engine hands a project check the syntax trees
-//! only, not the text of `package.json` and `pnpm-workspace.yaml`.
+//! The factories of the project checks: the dead-code checks that read every file and the
+//! manifests of the project at once.
 
+use crate::domain::checks::project::binaries::UnlistedBinaryCheck;
+use crate::domain::checks::project::catalog::CatalogCheck;
+use crate::domain::checks::project::dependencies::UnusedDependencyCheck;
 use crate::domain::checks::project::duplicates::DuplicateExportCheck;
 use crate::domain::checks::project::members::UnusedMemberCheck;
+use crate::domain::checks::project::peers::OptionalPeerCheck;
+use crate::domain::checks::project::unlisted::UnlistedImportCheck;
 use crate::domain::checks::project::unresolved::UnresolvedImportCheck;
 use crate::domain::checks::project::unused_exports::UnusedExportCheck;
 use crate::domain::checks::project::unused_files::UnusedFileCheck;
@@ -15,6 +16,7 @@ use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody
 use ward_analysis_engine::domain::check::ProjectCheck;
 
 const MESSAGE: &str = "message";
+const SECTION: &str = "section";
 
 /// A factory of a project check built from its message alone.
 fn from_message<C: ProjectCheck + 'static>(
@@ -33,6 +35,35 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "node-unresolved-import".to_owned(),
             from_message(UnresolvedImportCheck::new),
+        ),
+        (
+            "node-unlisted-import".to_owned(),
+            from_message(UnlistedImportCheck::new),
+        ),
+        (
+            "node-unused-dependency".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                Ok(BuiltCheck::Project(Box::new(UnusedDependencyCheck::new(
+                    body.required(MESSAGE)?,
+                    body.required(SECTION)?,
+                ))))
+            }),
+        ),
+        (
+            "node-optional-peer".to_owned(),
+            from_message(OptionalPeerCheck::new),
+        ),
+        (
+            "node-catalog".to_owned(),
+            from_message(|message| CatalogCheck::new(message, false)),
+        ),
+        (
+            "node-catalog-reference".to_owned(),
+            from_message(|message| CatalogCheck::new(message, true)),
+        ),
+        (
+            "node-unlisted-binary".to_owned(),
+            from_message(UnlistedBinaryCheck::new),
         ),
         (
             "node-unused-file".to_owned(),

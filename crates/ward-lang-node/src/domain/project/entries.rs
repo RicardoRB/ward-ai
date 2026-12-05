@@ -1,11 +1,127 @@
-//! The entry points of a project that the file paths alone name: by convention an index file, a
-//! test or a config file.
+//! The entry points of a project: the files its manifests name, and by convention the index, test
+//! and config files. Unused-file and unused-export reports skip them.
 
+use super::manifest::Value;
+use super::manifests::{Manifest, by_directory, scripts};
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
+use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::rule::ProjectFiles;
+
+const ENTRY_FIELDS: [&str; 6] = ["main", "module", "types", "typings", "bin", "exports"];
+const WILDCARD: char = '*';
+const INDEX_HTML: &str = "index.html";
+static SCRIPT_SOURCE: LazyLock<JavaRegex> = LazyLock::new(|| {
+    JavaRegex::new("<script[^>]*\\ssrc\\s*=\\s*[\"']([^\"']+)[\"']").expect("the script pattern")
+});
 
 const SOURCE_EXTENSIONS: [&str; 8] = ["ts", "tsx", "js", "jsx", "mjs", "cjs", "mts", "cts"];
 const ROLES: [&str; 3] = ["test", "spec", "config"];
 const INDEX: &str = "index";
+
+/// The project files that are entry points: the manifest fields that name a file (main, module,
+/// types, bin, exports) and the script arguments that name a source file, resolved from the
+/// manifest's directory, the scripts the root `index.html` loads, and by convention an index file,
+/// a test or a config file.
+#[must_use]
+pub fn entry_paths(files: &ProjectFiles, paths: &BTreeSet<String>) -> BTreeSet<String> {
+    let mut entries = conventional_entries(paths);
+    entries.extend(index_html_entries(files, paths));
+    for owner in by_directory(files).values() {
+        entries.extend(script_entries(owner, paths));
+        entries.extend(field_entries(owner, paths));
+    }
+    entries
+}
+
+/// The scripts that the root `index.html` loads, as Vite's entries: a script whose source is a
+/// project file, with a leading `/` naming the project root.
+fn index_html_entries(files: &ProjectFiles, paths: &BTreeSet<String>) -> BTreeSet<String> {
+    let Some(html) = files.text(INDEX_HTML) else {
+        return BTreeSet::new();
+    };
+    SCRIPT_SOURCE
+        .captures_all(html)
+        .iter()
+        .map(|found| {
+            let source = found.text(1);
+            resolve_from("", source.strip_prefix('/').unwrap_or(source))
+        })
+        .filter(|path| paths.contains(path))
+        .collect()
+}
+
+/// The source files that a manifest's scripts name.
+fn script_entries(owner: &Manifest, paths: &BTreeSet<String>) -> BTreeSet<String> {
+    scripts(&owner.manifest)
+        .iter()
+        .flat_map(|script| script.split_whitespace())
+        .map(|token| resolve_from(&owner.directory, token))
+        .filter(|path| is_source_file(path) && paths.contains(path))
+        .collect()
+}
+
+fn is_source_file(path: &str) -> bool {
+    path.rsplit_once('.')
+        .is_some_and(|(_, extension)| SOURCE_EXTENSIONS.contains(&extension))
+}
+
+/// The files that a manifest's entry fields name.
+fn field_entries(owner: &Manifest, paths: &BTreeSet<String>) -> BTreeSet<String> {
+    let mut entries = BTreeSet::new();
+    for field in ENTRY_FIELDS {
+        if let Some(member) = owner.manifest.member(field) {
+            add_named(owner, &member.value, paths, &mut entries);
+        }
+    }
+    entries
+}
+
+fn add_named(
+    owner: &Manifest,
+    value: &Value,
+    paths: &BTreeSet<String>,
+    entries: &mut BTreeSet<String>,
+) {
+    for text in value.text_leaves() {
+        let path = resolve_from(&owner.directory, &text);
+        if text.contains(WILDCARD) {
+            entries.extend(paths.iter().filter(|p| wildcard_matches(&path, p)).cloned());
+        } else if paths.contains(&path) {
+            entries.insert(path);
+        }
+    }
+}
+
+/// Whether `path` matches a wildcard target, where `*` matches any text.
+fn wildcard_matches(pattern: &str, path: &str) -> bool {
+    let parts: Vec<&str> = pattern.split(WILDCARD).collect();
+    let (first, rest) = parts.split_first().expect("split gives a part");
+    let Some(mut remaining) = path.strip_prefix(first) else {
+        return false;
+    };
+    let Some((last, middle)) = rest.split_last() else {
+        return remaining.is_empty();
+    };
+    for part in middle {
+        match remaining.find(part) {
+            Some(at) => remaining = &remaining[at + part.len()..],
+            None => return false,
+        }
+    }
+    remaining.len() >= last.len() && remaining.ends_with(last)
+}
+
+/// The project-relative path of `value` written relative to the manifest's directory.
+#[must_use]
+pub fn resolve_from(directory: &str, value: &str) -> String {
+    let relative = value.strip_prefix("./").unwrap_or(value);
+    if directory.is_empty() {
+        relative.to_owned()
+    } else {
+        format!("{directory}/{relative}")
+    }
+}
 
 /// The paths among `paths` that are entry points by convention.
 #[must_use]
@@ -37,6 +153,49 @@ pub fn is_conventional_entry(path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn manifest_fields_scripts_and_index_html_name_entries() {
+        let texts = [
+            (
+                "package.json",
+                r#"{"main": "./src/main.ts", "scripts": {"start": "node bin/run.js"}}"#,
+            ),
+            ("pkg/package.json", r#"{"exports": {"./*": "./lib/*.ts"}}"#),
+            (
+                "index.html",
+                r#"<script type="module" src="/web/app.ts"></script>"#,
+            ),
+        ];
+        let files = ProjectFiles::new(
+            texts
+                .iter()
+                .map(|(p, t)| ((*p).to_owned(), (*t).to_owned()))
+                .collect(),
+        );
+        let paths: BTreeSet<String> = [
+            "src/main.ts",
+            "bin/run.js",
+            "pkg/lib/a.ts",
+            "pkg/lib/b.js",
+            "web/app.ts",
+            "other.ts",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+        let entries: Vec<String> = entry_paths(&files, &paths).into_iter().collect();
+        assert_eq!(
+            entries,
+            ["bin/run.js", "pkg/lib/a.ts", "src/main.ts", "web/app.ts"]
+        );
+        assert!(
+            wildcard_matches("a*b*c", "aXbYc")
+                && !wildcard_matches("a*b", "ab/c")
+                && wildcard_matches("a*", "a")
+        );
+        assert!(!wildcard_matches("ab*ba", "aba"));
+    }
 
     #[test]
     fn index_test_spec_and_config_files_are_entries() {

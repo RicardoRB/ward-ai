@@ -10,14 +10,14 @@
 //! never reported; upgrade by reading those member assignments as knip's CommonJS support does.
 
 use super::reported;
-use crate::domain::project::entries::conventional_entries;
+use crate::domain::project::entries::entry_paths;
 use crate::domain::project::identifier_counts;
 use crate::domain::project::imports::imported_members;
 use crate::domain::project::modules::{ModuleFacts, Symbol, scan};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::ProjectCheck;
-use ward_analysis_engine::domain::rule::ProjectMatch;
+use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const NAMESPACE: &str = "*";
 const TYPE_KEYWORDS: [&str; 2] = ["type", "interface"];
@@ -68,11 +68,19 @@ impl UnusedExportCheck {
 
 impl ProjectCheck for UnusedExportCheck {
     fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
+        self.project_with_files(trees, &ProjectFiles::empty())
+    }
+
+    fn project_with_files(
+        &self,
+        trees: &BTreeMap<String, SyntaxNode>,
+        files: &ProjectFiles,
+    ) -> Vec<ProjectMatch> {
         let imported: BTreeSet<String> = trees.values().flat_map(imported_members).collect();
         if imported.contains(NAMESPACE) {
             return Vec::new();
         }
-        let entries = conventional_entries(trees.keys());
+        let entries = entry_paths(files, &trees.keys().cloned().collect());
         trees
             .iter()
             .filter(|(path, _)| !entries.contains(*path))

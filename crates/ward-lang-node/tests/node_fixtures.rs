@@ -18,10 +18,11 @@ use ward_analysis_engine::application::rule::{
 };
 use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::rule::{
-    OptionValue, RuleCapability, RuleDefinition, apply_options,
+    OptionValue, ProjectFiles, RuleCapability, RuleDefinition, apply_options,
 };
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::application::checks::node_providers;
+use ward_lang_node::domain::project::implicit::config_file_names;
 use ward_lang_node::domain::scopes::NodeScopes;
 use ward_lang_node::infrastructure::builtins::NodeBuiltins;
 
@@ -214,9 +215,12 @@ fn positions(
     let other_paths: Vec<String> = others.iter().map(|o| o.path().to_owned()).collect();
     let mut units = vec![unit];
     units.extend(others);
-    let project = engine
-        .0
-        .run_project(&units, &supports, std::slice::from_ref(rule));
+    let project = engine.0.run_project_with_files(
+        &units,
+        &supports,
+        std::slice::from_ref(rule),
+        &manifests(file),
+    );
     Ok(result
         .findings()
         .iter()
@@ -284,6 +288,30 @@ fn other_sources(file: &Path, language: AnalysisLanguage) -> Vec<SourceUnit> {
             SourceUnit::new(&name, language, &text).expect("unit")
         })
         .collect()
+}
+
+/// The manifests of the case's project folder, as the Java fixture runner reads them: every
+/// `package.json`, `pnpm-workspace.yaml` and config file the Node checks read, by its path in the
+/// folder, installed packages included. A case without the folder has none.
+fn manifests(file: &Path) -> ProjectFiles {
+    let project = project_folder(file);
+    let mut names = config_file_names();
+    names.extend(["package.json", "pnpm-workspace.yaml"].map(str::to_owned));
+    let mut files = Vec::new();
+    walk(&project, &mut files);
+    let texts = files
+        .iter()
+        .filter(|path| {
+            path.file_name()
+                .is_some_and(|name| names.contains(name.to_string_lossy().as_ref()))
+        })
+        .map(|path| {
+            let relative = path.strip_prefix(&project).expect("inside the project");
+            let text = fs::read_to_string(path).expect("project manifest");
+            (relative.to_string_lossy().replace('\\', "/"), text)
+        })
+        .collect();
+    ProjectFiles::new(texts)
 }
 
 /// The fixture `<stem>.<ext>` of a folder, whatever its extension.
