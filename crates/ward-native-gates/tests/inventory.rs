@@ -10,6 +10,7 @@ use ward_native_gates::domain::dependency::DependencySource;
 use ward_native_gates::domain::process::{CommandOutput, CommandRunner};
 use ward_native_gates::domain::project::{BuildTool, Project};
 use ward_native_gates::infrastructure::dependency::maven::MavenDependencySource;
+use ward_native_gates::infrastructure::dependency::node::NodeDependencySource;
 
 /// Answers every command with the recorded Maven output of the fixture.
 struct Recorded(String);
@@ -36,4 +37,16 @@ fn maven_reactor_equals_expected() {
 #[test]
 fn maven_managed_equals_expected() {
     assert_eq!(maven("maven-managed"), expected("maven-managed"));
+}
+
+fn node(name: &str, build_tool: BuildTool) -> String {
+    let project = Project { root: fixtures().join(name), build_tool, wrapper: false };
+    render(&NodeDependencySource.read(&project).expect("inventory"))
+}
+
+#[test]
+fn npm_lockfile_versions_1_to_3_equal_expected() {
+    for name in ["npm-v1", "npm-v2", "npm-v3"] {
+        assert_eq!(node(name, BuildTool::Npm), expected(name), "{name}");
+    }
 }

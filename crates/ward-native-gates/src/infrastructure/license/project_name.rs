@@ -14,6 +14,7 @@ impl ProjectNameReader for JvmProjectName {
         match project.build_tool {
             BuildTool::Maven => maven(&project.root.join("pom.xml")),
             BuildTool::Gradle => gradle(&project.root),
+            _ => None,
         }
     }
 }

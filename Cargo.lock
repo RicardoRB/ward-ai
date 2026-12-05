@@ -483,6 +483,7 @@ dependencies = [
  "log",
  "quick-xml",
  "regex",
+ "serde_json",
 ]
 
 [[package]]

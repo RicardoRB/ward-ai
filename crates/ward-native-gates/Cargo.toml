@@ -13,3 +13,5 @@ quick-xml = "0.42"
 regex = "1"
 # Decision points of the gates, as the JUL logs of 0.12.x; the CLI installs the stderr logger.
 log = "0.4"
+# Lockfiles and manifests of the Node, Rust and .NET ecosystems are JSON.
+serde_json = { version = "1", features = ["preserve_order"] }

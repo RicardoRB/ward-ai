@@ -6,6 +6,24 @@ use std::path::PathBuf;
 pub enum BuildTool {
     Maven,
     Gradle,
+    Npm,
+    Pnpm,
+    Yarn,
+    Bun,
+}
+
+impl BuildTool {
+    /// The command of the tool, as `install` hints name it.
+    pub fn executable(self) -> &'static str {
+        match self {
+            BuildTool::Maven => "mvn",
+            BuildTool::Gradle => "gradle",
+            BuildTool::Npm => "npm",
+            BuildTool::Pnpm => "pnpm",
+            BuildTool::Yarn => "yarn",
+            BuildTool::Bun => "bun",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,6 +42,7 @@ impl Project {
             (BuildTool::Maven, false) => "mvn",
             (BuildTool::Gradle, true) => "./gradlew",
             (BuildTool::Gradle, false) => "gradle",
+            (other, _) => other.executable(),
         }
     }
 }
