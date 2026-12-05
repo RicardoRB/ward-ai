@@ -36,6 +36,7 @@ use ward_lang_swift::domain::scopes::SwiftScopes;
 use ward_lang_swift::infrastructure::builtins::SwiftBuiltins;
 
 use super::file_cache::FileAnalysisCaches;
+use super::csharp_dependencies::CSharpDependencyAdapters;
 use super::python_dependencies::PythonDependencyAdapters;
 use super::rust_dependencies::RustDependencyAdapters;
 use super::swift::SwiftDependencyAdapters;
@@ -144,7 +145,12 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
         ],
         catalog,
         catalog_errors,
-        dependencies: vec![Box::new(PythonDependencyAdapters), Box::new(SwiftDependencyAdapters), Box::new(RustDependencyAdapters)],
+        dependencies: vec![
+            Box::new(PythonDependencyAdapters),
+            Box::new(SwiftDependencyAdapters),
+            Box::new(CSharpDependencyAdapters),
+            Box::new(RustDependencyAdapters),
+        ],
         caches: Box::new(FileAnalysisCaches),
         version: env!("CARGO_PKG_VERSION").to_owned(),
     }
