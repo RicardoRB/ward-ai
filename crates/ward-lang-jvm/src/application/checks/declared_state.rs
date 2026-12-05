@@ -5,6 +5,7 @@ use crate::domain::checks::close_resource::{self, Resources};
 use crate::domain::checks::declaration_facts::Declared;
 use crate::domain::checks::equals_inheritance::{self, Mode};
 use crate::domain::checks::exposed_state::{self, Criteria};
+use crate::domain::checks::inherited_signature::{self, Mode as SignatureMode};
 use crate::domain::checks::inner_class_use;
 use crate::domain::checks::related_types::{self, Comparison, Pair};
 use crate::domain::checks::support::{TypedCheck, TypedHitCheck};
@@ -23,6 +24,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "inner-class-use".to_owned(),
             CheckFactory::new(inner_class_use),
+        ),
+        (
+            "inherited-signature".to_owned(),
+            CheckFactory::new(inherited_signature),
         ),
         (
             "close-resource".to_owned(),
@@ -152,4 +157,15 @@ fn inner_class_use(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         body.boolean_or("constructor-only", false)?,
     );
     built(body, find)
+}
+
+fn inherited_signature(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let mode = SignatureMode::named(&body.required("mode")?)
+        .ok_or_else(|| BodyError::Invalid("unknown inherited-signature mode".to_owned()))?;
+    let check = TypedCheck::new(
+        body.required("message")?,
+        mode.need(),
+        inherited_signature::inherited_signature(mode),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }

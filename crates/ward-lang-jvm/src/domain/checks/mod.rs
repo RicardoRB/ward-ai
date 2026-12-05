@@ -34,6 +34,7 @@ pub mod hidden_field;
 pub mod identity;
 pub mod imports;
 pub mod inherited;
+pub mod inherited_signature;
 pub mod initialization;
 pub mod inner_class_use;
 pub mod javadoc;
