@@ -26,6 +26,11 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("class-hierarchy".to_owned(), with_body(class_hierarchy)),
         ("method-body".to_owned(), with_body(method_body)),
         ("class-limit".to_owned(), class_limit_factory()),
+        ("strict-call".to_owned(), with_body(strict_call)),
+        ("module-order".to_owned(), with_body(module_order)),
+        ("min-max-builtin".to_owned(), with_body(min_max_builtin)),
+        ("logging-format".to_owned(), with_body(logging_format)),
+        ("logging-args".to_owned(), with_body(logging_args)),
         ("else-after-jump".to_owned(), with_body(else_after_jump)),
         (
             "try-body-length".to_owned(),
@@ -171,4 +176,39 @@ fn class_limit_factory() -> CheckFactory {
             .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{problem}'")))?;
         Ok(BuiltCheck::Unit(Box::new(FindCheck::new(message, find))))
     })
+}
+
+fn module_order(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let value = body.required("problem")?;
+    c::module_order(&value).ok_or_else(|| BodyError::Invalid(format!("unknown problem '{value}'")))
+}
+
+fn logging_format(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let value = body.required("problem")?;
+    c::logging_format(&value)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown problem '{value}'")))
+}
+
+fn logging_args(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let value = body.required("problem")?;
+    c::logging_args(&value).ok_or_else(|| BodyError::Invalid(format!("unknown problem '{value}'")))
+}
+
+fn min_max_builtin(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let value = body.required("builtin")?;
+    c::min_max_builtin(&value)
+        .ok_or_else(|| BodyError::Invalid(format!("unknown builtin '{value}'")))
+}
+
+fn strict_call(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let call =
+        JavaRegex::new(&body.required("call")?).map_err(|e| BodyError::Invalid(e.to_string()))?;
+    let target = body.required("target")?;
+    c::strict_call(
+        call,
+        body.integer("minimum-minor")?,
+        body.integer("minimum-arguments")?,
+        &target,
+    )
+    .ok_or_else(|| BodyError::Invalid(format!("target version {target} is not of the form py3NN")))
 }

@@ -14,6 +14,7 @@ mod dunder;
 mod formats;
 mod handlers;
 pub mod helpers;
+mod logging;
 pub mod shapes;
 pub mod support;
 
@@ -28,4 +29,5 @@ pub use docstring::docstring_check;
 pub use dunder::dunder_return;
 pub use formats::{dot_format, percent_format};
 pub use handlers::{comparison_operator, handler_body};
+pub use logging::{logging_args, logging_format, min_max_builtin, module_order, strict_call};
 pub use support::{Find, Hit};
