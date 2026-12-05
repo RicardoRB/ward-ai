@@ -33,12 +33,7 @@ impl SourceFormatter for PythonFormatter {
 
     fn options(&self) -> Vec<FormatOption> {
         let integer = |key: &str, default: i32| {
-            FormatOption::new(
-                key,
-                FormatOptionType::Integer,
-                default.to_string(),
-                Vec::new(),
-            )
+            FormatOption::new(key, FormatOptionType::Integer, default.to_string(), Vec::new())
         };
         let style = FormatOption::new(
             INDENT_STYLE,
@@ -97,8 +92,7 @@ impl Settings {
             tabs: options.get(INDENT_STYLE).is_ok_and(|style| style == TAB),
             indent_width: usize::try_from(integer(INDENT_WIDTH, DEFAULT_INDENT_WIDTH)).unwrap_or(0),
             line_width: integer(LINE_WIDTH, DEFAULT_LINE_WIDTH),
-            max_blank: usize::try_from(integer(MAX_BLANK_LINES, DEFAULT_MAX_BLANK_LINES))
-                .unwrap_or(0),
+            max_blank: usize::try_from(integer(MAX_BLANK_LINES, DEFAULT_MAX_BLANK_LINES)).unwrap_or(0),
         }
     }
 
@@ -113,11 +107,7 @@ impl Settings {
     fn style(&self) -> PrintStyle {
         PrintStyle {
             line_width: self.line_width,
-            indent_style: if self.tabs {
-                IndentStyle::Tab
-            } else {
-                IndentStyle::Space
-            },
+            indent_style: if self.tabs { IndentStyle::Tab } else { IndentStyle::Space },
             indent_width: i64::try_from(self.indent_width).unwrap_or(i64::MAX),
             end_of_line: EndOfLine::Lf,
         }

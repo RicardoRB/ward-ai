@@ -66,21 +66,12 @@ fn target(previous: Option<&Code>, code: &Code, top_def: bool, max_blank: usize)
     }
     if code.is_def() {
         let none = previous.opens_block || previous.is_decorator();
-        return Some(if none {
-            0
-        } else {
-            METHOD_BLANKS.min(max_blank)
-        });
+        return Some(if none { 0 } else { METHOD_BLANKS.min(max_blank) });
     }
     None
 }
 
-fn top_level_target(
-    previous: &Code,
-    code: &Code,
-    top_def: bool,
-    max_blank: usize,
-) -> Option<usize> {
+fn top_level_target(previous: &Code, code: &Code, top_def: bool, max_blank: usize) -> Option<usize> {
     let two = TOP_LEVEL_BLANKS.min(max_blank);
     if code.is_def() || code.is_class() || code.is_decorator() {
         return Some(if previous.is_decorator() { 0 } else { two });
@@ -97,10 +88,7 @@ fn next_top_def(code: &Code, top_def: bool) -> bool {
 
 /// Replaces the blank lines before the first comment of a run with the target count.
 fn with_blanks(run: Vec<Chunk>, target: usize) -> Vec<Chunk> {
-    let first_comment = run
-        .iter()
-        .position(|chunk| !chunk.is_blank())
-        .unwrap_or(run.len());
+    let first_comment = run.iter().position(|chunk| !chunk.is_blank()).unwrap_or(run.len());
     let mut result = Vec::new();
     if target > 0 {
         result.push(Chunk::Blank(target));
