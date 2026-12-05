@@ -2,6 +2,7 @@
 
 pub mod check;
 pub mod format;
+pub mod graph;
 pub mod language;
 pub mod regex;
 pub mod rule;

@@ -4,6 +4,7 @@ mod checks;
 mod common;
 mod core_checks;
 mod end_to_end;
+mod graph_cycles;
 mod engine;
 mod loading;
 mod metric_checks;
