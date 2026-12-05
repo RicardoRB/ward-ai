@@ -1,5 +1,5 @@
 //! The checks that read the scopes of a unit.
-use super::{scoped, scoped_unit, scoped_with_body};
+use super::{scoped, scoped_limit, scoped_unit, scoped_with_body};
 use crate::domain::checks as c;
 use crate::domain::checks::support::ScopedBoxed;
 use std::collections::BTreeMap;
@@ -51,6 +51,18 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "module-constant-name".to_owned(),
             scoped_unit(|| Box::new(c::module_constant_name)),
+        ),
+        (
+            "function-redefined".to_owned(),
+            scoped(|| Box::new(c::function_redefined)),
+        ),
+        (
+            "possibly-unused-variable".to_owned(),
+            scoped(|| Box::new(c::possibly_unused_variable)),
+        ),
+        (
+            "python-variable-distance".to_owned(),
+            scoped_limit("max", c::variable_distance),
         ),
         ("outside-scope".to_owned(), scoped_with_body(outside_scope)),
     ])

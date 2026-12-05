@@ -41,6 +41,18 @@ pub(crate) fn scoped_with_body(
     })
 }
 
+/// A scoped check with a limit in the rule body, which `{max}` in the message stands for.
+pub(crate) fn scoped_limit(key: &'static str, build: fn(usize) -> ScopedBoxed) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let max = body.integer(key)?;
+        let message = body.required("message")?.replace("{max}", &max.to_string());
+        Ok(BuiltCheck::Unit(Box::new(ScopedCheck::of_scopes(
+            message,
+            build(max),
+        ))))
+    })
+}
+
 /// A scoped check whose finder also reads the unit.
 pub(crate) fn scoped_unit(build: fn() -> UnitScopedBoxed) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {

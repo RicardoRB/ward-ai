@@ -31,6 +31,7 @@ mod returns;
 mod scoped1;
 mod scoped2;
 mod scoped3;
+mod scoped4;
 pub mod shapes;
 mod slots;
 mod stdlib;
@@ -63,5 +64,6 @@ pub use returns::{inconsistent_return_statements, statement_leaves, unreachable_
 pub use scoped1::*;
 pub use scoped2::*;
 pub use scoped3::*;
+pub use scoped4::*;
 pub use slots::*;
 pub use support::{Find, Hit};
