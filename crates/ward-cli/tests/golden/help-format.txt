@@ -1,0 +1,15 @@
+Usage: ward format [-hV] [--check] [--verbose] [-C=<dir>] [--format=<format>]
+                   [<path>...]
+Format the project's source files in Ward style.
+      [<path>...]         Files or folders to format (default: the whole
+                            project).
+  -C, --directory=<dir>   Run as if started in <dir> (default: current
+                            directory).
+      --check             Write nothing; exit 1 when a file needs formatting.
+      --format=<format>   Output format: text or json (default: text).
+  -h, --help              Show this help message and exit.
+  -V, --version           Print version information and exit.
+      --verbose           Enable diagnostic logs on stderr.
+
+Exit codes: 0 = formatted or already formatted, 1 = a file needs formatting
+(--check), 2 = error or a file was refused

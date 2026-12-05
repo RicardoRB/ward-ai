@@ -1,0 +1,39 @@
+version = 2
+
+[checks.ok]
+enabled = true
+uses = "command"
+command = ["echo", "hello"]
+profiles = ["default", "pre-push", "edit"]
+
+[checks.bad]
+enabled = true
+uses = "command"
+command = ["sh", "-c", "echo out; echo err >&2; exit 3"]
+profiles = ["default", "pre-push"]
+
+[checks.off]
+enabled = false
+uses = "command"
+command = ["true"]
+profiles = ["default"]
+
+[checks.lint]
+uses = "command"
+command = ["echo", "lint"]
+profiles = ["edit", "pre-push"]
+
+[checks.lint.paths]
+match = ["**/*.py"]
+full = ["lint.cfg"]
+args = ["--files", "{paths}"]
+
+[checks.docs]
+uses = "command"
+command = ["echo", "docs"]
+profiles = ["edit"]
+
+[checks.docs.paths]
+match = ["docs/**"]
+args = ["{paths}"]
+separator = ","

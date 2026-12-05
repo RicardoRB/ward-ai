@@ -1,0 +1,21 @@
+Usage: ward [-hV] [--verbose] [COMMAND]
+Ward is a quality gate orchestrator for AI coding agents.
+  -h, --help      Show this help message and exit.
+  -V, --version   Print version information and exit.
+      --verbose   Enable diagnostic logs on stderr.
+Commands:
+  detect           Detect the supported project in the current directory.
+  init             Create ward.toml with an interactive setup wizard.
+  check            Run all enabled quality gates from ward.toml.
+  integrate        Configure a supported coding-agent integration.
+  hook             Run an agent hook adapter.
+  doctor           Diagnose Ward project and integration prerequisites.
+  format           Format the project's source files in Ward style.
+  loop             Run bounded agent attempts followed by quality checks.
+  rules            List, show, enable and disable analysis rules.
+  vulnerabilities  Manage the advisory databases of the vulnerabilities check.
+  sbom             Write the CycloneDX 1.6 JSON software bill of materials of
+                     the project.
+  licenses         Write the third-party license notice of the project.
+
+Exit codes: 0 = ok, 1 = failed, 2 = error

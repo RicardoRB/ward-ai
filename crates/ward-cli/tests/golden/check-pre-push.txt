@@ -1,0 +1,17 @@
+Ward 0.12.4
+
+✓ ok
+✗ bad
+✓ lint
+
+Quality Gate: FAILED
+2 passed · 1 failed · 0 skipped
+
+Command:
+sh -c echo out; echo err >&2; exit 3
+
+Last 1 lines of stdout:
+out
+
+Last 1 lines of stderr:
+err
