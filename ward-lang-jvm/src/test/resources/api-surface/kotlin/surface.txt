@@ -1,0 +1,32 @@
+type shop.api.<top-level> object public final=true sealed=false abstract=false <> super=[] @top.kt:5:1
+  method getStarted public static=false final=true abstract=false default=false varargs=false <> () -> java.time.Instant?|java.time.Instant|java.time.Instant|true @top.kt:5:1
+  method helper package static=false final=true abstract=false default=false varargs=false <> (java.time.Instant|java.time.Instant|java.time.Instant|false) -> java.lang.String|java.lang.String|java.lang.String|false @top.kt:7:1
+  method later public static=false final=true abstract=false default=false varargs=false <> (java.time.Instant|java.time.Instant|java.time.Instant|false, long|long|long|false) -> java.time.Instant|java.time.Instant|java.time.Instant|false @top.kt:9:1
+type shop.api.Base class public final=false sealed=false abstract=true <> super=[] @types.kt:34:1
+  constructor <init> protected static=false final=false abstract=false default=false varargs=false <> (java.lang.String|java.lang.String|java.lang.String|false) -> void|void|void|false @types.kt:34:21
+  constructor <init> public static=false final=false abstract=false default=false varargs=false <> () -> void|void|void|false @types.kt:35:5
+  method getName public static=false final=true abstract=false default=false varargs=false <> () -> java.lang.String|java.lang.String|java.lang.String|false @types.kt:34:43
+  method describe public static=false final=false abstract=true default=false varargs=false <> () -> java.lang.String|java.lang.String|java.lang.String|false @types.kt:36:5
+  method hook public static=false final=false abstract=false default=false varargs=false <> () -> void|void|void|false @types.kt:37:5
+type shop.api.Event interface public final=false sealed=true abstract=true <E:in:[]> super=[] @types.kt:30:1
+  method accept public static=false final=false abstract=true default=false varargs=false <> (E|#C0|java.lang.Object|false) -> boolean|boolean|boolean|false @types.kt:31:5
+type shop.api.Order class public final=true sealed=false abstract=false <T:out:[java.lang.Comparable<T>|java.lang.Comparable<#C0>|java.lang.Comparable|false]; K::[java.lang.CharSequence|java.lang.CharSequence|java.lang.CharSequence|false, java.lang.Comparable<K>|java.lang.Comparable<#C1>|java.lang.Comparable|false]> super=[] @types.kt:7:1
+  constructor <init> public static=false final=false abstract=false default=false varargs=false <> (Id|Id|Id|false, java.util.List<java.lang.String>?|java.util.List<java.lang.String>|java.util.List|true, java.lang.String[]|java.lang.String[]|java.lang.String[]|false) -> void|void|void|false @types.kt:7:38
+  method getId public static=false final=true abstract=false default=false varargs=false <> () -> Id|Id|Id|false @types.kt:8:5
+  method getNotes package static=false final=true abstract=false default=false varargs=false <> () -> java.util.List<java.lang.String>?|java.util.List<java.lang.String>|java.util.List|true @types.kt:9:5
+  method setNotes package static=false final=true abstract=false default=false varargs=false <> (java.util.List<java.lang.String>?|java.util.List<java.lang.String>|java.util.List|true) -> void|void|void|false @types.kt:9:5
+  method getTags public static=false final=true abstract=false default=false varargs=false <> () -> java.lang.String|java.lang.String|java.lang.String|false @types.kt:10:5
+  method getCreated protected static=false final=false abstract=false default=false varargs=false <> () -> java.time.Instant?|java.time.Instant|java.time.Instant|true @types.kt:12:5
+  method getCounts public static=false final=true abstract=false default=false varargs=false <> () -> java.lang.Integer[]|java.lang.Integer[]|java.lang.Integer[]|false @types.kt:13:5
+  method getFlags public static=false final=true abstract=false default=false varargs=false <> () -> IntArray?|IntArray|IntArray|true @types.kt:14:5
+  method getHandler public static=false final=true abstract=false default=false varargs=false <> () -> ((T)->Unit)?|((T)->Unit)||true @types.kt:15:5
+  method setHandler public static=false final=true abstract=false default=false varargs=false <> (((T)->Unit)?|((T)->Unit)||true) -> void|void|void|false @types.kt:15:5
+  method getNested public static=false final=true abstract=false default=false varargs=false <> () -> java.util.Map<java.lang.String, java.util.List<T>>|java.util.Map<java.lang.String, java.util.List<#C0>>|java.util.Map|false @types.kt:16:5
+  method getPool public static=false final=true abstract=false default=false varargs=false <> () -> Executor?|Executor|Executor|true @types.kt:17:5
+  method map public static=false final=true abstract=false default=false varargs=false <R::[]> ((T)->R|(T)->R||false, R?|#M0|java.lang.Object|true=) -> java.util.List<R>|java.util.List<#M0>|java.util.List|false @types.kt:19:5
+  method weight package static=false final=true abstract=false default=false varargs=false <> (java.lang.Double?|java.lang.Double|java.lang.Double|true, int|int|int|false=) -> long|long|long|false @types.kt:21:5
+  method secret private static=false final=true abstract=false default=false varargs=false <> () -> void|void|void|false @types.kt:23:5
+  method extended public static=false final=true abstract=false default=false varargs=false <> (byte|byte|byte|false, java.lang.Short?|java.lang.Short|java.lang.Short|true) -> char|char|char|false @types.kt:25:5
+type shop.api.Order.Line class public final=true sealed=false abstract=false <> super=[] @types.kt:27:5
+  constructor <init> public static=false final=false abstract=false default=false varargs=false <> (float|float|float|false) -> void|void|void|false @types.kt:27:21
+  method getAmount public static=false final=true abstract=false default=false varargs=false <> () -> float|float|float|false @types.kt:27:22

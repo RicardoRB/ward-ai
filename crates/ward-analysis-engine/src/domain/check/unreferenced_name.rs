@@ -103,3 +103,62 @@ impl RuleCheck for UnreferencedNameCheck {
             .collect()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ward_analysis_api::domain::ir::{AnalysisLanguage, Span};
+
+    fn at(line: usize) -> Span {
+        Span::new(line, 1, line, 2, 0, 1).expect("span")
+    }
+
+    fn token(kind: &str, text: &str, line: usize) -> SyntaxNode {
+        let mut node = SyntaxNode::leaf(kind, at(line));
+        node.fields.insert("text".to_owned(), text.to_owned());
+        node
+    }
+
+    fn branch(kind: &str, line: usize, children: Vec<SyntaxNode>) -> SyntaxNode {
+        SyntaxNode { children, ..SyntaxNode::leaf(kind, at(line)) }
+    }
+
+    fn name(text: &str, line: usize) -> SyntaxNode {
+        branch("simpleIdentifier", line, vec![token("Identifier", text, line)])
+    }
+
+    /// `import demo.<last>` on `line`.
+    fn import(last: &str, line: usize) -> SyntaxNode {
+        let path = if last == "*" {
+            vec![name("demo", line), token("DOT", ".", line), token("MULT", "*", line)]
+        } else {
+            vec![name("demo", line), token("DOT", ".", line), name(last, line)]
+        };
+        branch("importHeader", line, vec![token("IMPORT", "import", line), branch("identifier", line, path)])
+    }
+
+    #[test]
+    fn the_kotlin_dialect_counts_names_after_a_dot_annotations_kdoc_and_conventions() {
+        let tree = branch(
+            "kotlinFile",
+            1,
+            vec![
+                import("Used", 1),
+                import("Unused", 2),
+                import("getValue", 3),
+                import("*", 4),
+                import("Documented", 5),
+                import("Test", 6),
+                token(COMMENT_KIND, "/** Reads [Documented]. */", 7),
+                token("AT_PRE_WS", "@Test", 8),
+                token("Identifier", "holder", 9),
+                token("DOT", ".", 9),
+                token("Identifier", "Used", 9),
+            ],
+        );
+        let unit = SourceUnit::new("a.kt", AnalysisLanguage::Kotlin, "x").expect("unit");
+        let check = UnreferencedNameCheck { message: "import of '{value}' is never used".to_owned(), kotlin: true };
+        let found: Vec<(usize, String)> = check.matches(&tree, &unit).into_iter().map(|hit| (hit.span.map_or(0, |span| span.start_line()), hit.message)).collect();
+        assert_eq!(found, [(2, "import of 'Unused' is never used".to_owned())]);
+    }
+}
