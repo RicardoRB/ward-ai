@@ -1,0 +1,44 @@
+version = 2
+
+[checks.tsc]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "npx tsc --noEmit --pretty false"
+
+[checks.vitest]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "npx vitest run --coverage"
+
+[checks.coverage]
+enabled = true
+profiles = ["pre-push", "ci"]
+uses = "coverage"
+minimum = 85
+minimum-branches = 75
+
+[checks.stryker]
+enabled = true
+profiles = ["ci"]
+command = "npx stryker run"
+
+[checks.ward-format]
+enabled = true
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward-format"
+
+[checks.ward-format.paths]
+match = ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"]
+full = [".editorconfig"]
+
+[checks.ward]
+enabled = true
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward"
+
+[[checks.ward.layers]]
+from = ["controller"]
+forbidden = ["repository"]
+
+[checks.ward.cycles]
+roots = ["src"]

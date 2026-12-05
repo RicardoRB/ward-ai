@@ -129,6 +129,8 @@ impl BuildTool {
             BuildTool::SwiftPm => "swift",
             BuildTool::Xcode | BuildTool::Tuist | BuildTool::XcodeGen => "xcodebuild",
             BuildTool::None => "",
+            BuildTool::Yarn => "yarn",
+            BuildTool::Bun => "bun",
             other => other.display_name(),
         }
     }
@@ -139,6 +141,8 @@ impl BuildTool {
 pub enum TaskRunner {
     None,
     Turbo,
+    /// A member of a Turborepo workspace, whose root installs its dependencies.
+    TurboMember,
 }
 
 impl TaskRunner {
@@ -146,7 +150,7 @@ impl TaskRunner {
     pub fn display_name(self) -> Option<&'static str> {
         match self {
             TaskRunner::None => Option::None,
-            TaskRunner::Turbo => Some("Turborepo"),
+            TaskRunner::Turbo | TaskRunner::TurboMember => Some("Turborepo"),
         }
     }
 }
@@ -166,6 +170,8 @@ pub struct Project {
     pub task_runner: TaskRunner,
     /// The nearest enclosing directory with a `.git` entry, else the project root.
     pub repository_root: PathBuf,
+    /// The Xcode scheme `ward init --scheme` names, instead of the one shared scheme.
+    pub xcode_scheme: Option<String>,
 }
 
 impl Project {
@@ -180,6 +186,7 @@ impl Project {
             task_runner: TaskRunner::None,
             repository_root: root.clone(),
             root,
+            xcode_scheme: None,
         }
     }
 
