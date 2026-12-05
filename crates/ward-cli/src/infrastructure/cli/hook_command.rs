@@ -254,8 +254,8 @@ fn failure_text(report: &CheckReport) -> String {
 }
 
 /// A gate result in the record form 0.12.x printed (`GateResult.toString()`), findings included,
-/// since the agent reads this text to fix them. shortcut: finding steps print as their count, the
-/// sections and prerequisite as empty; upgrade if an agent needs them.
+/// since the agent reads this text to fix them. A prerequisite is always an executable: the Rust
+/// build reports no runtime prerequisite.
 fn record(result: &GateResult) -> String {
     let optional = |value: Option<&str>| value.map_or_else(|| "null".to_owned(), str::to_owned);
     let number = |value: Option<u32>| value.map_or_else(|| "null".to_owned(), |n| n.to_string());
@@ -271,7 +271,7 @@ fn record(result: &GateResult) -> String {
             number(finding.line),
             number(finding.column),
             optional(finding.help_uri.as_deref()),
-            finding.path.iter().map(|step| format!("{}:{}:{} {}", step.file, step.line, step.column, step.message)).collect::<Vec<_>>().join(", "),
+            finding.path.iter().map(|step| format!("FindingStep[file={}, line={}, column={}, message={}]", step.file, step.line, step.column, step.message)).collect::<Vec<_>>().join(", "),
             optional(finding.confidence.as_deref()),
             finding.assumptions.join(", "),
         )
@@ -282,7 +282,7 @@ fn record(result: &GateResult) -> String {
         GateScope::Full => "FULL",
     });
     format!(
-        "GateResult[name={}, type={}, status={}, command=[{}], exitCode={}, duration={}, stdout={}, stderr={}, summary={}, errors={}, warnings={}, findings=GateFindings[items=[{}], total={}, limit={}], scope={scope}, prerequisite=null, sections=[]]",
+        "GateResult[name={}, type={}, status={}, command=[{}], exitCode={}, duration={}, stdout={}, stderr={}, summary={}, errors={}, warnings={}, findings=GateFindings[items=[{}], total={}, limit={}], scope={scope}, prerequisite={}, sections=[{}]]",
         result.name,
         result.gate_type,
         result.status.name(),
@@ -297,6 +297,8 @@ fn record(result: &GateResult) -> String {
         findings.join(", "),
         result.findings.items().len(),
         result.findings.limit(),
+        result.prerequisite.as_ref().map_or_else(|| "null".to_owned(), |missing| format!("GatePrerequisite[kind=EXECUTABLE, executable={}, required=null, detected=null, remediation={}]", missing.executable, missing.remediation)),
+        result.sections.iter().map(|section| format!("GateSection[name={}, errors={}, warnings={}]", section.name, section.errors, section.warnings)).collect::<Vec<_>>().join(", "),
     )
 }
 

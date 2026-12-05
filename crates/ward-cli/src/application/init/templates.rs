@@ -4,7 +4,8 @@
 use crate::domain::command_type;
 use crate::domain::gate_definitions::{phase, Phase};
 use crate::domain::init::{marker, GateOption, Preset, WardArchitecture};
-use crate::domain::project::{Language, Project, Toolchain};
+use crate::domain::project::{BuildTool, Language, Project, Toolchain};
+use ward_native_gates::domain::build_policy::BuildRule;
 
 pub const WARD_FORMAT: &str = "ward-format";
 pub const EDITORCONFIG: &str = ".editorconfig";
@@ -58,6 +59,11 @@ fn append_gate(content: &mut String, gate: &GateOption, preset: Option<Preset>, 
             content.push_str(&format!("{key} = {}\n", if numeric { value.clone() } else { quoted(value) }));
         }
     }
+    // The OpenAPI lint and diff analyze the whole spec, so editing it runs them and other edits skip them.
+    let spec = gate.settings.iter().find(|(key, _)| key == "spec").filter(|_| id == "openapi-lint" || id == "openapi-diff");
+    if let Some((_, spec)) = spec {
+        content.push_str(&format!("\n[checks.{id}.paths]\nmatch = [{}]\n", quoted(spec)));
+    }
     if id == WARD_FORMAT {
         let globs = source_globs(&project.languages);
         if !globs.is_empty() {
@@ -78,7 +84,9 @@ fn append_command(content: &mut String, gate: &GateOption) {
 
 fn append_ward(content: &mut String, architecture: &WardArchitecture) {
     content.push_str(&format!("\n[checks.ward]\nenabled = true\nprofiles = [{EVERY_PROFILE}]\nuses = \"ward\"\n"));
-    content.push_str(&format!("\n[[checks.ward.layers]]\nfrom = {}\nforbidden = {}\n", names(&architecture.from), names(&architecture.forbidden)));
+    if !architecture.from.is_empty() {
+        content.push_str(&format!("\n[[checks.ward.layers]]\nfrom = {}\nforbidden = {}\n", names(&architecture.from), names(&architecture.forbidden)));
+    }
     if !architecture.cycle_roots.is_empty() {
         content.push_str(&format!("\n[checks.ward.cycles]\nroots = {}\n", names(&architecture.cycle_roots)));
     }
@@ -149,8 +157,8 @@ pub fn editorconfig(languages: &[Language]) -> String {
 
 /// `ward-rules.toml`: the preset and the languages of Ward's own rules. A project that is neither
 /// Node, .NET nor Rust lists `java` when it has no JVM language, and every list ends with `swift`,
-/// as 0.12.x writes it.
-pub fn ward_rules(preset: Option<Preset>, project: &Project) -> String {
+/// as 0.12.x writes it. With the build-policy gate, a strict preset includes the build rules.
+pub fn ward_rules(preset: Option<Preset>, project: &Project, build_policy: bool) -> String {
     let chosen = preset.unwrap_or(Preset::Standard);
     let has = |language: Language| project.languages.contains(&language);
     let mut ids: Vec<&str> = Vec::new();
@@ -171,13 +179,47 @@ pub fn ward_rules(preset: Option<Preset>, project: &Project) -> String {
     ids.push("swift");
     let languages: Vec<String> = ids.iter().map(|id| format!("\"{id}\"")).collect();
     let hidden_field = if chosen == Preset::Strict && ids.contains(&"java") { "\n[rules.java.hidden-field]\nignore-constructor-parameter = true\nignore-setter = true\n" } else { "" };
-    format!("{}version = 1\n\n[select]\npreset = \"{}\"\nlanguages = [{}]\n{hidden_field}", marker(preset), chosen.id(), languages.join(", "))
+    let jvm = ids.contains(&"java") || ids.contains(&"kotlin");
+    let include = if build_policy && Preset::strict_gates(Some(chosen)) { build_rules(project.build_tool == BuildTool::Maven && jvm) } else { String::new() };
+    format!("{}version = 1\n\n[select]\npreset = \"{}\"\nlanguages = [{}]\n{include}{hidden_field}", marker(preset), chosen.id(), languages.join(", "))
+}
+
+/// The build rules a strict preset includes; only Maven reports the versions requested before
+/// mediation, so only Maven gets the two dependency-inventory rules.
+fn build_rules(maven: bool) -> String {
+    let rules: Vec<String> = BuildRule::ALL.into_iter().filter(|rule| maven || rule.strict()).map(|rule| format!("\"build.{}\"", rule.rule_name())).collect();
+    format!("include = [{}]\n", rules.join(", "))
+}
+
+pub const ARCHITECTURE_FILE: &str = "ward-architecture.toml";
+pub const ARCHITECTURE_BEGIN: &str = "#:schema https://ricardorb.github.io/ward-ai/schemas/ward-architecture.schema.json";
+pub const ARCHITECTURE_END: &str = "# because = \"the domain must not know the framework\"";
+const ARCHITECTURE_TESTS: &str = "[\"src/test/**\", \"**/src/test/**\", \"Tests/**\", \"**/Tests/**\"]";
+const ARCHITECTURE_EXTERNAL: &str = "# `external` names code outside the project by the package or module it is imported with.\n# Remove the `# ` to use it, with your own names:\n# [[rule]]\n# name = \"domain-is-framework-free\"\n# select = { directories = [\"domain\"] }\n# must-not-depend-on = { external = [\"org.springframework\", \"express\", \"django\"] }\n";
+
+/// The body of the `ward-architecture.toml` init writes once for `style`: one rule the layer table
+/// of the style does not state, pointing inward, and an example of the `external` selector.
+/// `layers` is the style's boundary, empty for a project without layer tables.
+pub fn architecture_file(style: &str, layers: &(Vec<String>, Vec<String>)) -> String {
+    let header = format!("# Architecture rules of this project, checked by the ward gate. `ward init` wrote this file\n# once for the {style} style; it is yours now, and init never changes it again. The boundary of\n# the style itself is in [[checks.ward.layers]] of ward.toml.\nversion = 1\n\n");
+    let (from, forbidden) = layers;
+    if from.is_empty() {
+        return format!("{header}{ARCHITECTURE_EXTERNAL}");
+    }
+    let owned = |names: &[&str]| names.iter().map(|name| (*name).to_owned()).collect::<Vec<_>>();
+    let (name, select, avoid, because) = match style {
+        "hexagonal" => ("domain-is-innermost", owned(&["domain"]), owned(&["application"]), "the application calls the domain, and the domain calls nothing above it"),
+        "clean" => ("entities-do-not-know-use-cases", from.clone(), owned(&["usecase", "usecases", "application"]), "use cases call the entities, not the reverse"),
+        _ => ("lower-layers-do-not-call-controllers", std::iter::once("service".to_owned()).chain(forbidden.iter().cloned()).collect(), from.clone(), "a controller calls the layers below it, not the reverse"),
+    };
+    let quoted = |names: &[String]| names.iter().map(|name| format!("\"{name}\"")).collect::<Vec<_>>().join(", ");
+    format!("{header}[[rule]]\nname = \"{name}\"\nselect = {{ directories = [{}], exclude-paths = {ARCHITECTURE_TESTS} }}\nmust-not-depend-on = {{ directories = [{}] }}\nbecause = \"{because}\"\nallow-empty = true\n\n{ARCHITECTURE_EXTERNAL}", quoted(&select), quoted(&avoid))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::project::{BuildTool, Framework};
+    use crate::domain::project::Framework;
     use std::path::PathBuf;
 
     fn python() -> Project {
@@ -194,8 +236,10 @@ mod tests {
         assert!(text.contains("[checks.ward-format.paths]\nmatch = [\"**/*.py\"]\nfull = [\".editorconfig\"]\n"));
         assert!(text.ends_with("[checks.ward.cycles]\nroots = [\"x\"]\n"));
         assert!(editorconfig(&[Language::Python, Language::Java]).ends_with("[*.java]\nindent_size = 4\n\n[*.java]\nward_continuation_indent_size = 8\n\n[*.py]\nindent_size = 4\nward_max_blank_lines = 2\n"));
-        assert_eq!(ward_rules(None, &project), "# managed-by: ward\nversion = 1\n\n[select]\npreset = \"standard\"\nlanguages = [\"java\", \"python\", \"swift\"]\n");
-        assert!(ward_rules(Some(Preset::Strict), &project).ends_with("ignore-setter = true\n"));
+        assert_eq!(ward_rules(None, &project, true), "# managed-by: ward\nversion = 1\n\n[select]\npreset = \"standard\"\nlanguages = [\"java\", \"python\", \"swift\"]\n");
+        assert!(ward_rules(Some(Preset::Strict), &project, false).ends_with("ignore-setter = true\n"));
+        let maven = Project { languages: vec![Language::Java], ..Project::new(PathBuf::from("/p"), Language::Java, BuildTool::Maven, Framework::None) };
+        assert!(ward_rules(Some(Preset::Agent), &maven, true).ends_with("\"build.duplicate-dependency-declaration\", \"build.dependency-convergence\", \"build.require-upper-bound\"]\n"));
         assert_eq!(profiles("mutmut"), "\"ci\"");
     }
 }

@@ -3,6 +3,7 @@
 
 use crate::domain::finding::{Finding, GateSection};
 use crate::domain::gate::{CheckReport, GateResult, GateStatus, OutputVisibility, SeverityThreshold};
+use crate::domain::learning::LearningOutcome;
 use crate::domain::gate_definitions;
 
 /// Output lines kept per stream.
@@ -70,12 +71,17 @@ fn finished(result: &GateResult) -> String {
 }
 
 /// The status, the tally and the details of every gate that ran and did not pass.
-pub fn summary(report: &CheckReport, threshold: SeverityThreshold) -> String {
+/// The closing summary; `learning` adds the repeated failures `--learn-after` found.
+pub fn summary(report: &CheckReport, threshold: SeverityThreshold, learning: Option<&LearningOutcome>) -> String {
     let mut text = format!(
         "\nQuality Gate: {}\n{}\n",
         report.status_name(),
         tally(report)
     );
+    if let Some(prompts) = learning.map(|outcome| &outcome.prompts).filter(|prompts| !prompts.is_empty()) {
+        text.push_str("\nLearning\n");
+        prompts.iter().for_each(|prompt| text.push_str(&format!("• {} ({} occurrences): {}\n", gate_definitions::display_name(&prompt.gate), prompt.occurrences, prompt.instruction())));
+    }
     for result in report.results.iter().filter(|r| !matches!(r.status, GateStatus::Passed | GateStatus::Skipped)) {
         text.push_str(&failure(result, threshold));
     }
@@ -208,12 +214,20 @@ mod tests {
     }
 
     #[test]
+    fn learning_prompts_follow_the_tally() {
+        let prompt = crate::domain::learning::LearningPrompt { key: "ruff:E501".to_owned(), gate: "ruff".to_owned(), rule: "E501".to_owned(), occurrences: 3, summary: "long".to_owned() };
+        let outcome = LearningOutcome { prompts: vec![prompt.clone()], ..LearningOutcome::default() };
+        let text = summary(&report(vec![GateResult::new("ok", GateStatus::Passed)]), SeverityThreshold::Warning, Some(&outcome));
+        assert!(text.ends_with(&format!("skipped\n\nLearning\n• {} (3 occurrences): {}\n", gate_definitions::display_name("ruff"), prompt.instruction())), "{text}");
+    }
+
+    #[test]
     fn a_failed_gate_names_its_error_count_and_the_tally_adds_the_counts_of_all_gates() {
         let counted = GateResult { errors: Some(2), warnings: Some(1), ..GateResult::new("fmt", GateStatus::Failed) };
         assert_eq!(gate_line(&counted), "✗ fmt — 2 errors");
         let vulnerabilities = GateResult { summary: Some("db of today".to_owned()), ..GateResult::new("v", GateStatus::Passed).with_type("vulnerabilities") };
         assert_eq!(gate_line(&vulnerabilities), "✓ v — db of today");
-        let text = summary(&report(vec![counted, GateResult::new("ok", GateStatus::Passed)]), SeverityThreshold::Warning);
+        let text = summary(&report(vec![counted, GateResult::new("ok", GateStatus::Passed)]), SeverityThreshold::Warning, None);
         assert!(text.contains("1 passed · 1 failed · 0 skipped (2 errors · 1 warnings)\n"), "{text}");
     }
 
@@ -222,7 +236,7 @@ mod tests {
         let mut items: Vec<Finding> = (1..=3).map(|n| finding(FindingSeverity::Error, Some("a.py"), Some(n), Some(1))).collect();
         items.push(finding(FindingSeverity::Note, Some("a.py"), Some(9), Some(1)));
         let failed = GateResult { findings: GateFindings::of(items).with_limit(2), ..GateResult::new("ward", GateStatus::Failed) };
-        let text = summary(&report(vec![failed]), SeverityThreshold::Warning);
+        let text = summary(&report(vec![failed]), SeverityThreshold::Warning, None);
         let expected = "\nCommand:\n\n  error a.py:1:1 ward:python/x msg\n  error a.py:2:1 ward:python/x msg\n  … 1 more\n  (1 below --severity warning; --severity info shows them)\n";
         assert!(text.ends_with(expected), "{text}");
     }
@@ -236,7 +250,7 @@ mod tests {
             prerequisite: Some(Prerequisite { executable: "tool".to_owned(), remediation: "Install tool.".to_owned() }),
             ..GateResult::new("g", GateStatus::Failed)
         };
-        let text = summary(&report(vec![GateResult::new("ok", GateStatus::Passed), failed]), SeverityThreshold::Warning);
+        let text = summary(&report(vec![GateResult::new("ok", GateStatus::Passed), failed]), SeverityThreshold::Warning, None);
         assert_eq!(
             text,
             "\nQuality Gate: FAILED\n1 passed · 1 failed · 0 skipped\n\nCommand:\ntool --x\nInstall tool.\n\nLast 2 lines of stdout:\na\nb\n"
@@ -254,7 +268,7 @@ mod tests {
 
     #[test]
     fn a_passing_report_has_no_details_and_the_header_names_the_version() {
-        let text = summary(&report(vec![GateResult::new("ok", GateStatus::Passed)]), SeverityThreshold::Info);
+        let text = summary(&report(vec![GateResult::new("ok", GateStatus::Passed)]), SeverityThreshold::Info, None);
         assert_eq!(text, "\nQuality Gate: PASSED\n1 passed · 0 failed · 0 skipped\n");
         assert_eq!(header("1.2.3"), "Ward 1.2.3\n\n");
     }
