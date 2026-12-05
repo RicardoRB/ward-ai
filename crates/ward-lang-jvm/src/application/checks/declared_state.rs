@@ -9,6 +9,7 @@ use crate::domain::checks::equals_inheritance::{self, Mode};
 use crate::domain::checks::exposed_state::{self, Criteria};
 use crate::domain::checks::inherited_signature::{self, Mode as SignatureMode};
 use crate::domain::checks::inner_class_use;
+use crate::domain::checks::integer_arithmetic::{self, Mode as ArithmeticMode};
 use crate::domain::checks::literal_argument::{self, Mode as LiteralMode};
 use crate::domain::checks::related_types::{self, Comparison, Pair};
 use crate::domain::checks::support::{TypedCheck, TypedHitCheck};
@@ -43,6 +44,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "invalid-literal-argument".to_owned(),
             CheckFactory::new(literal_argument),
+        ),
+        (
+            "integer-arithmetic".to_owned(),
+            CheckFactory::new(integer_arithmetic),
         ),
         (
             "close-resource".to_owned(),
@@ -212,4 +217,15 @@ fn literal_argument(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     let find = literal_argument::literal_argument(mode, &body.required("call")?)
         .map_err(BodyError::Invalid)?;
     built(body, find)
+}
+
+fn integer_arithmetic(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let mode = ArithmeticMode::named(&body.required("mode")?)
+        .ok_or_else(|| BodyError::Invalid("unknown integer-arithmetic mode".to_owned()))?;
+    let check = TypedCheck::new(
+        body.required("message")?,
+        integer_arithmetic::need(),
+        integer_arithmetic::integer_arithmetic(mode),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }

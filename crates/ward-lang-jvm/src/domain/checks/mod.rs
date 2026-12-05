@@ -39,6 +39,7 @@ pub mod inherited;
 pub mod inherited_signature;
 pub mod initialization;
 pub mod inner_class_use;
+pub mod integer_arithmetic;
 pub mod javadoc;
 pub mod javadoc_layout;
 pub mod javadoc_more;
