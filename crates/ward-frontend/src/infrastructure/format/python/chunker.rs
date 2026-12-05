@@ -33,7 +33,12 @@ pub(super) struct Chunker<'a> {
 impl<'a> Chunker<'a> {
     /// A chunker for a source text with `\n` line endings: `units` are its UTF-16 units, `indent_unit`
     /// is the text of one level and `max_blank` the most blank lines kept in a row.
-    pub(super) fn new(source: &'a str, units: &'a [u16], indent_unit: &'a str, max_blank: usize) -> Self {
+    pub(super) fn new(
+        source: &'a str,
+        units: &'a [u16],
+        indent_unit: &'a str,
+        max_blank: usize,
+    ) -> Self {
         Self {
             units,
             lines: source.split('\n').collect(),
@@ -119,7 +124,11 @@ impl<'a> Chunker<'a> {
             self.indent_pending = false;
         }
         self.resolve_pending();
-        self.line = Some(Line::new(self.units, self.columns.len() - 1, self.indent_unit));
+        self.line = Some(Line::new(
+            self.units,
+            self.columns.len() - 1,
+            self.indent_unit,
+        ));
     }
 
     fn finish_line(&mut self) {
@@ -132,7 +141,9 @@ impl<'a> Chunker<'a> {
         if self.chunks.is_empty() {
             return;
         }
-        let kept = self.blank_between(self.last_end, line_number).min(self.max_blank);
+        let kept = self
+            .blank_between(self.last_end, line_number)
+            .min(self.max_blank);
         if kept > 0 {
             self.chunks.push(Chunk::Blank(kept));
         }
@@ -141,7 +152,11 @@ impl<'a> Chunker<'a> {
     /// Counts the blank lines strictly between two lines.
     fn blank_between(&self, from: usize, to: usize) -> usize {
         (from + 1..to)
-            .filter(|number| self.lines.get(number - 1).is_some_and(|line| is_blank(line)))
+            .filter(|number| {
+                self.lines
+                    .get(number - 1)
+                    .is_some_and(|line| is_blank(line))
+            })
             .count()
     }
 

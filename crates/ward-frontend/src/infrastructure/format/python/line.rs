@@ -118,8 +118,16 @@ impl<'a> Line<'a> {
         ]);
         Chunk::Code(Code {
             depth: self.depth,
-            first: self.tokens.first().map(|t| t.text.clone()).unwrap_or_default(),
-            second: self.tokens.get(1).map(|t| t.text.clone()).unwrap_or_default(),
+            first: self
+                .tokens
+                .first()
+                .map(|t| t.text.clone())
+                .unwrap_or_default(),
+            second: self
+                .tokens
+                .get(1)
+                .map(|t| t.text.clone())
+                .unwrap_or_default(),
             opens_block: self.tokens.last().is_some_and(|t| t.text == COLON),
             doc: indented,
         })
@@ -184,7 +192,11 @@ impl<'a> Line<'a> {
         if !frame.is_root() && prev.text == COMMA {
             return Sep::Line;
         }
-        let before_previous = self.tokens.len().checked_sub(2).and_then(|i| self.tokens.get(i));
+        let before_previous = self
+            .tokens
+            .len()
+            .checked_sub(2)
+            .and_then(|i| self.tokens.get(i));
         if spacing::space(before_previous, prev, next, frame) {
             Sep::Space
         } else {

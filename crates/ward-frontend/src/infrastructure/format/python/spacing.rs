@@ -72,7 +72,12 @@ fn is_unary(before: Option<&Entry>, operator: &str) -> bool {
 }
 
 /// Whether a space goes between two tokens of one line.
-pub(super) fn space(before_previous: Option<&Entry>, previous: &Entry, next: &Entry, frame: &Frame) -> bool {
+pub(super) fn space(
+    before_previous: Option<&Entry>,
+    previous: &Entry,
+    next: &Entry,
+    frame: &Frame,
+) -> bool {
     let (prev, next_text) = (previous.text.as_str(), next.text.as_str());
     if frame.is_parenthesis() && (prev == EQUALS || next_text == EQUALS) {
         return frame.annotated();
@@ -147,7 +152,12 @@ mod tests {
         assert!(!space(None, &name("a"), &symbol(","), &root));
         assert!(space(None, &symbol(","), &name("b"), &root));
         assert!(space(None, &symbol(":"), &name("b"), &root));
-        assert!(!space(None, &symbol(":"), &name("b"), &Frame::bracket("[", true)));
+        assert!(!space(
+            None,
+            &symbol(":"),
+            &name("b"),
+            &Frame::bracket("[", true)
+        ));
     }
 
     #[test]
@@ -185,7 +195,10 @@ mod tests {
     #[test]
     fn value_ends_and_subscripts_follow_the_token_kind() {
         assert!(is_value_end(Some(&name("x"))) && !is_value_end(Some(&name("if"))));
-        assert!(is_value_end(Some(&entry("NUMBER", "1"))) && is_value_end(Some(&entry("STRING", "'a'"))));
+        assert!(
+            is_value_end(Some(&entry("NUMBER", "1")))
+                && is_value_end(Some(&entry("STRING", "'a'")))
+        );
         assert!(is_value_end(Some(&symbol("True"))) && is_value_end(Some(&symbol(")"))));
         assert!(!is_value_end(Some(&symbol("+"))) && !is_value_end(None));
         assert!(is_subscript("[", Some(&name("x"))) && !is_subscript("(", Some(&name("x"))));

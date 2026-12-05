@@ -201,9 +201,15 @@ mod tests {
         let entries = entries_of("x = 1  # one \n# own\ny = 2\n");
         let comments: Vec<&Entry> = entries.iter().filter(|e| e.kind == Kind::Comment).collect();
         assert_eq!(comments.len(), 2);
-        assert_eq!((comments[0].text.as_str(), comments[0].own_line), ("# one", false));
+        assert_eq!(
+            (comments[0].text.as_str(), comments[0].own_line),
+            ("# one", false)
+        );
         assert_eq!((comments[0].line, comments[0].column), (1, 7));
-        assert_eq!((comments[1].text.as_str(), comments[1].own_line), ("# own", true));
+        assert_eq!(
+            (comments[1].text.as_str(), comments[1].own_line),
+            ("# own", true)
+        );
         assert_eq!(comments[1].line, 2);
     }
 
@@ -213,7 +219,9 @@ mod tests {
         let names: Vec<&str> = entries.iter().map(Entry::type_name).collect();
         assert_eq!(
             names,
-            ["'if'", "NAME", "':'", "NEWLINE", "INDENT", "NAME", "NEWLINE", "DEDENT"]
+            [
+                "'if'", "NAME", "':'", "NEWLINE", "INDENT", "NAME", "NEWLINE", "DEDENT"
+            ]
         );
         assert!(entries[3].is_line_break() && !entries[0].is_line_break());
     }

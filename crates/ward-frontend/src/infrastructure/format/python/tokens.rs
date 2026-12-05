@@ -64,8 +64,12 @@ pub(super) fn shape(source: &str) -> Result<Shape, usize> {
 /// The line where `Python3Parser` first had to conjure a token (`<missing INDENT>`): the frontend
 /// keeps those tokens in the tree, and the parser reports the error at the token that follows.
 fn missing_token_line(tokens: &[TokenLeaf]) -> Option<usize> {
-    let first = tokens.iter().position(|token| token.kind.starts_with(MISSING))?;
-    let next = tokens[first..].iter().find(|token| !token.kind.starts_with(MISSING));
+    let first = tokens
+        .iter()
+        .position(|token| token.kind.starts_with(MISSING))?;
+    let next = tokens[first..]
+        .iter()
+        .find(|token| !token.kind.starts_with(MISSING));
     Some(next.unwrap_or(&tokens[first]).line)
 }
 
