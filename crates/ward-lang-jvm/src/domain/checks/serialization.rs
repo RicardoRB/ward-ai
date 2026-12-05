@@ -14,31 +14,87 @@ const RESTORERS: [&str; 2] = ["readObject", "readResolve"];
 const CUSTOM: [&str; 2] = ["readObject", "writeObject"];
 const SEVERAL: usize = 2;
 const NOT_SERIALIZABLE: [&str; 32] = [
-    "Thread", "InputStream", "OutputStream", "Reader", "Writer", "FileInputStream", "FileOutputStream",
-    "FileReader", "FileWriter", "BufferedReader", "BufferedWriter", "PrintStream", "PrintWriter", "Socket",
-    "ServerSocket", "Process", "ProcessBuilder", "Connection", "Statement", "PreparedStatement", "ResultSet",
-    "Optional", "Stream", "Iterator", "Scanner", "Matcher", "ExecutorService", "ThreadLocal", "Lock",
-    "ReentrantLock", "Timer", "Logger",
+    "Thread",
+    "InputStream",
+    "OutputStream",
+    "Reader",
+    "Writer",
+    "FileInputStream",
+    "FileOutputStream",
+    "FileReader",
+    "FileWriter",
+    "BufferedReader",
+    "BufferedWriter",
+    "PrintStream",
+    "PrintWriter",
+    "Socket",
+    "ServerSocket",
+    "Process",
+    "ProcessBuilder",
+    "Connection",
+    "Statement",
+    "PreparedStatement",
+    "ResultSet",
+    "Optional",
+    "Stream",
+    "Iterator",
+    "Scanner",
+    "Matcher",
+    "ExecutorService",
+    "ThreadLocal",
+    "Lock",
+    "ReentrantLock",
+    "Timer",
+    "Logger",
 ];
 const SERVLETS: [&str; 2] = ["HttpServlet", "GenericServlet"];
-const ACTIONS: [&str; 4] = ["Action", "DispatchAction", "LookupDispatchAction", "MappingDispatchAction"];
+const ACTIONS: [&str; 4] = [
+    "Action",
+    "DispatchAction",
+    "LookupDispatchAction",
+    "MappingDispatchAction",
+];
 const MUTABLE: [&str; 21] = [
-    "List", "ArrayList", "LinkedList", "Map", "HashMap", "TreeMap", "LinkedHashMap", "Set", "HashSet", "TreeSet",
-    "LinkedHashSet", "Collection", "Queue", "Deque", "ArrayDeque", "Vector", "Hashtable", "Date", "Calendar",
-    "StringBuilder", "StringBuffer",
+    "List",
+    "ArrayList",
+    "LinkedList",
+    "Map",
+    "HashMap",
+    "TreeMap",
+    "LinkedHashMap",
+    "Set",
+    "HashSet",
+    "TreeSet",
+    "LinkedHashSet",
+    "Collection",
+    "Queue",
+    "Deque",
+    "ArrayDeque",
+    "Vector",
+    "Hashtable",
+    "Date",
+    "Calendar",
+    "StringBuilder",
+    "StringBuffer",
 ];
 
 /// The simple name of a type text: `List` for `java.util.List<String>`.
 pub fn simple(written: &str) -> String {
     let bare = match (written.find('<'), written.rfind('>')) {
-        (Some(open), Some(close)) if close > open => format!("{}{}", &written[..open], &written[close + 1..]),
+        (Some(open), Some(close)) if close > open => {
+            format!("{}{}", &written[..open], &written[close + 1..])
+        }
         _ => written.to_owned(),
     };
     bare.rsplit('.').next().unwrap_or(&bare).to_owned()
 }
 
 fn extends_type(class: &SyntaxNode) -> Option<String> {
-    class.children.windows(2).find(|pair| pair[0].kind == "'extends'").map(|pair| text(&pair[1]))
+    class
+        .children
+        .windows(2)
+        .find(|pair| pair[0].kind == "'extends'")
+        .map(|pair| text(&pair[1]))
 }
 
 fn implemented(class: &SyntaxNode) -> Vec<String> {
@@ -53,7 +109,9 @@ fn implemented(class: &SyntaxNode) -> Vec<String> {
 }
 
 fn implements_serializable(class: &SyntaxNode) -> bool {
-    implemented(class).iter().any(|name| SERIALIZABLE.contains(&name.as_str()))
+    implemented(class)
+        .iter()
+        .any(|name| SERIALIZABLE.contains(&name.as_str()))
 }
 
 fn field_members(class: &SyntaxNode) -> Vec<(&SyntaxNode, &SyntaxNode)> {
@@ -62,7 +120,11 @@ fn field_members(class: &SyntaxNode) -> Vec<(&SyntaxNode, &SyntaxNode)> {
     };
     members::members(body)
         .into_iter()
-        .filter_map(|member| members::declaration(member).filter(|d| d.kind == FIELD).map(|d| (member, d)))
+        .filter_map(|member| {
+            members::declaration(member)
+                .filter(|d| d.kind == FIELD)
+                .map(|d| (member, d))
+        })
         .collect()
 }
 
@@ -148,7 +210,11 @@ fn local_non_serializable(root: &SyntaxNode) -> BTreeSet<String> {
 
 fn field_type(declaration: &SyntaxNode) -> String {
     let written = type_text(declaration);
-    if written.contains('[') { String::new() } else { simple(&written) }
+    if written.contains('[') {
+        String::new()
+    } else {
+        simple(&written)
+    }
 }
 
 /// A non-transient instance field of a serializable class whose type is known not to be.
@@ -174,16 +240,31 @@ pub fn bad_serializable_field() -> FindBoxed {
 }
 
 fn framework_import(root: &SyntaxNode, struts: bool) -> bool {
-    let prefix = if struts { "importorg.apache.struts" } else { "import(?:javax|jakarta).servlet" };
-    let pattern = JavaRegex::new(&format!("^{prefix}.*")).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
-    visits(root, &|k| k == "importDeclaration").into_iter().any(|v| pattern.is_whole_match(&text(v.node)))
+    let prefix = if struts {
+        "importorg.apache.struts"
+    } else {
+        "import(?:javax|jakarta).servlet"
+    };
+    let pattern = JavaRegex::new(&format!("^{prefix}.*"))
+        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"));
+    visits(root, &|k| k == "importDeclaration")
+        .into_iter()
+        .any(|v| pattern.is_whole_match(&text(v.node)))
 }
 
 fn is_framework(class: &SyntaxNode, imported: bool, struts: bool) -> bool {
     let superclass = extends_type(class).unwrap_or_default();
     let name = simple(&superclass);
-    let named = if struts { ACTIONS.contains(&name.as_str()) } else { SERVLETS.contains(&name.as_str()) };
-    let qualified = if struts { superclass.starts_with("org.apache.struts.") } else { superclass.contains("servlet.") };
+    let named = if struts {
+        ACTIONS.contains(&name.as_str())
+    } else {
+        SERVLETS.contains(&name.as_str())
+    };
+    let qualified = if struts {
+        superclass.starts_with("org.apache.struts.")
+    } else {
+        superclass.contains("servlet.")
+    };
     named && (imported || qualified)
 }
 
@@ -193,7 +274,11 @@ fn servlet_reported(member: &SyntaxNode, declaration: &SyntaxNode, mutable: bool
         return false;
     }
     let is_mutable = MUTABLE.contains(&simple(&type_text(declaration)).as_str());
-    if mutable { is_mutable } else { !is_mutable && !modifiers.iter().any(|m| m == "final") }
+    if mutable {
+        is_mutable
+    } else {
+        !is_mutable && !modifiers.iter().any(|m| m == "final")
+    }
 }
 
 /// An instance field of a servlet or a Struts action.
@@ -247,10 +332,17 @@ pub fn inner_serializable(outer_serializable: bool) -> FindBoxed {
 }
 
 fn is_static_initializer(member: &SyntaxNode) -> bool {
-    member.children.iter().any(|c| c.kind == "block") && member.children.iter().any(|c| c.kind == "'static'")
+    member.children.iter().any(|c| c.kind == "block")
+        && member.children.iter().any(|c| c.kind == "'static'")
 }
 
-fn static_writes(class: &SyntaxNode, member: &SyntaxNode, name: &str, mode: &str, types: &JavaRegex) -> bool {
+fn static_writes(
+    class: &SyntaxNode,
+    member: &SyntaxNode,
+    name: &str,
+    mode: &str,
+    types: &JavaRegex,
+) -> bool {
     let Some(body) = members::body(class) else {
         return false;
     };

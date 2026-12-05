@@ -18,7 +18,10 @@ impl JdkClasses {
     #[must_use]
     pub fn bundled() -> Self {
         Self {
-            names: include_str!("jdk_classes.txt").lines().map(str::to_owned).collect(),
+            names: include_str!("jdk_classes.txt")
+                .lines()
+                .map(str::to_owned)
+                .collect(),
         }
     }
 

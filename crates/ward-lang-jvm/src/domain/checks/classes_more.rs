@@ -16,7 +16,10 @@ fn pattern(source: &str) -> JavaRegex {
 fn is_test_annotation(annotation: &str) -> bool {
     let bare = annotation.split('(').next().unwrap_or(annotation);
     let bare = bare.strip_prefix('@').unwrap_or(bare);
-    matches!(simple_name(bare), "Test" | "ParameterizedTest" | "RepeatedTest" | "TestFactory" | "TestTemplate")
+    matches!(
+        simple_name(bare),
+        "Test" | "ParameterizedTest" | "RepeatedTest" | "TestFactory" | "TestTemplate"
+    )
 }
 
 fn written_modifiers(holder: &SyntaxNode) -> Vec<String> {
@@ -35,15 +38,24 @@ pub fn detached_test_case() -> FindBoxed {
             .into_iter()
             .map(|v| members_of(v.node))
             .filter(|all| {
-                all.iter().any(|m| written_modifiers(m.holder).iter().any(|w| w.starts_with('@') && is_test_annotation(w)))
+                all.iter().any(|m| {
+                    written_modifiers(m.holder)
+                        .iter()
+                        .any(|w| w.starts_with('@') && is_test_annotation(w))
+                })
             })
             .flatten()
             .filter(|m| {
                 let modifiers = written_modifiers(m.holder);
                 m.node.kind == members::METHOD
-                    && !modifiers.iter().any(|w| w.starts_with('@') || matches!(w.as_str(), "private" | "protected" | "static"))
+                    && !modifiers.iter().any(|w| {
+                        w.starts_with('@')
+                            || matches!(w.as_str(), "private" | "protected" | "static")
+                    })
                     && kid(m.node, "typeTypeOrVoid").map(text).as_deref() == Some("void")
-                    && all_descendants(m.node).iter().all(|n| n.kind != "formalParameter")
+                    && all_descendants(m.node)
+                        .iter()
+                        .all(|n| n.kind != "formalParameter")
             })
             .map(|m| Hit::at(m.node.span))
             .collect()
@@ -71,18 +83,25 @@ fn unescape(quoted: &str) -> String {
 
 /// A call whose first argument is a string literal that is not a valid regular expression.
 pub fn invalid_regex_literal() -> FindBoxed {
-    let call = pattern("^(compile|matches|split|replaceAll|replaceFirst)\\((\"(?:[^\"\\\\]|\\\\.)*+\")\\s*+[,)]");
+    let call = pattern(
+        "^(compile|matches|split|replaceAll|replaceFirst)\\((\"(?:[^\"\\\\]|\\\\.)*+\")\\s*+[,)]",
+    );
     Box::new(move |root, _| {
         visits(root, &|k| k == "methodCall")
             .into_iter()
-            .filter(|v| call.captures(&text(v.node)).is_some_and(|found| JavaRegex::new(&unescape(found.text(2))).is_err()))
+            .filter(|v| {
+                call.captures(&text(v.node))
+                    .is_some_and(|found| JavaRegex::new(&unescape(found.text(2))).is_err())
+            })
             .map(|v| Hit::at(v.node.span))
             .collect()
     })
 }
 
 fn boxed_fields(class: &SyntaxNode) -> BTreeSet<String> {
-    let boxed = pattern("^new(?:java\\.lang\\.)?(?:Integer|Long|Short|Byte|Character|Float|Double|Boolean)\\(");
+    let boxed = pattern(
+        "^new(?:java\\.lang\\.)?(?:Integer|Long|Short|Byte|Character|Float|Double|Boolean)\\(",
+    );
     members_of(class)
         .into_iter()
         .filter(|m| m.node.kind == members::FIELD)
@@ -105,7 +124,11 @@ pub fn unshared_boxed_lock() -> FindBoxed {
                 }
                 all_descendants(v.node)
                     .into_iter()
-                    .filter(|n| n.kind == "statement" && n.children.len() > 2 && n.children[0].kind == "'synchronized'")
+                    .filter(|n| {
+                        n.kind == "statement"
+                            && n.children.len() > 2
+                            && n.children[0].kind == "'synchronized'"
+                    })
                     .filter(|n| {
                         let lock = text(&n.children[2]);
                         fields.contains(lock.strip_prefix("this.").unwrap_or(&lock))
@@ -130,7 +153,8 @@ pub fn assignment_to_non_final_static() -> FindBoxed {
                     .filter(|m| m.node.kind == members::FIELD)
                     .filter(|m| {
                         let modifiers = written_modifiers(m.holder);
-                        modifiers.iter().any(|w| w == "static") && !modifiers.iter().any(|w| w == "final")
+                        modifiers.iter().any(|w| w == "static")
+                            && !modifiers.iter().any(|w| w == "final")
                     })
                     .flat_map(|m| field_names(m.node))
                     .collect();
@@ -142,7 +166,8 @@ pub fn assignment_to_non_final_static() -> FindBoxed {
                         let found = target.captures(&text(visit.node))?;
                         let field = found.text(2).to_owned();
                         let qualifier = found.text(1);
-                        (statics.contains(&field) && (qualifier.is_empty() || qualifier == class_name))
+                        (statics.contains(&field)
+                            && (qualifier.is_empty() || qualifier == class_name))
                             .then(|| Hit::with(visit.node.span, field))
                     })
                     .collect::<Vec<_>>()
@@ -153,7 +178,9 @@ pub fn assignment_to_non_final_static() -> FindBoxed {
 
 fn member_of(written: &str) -> String {
     let bare = written.replace("()", "");
-    let stripped = pattern("^(?:get|is)(?=[A-Z])").captures(&bare).map_or(bare.as_str(), |found| &bare[found.text(0).len()..]);
+    let stripped = pattern("^(?:get|is)(?=[A-Z])")
+        .captures(&bare)
+        .map_or(bare.as_str(), |found| &bare[found.text(0).len()..]);
     let mut chars = stripped.chars();
     match chars.next() {
         None => bare.clone(),
@@ -175,12 +202,17 @@ pub fn equals_wrong_thing() -> FindBoxed {
             .filter_map(|visit| {
                 let found = pair.whole_captures(&text(visit.node))?;
                 let pick = |first: usize, second: usize| {
-                    if found.text(first).is_empty() { found.text(second).to_owned() } else { found.text(first).to_owned() }
+                    if found.text(first).is_empty() {
+                        found.text(second).to_owned()
+                    } else {
+                        found.text(first).to_owned()
+                    }
                 };
                 let own = pick(1, 3);
                 let other = pick(2, 4);
                 let other_member = member_of(other.split_once('.').map_or("", |(_, rest)| rest));
-                (!other.starts_with("this.") && member_of(&own.replace("this.", "")) != other_member)
+                (!other.starts_with("this.")
+                    && member_of(&own.replace("this.", "")) != other_member)
                     .then(|| Hit::with(visit.node.span, other_member))
             })
             .collect()

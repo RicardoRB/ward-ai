@@ -19,7 +19,15 @@ fn pattern(source: &str) -> JavaRegex {
 }
 
 fn escaped(name: &str) -> String {
-    name.chars().flat_map(|c| if c.is_alphanumeric() || c == '_' { vec![c] } else { vec!['\\', c] }).collect()
+    name.chars()
+        .flat_map(|c| {
+            if c.is_alphanumeric() || c == '_' {
+                vec![c]
+            } else {
+                vec!['\\', c]
+            }
+        })
+        .collect()
 }
 
 fn parameter_name(parameter: &SyntaxNode) -> String {
@@ -74,7 +82,9 @@ fn is_final(declaration: &SyntaxNode) -> bool {
 }
 
 fn owner_with_body<'a>(ancestors: &[&'a SyntaxNode]) -> Option<&'a SyntaxNode> {
-    let node = ancestors.iter().rfind(|n| !matches!(n.kind.as_str(), "formalParameters" | "formalParameterList"))?;
+    let node = ancestors
+        .iter()
+        .rfind(|n| !matches!(n.kind.as_str(), "formalParameters" | "formalParameterList"))?;
     let declares = node.kind == "methodDeclaration" || node.kind == "constructorDeclaration";
     (declares && all_descendants(node).iter().any(|n| n.kind == BLOCK)).then_some(*node)
 }
@@ -84,7 +94,9 @@ fn assigned(name: &str, owner: &SyntaxNode) -> bool {
     let assignment = pattern(&format!(
         "^([\\w$]+\\.)?{quoted}(=(?!=)|[-+*/%&|^]=|>>>?=|<<=|\\+\\+|--)|^(\\+\\+|--)([\\w$]+\\.)?{quoted}$"
     ));
-    all_descendants(owner).iter().any(|n| n.kind == EXPRESSION && assignment.is_match(&text(n)))
+    all_descendants(owner)
+        .iter()
+        .any(|n| n.kind == EXPRESSION && assignment.is_match(&text(n)))
 }
 
 fn used(name: &str, owner: &SyntaxNode) -> bool {
@@ -110,7 +122,8 @@ pub fn final_parameters() -> FindBoxed {
                     .map(text)
                     .next()
                     .unwrap_or_default();
-                (!assigned(&name, owner) && used(&name, owner)).then(|| Hit::with(v.node.span, name))
+                (!assigned(&name, owner) && used(&name, owner))
+                    .then(|| Hit::with(v.node.span, name))
             })
             .collect()
     })
@@ -146,7 +159,10 @@ fn is_whole_value(ancestors: &[&SyntaxNode]) -> bool {
         return false;
     };
     is_return(owner, wrapper)
-        || matches!(owner.kind.as_str(), "variableInitializer" | "expressionList")
+        || matches!(
+            owner.kind.as_str(),
+            "variableInitializer" | "expressionList"
+        )
         || is_assigned_value(owner, wrapper)
 }
 
@@ -176,16 +192,26 @@ pub struct MethodLimits {
     pub public: usize,
 }
 
-const METHODS: [&str; 4] =
-    ["methodDeclaration", "genericMethodDeclaration", "interfaceMethodDeclaration", "genericInterfaceMethodDeclaration"];
+const METHODS: [&str; 4] = [
+    "methodDeclaration",
+    "genericMethodDeclaration",
+    "interfaceMethodDeclaration",
+    "genericInterfaceMethodDeclaration",
+];
 const BODIES: [&str; 2] = ["classBody", "interfaceBody"];
 
 fn declares_method(member: &SyntaxNode) -> bool {
-    member.children.iter().any(|c| METHODS.contains(&c.kind.as_str()) || (!BODIES.contains(&c.kind.as_str()) && declares_method(c)))
+    member.children.iter().any(|c| {
+        METHODS.contains(&c.kind.as_str())
+            || (!BODIES.contains(&c.kind.as_str()) && declares_method(c))
+    })
 }
 
 fn visibility(member: &SyntaxNode, in_interface: bool) -> &'static str {
-    let modifiers: String = kids(member, "modifier").into_iter().map(|m| format!(" {}", text(m))).collect();
+    let modifiers: String = kids(member, "modifier")
+        .into_iter()
+        .map(|m| format!(" {}", text(m)))
+        .collect();
     if modifiers.contains("private") {
         "private"
     } else if modifiers.contains("protected") {
@@ -207,7 +233,12 @@ pub fn method_count(limits: MethodLimits) -> FindBoxed {
             let seen: Vec<&str> = body
                 .children
                 .iter()
-                .filter(|m| matches!(m.kind.as_str(), "classBodyDeclaration" | "interfaceBodyDeclaration") && declares_method(m))
+                .filter(|m| {
+                    matches!(
+                        m.kind.as_str(),
+                        "classBodyDeclaration" | "interfaceBodyDeclaration"
+                    ) && declares_method(m)
+                })
                 .map(|m| visibility(m, in_interface))
                 .collect();
             let count = |wanted: &str| seen.iter().filter(|v| **v == wanted).count();
@@ -218,9 +249,9 @@ pub fn method_count(limits: MethodLimits) -> FindBoxed {
                 (count("protected"), limits.protected),
                 (count("public"), limits.public),
             ];
-            found.extend(rows.into_iter().filter(|(value, max)| value > max).map(|(value, max)| {
-                Hit::with_limit(body.span, value.to_string(), max.to_string())
-            }));
+            found.extend(rows.into_iter().filter(|(value, max)| value > max).map(
+                |(value, max)| Hit::with_limit(body.span, value.to_string(), max.to_string()),
+            ));
         }
         found
     })
@@ -247,7 +278,9 @@ fn changes(node: &SyntaxNode, name: &str) -> bool {
 }
 
 fn reassigns(statement: &SyntaxNode, name: &str) -> bool {
-    all_descendants(statement).into_iter().any(|n| changes(n, name))
+    all_descendants(statement)
+        .into_iter()
+        .any(|n| changes(n, name))
 }
 
 fn assigned_once(later: &[&SyntaxNode], name: &str) -> bool {
@@ -255,8 +288,15 @@ fn assigned_once(later: &[&SyntaxNode], name: &str) -> bool {
     let [only] = assigning.as_slice() else {
         return false;
     };
-    all_descendants(only).iter().filter(|n| changes(n, name)).count() == 1
-        && all_descendants(only).into_iter().find(|n| n.kind == EXPRESSION).is_some_and(|n| assigns(n, name))
+    all_descendants(only)
+        .iter()
+        .filter(|n| changes(n, name))
+        .count()
+        == 1
+        && all_descendants(only)
+            .into_iter()
+            .find(|n| n.kind == EXPRESSION)
+            .is_some_and(|n| assigns(n, name))
 }
 
 fn declarators(node: &SyntaxNode) -> Vec<&SyntaxNode> {
@@ -279,7 +319,11 @@ fn is_name(written: &str) -> bool {
     pattern("[A-Za-z_$][\\w$]*").is_whole_match(written)
 }
 
-fn never_final_locals<'a>(statements: &[&'a SyntaxNode], index: usize, declaration: &'a SyntaxNode) -> Vec<Hit> {
+fn never_final_locals<'a>(
+    statements: &[&'a SyntaxNode],
+    index: usize,
+    declaration: &'a SyntaxNode,
+) -> Vec<Hit> {
     let later = &statements[index + 1..];
     declarators(declaration)
         .into_iter()
@@ -287,7 +331,11 @@ fn never_final_locals<'a>(statements: &[&'a SyntaxNode], index: usize, declarati
             let initialized = kid(declarator, "variableInitializer").is_some();
             let leaf = first_leaf(declarator)?;
             let written = leaf_text(leaf).to_owned();
-            let stays = if initialized { init_never(later, &written) } else { assigned_once(later, &written) };
+            let stays = if initialized {
+                init_never(later, &written)
+            } else {
+                assigned_once(later, &written)
+            };
             (is_name(&written) && stays).then(|| Hit::with(leaf.span, written))
         })
         .collect()
@@ -297,7 +345,10 @@ fn block_locals(block: &SyntaxNode) -> Vec<Hit> {
     let statements = kids(block, "blockStatement");
     let mut found = Vec::new();
     for (index, statement) in statements.iter().enumerate() {
-        for declaration in kids(statement, "localVariableDeclaration").into_iter().filter(|d| !is_final(d)) {
+        for declaration in kids(statement, "localVariableDeclaration")
+            .into_iter()
+            .filter(|d| !is_final(d))
+        {
             found.extend(never_final_locals(&statements, index, declaration));
         }
     }
@@ -309,7 +360,12 @@ fn enhanced_loops(root: &SyntaxNode) -> Vec<Hit> {
         .into_iter()
         .filter_map(|visit| {
             let control = visit.node;
-            let loop_node = visit.ancestors.iter().rfind(|a| a.kind == "statement").copied().unwrap_or(control);
+            let loop_node = visit
+                .ancestors
+                .iter()
+                .rfind(|a| a.kind == "statement")
+                .copied()
+                .unwrap_or(control);
             let leaf = first_leaf(kid(control, PARAMETER_ID)?)?;
             let written = leaf_text(leaf).to_owned();
             let skipped = is_final(control) || !is_name(&written) || reassigns(loop_node, &written);
@@ -321,7 +377,10 @@ fn enhanced_loops(root: &SyntaxNode) -> Vec<Hit> {
 /// A local variable that is never reassigned and not declared `final`.
 pub fn final_local_variable() -> FindBoxed {
     Box::new(|root, _| {
-        let mut found: Vec<Hit> = visits(root, &|k| k == BLOCK).into_iter().flat_map(|v| block_locals(v.node)).collect();
+        let mut found: Vec<Hit> = visits(root, &|k| k == BLOCK)
+            .into_iter()
+            .flat_map(|v| block_locals(v.node))
+            .collect();
         found.extend(enhanced_loops(root));
         found
     })

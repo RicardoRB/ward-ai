@@ -72,7 +72,10 @@ fn methods_of(class: &SyntaxNode) -> Vec<Method<'_>> {
             Some(Method {
                 name: kid(node, "identifier").map(text).unwrap_or_default(),
                 node,
-                is_static: member.children.iter().any(|c| c.kind == "modifier" && text(c) == "static"),
+                is_static: member
+                    .children
+                    .iter()
+                    .any(|c| c.kind == "modifier" && text(c) == "static"),
                 parameter_types: parameter_types(node),
             })
         })
@@ -83,7 +86,11 @@ fn parameter_types(method: &SyntaxNode) -> Vec<String> {
     all_descendants(method)
         .into_iter()
         .filter(|n| n.kind == "formalParameter")
-        .map(|p| kid(p, "typeType").map(|t| simple_name(&type_text(t))).unwrap_or_default())
+        .map(|p| {
+            kid(p, "typeType")
+                .map(|t| simple_name(&type_text(t)))
+                .unwrap_or_default()
+        })
         .collect()
 }
 
@@ -93,11 +100,19 @@ fn simple(ty: &TypeRef) -> String {
 }
 
 fn same_signature(method: &Method<'_>, inherited: &CallTarget) -> bool {
-    inherited.parameters.iter().map(simple).eq(method.parameter_types.iter().cloned())
+    inherited
+        .parameters
+        .iter()
+        .map(simple)
+        .eq(method.parameter_types.iter().cloned())
 }
 
 fn field_masks(class: &SyntaxNode, inherited: &TypeMembers) -> Vec<Span> {
-    let names: BTreeSet<&str> = inherited.inherited_fields.iter().map(|f| f.name.as_str()).collect();
+    let names: BTreeSet<&str> = inherited
+        .inherited_fields
+        .iter()
+        .map(|f| f.name.as_str())
+        .collect();
     FieldAccesses::of(class)
         .fields
         .iter()
@@ -121,13 +136,21 @@ fn static_hiding(class: &SyntaxNode, inherited: &TypeMembers) -> Vec<Span> {
 }
 
 fn adapter_overload(class: &SyntaxNode, inherited: &TypeMembers) -> Vec<Span> {
-    if !inherited.ancestors.iter().any(|a| a.name.ends_with(ADAPTER)) {
+    if !inherited
+        .ancestors
+        .iter()
+        .any(|a| a.name.ends_with(ADAPTER))
+    {
         return Vec::new();
     }
     methods_of(class)
         .into_iter()
         .filter(|m| {
-            let same_name: Vec<&CallTarget> = inherited.inherited_methods.iter().filter(|i| i.name == m.name).collect();
+            let same_name: Vec<&CallTarget> = inherited
+                .inherited_methods
+                .iter()
+                .filter(|i| i.name == m.name)
+                .collect();
             !same_name.is_empty() && !same_name.iter().any(|i| same_signature(m, i))
         })
         .map(|m| m.node.span)
@@ -146,7 +169,11 @@ fn deprecated_names(class: &SyntaxNode) -> BTreeSet<String> {
         if declaration.kind != members::METHOD && declaration.kind != members::CONSTRUCTOR {
             continue;
         }
-        let marked = member.children.iter().filter(|c| c.span != declaration.span).any(|c| text(c).contains(DEPRECATED));
+        let marked = member
+            .children
+            .iter()
+            .filter(|c| c.span != declaration.span)
+            .any(|c| text(c).contains(DEPRECATED));
         if marked {
             names.insert(kid(declaration, "identifier").map(text).unwrap_or_default());
         }
@@ -158,14 +185,21 @@ fn case_confusion(class: &SyntaxNode, inherited: &TypeMembers, intentional: bool
     let mut visible: Vec<(String, bool)> = inherited
         .inherited_methods
         .iter()
-        .map(|m| (m.name.clone(), m.annotations.iter().any(|a| a == JAVA_DEPRECATED)))
+        .map(|m| {
+            (
+                m.name.clone(),
+                m.annotations.iter().any(|a| a == JAVA_DEPRECATED),
+            )
+        })
         .collect();
     let deprecated = deprecated_names(class);
     let mut found = Vec::new();
     for method in methods_of(class) {
         let own = deprecated.contains(&method.name);
         let confusing = visible.iter().any(|(name, flagged)| {
-            name.eq_ignore_ascii_case(&method.name) && *name != method.name && intentional == (own || *flagged)
+            name.eq_ignore_ascii_case(&method.name)
+                && *name != method.name
+                && intentional == (own || *flagged)
         });
         if confusing {
             found.push(method.node.span);
@@ -198,11 +232,19 @@ fn members_returning(class: &SyntaxNode, name: &str) -> BTreeSet<String> {
     let mut names: BTreeSet<String> = methods_of(class)
         .into_iter()
         .filter(|m| {
-            m.node.children.iter().find(|c| c.kind == "typeType" || c.kind == "typeTypeOrVoid").is_some_and(|t| text(t) == name)
+            m.node
+                .children
+                .iter()
+                .find(|c| c.kind == "typeType" || c.kind == "typeTypeOrVoid")
+                .is_some_and(|t| text(t) == name)
         })
         .map(|m| m.name)
         .collect();
-    for member in FieldAccesses::of(class).members.iter().filter(|m| m.accesses.iter().any(|a| a.usage != Use::Read)) {
+    for member in FieldAccesses::of(class)
+        .members
+        .iter()
+        .filter(|m| m.accesses.iter().any(|a| a.usage != Use::Read))
+    {
         names.remove(&member.name);
     }
     names
@@ -236,7 +278,9 @@ pub fn inferred_ignored_result() -> TypedFind {
                     return false;
                 };
                 first.kind == "expression"
-                    && types.call_target(&first.span).is_some_and(|call| returns_declaring(call, &pure))
+                    && types
+                        .call_target(&first.span)
+                        .is_some_and(|call| returns_declaring(call, &pure))
             })
             .map(|statement| statement.span)
             .collect()
@@ -244,9 +288,17 @@ pub fn inferred_ignored_result() -> TypedFind {
 }
 
 fn returns_declaring(call: &CallTarget, pure: &BTreeMap<String, BTreeSet<String>>) -> bool {
-    let Some(owner) = call.declaring_type.as_ref().map(|t| t.name.rsplit('.').next().unwrap_or(&t.name).to_owned()) else {
+    let Some(owner) = call
+        .declaring_type
+        .as_ref()
+        .map(|t| t.name.rsplit('.').next().unwrap_or(&t.name).to_owned())
+    else {
         return false;
     };
-    call.return_type.as_ref().is_some_and(|r| r.name.rsplit('.').next().unwrap_or(&r.name) == owner)
-        && pure.get(&owner).is_some_and(|names| names.contains(&call.name))
+    call.return_type
+        .as_ref()
+        .is_some_and(|r| r.name.rsplit('.').next().unwrap_or(&r.name) == owner)
+        && pure
+            .get(&owner)
+            .is_some_and(|names| names.contains(&call.name))
 }

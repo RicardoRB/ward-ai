@@ -154,8 +154,8 @@ fn any_argument_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) ->
 
 fn any_type_meets(c: &Criteria, ty: &TypeRef) -> bool {
     let array = ty.array_depth > 0;
-    let type_ok = c.any_argument_types.is_empty()
-        || (!array && c.any_argument_types.contains(&ty.name));
+    let type_ok =
+        c.any_argument_types.is_empty() || (!array && c.any_argument_types.contains(&ty.name));
     let array_ok = !c.argument_primitive_array || (array && ty.primitive);
     type_ok && array_ok
 }

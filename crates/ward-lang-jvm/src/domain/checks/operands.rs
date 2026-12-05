@@ -77,15 +77,13 @@ fn reported(
         return false;
     }
     let operator: String = parts[1..parts.len() - 1].iter().map(text).collect();
-    let range = facts
-        .type_of(&left.span)
-        .and_then(|ty| types.get(&ty.name));
+    let range = facts.type_of(&left.span).and_then(|ty| types.get(&ty.name));
     operators.contains(&operator)
         && range.is_some_and(|range| {
             (!both
                 || facts
-                .type_of(&right.span)
-                .is_some_and(|ty| types.contains_key(&ty.name)))
+                    .type_of(&right.span)
+                    .is_some_and(|ty| types.contains_key(&ty.name)))
                 && outside_range(right, *range)
         })
 }
@@ -163,9 +161,9 @@ fn typed_reported(
         .iter()
         .any(|c| c.kind == "identifier" && method.is_whole_match(&text(c)))
         && receiver
-        .text
-        .as_ref()
-        .is_none_or(|p| p.is_whole_match(&text(target)))
+            .text
+            .as_ref()
+            .is_none_or(|p| p.is_whole_match(&text(target)))
         && receiver.type_name.as_ref().is_none_or(|p| {
             facts
                 .type_of(&target.span)
@@ -177,7 +175,12 @@ fn typed_reported(
 fn invoked_arguments(invoked: &SyntaxNode) -> Vec<&SyntaxNode> {
     descendants(invoked, "expressionList")
         .first()
-        .map(|list| list.children.iter().filter(|c| c.kind == EXPRESSION).collect())
+        .map(|list| {
+            list.children
+                .iter()
+                .filter(|c| c.kind == EXPRESSION)
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -190,8 +193,8 @@ fn argument_fits(arguments: &[&SyntaxNode], argument: &Argument, facts: &UnitTyp
     };
     (argument.types.is_empty()
         || facts
-        .type_of(&node.span)
-        .is_some_and(|ty| argument.types.contains(&ty.name)))
+            .type_of(&node.span)
+            .is_some_and(|ty| argument.types.contains(&ty.name)))
         && argument
             .text
             .as_ref()
@@ -232,20 +235,30 @@ pub fn call_arguments_check(criteria: CallCriteria) -> TypedFind {
     })
 }
 
-fn arguments_meet(c: &CallCriteria, call: &SyntaxNode, target: &CallTarget, facts: &UnitTypeFacts) -> bool {
+fn arguments_meet(
+    c: &CallCriteria,
+    call: &SyntaxNode,
+    target: &CallTarget,
+    facts: &UnitTypeFacts,
+) -> bool {
     let owner = target.declaring_type.as_ref().map(|t| t.name.as_str());
     let arguments = call_arguments(call);
     (c.declaring_types.is_empty() || owner.is_some_and(|o| c.declaring_types.contains(o)))
         && (c.names.is_empty() || c.names.contains(&target.name))
         && (!c.odd_arguments || arguments.len() % PAIR == 1)
         && (!c.null_varargs || passes_null_for_varargs(&arguments, target))
-        && (c.argument_types.is_empty() || first_argument_of_type(&c.argument_types, &arguments, facts))
+        && (c.argument_types.is_empty()
+            || first_argument_of_type(&c.argument_types, &arguments, facts))
         && (!c.null_to_non_null || passes_null_to_non_null(&arguments, target))
         && (c.vararg_element_types.is_empty()
             || few_vararg_elements(&c.vararg_element_types, &arguments, target, facts))
 }
 
-fn first_argument_of_type(wanted: &BTreeSet<String>, arguments: &[&SyntaxNode], facts: &UnitTypeFacts) -> bool {
+fn first_argument_of_type(
+    wanted: &BTreeSet<String>,
+    arguments: &[&SyntaxNode],
+    facts: &UnitTypeFacts,
+) -> bool {
     arguments
         .first()
         .and_then(|a| facts.type_of(&a.span))
@@ -261,7 +274,10 @@ fn passes_null_to_non_null(arguments: &[&SyntaxNode], target: &CallTarget) -> bo
         let names = &annotated[index.min(annotated.len() - 1)];
         text(argument) == "null"
             && names.iter().any(|a| {
-                matches!(a.rsplit('.').next().unwrap_or(a), "NonNull" | "Nonnull" | "NotNull")
+                matches!(
+                    a.rsplit('.').next().unwrap_or(a),
+                    "NonNull" | "Nonnull" | "NotNull"
+                )
             })
     })
 }

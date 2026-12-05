@@ -1,7 +1,7 @@
 //! Java checks on `switch` groups and boolean expressions.
 use super::jnodes::{kid, kids, name};
-use std::collections::BTreeSet;
 use super::support::{FindBoxed, Hit, all_descendants};
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -23,8 +23,14 @@ fn groups(switch: &SyntaxNode) -> Vec<Group<'_>> {
         .children
         .iter()
         .filter_map(|child| match child.kind.as_str() {
-            GROUP => Some(Group { labels: kids(child, LABEL), statements: kids(child, BLOCK_STATEMENT) }),
-            LABEL => Some(Group { labels: vec![child], statements: Vec::new() }),
+            GROUP => Some(Group {
+                labels: kids(child, LABEL),
+                statements: kids(child, BLOCK_STATEMENT),
+            }),
+            LABEL => Some(Group {
+                labels: vec![child],
+                statements: Vec::new(),
+            }),
             _ => None,
         })
         .collect()
@@ -67,12 +73,16 @@ pub fn fall_through(check_last: bool) -> FindBoxed {
             let all = groups(visit.node);
             for (index, group) in all.iter().enumerate() {
                 let last = index + 1 == all.len();
-                let Some(final_statement) = group.statements.last() else { continue };
+                let Some(final_statement) = group.statements.last() else {
+                    continue;
+                };
                 if last && !check_last {
                     continue;
                 }
                 let target = &all[if last { index } else { index + 1 }];
-                let Some(label) = target.labels.first() else { continue };
+                let Some(label) = target.labels.first() else {
+                    continue;
+                };
                 let meant = !last && marked(unit.text(), &final_statement.span, &label.span, &mark);
                 if !leaves_switch(final_statement) && !meant {
                     hits.push(Hit::at(label.span));
@@ -153,7 +163,11 @@ fn placed(declaration: &SyntaxNode) -> Option<Placed> {
             "protected" => 1,
             _ => PRIVATE_RANK,
         });
-    Some(Placed { group, access, start: first.first()?.span })
+    Some(Placed {
+        group,
+        access,
+        start: first.first()?.span,
+    })
 }
 
 /// A member declared before one of an earlier group, or with a looser access than the one before it.
@@ -183,7 +197,8 @@ fn is_new_throw(node: &SyntaxNode) -> bool {
     let parts = &node.children;
     parts.len() > 1
         && parts[0].kind == "'throw'"
-        && (text(&parts[1]).starts_with("new") || parts[1].children.iter().any(|c| c.kind == "creator"))
+        && (text(&parts[1]).starts_with("new")
+            || parts[1].children.iter().any(|c| c.kind == "creator"))
 }
 
 fn collect_throws<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
@@ -215,7 +230,10 @@ pub fn preserve_stack_trace() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == "catchClause") {
-            let caught = kids(visit.node, "identifier").first().map(|n| text(n)).unwrap_or_default();
+            let caught = kids(visit.node, "identifier")
+                .first()
+                .map(|n| text(n))
+                .unwrap_or_default();
             let mut throws = Vec::new();
             for child in &visit.node.children {
                 collect_throws(child, &mut throws);
@@ -247,7 +265,9 @@ fn is_local_work(statement: &SyntaxNode, names: &BTreeSet<String>, update: &Java
     if kid(statement, "localVariableDeclaration").is_some() {
         return pure(&written);
     }
-    update.whole_captures(&written).is_some_and(|found| names.contains(found.text(1)) && pure(found.text(2)))
+    update
+        .whole_captures(&written)
+        .is_some_and(|found| names.contains(found.text(1)) && pure(found.text(2)))
 }
 
 fn is_useless(method: &SyntaxNode, update: &JavaRegex) -> bool {
@@ -256,8 +276,11 @@ fn is_useless(method: &SyntaxNode, update: &JavaRegex) -> bool {
         .and_then(|body| kid(body, "block"))
         .map(|block| kids(block, BLOCK_STATEMENT))
         .unwrap_or_default();
-    let names: BTreeSet<String> =
-        all_descendants(method).into_iter().filter(|n| n.kind == "variableDeclaratorId").map(text).collect();
+    let names: BTreeSet<String> = all_descendants(method)
+        .into_iter()
+        .filter(|n| n.kind == "variableDeclaratorId")
+        .map(text)
+        .collect();
     is_void
         && statements.iter().any(|s| text(s) != "return;")
         && statements.iter().all(|s| is_local_work(s, &names, update))
@@ -272,7 +295,11 @@ pub fn useless_void_method() -> FindBoxed {
             .into_iter()
             .filter(|visit| {
                 let up = &visit.ancestors;
-                let overrides = up.len() > 1 && up[up.len() - 2].children.iter().any(|c| text(c).starts_with("@Override"));
+                let overrides = up.len() > 1
+                    && up[up.len() - 2]
+                        .children
+                        .iter()
+                        .any(|c| text(c).starts_with("@Override"));
                 is_useless(visit.node, &update) && !overrides
             })
             .map(|visit| Hit::with(visit.node.span, name(visit.node)))

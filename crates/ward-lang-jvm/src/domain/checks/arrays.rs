@@ -47,11 +47,21 @@ fn declared_length(declarator: &SyntaxNode, new_array: &JavaRegex) -> Option<i64
         return created.text(1).parse().ok();
     }
     let array = kid(init, "arrayInitializer")?;
-    i64::try_from(array.children.iter().filter(|c| c.kind == INITIALIZER).count()).ok()
+    i64::try_from(
+        array
+            .children
+            .iter()
+            .filter(|c| c.kind == INITIALIZER)
+            .count(),
+    )
+    .ok()
 }
 
 fn lengths(body: &SyntaxNode, new_array: &JavaRegex) -> BTreeMap<String, i64> {
-    let reassigned: BTreeSet<String> = assignments(body).into_iter().map(assignment_target).collect();
+    let reassigned: BTreeSet<String> = assignments(body)
+        .into_iter()
+        .map(assignment_target)
+        .collect();
     all_descendants(body)
         .into_iter()
         .filter(|node| node.kind == "variableDeclarator")
@@ -82,9 +92,17 @@ fn bad_index(node: &SyntaxNode, lengths: &BTreeMap<String, i64>, number: &JavaRe
     matches!((length, index), (Some(l), Some(i)) if i < 0 || i >= *l)
 }
 
-fn bad_transfer(node: &SyntaxNode, mode: Mode, lengths: &BTreeMap<String, i64>, number: &JavaRegex) -> bool {
+fn bad_transfer(
+    node: &SyntaxNode,
+    mode: Mode,
+    lengths: &BTreeMap<String, i64>,
+    number: &JavaRegex,
+) -> bool {
     let transfer = node.kind == "methodCall"
-        && node.children.iter().any(|c| c.kind == "identifier" && matches!(text(c).as_str(), "write" | "read"));
+        && node
+            .children
+            .iter()
+            .any(|c| c.kind == "identifier" && matches!(text(c).as_str(), "write" | "read"));
     if !transfer {
         return false;
     }
@@ -100,14 +118,23 @@ fn bad_transfer(node: &SyntaxNode, mode: Mode, lengths: &BTreeMap<String, i64>, 
         return false;
     };
     let offset_bad = offset < 0 || offset > length;
-    if mode == Mode::Offset { offset_bad } else { !offset_bad && (count < 0 || offset + count > length) }
+    if mode == Mode::Offset {
+        offset_bad
+    } else {
+        !offset_bad && (count < 0 || offset + count > length)
+    }
 }
 
 fn call_arguments_of_list(call: &SyntaxNode) -> Vec<&SyntaxNode> {
     all_descendants(call)
         .into_iter()
         .find(|n| n.kind == "expressionList")
-        .map(|list| list.children.iter().filter(|c| c.kind == EXPRESSION).collect())
+        .map(|list| {
+            list.children
+                .iter()
+                .filter(|c| c.kind == EXPRESSION)
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -117,7 +144,9 @@ pub fn array_range(mode: Mode) -> FindBoxed {
     let number = pattern("^-?\\d+$");
     Box::new(move |root, _| {
         let mut hits = Vec::new();
-        for visit in visits(root, &|k| matches!(k, "methodDeclaration" | "constructorDeclaration")) {
+        for visit in visits(root, &|k| {
+            matches!(k, "methodDeclaration" | "constructorDeclaration")
+        }) {
             let known = lengths(visit.node, &new_array);
             if known.is_empty() {
                 continue;

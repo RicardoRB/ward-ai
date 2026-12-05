@@ -1,8 +1,8 @@
 //! Reports each call whose resolved target meets the criteria, by declared facts.
 use super::support::TypedFind;
 use std::collections::BTreeSet;
-use ward_analysis_api::domain::types::{CallTarget, FactKind, UnitTypeFacts};
 use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::types::{CallTarget, FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
@@ -80,7 +80,10 @@ fn target_meets(c: &Criteria, target: &CallTarget) -> bool {
 }
 
 fn parameter_list(target: &CallTarget) -> String {
-    let owner = target.declaring_type.as_ref().map_or("", |t| t.name.as_str());
+    let owner = target
+        .declaring_type
+        .as_ref()
+        .map_or("", |t| t.name.as_str());
     let parameters: Vec<String> = target.parameters.iter().map(|p| p.display()).collect();
     format!("{owner}#{}", parameters.join(","))
 }
@@ -103,7 +106,9 @@ fn receiver_meets(c: &Criteria, call: &SyntaxNode, types: &UnitTypeFacts) -> boo
     if let Some(members) = types.members_of(&receiver.span) {
         known.extend(members.ancestors.iter().map(|a| a.name.as_str()));
     }
-    known.iter().any(|name| c.receiver_ancestors.contains(*name))
+    known
+        .iter()
+        .any(|name| c.receiver_ancestors.contains(*name))
 }
 
 fn is_statement(call: &SyntaxNode, visit: &Visit) -> bool {

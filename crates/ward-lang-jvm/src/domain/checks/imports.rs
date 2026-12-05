@@ -18,7 +18,11 @@ struct Import {
 
 impl Import {
     fn full_name(&self) -> String {
-        if self.star { format!("{}.*", self.name) } else { self.name.clone() }
+        if self.star {
+            format!("{}.*", self.name)
+        } else {
+            self.name.clone()
+        }
     }
 
     fn parent(&self) -> &str {
@@ -31,7 +35,8 @@ impl Import {
 }
 
 fn keyword_before(all: &[&SyntaxNode], start: usize, word: &str) -> bool {
-    all.iter().any(|leaf| leaf.span.start_offset() < start && leaf_text(leaf) == word)
+    all.iter()
+        .any(|leaf| leaf.span.start_offset() < start && leaf_text(leaf) == word)
 }
 
 fn parse(node: &SyntaxNode) -> Option<(Import, bool)> {
@@ -58,7 +63,11 @@ fn all_imports(root: &SyntaxNode) -> Vec<(Import, bool)> {
 }
 
 fn declarations(root: &SyntaxNode) -> Vec<Import> {
-    all_imports(root).into_iter().filter(|(_, module)| !module).map(|(import, _)| import).collect()
+    all_imports(root)
+        .into_iter()
+        .filter(|(_, module)| !module)
+        .map(|(import, _)| import)
+        .collect()
 }
 
 /// A module import past the first `max_allowed` that are not excluded.
@@ -79,7 +88,10 @@ pub fn static_import(excludes: BTreeSet<String>) -> FindBoxed {
         declarations(root)
             .into_iter()
             .filter(|d| d.is_static)
-            .filter(|d| !excludes.contains(&d.full_name()) && !excludes.contains(&format!("{}.*", d.class_part())))
+            .filter(|d| {
+                !excludes.contains(&d.full_name())
+                    && !excludes.contains(&format!("{}.*", d.class_part()))
+            })
             .map(|d| Hit::with(d.span, d.full_name()))
             .collect()
     })
@@ -121,20 +133,30 @@ pub fn illegal_import(config: IllegalImports) -> Result<FindBoxed, String> {
     }))
 }
 
-fn illegal(config: &IllegalImports, patterns: Option<&(Vec<JavaRegex>, Vec<JavaRegex>)>, name: &str) -> bool {
+fn illegal(
+    config: &IllegalImports,
+    patterns: Option<&(Vec<JavaRegex>, Vec<JavaRegex>)>,
+    name: &str,
+) -> bool {
     match patterns {
-        Some((packages, classes)) => {
-            packages.iter().chain(classes.iter()).any(|p| p.is_match(name))
-        }
+        Some((packages, classes)) => packages
+            .iter()
+            .chain(classes.iter())
+            .any(|p| p.is_match(name)),
         None => {
-            config.packages.iter().any(|p| name == p || name.starts_with(&format!("{p}.")))
+            config
+                .packages
+                .iter()
+                .any(|p| name == p || name.starts_with(&format!("{p}.")))
                 || config.classes.contains(name)
         }
     }
 }
 
 fn package_of(root: &SyntaxNode) -> Option<String> {
-    let declaration = visits(root, &|k| k == "packageDeclaration").into_iter().next()?;
+    let declaration = visits(root, &|k| k == "packageDeclaration")
+        .into_iter()
+        .next()?;
     let skip: BTreeSet<String> = BTreeSet::from(["annotation".to_owned()]);
     first_descendant(declaration.node, NAME, &skip).map(text)
 }
@@ -147,10 +169,15 @@ pub fn redundant_import() -> FindBoxed {
         declarations(root)
             .into_iter()
             .filter(|d| {
-                let key = format!("{}{}", if d.is_static { "static " } else { "" }, d.full_name());
+                let key = format!(
+                    "{}{}",
+                    if d.is_static { "static " } else { "" },
+                    d.full_name()
+                );
                 let fresh = seen.insert(key);
                 let class = !d.is_static && !d.star;
-                let local = class && (d.parent() == "java.lang" || own.as_deref() == Some(d.parent()));
+                let local =
+                    class && (d.parent() == "java.lang" || own.as_deref() == Some(d.parent()));
                 !fresh || local
             })
             .map(|d| Hit::with(d.span, d.full_name()))

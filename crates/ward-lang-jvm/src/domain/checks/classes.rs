@@ -17,7 +17,10 @@ fn pattern(source: &str) -> JavaRegex {
 }
 
 fn classes(root: &SyntaxNode) -> Vec<&SyntaxNode> {
-    visits(root, &|k| k == CLASS).into_iter().map(|v| v.node).collect()
+    visits(root, &|k| k == CLASS)
+        .into_iter()
+        .map(|v| v.node)
+        .collect()
 }
 
 /// A constructor of a class with `extends` whose body does not start with `this(` or `super(`.
@@ -102,7 +105,9 @@ pub fn inject_on_member_and_constructor() -> FindBoxed {
         for class in classes(root) {
             let all = members_of(class);
             let injected = |holder: &SyntaxNode| annotations_of(holder).contains("Inject");
-            let constructor = all.iter().any(|m| m.node.kind == members::CONSTRUCTOR && injected(m.holder));
+            let constructor = all
+                .iter()
+                .any(|m| m.node.kind == members::CONSTRUCTOR && injected(m.holder));
             if constructor {
                 hits.extend(
                     all.iter()
@@ -117,7 +122,9 @@ pub fn inject_on_member_and_constructor() -> FindBoxed {
 
 /// A scope annotation on a parameter, or on a member that is also injected.
 pub fn misplaced_scope() -> FindBoxed {
-    let scope = pattern("^@(?:[\\w.]*\\.)?(?:Singleton|Reusable|SessionScoped|RequestScoped|ApplicationScoped)\\b");
+    let scope = pattern(
+        "^@(?:[\\w.]*\\.)?(?:Singleton|Reusable|SessionScoped|RequestScoped|ApplicationScoped)\\b",
+    );
     let inject = pattern("^@(?:[\\w.]*\\.)?Inject\\b");
     Box::new(move |root, _| {
         visits(root, &|k| k == "formalParameter" || k == members::MEMBER)
@@ -197,7 +204,11 @@ pub fn covariant_equals() -> FindBoxed {
                 .filter(|m| name(m) == "equals" && parameter_types(m).len() == 1)
                 .collect();
             if !equals.iter().any(|m| is_object(&parameter_types(m)[0])) {
-                hits.extend(equals.into_iter().map(|m| Hit::at(kid(m, "identifier").unwrap_or(m).span)));
+                hits.extend(
+                    equals
+                        .into_iter()
+                        .map(|m| Hit::at(kid(m, "identifier").unwrap_or(m).span)),
+                );
             }
         }
         hits

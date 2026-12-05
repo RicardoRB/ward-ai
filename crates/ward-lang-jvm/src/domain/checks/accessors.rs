@@ -16,7 +16,9 @@ fn nested_classes(root: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut nested = Vec::new();
     for visit in visits(root, &|k| k == "classBody") {
         for member in members::members(visit.node) {
-            if let Some(declaration) = members::declaration(member).filter(|d| d.kind == "classDeclaration") {
+            if let Some(declaration) =
+                members::declaration(member).filter(|d| d.kind == "classDeclaration")
+            {
                 nested.push(declaration);
             }
         }
@@ -36,7 +38,8 @@ fn private_members(nested: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 fn inside(nested: &SyntaxNode, span: &Span) -> bool {
-    span.start_offset() >= nested.span.start_offset() && span.end_offset() <= nested.span.end_offset()
+    span.start_offset() >= nested.span.start_offset()
+        && span.end_offset() <= nested.span.end_offset()
 }
 
 fn first_identifier(node: &SyntaxNode) -> String {
@@ -58,14 +61,19 @@ pub fn accessor_method_generation(release: usize) -> FindBoxed {
         if !applies(release) {
             return Vec::new();
         }
-        let calls: Vec<&SyntaxNode> = all_descendants(root).into_iter().filter(|n| n.kind == "methodCall").collect();
+        let calls: Vec<&SyntaxNode> = all_descendants(root)
+            .into_iter()
+            .filter(|n| n.kind == "methodCall")
+            .collect();
         let mut hits = Vec::new();
         for nested in nested_classes(root) {
             let names = private_method_names(nested);
             hits.extend(
                 calls
                     .iter()
-                    .filter(|call| names.contains(&first_identifier(call)) && !inside(nested, &call.span))
+                    .filter(|call| {
+                        names.contains(&first_identifier(call)) && !inside(nested, &call.span)
+                    })
                     .map(|call| Hit::with(call.span, first_identifier(call))),
             );
         }
@@ -80,7 +88,11 @@ fn has_private_constructor(nested: &SyntaxNode) -> bool {
 }
 
 fn created_name(creator: &SyntaxNode) -> String {
-    all_descendants(creator).into_iter().find(|n| n.kind == "identifier").map(text).unwrap_or_default()
+    all_descendants(creator)
+        .into_iter()
+        .find(|n| n.kind == "identifier")
+        .map(text)
+        .unwrap_or_default()
 }
 
 /// A `new` of a nested class with a private constructor from outside it, before Java 11.
@@ -89,9 +101,15 @@ pub fn accessor_class_generation(release: usize) -> FindBoxed {
         if !applies(release) {
             return Vec::new();
         }
-        let creators: Vec<&SyntaxNode> = all_descendants(root).into_iter().filter(|n| n.kind == "creator").collect();
+        let creators: Vec<&SyntaxNode> = all_descendants(root)
+            .into_iter()
+            .filter(|n| n.kind == "creator")
+            .collect();
         let mut hits = Vec::new();
-        for nested in nested_classes(root).into_iter().filter(|n| has_private_constructor(n)) {
+        for nested in nested_classes(root)
+            .into_iter()
+            .filter(|n| has_private_constructor(n))
+        {
             let class = name(nested);
             hits.extend(
                 creators
@@ -130,11 +148,17 @@ pub fn package_coupling(packages: BTreeSet<String>) -> FindBoxed {
                 .find(|c| c.kind == "packageDeclaration")
                 .map(|c| trimmed(&text(c), "package"))
                 .unwrap_or_default();
-            for imported in unit.node.children.iter().filter(|c| c.kind == "importDeclaration") {
+            for imported in unit
+                .node
+                .children
+                .iter()
+                .filter(|c| c.kind == "importDeclaration")
+            {
                 let written = imported_name(imported);
-                let outside = packages.iter().filter(|p| written.starts_with(&format!("{p}."))).any(|p| {
-                    own != *p && !own.starts_with(&format!("{p}."))
-                });
+                let outside = packages
+                    .iter()
+                    .filter(|p| written.starts_with(&format!("{p}.")))
+                    .any(|p| own != *p && !own.starts_with(&format!("{p}.")));
                 if outside {
                     hits.push(Hit::with(imported.span, written));
                 }

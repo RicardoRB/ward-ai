@@ -7,7 +7,11 @@ use ward_analysis_engine::domain::check::{RuleCheck, text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::{FactNeed, RuleMatch};
 
-const ITERABLES: [&str; 3] = ["java.lang.Iterable", "java.util.Collection", "java.util.List"];
+const ITERABLES: [&str; 3] = [
+    "java.lang.Iterable",
+    "java.util.Collection",
+    "java.util.List",
+];
 const ASSIGNED: &str = "(?!(?:[-+*/%&|^]|<<|>>>?)?=(?!=)|\\+\\+|--)";
 const CONTROL_PARTS: usize = 3;
 const EXPRESSION: &str = "expression";
@@ -31,9 +35,16 @@ impl ForeachCheck {
         visits(root, &|k| k == "statement")
             .into_iter()
             .filter_map(|visit| {
-                let control = visit.node.children.iter().find(|c| c.kind == "forControl")?;
+                let control = visit
+                    .node
+                    .children
+                    .iter()
+                    .find(|c| c.kind == "forControl")?;
                 let collection = self.collection_of(control, visit.node, types)?;
-                Some(RuleMatch::at(visit.node.span, self.message.replace("{value}", &collection)))
+                Some(RuleMatch::at(
+                    visit.node.span,
+                    self.message.replace("{value}", &collection),
+                ))
             })
             .collect()
     }
@@ -44,7 +55,11 @@ impl ForeachCheck {
         node: &SyntaxNode,
         types: Option<&UnitTypeFacts>,
     ) -> Option<String> {
-        let parts: Vec<&SyntaxNode> = control.children.iter().filter(|c| !c.kind.starts_with('\'')).collect();
+        let parts: Vec<&SyntaxNode> = control
+            .children
+            .iter()
+            .filter(|c| !c.kind.starts_with('\''))
+            .collect();
         if parts.len() < CONTROL_PARTS || parts[0].kind != "forInit" {
             return None;
         }
@@ -58,7 +73,8 @@ impl ForeachCheck {
         }
         let collection = bound.text(2).to_owned();
         let body = node.children.last()?;
-        only_reads(body, &index, &collection, types, bound.text(3) == ".length").then_some(collection)
+        only_reads(body, &index, &collection, types, bound.text(3) == ".length")
+            .then_some(collection)
     }
 }
 
@@ -66,7 +82,11 @@ fn index_name(init: &SyntaxNode) -> String {
     all_descendants(init)
         .into_iter()
         .find(|n| n.kind == "variableDeclarator")
-        .and_then(|d| all_descendants(d).into_iter().find(|n| n.kind == "identifier"))
+        .and_then(|d| {
+            all_descendants(d)
+                .into_iter()
+                .find(|n| n.kind == "identifier")
+        })
         .map(text)
         .unwrap_or_default()
 }
@@ -87,7 +107,10 @@ fn only_reads(
     types: Option<&UnitTypeFacts>,
     array: bool,
 ) -> bool {
-    let named = all_descendants(body).into_iter().filter(|n| n.kind == "identifier" && text(n) == index).count();
+    let named = all_descendants(body)
+        .into_iter()
+        .filter(|n| n.kind == "identifier" && text(n) == index)
+        .count();
     let reads = JavaRegex::new(&format!(
         "(?<![\\w.])\\Q{collection}\\E(\\[\\Q{index}\\E\\]|\\.get\\(\\Q{index}\\E\\)){ASSIGNED}"
     ))
@@ -100,16 +123,22 @@ fn iterable(body: &SyntaxNode, collection: &str, types: Option<&UnitTypeFacts>) 
     types.is_some_and(|facts| {
         all_descendants(body)
             .into_iter()
-            .filter(|n| n.kind == EXPRESSION && n.children.len() > 1 && text(&n.children[0]) == collection)
+            .filter(|n| {
+                n.kind == EXPRESSION && n.children.len() > 1 && text(&n.children[0]) == collection
+            })
             .any(|n| is_iterable(&n.children[0], facts))
     })
 }
 
 fn is_iterable(receiver: &SyntaxNode, types: &UnitTypeFacts) -> bool {
-    types.type_of(&receiver.span).is_some_and(|ty| ITERABLES.contains(&ty.name.as_str()))
-        || types
-            .members_of(&receiver.span)
-            .is_some_and(|m| m.ancestors.iter().any(|ty| ITERABLES.contains(&ty.name.as_str())))
+    types
+        .type_of(&receiver.span)
+        .is_some_and(|ty| ITERABLES.contains(&ty.name.as_str()))
+        || types.members_of(&receiver.span).is_some_and(|m| {
+            m.ancestors
+                .iter()
+                .any(|ty| ITERABLES.contains(&ty.name.as_str()))
+        })
 }
 
 impl RuleCheck for ForeachCheck {
@@ -121,7 +150,12 @@ impl RuleCheck for ForeachCheck {
         FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Members])
     }
 
-    fn matches_typed(&self, root: &SyntaxNode, _unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+    fn matches_typed(
+        &self,
+        root: &SyntaxNode,
+        _unit: &SourceUnit,
+        types: &UnitTypeFacts,
+    ) -> Vec<RuleMatch> {
         self.loops(root, Some(types))
     }
 

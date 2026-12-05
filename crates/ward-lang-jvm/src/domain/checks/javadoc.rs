@@ -2,13 +2,20 @@
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_engine::domain::check::{Visit, first_descendant, leaf_text, leaves, text, visits};
+use ward_analysis_engine::domain::check::{
+    Visit, first_descendant, leaf_text, leaves, text, visits,
+};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 const OPEN: &str = "/**";
 const CLOSE: &str = "*/";
 const COMMENT: &str = "comment";
-pub(super) const MODIFIER_KINDS: [&str; 4] = ["modifier", "classOrInterfaceModifier", "variableModifier", "annotation"];
+pub(super) const MODIFIER_KINDS: [&str; 4] = [
+    "modifier",
+    "classOrInterfaceModifier",
+    "variableModifier",
+    "annotation",
+];
 
 fn regex(source: &str) -> JavaRegex {
     JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
@@ -86,26 +93,41 @@ impl<'a> Builder<'a> {
 
     fn row(&mut self, index: usize, row: &[char], row_start: usize) {
         let close = CLOSE.chars().count();
-        let end = if row.ends_with(&['*', '/']) { row.len() - close } else { row.len() };
+        let end = if row.ends_with(&['*', '/']) {
+            row.len() - close
+        } else {
+            row.len()
+        };
         let from = (if index == 0 { OPEN.len() } else { 0 }).min(end);
         let lead = skip_spaces(row, from, end);
         let asterisk = index > 0 && lead < end && row[lead] == '*';
         let star = if asterisk { lead + 1 } else { lead };
         let content = skip_spaces(row, star, end);
-        let written: String = row[content..end].iter().collect::<String>().trim().to_owned();
+        let written: String = row[content..end]
+            .iter()
+            .collect::<String>()
+            .trim()
+            .to_owned();
         if written.is_empty() || self.inside_fence(&written) {
             return;
         }
         let span = self.comment.span;
         let offset = span.start_offset() + row_start + content;
         let line = span.start_line() + index;
-        let column = if index == 0 { span.start_column() + content } else { content + 1 };
+        let column = if index == 0 {
+            span.start_column() + content
+        } else {
+            content + 1
+        };
         if written.starts_with('@') {
             self.finish();
             self.start_tag(&written, line, column, offset);
         } else if self.open {
             let at = span_of(span, line, column, 1, offset);
-            self.continuation.push(Line { span: at, indent: content - star });
+            self.continuation.push(Line {
+                span: at,
+                indent: content - star,
+            });
         }
     }
 
@@ -114,7 +136,13 @@ impl<'a> Builder<'a> {
         self.open = true;
         self.name = space.map_or(written, |at| &written[..at]).to_owned();
         self.description = space.map_or("", |at| written[at..].trim()).to_owned();
-        self.span = span_of(self.comment.span, line, column, self.name.chars().count(), offset);
+        self.span = span_of(
+            self.comment.span,
+            line,
+            column,
+            self.name.chars().count(),
+            offset,
+        );
     }
 
     fn finish(&mut self) {
@@ -154,7 +182,13 @@ pub(super) struct Row {
 
 impl Row {
     pub(super) fn at(&self, position: usize, fallback: Span) -> Span {
-        span_of(fallback, self.line, self.column + position, 1, self.offset + position)
+        span_of(
+            fallback,
+            self.line,
+            self.column + position,
+            1,
+            self.offset + position,
+        )
     }
 
     pub(super) fn lead(&self) -> usize {
@@ -162,7 +196,11 @@ impl Row {
     }
 
     pub(super) fn content(&self) -> String {
-        let mut body = if self.index == 0 && self.text.starts_with(OPEN) { &self.text[OPEN.len()..] } else { &self.text };
+        let mut body = if self.index == 0 && self.text.starts_with(OPEN) {
+            &self.text[OPEN.len()..]
+        } else {
+            &self.text
+        };
         body = body.trim();
         if let Some(stripped) = body.strip_suffix(CLOSE) {
             body = stripped.trim();
@@ -201,10 +239,18 @@ pub(super) struct Declaration<'a> {
     parent: Option<&'a SyntaxNode>,
 }
 
-fn only_modifiers_before(candidate: &SyntaxNode, node: &SyntaxNode, in_modifier: bool, kinds: &BTreeSet<String>) -> bool {
+fn only_modifiers_before(
+    candidate: &SyntaxNode,
+    node: &SyntaxNode,
+    in_modifier: bool,
+    kinds: &BTreeSet<String>,
+) -> bool {
     let inside = in_modifier || kinds.contains(&candidate.kind);
     if !candidate.children.is_empty() {
-        return candidate.children.iter().all(|child| only_modifiers_before(child, node, inside, kinds));
+        return candidate
+            .children
+            .iter()
+            .all(|child| only_modifiers_before(child, node, inside, kinds));
     }
     if !candidate.fields.contains_key("text") || candidate.kind == COMMENT {
         return true;
@@ -217,15 +263,22 @@ impl<'a> Declaration<'a> {
         let mut chain: Vec<&'a SyntaxNode> = visit.ancestors.clone();
         chain.push(visit.node);
         let mut index = usize::from(chain.len() > 1);
-        while index < chain.len() - 1 && !only_modifiers_before(chain[index], visit.node, false, kinds) {
+        while index < chain.len() - 1
+            && !only_modifiers_before(chain[index], visit.node, false, kinds)
+        {
             index += 1;
         }
-        Self { outer: chain[index], parent: index.checked_sub(1).map(|at| chain[at]) }
+        Self {
+            outer: chain[index],
+            parent: index.checked_sub(1).map(|at| chain[at]),
+        }
     }
 
     pub(super) fn previous_sibling(&self) -> Option<&'a SyntaxNode> {
         let children = &self.parent?.children;
-        (1..children.len()).find(|&i| std::ptr::eq(&children[i], self.outer)).map(|i| &children[i - 1])
+        (1..children.len())
+            .find(|&i| std::ptr::eq(&children[i], self.outer))
+            .map(|i| &children[i - 1])
     }
 
     pub(super) fn modifiers(&self, node: &SyntaxNode, kinds: &BTreeSet<String>) -> Vec<String> {
@@ -239,7 +292,11 @@ impl<'a> Declaration<'a> {
             if !kinds.contains(&child.kind) {
                 break;
             }
-            texts.extend(leaves(child).into_iter().map(|leaf| leaf_text(leaf).to_owned()));
+            texts.extend(
+                leaves(child)
+                    .into_iter()
+                    .map(|leaf| leaf_text(leaf).to_owned()),
+            );
         }
         texts
     }
@@ -249,7 +306,10 @@ pub(super) fn kinds_of(kinds: &[&str]) -> BTreeSet<String> {
     kinds.iter().map(|k| (*k).to_owned()).collect()
 }
 
-fn documented_by<'a>(visit: &Visit<'a>, modifier_kinds: &BTreeSet<String>) -> Option<(Declaration<'a>, &'a SyntaxNode)> {
+fn documented_by<'a>(
+    visit: &Visit<'a>,
+    modifier_kinds: &BTreeSet<String>,
+) -> Option<(Declaration<'a>, &'a SyntaxNode)> {
     let declaration = Declaration::of(visit, modifier_kinds);
     let comment = declaration.previous_sibling().filter(|c| is_javadoc(c))?;
     Some((declaration, comment))
@@ -278,7 +338,9 @@ fn described(tag: &Tag) -> bool {
     if !["@param", "@throws", "@exception"].contains(&tag.name.as_str()) {
         return !tag.description.is_empty();
     }
-    tag.description.find(' ').is_some_and(|space| !tag.description[space..].trim().is_empty())
+    tag.description
+        .find(' ')
+        .is_some_and(|space| !tag.description[space..].trim().is_empty())
 }
 
 /// A listed block tag with no description.
@@ -295,14 +357,22 @@ pub fn non_empty_atclause_description(tags: BTreeSet<String>) -> FindBoxed {
 }
 
 /// A block tag that comes before one it should follow.
-pub fn atclause_order(kinds: BTreeSet<String>, modifier_kinds: BTreeSet<String>, order: Vec<String>) -> FindBoxed {
+pub fn atclause_order(
+    kinds: BTreeSet<String>,
+    modifier_kinds: BTreeSet<String>,
+    order: Vec<String>,
+) -> FindBoxed {
     Box::new(move |root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| kinds.contains(k)) {
-            let Some((_, comment)) = documented_by(&visit, &modifier_kinds) else { continue };
+            let Some((_, comment)) = documented_by(&visit, &modifier_kinds) else {
+                continue;
+            };
             let mut previous: Option<usize> = None;
             for tag in tags_of(comment) {
-                let Some(index) = order.iter().position(|name| *name == tag.name) else { continue };
+                let Some(index) = order.iter().position(|name| *name == tag.name) else {
+                    continue;
+                };
                 if previous.is_some_and(|p| index < p) {
                     hits.push(Hit::with(tag.span, tag.name));
                 }
@@ -318,13 +388,21 @@ fn methods(kind: &str) -> bool {
 }
 
 fn first_word(description: &str) -> &str {
-    description.find(' ').map_or(description, |space| &description[..space])
+    description
+        .find(' ')
+        .map_or(description, |space| &description[..space])
 }
 
 fn parameter_names(method: &SyntaxNode) -> Vec<String> {
     let bodies = kinds_of(&["block", "methodBody"]);
     first_descendant(method, "formalParameters", &bodies)
-        .map(|formals| all_descendants(formals).into_iter().filter(|n| n.kind == "variableDeclaratorId").map(text).collect())
+        .map(|formals| {
+            all_descendants(formals)
+                .into_iter()
+                .filter(|n| n.kind == "variableDeclaratorId")
+                .map(text)
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -334,11 +412,16 @@ pub fn invalid_param() -> FindBoxed {
         let modifier_kinds = kinds_of(&MODIFIER_KINDS);
         let mut hits = Vec::new();
         for visit in visits(root, &methods) {
-            let Some((_, comment)) = documented_by(&visit, &modifier_kinds) else { continue };
+            let Some((_, comment)) = documented_by(&visit, &modifier_kinds) else {
+                continue;
+            };
             let parameters = parameter_names(visit.node);
             for tag in tags_of(comment) {
                 let named = first_word(&tag.description).to_owned();
-                if tag.name == "@param" && !tag.description.starts_with('<') && !parameters.contains(&named) {
+                if tag.name == "@param"
+                    && !tag.description.starts_with('<')
+                    && !parameters.contains(&named)
+                {
                     hits.push(Hit::with(tag.span, named));
                 }
             }
@@ -354,7 +437,13 @@ fn returns_value(method: &SyntaxNode) -> bool {
 }
 
 fn method_tag_problems(method: &SyntaxNode, comment: &SyntaxNode) -> Vec<Hit> {
-    let skipped = kinds_of(&["typeTypeOrVoid", "typeType", "typeParameters", "formalParameters", "annotation"]);
+    let skipped = kinds_of(&[
+        "typeTypeOrVoid",
+        "typeType",
+        "typeParameters",
+        "formalParameters",
+        "annotation",
+    ]);
     let name = first_descendant(method, "identifier", &skipped).map_or(method.span, |n| n.span);
     let parameters = parameter_names(method);
     let tags = tags_of(comment);
@@ -364,13 +453,19 @@ fn method_tag_problems(method: &SyntaxNode, comment: &SyntaxNode) -> Vec<Hit> {
         if tag.name == "@param" && !tag.description.starts_with('<') {
             let parameter = first_word(&tag.description).to_owned();
             if !parameters.contains(&parameter) {
-                hits.push(Hit::with(tag.span, format!("unused @param tag for '{parameter}'")));
+                hits.push(Hit::with(
+                    tag.span,
+                    format!("unused @param tag for '{parameter}'"),
+                ));
             }
             documented.push(parameter);
         }
     }
     for parameter in parameters.iter().filter(|p| !documented.contains(p)) {
-        hits.push(Hit::with(name, format!("missing @param tag for '{parameter}'")));
+        hits.push(Hit::with(
+            name,
+            format!("missing @param tag for '{parameter}'"),
+        ));
     }
     if returns_value(method) && !tags.iter().any(|t| t.name == "@return") {
         hits.push(Hit::with(name, "missing @return tag"));
@@ -384,9 +479,16 @@ pub fn javadoc_method() -> FindBoxed {
         let modifier_kinds = kinds_of(&MODIFIER_KINDS);
         let mut hits = Vec::new();
         for visit in visits(root, &methods) {
-            let Some((declaration, comment)) = documented_by(&visit, &modifier_kinds) else { continue };
+            let Some((declaration, comment)) = documented_by(&visit, &modifier_kinds) else {
+                continue;
+            };
             let inherited = comment_text(comment).contains("{@inheritDoc}");
-            if !inherited && !declaration.modifiers(visit.node, &modifier_kinds).iter().any(|m| m == "Override") {
+            if !inherited
+                && !declaration
+                    .modifiers(visit.node, &modifier_kinds)
+                    .iter()
+                    .any(|m| m == "Override")
+            {
                 hits.extend(method_tag_problems(visit.node, comment));
             }
         }
@@ -420,23 +522,36 @@ pub fn summary_javadoc() -> FindBoxed {
             .filter(|n| is_javadoc(n))
             .filter_map(|node| {
                 let written = summary(node);
-                let problem = if written.starts_with("{@inheritDoc}") || written.starts_with("{@return") {
-                    None
-                } else if written.is_empty() {
-                    Some("the summary is missing")
-                } else if sentence_end.is_match(&written) {
-                    None
-                } else {
-                    Some("the first sentence has no ending period")
-                };
+                let problem =
+                    if written.starts_with("{@inheritDoc}") || written.starts_with("{@return") {
+                        None
+                    } else if written.is_empty() {
+                        Some("the summary is missing")
+                    } else if sentence_end.is_match(&written) {
+                        None
+                    } else {
+                        Some("the first sentence has no ending period")
+                    };
                 problem.map(|p| Hit::with(node.span, p))
             })
             .collect()
     })
 }
 
-const STANDARD: [&str; 12] =
-    ["code", "docRoot", "index", "inheritDoc", "link", "linkplain", "literal", "return", "snippet", "summary", "systemProperty", "value"];
+const STANDARD: [&str; 12] = [
+    "code",
+    "docRoot",
+    "index",
+    "inheritDoc",
+    "link",
+    "linkplain",
+    "literal",
+    "return",
+    "snippet",
+    "summary",
+    "systemProperty",
+    "value",
+];
 
 /// An inline tag that Javadoc does not define.
 pub fn invalid_inline_tag() -> FindBoxed {
@@ -445,12 +560,21 @@ pub fn invalid_inline_tag() -> FindBoxed {
         let mut parents = vec![root];
         parents.extend(all_descendants(root));
         let mut hits = Vec::new();
-        for comment in parents.into_iter().flat_map(|p| p.children.iter()).filter(|c| is_javadoc(c)) {
+        for comment in parents
+            .into_iter()
+            .flat_map(|p| p.children.iter())
+            .filter(|c| is_javadoc(c))
+        {
             for row in rows_of(comment) {
                 for found in inline.captures_all(&row.text) {
-                    let Some((start, _)) = found.range(0) else { continue };
+                    let Some((start, _)) = found.range(0) else {
+                        continue;
+                    };
                     if !STANDARD.contains(&found.text(1)) {
-                        hits.push(Hit::with(row.at(start, comment.span), found.text(1).to_owned()));
+                        hits.push(Hit::with(
+                            row.at(start, comment.span),
+                            found.text(1).to_owned(),
+                        ));
                     }
                 }
             }

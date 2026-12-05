@@ -60,8 +60,15 @@ fn specifiers(format: &str) -> Vec<Spec> {
         .filter(|found| !matches!(found.text(5), "%" | "n"))
         .map(|found| {
             let explicit = found.text(1);
-            let index = explicit.strip_suffix('$').and_then(|n| n.parse().ok()).unwrap_or(0);
-            Spec { conversion: found.text(5).to_owned(), index, relative: found.text(2).contains('<') }
+            let index = explicit
+                .strip_suffix('$')
+                .and_then(|n| n.parse().ok())
+                .unwrap_or(0);
+            Spec {
+                conversion: found.text(5).to_owned(),
+                index,
+                relative: found.text(2).contains('<'),
+            }
         })
         .collect()
 }
@@ -76,7 +83,11 @@ fn unknown(specs: &[Spec]) -> Option<String> {
 
 fn mismatch(conversion: &str, index: usize, types: &[Option<TypeRef>]) -> Option<String> {
     let ty = types.get(index)?.as_ref()?;
-    let shown = if ty.array_depth == 0 { ty.name.as_str() } else { "" };
+    let shown = if ty.array_depth == 0 {
+        ty.name.as_str()
+    } else {
+        ""
+    };
     let lower = conversion.to_lowercase();
     let bad = ["d", "o", "x"].contains(&lower.as_str()) && NOT_INTEGRAL.contains(&shown)
         || ["e", "f", "g", "a"].contains(&lower.as_str()) && NOT_DECIMAL.contains(&shown);
@@ -98,9 +109,12 @@ fn count(specs: &[Spec], given: usize) -> Option<String> {
         return (highest > given).then(|| "the format refers to a missing argument".to_owned());
     }
     if sequential > given {
-        return Some(format!("the format needs {sequential} arguments but {given} are given"));
+        return Some(format!(
+            "the format needs {sequential} arguments but {given} are given"
+        ));
     }
-    (sequential < given).then(|| format!("the format uses {sequential} arguments but {given} are given"))
+    (sequential < given)
+        .then(|| format!("the format uses {sequential} arguments but {given} are given"))
 }
 
 fn fault(format: &str, types: &[Option<TypeRef>]) -> Option<String> {
@@ -134,8 +148,10 @@ pub fn format_string(declaring: BTreeSet<String>, names: BTreeSet<String>) -> Ty
                     .iter()
                     .take(FORMAT_POSITIONS)
                     .position(|a| literal.is_whole_match(&text(a)))?;
-                let values: Vec<Option<TypeRef>> =
-                    arguments[format + 1..].iter().map(|v| types.type_of(&v.span).cloned()).collect();
+                let values: Vec<Option<TypeRef>> = arguments[format + 1..]
+                    .iter()
+                    .map(|v| types.type_of(&v.span).cloned())
+                    .collect();
                 if values.len() == 1 && values[0].as_ref().is_some_and(|t| t.array_depth > 0) {
                     return None;
                 }
