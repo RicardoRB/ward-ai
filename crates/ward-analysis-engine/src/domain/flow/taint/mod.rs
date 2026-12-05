@@ -9,6 +9,8 @@ mod file;
 mod guarded;
 mod guarded_calls;
 mod local;
+mod member_collections;
+mod member_lookups;
 mod origins;
 mod returns;
 mod sanitized;

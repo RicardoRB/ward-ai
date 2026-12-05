@@ -377,9 +377,7 @@ fn run_case(
 /// Fixture results that wait on a piece of 0.12.x that Rust has not ported yet (the engine's taint
 /// analysis, or `NodeProgramData`), each with the result it gives now. A result that changes fails
 /// the run, so the list says exactly what is open.
-const KNOWN_GAPS: [(&str, &str, &str); 6] = [
-    ("ward:typescript/path-traversal", "passing: [\"159:10\", \"168:10\", \"198:10\", \"207:12\"]", "MemberLookups, ListingMarks"),
-    ("ward:javascript/path-traversal", "passing: [\"73:10\", \"82:10\", \"112:10\", \"121:12\"]", "MemberLookups, ListingMarks"),
+const KNOWN_GAPS: [(&str, &str, &str); 4] = [
     ("ward:typescript/xss", "passing: [\"44:3\"]", "TypedCalls: a helper that sets plain-text headers on the response"),
     ("ward:javascript/xss", "passing: [\"14:3\"]", "TypedCalls: a helper that sets plain-text headers on the response"),
     ("ward:typescript/dom-xss", "passing: [\"46:3\"]", "NodeProgramData: a parameter every caller feeds from a constant array"),

@@ -26,14 +26,17 @@ struct Checking<'a> {
     parameters: BTreeSet<usize>,
 }
 
-/// Whether a call at `site` can be a call of `method`.
+/// Whether a call at `site` can be a call of `method`. A call of a function of another module names
+/// that module as its receiver type, as the summaries match it (0.12.x renames such a call to its
+/// owner in `DispatchedCalls`).
 pub(super) fn calls(method: &LocalMethod, site: &FlowSite) -> bool {
     method.arity == site.arguments.len()
         && method.qualifiers().into_iter().any(|qualifier| {
+            let receiver = method.receiver().filter(|owner| *owner == qualifier);
             TaintEntry::new(
                 FlowSiteKind::Call,
                 method.name.clone(),
-                None,
+                receiver,
                 Some(qualifier),
                 Vec::new(),
             )

@@ -18,14 +18,8 @@ use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, bundled_toolkit
 
 /// The counts that differ from 0.12.x until the engine pieces they need are ported, with the count
 /// this build gives: the test fails when one changes, so a fix removes its line.
-const KNOWN_DIFFERENCES: [(&str, usize, &str); 2] = [
-    (
-        "ward:typescript/path-traversal",
-        7,
-        "MemberLookups, ListingMarks: a key checked against a lookup before it reaches the path",
-    ),
-    ("ward:typescript/dom-xss", 1, "NodeProgramData: a parameter every caller feeds from a constant array"),
-];
+const KNOWN_DIFFERENCES: [(&str, usize, &str); 1] =
+    [("ward:typescript/dom-xss", 1, "NodeProgramData: a parameter every caller feeds from a constant array")];
 
 const SKIPPED_FOLDERS: [&str; 4] = ["target", "build", "dist", "mutants"];
 
