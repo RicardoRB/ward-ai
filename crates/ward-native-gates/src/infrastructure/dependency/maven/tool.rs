@@ -67,7 +67,7 @@ mod tests {
     }
 
     fn project() -> Project {
-        Project { root: PathBuf::from("/nowhere"), build_tool: BuildTool::Maven, wrapper: false }
+        Project::new(PathBuf::from("/nowhere"), BuildTool::Maven, false)
     }
 
     fn failure(result: CommandOutput) -> InventoryError {

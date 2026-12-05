@@ -115,7 +115,7 @@ mod tests {
             fs::create_dir_all(root.join(file).parent().unwrap()).unwrap();
             fs::write(root.join(file), content).unwrap();
         }
-        Project { root, build_tool: BuildTool::Gradle, wrapper: false }
+        Project::new(root, BuildTool::Gradle, false)
     }
 
     fn source(files: Vec<(&'static str, &'static str)>, exit_code: i32, offline: bool) -> (GradleDependencySource, Rc<Fake>) {
@@ -161,7 +161,7 @@ mod tests {
 
     #[test]
     fn an_unwritable_project_folder_is_an_error() {
-        let missing = Project { root: PathBuf::from("/nonexistent-ward/project"), build_tool: BuildTool::Gradle, wrapper: false };
+        let missing = Project::new(PathBuf::from("/nonexistent-ward/project"), BuildTool::Gradle, false);
         let (source, _) = source(Vec::new(), 0, false);
         assert_eq!(source.read(&missing).unwrap_err().reason, "the Gradle listing cannot be written or read");
     }

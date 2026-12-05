@@ -16,6 +16,7 @@ use ward_native_gates::application::license::LicenseGate;
 use ward_native_gates::application::vulnerability::{ScanOptions, ScanTarget, VulnerabilityGate, VulnerabilityScan};
 use ward_native_gates::domain::gate::{Finding, GateOutcome, Severity};
 use ward_native_gates::domain::license::{LicenseSettings, Mode};
+use ward_native_gates::infrastructure::dependency::repository_root;
 use ward_native_gates::domain::project::{BuildTool as NativeTool, Project as NativeProject};
 use ward_native_gates::domain::vulnerability::severity::AdvisorySeverity;
 use ward_native_gates::infrastructure::bootstrap::license_service;
@@ -72,7 +73,7 @@ pub(super) fn native_project(project: &Project) -> NativeProject {
         BuildTool::Poetry => NativeTool::Poetry,
         BuildTool::Pdm | BuildTool::Hatch | BuildTool::Pip | BuildTool::None => NativeTool::Pip,
     };
-    NativeProject { root: project.root.clone(), build_tool, wrapper: false }
+    NativeProject { repository_root: repository_root(&project.root), ..NativeProject::new(project.root.clone(), build_tool, false) }
 }
 
 impl QualityGate for DependencyGate {

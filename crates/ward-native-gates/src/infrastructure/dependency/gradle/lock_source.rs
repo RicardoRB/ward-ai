@@ -93,7 +93,7 @@ mod tests {
             fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
             fs::write(root.join(name), content).unwrap();
         }
-        Project { root, build_tool: BuildTool::Gradle, wrapper: false }
+        Project::new(root, BuildTool::Gradle, false)
     }
 
     #[test]
