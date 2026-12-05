@@ -120,6 +120,20 @@ pub struct SecretsSettings {
     pub scan_prompts: bool,
 }
 
+/// The base ref `openapi-compat` compares against when a check declares none.
+pub const DEFAULT_OPENAPI_BASE: &str = "origin/main";
+
+/// The options of an `openapi-*` check: `spec` and `base`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenApiSettings {
+    /// The project-relative OpenAPI file the check reads.
+    pub spec: String,
+    /// The Git ref `openapi-compat` compares against.
+    pub base: String,
+    /// The `rules-file` of an `openapi-lint` check, when it names one.
+    pub rules_file: Option<String>,
+}
+
 /// One `[checks.<name>]` table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GateConfiguration {
@@ -137,6 +151,8 @@ pub struct GateConfiguration {
     pub secrets: SecretsSettings,
     pub coverage: CoverageSettings,
     pub dependencies: DependencySettings,
+    /// `spec` and `base` of an `openapi-*` check; none for other checks and for a disabled one without `spec`.
+    pub openapi: Option<OpenApiSettings>,
 }
 
 impl GateConfiguration {
@@ -155,6 +171,7 @@ impl GateConfiguration {
             secrets: SecretsSettings::default(),
             coverage: CoverageSettings::default(),
             dependencies: DependencySettings::default(),
+            openapi: None,
         }
     }
 
