@@ -34,6 +34,7 @@ pub mod enum_switch;
 pub mod equals_checks;
 pub mod equals_inheritance;
 pub mod exposed_state;
+pub mod expression_checks;
 pub mod field_accesses;
 pub mod field_checks;
 pub mod field_design;

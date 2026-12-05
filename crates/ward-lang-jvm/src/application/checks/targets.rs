@@ -3,6 +3,7 @@ use super::typed::plain;
 use crate::domain::checks::compact_accessor::compact_constructor_accessor;
 use crate::domain::checks::support::{TypedCheck, TypedFind, TypedHitCheck, TypedHitFind};
 use crate::domain::checks::equals_checks as equals;
+use crate::domain::checks::expression_checks as expr;
 use crate::domain::checks::result_checks as results;
 use crate::domain::checks::target_facts as facts;
 use std::collections::BTreeMap;
@@ -83,6 +84,19 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             spans(equals::incompatible_need, equals::incompatible_equals_operand),
         ),
         (
+            "compute-if-absent-reference".to_owned(),
+            spans(expr::compute_need, expr::compute_if_absent_reference),
+        ),
+        (
+            "ternary-coercion".to_owned(),
+            spans(expr::type_need, expr::ternary_coercion),
+        ),
+        ("casted-argument".to_owned(), CheckFactory::new(casted_argument)),
+        (
+            "pattern-variable-assignment".to_owned(),
+            plain(expr::pattern_variable_assignment),
+        ),
+        (
             "compact-constructor-accessor".to_owned(),
             plain(compact_constructor_accessor),
         ),
@@ -97,5 +111,19 @@ fn ignored_result(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
             body.optional_strings("types")?,
             body.optional_strings("return-types")?,
         ),
+    ))))
+}
+
+fn casted_argument(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let rule = expr::Cast {
+        receiver: body.required("receiver")?,
+        method: body.required("method")?,
+        cast: body.required("cast")?,
+        operand_types: body.strings("operand-types")?,
+    };
+    Ok(BuiltCheck::Unit(Box::new(TypedCheck::new(
+        body.required("message")?,
+        expr::type_need(),
+        expr::casted_argument(rule),
     ))))
 }

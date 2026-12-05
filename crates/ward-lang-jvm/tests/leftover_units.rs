@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 use ward_lang_jvm::domain::checks::annotated_member::{Criteria, annotated_member};
 use ward_lang_jvm::domain::checks::compact_accessor::compact_constructor_accessor;
 use ward_lang_jvm::domain::checks::equals_checks::unchecked_equals_cast;
+use ward_lang_jvm::domain::checks::expression_checks::pattern_variable_assignment;
 use ward_lang_jvm::domain::checks::loop_allocation::loop_allocation;
 use ward_lang_jvm::domain::checks::partial_construction::partial_construction;
 use ward_lang_jvm::domain::checks::string_buffer_capacity::insufficient_string_buffer;
@@ -122,4 +123,14 @@ fn an_equals_that_casts_before_any_class_test_is_reported() {
     assert!(run(unchecked_equals_cast(), by_class).is_empty());
     let other = "class A { public boolean equals(A o) { A a = (A) o; return true; } }";
     assert!(run(unchecked_equals_cast(), other).is_empty());
+}
+
+#[test]
+fn assigning_a_pattern_variable_is_reported_in_its_own_method_only() {
+    let bad = "class A { void m(Object o) { if (o instanceof String s) { s = \"x\"; } } }";
+    assert_eq!(run(pattern_variable_assignment(), bad)[0].2, "s");
+    let other = "class A { void m(Object o) { if (o instanceof String s) { } } void n() { String s; s = \"x\"; } }";
+    assert!(run(pattern_variable_assignment(), other).is_empty());
+    let qualified = "class A { void m(Object o) { boolean b = o instanceof java.lang.String; } }";
+    assert!(run(pattern_variable_assignment(), qualified).is_empty());
 }
