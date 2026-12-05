@@ -10,6 +10,7 @@ const DETECT: &str = include_str!("help/detect.txt");
 const SBOM: &str = include_str!("help/sbom.txt");
 const LICENSES: &str = include_str!("help/licenses.txt");
 const LOOP: &str = include_str!("help/loop.txt");
+const VULNERABILITIES: &str = include_str!("help/vulnerabilities.txt");
 const RULES: &str = include_str!("help/rules.txt");
 const RULES_LIST: &str = include_str!("help/rules-list.txt");
 const RULES_SHOW: &str = include_str!("help/rules-show.txt");
@@ -26,6 +27,7 @@ pub fn text(topic: Topic) -> &'static str {
         Topic::Licenses => LICENSES,
         Topic::Loop => LOOP,
         Topic::Rules => RULES,
+        Topic::Vulnerabilities => VULNERABILITIES,
         Topic::RulesList => RULES_LIST,
         Topic::RulesShow => RULES_SHOW,
         Topic::RulesEnable => RULES_ENABLE,

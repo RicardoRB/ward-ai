@@ -1,0 +1,7 @@
+Project detected
+
+Language:     Swift
+Build tool:   Xcode
+Framework:    None
+Swift:        6.1
+Project root: <ROOT>

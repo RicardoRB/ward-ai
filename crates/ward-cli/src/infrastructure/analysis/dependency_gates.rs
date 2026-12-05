@@ -68,11 +68,22 @@ struct DependencyGate {
 
 pub(super) fn native_project(project: &Project) -> NativeProject {
     let build_tool = match project.build_tool {
+        BuildTool::Maven => NativeTool::Maven,
+        BuildTool::Gradle => NativeTool::Gradle,
+        BuildTool::Npm => NativeTool::Npm,
+        BuildTool::Pnpm => NativeTool::Pnpm,
+        BuildTool::Yarn => NativeTool::Yarn,
+        BuildTool::Bun => NativeTool::Bun,
         BuildTool::Uv => NativeTool::Uv,
         BuildTool::Poetry => NativeTool::Poetry,
-        BuildTool::Pdm | BuildTool::Hatch | BuildTool::Pip | BuildTool::None => NativeTool::Pip,
+        BuildTool::Cargo => NativeTool::Cargo,
+        BuildTool::SwiftPm => NativeTool::SwiftPm,
+        BuildTool::Xcode | BuildTool::Tuist | BuildTool::XcodeGen => NativeTool::Xcode,
+        BuildTool::Dotnet => NativeTool::Dotnet,
+        BuildTool::Pdm | BuildTool::Hatch | BuildTool::Pip | BuildTool::Go | BuildTool::None => NativeTool::Pip,
     };
-    NativeProject { root: project.root.clone(), build_tool, wrapper: false }
+    let wrapper = project.wrapper && matches!(build_tool, NativeTool::Maven | NativeTool::Gradle);
+    NativeProject { root: project.root.clone(), build_tool, wrapper }
 }
 
 impl QualityGate for DependencyGate {

@@ -1,0 +1,6 @@
+Project detected
+
+Language:     C#
+Build tool:   dotnet
+Framework:    None
+Project root: <ROOT>

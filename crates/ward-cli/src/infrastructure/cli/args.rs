@@ -37,6 +37,7 @@ pub enum Topic {
     RulesShow,
     RulesEnable,
     RulesDisable,
+    Vulnerabilities,
 }
 
 /// The arguments of `ward sbom` and `ward licenses`; the scopes are checked when the command runs.
@@ -480,6 +481,7 @@ fn command_action(name: &str, rest: &[String], base: usize, jobs_default: Option
         "licenses" => document_action(rest, base, Topic::Licenses),
         "loop" => loop_action(rest, base),
         "rules" => rules_action(rest, base),
+        "vulnerabilities" => vulnerabilities_action(rest, base),
         other => Action::Other(other.to_owned()),
     }
 }
@@ -543,6 +545,18 @@ fn loop_args(found: &Found) -> Result<LoopArgs, String> {
         timeout_seconds: number("--timeout-seconds", DEFAULT_TIMEOUT_SECONDS),
         allow_dirty: found.has("--allow-dirty"),
     })
+}
+
+/// The `vulnerabilities` group runs through its subcommand only; `update` is left to the port of
+/// the advisory database refresh (#1055), so it is still not available.
+fn vulnerabilities_action(rest: &[String], base: usize) -> Action {
+    let words: Vec<(usize, &String)> = rest.iter().enumerate().filter(|(_, word)| word.as_str() != VERBOSE).collect();
+    match words.first() {
+        None => Action::Usage(Topic::Vulnerabilities),
+        Some((_, word)) if word.as_str() == "update" => Action::Other("vulnerabilities update".to_owned()),
+        Some((_, word)) if word.starts_with('-') => Action::Error { message: format!("Unknown option: '{word}'"), topic: Topic::Vulnerabilities },
+        Some((at, word)) => Action::Error { message: format!("Unmatched argument at index {}: '{word}'", base + at), topic: Topic::Vulnerabilities },
+    }
 }
 
 fn rules_action(rest: &[String], base: usize) -> Action {

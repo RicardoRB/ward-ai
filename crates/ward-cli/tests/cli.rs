@@ -544,3 +544,33 @@ fn rules_enable_and_disable_edit_ward_rules_toml_like_the_jar() {
     let selected = run(&["rules", "list", "--selected", "--language", "python"]);
     assert!(selected.0.contains("ward:python/") && !selected.0.contains("bare-except"));
 }
+
+#[test]
+fn detect_names_the_project_of_every_toolchain_like_the_jar() {
+    let cases = [
+        "maven-spring", "maven-both", "maven-modules:a", "gradle-android-mod", "node-turbo", "node-turbo:packages/a", "node-pnpmws",
+        "node-pythonmember", "node-pythonmember:svc", "python-venv", "python-uvws", "python-uvws:pkgs/a", "cargo-ws", "cargo-ws:crates/a",
+        "swiftpm", "xcode", "tuist", "dotnet-sln", "dotnet-sln:src/A", "sources-mixed", "go",
+    ];
+    for case in cases {
+        let (fixture, sub) = case.split_once(':').unwrap_or((case, "."));
+        let project = Project::from(&format!("detect/{fixture}"));
+        fs::create_dir_all(project.0.join(".git")).expect("git dir");
+        let start = project.0.join(sub);
+        let out = project.ward(&["detect", "-C", start.to_str().expect("utf-8 path")]);
+        let golden_file = format!("detect-{}.txt", case.replace([':', '/'], "-"));
+        assert_eq!(normalise(&stdout(&out), &project.0), golden(&golden_file), "detect of {case}");
+    }
+}
+
+#[test]
+fn vulnerabilities_without_a_subcommand_prints_its_usage_like_the_jar() {
+    let project = Project::from("commands");
+    let usage = project.ward(&["vulnerabilities"]);
+    assert_eq!((usage.status.code(), stderr(&usage)), (Some(2), golden("help-vulnerabilities.txt")));
+    for (args, message) in [(["vulnerabilities", "--help"], "Unknown option: '--help'\n"), (["vulnerabilities", "bogus"], "Unmatched argument at index 1: 'bogus'\n")] {
+        let out = project.ward(&args);
+        assert_eq!(out.status.code(), Some(2));
+        assert_eq!(stderr(&out), format!("{message}{}", golden("help-vulnerabilities.txt")));
+    }
+}

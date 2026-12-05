@@ -1,0 +1,7 @@
+Project detected
+
+Language:     Swift
+Build tool:   SwiftPM
+Framework:    None
+Swift:        5.9
+Project root: <ROOT>
