@@ -3,13 +3,15 @@ use super::typed::{Plain, built, plain, with_limit};
 use crate::domain::checks::classes_more;
 use crate::domain::checks::curly;
 use crate::domain::checks::members_misc;
+use crate::domain::checks::more2;
+use crate::domain::checks::more3;
 use crate::domain::checks::parameters;
 use crate::domain::checks::snippets;
 use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 31] = [
+    let table: [Plain; 35] = [
         ("array-last-parameter", find::array_last_parameter),
         ("applet-constructor", find::applet_constructor),
         ("throws-exception", find::throws_exception),
@@ -21,6 +23,10 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("control-body-braces", find::control_body_braces),
         ("volatile-increment", find::volatile_increment),
         ("final-parameters", parameters::final_parameters),
+        ("deduplicate-constants", more3::deduplicate_constants),
+        ("array-is-stored-directly", more3::array_is_stored_directly),
+        ("return-empty-collection", more2::return_empty_collection),
+        ("premature-declaration", more2::premature_declaration),
         ("detached-test-case", classes_more::detached_test_case),
         ("invalid-regex-literal", classes_more::invalid_regex_literal),
         ("unshared-boxed-lock", classes_more::unshared_boxed_lock),
@@ -94,6 +100,13 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             other => return Err(BodyError::Invalid(format!("option must be same or alone, not {other}"))),
         };
         built(body, curly::right_curly(alone))
+    })));
+    all.push(("equals-hash-code".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let kinds = body.optional_strings("kinds")?;
+        built(body, more2::equals_hash_code(kinds, body.boolean_or("at-type", false)?))
+    })));
+    all.push(("overload-methods-declaration-order".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, more3::overload_methods_declaration_order(body.boolean_or("order-by-increasing-parameter-count", false)?))
     })));
     all
 }

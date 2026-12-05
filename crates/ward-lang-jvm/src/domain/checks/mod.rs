@@ -24,6 +24,8 @@ pub mod typed_scope;
 pub mod classes_more;
 pub mod curly;
 pub mod members_misc;
+pub mod more2;
+pub mod more3;
 pub mod parameters;
 pub mod snippets;
 pub mod statements;
