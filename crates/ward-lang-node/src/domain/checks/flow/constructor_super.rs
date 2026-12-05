@@ -2,7 +2,8 @@
 //! `no-this-before-super`.
 
 use super::support::{
-    extends_something, graph_of, graphs_of, is_class, is_constructor, leaf_text, super_calls,
+    extends_something, graph_of, graphs_of, is_class, is_constructor, is_super_call, leaf_text,
+    super_calls,
 };
 use std::collections::{HashSet, VecDeque};
 use ward_analysis_api::domain::ir::{
@@ -244,37 +245,54 @@ fn run_block<'g>(
 ) -> bool {
     let mut called = start_called;
     for node in &block.nodes {
-        if !called {
-            this_tokens(node, early, keys);
-        }
-        if !super_calls(node).is_empty() {
-            called = true;
-        }
+        called = scan(node, called, early, keys);
     }
     called
 }
 
-fn this_tokens<'g>(
+/// Collects the `this` and `super` tokens that may run before a `super()` call in `node`, and
+/// says whether `super()` has run after it. The operands of a comma expression run in source
+/// order; any other node keeps the reading that any of its tokens may run first.
+fn scan<'g>(
     node: &'g SyntaxNode,
+    called: bool,
     out: &mut Vec<&'g SyntaxNode>,
     keys: &mut HashSet<(Span, String)>,
-) {
+) -> bool {
+    if called {
+        return true;
+    }
     if NESTED_SCOPES.contains(&node.kind.as_str()) {
-        return;
+        return !super_calls(node).is_empty();
     }
     if node.children.is_empty() {
         let text = leaf_text(node);
         if text == "this" || text == "super" {
             add_once(node, out, keys);
         }
-        return;
+        return false;
     }
+    let after_children = if node.kind == "expressionSequence" {
+        node.children.iter().fold(false, |done, child| scan(child, done, out, keys))
+    } else {
+        any_child(node, out, keys)
+    };
+    after_children || is_super_call(node)
+}
+
+fn any_child<'g>(
+    node: &'g SyntaxNode,
+    out: &mut Vec<&'g SyntaxNode>,
+    keys: &mut HashSet<(Span, String)>,
+) -> bool {
     let call = node.children.iter().any(|child| child.kind == "arguments");
+    let mut called = false;
     for child in &node.children {
         if !(call && leaf_text(child) == "super") {
-            this_tokens(child, out, keys);
+            called |= scan(child, false, out, keys);
         }
     }
+    called
 }
 
 impl RuleCheck for NodeThisBeforeSuperCheck {
