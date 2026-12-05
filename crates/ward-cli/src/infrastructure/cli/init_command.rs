@@ -7,11 +7,13 @@ use super::check_command::{Environment, Services};
 use super::emit;
 use super::integrate_command::directory;
 use crate::application::init::service::{relative, InitResult, InitService, NO_INTEGRATION};
+use crate::application::init::targets::{self, Finder, Unresolved};
 use crate::domain::agent::{agent_ids, FileAction, PlannedFileChange, PROMPT_HOOK_IDS};
 use crate::application::agent::Console;
 use crate::domain::init::compatibility::Finding;
 use crate::domain::init::hooks::HookPlacement;
 use crate::domain::init::{InitSelection, Preset};
+use crate::domain::paths;
 use crate::domain::project::{BuildTool, Project};
 use std::io::Write;
 use std::path::Path;
@@ -25,48 +27,104 @@ const ROLLBACK: &str = "[WARNING] dev.ward.application.init.InitService: event=i
 const DETAIL_INDENT: &str = "               ";
 
 pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let start = directory(env, args.directory.as_deref());
-    let not_found = || format!("No supported project detected in {}.", args.directory.as_deref().unwrap_or_else(|| Path::new(".")).display());
-    let Some(mut project) = services.check.find_project(&start) else {
-        return fail(err, &not_found());
-    };
-    project.xcode_scheme.clone_from(&args.scheme);
+    let base = directory(env, args.directory.as_deref());
     let service = &services.init;
-    if args.remove_quality_hooks {
-        return match service.remove_quality_hooks(&project, args.dry_run) {
-            Ok(result) => {
-                let files: String = if args.dry_run { result.changed.iter().map(|file| format!("  {file}\n")).collect() } else { String::new() };
-                emit(out, &format!("{}\n{files}", result.message));
-                OK
-            }
-            Err(message) => fail(err, &message),
-        };
-    }
-    if matches!(project.build_tool, BuildTool::Pdm | BuildTool::Hatch | BuildTool::Tuist | BuildTool::XcodeGen | BuildTool::Go) {
-        return fail(err, &format!("Ward init supports Maven, Gradle, TypeScript, JavaScript, Python (uv, Poetry, pip), Rust (Cargo), Swift (SwiftPM, Xcode) and C# (.NET) projects; {} projects are not supported yet.", project.build_tool.display_name()));
-    }
-    if !service.supports(&project) {
-        return fail(err, &format!("ward init in the Rust build configures Python, Maven, Gradle, Cargo, .NET, Swift and Node projects only so far; use Ward 0.12.x for this {} project.", project.build_tool.display_name()));
-    }
-    if !service.handles(&project) {
-        return fail(err, &not_found());
-    }
-    let setup_given = args.preset.is_some() || !args.gates.is_empty() || !args.integrations.is_empty() || args.ci.is_some() || args.agent_rules || args.architecture.is_some();
-    let hooks_asked = args.quality_hooks || args.shared_hooks.is_some();
-    if hooks_asked && !setup_given && !args.overwrite && service.configuration_exists(&project) {
-        return finish_hooks(run_hooks(service, &project, args, services.agents.console.as_ref(), out), err);
-    }
-    if service.configuration_exists(&project) && !args.overwrite {
-        emit(out, "Kept existing ward.toml. No changes were made.\n");
-        return OK;
-    }
-    let mut selection = match selection(args, &project, service, services.agents.console.interactive(), out) {
-        Ok(selection) => selection,
+    let mut projects = match targets(args, &base, services, out) {
+        Ok(projects) => projects,
         Err(message) => return fail(err, &message),
     };
-    report_gates(service, &project, &selection, out);
-    report_prompt_hook(&selection, out);
-    let plan = match service.plan(&project, &selection, args.yes || args.accept_compatibility_updates) {
+    projects.iter_mut().for_each(|project| project.xcode_scheme.clone_from(&args.scheme));
+    if args.remove_quality_hooks {
+        return remove_hooks(service, &projects, args.dry_run, out, err);
+    }
+    let console = services.agents.console.as_ref();
+    let setup_given = args.preset.is_some() || !args.gates.is_empty() || !args.integrations.is_empty() || args.ci.is_some() || args.agent_rules || args.architecture.is_some();
+    let hooks_asked = args.quality_hooks || args.shared_hooks.is_some();
+    if hooks_asked && !setup_given && !args.overwrite && projects.iter().all(|project| service.configuration_exists(project)) {
+        return finish_hooks(run_hooks(service, &projects.iter().collect::<Vec<_>>(), args, console, out), err);
+    }
+    let several = projects.len() > 1;
+    let mut chosen: Vec<(Project, InitSelection)> = Vec::new();
+    for project in projects {
+        if several {
+            emit(out, &format!("Project {}:\n", project.root.display()));
+        }
+        if service.configuration_exists(&project) && !args.overwrite {
+            emit(out, "Kept existing ward.toml. No changes were made.\n");
+            continue;
+        }
+        let earlier = chosen.iter().find(|(known, _)| known.build_tool.toolchain() == project.build_tool.toolchain()).map(|(_, selection)| selection.clone());
+        let selection = match earlier.map_or_else(|| selection(args, &project, service, console.interactive(), out), Ok) {
+            Ok(selection) => selection,
+            Err(message) => return fail(err, &message),
+        };
+        report_gates(service, &project, &selection, out);
+        chosen.push((project, selection));
+    }
+    let Some((_, selection)) = chosen.first() else { return OK };
+    report_prompt_hook(selection, out);
+    let exit = match chosen.as_slice() {
+        [(project, selection)] => run_one(project, selection.clone(), args, service, console, out, err),
+        _ => run_all(&chosen, &base, args, service, console, out, err),
+    };
+    if exit != OK || args.shared_hooks.is_none() {
+        return exit;
+    }
+    finish_hooks(run_hooks(service, &chosen_projects(&chosen), args, console, out), err)
+}
+
+/// The projects to configure, or why there are none.
+fn targets(args: &InitArgs, base: &Path, services: &Services, out: &mut dyn Write) -> Result<Vec<Project>, String> {
+    let service = &services.init;
+    let not_found = || format!("No supported project detected in {}.", args.directory.as_deref().unwrap_or_else(|| Path::new(".")).display());
+    let supported = |project: &Project| unsupported(service, project).is_none() && service.handles(project);
+    let detect = |dir: &Path| services.check.find_project(dir);
+    let discover = |dir: &Path| service.discover(dir);
+    let finder = Finder { detect: &detect, discover: &discover, supported: &supported };
+    let found = match targets::resolve(&finder, base, &args.projects) {
+        Ok(found) => found,
+        Err(Unresolved::Message(message)) => return Err(message),
+        Err(Unresolved::NotFound { containing }) => return Err(containing.filter(|project| project.build_tool != BuildTool::None).and_then(|project| unsupported(service, &project)).unwrap_or_else(not_found)),
+    };
+    let ids: Vec<String> = found.projects.iter().map(|candidate| targets::display(base, &candidate.project.root)).collect();
+    if found.choice_required {
+        let options: Vec<String> = ids.iter().map(|id| format!("--project {id}")).collect();
+        return Err(format!("Found several Maven or Gradle projects. Choose them with --project: {}. No files were changed.", options.join(" ")));
+    }
+    if found.discovered {
+        emit(out, &format!("Discovered project {}.\n", ids[0]));
+    }
+    Ok(found.projects.into_iter().map(|candidate| candidate.project).collect())
+}
+
+/// Why init does not configure the project's toolchain, if it does not.
+fn unsupported(service: &InitService, project: &Project) -> Option<String> {
+    if matches!(project.build_tool, BuildTool::Pdm | BuildTool::Hatch | BuildTool::Tuist | BuildTool::XcodeGen | BuildTool::Go) {
+        return Some(format!("Ward init supports Maven, Gradle, TypeScript, JavaScript, Python (uv, Poetry, pip), Rust (Cargo), Swift (SwiftPM, Xcode) and C# (.NET) projects; {} projects are not supported yet.", project.build_tool.display_name()));
+    }
+    (!service.supports(project)).then(|| format!("ward init in the Rust build configures Python, Maven, Gradle, Cargo, .NET, Swift and Node projects only so far; use Ward 0.12.x for this {} project.", project.build_tool.display_name()))
+}
+
+fn chosen_projects(chosen: &[(Project, InitSelection)]) -> Vec<&Project> {
+    chosen.iter().map(|(project, _)| project).collect()
+}
+
+fn remove_hooks(service: &InitService, projects: &[Project], dry_run: bool, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    for project in projects {
+        match service.remove_quality_hooks(project, dry_run) {
+            Ok(result) => {
+                let files: String = if dry_run { result.changed.iter().map(|file| format!("  {file}\n")).collect() } else { String::new() };
+                emit(out, &format!("{}\n{files}", result.message));
+            }
+            Err(message) => return fail(err, &message),
+        }
+    }
+    OK
+}
+
+/// Plans one project, prints the plan for `--dry-run` or a conflict, then writes the files.
+fn run_one(project: &Project, mut selection: InitSelection, args: &InitArgs, service: &InitService, console: &dyn Console, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let plan = match service.plan(project, &selection, args.yes || args.accept_compatibility_updates) {
         Ok(plan) => plan,
         Err(message) => return fail(err, &message),
     };
@@ -79,26 +137,116 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
         return fail(err, &format!("Cannot initialize {}: the selected changes conflict with user-owned content ({}). No files were changed.", project.root.display(), reasons.join(", ")));
     }
     if args.dry_run {
-        return shared_hooks(service, &project, args, services.agents.console.as_ref(), out, err);
+        return OK;
     }
-    let console = &services.agents.console;
     if !selection.replace_scripts {
-        match service.script_replacements(&project, &selection) {
-            Ok(replacements) if !replacements.is_empty() => selection.replace_scripts = confirm_replacements(&replacements, console.as_ref(), out),
+        match service.script_replacements(project, &selection) {
+            Ok(replacements) if !replacements.is_empty() => selection.replace_scripts = confirm_replacements(&replacements, console, out),
             Ok(_) => {}
             Err(message) => return fail(err, &message),
         }
     }
-    let mut approve = |finding: &Finding| args.yes || args.accept_compatibility_updates || confirm_update(finding, console.as_ref(), out);
-    let outcome = service.initialize(&project, &selection, args.overwrite, &mut approve);
-    match outcome {
+    let mut approve = |finding: &Finding| args.yes || args.accept_compatibility_updates || confirm_update(finding, console, out);
+    match service.initialize(project, &selection, args.overwrite, &mut approve) {
         Ok(result) => {
             emit(out, &result_text(&result));
-            shared_hooks(service, &project, args, console.as_ref(), out, err)
+            OK
         }
         Err(message) => {
             emit(err, ROLLBACK);
             fail(err, &message)
+        }
+    }
+}
+
+/// Plans every project, prints one grouped plan for `--dry-run` or a conflict, asks once about
+/// member scripts, then configures the projects in order; a failure names those already done.
+fn run_all(chosen: &[(Project, InitSelection)], base: &Path, args: &InitArgs, service: &InitService, console: &dyn Console, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let approved = args.yes || args.accept_compatibility_updates;
+    let mut plans = Vec::new();
+    for (project, selection) in chosen {
+        match service.plan(project, selection, approved) {
+            Ok(plan) => plans.push(plan),
+            Err(message) => return fail(err, &message),
+        }
+    }
+    let conflict = plans.iter().flatten().any(|change| change.action == FileAction::Conflict);
+    if args.dry_run || conflict {
+        emit(out, &multi_plan_text(&chosen_projects(chosen), &plans, base));
+    }
+    if args.dry_run {
+        return OK;
+    }
+    if conflict {
+        return fail(err, "Cannot initialize: the selected changes conflict with user-owned content. No files were changed.");
+    }
+    let mut replacements = Vec::new();
+    for (project, selection) in chosen {
+        match service.script_replacements(project, selection) {
+            Ok(found) => replacements.extend(found),
+            Err(message) => return fail(err, &message),
+        }
+    }
+    let replace = args.yes || args.replace_scripts || !replacements.is_empty() && confirm_replacements(&replacements, console, out);
+    let mut configured: Vec<String> = Vec::new();
+    for (project, selection) in chosen {
+        let name = targets::display(base, &project.root);
+        let selection = InitSelection { replace_scripts: replace, ..selection.clone() };
+        let mut approve = |finding: &Finding| approved || confirm_update(finding, console, out);
+        match service.initialize(project, &selection, args.overwrite, &mut approve) {
+            Ok(result) => emit(out, &result_text(&result)),
+            Err(message) => {
+                emit(err, ROLLBACK);
+                let done = if configured.is_empty() { String::new() } else { format!(" Already configured: {}.", configured.join(", ")) };
+                return fail(err, &format!("Could not initialize {name}: {message}{done}"));
+            }
+        }
+        configured.push(name);
+    }
+    OK
+}
+
+/// Each project's own files relative to its root, then the files outside every project once,
+/// relative to the repository root.
+fn multi_plan_text(projects: &[&Project], plans: &[Vec<PlannedFileChange>], base: &Path) -> String {
+    let mut text = String::from("Ward will make these changes:\n");
+    for (project, plan) in projects.iter().zip(plans) {
+        text.push_str(&format!("\nProject {}:\n", targets::display(base, &project.root)));
+        plan.iter().filter(|change| change.action != FileAction::Unchanged && change.file.starts_with(&project.root)).for_each(|change| text.push_str(&file_line(&project.root, change)));
+    }
+    let mut shared: Vec<PlannedFileChange> = Vec::new();
+    for change in plans.iter().flatten().filter(|change| !projects.iter().any(|project| change.file.starts_with(&project.root))) {
+        match shared.iter_mut().find(|known| known.file == change.file) {
+            Some(known) => merge(known, change),
+            None => shared.push(change.clone()),
+        }
+    }
+    shared.retain(|change| change.action != FileAction::Unchanged);
+    if !shared.is_empty() {
+        let repository = &projects[0].repository_root;
+        text.push_str("\nRepository root:\n");
+        shared.iter().for_each(|change| text.push_str(&file_line(repository, change)));
+    }
+    text.push('\n');
+    text
+}
+
+/// One change for a file several plans touch: a conflict wins, then a creation, then any write.
+fn merge(known: &mut PlannedFileChange, change: &PlannedFileChange) {
+    let rank = |action: FileAction| match action {
+        FileAction::Conflict => 3,
+        FileAction::Create => 2,
+        FileAction::Unchanged => 0,
+        _ => 1,
+    };
+    if rank(change.action) > rank(known.action) {
+        known.action = if rank(change.action) == 1 { FileAction::Modify } else { change.action };
+    } else if rank(change.action) == 1 && rank(known.action) == 1 && change.action != known.action {
+        known.action = FileAction::Modify;
+    }
+    for detail in &change.details {
+        if !known.details.contains(detail) {
+            known.details.push(detail.clone());
         }
     }
 }
@@ -123,9 +271,6 @@ fn selection(args: &InitArgs, project: &Project, service: &InitService, interact
     if let Some(architecture) = &args.architecture {
         InitService::validate_architecture(architecture)?;
     }
-    if let Some(option) = args.unported {
-        return Err(unported(option, "its files"));
-    }
     let integrations = if args.integrations.is_empty() { vec![NO_INTEGRATION.to_owned()] } else { args.integrations.clone() };
     Ok(InitSelection { preset, gates, integrations, architecture: args.architecture.clone().unwrap_or_else(|| DEFAULT_ARCHITECTURE.to_owned()), architecture_chosen: args.architecture.is_some(), quality_hooks: args.quality_hooks && args.shared_hooks.is_none(), ci: args.ci.clone(), agent_rules: args.agent_rules, prompt_hook: args.prompt_hook, replace_scripts: args.yes || args.replace_scripts })
 }
@@ -149,14 +294,6 @@ fn confirm_update(finding: &Finding, console: &dyn Console, out: &mut dyn Write)
     console.read_line().is_some_and(|answer| matches!(answer.trim().to_lowercase().as_str(), "y" | "yes"))
 }
 
-/// After a run, installs the hooks in the shared folder `--shared-hooks` names.
-fn shared_hooks(service: &InitService, project: &Project, args: &InitArgs, console: &dyn Console, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    if args.shared_hooks.is_none() {
-        return OK;
-    }
-    finish_hooks(run_hooks(service, project, args, console, out), err)
-}
-
 fn finish_hooks(outcome: Result<(), String>, err: &mut dyn Write) -> i32 {
     match outcome {
         Ok(()) => OK,
@@ -164,34 +301,50 @@ fn finish_hooks(outcome: Result<(), String>, err: &mut dyn Write) -> i32 {
     }
 }
 
-/// Installs the quality hooks on their own, where Git runs them or in the shared folder; a
-/// conflict changes nothing.
-fn run_hooks(service: &InitService, project: &Project, args: &InitArgs, console: &dyn Console, out: &mut dyn Write) -> Result<(), String> {
-    let placement = match &args.shared_hooks {
-        None => HookPlacement::default(),
-        Some(folder) => {
-            let shared = HookPlacement::shared(folder, false)?;
-            let set = !args.dry_run && set_hooks_path(shared.shared_folder.as_deref().unwrap_or_default(), service.hooks_path(project), args.yes, console, out);
-            log::info!("event=shared-hooks hooks-path-set={set}");
-            HookPlacement::shared(folder, set)?
+/// Installs the quality hooks on their own, where Git runs them or in the shared folder. Every
+/// project is planned first, so a conflict changes nothing; a failed install undoes the earlier ones.
+fn run_hooks(service: &InitService, projects: &[&Project], args: &InitArgs, console: &dyn Console, out: &mut dyn Write) -> Result<(), String> {
+    let mut placements = Vec::new();
+    for project in projects {
+        let placement = hook_placement(service, project, args, console, out)?;
+        let plan = service.plan_quality_hooks(project, &placement);
+        if let Some(conflict) = plan.iter().find(|change| change.action == FileAction::Conflict) {
+            return Err(format!("{}. No files were changed.", conflict.details.join("; ")));
         }
-    };
-    let plan = service.plan_quality_hooks(project, &placement);
-    if let Some(conflict) = plan.iter().find(|change| change.action == FileAction::Conflict) {
-        return Err(format!("{}. No files were changed.", conflict.details.join("; ")));
+        if args.dry_run {
+            let shown: String = plan.iter().filter(|change| change.action != FileAction::Unchanged).map(|change| file_line(&project.root, change)).collect();
+            emit(out, if shown.is_empty() { "No files would change.\n" } else { &shown });
+        }
+        placements.push(placement);
     }
-    if args.dry_run {
-        let shown: String = plan.iter().filter(|change| change.action != FileAction::Unchanged).map(|change| file_line(&project.root, change)).collect();
-        emit(out, if shown.is_empty() { "No files would change.\n" } else { &shown });
-    } else {
-        let change = service.install_quality_hooks(project, &placement)?;
-        let files: String = change.result.changed.iter().map(|file| format!("  {file}\n")).collect();
-        emit(out, &format!("{}\n{files}", change.result.message));
+    if !args.dry_run {
+        let mut applied = Vec::new();
+        for (project, placement) in projects.iter().zip(&placements) {
+            match service.install_quality_hooks(project, placement) {
+                Ok(change) => {
+                    let files: String = change.result.changed.iter().map(|file| format!("  {file}\n")).collect();
+                    emit(out, &format!("{}\n{files}", change.result.message));
+                    applied.push(change);
+                }
+                Err(message) => {
+                    applied.iter().rev().for_each(|change| service.rollback_quality_hooks(change));
+                    return Err(message);
+                }
+            }
+        }
     }
-    if placement.shared_folder.is_some() {
-        emit(out, &format!("Teammates run once after cloning: {}\n", placement.teammate_command()));
+    if let Some(shared) = placements.iter().find(|placement| placement.shared_folder.is_some()) {
+        emit(out, &format!("Teammates run once after cloning: {}\n", shared.teammate_command()));
     }
     Ok(())
+}
+
+fn hook_placement(service: &InitService, project: &Project, args: &InitArgs, console: &dyn Console, out: &mut dyn Write) -> Result<HookPlacement, String> {
+    let Some(folder) = &args.shared_hooks else { return Ok(HookPlacement::default()) };
+    let shared = HookPlacement::shared(folder, false)?;
+    let set = !args.dry_run && set_hooks_path(shared.shared_folder.as_deref().unwrap_or_default(), service.hooks_path(project), args.yes, console, out);
+    log::info!("event=shared-hooks hooks-path-set={set}");
+    HookPlacement::shared(folder, set)
 }
 
 /// Never replaces a different `core.hooksPath` unasked; `--yes` only fills an unset one.
@@ -263,7 +416,7 @@ fn file_line(root: &Path, change: &PlannedFileChange) -> String {
         FileAction::Unchanged => ("unchanged", ""),
     };
     let details: String = change.details.iter().map(|detail| format!("{DETAIL_INDENT}{detail}\n")).collect();
-    format!("  {verb:<10} {}{note}\n{details}", relative(root, &change.file))
+    format!("  {verb:<10} {}{note}\n{details}", paths::relativize(root, &change.file).display())
 }
 
 fn plan_text(root: &Path, plan: &[PlannedFileChange]) -> String {

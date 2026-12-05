@@ -32,9 +32,22 @@ pub fn reported(root: &Path, path: &Path) -> String {
     }
 }
 
+/// `path` relative to `base`, climbing with `..` out of `base` as `Path.relativize` does.
+pub fn relativize(base: &Path, path: &Path) -> PathBuf {
+    let shared = base.components().zip(path.components()).take_while(|(left, right)| left == right).count();
+    let up = base.components().skip(shared).map(|_| Component::ParentDir);
+    up.chain(path.components().skip(shared)).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_path_outside_the_base_climbs_out_of_it() {
+        assert_eq!(relativize(Path::new("/r/svc"), Path::new("/r/.githooks/pre-push")), PathBuf::from("../.githooks/pre-push"));
+        assert_eq!(relativize(Path::new("/r"), Path::new("/r/a/b")), PathBuf::from("a/b"));
+    }
 
     #[test]
     fn dots_are_resolved_without_touching_the_file_system() {

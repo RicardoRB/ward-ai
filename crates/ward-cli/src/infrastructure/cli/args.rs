@@ -116,7 +116,7 @@ pub enum Action {
     Other(String),
 }
 
-/// The arguments of `ward init`. `unported` names the first option this build does not run yet;
+/// The arguments of `ward init`;
 /// `--install-tool` changes nothing for the projects it supports, so it is accepted and dropped.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct InitArgs {
@@ -142,7 +142,8 @@ pub struct InitArgs {
     pub remove_quality_hooks: bool,
     /// The tracked folder of shared quality hooks; `.githooks` when the option has no value.
     pub shared_hooks: Option<String>,
-    pub unported: Option<&'static str>,
+    /// The `--project` directories, relative to the start directory.
+    pub projects: Vec<String>,
 }
 
 /// The arguments of `ward integrate`.
@@ -338,9 +339,6 @@ static INIT_OPTIONS: [Opt; 22] = [
     many("--integration", "<integrations>"),
     many("--project", "<dir>"),
 ];
-
-/// The `ward init` options whose files this build does not write yet.
-const INIT_UNPORTED_VALUES: [&str; 1] = ["--project"];
 
 static HOOK_CLAUDE_OPTIONS: [Opt; 4] = [
     flag(VERBOSE, None),
@@ -711,7 +709,7 @@ fn init_action(rest: &[String], base: usize) -> Action {
             accept_compatibility_updates: found.has("--accept-compatibility-updates"),
             replace_scripts: found.has("--replace-scripts"),
             scheme: found.last("--scheme").map(str::to_owned),
-            unported: INIT_UNPORTED_VALUES.iter().find(|option| found.last(option).is_some()).copied(),
+            projects: found.all("--project").into_iter().map(str::to_owned).collect(),
         }),
     }
 }

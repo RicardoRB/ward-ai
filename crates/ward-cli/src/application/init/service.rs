@@ -15,7 +15,7 @@ use crate::domain::agent::{agent_ids, FileAction, IntegrationRequest, Integratio
 use crate::domain::gate_definitions;
 use crate::domain::init::hooks::{HookChange, HookPlacement, QualityHooks};
 use crate::domain::init::{layers, Approval, BuildFileChange, ConfigTarget, GateOption, InitEnvironment, InitFiles, InitSelection, OwnedSection, OwnedSectionChange, OwnedSectionGeneration, Preset, ToolchainSetup, WardArchitecture, ARCHITECTURES};
-use crate::domain::project::{BuildTool, Framework, Project, TaskRunner, Toolchain};
+use crate::domain::project::{BuildTool, DiscoveredProject, Framework, Project, ProjectDiscovery, TaskRunner, Toolchain};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -56,6 +56,7 @@ pub struct InitService {
     /// The Ward release a CI workflow installs.
     version: String,
     hooks: Box<dyn QualityHooks>,
+    discovery: Rc<dyn ProjectDiscovery>,
 }
 
 /// The changes a run made so far, undone in reverse order when a later step fails.
@@ -71,8 +72,13 @@ struct Applied {
 }
 
 impl InitService {
-    pub fn new(setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)>, environment: Box<dyn InitEnvironment>, files: Box<dyn InitFiles>, sections: Box<dyn OwnedSectionGeneration>, integrations: Rc<Vec<Box<dyn AgentIntegration>>>, hooks: Box<dyn QualityHooks>) -> InitService {
-        InitService { setups, environment, files, sections, integrations, version: "dev".to_owned(), hooks }
+    pub fn new(setups: Vec<(Toolchain, Box<dyn ToolchainSetup>)>, environment: Box<dyn InitEnvironment>, files: Box<dyn InitFiles>, sections: Box<dyn OwnedSectionGeneration>, integrations: Rc<Vec<Box<dyn AgentIntegration>>>, hooks: Box<dyn QualityHooks>, discovery: Rc<dyn ProjectDiscovery>) -> InitService {
+        InitService { setups, environment, files, sections, integrations, version: "dev".to_owned(), hooks, discovery }
+    }
+
+    /// Every project of the repository containing `start`.
+    pub fn discover(&self, start: &Path) -> Vec<DiscoveredProject> {
+        self.discovery.discover(start)
     }
 
     /// The quality-hook files an install at `placement` would change.

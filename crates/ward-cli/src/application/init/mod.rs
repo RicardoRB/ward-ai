@@ -9,6 +9,7 @@ pub mod prompt_hook;
 pub mod python;
 pub mod rust;
 pub mod swift;
+pub mod targets;
 pub mod service;
 pub mod templates;
 pub mod turbo;
