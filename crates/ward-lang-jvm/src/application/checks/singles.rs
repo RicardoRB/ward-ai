@@ -9,6 +9,7 @@ use crate::domain::checks::support::{TypedCheck, TypedHitCheck, TypedHitFind};
 use crate::domain::checks::unused_collection::unused_collection_modified;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
+use ward_analysis_engine::domain::rule::FactNeed;
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
@@ -19,11 +20,11 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ),
         (
             "non-canonical-static-import".to_owned(),
-            typed_hits(static_imports::non_canonical_static_import),
+            typed_hits(static_imports::need(), static_imports::non_canonical_static_import),
         ),
         (
             "unnecessary-type-argument".to_owned(),
-            typed_hits(static_imports::unnecessary_type_argument),
+            typed_hits(static_imports::need(), static_imports::unnecessary_type_argument),
         ),
         (
             "unnecessary-qualified-type".to_owned(),
@@ -45,11 +46,11 @@ fn static_class_instantiation_check(body: &RuleBody) -> Result<BuiltCheck, BodyE
 }
 
 /// A check that reports at the places of a typed finder, reading the call and type facts.
-fn typed_hits(build: fn() -> TypedHitFind) -> CheckFactory {
+pub(super) fn typed_hits(need: FactNeed, build: fn() -> TypedHitFind) -> CheckFactory {
     CheckFactory::new(move |body: &RuleBody| {
         Ok(BuiltCheck::Unit(Box::new(TypedHitCheck::new(
             body.required("message")?,
-            static_imports::need(),
+            need.clone(),
             build(),
         ))))
     })

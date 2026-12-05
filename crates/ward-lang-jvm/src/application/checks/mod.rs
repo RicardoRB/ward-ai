@@ -1,6 +1,7 @@
 //! The declarative checks that only Java rules use, and the providers a Java run registers.
 mod declared_state;
 mod flowed;
+mod leftovers;
 mod modules;
 mod nullness;
 mod serial_types;
@@ -30,6 +31,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(serial_types::checks());
         all.extend(singles::checks());
         all.extend(modules::checks());
+        all.extend(leftovers::checks());
         all
     }
 }
