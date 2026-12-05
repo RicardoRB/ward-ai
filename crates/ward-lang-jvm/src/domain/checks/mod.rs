@@ -46,6 +46,7 @@ pub mod javadoc_more;
 pub mod jnodes;
 pub mod jsyntax;
 pub mod junit_serial;
+pub mod known_null;
 pub mod lazy_loops;
 pub mod lifecycle;
 pub mod limits;

@@ -10,6 +10,7 @@ use crate::domain::checks::exposed_state::{self, Criteria};
 use crate::domain::checks::inherited_signature::{self, Mode as SignatureMode};
 use crate::domain::checks::inner_class_use;
 use crate::domain::checks::integer_arithmetic::{self, Mode as ArithmeticMode};
+use crate::domain::checks::known_null::{self, Mode as NullMode};
 use crate::domain::checks::literal_argument::{self, Mode as LiteralMode};
 use crate::domain::checks::related_types::{self, Comparison, Pair};
 use crate::domain::checks::support::{TypedCheck, TypedHitCheck};
@@ -49,6 +50,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             "integer-arithmetic".to_owned(),
             CheckFactory::new(integer_arithmetic),
         ),
+        ("known-null".to_owned(), CheckFactory::new(known_null)),
         (
             "close-resource".to_owned(),
             CheckFactory::new(close_resource),
@@ -228,4 +230,10 @@ fn integer_arithmetic(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         integer_arithmetic::integer_arithmetic(mode),
     );
     Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn known_null(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let mode = NullMode::named(&body.required("mode")?)
+        .ok_or_else(|| BodyError::Invalid("unknown known-null mode".to_owned()))?;
+    built(body, known_null::known_null(mode))
 }
