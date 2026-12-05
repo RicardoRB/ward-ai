@@ -1,6 +1,6 @@
 //! The declarative checks of every provider, found by name.
 use super::body::{BodyError, RuleBody};
-use crate::domain::check::{ProjectCheck, RuleCheck};
+use crate::domain::check::{ModifierTable, ProjectCheck, RuleCheck};
 use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
@@ -13,7 +13,7 @@ pub enum BuiltCheck {
     Project(Box<dyn ProjectCheck>),
 }
 
-type Build = dyn Fn(&RuleBody) -> Result<BuiltCheck, BodyError> + Send + Sync;
+type Build = dyn Fn(&RuleBody, &ModifierTable) -> Result<BuiltCheck, BodyError> + Send + Sync;
 
 /// Builds one named check from the parameters of a rule body.
 #[derive(Clone)]
@@ -24,15 +24,37 @@ impl CheckFactory {
     pub fn new(
         build: impl Fn(&RuleBody) -> Result<BuiltCheck, BodyError> + Send + Sync + 'static,
     ) -> Self {
+        Self(Arc::new(move |body, _| build(body)))
+    }
+
+    /// A factory whose check reads modifier names through the table of the rule's language.
+    pub fn with_modifiers(
+        build: impl Fn(&RuleBody, &ModifierTable) -> Result<BuiltCheck, BodyError>
+            + Send
+            + Sync
+            + 'static,
+    ) -> Self {
         Self(Arc::new(build))
     }
 
-    /// The check that `body` describes.
+    /// The check that `body` describes, with no modifier table.
     ///
     /// # Errors
     /// Fails when a parameter is missing or unusable.
     pub fn create(&self, body: &RuleBody) -> Result<BuiltCheck, BodyError> {
-        (self.0)(body)
+        self.create_with(body, &ModifierTable::none())
+    }
+
+    /// The check that `body` describes, reading modifiers through `table`.
+    ///
+    /// # Errors
+    /// Fails when a parameter is missing or unusable.
+    pub fn create_with(
+        &self,
+        body: &RuleBody,
+        table: &ModifierTable,
+    ) -> Result<BuiltCheck, BodyError> {
+        (self.0)(body, table)
     }
 }
 

@@ -49,7 +49,7 @@ impl DeclarativeRuleMatcher {
             .find(&name)
             .ok_or_else(|| RuleConfigurationError::new(format!("unknown check '{name}'")))?;
         factory
-            .create(&body)
+            .create_with(&body, &self.table_of(definition))
             .map_err(|error| error.for_check(&name))
     }
 

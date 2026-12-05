@@ -450,6 +450,12 @@ version = "0.13.0-SNAPSHOT"
 [[package]]
 name = "ward-lang-jvm"
 version = "0.13.0-SNAPSHOT"
+dependencies = [
+ "toml",
+ "ward-analysis-api",
+ "ward-analysis-engine",
+ "ward-frontend",
+]
 
 [[package]]
 name = "ward-lang-node"
