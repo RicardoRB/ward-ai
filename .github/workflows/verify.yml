@@ -1121,7 +1121,7 @@ jobs:
             <dependencies><dependency><groupId>org.cyclonedx</groupId><artifactId>cyclonedx-core-java</artifactId><version>11.0.1</version></dependency></dependencies>
           </project>
           POM
-          ./mvnw -B -q -f "$RUNNER_TEMP/cyclonedx/pom.xml" dependency:build-classpath -Dmdep.outputFile="$RUNNER_TEMP/cyclonedx/classpath.txt"
+          ./mvnw -B -q -f "$RUNNER_TEMP/cyclonedx/pom.xml" org.apache.maven.plugins:maven-dependency-plugin:3.11.0:build-classpath -Dmdep.outputFile="$RUNNER_TEMP/cyclonedx/classpath.txt"
 
       - name: Validate the SBOMs
         run: >-
