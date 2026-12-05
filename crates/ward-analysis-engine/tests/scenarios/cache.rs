@@ -1,0 +1,97 @@
+//! Given a second run on unchanged files, when `ward check` runs, then the result comes from the
+//! cache without analysis and is identical.
+use super::common::{FixedFrontend, MemoryCache, branch, engine, forbidden, leaf, support, unit};
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::AnalysisLanguage::Python;
+use ward_analysis_api::domain::port::AnalysisCache;
+use ward_analysis_engine::infrastructure::cache::FileAnalysisCache;
+
+fn frontend() -> Arc<FixedFrontend> {
+    let tree = branch("file", vec![leaf("NAME", "x", 1, 1)]);
+    Arc::new(
+        FixedFrontend::default()
+            .with("a.py", tree.clone(), vec![])
+            .with("b.py", tree, vec![]),
+    )
+}
+
+#[test]
+fn the_second_run_reads_the_cache_parses_nothing_and_gives_the_same_result() {
+    let frontend = frontend();
+    let cache = MemoryCache::default();
+    let units = [unit("a.py", Python, "x"), unit("b.py", Python, "x")];
+    let rules = [forbidden("ward:python/names", Python, &["NAME"], "")];
+    let supports = [support(Python, &frontend)];
+    let first = engine().run_cached(&units, &supports, &rules, &cache, "0.13.0");
+    assert_eq!((first.analyzed, first.cached), (2, 0));
+    assert_eq!(frontend.parses(), 2);
+    let second = engine().run_cached(&units, &supports, &rules, &cache, "0.13.0");
+    assert_eq!((second.analyzed, second.cached), (0, 2));
+    assert_eq!(frontend.parses(), 2, "a cached run analyses nothing");
+    assert_eq!(second.result, first.result);
+    assert_eq!(first.result.findings().len(), 2);
+    assert_eq!(cache.len(), 2);
+}
+
+#[test]
+fn a_changed_file_a_changed_rule_or_a_new_version_is_analysed_again() {
+    let frontend = frontend();
+    let cache = MemoryCache::default();
+    let supports = [support(Python, &frontend)];
+    let rules = [forbidden("ward:python/names", Python, &["NAME"], "")];
+    let units = [unit("a.py", Python, "x")];
+    drop(engine().run_cached(&units, &supports, &rules, &cache, "0.13.0"));
+    let edited = [unit("a.py", Python, "x ")];
+    assert_eq!(
+        engine()
+            .run_cached(&edited, &supports, &rules, &cache, "0.13.0")
+            .analyzed,
+        1
+    );
+    let other = [forbidden(
+        "ward:python/names",
+        Python,
+        &["NAME"],
+        "text = \"y\"\n",
+    )];
+    assert_eq!(
+        engine()
+            .run_cached(&units, &supports, &other, &cache, "0.13.0")
+            .analyzed,
+        1
+    );
+    assert_eq!(
+        engine()
+            .run_cached(&units, &supports, &rules, &cache, "0.13.1")
+            .analyzed,
+        1
+    );
+}
+
+#[test]
+fn the_cache_of_0_12_is_not_read() {
+    let dir = std::env::temp_dir().join(format!("ward-engine-cache-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("dir");
+    // A 0.12.x entry: the same key shape, a Java-era payload.
+    std::fs::write(dir.join("0123456789abcdef.json"), "{\"findings\":[]}").expect("old entry");
+    let cache = FileAnalysisCache::new(dir.join("rust-1"));
+    assert_eq!(cache.read("0123456789abcdef"), None);
+    cache.write("k", "v");
+    assert_eq!(cache.read("k").as_deref(), Some("v"));
+    assert!(dir.join("rust-1").join("k.json").is_file());
+    std::fs::remove_dir_all(&dir).expect("cleanup");
+}
+
+#[test]
+fn a_corrupt_entry_is_analysed_again() {
+    let frontend = frontend();
+    let cache = MemoryCache::default();
+    let supports = [support(Python, &frontend)];
+    let rules = [forbidden("ward:python/names", Python, &["NAME"], "")];
+    let units = [unit("a.py", Python, "x")];
+    drop(engine().run_cached(&units, &supports, &rules, &cache, "0.13.0"));
+    cache.corrupt_all();
+    let again = engine().run_cached(&units, &supports, &rules, &cache, "0.13.0");
+    assert_eq!((again.analyzed, again.cached), (1, 0));
+    assert_eq!(again.result.findings().len(), 1);
+}

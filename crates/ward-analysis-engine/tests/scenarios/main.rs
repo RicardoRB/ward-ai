@@ -1,0 +1,12 @@
+//! The scenarios of #1042, written before the engine. Each module is one scenario of the issue.
+mod cache;
+mod checks;
+mod common;
+mod end_to_end;
+mod engine;
+mod loading;
+mod options;
+mod regex;
+mod registry;
+mod selection;
+mod syntax_errors;

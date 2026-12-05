@@ -1,0 +1,112 @@
+//! Compiles a rule whose body is a TOML description of one check.
+use super::body::RuleBody;
+use super::generic::{FORBIDDEN_NODE, forbidden_node};
+use super::modifiers::{ModifierTables, NoModifierTables};
+use super::registry::{BuiltCheck, CheckRegistry};
+use crate::domain::check::ModifierTable;
+use crate::domain::rule::{
+    CompiledRule, ProjectMatch, RuleConfigurationError, RuleDefinition, RuleMatch, RuleMatcher,
+};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::port::AnalysisFailed;
+
+/// Compiles rules whose body is `check = "<name>"` and that check's parameters. The body format is
+/// owned here, so the engine never reads it.
+pub struct DeclarativeRuleMatcher {
+    registry: CheckRegistry,
+    modifiers: Arc<dyn ModifierTables>,
+}
+
+impl DeclarativeRuleMatcher {
+    /// A matcher over the checks of `registry` and no modifier tables.
+    #[must_use]
+    pub fn new(registry: CheckRegistry) -> Self {
+        Self::with_modifiers(registry, Arc::new(NoModifierTables))
+    }
+
+    /// A matcher that reads modifier names through `modifiers`.
+    #[must_use]
+    pub fn with_modifiers(registry: CheckRegistry, modifiers: Arc<dyn ModifierTables>) -> Self {
+        Self {
+            registry,
+            modifiers,
+        }
+    }
+
+    fn build(&self, definition: &RuleDefinition) -> Result<BuiltCheck, RuleConfigurationError> {
+        let body = RuleBody::parse(definition.body())?;
+        let name = body.required("check").map_err(|e| e.for_check(""))?;
+        if name == FORBIDDEN_NODE {
+            let table = self.table_of(definition);
+            return forbidden_node(&body, table)
+                .map(|check| BuiltCheck::Unit(Box::new(check)))
+                .map_err(|error| error.for_check(&name));
+        }
+        let factory = self
+            .registry
+            .find(&name)
+            .ok_or_else(|| RuleConfigurationError::new(format!("unknown check '{name}'")))?;
+        factory
+            .create(&body)
+            .map_err(|error| error.for_check(&name))
+    }
+
+    /// A generic check reads modifiers through the table of the language when the rule covers one.
+    fn table_of(&self, definition: &RuleDefinition) -> ModifierTable {
+        match definition.languages().iter().collect::<Vec<_>>().as_slice() {
+            [language] => self.modifiers.for_language(**language),
+            _ => ModifierTable::none(),
+        }
+    }
+}
+
+impl RuleMatcher for DeclarativeRuleMatcher {
+    fn compile(
+        &self,
+        definition: &RuleDefinition,
+    ) -> Result<Box<dyn CompiledRule>, AnalysisFailed> {
+        let check = self
+            .build(definition)
+            .map_err(|error| AnalysisFailed::new(error.to_string()))?;
+        Ok(Box::new(CheckedRule {
+            definition: definition.clone(),
+            check,
+        }))
+    }
+}
+
+/// A rule whose matches come from one check.
+struct CheckedRule {
+    definition: RuleDefinition,
+    check: BuiltCheck,
+}
+
+impl CompiledRule for CheckedRule {
+    fn definition(&self) -> &RuleDefinition {
+        &self.definition
+    }
+
+    fn matches(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+    ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+        Ok(match &self.check {
+            BuiltCheck::Unit(check) => check.matches(root, unit),
+            BuiltCheck::Project(_) => Vec::new(),
+        })
+    }
+
+    fn is_project(&self) -> bool {
+        matches!(self.check, BuiltCheck::Project(_))
+    }
+
+    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
+        match &self.check {
+            BuiltCheck::Project(check) => check.project(trees),
+            BuiltCheck::Unit(_) => Vec::new(),
+        }
+    }
+}

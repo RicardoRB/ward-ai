@@ -1,0 +1,150 @@
+//! The result cache of a run: the outcome of a unit, keyed by what the outcome depends on.
+use super::collector::RuleRunCollector;
+use crate::domain::rule::{RuleDefinition, RuleExecutionError, RuleRunResult};
+use serde_json::{Value, json};
+use ward_analysis_api::application::sha256;
+use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit};
+use ward_analysis_api::domain::port::AnalysisCache;
+
+/// A run and how many units were analysed or read from the cache.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CachedRun {
+    /// The result, identical to an uncached run.
+    pub result: RuleRunResult,
+    /// The units analysed in this run.
+    pub analyzed: usize,
+    /// The units whose outcome came from the cache.
+    pub cached: usize,
+}
+
+/// Joins `parts` so that no two lists of parts give the same text: each is preceded by its length.
+fn digest(parts: &[&str]) -> String {
+    let joined: String = parts
+        .iter()
+        .map(|part| format!("{}:{part};", part.chars().count()))
+        .collect();
+    sha256(&joined)
+}
+
+/// The digest of the rules of a run: id, severity and body of each, in order.
+pub(super) fn rules_digest(rules: &[RuleDefinition]) -> String {
+    let parts: Vec<String> = rules
+        .iter()
+        .map(|rule| digest(&[rule.id(), severity_key(rule.severity()), rule.body()]))
+        .collect();
+    digest(&parts.iter().map(String::as_str).collect::<Vec<_>>())
+}
+
+/// The key of a unit: the engine version, the rules, and the path, language and text of the unit.
+pub(super) fn unit_key(version: &str, rules: &str, unit: &SourceUnit) -> String {
+    let language = format!("{:?}", unit.language());
+    digest(&[version, rules, unit.path(), &language, &sha256(unit.text())])
+}
+
+/// The outcome for `key`: the cached one, else `analyse`, which is written when it can be read back.
+/// The flag says whether the cache supplied it.
+pub(super) fn through(
+    cache: &dyn AnalysisCache,
+    key: &str,
+    analyse: impl FnOnce() -> RuleRunCollector,
+) -> (RuleRunCollector, bool) {
+    if let Some(run) = cache.read(key).and_then(|text| decode(&text)) {
+        log::debug!("event=cache-hit");
+        return (run, true);
+    }
+    log::debug!("event=cache-miss");
+    let run = analyse();
+    if let Some(text) = encode(&run) {
+        cache.write(key, &text);
+    }
+    (run, false)
+}
+
+const fn severity_key(severity: AnalysisSeverity) -> &'static str {
+    match severity {
+        AnalysisSeverity::Error => "error",
+        AnalysisSeverity::Warning => "warning",
+        AnalysisSeverity::Note => "note",
+    }
+}
+
+fn severity_of(key: &str) -> Option<AnalysisSeverity> {
+    [
+        AnalysisSeverity::Error,
+        AnalysisSeverity::Warning,
+        AnalysisSeverity::Note,
+    ]
+    .into_iter()
+    .find(|severity| severity_key(*severity) == key)
+}
+
+/// Text for a run, or none when a finding carries a flow that the entry cannot hold: that unit is
+/// analysed again next time.
+fn encode(run: &RuleRunCollector) -> Option<String> {
+    if run
+        .findings
+        .iter()
+        .any(|f| !f.path().is_empty() || !f.assumptions().is_empty())
+    {
+        return None;
+    }
+    let findings: Vec<Value> = run.findings.iter().map(encode_finding).collect();
+    let errors: Vec<Value> = run.errors.iter().map(encode_error).collect();
+    Some(json!({ "findings": findings, "errors": errors }).to_string())
+}
+
+fn encode_finding(finding: &AnalysisFinding) -> Value {
+    json!({
+        "rule": finding.rule_id(),
+        "severity": severity_key(finding.severity()),
+        "message": finding.message(),
+        "file": finding.file(),
+        "line": finding.line(),
+        "column": finding.column(),
+    })
+}
+
+fn encode_error(error: &RuleExecutionError) -> Value {
+    json!({ "rule": error.rule_id, "path": error.path, "reason": error.reason })
+}
+
+fn decode(text: &str) -> Option<RuleRunCollector> {
+    let value: Value = serde_json::from_str(text).ok()?;
+    let mut run = RuleRunCollector::default();
+    for item in value.get("findings")?.as_array()? {
+        run.findings.push(decode_finding(item)?);
+    }
+    for item in value.get("errors")?.as_array()? {
+        run.errors.push(decode_error(item)?);
+    }
+    Some(run)
+}
+
+fn text_of(value: &Value, key: &str) -> Option<String> {
+    value.get(key)?.as_str().map(str::to_owned)
+}
+
+fn number_of(value: &Value, key: &str) -> Option<usize> {
+    value
+        .get(key)?
+        .as_u64()
+        .and_then(|n| usize::try_from(n).ok())
+}
+
+fn decode_finding(item: &Value) -> Option<AnalysisFinding> {
+    let detail = FindingDetail {
+        rule_id: text_of(item, "rule")?,
+        severity: severity_of(&text_of(item, "severity")?)?,
+        message: text_of(item, "message")?,
+    };
+    let position = number_of(item, "line").zip(number_of(item, "column"));
+    AnalysisFinding::new(detail, text_of(item, "file"), position).ok()
+}
+
+fn decode_error(item: &Value) -> Option<RuleExecutionError> {
+    Some(RuleExecutionError {
+        rule_id: text_of(item, "rule"),
+        path: text_of(item, "path"),
+        reason: text_of(item, "reason")?,
+    })
+}
