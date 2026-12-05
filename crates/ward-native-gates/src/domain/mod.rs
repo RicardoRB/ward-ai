@@ -4,8 +4,10 @@ pub mod dependency;
 pub mod gate;
 pub mod license;
 pub mod module_builder;
+pub mod patterns;
 pub mod process;
 pub mod project;
+pub mod vulnerability;
 
 #[cfg(test)]
 pub(crate) mod test_support;

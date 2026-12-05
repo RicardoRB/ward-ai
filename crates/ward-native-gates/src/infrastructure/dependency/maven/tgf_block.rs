@@ -1,6 +1,6 @@
 //! One module's block of the verbose TGF log, and the node of a line.
 
-use crate::infrastructure::patterns::compiled;
+use crate::domain::patterns::compiled;
 use regex::Regex;
 use std::collections::HashMap;
 use std::sync::OnceLock;

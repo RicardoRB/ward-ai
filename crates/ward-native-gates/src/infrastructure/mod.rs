@@ -3,6 +3,5 @@
 pub mod bootstrap;
 pub mod dependency;
 pub mod license;
-pub mod patterns;
 pub mod process;
 pub mod xml;
