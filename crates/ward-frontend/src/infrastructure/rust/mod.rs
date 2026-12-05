@@ -13,4 +13,5 @@ mod patterns;
 mod statements;
 mod types;
 
+pub(crate) use frontend::format_parse;
 pub use frontend::RustFrontend;

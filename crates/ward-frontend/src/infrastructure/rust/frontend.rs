@@ -50,6 +50,38 @@ impl RustFrontend {
     }
 }
 
+/// One token of the formatter: code on the default channel, or a comment (a shebang included).
+pub(crate) struct FormatLexeme {
+    /// The ANTLR display name of a code token, or `comment`.
+    pub(crate) kind: String,
+    /// The byte range in the source.
+    pub(crate) start: usize,
+    pub(crate) end: usize,
+}
+
+/// The shaped tree of `text` with its code tokens and comments in source order, for the
+/// formatter, or the place of the first syntax error.
+pub(crate) fn format_parse(text: &str) -> Result<(SyntaxNode, Vec<FormatLexeme>), (usize, usize)> {
+    let tree = RustFrontend::shape_text(text)?;
+    let lexed = lex(text);
+    let mut tokens: Vec<FormatLexeme> = lexed
+        .tokens
+        .into_iter()
+        .map(|t| FormatLexeme {
+            kind: t.kind,
+            start: t.start,
+            end: t.end,
+        })
+        .chain(lexed.comments.iter().map(|&(start, end)| FormatLexeme {
+            kind: "comment".to_owned(),
+            start,
+            end,
+        }))
+        .collect();
+    tokens.sort_by_key(|t| t.start);
+    Ok((tree, tokens))
+}
+
 /// The tree-sitter tree of `text`; a `safe` item qualifier of an extern block (Rust 2024), which
 /// tree-sitter-rust 0.24 does not know, is read as blank when the plain parse fails.
 fn parse(text: &str) -> Option<Tree> {
