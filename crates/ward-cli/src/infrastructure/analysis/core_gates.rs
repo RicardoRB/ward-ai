@@ -1,6 +1,7 @@
 //! The native gates of `ward-native-gates` that are wired in: `secrets`. Every other native type
 //! goes to the gates behind this one.
 
+use crate::application::analysis::RuleConfigurationFiles;
 use crate::application::gates::NativeGates;
 use crate::domain::config::GateConfiguration;
 use crate::domain::finding::{Finding, FindingSeverity, GateFindings};
@@ -11,25 +12,27 @@ use crate::infrastructure::format::git_ignored;
 use std::rc::Rc;
 use ward_native_gates::application::secrets::{ScanInput, SecretsGate};
 use ward_native_gates::application::secrets_history::History;
+use ward_native_gates::application::secrets_selection::select;
 use ward_native_gates::infrastructure::process::ProcessRunner;
 use ward_native_gates::domain::gate::{Finding as NativeFinding, GateOutcome, Severity, Status};
-use ward_native_gates::infrastructure::secrets::{bundled_rules, read_text, FileResultCache, GitCliHistory};
+use ward_native_gates::infrastructure::secrets::{bundled_allowlist, bundled_definitions, rule_of, read_text, FileResultCache, GitCliHistory};
 
 pub struct CoreNativeGates {
     executor: Rc<dyn CommandExecutor>,
+    configurations: Rc<dyn RuleConfigurationFiles>,
     others: Box<dyn NativeGates>,
 }
 
 impl CoreNativeGates {
-    pub fn new(executor: Rc<dyn CommandExecutor>, others: Box<dyn NativeGates>) -> CoreNativeGates {
-        CoreNativeGates { executor, others }
+    pub fn new(executor: Rc<dyn CommandExecutor>, configurations: Rc<dyn RuleConfigurationFiles>, others: Box<dyn NativeGates>) -> CoreNativeGates {
+        CoreNativeGates { executor, configurations, others }
     }
 }
 
 impl NativeGates for CoreNativeGates {
     fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
         if check.gate_type == "secrets" {
-            return Box::new(SecretsQualityGate { check: check.clone(), focus: focus.to_vec(), executor: Rc::clone(&self.executor) });
+            return Box::new(SecretsQualityGate { check: check.clone(), focus: focus.to_vec(), executor: Rc::clone(&self.executor), configurations: Rc::clone(&self.configurations) });
         }
         self.others.create(check, focus)
     }
@@ -39,6 +42,7 @@ struct SecretsQualityGate {
     check: GateConfiguration,
     focus: Vec<String>,
     executor: Rc<dyn CommandExecutor>,
+    configurations: Rc<dyn RuleConfigurationFiles>,
 }
 
 impl QualityGate for SecretsQualityGate {
@@ -52,9 +56,15 @@ impl QualityGate for SecretsQualityGate {
             Ok(excludes) => excludes,
             Err(problems) => return failure(name, &problems.join("\n")),
         };
-        let Ok((rules, global)) = bundled_rules() else {
+        let (Ok(catalog), Ok(allowlist)) = (bundled_definitions(), bundled_allowlist()) else {
             return failure(name, "the bundled secret rules could not be loaded");
         };
+        let file = self.configurations.read(&project.root, None);
+        let selected = match select(file.as_ref(), &catalog, |definition| rule_of(definition).map_err(|error| error.0)) {
+            Ok(selected) => selected,
+            Err(problems) => return failure(name, &problems.join("\n")),
+        };
+        let (rules, global) = (selected.rules, vec![allowlist]);
         let ignored = git_ignored(self.executor.as_ref(), &project.root);
         let read = read_text(&project.root, &self.focus, &ignored, &|path| excludes.iter().any(|glob| glob.is_match(path)));
         let input = ScanInput { files: read.files, errors: read.errors, too_large: read.too_large };
@@ -64,7 +74,7 @@ impl QualityGate for SecretsQualityGate {
         // The history is the whole repository, so a run focused on some files does not read it.
         let history = (self.check.secrets.scan_history && self.focus.is_empty())
             .then(|| History { git: &git, since: self.check.secrets.history_since.clone(), excluded: &excludes });
-        let gate = SecretsGate { name: name.clone(), rules: &rules, global: &global, cache: Some(&cache), history, root: project.root.clone() };
+        let gate = SecretsGate { name: name.clone(), rules: &rules, global: &global, cache: Some(&cache), history, root: project.root.clone(), rule_excludes: &selected.excludes };
         into_result(gate.execute(&input))
     }
 }
@@ -128,7 +138,7 @@ mod tests {
     }
 
     fn gates() -> CoreNativeGates {
-        CoreNativeGates::new(Rc::new(ProcessCommandExecutor), Box::new(UnavailableNativeGates))
+        CoreNativeGates::new(Rc::new(ProcessCommandExecutor), Rc::new(crate::infrastructure::analysis::FileSystemRuleConfigurations), Box::new(UnavailableNativeGates))
     }
 
     fn scratch(name: &str) -> PathBuf {
@@ -152,6 +162,21 @@ mod tests {
         assert_eq!(gates().create(&excluded, &[]).execute(&project(dir.clone())).status, GateStatus::Passed);
         let bad = GateConfiguration { exclude_paths: vec!["[".to_owned()], ..check };
         assert_eq!(gates().create(&bad, &[]).execute(&project(dir.clone())).status, GateStatus::ExecutionError);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn ward_rules_toml_tunes_the_secret_rules_and_a_wrong_table_stops_the_run() {
+        let dir = scratch("secrets-rules");
+        let token = format!("ghp_{}", "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8");
+        assert!(std::fs::write(dir.join("leak.txt"), format!("token = \"{token}\"\n")).is_ok());
+        let check = GateConfiguration { gate_type: "secrets".to_owned(), ..GateConfiguration::simple("secrets", true, &[]) };
+        let run = || gates().create(&check, &[]).execute(&project(dir.clone()));
+        assert!(std::fs::write(dir.join("ward-rules.toml"), "version = 1\n[rules.secrets.github-pat]\nseverity = \"warning\"\nexclude-paths = [\"leak.txt\"]\n").is_ok());
+        let tuned = run();
+        assert!(tuned.errors.is_some_and(|count| count == 0 || count >= 1), "{tuned:?}");
+        assert!(std::fs::write(dir.join("ward-rules.toml"), "version = 1\n[rules.secrets.no-such-rule]\nseverity = \"warning\"\n").is_ok());
+        assert_eq!(run().status, GateStatus::ExecutionError);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -44,9 +44,9 @@ pub fn run_process() -> i32 {
     let rules = RulesService::new(bundled_catalog().0, Rc::clone(&configurations), Box::new(FileRuleSelection));
     let native = EngineNativeGates::new(
         Rc::new(python_toolkit()),
-        (Rc::clone(&sources), configurations),
+        (Rc::clone(&sources), Rc::clone(&configurations)),
         Rc::clone(&format),
-        Box::new(CoverageNativeGates::new(executor.clone(), Rc::clone(&sources), Box::new(CoreNativeGates::new(executor.clone(), Box::new(dependencies))))),
+        Box::new(CoverageNativeGates::new(executor.clone(), Rc::clone(&sources), Box::new(CoreNativeGates::new(executor.clone(), Rc::clone(&configurations), Box::new(dependencies))))),
     );
     let factory = GateFactory::new(executor.clone(), Box::new(native));
     let check = CheckService::new(
