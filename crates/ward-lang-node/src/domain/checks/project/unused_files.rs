@@ -60,11 +60,11 @@ fn in_framework_workspace(path: &str, manifests: &BTreeMap<String, Manifest>) ->
     nearest(path, manifests).is_some_and(is_framework_workspace)
 }
 
-/// The files the entry points reach through relative imports, the entries included.
+/// The files the entry points reach through relative and tsconfig imports, the entries included.
 fn reached(trees: &BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> BTreeSet<String> {
     let paths: BTreeSet<String> = trees.keys().cloned().collect();
     let mut queue: VecDeque<String> = entry_paths(files, &paths).into_iter().collect();
-    let resolver = ModuleResolver::new(paths);
+    let resolver = ModuleResolver::of_project(paths, files);
     let mut reached = BTreeSet::new();
     while let Some(path) = queue.pop_front() {
         if !reached.insert(path.clone()) {
@@ -74,9 +74,7 @@ fn reached(trees: &BTreeMap<String, SyntaxNode>, files: &ProjectFiles) -> BTreeS
             continue;
         };
         for module in scan(tree).specifiers {
-            if module.specifier.starts_with('.') {
-                queue.extend(resolver.resolve(&path, &module.specifier));
-            }
+            queue.extend(resolver.resolve(&path, &module.specifier));
         }
     }
     reached

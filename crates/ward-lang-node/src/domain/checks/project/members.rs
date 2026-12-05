@@ -14,7 +14,7 @@ use crate::domain::project::paths::ModuleResolver;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::ProjectCheck;
-use ward_analysis_engine::domain::rule::ProjectMatch;
+use ward_analysis_engine::domain::rule::{ProjectFiles, ProjectMatch};
 
 const NAMESPACE_IMPORT: &str = "*";
 
@@ -59,9 +59,17 @@ impl UnusedMemberCheck {
 
 impl ProjectCheck for UnusedMemberCheck {
     fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
+        self.project_with_files(trees, &ProjectFiles::empty())
+    }
+
+    fn project_with_files(
+        &self,
+        trees: &BTreeMap<String, SyntaxNode>,
+        files: &ProjectFiles,
+    ) -> Vec<ProjectMatch> {
         let project = Project {
             trees,
-            resolver: ModuleResolver::new(trees.keys().cloned().collect()),
+            resolver: ModuleResolver::of_project(trees.keys().cloned().collect(), files),
         };
         trees
             .iter()
@@ -75,7 +83,7 @@ impl ProjectCheck for UnusedMemberCheck {
     }
 }
 
-/// The files of the project and the resolver of their relative imports.
+/// The files of the project and the resolver of their relative and tsconfig imports.
 struct Project<'t> {
     trees: &'t BTreeMap<String, SyntaxNode>,
     resolver: ModuleResolver,
