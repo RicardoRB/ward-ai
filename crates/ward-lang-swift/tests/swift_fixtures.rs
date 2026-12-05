@@ -178,11 +178,13 @@ fn positions(
     let units = [unit];
     let project = engine.0.run_project(&units, &supports, std::slice::from_ref(rule));
     let symbols = engine.0.run_symbols(&units, &supports, &dependencies(), std::slice::from_ref(rule), &BTreeMap::new());
+    let duplicates = engine.0.run_duplicates(&units, &supports, std::slice::from_ref(rule));
     Ok(result
         .findings()
         .iter()
         .chain(&project)
         .chain(&symbols)
+        .chain(&duplicates)
         .filter(|f| f.rule_id() == rule.id())
         .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
         .collect())
@@ -249,12 +251,11 @@ fn run_case(
 #[test]
 fn every_implemented_swift_rule_matches_its_fixtures() {
     let registry = CheckRegistry::new(swift_providers()).expect("registry");
-    // The whole-run checks (duplicate-code, unused-definition, cyclic-import) are registered by the
-    // shared provider, but the Swift slice measures them later.
+    // Swift rules name their own unused-definition check and have no cyclic-import rule.
     let known: Vec<String> = registry
         .names()
         .iter()
-        .filter(|name| !matches!(**name, "duplicate-code" | "unused-definition" | "cyclic-import"))
+        .filter(|name| !matches!(**name, "unused-definition" | "cyclic-import"))
         .map(|n| (*n).to_owned())
         .collect();
     let only: Vec<String> = std::env::var("WARD_FIXTURES_CHECK")
