@@ -3,7 +3,7 @@ use super::jnodes::name;
 use super::support::{Hit, TypedFind, TypedHitFind, all_descendants, descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::{CallTarget, FactKind, TypeKind, UnitTypeFacts};
+use ward_analysis_api::domain::types::{CallTarget, ConstantValue, FactKind, TypeKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
@@ -486,4 +486,146 @@ pub fn close_in_finally() -> TypedFind {
 #[must_use]
 pub fn close_need() -> FactNeed {
     FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Members])
+}
+
+const BYTE_BITS: usize = 8;
+const SUM_PARTS: usize = 3;
+const TYPE_TYPE: &str = "typeType";
+
+fn shifted_by_a_byte(operand: &SyntaxNode, shift: &JavaRegex) -> bool {
+    shift
+        .captures(&text(operand))
+        .is_some_and(|found| found.text(1).parse::<usize>().is_ok_and(|bits| bits >= BYTE_BITS))
+}
+
+fn is_byte(operand: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    types
+        .type_of(&operand.span)
+        .is_some_and(|ty| ty.primitive && ty.name == "byte" && ty.array_depth == 0)
+}
+
+/// Reports `(x << 8) + b` where `b` is a byte, which sign-extends.
+pub fn byte_add() -> TypedFind {
+    let shift = pattern("<<(\\d+)\\)?$");
+    Box::new(move |root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|sum| {
+                let parts = &sum.children;
+                parts.len() == SUM_PARTS
+                    && text(&parts[1]) == "+"
+                    && (shifted_by_a_byte(&parts[0], &shift) && is_byte(&parts[2], types)
+                        || shifted_by_a_byte(&parts[2], &shift) && is_byte(&parts[0], types))
+            })
+            .map(|sum| sum.span)
+            .collect()
+    })
+}
+
+/// What `byte-add` reads.
+#[must_use]
+pub fn byte_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Type])
+}
+
+fn same_static_type(operand: &SyntaxNode, target: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let written = if target.kind == TYPE_TYPE {
+        Some(target)
+    } else {
+        all_descendants(target).into_iter().find(|node| node.kind == TYPE_TYPE)
+    };
+    let declared = written.and_then(|node| types.type_of(&node.span));
+    let actual = types.type_of(&operand.span);
+    matches!((declared, actual), (Some(d), Some(a)) if !a.primitive && a.name == d.name && a.array_depth == d.array_depth)
+}
+
+/// Reports `x instanceof T` where the static type of `x` is already `T`.
+pub fn redundant_instanceof() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|test| {
+                let parts = &test.children;
+                (1..parts.len().saturating_sub(1))
+                    .find(|&i| text(&parts[i]) == "instanceof")
+                    .is_some_and(|i| same_static_type(&parts[0], &parts[i + 1], types))
+            })
+            .map(|test| test.span)
+            .collect()
+    })
+}
+
+/// What `redundant-instanceof` reads.
+#[must_use]
+pub fn instanceof_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION, TYPE_TYPE], &[FactKind::Type])
+}
+
+fn constant_integer(argument: &SyntaxNode, types: &UnitTypeFacts) -> Option<i64> {
+    match types.constant(&argument.span)? {
+        ConstantValue::Long(n) => Some(*n),
+        ConstantValue::Double(d) => Some(*d as i64),
+        _ => None,
+    }
+}
+
+fn substring_outside(length: i64, index: &[i64]) -> bool {
+    match index {
+        [from] => *from < 0 || *from > length,
+        [from, to] => *from < 0 || *to > length || from > to,
+        _ => false,
+    }
+}
+
+fn range_violated(method: &str, length: i64, index: &[i64]) -> bool {
+    match method {
+        "charAt" | "codePointAt" => matches!(index, [at] if *at < 0 || *at >= length),
+        "substring" => substring_outside(length, index),
+        _ => false,
+    }
+}
+
+fn string_out_of_range(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let (Some(receiver), Some(invoked)) = (
+        call.children.first().filter(|part| part.kind == EXPRESSION),
+        call.children.iter().find(|part| part.kind == METHOD_CALL),
+    ) else {
+        return false;
+    };
+    let Some(ConstantValue::Text(constant)) = types.constant(&receiver.span) else {
+        return false;
+    };
+    let length = i64::try_from(constant.encode_utf16().count()).unwrap_or(i64::MAX);
+    let method = invoked
+        .children
+        .iter()
+        .find(|c| c.kind == IDENTIFIER)
+        .map(text)
+        .unwrap_or_default();
+    let arguments: Vec<&SyntaxNode> = descendants(invoked, "expressionList")
+        .first()
+        .map(|list| list.children.iter().filter(|c| c.kind == EXPRESSION).collect())
+        .unwrap_or_default();
+    let indexes: Option<Vec<i64>> = arguments.iter().map(|a| constant_integer(a, types)).collect();
+    indexes.is_some_and(|index| range_violated(&method, length, &index))
+}
+
+/// Reports `charAt`, `codePointAt` and `substring` of a constant string with an index outside it.
+pub fn string_range() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == EXPRESSION)
+            .into_iter()
+            .map(|visit| visit.node)
+            .filter(|call| string_out_of_range(call, types))
+            .map(|call| call.span)
+            .collect()
+    })
+}
+
+/// What `string-range` reads.
+#[must_use]
+pub fn string_range_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Constant])
 }
