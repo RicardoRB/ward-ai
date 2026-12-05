@@ -59,6 +59,7 @@ pub mod operands;
 pub mod parameters;
 pub mod qualifier_flow;
 pub mod quick_checks;
+pub mod related_types;
 pub mod serialization;
 pub mod shape;
 pub mod shared_variable;

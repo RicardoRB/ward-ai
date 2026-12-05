@@ -5,6 +5,7 @@ use crate::domain::checks::close_resource::{self, Resources};
 use crate::domain::checks::declaration_facts::Declared;
 use crate::domain::checks::equals_inheritance::{self, Mode};
 use crate::domain::checks::exposed_state::{self, Criteria};
+use crate::domain::checks::related_types::{self, Comparison, Pair};
 use crate::domain::checks::support::{TypedCheck, TypedHitCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
@@ -17,6 +18,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
             "equals-inheritance".to_owned(),
             CheckFactory::new(equals_inheritance),
         ),
+        ("related-types".to_owned(), CheckFactory::new(related_types)),
         (
             "close-resource".to_owned(),
             CheckFactory::new(close_resource),
@@ -122,6 +124,19 @@ fn equals_inheritance(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         body.required("message")?,
         equals_inheritance::need(),
         equals_inheritance::equals_inheritance(mode),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn related_types(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let comparison = Comparison::named(&body.required("comparison")?)
+        .ok_or_else(|| BodyError::Invalid("unknown comparison".to_owned()))?;
+    let pair = Pair::named(&body.required("pair")?)
+        .ok_or_else(|| BodyError::Invalid("unknown pair".to_owned()))?;
+    let check = TypedCheck::new(
+        body.required("message")?,
+        related_types::need(),
+        related_types::related_types(comparison, pair),
     );
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
