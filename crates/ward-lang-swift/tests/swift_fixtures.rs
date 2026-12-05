@@ -4,59 +4,20 @@
 //! summary names the families, so a check that lands moves its rules from pending to passing.
 //! `WARD_FIXTURES_CHECK=a,b` limits the run to the rules of those checks.
 
+mod common;
+
+use common::{engine, repository, rules};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, DependencyEdge, FileSummary, SourceUnit};
-use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport, LanguageFrontend};
-use ward_analysis_engine::application::rule::{
-    CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
-    parse_modifier_table,
-};
-use ward_analysis_engine::domain::check::ModifierTable;
-use ward_analysis_engine::domain::rule::{
-    OptionValue, RuleCapability, RuleDefinition, apply_options,
-};
-use ward_frontend::infrastructure::swift::SwiftFrontend;
+use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport};
+use ward_analysis_engine::application::rule::{CheckRegistry, FixtureTypeFacts, FrontendSupport, RuleEngine};
+use ward_analysis_engine::domain::rule::{OptionValue, RuleCapability, RuleDefinition, apply_options};
 use ward_lang_swift::application::checks::swift_providers;
-use ward_lang_swift::domain::scopes::SwiftScopes;
 use ward_lang_swift::domain::summary::SwiftFileSummarizer;
-use ward_lang_swift::infrastructure::builtins::SwiftBuiltins;
-
-const ROOT: &str = env!("CARGO_MANIFEST_DIR");
-
-fn repository() -> PathBuf {
-    Path::new(ROOT).join("../..")
-}
-
-fn rule_files() -> Vec<PathBuf> {
-    let list = repository().join(
-        "ward-lang-swift/src/main/java/dev/ward/analysis/application/swift/SwiftRuleFiles.java",
-    );
-    let text = fs::read_to_string(list).expect("the rule file list");
-    text.lines()
-        .filter_map(|line| line.trim().strip_prefix('"'))
-        .filter_map(|line| line.split('"').next())
-        .map(|name| {
-            repository()
-                .join("ward-lang-swift/src/main/resources")
-                .join(name)
-        })
-        .collect()
-}
-
-fn rules() -> Vec<RuleDefinition> {
-    rule_files()
-        .iter()
-        .flat_map(|file| {
-            let text = fs::read_to_string(file).expect("rule file");
-            RuleFile::read(&file.display().to_string(), &text).expect("valid rule file")
-        })
-        .filter(|rule| rule.languages().contains(&AnalysisLanguage::Swift))
-        .collect()
-}
 
 fn check_of(rule: &RuleDefinition) -> String {
     // A one-line body (`measure=lines; ...`) belongs to the measure matcher, not to a check.
@@ -74,29 +35,6 @@ fn fixtures_of(rule: &RuleDefinition) -> PathBuf {
     repository()
         .join("ward-cli/src/test/resources/rules")
         .join(name)
-}
-
-struct SwiftModifiers(ModifierTable);
-
-impl ModifierTables for SwiftModifiers {
-    fn for_language(&self, _language: AnalysisLanguage) -> ModifierTable {
-        self.0.clone()
-    }
-}
-
-fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
-    let path = repository().join("ward-lang-swift/src/main/resources/rules/modifiers/swift.toml");
-    let text = fs::read_to_string(&path).expect("the modifier table");
-    let table = parse_modifier_table("swift.toml", &text).expect("modifier table");
-    let matcher = DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(SwiftModifiers(table)));
-    let engine = RuleEngine::new(Arc::new(matcher));
-    let frontend = Arc::new(SwiftFrontend) as Arc<dyn LanguageFrontend>;
-    (
-        engine,
-        vec![FrontendSupport::new(AnalysisLanguage::Swift, frontend)
-            .with_scopes(Arc::new(SwiftScopes::new(Arc::new(SwiftBuiltins))))
-            .with_capabilities([RuleCapability::Symbols])],
-    )
 }
 
 fn option_value(value: &Value) -> OptionValue {
@@ -178,11 +116,13 @@ fn positions(
     let units = [unit];
     let project = engine.0.run_project(&units, &supports, std::slice::from_ref(rule));
     let symbols = engine.0.run_symbols(&units, &supports, &dependencies(), std::slice::from_ref(rule), &BTreeMap::new());
+    let duplicates = engine.0.run_duplicates(&units, &supports, std::slice::from_ref(rule));
     Ok(result
         .findings()
         .iter()
         .chain(&project)
         .chain(&symbols)
+        .chain(&duplicates)
         .filter(|f| f.rule_id() == rule.id())
         .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
         .collect())
@@ -249,12 +189,11 @@ fn run_case(
 #[test]
 fn every_implemented_swift_rule_matches_its_fixtures() {
     let registry = CheckRegistry::new(swift_providers()).expect("registry");
-    // The whole-run checks (duplicate-code, unused-definition, cyclic-import) are registered by the
-    // shared provider, but the Swift slice measures them later.
+    // Swift rules name their own unused-definition check and have no cyclic-import rule.
     let known: Vec<String> = registry
         .names()
         .iter()
-        .filter(|name| !matches!(**name, "duplicate-code" | "unused-definition" | "cyclic-import"))
+        .filter(|name| !matches!(**name, "unused-definition" | "cyclic-import"))
         .map(|n| (*n).to_owned())
         .collect();
     let only: Vec<String> = std::env::var("WARD_FIXTURES_CHECK")

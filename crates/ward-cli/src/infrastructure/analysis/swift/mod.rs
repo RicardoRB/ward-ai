@@ -5,6 +5,7 @@ mod plist;
 mod xcode;
 
 use crate::application::analysis::DependencyAdapters;
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -14,6 +15,7 @@ use ward_lang_swift::domain::dependency::{SwiftModuleResolver, SwiftProjectLayou
 use ward_lang_swift::domain::summary::SwiftFileSummarizer;
 
 const MANIFEST: &str = "Package.swift";
+const PROJECT_FILE: &str = "project.pbxproj";
 const GENERATED_FOLDERS: [&str; 5] = [".build", ".ward", "DerivedData", "Pods", "Carthage"];
 
 /// The Swift dependency support of a project with a package manifest or an Xcode project.
@@ -36,11 +38,34 @@ fn is_swift_project(root: &Path) -> bool {
     root.join(MANIFEST).is_file() || !xcode_projects(root).is_empty()
 }
 
+/// The names of the files the layout reads, for the type facts' project files.
+pub const LAYOUT_FILES: [&str; 2] = [MANIFEST, PROJECT_FILE];
+
 /// The targets of the package manifest and of every Xcode project at `root`.
 fn read_layout(root: &Path) -> SwiftProjectLayout {
-    let mut targets = package_targets(root);
+    let mut files = BTreeMap::new();
+    if let Ok(text) = fs::read_to_string(root.join(MANIFEST)) {
+        files.insert(MANIFEST.to_owned(), text);
+    }
     for project in xcode_projects(root) {
-        targets.extend(xcode_targets(&project));
+        if let Ok(text) = fs::read_to_string(&project) {
+            let relative = project.strip_prefix(root).unwrap_or(&project).to_string_lossy().replace('\\', "/");
+            files.insert(relative, text);
+        }
+    }
+    layout_of(&files)
+}
+
+/// The layout of a project from its files by path: the root `Package.swift` and the
+/// `project.pbxproj` of each Xcode project at the root, in path order.
+#[must_use]
+pub fn layout_of(files: &BTreeMap<String, String>) -> SwiftProjectLayout {
+    let mut targets = files.get(MANIFEST).map(|text| package_targets(text)).unwrap_or_default();
+    for (path, text) in files {
+        let at_root = path.strip_suffix(&format!("/{PROJECT_FILE}")).is_some_and(|bundle| bundle.ends_with(".xcodeproj") && !bundle.contains('/'));
+        if at_root {
+            targets.extend(xcode_targets(text));
+        }
     }
     SwiftProjectLayout::new(targets.into_iter().map(ownable).collect())
 }
@@ -51,29 +76,18 @@ fn ownable(mut target: SwiftTarget) -> SwiftTarget {
     target
 }
 
-fn package_targets(root: &Path) -> Vec<SwiftTarget> {
-    let manifest = root.join(MANIFEST);
-    if !manifest.is_file() {
-        return Vec::new();
-    }
-    let Ok(text) = fs::read_to_string(&manifest) else {
-        log::warn!("event=swift-layout outcome=unreadable-manifest");
-        return Vec::new();
-    };
-    manifest::read(&text).unwrap_or_else(|| {
+fn package_targets(text: &str) -> Vec<SwiftTarget> {
+    manifest::read(text).unwrap_or_else(|| {
         log::warn!("event=swift-layout outcome=computed-manifest");
         Vec::new()
     })
 }
 
-fn xcode_targets(project: &Path) -> Vec<SwiftTarget> {
-    match fs::read_to_string(project).map_err(|error| error.to_string()).and_then(|text| xcode::read(&text)) {
-        Ok(targets) => targets,
-        Err(_) => {
-            log::warn!("event=swift-layout outcome=unreadable-xcode-project");
-            Vec::new()
-        }
-    }
+fn xcode_targets(text: &str) -> Vec<SwiftTarget> {
+    xcode::read(text).unwrap_or_else(|_| {
+        log::warn!("event=swift-layout outcome=unreadable-xcode-project");
+        Vec::new()
+    })
 }
 
 fn xcode_projects(root: &Path) -> Vec<PathBuf> {
@@ -84,7 +98,7 @@ fn xcode_projects(root: &Path) -> Vec<PathBuf> {
         .filter_map(Result::ok)
         .map(|child| child.path())
         .filter(|child| child.to_string_lossy().ends_with(".xcodeproj"))
-        .map(|child| child.join("project.pbxproj"))
+        .map(|child| child.join(PROJECT_FILE))
         .filter(|file| file.is_file())
         .collect();
     projects.sort();

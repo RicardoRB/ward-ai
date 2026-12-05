@@ -110,7 +110,7 @@ impl FrontendSupport {
         &self.manifests
     }
 
-    /// The same frontend with the scope analysis and the lowering that also know the project: its
+    /// The same frontend with the scope analysis, the lowering and the type facts that also know the project: its
     /// files, and what they declare for each other.
     #[must_use]
     pub fn for_project(&self, project: &ProjectContext) -> Self {
@@ -123,6 +123,10 @@ impl FrontendSupport {
             .flow
             .as_ref()
             .map(|flow| flow.for_project(project).unwrap_or_else(|| Arc::clone(flow)));
+        projected.type_facts = self
+            .type_facts
+            .as_ref()
+            .map(|facts| facts.for_project(project).unwrap_or_else(|| Arc::clone(facts)));
         projected
     }
 

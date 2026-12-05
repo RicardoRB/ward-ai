@@ -186,6 +186,16 @@ pub trait TypeFacts: Send + Sync {
         kinds: &BTreeSet<FactKind>,
     ) -> Arc<UnitTypeFacts>;
 
+    /// The facts that know `project`, or none when these are already the ones to use.
+    fn for_project(&self, _project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
+        None
+    }
+
+    /// A digest of what the project adds to the facts, empty when it adds nothing.
+    fn project_digest(&self) -> String {
+        String::new()
+    }
+
     /// The display type of each of `expressions`, from the [`FactKind::Type`] facts.
     fn types_of(&self, unit: &SourceUnit, expressions: &[Span]) -> ExpressionTypes {
         let facts = self.facts_of(unit, expressions, &BTreeSet::from([FactKind::Type]));

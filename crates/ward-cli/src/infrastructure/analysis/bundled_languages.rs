@@ -35,13 +35,16 @@ use ward_lang_rust::domain::scopes::RustScopes;
 use ward_lang_rust::domain::suppression::RustSuppression;
 use ward_lang_rust::infrastructure::builtins::RustBuiltins;
 use ward_lang_swift::application::checks::swift_providers;
+use ward_lang_swift::application::checks::taint::swift_spec_source;
+use ward_lang_swift::domain::flow::SwiftControlFlow;
 use ward_lang_swift::domain::scopes::SwiftScopes;
 use ward_lang_swift::infrastructure::builtins::SwiftBuiltins;
 
 use super::file_cache::FileAnalysisCaches;
 use super::csharp_dependencies::CSharpDependencyAdapters;
 use super::python_dependencies::PythonDependencyAdapters;
-use super::swift::SwiftDependencyAdapters;
+use super::swift::{LAYOUT_FILES, SwiftDependencyAdapters, layout_of};
+use ward_lang_swift::domain::types::SwiftTypeFacts;
 use super::rule_catalog;
 use super::rule_files_bundled::{CSHARP_RULE_FILES, JVM_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, RUST_RULE_FILES, SWIFT_RULE_FILES};
 
@@ -60,7 +63,7 @@ const TAINT: &str = "taint";
 
 /// The taint specification files of every bundled language; their paths name the language.
 fn taint_specs() -> SpecSource {
-    let sources = [python_spec_source(), java_spec_source(), csharp_spec_source(), rust_spec_source()];
+    let sources = [python_spec_source(), java_spec_source(), csharp_spec_source(), swift_spec_source(), rust_spec_source()];
     Arc::new(move |path: &str| sources.iter().find_map(|source| source(path)))
 }
 
@@ -141,7 +144,10 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             support(AnalysisLanguage::Java, Arc::new(JavaFrontend)),
             support(AnalysisLanguage::Swift, Arc::new(SwiftFrontend))
                 .with_scopes(Arc::new(SwiftScopes::new(Arc::new(SwiftBuiltins))))
-                .with_capabilities([RuleCapability::Symbols]),
+                .with_flow(Arc::new(SwiftControlFlow))
+                .with_capabilities([RuleCapability::Symbols, RuleCapability::Dataflow, RuleCapability::Taint])
+                .with_type_facts(Arc::new(SwiftTypeFacts::new(Arc::new(layout_of))))
+                .with_manifests(LAYOUT_FILES.map(str::to_owned)),
             csharp_support(Arc::new(CSharpFrontend)),
             support(AnalysisLanguage::Rust, Arc::new(RustFrontend))
                 .with_suppression(Arc::new(RustSuppression))

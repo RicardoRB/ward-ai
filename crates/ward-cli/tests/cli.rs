@@ -677,10 +677,13 @@ fn the_gate_reports_duplicates_unused_definitions_and_taint_that_crosses_files()
 }
 
 #[test]
-fn the_gate_reports_swift_definitions_that_no_file_or_no_other_module_reads() {
+fn the_gate_reports_swift_duplicates_taint_and_definitions_that_no_file_or_no_other_module_reads() {
     let out = Project::from("swift-pipeline").ward(&["check", "--format", "json"]);
     let json = stdout(&out);
-    assert_eq!(out.status.code(), Some(0), "{json}");
+    assert_eq!(out.status.code(), Some(1), "{json}");
+    assert!(json.contains("ward:swift/duplicate-code"), "{json}");
+    // A TYPES rule runs with the native Swift type facts, not as unavailable.
+    assert!(json.contains("ward:swift/typesafe-array-init"), "{json}");
     for expected in [
         "unused function 'helper' is not used in any file",
         "unused function 'reset' is not used in any file",
@@ -692,6 +695,8 @@ fn the_gate_reports_swift_definitions_that_no_file_or_no_other_module_reads() {
     }
     // App reads Shared, so it stays public.
     assert!(!json.contains("'Shared'"), "{json}");
+    // A taint rule runs over the Swift control flow.
+    assert!(json.contains("ward:swift/command-injection"), "{json}");
 }
 
 #[test]
