@@ -151,9 +151,7 @@ fn every_implemented_python_rule_matches_its_fixtures() {
         }
         if check.is_empty() {
             other += 1;
-            continue;
-        }
-        if check != "forbidden-node" && !known.contains(&check) {
+        } else if check != "forbidden-node" && !known.contains(&check) {
             pending += 1;
             pending_names
                 .entry(check)

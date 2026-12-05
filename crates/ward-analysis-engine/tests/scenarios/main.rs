@@ -6,6 +6,7 @@ mod core_checks;
 mod end_to_end;
 mod engine;
 mod loading;
+mod metric_checks;
 mod options;
 mod regex;
 mod scoped_checks;

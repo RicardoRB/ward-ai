@@ -1,27 +1,5 @@
 //! `arguments-differ` and `arguments-renamed` on overrides the committed fixtures do not reach.
-use super::common::{engine, rules};
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_engine::application::rule::CheckRegistry;
-use ward_lang_python::application::checks::python_providers;
-
-/// The lines `ward:python/<rule>` reports on `source`.
-fn lines(rule: &str, source: &str) -> Vec<usize> {
-    let registry = CheckRegistry::new(python_providers()).expect("registry");
-    let (runner, frontends) = engine(registry);
-    let units = [SourceUnit::new("m.py", AnalysisLanguage::Python, source).expect("unit")];
-    let chosen: Vec<_> = rules()
-        .into_iter()
-        .filter(|candidate| candidate.id() == format!("ward:python/{rule}"))
-        .collect();
-    assert_eq!(chosen.len(), 1, "one rule named {rule}");
-    let result = runner.run(&units, &frontends, &chosen);
-    assert!(result.execution_errors().is_empty());
-    result
-        .findings()
-        .iter()
-        .filter_map(|finding| finding.line())
-        .collect()
-}
+use super::common::lines;
 
 fn child(base: &str, child: &str) -> String {
     format!(

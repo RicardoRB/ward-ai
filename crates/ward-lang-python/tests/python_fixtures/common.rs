@@ -3,13 +3,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
-use ward_analysis_api::domain::ir::AnalysisLanguage;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine, RuleFile,
 };
 use ward_analysis_engine::domain::rule::RuleDefinition;
 use ward_frontend::infrastructure::python::PythonFrontend;
+use ward_lang_python::application::checks::python_providers;
 use ward_lang_python::domain::flow::PythonControlFlow;
 use ward_lang_python::domain::scopes::PythonScopes;
 use ward_lang_python::infrastructure::builtins::PythonBuiltins;
@@ -64,4 +65,23 @@ pub fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
         .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins))))
         .with_flow(Arc::new(PythonControlFlow));
     (engine, vec![support])
+}
+
+/// The lines `ward:python/<rule>` reports on `source`.
+pub fn lines(rule: &str, source: &str) -> Vec<usize> {
+    let registry = CheckRegistry::new(python_providers()).expect("registry");
+    let (runner, frontends) = engine(registry);
+    let units = [SourceUnit::new("m.py", AnalysisLanguage::Python, source).expect("unit")];
+    let chosen: Vec<_> = rules()
+        .into_iter()
+        .filter(|candidate| candidate.id() == format!("ward:python/{rule}"))
+        .collect();
+    assert_eq!(chosen.len(), 1, "one rule named {rule}");
+    let result = runner.run(&units, &frontends, &chosen);
+    assert!(result.execution_errors().is_empty());
+    result
+        .findings()
+        .iter()
+        .filter_map(|finding| finding.line())
+        .collect()
 }

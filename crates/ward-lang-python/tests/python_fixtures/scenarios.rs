@@ -1,7 +1,7 @@
-//! The scenarios of the Java `PythonWebFrameworkScenariosTest` the Rust port can run. The two that
-//! need the measure matcher (`naming`) or the symbols view (`unused-method`) wait for those.
+//! The scenarios of the Java `PythonWebFrameworkScenariosTest` the Rust port can run. The one that
+//! needs the symbols view (`unused-method`) waits for it.
 
-use super::common::repository;
+use super::common::{lines, repository};
 use std::fs;
 
 #[test]
@@ -14,4 +14,11 @@ fn a_flask_or_fastapi_corpus_is_pinned_and_reported() {
         let file = fs::read_to_string(benchmark.join(name)).expect(name);
         assert!(!file.is_empty(), "{name} is committed");
     }
+}
+
+#[test]
+fn a_test_method_named_by_the_framework() {
+    let source = "import unittest\n\n\nclass CartTest(unittest.TestCase):\n    def setUp(self):\n        self.items = []\n\n    def test_empty(self):\n        self.assertEqual(self.items, [])\n";
+    assert!(lines("naming", source).is_empty());
+    assert_eq!(lines("naming", "def BadName():\n    pass\n"), vec![1]);
 }
