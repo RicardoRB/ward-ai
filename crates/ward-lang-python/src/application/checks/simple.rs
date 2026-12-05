@@ -51,6 +51,10 @@ const CHECKS: &[(&str, Find)] = &[
     ("init-generator", c::init_generator),
     ("unassigned-call-expression", c::unassigned_call_expression),
     ("thread-instantiation", c::thread_instantiation),
+    ("bad-super-call", c::bad_super_call),
+    ("swap-variables", c::swap_variables),
+    ("concat-join", c::concat_join),
+    ("open-without-with", c::open_without_with),
 ];
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
