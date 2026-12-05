@@ -9,7 +9,9 @@ use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
 use crate::domain::checks::concurrency;
 use crate::domain::checks::fields_misc;
+use crate::domain::checks::guarded_by;
 use crate::domain::checks::quick_checks;
+use crate::domain::checks::shared_variable;
 use crate::domain::checks::small_syntax;
 use crate::domain::checks::sync_accessor;
 use crate::domain::checks::hidden_field;
@@ -30,7 +32,7 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 60] = [
+    let table: [Plain; 61] = [
         ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
@@ -42,6 +44,7 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("sync-set-unsync-get", sync_accessor::sync_set_unsync_get),
         ("put-if-absent-ignored", small_syntax::put_if_absent_ignored),
         ("concurrent-sequence", quick_checks::concurrent_sequence),
+        ("thread-resource", shared_variable::thread_resource),
         ("auto-value-order", quick_checks::auto_value_order),
         ("overridable-security-check", small_syntax::overridable_security_check),
         ("assisted-parameters", fields_misc::assisted_parameters),
@@ -214,6 +217,15 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     })));
     all.push(("static-write-from-instance".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, fields_misc::static_write_from_instance(body.required("mode")? == "locked"))
+    })));
+    all.push(("shared-variable".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        let mode = body.required("mode")?;
+        let mode = shared_variable::Mode::named(&mode)
+            .ok_or_else(|| BodyError::Invalid(format!("unknown shared-variable mode {mode}")))?;
+        built(body, shared_variable::shared_variable(mode))
+    })));
+    all.push(("guarded-by".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, guarded_by::guarded_by(body.boolean_or("skip-private", false)?))
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))

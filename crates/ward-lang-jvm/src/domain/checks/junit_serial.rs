@@ -81,7 +81,7 @@ pub fn junit_parameter_method() -> FindBoxed {
 
 // ---- serial-constructor ----
 
-fn implemented(class: &SyntaxNode) -> Vec<String> {
+pub fn implemented(class: &SyntaxNode) -> Vec<String> {
     class
         .children
         .windows(2)
@@ -90,7 +90,7 @@ fn implemented(class: &SyntaxNode) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn superclass(class: &SyntaxNode) -> Option<String> {
+pub fn superclass(class: &SyntaxNode) -> Option<String> {
     class.children.windows(2).find(|pair| pair[0].kind == "'extends'").map(|pair| simple(&text(&pair[1])))
 }
 
