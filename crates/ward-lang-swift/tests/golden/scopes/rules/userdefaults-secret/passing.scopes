@@ -1,0 +1,9 @@
+module
+  import Foundation @1:8 from Foundation
+  function remember @3:6
+  function @3:1
+    parameter theme @3:17
+    block @3:32
+references
+  4:5 UserDefaults read -> unresolved
+  4:31 theme read -> function parameter theme @3:17

@@ -1,0 +1,10 @@
+module
+  constant retries @1:5
+  constant limit @2:5
+  constant step @3:5
+  constant floor @4:5
+references
+  1:5 retries write -> module constant retries @1:5
+  2:5 limit write -> module constant limit @2:5
+  3:5 step write -> module constant step @3:5
+  4:5 floor write -> module constant floor @4:5

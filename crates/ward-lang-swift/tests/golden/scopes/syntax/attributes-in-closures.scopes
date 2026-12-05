@@ -1,0 +1,34 @@
+module
+  class Panel @1:8
+  class @1:1 open
+    variable content @2:22
+    function refresh @8:10
+    function status @19:10
+    function @4:5
+      parameter isOpen @4:10
+      parameter content @4:37
+      block @4:71
+    function @8:5
+      block @8:20
+        lambda @9:14
+        lambda @12:37
+          constant lines @14:17
+          block @13:33
+          lambda @14:41
+            parameter _ @14:53
+            parameter name @14:56
+    function @19:5
+      parameter state @19:20
+      block @19:44
+        block @21:9
+        block @22:9
+references
+  5:24 content read -> function parameter content @4:37
+  9:9 Task read -> unresolved open
+  10:19 reload read -> unresolved open
+  12:9 Task read -> unresolved open
+  14:17 lines write -> lambda constant lines @14:17
+  14:64 name read -> lambda parameter name @14:56
+  15:13 print read -> unresolved open
+  15:19 lines read -> lambda constant lines @14:17
+  20:16 state read -> function parameter state @19:20

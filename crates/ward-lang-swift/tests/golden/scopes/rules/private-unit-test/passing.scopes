@@ -1,0 +1,20 @@
+module
+  class ParserTests @1:7
+  class T @6:13
+  class @1:1
+    function testParses @2:10
+    function helper @3:18
+    function @2:5
+      block @2:23
+    function @3:5
+      block @3:27
+  class @6:1 open
+    function testURL @7:18
+    function testProps @8:18
+    function @7:5
+      block @7:35
+    function @8:5
+      parameter project @8:28
+      block @8:40
+references
+  7:37 URL read -> unresolved open

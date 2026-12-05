@@ -9,8 +9,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, DependencyEdge, FileSummary, SourceUnit};
+use ward_analysis_api::domain::port::{DependencyResolver, DependencySupport, LanguageFrontend};
 use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
     parse_modifier_table,
@@ -21,6 +21,9 @@ use ward_analysis_engine::domain::rule::{
 };
 use ward_frontend::infrastructure::swift::SwiftFrontend;
 use ward_lang_swift::application::checks::swift_providers;
+use ward_lang_swift::domain::scopes::SwiftScopes;
+use ward_lang_swift::domain::summary::SwiftFileSummarizer;
+use ward_lang_swift::infrastructure::builtins::SwiftBuiltins;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -90,7 +93,9 @@ fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
     let frontend = Arc::new(SwiftFrontend) as Arc<dyn LanguageFrontend>;
     (
         engine,
-        vec![FrontendSupport::new(AnalysisLanguage::Swift, frontend)],
+        vec![FrontendSupport::new(AnalysisLanguage::Swift, frontend)
+            .with_scopes(Arc::new(SwiftScopes::new(Arc::new(SwiftBuiltins))))
+            .with_capabilities([RuleCapability::Symbols])],
     )
 }
 
@@ -125,13 +130,11 @@ fn unit_name(file: &Path) -> String {
     fs::read_to_string(named).map_or(fixture, |text| text.trim().to_owned())
 }
 
-/// The frontend, with the facts of the `types.json` beside the fixture when there is one.
+/// The frontend, with the facts of the `types.json` beside the fixture, or with no facts when
+/// there is none, as the Java catalog test gives every case (`FixtureTypeFacts.of`).
 fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path) -> Vec<FrontendSupport> {
     let types = file.with_file_name("types.json");
-    if !types.is_file() {
-        return engine.1.clone();
-    }
-    let json = fs::read_to_string(&types).expect("types.json");
+    let json = if types.is_file() { fs::read_to_string(&types).expect("types.json") } else { "{}".to_owned() };
     let facts = FixtureTypeFacts::parse(&json)
         .unwrap_or_else(|e| panic!("{}: {e}", types.display()));
     engine
@@ -139,6 +142,23 @@ fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path) -> Vec
         .iter()
         .map(|support| support.clone().with_type_facts(Arc::new(facts.clone())))
         .collect()
+}
+
+/// No Swift rule reads import edges, so the fixtures need none.
+struct NoEdges;
+
+impl DependencyResolver for NoEdges {
+    fn resolve(&self, _summaries: &[FileSummary]) -> Vec<DependencyEdge> {
+        Vec::new()
+    }
+}
+
+fn dependencies() -> Vec<DependencySupport> {
+    vec![DependencySupport {
+        language: AnalysisLanguage::Swift,
+        summarizer: Arc::new(SwiftFileSummarizer),
+        resolver: Arc::new(NoEdges),
+    }]
 }
 
 fn positions(
@@ -155,11 +175,14 @@ fn positions(
         return Err("not run".to_owned());
     }
     // a whole-project check reports only through the project run
-    let project = engine.0.run_project(&[unit], &supports, std::slice::from_ref(rule));
+    let units = [unit];
+    let project = engine.0.run_project(&units, &supports, std::slice::from_ref(rule));
+    let symbols = engine.0.run_symbols(&units, &supports, &dependencies(), std::slice::from_ref(rule), &BTreeMap::new());
     Ok(result
         .findings()
         .iter()
         .chain(&project)
+        .chain(&symbols)
         .filter(|f| f.rule_id() == rule.id())
         .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
         .collect())

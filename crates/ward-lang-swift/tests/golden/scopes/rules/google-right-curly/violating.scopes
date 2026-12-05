@@ -1,0 +1,12 @@
+module
+  function check @1:6
+  function @1:1
+    parameter flag @1:12
+    block @1:24
+      block @2:5
+        block @2:13
+      block @5:10
+references
+  2:8 flag read -> function parameter flag @1:12
+  3:9 print read -> unresolved
+  6:9 print read -> unresolved

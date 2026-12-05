@@ -1,0 +1,6 @@
+module
+  class FooDelegate @1:10
+  class BarDelegate @2:10
+  class @1:1 open
+  class @2:1 open
+references

@@ -1,0 +1,72 @@
+module
+  constant width @1:5
+  class Sales @2:8
+  class User @6:6
+  function label @9:6
+  function unwrap @16:6
+  function handle @22:6
+  class Fine @27:8
+  class @2:1
+    function < @3:17
+    function total @4:10
+    function @3:5
+      parameter lhs @3:20
+      parameter rhs @3:32
+      block @3:52
+    function @4:5
+      parameter amount @4:27
+      block @4:53
+  class @6:1
+    constant `default` @7:10
+  function @9:1
+    parameter language @9:14
+    parameter money @9:36
+    block @9:60
+      block @11:5
+      block @12:5
+      block @13:5
+  function @16:1
+    parameter value @16:15
+    block @16:36
+      block @18:5
+        constant item @18:20
+      block @19:5
+  function @22:1
+    parameter value @22:15
+    parameter items @22:28
+    block @22:42
+      block @23:5
+        constant count @23:12
+        block @23:26
+      lambda @24:19
+        parameter item @24:21
+      block @25:5
+        variable index @25:10 [destructured]
+        variable element @25:17 [destructured]
+        block @25:48
+  class @27:1
+    constant appGoToLogin @29:16
+    function @28:5
+      parameter data @28:10
+      block @28:21
+references
+  1:5 width write -> module constant width @1:5
+  4:55 amount read -> function parameter amount @4:27
+  10:12 language read -> function parameter language @9:14
+  17:12 value read -> function parameter value @16:15
+  18:20 item write -> block constant item @18:20
+  18:34 item read -> block constant item @18:20
+  23:12 count write -> block constant count @23:12
+  23:20 value read -> function parameter value @22:15
+  23:28 _ write -> unresolved
+  23:32 count read -> block constant count @23:12
+  24:5 _ write -> unresolved
+  24:9 items read -> function parameter items @22:28
+  24:29 item read -> lambda parameter item @24:21
+  25:10 index write -> block variable index @25:10
+  25:17 element write -> block variable element @25:17
+  25:29 items read -> function parameter items @22:28
+  25:50 _ write -> unresolved
+  25:54 index read -> block variable index @25:10
+  25:62 element read -> block variable element @25:17
+  29:16 appGoToLogin write -> class constant appGoToLogin @29:16

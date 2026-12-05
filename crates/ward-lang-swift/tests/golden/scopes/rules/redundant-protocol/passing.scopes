@@ -1,0 +1,12 @@
+module
+  class Drawable @1:10
+  class Canvas @4:8
+  constant shape @7:5
+  class @1:1 open
+  class @4:1 open
+    function draw @5:10
+    function @5:5
+      block @5:17
+references
+  7:5 shape write -> module constant shape @7:5
+  7:23 Canvas read -> module class Canvas @4:8

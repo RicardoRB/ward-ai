@@ -1,0 +1,23 @@
+module
+  class Box @1:8
+  class Holder @5:8
+  class @1:1
+    variable size @2:9
+    block @2:19
+  class @5:1
+    variable value @6:9
+    variable other @10:9
+    variable inline @14:9
+    block @7:13
+    function @8:9
+      parameter newValue @8:9
+      block @8:25
+    block @11:22
+    function @12:9
+      parameter newValue @12:9
+      block @12:13
+    block @15:13
+    function @15:19
+      parameter newValue @15:19
+      block @15:32
+references

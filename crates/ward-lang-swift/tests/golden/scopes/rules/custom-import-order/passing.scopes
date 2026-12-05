@@ -1,0 +1,7 @@
+module
+  import Combine @1:8 from Combine
+  import Foundation @2:8 from Foundation
+  import Cocoa @4:8 from Cocoa
+  import UIKit @6:8 from UIKit
+  import AppKit @8:8 from AppKit
+references

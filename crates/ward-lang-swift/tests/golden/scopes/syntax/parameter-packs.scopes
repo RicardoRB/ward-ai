@@ -1,0 +1,12 @@
+module
+  function count @1:6
+  function forward @5:6
+  function @1:1
+    parameter values @1:28
+    block @1:64
+  function @5:1
+    parameter values @5:24
+    block @5:47
+references
+  6:3 print read -> unresolved
+  6:21 values read -> function parameter values @5:24

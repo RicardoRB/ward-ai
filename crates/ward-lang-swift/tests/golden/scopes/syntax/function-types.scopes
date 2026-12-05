@@ -1,0 +1,20 @@
+module
+  type Progress @1:11 [type_only]
+  type Loader @2:11 [type_only]
+  type Fetch @3:11 [type_only]
+  class Handlers @5:8
+  class Encoding @11:6
+  function move @16:6
+  class @5:1
+    variable streams @6:9
+    variable pending @7:9
+    constant validate @8:9
+  class @11:1
+    constant custom @12:10
+    constant chunked @13:10
+  function @16:1
+    parameter destination @16:14
+    block @16:92
+references
+  6:9 streams write -> class variable streams @6:9
+  7:9 pending write -> class variable pending @7:9

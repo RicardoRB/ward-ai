@@ -1,0 +1,12 @@
+module
+  class ParserTests @1:7
+  class T @5:13
+  class @1:1
+    function testParses @2:18
+    function @2:5
+      block @2:31
+  class @5:1 open
+    function testReal @6:18
+    function @6:5
+      block @6:29
+references

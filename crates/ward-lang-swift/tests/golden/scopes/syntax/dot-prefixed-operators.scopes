@@ -1,0 +1,27 @@
+module
+  function lensed @4:6
+  function @4:1
+    parameter a @4:13
+    parameter b @4:21
+    parameter c @4:29
+    block @4:38
+      constant x @9:9
+      constant name @10:9
+      constant alias @11:9
+      lambda @7:23 open
+references
+  5:5 _ write -> unresolved
+  5:9 a read -> function parameter a @4:13
+  6:5 _ write -> unresolved
+  6:9 a read -> function parameter a @4:13
+  6:14 b read -> function parameter b @4:21
+  6:19 c read -> function parameter c @4:29
+  7:5 _ write -> unresolved
+  7:25 $0 read -> unresolved open
+  8:5 _ write -> unresolved
+  9:9 x write -> block constant x @9:9
+  9:13 a read -> function parameter a @4:13
+  9:18 b read -> function parameter b @4:21
+  10:9 name write -> block constant name @10:9
+  10:16 user read -> unresolved
+  11:9 alias write -> block constant alias @11:9

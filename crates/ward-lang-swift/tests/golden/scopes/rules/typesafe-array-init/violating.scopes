@@ -1,0 +1,31 @@
+module
+  function f @1:6
+  function g @4:6
+  constant myInts @7:5
+  class Generator @8:8
+  constant array @11:5
+  function @1:1
+    parameter s @1:23
+    block @1:48
+      lambda @2:11 open
+  function @4:1
+    parameter array @4:8
+    block @4:31
+      lambda @5:15 open
+  lambda @7:28 open
+  class @8:1 open
+    function next @9:10
+    function @9:5
+      block @9:25
+  lambda @11:29
+    parameter i @11:31
+references
+  2:5 s read -> function parameter s @1:23
+  2:13 $0 read -> unresolved open
+  5:5 array read -> function parameter array @4:8
+  5:17 $0 read -> unresolved open
+  7:5 myInts write -> module constant myInts @7:5
+  7:37 $0 read -> unresolved open
+  11:5 array write -> module constant array @11:5
+  11:13 Generator read -> module class Generator @8:8
+  11:36 i read -> lambda parameter i @11:31

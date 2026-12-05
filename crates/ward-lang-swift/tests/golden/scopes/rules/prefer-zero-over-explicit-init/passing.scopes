@@ -1,0 +1,5 @@
+module
+  constant origin @1:5
+references
+  1:5 origin write -> module constant origin @1:5
+  1:14 CGPoint read -> unresolved

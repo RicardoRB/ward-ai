@@ -1,0 +1,8 @@
+module
+  class A @1:8
+  class @1:1
+    class B @2:12
+    class @2:5
+      class C @3:16
+      class @3:9
+references

@@ -1,0 +1,10 @@
+module
+  class Counter @1:8
+  class @1:1
+    variable count @2:17
+    function reset @3:19
+    function @3:5
+      block @3:27
+references
+  2:17 count write -> class variable count @2:17
+  4:9 count write -> class variable count @2:17

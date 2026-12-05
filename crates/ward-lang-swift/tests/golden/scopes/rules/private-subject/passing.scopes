@@ -1,0 +1,7 @@
+module
+  class Model @1:7
+  class @1:1
+    variable changes @2:17
+    variable names @3:9
+references
+  3:9 names write -> class variable names @3:9

@@ -137,12 +137,13 @@ fn has_value_keyword(statement: &SyntaxNode) -> bool {
 }
 
 const NAMES: &str = "rand|random|srand|srandom|drand48|lrand48";
-static CALL: LazyLock<Regex> = LazyLock::new(|| compile(&format!("(?:^|[^A-Za-z0-9_.])({NAMES})\\(")));
-static DECLARATION: LazyLock<Regex> = LazyLock::new(|| compile(&format!("\\bfunc\\s+({NAMES})\\b")));
-static SEED: LazyLock<Regex> = LazyLock::new(|| compile("\\bsrand48\\(\\s*([0-9]+|[A-Za-z_][A-Za-z0-9_]*)\\s*\\)"));
+static CALL: LazyLock<Option<Regex>> = LazyLock::new(|| compile(&format!("(?:^|[^A-Za-z0-9_.])({NAMES})\\(")));
+static DECLARATION: LazyLock<Option<Regex>> = LazyLock::new(|| compile(&format!("\\bfunc\\s+({NAMES})\\b")));
+static SEED: LazyLock<Option<Regex>> = LazyLock::new(|| compile("\\bsrand48\\(\\s*([0-9]+|[A-Za-z_][A-Za-z0-9_]*)\\s*\\)"));
 
-fn compile(pattern: &str) -> Regex {
-    Regex::new(pattern).unwrap_or_else(|_| unreachable!("a constant pattern compiles"))
+/// The pattern, or none if it does not compile (the constants do).
+fn compile(pattern: &str) -> Option<Regex> {
+    Regex::new(pattern).ok()
 }
 
 /// `swift-weak-random`: a call of a C random function, unless the file declares that name itself
@@ -156,11 +157,11 @@ impl RuleCheck for WeakRandom {
     fn matches(&self, _root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
         let text = unit.text();
         let seeded = seeded_for_repeatable_data(text);
-        let declared: HashSet<&str> = DECLARATION.captures_iter(text).filter_map(|c| c.get(1)).map(|m| m.as_str()).collect();
+        let declared: HashSet<&str> = DECLARATION.iter().flat_map(|declaration| declaration.captures_iter(text)).filter_map(|c| c.get(1)).map(|m| m.as_str()).collect();
         let mut found = Vec::new();
         let mut offset = 0;
         for (index, line) in text.split('\n').enumerate() {
-            if let Some(name) = CALL.captures(line).and_then(|c| c.get(1))
+            if let Some(name) = CALL.as_ref().and_then(|call| call.captures(line)).and_then(|c| c.get(1))
                 && !declared.contains(name.as_str())
                 && !(seeded && name.as_str().ends_with("rand48"))
             {
@@ -181,7 +182,7 @@ fn utf16(text: &str) -> usize {
 }
 
 fn seeded_for_repeatable_data(text: &str) -> bool {
-    SEED.captures_iter(text).filter_map(|c| c.get(1)).any(|argument| {
+    SEED.iter().flat_map(|seed| seed.captures_iter(text)).filter_map(|c| c.get(1)).any(|argument| {
         let argument = argument.as_str();
         argument.starts_with(|c: char| c.is_ascii_digit()) || is_parameter(text, argument)
     })

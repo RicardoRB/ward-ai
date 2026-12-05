@@ -1,0 +1,11 @@
+module
+  class Watcher @1:7
+  class @1:1
+    function start @2:10
+    function observeValue @3:19
+    function @2:5
+      block @2:18
+    function @3:5
+      parameter keyPath @3:43
+      block @3:61
+references

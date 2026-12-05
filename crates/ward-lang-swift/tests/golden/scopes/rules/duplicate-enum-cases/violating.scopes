@@ -1,0 +1,7 @@
+module
+  class PictureImport @1:6
+  class @1:1
+    constant add @2:10
+    constant addURL @3:10
+    constant add @4:10
+references

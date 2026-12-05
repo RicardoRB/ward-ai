@@ -1,0 +1,11 @@
+module
+  class Level @1:6
+  constant description @5:5
+  class @1:1
+    constant low @2:8
+    constant high @2:13
+  block @6:1
+  block @8:1
+references
+  5:5 description write -> module constant description @5:5
+  5:26 level read -> unresolved

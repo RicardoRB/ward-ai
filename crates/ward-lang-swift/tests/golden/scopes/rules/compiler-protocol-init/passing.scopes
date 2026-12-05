@@ -1,0 +1,12 @@
+module
+  constant set @1:5
+  constant a @2:5
+  constant b @3:5
+references
+  1:5 set write -> module constant set @1:5
+  2:5 a write -> module constant a @2:5
+  2:9 LocalizedStringKey read -> unresolved
+  2:43 makeText read -> unresolved
+  3:5 b write -> module constant b @3:5
+  3:9 LocalizedStringKey read -> unresolved
+  3:43 name read -> unresolved

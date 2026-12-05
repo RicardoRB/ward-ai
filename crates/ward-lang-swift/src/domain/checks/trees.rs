@@ -117,3 +117,16 @@ pub fn after(token: &SyntaxNode) -> Span {
     )
     .unwrap_or(end)
 }
+
+/// The byte offset of the UTF-16 offset `units` of `text`.
+#[must_use]
+pub fn utf8_offset(text: &str, units: usize) -> usize {
+    let mut seen = 0;
+    for (index, c) in text.char_indices() {
+        if seen >= units {
+            return index;
+        }
+        seen += c.len_utf16();
+    }
+    text.len()
+}

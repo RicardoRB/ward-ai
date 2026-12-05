@@ -21,6 +21,7 @@ mod rule_files_bundled;
 mod rule_selection_file;
 mod rule_files;
 mod sources;
+mod swift;
 mod swift_functions;
 mod unavailable;
 mod vulnerability_databases;

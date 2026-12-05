@@ -1,0 +1,17 @@
+module
+  import CommonCrypto @1:8 from CommonCrypto
+  function encrypt @3:6
+  function @3:1
+    block @3:16
+      constant algorithm @4:9
+      constant options @5:9
+references
+  4:9 algorithm write -> block constant algorithm @4:9
+  4:21 CCAlgorithm read -> unresolved
+  4:33 kCCAlgorithmDES read -> unresolved
+  5:9 options write -> block constant options @5:9
+  5:19 CCOptions read -> unresolved
+  5:29 kCCOptionECBMode read -> unresolved
+  6:5 _ write -> unresolved
+  6:10 algorithm read -> block constant algorithm @4:9
+  6:21 options read -> block constant options @5:9

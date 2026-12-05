@@ -1,0 +1,11 @@
+module
+  function pick @1:6
+  function decode @2:6
+  function @1:1
+    parameter value @1:16
+    block @1:31
+  function @2:1
+    parameter type @2:33
+    block @2:51
+references
+  1:33 value read -> function parameter value @1:16

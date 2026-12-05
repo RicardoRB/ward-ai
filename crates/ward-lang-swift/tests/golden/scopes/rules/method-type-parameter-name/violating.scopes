@@ -1,0 +1,7 @@
+module
+  function pick @1:6
+  function @1:1
+    parameter value @1:19
+    block @1:40
+references
+  1:42 value read -> function parameter value @1:19

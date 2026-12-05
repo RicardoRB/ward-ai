@@ -1,0 +1,7 @@
+module
+  constant point @1:5
+  class Failure @2:6
+  class @2:1
+    constant invalid @3:8
+references
+  1:5 point write -> module constant point @1:5

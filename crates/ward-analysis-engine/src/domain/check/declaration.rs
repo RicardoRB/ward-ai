@@ -58,6 +58,20 @@ fn only_modifiers_before(
     inside || candidate.span.start_offset() >= node.span.start_offset()
 }
 
+/// The siblings before the outermost modifier wrapper of `visit`'s node, nearest first, as
+/// `Declaration.previousSiblings` lists them.
+#[must_use]
+pub fn previous_siblings<'a>(visit: &Visit<'a>, kinds: &BTreeSet<String>) -> Vec<&'a SyntaxNode> {
+    let chain = visit.chain();
+    let outer = outer_index(&chain, visit.node, kinds);
+    let Some(parent) = outer.checked_sub(1).and_then(|index| chain.get(index)) else {
+        return Vec::new();
+    };
+    let mut before: Vec<&SyntaxNode> = parent.children.iter().take_while(|child| *child != chain[outer]).collect();
+    before.reverse();
+    before
+}
+
 /// The sibling just before the outermost modifier wrapper of `visit`'s node, as
 /// `Declaration.previousSibling` finds it.
 #[must_use]

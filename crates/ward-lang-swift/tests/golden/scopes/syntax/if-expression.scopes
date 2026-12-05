@@ -1,0 +1,19 @@
+module
+  constant label @1:5
+  function grade @3:6
+  block @1:13
+    block @1:24
+  block @1:41
+  function @3:1
+    parameter score @3:12
+    block @3:34
+      block @4:10
+        block @4:24
+      block @4:37
+        block @4:51
+      block @4:64
+references
+  1:5 label write -> module constant label @1:5
+  1:16 isReady read -> unresolved
+  4:13 score read -> function parameter score @3:12
+  4:40 score read -> function parameter score @3:12

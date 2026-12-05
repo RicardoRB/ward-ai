@@ -1,0 +1,7 @@
+module
+  constant doubled @1:5
+  lambda @1:26
+    parameter Value @1:28
+references
+  1:5 doubled write -> module constant doubled @1:5
+  1:37 Value read -> lambda parameter Value @1:28

@@ -1,0 +1,8 @@
+module
+  block @2:1
+  block @5:1
+  block @7:1
+references
+  1:8 value read -> unresolved
+  3:5 print read -> unresolved
+  6:5 print read -> unresolved

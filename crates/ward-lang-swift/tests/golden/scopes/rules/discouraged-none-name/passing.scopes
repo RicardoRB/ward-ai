@@ -1,0 +1,13 @@
+module
+  class Choice @1:6
+  function describe @6:6
+  class @1:1
+    constant nothing @2:10
+    constant some @3:10
+  function @6:1
+    parameter choice @6:17
+    block @6:41
+      block @8:5
+      block @9:5
+references
+  7:12 choice read -> function parameter choice @6:17

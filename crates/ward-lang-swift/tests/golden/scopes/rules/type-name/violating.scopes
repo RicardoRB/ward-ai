@@ -1,0 +1,6 @@
+module
+  class lowerClass @1:7
+  class tiny_struct @2:8
+  class @1:1
+  class @2:1
+references

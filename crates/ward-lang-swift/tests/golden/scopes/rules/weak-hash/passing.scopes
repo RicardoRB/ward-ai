@@ -1,0 +1,9 @@
+module
+  import CryptoKit @1:8 from CryptoKit
+  function digest @3:6
+  function @3:1
+    parameter data @3:15
+    block @3:44
+references
+  4:12 SHA256 read -> unresolved
+  4:30 data read -> function parameter data @3:15
