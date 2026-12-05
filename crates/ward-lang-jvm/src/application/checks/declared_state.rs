@@ -13,6 +13,7 @@ use crate::domain::checks::exposed_state::{self, Criteria};
 use crate::domain::checks::god_class;
 use crate::domain::checks::import_control;
 use crate::domain::checks::import_order::{self, Order};
+use crate::domain::checks::inconsistent_sync;
 use crate::domain::checks::inherited_signature::{self, Mode as SignatureMode};
 use crate::domain::checks::inner_class_use;
 use crate::domain::checks::int_limit_comparison;
@@ -73,6 +74,10 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         (
             "import-control".to_owned(),
             CheckFactory::new(import_control),
+        ),
+        (
+            "inconsistent-sync".to_owned(),
+            CheckFactory::new(inconsistent_sync),
         ),
         (
             "law-of-demeter".to_owned(),
@@ -363,4 +368,8 @@ fn law_of_demeter(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         law_of_demeter::finder(trusted),
     );
     Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
+fn inconsistent_sync(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    built(body, inconsistent_sync::inconsistent_sync())
 }
