@@ -92,7 +92,9 @@ pub fn run_process() -> i32 {
     let doctor = doctor_services(&executor);
     let init = init_service(&executor);
     let services = Services { agents, doctor, init, check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
-    cli::run(&args, &environment, &services, &mut std::io::stdout().lock(), &mut std::io::stderr().lock())
+    cli::logging::install();
+    // Unlocked streams: a worker thread that logs would wait forever on a lock held for the whole run.
+    cli::run(&args, &environment, &services, &mut std::io::stdout(), &mut std::io::stderr())
 }
 
 /// The use case of `ward init`.
