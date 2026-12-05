@@ -7,6 +7,7 @@ use crate::domain::checks::curly;
 use crate::domain::checks::design;
 use crate::domain::checks::field_checks;
 use crate::domain::checks::field_design;
+use crate::domain::checks::serialization;
 use crate::domain::checks::initialization;
 use crate::domain::checks::lifecycle;
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -21,7 +22,7 @@ use crate::domain::checks::statements as find;
 use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody};
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 45] = [
+    let table: [Plain; 47] = [
         ("implicit-functional-interface", design::implicit_functional_interface),
         ("simplify-boolean-expression", branches::simplify_boolean),
         ("declaration-order", branches::declaration_order),
@@ -29,6 +30,8 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("immutable-field", field_design::immutable_field),
         ("singular-field", field_design::singular_field),
         ("uninitialized-field", field_design::uninitialized_field),
+        ("transient-field-not-restored", serialization::transient_field_not_restored),
+        ("bad-serializable-field", serialization::bad_serializable_field),
         ("chaining-constructor", lifecycle::chaining_constructor),
         ("useless-void-method", branches::useless_void_method),
         ("preserve-stack-trace", branches::preserve_stack_trace),
@@ -149,6 +152,12 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
     })));
     all.push(("super-constructor-read".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, field_checks::super_constructor_read())
+    })));
+    all.push(("servlet-field".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, serialization::servlet_field(body.boolean_or("struts", false)?, body.boolean_or("mutable", false)?))
+    })));
+    all.push(("inner-serializable".to_owned(), CheckFactory::new(|body: &RuleBody| {
+        built(body, serialization::inner_serializable(body.boolean_or("outer-serializable", false)?))
     })));
     all.push(("fall-through".to_owned(), CheckFactory::new(|body: &RuleBody| {
         built(body, branches::fall_through(body.boolean_or("check-last-group", false)?))
