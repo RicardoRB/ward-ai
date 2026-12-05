@@ -173,15 +173,11 @@ fn confusing_elifs(root: &SyntaxNode) -> Vec<Hit> {
         for child in &visit.node.children {
             if child.kind == "block" {
                 previous = Some(child);
-            } else if let Some(branch) =
-                previous.filter(|_| child.fields.get("text").is_some_and(|t| t == "elif"))
+            } else if child.fields.get("text").is_some_and(|t| t == "elif")
+                && previous
+                    .is_some_and(|b| statements(b).last().is_some_and(|s| as_if(s).is_some()))
             {
-                if statements(branch)
-                    .last()
-                    .is_some_and(|s| as_if(s).is_some())
-                {
-                    found.push(Hit::at(child.span));
-                }
+                found.push(Hit::at(child.span));
             }
         }
     }
