@@ -48,7 +48,7 @@ pub(super) fn role_of(
             ">" => Role::GenericClose,
             _ => Role::None,
         },
-        // Java's formatter writes `x > >= 1` here, which C# rejects; the parts stay together.
+        // The parts of a shift operator the lexer splits stay together, as in the fixed 0.12.x formatter.
         "right_shift"
         | "right_shift_assignment"
         | "right_shift_unsigned"
