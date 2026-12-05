@@ -14,6 +14,7 @@ pub mod classes_more;
 pub mod concurrency;
 pub mod curly;
 pub mod dead_store;
+pub mod declaration_facts;
 pub mod declared;
 pub mod descendant_count;
 pub mod design;

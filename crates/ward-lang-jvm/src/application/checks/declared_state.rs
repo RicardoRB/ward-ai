@@ -1,7 +1,9 @@
 //! The Java checks ported from the declaration and exposure families.
 use super::typed::built;
 use crate::domain::checks::annotation_structure::{self, Criteria as AnnotationCriteria};
+use crate::domain::checks::declaration_facts::Declared;
 use crate::domain::checks::exposed_state::{self, Criteria};
+use crate::domain::checks::support::TypedCheck;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -9,6 +11,10 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
         ("exposed-state".to_owned(), CheckFactory::new(exposed_state)),
+        (
+            "declaration-facts".to_owned(),
+            CheckFactory::new(declaration_facts),
+        ),
         (
             "annotation-structure".to_owned(),
             CheckFactory::new(annotation_structure),
@@ -66,4 +72,15 @@ fn exposed_state(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         public_static_method: body.boolean_or("public-static-method", false)?,
     };
     built(body, exposed_state::exposed_state(criteria))
+}
+
+fn declaration_facts(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let declared = Declared::named(&body.required("test")?)
+        .ok_or_else(|| BodyError::Invalid("unknown declaration test".to_owned()))?;
+    let check = TypedCheck::new(
+        body.required("message")?,
+        declared.need(),
+        declared.finder(),
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
 }
