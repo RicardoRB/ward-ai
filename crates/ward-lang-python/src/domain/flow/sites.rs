@@ -1,0 +1,302 @@
+//! The sites of a statement: calls, member reads, query parts and validated values.
+
+use super::super::fstring::is_f_string;
+use super::super::spans::within;
+use super::super::syntax::{is_token, text};
+use super::calls::{call_site, opens, spans, values, with_vector};
+use super::facts::{Callee, resolve_callee};
+use super::fcalls::calls as fstring_calls;
+use super::imports::Aliases;
+use super::query::{operands_of, query_part};
+use super::tokens::{join, joined_text};
+use super::validated::{SharedValidated, comparison};
+use regex::Regex;
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::sync::LazyLock;
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
+
+const HANDLE: &str = "database-handle";
+const OTHER_BODIES: [&str; 6] = [
+    "funcdef",
+    "classdef",
+    "decorated",
+    "async_funcdef",
+    "lambdef",
+    "lambdef_nocond",
+];
+
+static HANDLE_SOURCE: LazyLock<Option<Regex>> = LazyLock::new(|| {
+    Regex::new(r"(?s)^(?:[A-Za-z_][A-Za-z0-9_.]*\.)?(?:connect|cursor)\(.*\)$").ok()
+});
+
+/// Records the sites of the statements a body adds to its graph.
+pub struct Sites {
+    imports: Aliases,
+    validated: SharedValidated,
+    aliases: Aliases,
+    handles: RefCell<HashSet<String>>,
+}
+
+impl Sites {
+    pub fn new(imports: Aliases, validated: SharedValidated, aliases: Aliases) -> Self {
+        Self {
+            imports,
+            validated,
+            aliases,
+            handles: RefCell::new(HashSet::new()),
+        }
+    }
+
+    fn learn(&self, node: &SyntaxNode) {
+        let parts = &node.children;
+        if node.kind != "expr_stmt" || parts.len() != 3 || !is_token(&parts[1], "=") {
+            return;
+        }
+        let target = joined_text(&parts[0]);
+        let source = joined_text(&parts[2]);
+        let handle = HANDLE_SOURCE
+            .as_ref()
+            .is_some_and(|pattern| pattern.is_match(&source));
+        let mut handles = self.handles.borrow_mut();
+        if handle {
+            handles.insert(target);
+        } else {
+            handles.remove(&target);
+        }
+    }
+
+    fn walk(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
+        if OTHER_BODIES.contains(&node.kind.as_str()) {
+            return;
+        }
+        self.f_string_calls(node, found);
+        found.extend(query_part(node));
+        found.extend(comparison(node));
+        let sum = operands_of(node);
+        if !sum.is_empty() {
+            for operand in sum {
+                self.walk(operand, found);
+            }
+        } else if node.kind == "atom_expr" {
+            self.chain(node, found);
+        } else {
+            for child in &node.children {
+                self.walk(child, found);
+            }
+        }
+    }
+
+    fn f_string_calls(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
+        let word = text(node);
+        if !node.children.is_empty() || !is_f_string(word) {
+            return;
+        }
+        let characters: Vec<char> = word.chars().collect();
+        for call in fstring_calls(&characters) {
+            let span = within(&node.span, &characters, call.from, call.to);
+            let callee = resolve_callee(&written(&call.callee), &self.aliases, &self.imports);
+            let arguments = call
+                .arguments
+                .iter()
+                .map(|(from, to)| within(&node.span, &characters, *from, *to))
+                .collect();
+            found.push(self.f_string_site(&callee, span, arguments));
+        }
+    }
+
+    fn f_string_site(&self, callee: &Callee, span: Span, arguments: Vec<Span>) -> FlowSite {
+        let imported = if callee.qualifier.is_empty() {
+            self.imports.get(&callee.name)
+        } else {
+            None
+        };
+        let Some(imported) = imported else {
+            return FlowSite {
+                receiver_type: self.validated.receiver_of(&callee.qualifier),
+                ..call_site(&callee.name, &callee.qualifier, None, span, arguments)
+            };
+        };
+        let dot = imported.rfind('.');
+        let module = &imported[..dot.unwrap_or(0)];
+        FlowSite {
+            receiver_type: (!module.is_empty()).then(|| module.to_owned()),
+            ..call_site(
+                &imported[dot.map_or(0, |at| at + 1)..],
+                "",
+                None,
+                span,
+                arguments,
+            )
+        }
+    }
+
+    fn chain(&self, node: &SyntaxNode, found: &mut Vec<FlowSite>) {
+        let mut parts: Vec<&SyntaxNode> = node.children.iter().collect();
+        if parts.first().is_some_and(|first| text(first) == "await") {
+            parts.remove(0);
+        }
+        let Some(atom) = parts.first().copied() else {
+            return;
+        };
+        self.walk(atom, found);
+        let mut chain = Chain::new(atom);
+        for index in 1..parts.len() {
+            let called_next = index + 1 < parts.len() && opens(parts[index + 1], "(");
+            self.step(&mut chain, parts[index], called_next, found);
+        }
+    }
+
+    fn step(
+        &self,
+        chain: &mut Chain,
+        trailer: &SyntaxNode,
+        called_next: bool,
+        found: &mut Vec<FlowSite>,
+    ) {
+        if opens(trailer, "(") {
+            let arguments = values(trailer);
+            for value in &arguments {
+                self.walk(value, found);
+            }
+            found.extend(self.call(chain, &arguments, trailer));
+            chain.after_call(trailer);
+        } else if opens(trailer, "[") {
+            for child in &trailer.children {
+                self.walk(child, found);
+            }
+            chain.after_call(trailer);
+        } else {
+            chain.member(trailer);
+            if !called_next {
+                found.push(self.read(chain));
+            }
+        }
+    }
+
+    fn read(&self, chain: &Chain) -> FlowSite {
+        FlowSite {
+            kind: FlowSiteKind::MemberRead,
+            name: chain.name.clone(),
+            qualifier: chain.qualifier.clone(),
+            receiver_type: self.validated.receiver_of(&chain.qualifier),
+            annotations: Vec::new(),
+            arguments: Vec::new(),
+            span: chain.span(),
+        }
+    }
+
+    fn call(
+        &self,
+        chain: &Chain,
+        arguments: &[&SyntaxNode],
+        trailer: &SyntaxNode,
+    ) -> Vec<FlowSite> {
+        if chain.name.is_empty() {
+            return Vec::new();
+        }
+        let written = Callee {
+            name: chain.name.clone(),
+            qualifier: chain.qualifier.clone(),
+        };
+        let callee = resolve_callee(&written, &self.aliases, &self.imports);
+        let imported = if callee.qualifier.is_empty() {
+            self.imports.get(&chain.name)
+        } else {
+            None
+        };
+        if let Some(imported) = imported {
+            let dot = imported.rfind('.');
+            let module = dot.map_or("", |at| &imported[..at]);
+            let site = call_site(
+                &imported[dot.map_or(0, |at| at + 1)..],
+                "",
+                (!module.is_empty()).then(|| module.to_owned()),
+                chain.span(),
+                spans(module, arguments, trailer),
+            );
+            return with_vector(site, arguments, trailer);
+        }
+        let receiver = self
+            .validated
+            .receiver_of(&callee.qualifier)
+            .or_else(|| {
+                self.handles
+                    .borrow()
+                    .contains(&callee.qualifier)
+                    .then(|| HANDLE.to_owned())
+            })
+            .or_else(|| self.validated.own(&callee.qualifier, &callee.name));
+        let site = call_site(
+            &callee.name,
+            &callee.qualifier,
+            receiver.clone(),
+            chain.span(),
+            spans(receiver.as_deref().unwrap_or(""), arguments, trailer),
+        );
+        with_vector(site, arguments, trailer)
+    }
+}
+
+impl FlowSites for Sites {
+    fn of(&self, node: &SyntaxNode) -> Vec<FlowSite> {
+        let mut found = Vec::new();
+        self.walk(node, &mut found);
+        self.validated.add(node, &mut found);
+        self.learn(node);
+        found
+    }
+}
+
+fn written(callee: &str) -> Callee {
+    let dot = callee.rfind('.');
+    Callee {
+        name: callee[dot.map_or(0, |at| at + 1)..].to_owned(),
+        qualifier: dot.map_or_else(String::new, |at| callee[..at].to_owned()),
+    }
+}
+
+/// The expression `a.b(...)[...]` read so far: where it starts and ends, and its last name.
+struct Chain {
+    start: Span,
+    end: Span,
+    path: String,
+    name: String,
+    qualifier: String,
+}
+
+impl Chain {
+    fn new(atom: &SyntaxNode) -> Self {
+        let path = joined_text(atom);
+        let plain = atom.children.len() == 1 && atom.children[0].kind == "name";
+        Self {
+            start: atom.span,
+            end: atom.span,
+            name: if plain { path.clone() } else { String::new() },
+            path,
+            qualifier: String::new(),
+        }
+    }
+
+    fn member(&mut self, trailer: &SyntaxNode) {
+        let word = trailer
+            .children
+            .last()
+            .map_or_else(String::new, joined_text);
+        self.qualifier = self.path.clone();
+        self.path = format!("{}.{word}", self.path);
+        self.name = word;
+        self.end = trailer.span;
+    }
+
+    fn after_call(&mut self, trailer: &SyntaxNode) {
+        self.path.push_str(&joined_text(trailer));
+        self.name = String::new();
+        self.qualifier = self.path.clone();
+        self.end = trailer.span;
+    }
+
+    fn span(&self) -> Span {
+        join(self.start, self.end)
+    }
+}

@@ -7,3 +7,9 @@ license.workspace = true
 publish = false
 
 [dependencies]
+ward-analysis-api = { path = "../ward-analysis-api" }
+# The one pattern of the f-string names (`for <targets> in`) that needs a lazy quantifier.
+regex = "1"
+
+[dev-dependencies]
+ward-frontend = { path = "../ward-frontend" }
