@@ -1,0 +1,114 @@
+name: Rust package
+
+# Builds the Rust `ward` for the five release targets and packs it under the artifact names of
+# 0.12.x (`ward-<os>-<arch>.tar.gz|zip` plus `.sha256`). It publishes nothing: the callers
+# (release.yml and rust-install.yml) download the `rust-ward-*` artifacts. They are named apart from
+# the GraalVM `ward-*` artifacts because release.yml publishes everything that matches `ward-*`.
+#
+# Toolchain choice: macOS and Windows build natively on their runners (macos-15 cross-compiles the
+# x86_64 binary with the same clang; Windows uses MSVC with a static CRT). The two Linux musl
+# targets are built on one x86_64 runner with cargo-zigbuild, because tree-sitter compiles C and
+# `zig cc` is a complete musl cross C toolchain for both architectures: no Docker image to pin or
+# rebuild (as `cross` needs) and no second runner family or QEMU.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    name: package (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, platform: linux-x86_64, target: x86_64-unknown-linux-musl, zig: true }
+          - { os: ubuntu-24.04, platform: linux-aarch64, target: aarch64-unknown-linux-musl, zig: true }
+          - { os: macos-15, platform: macos-aarch64, target: aarch64-apple-darwin, zig: false }
+          - { os: macos-15, platform: macos-x86_64, target: x86_64-apple-darwin, zig: false }
+          - { os: windows-2025, platform: windows-x86_64, target: x86_64-pc-windows-msvc, zig: false }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Toolchain from rust-toolchain.toml
+        shell: bash
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add "${{ matrix.target }}"
+
+      - name: Install cargo-zigbuild 0.24.1 with Zig 0.14.1
+        if: matrix.zig
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/zigbuild"
+          "$RUNNER_TEMP/zigbuild/bin/pip" install --quiet cargo-zigbuild==0.24.1 ziglang==0.14.1
+          echo "$RUNNER_TEMP/zigbuild/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-package-${{ matrix.target }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      - name: Build
+        shell: bash
+        env:
+          # A static CRT keeps ward.exe free of the Visual C++ redistributable.
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.zig }}" = true ]; then
+            cargo zigbuild --release --locked -p ward-cli --target "${{ matrix.target }}"
+          else
+            cargo build --release --locked -p ward-cli --target "${{ matrix.target }}"
+          fi
+
+      - name: Linux binary is static
+        if: matrix.zig
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$(file "target/${{ matrix.target }}/release/ward")"
+          echo "$out"
+          echo "$out" | grep -Eq 'statically linked|static-pie linked'
+
+      - name: Pack Unix release asset
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="ward-${{ matrix.platform }}.tar.gz"
+          mkdir package
+          cp "target/${{ matrix.target }}/release/ward" LICENSE NOTICE package/
+          chmod +x package/ward
+          COPYFILE_DISABLE=1 tar -C package -czf "$archive" ward LICENSE NOTICE
+          shasum -a 256 "$archive" > "$archive.sha256"
+
+      - name: Pack Windows release asset
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $archive = "ward-${{ matrix.platform }}.zip"
+          New-Item -ItemType Directory package | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/ward.exe", LICENSE, NOTICE package
+          Compress-Archive -Path "package/*" -DestinationPath $archive
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+          "$hash  $archive" | Out-File "$archive.sha256" -Encoding ascii
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rust-ward-${{ matrix.platform }}
+          path: |
+            ward-${{ matrix.platform }}.tar.gz
+            ward-${{ matrix.platform }}.zip
+            ward-${{ matrix.platform }}.*.sha256
+          if-no-files-found: error
