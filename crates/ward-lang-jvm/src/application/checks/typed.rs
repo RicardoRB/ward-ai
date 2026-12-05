@@ -166,6 +166,19 @@ fn for_override(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 
+fn format_string(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let find = crate::domain::checks::format_string::format_string(
+        body.strings("declaring-types")?.into_iter().collect(),
+        body.strings("names")?.into_iter().collect(),
+    );
+    let check = TypedHitCheck::new(
+        body.required("message")?,
+        crate::domain::checks::format_string::need(),
+        find,
+    );
+    Ok(BuiltCheck::Unit(Box::new(check)))
+}
+
 fn misc_checks() -> Vec<(String, CheckFactory)> {
     vec![
         ("array-receiver-call".to_owned(), CheckFactory::new(array_receiver_call)),
@@ -175,6 +188,8 @@ fn misc_checks() -> Vec<(String, CheckFactory)> {
         ("unnecessary-varargs-array".to_owned(), simple(misc::varargs_need, misc::unnecessary_varargs_array)),
         ("must-invoke-super".to_owned(), simple(misc::super_need, misc::must_invoke_super)),
         ("for-override".to_owned(), CheckFactory::new(for_override)),
+        ("close-in-finally".to_owned(), simple(misc::close_need, misc::close_in_finally)),
+        ("format-string".to_owned(), CheckFactory::new(format_string)),
         ("check-result-set".to_owned(), simple(misc::calls_need, misc::check_result_set)),
         ("enum-comparison".to_owned(), simple(misc::calls_and_shapes_need, misc::enum_comparison)),
         ("use-enum-collections".to_owned(), simple(misc::shapes_need, misc::use_enum_collections)),

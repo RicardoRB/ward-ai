@@ -456,3 +456,34 @@ pub fn for_override() -> TypedHitFind {
             .collect()
     })
 }
+
+const AUTO_CLOSEABLE: &str = "java.lang.AutoCloseable";
+
+fn closeable(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
+    let Some(receiver) = call.children.first().filter(|part| part.kind == EXPRESSION) else {
+        return false;
+    };
+    let own = types.type_of(&receiver.span).is_some_and(|ty| ty.name == AUTO_CLOSEABLE);
+    own || types
+        .members_of(&receiver.span)
+        .is_some_and(|members| members.ancestors.iter().any(|ty| ty.name == AUTO_CLOSEABLE))
+}
+
+/// Reports `x.close()` in a `finally` block where `x` is an `AutoCloseable`.
+pub fn close_in_finally() -> TypedFind {
+    Box::new(|root, types| {
+        visits(root, &|kind| kind == "finallyBlock")
+            .into_iter()
+            .flat_map(|visit| all_descendants(visit.node))
+            .filter(|node| node.kind == EXPRESSION && text(node).ends_with(".close()"))
+            .filter(|node| closeable(node, types))
+            .map(|node| node.span)
+            .collect()
+    })
+}
+
+/// What `close-in-finally` reads.
+#[must_use]
+pub fn close_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Members])
+}

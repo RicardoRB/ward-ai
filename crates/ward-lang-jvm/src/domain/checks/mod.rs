@@ -19,6 +19,7 @@ pub mod operands;
 pub mod required_node;
 pub mod shape;
 pub mod simple;
+pub mod format_string;
 pub mod typed_misc;
 pub mod typed_scope;
 pub mod classes_more;
