@@ -17,6 +17,7 @@ mod jvm_dependencies;
 mod jvm_types;
 mod kotlin_functions;
 mod minimum_gates;
+mod mutation_gates;
 mod prompt_scans;
 mod node_dependencies;
 mod node_types;
@@ -32,6 +33,7 @@ mod swift;
 mod swift_functions;
 mod unavailable;
 mod vulnerability_databases;
+mod xcode_test_gate;
 
 pub use api_compat_gates::ApiCompatNativeGates;
 pub use core_gates::{into_result, CoreNativeGates};

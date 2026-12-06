@@ -23,7 +23,8 @@ pub trait NativeGates {
 }
 
 /// Types that Ward runs itself, whatever the command says.
-const NATIVE_TYPES: [&str; 12] = [
+const NATIVE_TYPES: [&str; 13] = [
+    "xcodebuild-test",
     "ward",
     "ward-format",
     "license",
