@@ -1,6 +1,6 @@
 //! The `secrets` gate: runs the secret rules over the text files of a project.
 
-use crate::domain::gate::{Finding, GateOutcome, Severity, Status};
+use crate::domain::gate::{Finding, GateOutcome, Severity};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use super::secrets_history::{History, HistoryFindings};
 use crate::domain::secrets::cache::{self, ResultCache};
@@ -65,8 +65,10 @@ impl SecretsGate<'_> {
         findings.extend(over_budget.iter().map(|(path, rule)| self.finding("not-scanned", Severity::Warning, &format!("{rule}: {OVER_BUDGET}"), Some(path), (0, 0))));
         findings.extend(past.gave_up.iter().map(|gave| self.finding("not-scanned", Severity::Warning, &format!("{}: {OVER_BUDGET} in commit {}", gave.rule, gave.commit), Some(&gave.path), (0, 0))));
         log::debug!("event=secrets-run files={} rules={} findings={}", input.files.len(), self.rules.len(), findings.len());
-        let mut outcome = GateOutcome::of_findings(&self.name, &format!("{} file(s) scanned", input.files.len()), findings);
-        if outcome.status == Status::Passed && outcome.warnings > 0 {
+        let reported = findings.iter().filter(|found| found.rule != "not-scanned").count();
+        let mut outcome = GateOutcome::of_findings(&self.name, &format!("{} rule(s)", self.rules.len()), findings);
+        outcome.summary = format!("{} rule(s), {reported} finding(s)", self.rules.len());
+        if skipped > 0 {
             outcome.summary = format!("{}, {skipped} not scanned", outcome.summary);
         }
         outcome
@@ -132,6 +134,7 @@ impl SecretsGate<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::gate::Status;
     use crate::domain::secrets::SecretRule;
     use ward_analysis_engine::domain::regex::JavaRegex;
 
@@ -184,7 +187,7 @@ mod tests {
         let large = ScanInput { too_large: vec!["big.bin".to_owned()], ..input(&[("a", "")]) };
         let outcome = gate.execute(&large);
         assert_eq!((outcome.status, outcome.warnings), (Status::Passed, 1));
-        assert!(outcome.summary.ends_with("1 not scanned"));
+        assert_eq!(outcome.summary, "1 rule(s), 0 finding(s), 1 not scanned");
         assert_eq!(outcome.findings[0].line, None);
     }
 
@@ -200,6 +203,7 @@ mod tests {
 #[cfg(test)]
 mod cache_tests {
     use super::*;
+    use crate::domain::gate::Status;
     use std::cell::RefCell;
     use std::collections::HashMap;
     use ward_analysis_engine::domain::regex::JavaRegex;
@@ -230,6 +234,7 @@ mod cache_tests {
         let memory = Memory::default();
         let gate = SecretsGate { name: "s".to_owned(), rules: &rules, global: &[], cache: Some(&memory), history: None, root: std::path::PathBuf::new(), rule_excludes: &[] };
         let first = gate.execute(&files("TOKEN-1234"));
+        assert_eq!(first.summary, "1 rule(s), 1 finding(s)");
         assert_eq!(memory.0.borrow().len(), 1);
         // A poisoned entry shows the second run reads the store instead of scanning.
         let key = memory.0.borrow().keys().next().cloned().expect("one entry");
@@ -257,6 +262,7 @@ mod cache_tests {
 #[cfg(test)]
 mod history_tests {
     use super::*;
+    use crate::domain::gate::Status;
     use crate::domain::secrets::history::{AddedLine, GitHistory, HistoryPatch, HistoryUnavailable};
     use std::path::Path;
     use ward_analysis_engine::domain::regex::JavaRegex;

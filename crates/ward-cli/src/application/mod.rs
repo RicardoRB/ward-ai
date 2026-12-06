@@ -4,6 +4,7 @@ pub mod agent;
 pub mod doctor;
 pub mod analysis;
 pub mod check_service;
+mod member_checks;
 pub mod command_gate;
 pub mod documents;
 pub mod format;
