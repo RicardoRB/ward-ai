@@ -1,4 +1,4 @@
-final class Check {
+final class Check { static final byte SIGN = (byte) 0x80;
   boolean test(byte b) {
     return b | 256;
   }

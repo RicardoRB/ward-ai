@@ -10,7 +10,7 @@ class CastsOk {
     return (Object) value;
   }
 
-  String unknown(Object value) {
+  String unknown(String value) {
     return (String) value;
   }
 }

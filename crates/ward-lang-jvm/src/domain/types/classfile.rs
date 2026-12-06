@@ -2,7 +2,7 @@
 //! visible annotations and constants the typer needs. Code, debug tables and invisible
 //! annotations are skipped.
 use super::jtype::JType;
-use super::model::{JvmClass, JvmField, JvmMethod, Kind};
+use super::model::{AnnotationValues, COMPATIBLE_WITH, JvmClass, JvmField, JvmMethod, Kind};
 use super::signature::Signature;
 use ward_analysis_api::domain::types::ConstantValue;
 
@@ -83,6 +83,15 @@ impl Pool {
         }
     }
 
+    /// The text of a numeric constant, none for any other entry.
+    fn number(&self, index: u16) -> Option<String> {
+        match self.0.get(usize::from(index))? {
+            Entry::Int(value) => Some(value.to_string()),
+            Entry::Float(value) => Some(value.to_string()),
+            _ => None,
+        }
+    }
+
     fn constant(&self, index: u16, descriptor: &str) -> Option<ConstantValue> {
         match self.0.get(usize::from(index))? {
             Entry::Int(value) if descriptor == "Z" => Some(ConstantValue::Bool(*value != 0)),
@@ -141,6 +150,7 @@ pub(super) fn read(bytes: &[u8]) -> Option<JvmClass> {
         fields,
         methods,
         annotations: Vec::new(),
+        annotation_values: AnnotationValues::new(),
         member_classes: Vec::new(),
         sealed: false,
         name,
@@ -211,7 +221,7 @@ fn field(pool: &Pool, access: u16, name: &str, descriptor: &str, attrs: &Attribu
         access,
         ty: Signature::new(&written).ty()?,
         constant,
-        annotations: annotations_of(pool, attribute(attrs, "RuntimeVisibleAnnotations")),
+        annotations: annotations_of(pool, attribute(attrs, "RuntimeVisibleAnnotations"), &mut AnnotationValues::new()),
     })
 }
 
@@ -223,16 +233,10 @@ fn method(pool: &Pool, access: u16, name: &str, descriptor: &str, attrs: &Attrib
     if thrown.is_empty() {
         thrown = thrown_of(pool, attribute(attrs, "Exceptions"));
     }
-    Some(JvmMethod {
-        name: name.to_owned(),
-        access,
-        type_params,
-        params,
-        returns,
-        thrown,
-        annotations: annotations_of(pool, attribute(attrs, "RuntimeVisibleAnnotations")),
-        param_annotations: parameter_annotations(pool, attribute(attrs, "RuntimeVisibleParameterAnnotations")),
-    })
+    let mut annotation_values = AnnotationValues::new();
+    let annotations = annotations_of(pool, attribute(attrs, "RuntimeVisibleAnnotations"), &mut annotation_values);
+    let (param_annotations, compatible_with) = parameter_annotations(pool, attribute(attrs, "RuntimeVisibleParameterAnnotations"));
+    Some(JvmMethod { name: name.to_owned(), access, type_params, params, returns, thrown, annotations, param_annotations, compatible_with, annotation_values })
 }
 
 fn thrown_of(pool: &Pool, data: Option<&[u8]>) -> Vec<JType> {
@@ -252,7 +256,7 @@ fn apply(class: &mut JvmClass, attributes: &Attributes<'_>, pool: &Pool) {
         class.superclass = signature.ty().filter(|_| class.access & INTERFACE == 0);
         class.interfaces = std::iter::from_fn(|| signature.ty()).collect();
     }
-    class.annotations = annotations_of(pool, attribute(attributes, "RuntimeVisibleAnnotations"));
+    class.annotations = annotations_of(pool, attribute(attributes, "RuntimeVisibleAnnotations"), &mut class.annotation_values);
     class.sealed = attribute(attributes, "PermittedSubclasses").is_some();
     if let Some(data) = attribute(attributes, "InnerClasses") {
         class.member_classes = member_classes(pool, data, &class.name);
@@ -274,38 +278,65 @@ fn member_classes(pool: &Pool, data: &[u8], owner: &str) -> Vec<String> {
     found
 }
 
-fn annotations_of(pool: &Pool, data: Option<&[u8]>) -> Vec<String> {
+fn annotations_of(pool: &Pool, data: Option<&[u8]>, values: &mut AnnotationValues) -> Vec<String> {
     let Some(data) = data else { return Vec::new() };
     let mut reader = Reader { bytes: data, at: 0 };
-    annotation_list(pool, &mut reader).unwrap_or_default()
+    annotation_list(pool, &mut reader, values).unwrap_or_default()
 }
 
-fn annotation_list(pool: &Pool, reader: &mut Reader<'_>) -> Option<Vec<String>> {
-    (0..reader.u2()?).map(|_| annotation(pool, reader)).collect()
+fn annotation_list(pool: &Pool, reader: &mut Reader<'_>, values: &mut AnnotationValues) -> Option<Vec<String>> {
+    (0..reader.u2()?).map(|_| annotation(pool, reader, values)).collect()
 }
 
-fn annotation(pool: &Pool, reader: &mut Reader<'_>) -> Option<String> {
+/// An annotation's qualified name; its element values go into `values` by `<name>#<element>`.
+fn annotation(pool: &Pool, reader: &mut Reader<'_>, values: &mut AnnotationValues) -> Option<String> {
     let descriptor = pool.utf8(reader.u2()?)?;
-    let name = descriptor.strip_prefix('L')?.strip_suffix(';')?.replace('/', ".");
+    let name = class_of(descriptor);
     for _ in 0..reader.u2()? {
-        reader.u2()?;
-        element_value(pool, reader)?;
+        let element = pool.utf8(reader.u2()?)?;
+        let mut found = Vec::new();
+        element_value(pool, reader, &mut found, values)?;
+        values.entry(format!("{name}#{element}")).or_default().extend(found);
     }
     Some(name)
 }
 
-fn element_value(pool: &Pool, reader: &mut Reader<'_>) -> Option<()> {
-    match reader.u1()? {
-        b'e' => reader.take(4).map(|_| ()),
-        b'@' => annotation(pool, reader).map(|_| ()),
-        b'[' => (0..reader.u2()?).try_for_each(|_| element_value(pool, reader)),
-        _ => reader.take(2).map(|_| ()),
-    }
+/// The class a descriptor (`Lp/C;`) names, or the descriptor itself for a primitive or array.
+fn class_of(descriptor: &str) -> String {
+    descriptor.strip_prefix('L').and_then(|rest| rest.strip_suffix(';')).unwrap_or(descriptor).replace('/', ".")
 }
 
-fn parameter_annotations(pool: &Pool, data: Option<&[u8]>) -> Vec<Vec<String>> {
-    let Some(data) = data else { return Vec::new() };
+/// Reads an element value: constants, class names and enum constant names go into `into`, a nested
+/// annotation puts its own values into `values`.
+fn element_value(pool: &Pool, reader: &mut Reader<'_>, into: &mut Vec<String>, values: &mut AnnotationValues) -> Option<()> {
+    match reader.u1()? {
+        b's' => into.push(pool.utf8(reader.u2()?)?.to_owned()),
+        b'c' => into.push(class_of(pool.utf8(reader.u2()?)?)),
+        b'e' => {
+            reader.u2()?;
+            into.push(pool.utf8(reader.u2()?)?.to_owned());
+        }
+        b'@' => {
+            annotation(pool, reader, values)?;
+        }
+        b'[' => (0..reader.u2()?).try_for_each(|_| element_value(pool, reader, into, values))?,
+        b'Z' => into.push((pool.number(reader.u2()?)? != "0").to_string()),
+        _ => into.push(pool.number(reader.u2()?)?),
+    }
+    Some(())
+}
+
+/// The annotations of each parameter and its `@CompatibleWith` value, empty text for none.
+fn parameter_annotations(pool: &Pool, data: Option<&[u8]>) -> (Vec<Vec<String>>, Vec<String>) {
+    let Some(data) = data else { return (Vec::new(), Vec::new()) };
     let mut reader = Reader { bytes: data, at: 0 };
     let count = reader.u1().unwrap_or(0);
-    (0..count).map(|_| annotation_list(pool, &mut reader).unwrap_or_default()).collect()
+    (0..count)
+        .map(|_| {
+            let mut values = AnnotationValues::new();
+            let names = annotation_list(pool, &mut reader, &mut values).unwrap_or_default();
+            let compatible = values.remove(&format!("{COMPATIBLE_WITH}#value")).and_then(|found| found.into_iter().next());
+            (names, compatible.unwrap_or_default())
+        })
+        .unzip()
 }

@@ -4,3 +4,6 @@ class Registry extends Base {
   private Registry() {
   }
 }
+
+class Base implements Cloneable {
+}

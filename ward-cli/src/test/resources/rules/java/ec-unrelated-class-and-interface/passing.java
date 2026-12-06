@@ -4,3 +4,6 @@ final class Check {
     return token.equals(task);
   }
 }
+
+final class Token implements Task {}
+interface Task {}

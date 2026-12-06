@@ -1,5 +1,5 @@
 final class Check {
-  boolean test(String text) {
+  boolean test(Object text) {
     return text instanceof String;
   }
 }

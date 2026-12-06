@@ -1,7 +1,7 @@
 //! The tokens that duplicate detection compares: the leaves of a syntax tree in source order.
 //! Comments, layout newlines and error nodes are left out, as copy detectors do.
 //!
-//! shortcut: only the Python, Kotlin, TypeScript and JavaScript grammars name their literal,
+//! shortcut: only the Java, Python, Kotlin, TypeScript and JavaScript grammars name their literal,
 //! identifier and annotation kinds here; the other languages compare exact text until their slice
 //! adds a vocabulary.
 
@@ -27,6 +27,8 @@ struct Vocabulary {
     literals: &'static [&'static str],
     identifiers: &'static [&'static str],
     annotations: &'static [&'static str],
+    /// Nodes that are left out whatever the options: lines that many files share by design.
+    headers: &'static [&'static str],
 }
 
 const fn vocabulary(language: AnalysisLanguage) -> Vocabulary {
@@ -35,6 +37,7 @@ const fn vocabulary(language: AnalysisLanguage) -> Vocabulary {
             literals: &["STRING", "NUMBER"],
             identifiers: &["NAME"],
             annotations: &["decorator"],
+            headers: &[],
         },
         AnalysisLanguage::Kotlin => Vocabulary {
             literals: &[
@@ -53,6 +56,7 @@ const fn vocabulary(language: AnalysisLanguage) -> Vocabulary {
             ],
             identifiers: &["Identifier"],
             annotations: &["annotation", "fileAnnotation", "annotations"],
+            headers: &[],
         },
         AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript => Vocabulary {
             literals: &[
@@ -71,11 +75,32 @@ const fn vocabulary(language: AnalysisLanguage) -> Vocabulary {
             ],
             identifiers: &["Identifier"],
             annotations: &["decorator", "decoratorList"],
+            headers: &[],
+        },
+        AnalysisLanguage::Java => Vocabulary {
+            literals: &[
+                "DECIMAL_LITERAL",
+                "HEX_LITERAL",
+                "OCT_LITERAL",
+                "BINARY_LITERAL",
+                "FLOAT_LITERAL",
+                "HEX_FLOAT_LITERAL",
+                "BOOL_LITERAL",
+                "CHAR_LITERAL",
+                "STRING_LITERAL",
+                "TEXT_BLOCK",
+                "NULL_LITERAL",
+            ],
+            identifiers: &["IDENTIFIER"],
+            annotations: &["annotation"],
+            // Package and import lines repeat across files and are not copied code.
+            headers: &["packageDeclaration", "importDeclaration"],
         },
         _ => Vocabulary {
             literals: &[],
             identifiers: &[],
             annotations: &[],
+            headers: &[],
         },
     }
 }
@@ -117,6 +142,7 @@ fn collect(
 
 fn skipped(node: &SyntaxNode, vocabulary: &Vocabulary, options: &DuplicateCodeOptions) -> bool {
     SKIPPED.contains(&node.kind.as_str())
+        || vocabulary.headers.contains(&node.kind.as_str())
         || (options.ignore_annotations && vocabulary.annotations.contains(&node.kind.as_str()))
 }
 

@@ -1,7 +1,6 @@
 //! Converts the typer's types and members into the references and targets rules read.
 use super::jtype::{Bindings, JType, OBJECT};
 use super::model::{ABSTRACT, FINAL, JvmClass, JvmField, JvmMethod, Kind, PRIVATE, PROTECTED, PUBLIC, TypeParam};
-use std::collections::BTreeMap;
 use ward_analysis_api::domain::types::{CallTarget, FieldRef, TypeKind, TypeRef, TypeShape};
 
 /// The display name of a class: nested classes are separated by dots.
@@ -68,12 +67,12 @@ pub(super) fn target(owner: &JvmClass, method: &JvmMethod) -> Option<CallTarget>
         annotations: display_all(&method.annotations),
         parameter_annotations: method.param_annotations.iter().map(|each| display_all(each)).collect(),
         declaring_annotations: display_all(&owner.annotations),
-        compatible_with: Vec::new(),
+        compatible_with: method.compatible_with.clone(),
         type_parameters: method.type_params.iter().map(|p| p.name.clone()).collect(),
         declaring_type_parameters: owner.type_params.iter().map(|p| p.name.clone()).collect(),
         is_final: Some(method.access & FINAL != 0),
-        annotation_values: BTreeMap::new(),
-        declaring_annotation_values: BTreeMap::new(),
+        annotation_values: method.annotation_values.clone(),
+        declaring_annotation_values: owner.annotation_values.clone(),
         is_abstract: Some(method.access & ABSTRACT != 0),
     })
 }

@@ -1,4 +1,4 @@
-final class T {
+import java.time.Period; import java.time.temporal.TemporalAmount; final class T {
   Object run(Period p, TemporalAmount t) {
     return Period.from(p);
   }

@@ -87,7 +87,7 @@ impl TypeFacts for KotlinTypeFacts {
         }
         let typer = self.typed(project, unit, tree);
         log::debug!("event=native-type-facts language=kotlin spans={}", spans.len());
-        Arc::new(FactTable { typer: &typer }.answer(spans, kinds))
+        Arc::new(FactTable { typer: &typer, class_declaration_types: false }.answer(spans, kinds))
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {

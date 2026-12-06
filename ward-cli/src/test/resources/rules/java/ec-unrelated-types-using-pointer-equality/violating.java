@@ -3,3 +3,6 @@ final class Check {
     return left == right;
   }
 }
+
+interface A {}
+interface B {}

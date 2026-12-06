@@ -5,3 +5,8 @@ class Use {
     return new Annotated();
   }
 }
+
+@Deprecated
+class Annotated {
+  static int helper() { return 1; }
+}

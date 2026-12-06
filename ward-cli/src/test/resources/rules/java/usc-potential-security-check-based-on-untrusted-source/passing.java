@@ -16,8 +16,8 @@ import java.security.PrivilegedAction;
 
 public class Reader {
   public String finalMethod(File file) {
-    if (!file.getName().isEmpty()) {
-      return AccessController.doPrivileged((PrivilegedAction<String>) () -> file.getName());
+    if (!file.getClass().getName().isEmpty()) {
+      return AccessController.doPrivileged((PrivilegedAction<String>) () -> file.getClass().getName());
     }
     return null;
   }

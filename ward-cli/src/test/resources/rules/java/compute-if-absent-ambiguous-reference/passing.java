@@ -9,3 +9,14 @@ class Sample {
     m.computeIfAbsent("c", Third::new);
   }
 }
+
+class Holder {
+  Holder() {}
+  Holder(String key) {}
+}
+class Other {
+  Other() {}
+}
+class Third {
+  Third(String key) {}
+}

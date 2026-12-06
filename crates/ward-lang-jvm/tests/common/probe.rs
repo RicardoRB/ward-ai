@@ -6,7 +6,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNo
 use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
 use ward_analysis_api::domain::types::{CallTarget, FactKind, Nullness, TypeRef, UnitTypeFacts};
 use ward_frontend::infrastructure::java::JavaFrontend;
-use ward_lang_jvm::domain::types::JavaTypeFacts;
+use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmLibrary};
 use ward_lang_jvm::infrastructure::types::JdkImage;
 
 const MAIN: &str = "src/App.java";
@@ -24,6 +24,12 @@ impl Probe {
 
     /// The text as `src/App.java`, with the sources of the other classes by binary name.
     pub fn new(text: &str, others: &[(&str, &str)]) -> Self {
+        let library = Arc::new(JdkImage::from_environment().expect("a JDK to read classes from"));
+        Self::over(library, text, others)
+    }
+
+    /// As [`Probe::new`], reading library classes from `library`.
+    pub fn over(library: Arc<dyn JvmLibrary>, text: &str, others: &[(&str, &str)]) -> Self {
         let mut trees: BTreeMap<String, SyntaxNode> = BTreeMap::new();
         let unit = SourceUnit::new(MAIN, AnalysisLanguage::Java, text).expect("unit");
         trees.insert(MAIN.to_owned(), JavaFrontend.parse(&unit).tree);
@@ -32,7 +38,6 @@ impl Probe {
             let other = SourceUnit::new(&path, AnalysisLanguage::Java, *source).expect("unit");
             trees.insert(path, JavaFrontend.parse(&other).tree);
         }
-        let library = Arc::new(JdkImage::from_environment().expect("a JDK to read classes from"));
         Self { text: text.to_owned(), unit, facts: JavaTypeFacts::of(library, trees) }
     }
 

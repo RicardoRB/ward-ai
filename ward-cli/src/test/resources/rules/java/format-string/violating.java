@@ -1,4 +1,4 @@
-class Sample {
+import java.util.Locale; class Sample {
   String missing(int a) {
     return String.format("%s %s", a);
   }
@@ -66,4 +66,8 @@ class Constants {
   String otherClass(int a) {
     return String.format(Other.FMT, a);
   }
+}
+
+class Other {
+  static final String FMT = "%s %s";
 }

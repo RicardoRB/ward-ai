@@ -4,3 +4,6 @@ final class T {
     return t.toString();
   }
 }
+
+class Tree {
+}

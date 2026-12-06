@@ -4,3 +4,6 @@ final class Check {
     return (Child) value;
   }
 }
+
+class Base {}
+class Child extends Base {}

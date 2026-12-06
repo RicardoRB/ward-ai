@@ -4,3 +4,6 @@ final class Check {
     return left == right;
   }
 }
+
+interface B {}
+interface A extends B {}

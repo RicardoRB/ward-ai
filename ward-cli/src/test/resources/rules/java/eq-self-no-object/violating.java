@@ -3,3 +3,8 @@ class Child extends Base {
     return true;
   }
 }
+
+class Base {
+  public boolean equals(Object o) { return true; }
+  public int hashCode() { return 0; }
+}
