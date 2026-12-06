@@ -18,7 +18,10 @@ impl Repository {
         fs::create_dir_all(&root).expect("create");
         fs::create_dir(dir.join(".git")).expect("git dir");
         fs::write(root.join("pyproject.toml"), "").expect("pyproject");
-        Repository(fs::canonicalize(dir).expect("temp dir"))
+        let canonical = fs::canonicalize(dir).expect("temp dir");
+        // Windows canonical paths carry a `\\?\` prefix that Ward's output does not print.
+        let plain = canonical.to_str().expect("utf-8").trim_start_matches(r"\\?\").to_owned();
+        Repository(PathBuf::from(plain))
     }
 
     fn ward(&self, args: &[&str], stdin: &str) -> Output {
@@ -37,7 +40,7 @@ impl Repository {
     /// Stdout and the exit code, as the golden files hold them.
     fn transcript(&self, args: &[&str]) -> String {
         let out = self.ward(args, "");
-        let text = String::from_utf8(out.stdout).expect("utf-8").replace(self.0.to_str().expect("utf-8"), "<ROOT>");
+        let text = String::from_utf8(out.stdout).expect("utf-8").replace(self.0.to_str().expect("utf-8"), "<ROOT>").replace("<ROOT>\\", "<ROOT>/");
         format!("{text}exit {}\n", out.status.code().expect("exit code"))
     }
 

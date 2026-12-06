@@ -11,6 +11,8 @@ use crate::domain::project::{BuildTool, Project};
 use crate::infrastructure::analysis::core_gates::into_result;
 use crate::infrastructure::analysis::{java_functions, kotlin_functions, swift_functions};
 use crate::infrastructure::analysis::minimum_gates::{self, CoverageMinimumGate};
+use crate::infrastructure::analysis::xcode_test_gate::XcodeTestGate;
+use crate::infrastructure::analysis::mutation_gates::{self, MutationScoreGate};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, SystemTime};
@@ -164,6 +166,12 @@ impl NativeGates for CoverageNativeGates {
         }
         if minimum_gates::TYPES.contains(&check.gate_type.as_str()) && check.minimum.is_some() {
             return Box::new(CoverageMinimumGate::new(check.clone(), Rc::clone(&self.executor)));
+        }
+        if check.gate_type == "xcodebuild-test" {
+            return Box::new(XcodeTestGate::new(check.clone(), Rc::clone(&self.executor)));
+        }
+        if mutation_gates::TYPES.contains(&check.gate_type.as_str()) && check.minimum.is_some() {
+            return Box::new(MutationScoreGate::new(check.clone(), Rc::clone(&self.executor)));
         }
         self.others.create(check, focus)
     }

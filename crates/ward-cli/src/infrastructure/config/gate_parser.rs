@@ -43,9 +43,33 @@ pub fn parse(name: &str, gate: &Table) -> Result<GateConfiguration, WardError> {
         dependencies: dependency_parser::parse(&at, &gate_type, gate, &command)?,
         openapi: openapi_parser::parse(&at, &gate_type, gate, enabled)?,
         api_compat: api_compat_parser::parse(&at, &gate_type, gate)?,
+        platform: platform(&at, &gate_type, gate, &command)?,
         gate_type,
         command,
     })
+}
+
+const PLATFORMS: [&str; 2] = ["iOS Simulator", "macOS"];
+const DESTINATION: &str = "-destination";
+
+/// The `platform` of an `xcodebuild-test` check, which it needs unless its command names a `-destination`.
+fn platform(at: &str, gate_type: &str, gate: &Table, command: &[String]) -> Result<Option<String>, WardError> {
+    let key = format!("{at}.platform");
+    let allowed = format!("; use one of {}", PLATFORMS.join(", "));
+    let xcode = gate_type == "xcodebuild-test";
+    let Some(value) = gate.get("platform") else {
+        if xcode && !command.iter().any(|token| token == DESTINATION) {
+            return Err(WardError::new(format!("'{key}' is required unless the command has {DESTINATION}{allowed}")));
+        }
+        return Ok(None);
+    };
+    if !xcode {
+        return Err(WardError::new(format!("'{key}' is only supported for xcodebuild-test checks")));
+    }
+    match value.as_str() {
+        Some(label) if PLATFORMS.contains(&label) => Ok(Some(label.to_owned())),
+        _ => Err(WardError::new(format!("'{key}' is not supported{allowed}"))),
+    }
 }
 
 fn reject_removed(at: &str, gate: &Table) -> Result<(), WardError> {

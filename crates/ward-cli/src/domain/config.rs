@@ -170,6 +170,8 @@ pub struct GateConfiguration {
     pub openapi: Option<OpenApiSettings>,
     /// `base`, `include` and `modules` of an `api-compat` check.
     pub api_compat: ApiCompatOptions,
+    /// The `platform` of an `xcodebuild-test` check: `iOS Simulator` or `macOS`.
+    pub platform: Option<String>,
 }
 
 impl GateConfiguration {
@@ -190,6 +192,7 @@ impl GateConfiguration {
             dependencies: DependencySettings::default(),
             openapi: None,
             api_compat: ApiCompatOptions::default(),
+            platform: None,
         }
     }
 
