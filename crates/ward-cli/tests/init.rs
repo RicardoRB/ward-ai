@@ -46,6 +46,19 @@ impl Repository {
         fs::set_permissions(self.0.join("bin").join(name), fs::Permissions::from_mode(0o755)).expect("chmod");
     }
 
+    /// `ward init` with only `bin/` on the path, after linking the test's `git` into it: no other
+    /// tool of the machine (the runner images put the .NET SDK in `/usr/bin`) is found.
+    fn init_with_bin_only(&self, args: &[&str]) -> (String, String, Option<i32>) {
+        let bin = self.0.join("bin");
+        if !bin.join("git").exists() {
+            let git = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).map(|directory| directory.join("git")).find(|git| git.is_file()).expect("git on PATH");
+            fs::create_dir_all(&bin).expect("bin");
+            std::os::unix::fs::symlink(git, bin.join("git")).expect("link git");
+        }
+        let out: Output = Command::new(env!("CARGO_BIN_EXE_ward")).arg("init").args(args).current_dir(&self.0).env("PATH", bin).stdin(Stdio::null()).output().expect("run");
+        self.texts(out)
+    }
+
     fn empty() -> Repository {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir().join(format!("ward-init-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
@@ -324,10 +337,10 @@ fn a_strict_dotnet_project_pins_stryker_in_a_tool_manifest() {
     let repository = Repository::empty();
     repository.write("App.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
     repository.write("A.cs", "class A {}\n");
-    let (out, _, code) = repository.init_with_path(&["--preset", "strict", "--dry-run"], "/usr/bin:/bin");
+    let (out, _, code) = repository.init_with_bin_only(&["--preset", "strict", "--dry-run"]);
     assert_eq!(code, Some(0));
     assert!(out.contains("  create     .config/dotnet-tools.json\n               pin dotnet-stryker for the stryker-net gate\n"), "{out}");
-    let (out, err, code) = repository.init_with_path(&["--preset", "strict"], "/usr/bin:/bin");
+    let (out, err, code) = repository.init_with_bin_only(&["--preset", "strict"]);
     assert_eq!((err.as_str(), code), ("", Some(0)));
     assert!(out.starts_with("Selected quality gate 'dotnet-build': UNAVAILABLE - dotnet is unavailable; install the .NET SDK from https://dotnet.microsoft.com/download before running this gate.\n"), "{out}");
     assert!(out.contains("Updated .config/dotnet-tools.json with .NET tools:\n- dotnet-stryker\n"), "{out}");
@@ -351,8 +364,10 @@ fn a_tracked_openapi_spec_adds_the_openapi_gates_of_the_preset() {
     assert_eq!(fastapi.init(&["--gate", "openapi-diff"]).1, "ward: openapi-diff checks a committed OpenAPI spec, so it is offered only when Git tracks openapi.yml, openapi.yaml, or openapi.json in src/main/resources or the project root. For a FastAPI app, export its document to openapi.json with: python -c \"import json; from app.main import api; print(json.dumps(api.openapi()))\" > openapi.json\n");
 }
 
+#[cfg(target_os = "macos")]
 const XCODEBUILD: &str = "#!/bin/sh\nif [ \"$1\" = \"-version\" ]; then echo \"Xcode $XCODE_VERSION\"; echo 'Build version 17B1'; exit 0; fi\nexit 1\n";
 
+#[cfg(target_os = "macos")]
 fn swift_package() -> Repository {
     let repository = Repository::empty();
     repository.write("Package.swift", "// swift-tools-version:5.9\nimport PackageDescription\nlet package = Package(name: \"App\", targets: [.target(name: \"App\"), .testTarget(name: \"AppTests\", dependencies: [\"App\"])])\n");

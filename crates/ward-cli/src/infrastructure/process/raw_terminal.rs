@@ -2,6 +2,7 @@
 //! signals, so the menu reads each key and Ctrl-C as a byte, as 0.12.x's `PosixRawTerminal`.
 
 use crate::domain::init::terminal::{RawSession, RawTerminal};
+#[cfg(unix)]
 use std::io::Read;
 
 pub struct PosixRawTerminal;
