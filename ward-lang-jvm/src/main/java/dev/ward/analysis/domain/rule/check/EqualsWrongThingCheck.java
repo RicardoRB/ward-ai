@@ -2,7 +2,6 @@ package dev.ward.analysis.domain.rule.check;
 
 import dev.ward.analysis.domain.ir.SyntaxNode;
 import dev.ward.analysis.domain.rule.RuleMatch;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -12,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Reports an {@code equals(Object)} method that compares a member of this object with a different
@@ -62,20 +62,21 @@ public final class EqualsWrongThingCheck implements UnitCheck {
 
   /** The fields that the methods without parameters of this file only return, by method name. */
   private static Map<String, Set<String>> returnedFields(final SyntaxNode root) {
-    final Map<String, Set<String>> returned = new HashMap<>();
-    for (final SyntaxWalk.Visit visit : SyntaxWalk.visits(
-        root,
-        Set.of(MemberDeclarations.METHOD)
-    )) {
-      final Matcher body = FIELD_GETTER.matcher(SyntaxWalk.text(visit.node()));
-      final String name = NullSyntax.first(visit.node(), "identifier").map(SyntaxWalk::text).orElse(
-          ""
-      );
-      if (body.find()) {
-        returned.computeIfAbsent(name, key -> new HashSet<>()).add(body.group(1));
-      }
-    }
-    return returned;
+    return SyntaxWalk.visits(root, Set.of(MemberDeclarations.METHOD)).stream()
+        .map(SyntaxWalk.Visit::node)
+        .map(
+            method -> Map.entry(
+                NullSyntax.first(method, "identifier").map(SyntaxWalk::text).orElse(""),
+                FIELD_GETTER.matcher(SyntaxWalk.text(method))
+            )
+        )
+        .filter(entry -> entry.getValue().find())
+        .collect(
+            Collectors.groupingBy(
+                Map.Entry::getKey,
+                Collectors.mapping(entry -> entry.getValue().group(1), Collectors.toSet())
+            )
+        );
   }
 
   /** The member a text names: the field a getter of this file returns, or the name itself. */
