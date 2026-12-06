@@ -151,65 +151,44 @@ fn count_findings(value: &Value, file: &str, count: &mut usize) {
     }
 }
 
-/// The JSON locations at which two documents differ, in document order.
-pub fn diff_paths(a: &Value, b: &Value) -> Vec<String> {
-    let mut paths = Vec::new();
-    diff(a, b, String::new(), &mut paths);
-    paths
+/// Where two documents differ, in document order: the JSON location and both values
+/// (`<absent>` when one side lacks it).
+pub fn diff_entries(a: &Value, b: &Value) -> Vec<(String, String, String)> {
+    let mut out = Vec::new();
+    diff(Some(a), Some(b), String::new(), &mut out);
+    out
 }
 
-fn diff(a: &Value, b: &Value, path: String, out: &mut Vec<String>) {
+fn show(value: Option<&Value>) -> String {
+    value.map_or_else(|| "<absent>".to_owned(), Value::to_string)
+}
+
+fn diff(
+    a: Option<&Value>,
+    b: Option<&Value>,
+    path: String,
+    out: &mut Vec<(String, String, String)>,
+) {
     match (a, b) {
-        (Value::Object(x), Value::Object(y)) => {
-            for (key, left) in x {
+        (Some(Value::Object(x)), Some(Value::Object(y))) => {
+            let keys: std::collections::BTreeSet<&String> = x.keys().chain(y.keys()).collect();
+            for key in keys {
                 let here = if path.is_empty() {
                     key.clone()
                 } else {
                     format!("{path}.{key}")
                 };
-                match y.get(key) {
-                    Some(right) => diff(left, right, here, out),
-                    None => out.push(here),
-                }
-            }
-            for key in y.keys().filter(|key| !x.contains_key(*key)) {
-                out.push(if path.is_empty() {
-                    key.clone()
-                } else {
-                    format!("{path}.{key}")
-                });
+                diff(x.get(key), y.get(key), here, out);
             }
         }
-        (Value::Array(x), Value::Array(y)) => {
+        (Some(Value::Array(x)), Some(Value::Array(y))) => {
             for index in 0..x.len().max(y.len()) {
-                let here = format!("{path}[{index}]");
-                match (x.get(index), y.get(index)) {
-                    (Some(left), Some(right)) => diff(left, right, here, out),
-                    _ => out.push(here),
-                }
+                diff(x.get(index), y.get(index), format!("{path}[{index}]"), out);
             }
         }
         _ if a == b => {}
-        _ => out.push(path),
+        _ => out.push((path, show(a), show(b))),
     }
-}
-
-/// The offset of the first byte at which two texts differ, if they do.
-pub fn first_diff_byte(a: &str, b: &str) -> Option<usize> {
-    let (x, y) = (a.as_bytes(), b.as_bytes());
-    (0..x.len().max(y.len())).find(|&i| x.get(i) != y.get(i))
-}
-
-fn context(text: &str, offset: usize) -> String {
-    let mut start = offset.saturating_sub(40);
-    while !text.is_char_boundary(start) {
-        start -= 1;
-    }
-    let mut end = (offset + 40).min(text.len());
-    while !text.is_char_boundary(end) {
-        end += 1;
-    }
-    text[start..end].to_owned()
 }
 
 #[derive(Debug, PartialEq)]
@@ -217,10 +196,8 @@ pub enum Outcome {
     Equal,
     /// Every differing location is covered by an entry of the list file.
     Explained(Vec<String>),
+    /// One line per unexplained location: `path: reference … | candidate …`.
     Different {
-        offset: usize,
-        reference: String,
-        candidate: String,
         unexplained: Vec<String>,
     },
     Failed(String),
@@ -256,28 +233,24 @@ pub fn compare(
             }
         }
     }
-    let (text_a, text_b) = (a.to_string(), b.to_string());
-    let Some(offset) = first_diff_byte(&text_a, &text_b) else {
+    let entries = diff_entries(&a, &b);
+    if entries.is_empty() {
         return Outcome::Equal;
-    };
-    let paths = diff_paths(&a, &b);
-    let unexplained: Vec<String> = paths
-        .iter()
-        .filter(|path| {
-            !intended
+    }
+    let (explained, unexplained): (Vec<_>, Vec<_>) =
+        entries.into_iter().partition(|(path, _, _)| {
+            intended
                 .iter()
                 .any(|entry| covers(entry, &project.name, path))
-        })
-        .cloned()
-        .collect();
+        });
     if unexplained.is_empty() {
-        Outcome::Explained(paths)
+        Outcome::Explained(explained.into_iter().map(|(path, _, _)| path).collect())
     } else {
         Outcome::Different {
-            offset,
-            reference: context(&text_a, offset),
-            candidate: context(&text_b, offset),
-            unexplained,
+            unexplained: unexplained
+                .into_iter()
+                .map(|(path, x, y)| format!("{path}: reference {x} | candidate {y}"))
+                .collect(),
         }
     }
 }
@@ -359,19 +332,11 @@ fn report(out: &mut dyn Write, name: &str, outcome: &Outcome) -> bool {
     match outcome {
         Outcome::Equal => say!(out, "OK        {name}"),
         Outcome::Explained(paths) => say!(out, "EXPLAINED {name}: {}", paths.join(", ")),
-        Outcome::Different {
-            offset,
-            reference,
-            candidate,
-            unexplained,
-        } => {
-            say!(
-                out,
-                "DIFFERENT {name}: first differing byte {offset}; at {}",
-                unexplained[0]
-            );
-            say!(out, "            reference: …{reference}…");
-            say!(out, "            candidate: …{candidate}…");
+        Outcome::Different { unexplained } => {
+            say!(out, "DIFFERENT {name}: {} difference(s)", unexplained.len());
+            unexplained
+                .iter()
+                .for_each(|line| say!(out, "            {line}"));
         }
         Outcome::Failed(why) => say!(out, "FAILED    {name}: {why}"),
     }
@@ -402,18 +367,21 @@ mod tests {
     }
 
     #[test]
-    fn shows_the_first_differing_byte_of_a_changed_finding() {
-        let other = BASE.replace("\"line\":1", "\"line\":7");
-        let Outcome::Different {
-            offset,
-            unexplained,
-            ..
-        } = compare(&project("p", None), BASE, &other, &[])
+    fn lists_every_difference_with_both_values() {
+        let other = BASE
+            .replace("\"line\":1", "\"line\":7")
+            .replace("\"column\":2", "\"column\":3");
+        let Outcome::Different { unexplained } = compare(&project("p", None), BASE, &other, &[])
         else {
             panic!("expected a difference");
         };
-        assert_eq!(unexplained, vec!["checks[0].findings[0].line"]);
-        assert_eq!(&BASE[offset - 5..offset], "line\"");
+        assert_eq!(
+            unexplained,
+            vec![
+                "checks[0].findings[0].column: reference 2 | candidate 3",
+                "checks[0].findings[0].line: reference 1 | candidate 7"
+            ]
+        );
     }
 
     #[test]

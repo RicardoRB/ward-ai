@@ -82,7 +82,7 @@ fn json_identical_output_passes() {
 }
 
 #[test]
-fn json_difference_shows_the_first_differing_byte_and_fails() {
+fn json_difference_lists_every_changed_field_and_fails() {
     let dir = scratch("json-diff");
     let a = fake(&dir, "a", &document(&[finding("A.java", 1, "m")]));
     let b = fake(&dir, "b", &document(&[finding("A.java", 2, "m")]));
@@ -98,7 +98,7 @@ fn json_difference_shows_the_first_differing_byte_and_fails() {
     ]);
     assert_eq!(out.status.code(), Some(1));
     assert!(
-        text(&out).contains("DIFFERENT p: first differing byte"),
+        text(&out).contains("findings[0].line: reference 1 | candidate 2"),
         "{}",
         text(&out)
     );

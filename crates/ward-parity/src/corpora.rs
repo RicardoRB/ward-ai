@@ -28,6 +28,8 @@ pub const CORPORA: [(&str, &str, &str); 7] = [
 #[derive(Debug, PartialEq, Default)]
 pub struct Report {
     pub projects: Vec<String>,
+    /// Archive hashes of the header lines; they name the projects of reports with no name.
+    pub hashes: Vec<String>,
     pub counts: BTreeMap<String, u64>,
 }
 
@@ -35,6 +37,10 @@ pub fn parse_report(text: &str) -> Report {
     let mut report = Report::default();
     for line in text.lines() {
         if let Some(rest) = line.strip_prefix("# ") {
+            if let Some((_, tail)) = rest.split_once("sha-256 ") {
+                let hash: String = tail.chars().take_while(char::is_ascii_hexdigit).collect();
+                report.hashes.push(hash);
+            }
             if let Some(name) = rest
                 .split_once(", archive sha-256 ")
                 .and_then(|(head, _)| head.split_whitespace().next())
@@ -111,6 +117,16 @@ pub fn differences(expected: &BTreeMap<String, u64>, found: &BTreeMap<String, u6
     lines
 }
 
+/// The projects of `group` in the manifest `archives.txt` (`group name sha256 url`) whose hash is listed.
+pub fn names_for_hashes(manifest: &str, group: &str, hashes: &[String]) -> Vec<String> {
+    manifest
+        .lines()
+        .map(|line| line.split_whitespace().collect::<Vec<_>>())
+        .filter(|f| f.len() >= 3 && f[0] == group && hashes.iter().any(|h| h == f[2]))
+        .map(|f| f[1].to_owned())
+        .collect()
+}
+
 fn unpack(archives: &Path, group: &str, name: &str, to: &Path) -> Result<(), String> {
     let archive = archives
         .join("archives")
@@ -142,7 +158,22 @@ fn one(
     let report =
         parse_report(&fs::read_to_string(reports.join(file)).map_err(|e| format!("{file}: {e}"))?);
     let scratch = Scratch::new(key).map_err(|e| e.to_string())?;
-    for name in &report.projects {
+    // Reports without a project name give only the archive hash: the manifest maps it to a name.
+    let mut names = report.projects.clone();
+    if let Some(manifest) = reports
+        .parent()
+        .and_then(|resources| fs::read_to_string(resources.join("corpus/archives.txt")).ok())
+    {
+        for name in names_for_hashes(&manifest, group, &report.hashes) {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+    }
+    if names.is_empty() {
+        return Err("no project named in the report or found by its archive hash".to_owned());
+    }
+    for name in &names {
         unpack(archives, group, name, &scratch.path().join(name))?;
     }
     let include: Vec<String> = report
@@ -214,6 +245,18 @@ mod tests {
         assert_eq!(report.projects, vec!["got"]);
         assert_eq!(report.counts.get("ward:javascript/line-length"), Some(&3));
         assert_eq!(report.counts.len(), 1);
+    }
+
+    #[test]
+    fn reads_the_hash_of_a_report_without_a_project_name() {
+        let report = parse_report("# Archive sha-256 ab12cd.\n# got v16, archive sha-256 ff00.\n");
+        assert_eq!(report.hashes, vec!["ab12cd", "ff00"]);
+        assert_eq!(report.projects, vec!["got"]);
+        let manifest = "python healthchecks ab12cd http://x\npython fastapi-template 9999 http://y\nflask ctfd ab12cd http://z\n";
+        assert_eq!(
+            names_for_hashes(manifest, "python", &report.hashes),
+            vec!["healthchecks"]
+        );
     }
 
     #[test]

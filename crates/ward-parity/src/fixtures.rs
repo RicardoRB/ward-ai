@@ -7,7 +7,7 @@
 
 use crate::run::{Scratch, Ward, parallel, say, ward_toml};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -67,6 +67,7 @@ pub struct Skipped {
 const NO_TYPE_FACTS: &str =
     "types.json: the CLI has no way to receive type facts (proposal: check --type-facts <file>)";
 const SWIFT_MANIFEST: &str = "// swift-tools-version:6.0\nimport PackageDescription\nlet package = Package(name: \"Fixture\")\n";
+const TEST_ONLY: &str = "test-only example rule (rules-examples/): no rule set contains it";
 const NEEDS_MAVEN: &str = "needs a real Maven run (EnforcerParitySmokeTest covers it)";
 
 fn read_lines(path: &Path) -> Vec<String> {
@@ -205,7 +206,8 @@ fn rule_cases(language: &str, dir: &Path, cases: &mut Vec<Case>, skipped: &mut V
                     files.push((n, companion.path()));
                 }
             }
-            let only_file = (!files.is_empty()).then(|| unit.clone());
+            // knip rules report on the project's package.json, not on the unit file.
+            let only_file = (!files.is_empty() && !name.starts_with("knip-")).then(|| unit.clone());
             files.push((unit.clone(), file));
             let expected = if kind == "violating" {
                 read_lines(&dir.join(format!("expected{suffix}.txt")))
@@ -297,12 +299,42 @@ fn build_cases(root: &Path, cases: &mut Vec<Case>, skipped: &mut Vec<Skipped>) {
     }
 }
 
+/// `language/name` of every rule defined in `<resources>/rules-examples/*.toml`.
+fn example_rules(resources: &Path) -> BTreeSet<String> {
+    let mut ids = BTreeSet::new();
+    for entry in fs::read_dir(resources.join("rules-examples"))
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+    {
+        let text = fs::read_to_string(entry.path()).unwrap_or_default();
+        for line in text.lines() {
+            if let Some(id) = line
+                .strip_prefix("id = \"ward:")
+                .and_then(|rest| rest.strip_suffix('"'))
+            {
+                ids.insert(id.to_owned());
+            }
+        }
+    }
+    ids
+}
+
 /// Every case under `<resources>/rules` and `<resources>/build-policy`. `filter` keeps the cases
 /// whose rule contains the text.
 pub fn discover(resources: &Path, filter: Option<&str>) -> (Vec<Case>, Vec<Skipped>) {
     let (mut cases, mut skipped) = (Vec::new(), Vec::new());
+    let examples = example_rules(resources);
     for language in subdirs(&resources.join("rules")) {
         for rule in subdirs(&language) {
+            let id = format!("{}/{}", file_name(&language), file_name(&rule));
+            if examples.contains(&id) {
+                skipped.push(Skipped {
+                    rule: id,
+                    reason: TEST_ONLY,
+                });
+                continue;
+            }
             rule_cases(&file_name(&language), &rule, &mut cases, &mut skipped);
         }
     }
@@ -378,7 +410,9 @@ pub fn positions(json: &str, case: &Case) -> Result<Vec<String>, String> {
                 continue;
             }
             let file = finding["file"].as_str().unwrap_or("");
-            if case.only_file.as_deref().is_some_and(|only| only != file) {
+            if case.only_file.as_deref().is_some_and(|only| only != file)
+                || case.generated.iter().any(|(name, _)| name == file)
+            {
                 continue;
             }
             let line = finding["line"].as_u64().unwrap_or(0);
@@ -490,8 +524,8 @@ mod tests {
 
     fn tree(name: &str) -> PathBuf {
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let dir = std::env::temp_dir()
-            .join(format!("ward-parity-fx-{}-{n}-{name}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("ward-parity-fx-{}-{n}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
@@ -688,6 +722,34 @@ mod tests {
         let mut build = case_of(Gate::BuildPolicy, "build", "x");
         build.only_file = None;
         assert_eq!(positions(json, &build).unwrap(), vec!["pom.xml:4"]);
+    }
+
+    #[test]
+    fn skips_example_rules_and_keeps_project_files_of_knip_rules() {
+        let dir = tree("ex");
+        put(
+            &dir,
+            "rules-examples/java.toml",
+            "[[rules]]\nid = \"ward:java/example-x\"\n",
+        );
+        for rule in ["java/example-x", "javascript/knip-dependencies"] {
+            put(&dir, &format!("rules/{rule}/violating.txt"), "x");
+            put(&dir, &format!("rules/{rule}/project/package.json"), "{}");
+        }
+        let (cases, skipped) = discover(&dir, None);
+        assert_eq!(skipped.len(), 1);
+        assert_eq!(skipped[0].reason, TEST_ONLY);
+        assert!(cases.iter().all(|c| c.name.starts_with("knip-")));
+        assert!(cases.iter().all(|c| c.only_file.is_none()));
+        let json = r#"{"checks":[{"status":"FAILED","findings":[
+            {"rule":"ward:java/x","file":"A.java","line":2,"column":3},
+            {"rule":"ward:java/x","file":"Package.swift","line":3,"column":1}]}]}"#;
+        let mut case = case_of(Gate::Rules, "java", "x");
+        case.generated = vec![("Package.swift".into(), String::new())];
+        assert_eq!(positions(json, &case).unwrap(), vec!["2:3"]);
+        case.generated = Vec::new();
+        case.only_file = None;
+        assert_eq!(positions(json, &case).unwrap().len(), 2);
     }
 
     #[test]
