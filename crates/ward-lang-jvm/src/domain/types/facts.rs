@@ -38,7 +38,11 @@ impl FactTable<'_> {
         let wants = |kind| kinds.contains(&kind);
         let mut facts = SpanFacts::default();
         if wants(FactKind::Type) {
-            facts.ty = typed.ty.as_ref().and_then(|ty| reference(ty, &Bindings::new()));
+            facts.ty = typed
+                .ty
+                .as_ref()
+                .and_then(|ty| reference(ty, &Bindings::new()))
+                .or_else(|| declaration.and_then(|info| info.class.as_ref()).map(|class| class_ref(&class.name)));
         }
         if wants(FactKind::Shape) {
             facts.shape = self.class_of(&typed, declaration).map(|class| shape(&class));

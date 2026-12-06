@@ -496,3 +496,23 @@ fn the_override_of_an_interface_method_is_a_fact_of_its_declaration() {
 
     assert_eq!(overrides.len(), 1);
 }
+
+#[test]
+fn a_class_declaration_has_its_own_type() {
+    let text = "class Name {\n}\n";
+    let probe = Probe::of(text);
+    let span = probe.span("class Name {\n}");
+
+    assert_eq!(probe.at(&span).type_of(&span).map(|ty| ty.name.clone()), Some("Name".to_owned()));
+}
+
+#[test]
+fn an_annotation_declared_in_source_extends_the_annotation_interface() {
+    let text = "class Impl implements Marker {\n}\n@interface Marker {\n}\n";
+    let probe = Probe::of(text);
+    let span = probe.span("class Impl implements Marker {\n}");
+
+    let members = probe.at(&span).members_of(&span).cloned().expect("members");
+
+    assert!(members.ancestors.iter().any(|a| a.name == "java.lang.annotation.Annotation"));
+}

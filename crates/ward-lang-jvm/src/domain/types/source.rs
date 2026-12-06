@@ -133,6 +133,9 @@ fn supers(declaration: &SyntaxNode, kind: Kind, binary: &str, written: &Written<
             interfaces.extend(written.type_list(part).into_iter().filter(|found| matches!(found, JType::Class { .. })));
         }
     }
+    if kind == Kind::Annotation {
+        interfaces.push(JType::class("java.lang.annotation.Annotation"));
+    }
     let implicit = match kind {
         Kind::Class => Some(superclass.unwrap_or_else(JType::object)),
         Kind::Enum => Some(JType::Class { name: "java.lang.Enum".to_owned(), args: vec![JType::class(binary)] }),
