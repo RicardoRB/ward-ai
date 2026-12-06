@@ -94,6 +94,13 @@ named_enum!(
     }
 );
 
+impl Framework {
+    /// Whether the framework serves HTTP, so a project of it may publish an OpenAPI spec.
+    pub fn serves_http(self) -> bool {
+        matches!(self, Framework::SpringBoot | Framework::Quarkus | Framework::Micronaut | Framework::Helidon | Framework::Dropwizard | Framework::Javalin | Framework::Ktor | Framework::Django | Framework::FastApi | Framework::Flask | Framework::Next | Framework::Nest | Framework::Fastify | Framework::Express)
+    }
+}
+
 /// The family of build tools a project belongs to; init and doctor choose their support by it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Toolchain {
@@ -237,6 +244,12 @@ pub fn slug(path: &str) -> String {
 pub trait ProjectDiscovery {
     /// The projects below `root`, not `root` itself, sorted by path.
     fn nested(&self, root: &Path) -> Vec<Project>;
+
+    /// The members of the Node workspace at `root` that hold another language's build file, as
+    /// that language's projects.
+    fn own_language_members(&self, _root: &Path) -> Vec<Project> {
+        Vec::new()
+    }
 
     /// Every project of the repository containing `start`, each rooted at its outermost build, with
     /// how many build modules were grouped under it; empty when the discovery cannot scan.

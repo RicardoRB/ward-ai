@@ -92,6 +92,11 @@ impl InitService {
         self.discovery.discover(start)
     }
 
+    /// The projects init configures beside a Turborepo root: its members of another language.
+    pub fn own_language_members(&self, project: &Project) -> Vec<Project> {
+        if project.task_runner == TaskRunner::Turbo { self.discovery.own_language_members(&project.root) } else { Vec::new() }
+    }
+
     /// The quality-hook files an install at `placement` would change.
     pub fn plan_quality_hooks(&self, project: &Project, placement: &HookPlacement) -> Vec<PlannedFileChange> {
         self.hooks.plan(project, placement)
@@ -368,8 +373,7 @@ impl InitService {
     /// The notes of the plan's ward.toml line and of the result's warnings.
     fn notes(&self, project: &Project, preset: Option<Preset>) -> Result<Vec<String>, String> {
         let mut notes = Vec::new();
-        let http = matches!(project.framework, Framework::Django | Framework::FastApi | Framework::Flask);
-        if http && !self.tracked_openapi_spec(project) {
+        if project.framework.serves_http() && !self.tracked_openapi_spec(project) {
             notes.push(format!("The {} project serves HTTP.{NO_SPEC_NOTE}", project.framework.display_name()));
         }
         let setup = self.setup(project)?;

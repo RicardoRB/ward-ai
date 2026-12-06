@@ -100,6 +100,9 @@ impl JvmSetup {
     }
 
     fn findings(&self, project: &Project, gates: &[&str]) -> Result<Vec<Finding>, String> {
+        if project.build_tool == BuildTool::Maven {
+            unreadable_pom(&fs::read_to_string(project.root.join("pom.xml")).unwrap_or_default()).map_or(Ok(()), Err)?;
+        }
         let tools: Vec<&str> = gates.iter().flat_map(|gate| gate_tools(project.build_tool, gate)).copied().collect();
         resolved(&self.inspect(project), catalog(project.build_tool), &tools)
     }
@@ -111,6 +114,23 @@ impl JvmSetup {
         let warning = self.inspect(project).runtime_jdk.and_then(java_warning);
         if project.build_tool == BuildTool::Maven { maven_edit(project, &selected, &findings, warning, preset, approve) } else { gradle_edit(project, &selected, &findings, warning) }
     }
+}
+
+/// Why 0.12.x's parser rejects `pom` before init writes anything, in the parser's words for the
+/// cases a user meets: a DOCTYPE, an undeclared entity, a truncated document.
+fn unreadable_pom(pom: &str) -> Option<String> {
+    let problem = if pom.contains("<!DOCTYPE") {
+        "DOCTYPE is disallowed when the feature \"http://apache.org/xml/features/disallow-doctype-decl\" set to true.".to_owned()
+    } else if let Some(entity) = Regex::new(r"&([A-Za-z_][\w.-]*);").ok()?.captures_iter(pom).map(|found| found[1].to_owned()).find(|name| !["amp", "lt", "gt", "quot", "apos"].contains(&name.as_str())) {
+        format!("The entity \"{entity}\" was referenced, but not declared.")
+    } else {
+        match ward_native_gates::infrastructure::xml::parse(pom) {
+            Ok(_) => return None,
+            Err(message) if message == "unclosed element" || message == "no root element" => "XML document structures must start and end within the same entity.".to_owned(),
+            Err(message) => message,
+        }
+    };
+    Some(format!("Could not inspect Maven compatibility metadata: {problem}"))
 }
 
 /// Multi-module and Android builds need the module placement 0.12.x has; this build refuses them.
@@ -371,6 +391,15 @@ impl ToolchainSetup for JvmSetup {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_pom_the_parser_of_0_12_x_rejects_stops_init_with_its_message() {
+        let pom = "<project><version>1</version></project>";
+        assert_eq!(unreadable_pom(pom), None);
+        assert_eq!(unreadable_pom(&pom.replace('1', "&bad;")).as_deref(), Some("Could not inspect Maven compatibility metadata: The entity \"bad\" was referenced, but not declared."));
+        assert_eq!(unreadable_pom(&pom.replace("</project>", "")).as_deref(), Some("Could not inspect Maven compatibility metadata: XML document structures must start and end within the same entity."));
+        assert!(unreadable_pom(&format!("<!DOCTYPE project>{pom}")).is_some_and(|message| message.ends_with("disallow-doctype-decl\" set to true.")));
+    }
+
     use super::*;
 
     #[test]

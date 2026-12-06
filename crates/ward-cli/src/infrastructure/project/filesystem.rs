@@ -54,6 +54,11 @@ fn repository_root(start: &Path) -> Option<PathBuf> {
     start.ancestors().find(|dir| dir.join(GIT).exists()).map(Path::to_path_buf)
 }
 
+/// The project whose build file is in `dir`, if any.
+pub(super) fn project_in(dir: &Path) -> Option<Project> {
+    project_at(dir).map(in_repository)
+}
+
 fn detected_at(dir: &Path) -> Option<Project> {
     project_at(dir).or_else(|| sources_only(dir))
 }

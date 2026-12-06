@@ -1,6 +1,6 @@
 //! The projects nested below a project root, found with the detection of every toolchain.
 
-use super::filesystem::{in_repository, projects_below, scan};
+use super::filesystem::{in_repository, project_in, projects_below, scan};
 use crate::domain::paths;
 use crate::domain::project::{DiscoveredProject, Project, ProjectDiscovery};
 use std::path::Path;
@@ -13,6 +13,10 @@ impl ProjectDiscovery for FileSystemProjectDiscovery {
     /// another project.
     fn nested(&self, root: &Path) -> Vec<Project> {
         projects_below(root).into_iter().filter(|project| project.root != root).collect()
+    }
+
+    fn own_language_members(&self, root: &Path) -> Vec<Project> {
+        super::node::own_language_member_directories(root).iter().filter_map(|dir| project_in(dir)).collect()
     }
 
     /// Scans from the nearest directory above `start` with `.git` or `pom.xml`, else `start`.

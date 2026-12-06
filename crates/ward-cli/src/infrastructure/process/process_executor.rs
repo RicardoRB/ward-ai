@@ -19,7 +19,11 @@ impl CommandExecutor for ProcessCommandExecutor {
         let executable = command.first().map_or("empty", String::as_str);
         match spawn(command, working_directory) {
             Ok(mut child) => finish(&mut child, start),
-            Err(error) => CommandResult::could_not_start(executable, &error.to_string(), start.elapsed()),
+            Err(error) => {
+                // The logger name of 0.12.x, so the stderr line stays the same.
+                log::warn!(target: "dev.ward.infrastructure.process.ProcessCommandExecutor", "event=process-failure executable={executable} category=start-failure");
+                CommandResult::could_not_start(executable, &error.to_string(), start.elapsed())
+            }
         }
     }
 }
