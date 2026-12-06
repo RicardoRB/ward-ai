@@ -17,7 +17,7 @@ class Sample {
 }
 
 class Box<K> {
-  boolean has(Object o) {
+  boolean has(@com.google.errorprone.annotations.CompatibleWith("K") Object o) {
     return false;
   }
 }

@@ -1,4 +1,4 @@
-
+import java.util.Comparator; 
 class Fine implements Comparable<Fine> {
   int n;
   static final int LESS = -1;

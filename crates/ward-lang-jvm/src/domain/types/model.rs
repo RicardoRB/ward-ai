@@ -1,5 +1,6 @@
 //! The classes the typer knows: from a class file, or from a source declaration.
 use super::jtype::JType;
+use std::collections::BTreeMap;
 use ward_analysis_api::domain::types::ConstantValue;
 
 pub(super) const PUBLIC: u16 = 0x0001;
@@ -10,6 +11,13 @@ pub(super) const FINAL: u16 = 0x0010;
 pub(super) const VARARGS: u16 = 0x0080;
 pub(super) const ABSTRACT: u16 = 0x0400;
 pub(super) const CONSTRUCTOR: &str = "<init>";
+
+/// The element values of annotations by `<annotation>#<element>`: strings, class names, enum
+/// constant names, booleans and numbers as text, a list of them for an array.
+pub(super) type AnnotationValues = BTreeMap<String, Vec<String>>;
+
+/// The annotation whose value names the type parameter a parameter must be compatible with.
+pub(super) const COMPATIBLE_WITH: &str = "com.google.errorprone.annotations.CompatibleWith";
 
 /// What a class is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,6 +57,9 @@ pub(super) struct JvmMethod {
     pub thrown: Vec<JType>,
     pub annotations: Vec<String>,
     pub param_annotations: Vec<Vec<String>>,
+    /// The `@CompatibleWith` value of each parameter, empty text for none.
+    pub compatible_with: Vec<String>,
+    pub annotation_values: AnnotationValues,
 }
 
 impl JvmMethod {
@@ -77,6 +88,7 @@ pub(super) struct JvmClass {
     pub fields: Vec<JvmField>,
     pub methods: Vec<JvmMethod>,
     pub annotations: Vec<String>,
+    pub annotation_values: AnnotationValues,
     pub member_classes: Vec<String>,
     pub sealed: bool,
 }

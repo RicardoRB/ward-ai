@@ -10,5 +10,6 @@ class Sample {
 }
 
 class Api {
+  @com.google.errorprone.annotations.RestrictedApi(explanation = "internal only", allowlistAnnotations = {Allowed.class})
   void dangerous() {}
 }

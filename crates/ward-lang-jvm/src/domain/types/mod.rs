@@ -135,7 +135,7 @@ impl TypeFacts for JavaTypeFacts {
             return Arc::new(UnitTypeFacts::default());
         }
         let typer = self.typed(project, unit, tree);
-        Arc::new(FactTable { typer: &typer }.answer(spans, kinds))
+        Arc::new(FactTable { typer: &typer, class_declaration_types: true }.answer(spans, kinds))
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {

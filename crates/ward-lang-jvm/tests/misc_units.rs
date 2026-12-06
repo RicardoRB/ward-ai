@@ -9,7 +9,6 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_api::domain::types::UnitTypeFacts;
-use ward_analysis_engine::application::rule::parse_type_facts;
 use ward_analysis_engine::domain::check::{RuleCheck, UnreferencedNameCheck};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_frontend::infrastructure::java::JavaFrontend;
@@ -66,8 +65,7 @@ where
     F: Fn(&ward_analysis_api::domain::ir::SyntaxNode, &UnitTypeFacts) -> Vec<Span>,
 {
     let source = fixture(rule, "passing.java").expect("passing fixture");
-    let json = fixture(rule, "types.json").unwrap_or_else(|| "{}".to_owned());
-    let facts = parse_type_facts(&json).expect("facts");
+    let facts = crate::fixtures::facts_of(rule, &source);
     let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, &source).expect("unit");
     find(&JavaFrontend.parse(&unit).tree, &facts)
 }

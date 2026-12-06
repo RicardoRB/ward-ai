@@ -192,10 +192,12 @@ fn positions(
         return Err("not run".to_owned());
     }
     let project = engine.0.run_project(&units, &supports, std::slice::from_ref(rule));
+    let duplicates = engine.0.run_duplicates(&units, &supports, std::slice::from_ref(rule));
     Ok(result
         .findings()
         .iter()
         .chain(project.iter())
+        .chain(duplicates.iter())
         .filter(|f| f.rule_id() == rule.id())
         .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
         .collect())
@@ -262,15 +264,16 @@ fn run_case(
 #[test]
 fn every_implemented_java_rule_matches_its_fixtures() {
     let registry = CheckRegistry::new(java_providers()).expect("registry");
-    // The whole-run checks (duplicate-code, unused-definition, cyclic-import) are registered by the
-    // shared provider, but the Java slice runs and measures them with its own vocabulary later.
+    // The whole-run checks (unused-definition, cyclic-import) are registered by the shared provider,
+    // but the Java slice runs and measures them with its own vocabulary later. duplicate-code runs
+    // through `run_duplicates`, over the one fixture unit, as the 0.12.x fixture test did.
     let known: Vec<String> = registry
         .names()
         .iter()
         .filter(|name| {
             !matches!(
                 **name,
-                "duplicate-code" | "unused-definition" | "cyclic-import"
+                "unused-definition" | "cyclic-import"
             )
         })
         .map(|n| (*n).to_owned())

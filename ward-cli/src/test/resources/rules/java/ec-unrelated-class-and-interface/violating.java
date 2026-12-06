@@ -3,3 +3,6 @@ final class Check {
     return token.equals(task);
   }
 }
+
+final class Token {}
+interface Task {}

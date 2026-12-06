@@ -110,6 +110,7 @@ fn read_class<'a>(node: &'a SyntaxNode, binary: &str, scope: &TypeScope, exists:
         fields,
         methods,
         annotations: Vec::new(),
+        annotation_values: Default::default(),
         member_classes: Vec::new(),
         sealed: false,
     };
@@ -171,6 +172,8 @@ fn method(name: &str, params: Vec<JType>, returns: JType) -> JvmMethod {
         thrown: Vec::new(),
         annotations: Vec::new(),
         param_annotations: Vec::new(),
+        compatible_with: Vec::new(),
+        annotation_values: Default::default(),
     }
 }
 

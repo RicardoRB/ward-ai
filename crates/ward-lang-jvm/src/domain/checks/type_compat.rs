@@ -324,10 +324,19 @@ fn mismatch(call: &SyntaxNode, types: &UnitTypeFacts) -> Option<Hit> {
         return None;
     }
     let element = looked_up_element(receiver, &target.name, types)?;
-    let given = types.type_of(&argument.span)?;
-    let both_final = |t: &TypeRef| FINAL_TYPES.contains(&t.name.as_str()) && t.array_depth == 0;
-    (both_final(&element) && both_final(given) && element.name != given.name)
-        .then(|| Hit::with(call.span, format!("{} in {}", given.name, element.name)))
+    let given = boxed_name(types.type_of(&argument.span)?);
+    let both_final = |name: &str, depth: usize| FINAL_TYPES.contains(&name) && depth == 0;
+    (both_final(&element.name, element.array_depth) && both_final(given, 0) && element.name != given)
+        .then(|| Hit::with(call.span, format!("{given} in {}", element.name)))
+}
+
+/// The class an argument is boxed to, or the written name of any other type (an array keeps a
+/// name no final type has, so it is never both final).
+fn boxed_name(ty: &TypeRef) -> &str {
+    if ty.array_depth > 0 {
+        return "";
+    }
+    BOXES.iter().find(|(primitive, _)| *primitive == ty.name).map_or(ty.name.as_str(), |(_, boxed)| *boxed)
 }
 
 fn looked_up_element(receiver: &SyntaxNode, method: &str, types: &UnitTypeFacts) -> Option<TypeRef> {

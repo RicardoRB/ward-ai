@@ -70,6 +70,8 @@ pub(super) struct Variable {
 /// A member of a type with what typing its body needs.
 pub(super) struct Member<'a> {
     pub node: &'a SyntaxNode,
+    /// The declaration node a method sits in when it is not `node` (a generic or interface method).
+    pub wrapper: Option<&'a SyntaxNode>,
     pub outer: &'a SyntaxNode,
     pub scope: TypeScope,
     pub method: Option<JvmMethod>,
@@ -114,7 +116,7 @@ impl MemberReader<'_> {
     }
 
     fn plain<'n>(&self, entry: &Entry<'n>, body: Option<&'n SyntaxNode>) -> Member<'n> {
-        Member { node: entry.declaration, outer: entry.outer, scope: self.scope.clone(), method: None, fields: Vec::new(), params: Vec::new(), body }
+        Member { node: entry.declaration, wrapper: None, outer: entry.outer, scope: self.scope.clone(), method: None, fields: Vec::new(), params: Vec::new(), body }
     }
 
     fn fields<'n>(&self, entry: &Entry<'n>) -> Member<'n> {
@@ -149,8 +151,10 @@ impl MemberReader<'_> {
         let constructor = core.kind == "constructorDeclaration";
         let formals = formal_parameters(core);
         let mut variables = Vec::new();
+        let mut compatible_with = Vec::new();
         let mut varargs = false;
         for formal in formals {
+            compatible_with.push(modifiers::compatible_with(&children(formal, "variableModifier"), &inner, self.exists));
             let id = child(formal, "variableDeclaratorId").unwrap_or(formal);
             varargs = has_token(formal, "...");
             let extra = dimensions(id) + usize::from(varargs);
@@ -196,8 +200,10 @@ impl MemberReader<'_> {
             thrown,
             annotations: modifiers::annotations(&mods, &inner, self.exists),
             param_annotations: Vec::new(),
+            compatible_with,
+            annotation_values: modifiers::annotation_values(&mods, &inner, self.exists),
         });
-        Some(Member { node: core, outer: entry.outer, scope: inner, method, fields: Vec::new(), params: variables, body })
+        Some(Member { node: core, wrapper: (node.span != core.span).then_some(node), outer: entry.outer, scope: inner, method, fields: Vec::new(), params: variables, body })
     }
 
     fn enum_constants<'n>(&self, type_node: &'n SyntaxNode) -> Vec<Member<'n>> {
@@ -210,7 +216,7 @@ impl MemberReader<'_> {
             .map(|constant| {
                 let name = name_of(constant);
                 let field = JvmField { name: name.clone(), access: PUBLIC | STATIC | FINAL | ENUM_CONSTANT, ty: own.clone(), constant: None, annotations: Vec::new() };
-                Member { node: constant, outer: constant, scope: self.scope.clone(), method: None, fields: vec![field], params: vec![Variable { name, ty: Some(own.clone()) }], body: Some(constant) }
+                Member { node: constant, wrapper: None, outer: constant, scope: self.scope.clone(), method: None, fields: vec![field], params: vec![Variable { name, ty: Some(own.clone()) }], body: Some(constant) }
             })
             .collect()
     }
@@ -229,7 +235,7 @@ impl MemberReader<'_> {
                 let name = name_of(component);
                 let ty = child(component, "typeType").and_then(|written| reader.ty(written));
                 let fields = ty.iter().map(|found| JvmField { name: name.clone(), access: PRIVATE | FINAL, ty: found.clone(), constant: None, annotations: Vec::new() }).collect();
-                Member { node: component, outer: component, scope: self.scope.clone(), method: None, fields, params: vec![Variable { name, ty }], body: None }
+                Member { node: component, wrapper: None, outer: component, scope: self.scope.clone(), method: None, fields, params: vec![Variable { name, ty }], body: None }
             })
             .collect()
     }
@@ -253,7 +259,7 @@ impl MemberReader<'_> {
 }
 
 fn implicit(name: &str, extra: u16, params: Vec<JType>, returns: JType) -> JvmMethod {
-    JvmMethod { name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new() }
+    JvmMethod { name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default() }
 }
 
 fn add_record_members(members: &[Member<'_>], methods: &mut Vec<JvmMethod>) {

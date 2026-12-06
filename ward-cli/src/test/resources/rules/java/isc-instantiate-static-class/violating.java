@@ -3,3 +3,7 @@ class Use {
     return new Util();
   }
 }
+
+class Util {
+  static int helper() { return 1; }
+}

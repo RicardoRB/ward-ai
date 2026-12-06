@@ -103,6 +103,7 @@ fn read_class<'a>(entry: &Entry<'a>, prefix: &str, outer: &TypeScope, exists: Ex
         fields: members.iter().flat_map(|member| member.fields.clone()).collect(),
         methods: reader.methods(&members, kind == Kind::Class),
         annotations: modifiers::annotations(&entry.modifiers, &scope, exists),
+        annotation_values: modifiers::annotation_values(&entry.modifiers, &scope, exists),
         member_classes: nested.iter().map(|inner| inner.class.name.clone()).collect(),
         sealed: modifiers::has(&entry.modifiers, "sealed"),
     };
@@ -132,6 +133,9 @@ fn supers(declaration: &SyntaxNode, kind: Kind, binary: &str, written: &Written<
         } else if part.kind == "typeList" && keyword != "permits" {
             interfaces.extend(written.type_list(part).into_iter().filter(|found| matches!(found, JType::Class { .. })));
         }
+    }
+    if kind == Kind::Annotation {
+        interfaces.push(JType::class("java.lang.annotation.Annotation"));
     }
     let implicit = match kind {
         Kind::Class => Some(superclass.unwrap_or_else(JType::object)),

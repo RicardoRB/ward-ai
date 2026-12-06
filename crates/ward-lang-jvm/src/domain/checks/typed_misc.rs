@@ -108,16 +108,12 @@ pub fn check_result_set() -> TypedFind {
     Box::new(|root, types| {
         let mut spans = Vec::new();
         for visit in visits(root, &|kind| kind == STATEMENT) {
-            if !visit.node.children.iter().any(|c| c.kind == SEMICOLON) {
-                continue;
-            }
+            let expression = visit.node.children.first().filter(|c| c.kind == EXPRESSION);
+            let ends = visit.node.children.iter().any(|c| c.kind == SEMICOLON);
             spans.extend(
-                visit
-                    .node
-                    .children
-                    .iter()
-                    .filter(|c| c.kind == EXPRESSION && ignores_next(c, types))
-                    .map(|c| c.span),
+                expression
+                    .filter(|call| ends && ignores_next(call, types))
+                    .map(|call| call.span),
             );
         }
         spans

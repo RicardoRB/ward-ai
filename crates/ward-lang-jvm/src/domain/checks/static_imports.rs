@@ -8,6 +8,7 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
+const OBJECT: &str = "java.lang.Object";
 
 /// What both checks read: expressions with their call targets, and argument types.
 #[must_use]
@@ -78,17 +79,27 @@ fn redundant(call: &SyntaxNode, target: &CallTarget, written: &str, types: &Unit
         return false;
     };
     let arguments = explicit_arguments(call);
-    arguments.len() == target.parameters.len()
-        && target
-            .parameters
-            .iter()
-            .position(|parameter| parameter.name == *variable && parameter.array_depth == 0)
-            .and_then(|index| types.type_of(&arguments[index].span))
-            .is_some_and(|given| {
+    if arguments.len() != target.parameters.len() {
+        return false;
+    }
+    let named = target.parameters.iter().any(|parameter| parameter.name == *variable);
+    // The facts of a compiler erase a type variable to its bound; the variable's own parameters
+    // are then the ones erased to Object, and all of them must carry the written type.
+    let of_variable = |name: &str| if named { name == variable } else { name == OBJECT };
+    let positions: Vec<usize> = (0..arguments.len())
+        .filter(|index| {
+            let parameter = &target.parameters[*index];
+            parameter.array_depth == 0 && of_variable(&parameter.name)
+        })
+        .collect();
+    !positions.is_empty()
+        && positions.iter().all(|index| {
+            types.type_of(&arguments[*index].span).is_some_and(|given| {
                 given.array_depth == 0
                     && !given.primitive
                     && (given.name == written || given.name.ends_with(&format!(".{written}")))
             })
+        })
 }
 
 fn explicit_arguments(call: &SyntaxNode) -> Vec<&SyntaxNode> {
