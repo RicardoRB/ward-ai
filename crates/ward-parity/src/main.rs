@@ -14,7 +14,7 @@ use std::process::ExitCode;
 
 const USAGE: &str = "usage: ward-parity <fixtures|corpora|json> [options]
   --candidate <cmd>     program under test, e.g. 'target/release/ward' (required)
-  --reference <cmd>     the 0.12.x jar, e.g. 'java -jar ward-cli/target/ward.jar' (json only)
+  --reference <cmd>     the 0.12.x jar, e.g. 'java -jar ward-cli/target/ward.jar' (json; corpora: compare with it instead of the reports)
   --resources <dir>     fixtures: ward-cli/src/test/resources
   --filter <text>       fixtures: only rules containing text; corpora: only this corpus key
   --archives <dir>      corpora: output directory of corpus/fetch-corpora.sh
@@ -55,6 +55,10 @@ fn dispatch(args: &[String], out: &mut dyn Write) -> Result<bool, String> {
         }
         "corpora" => Ok(corpora::run(
             &candidate,
+            map.get("reference")
+                .map(|r| Ward::parse(r))
+                .transpose()?
+                .as_ref(),
             Path::new(need(&map, "archives")?),
             Path::new(need(&map, "reports")?),
             filter,

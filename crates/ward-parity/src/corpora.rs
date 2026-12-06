@@ -149,6 +149,7 @@ fn unpack(archives: &Path, group: &str, name: &str, to: &Path) -> Result<(), Str
 
 fn one(
     ward: &Ward,
+    reference: Option<&Ward>,
     archives: &Path,
     reports: &Path,
     key: &str,
@@ -195,16 +196,25 @@ fn one(
         ),
     )
     .map_err(|e| e.to_string())?;
-    let json = ward.check_json(
-        scratch.path(),
-        &["--gate", "ward", "--jobs", "auto", "--severity", "info"],
-    )?;
-    Ok(differences(&report.counts, &counts(&json)?))
+    let args = ["--gate", "ward", "--jobs", "auto", "--severity", "info"];
+    // The reports come from the engine API of the Java smoke tests; the CLI also resolves across
+    // files, so the reference program on the same tree is the exact baseline when it is given.
+    let expected = match reference {
+        Some(jar) => {
+            let counts = counts(&jar.check_json(scratch.path(), &args)?)?;
+            let _ = fs::remove_dir_all(scratch.path().join(".ward"));
+            counts
+        }
+        None => report.counts,
+    };
+    let json = ward.check_json(scratch.path(), &args)?;
+    Ok(differences(&expected, &counts(&json)?))
 }
 
 /// Runs the corpora (`only` limits to one key) and prints the rules whose counts differ.
 pub fn run(
     ward: &Ward,
+    reference: Option<&Ward>,
     archives: &Path,
     reports: &Path,
     only: Option<&str>,
@@ -215,7 +225,7 @@ pub fn run(
         .iter()
         .filter(|(key, _, _)| only.is_none_or(|o| o == *key))
     {
-        match one(ward, archives, reports, key, file, group) {
+        match one(ward, reference, archives, reports, key, file, group) {
             Ok(lines) if lines.is_empty() => {
                 say!(out, "OK        {key}: per-rule counts identical")
             }
