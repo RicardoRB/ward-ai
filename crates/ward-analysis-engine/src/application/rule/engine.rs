@@ -42,6 +42,13 @@ impl RuleEngine {
         }
     }
 
+    /// The same engine, analysing as many units at once as `limit` allows.
+    #[must_use]
+    pub fn with_work_limit(mut self, limit: Arc<WorkLimit>) -> Self {
+        self.limit = limit;
+        self
+    }
+
     /// The same engine, telling `file_work` the time of each rule on each unit.
     #[must_use]
     pub fn with_file_work(mut self, file_work: Arc<dyn FileWork>) -> Self {
