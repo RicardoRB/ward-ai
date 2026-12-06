@@ -38,7 +38,7 @@ fn rule_files() -> Vec<PathBuf> {
     text.lines()
         .filter_map(|line| line.trim().strip_prefix('"'))
         .filter_map(|line| line.split('"').next())
-        .filter(|name| !name.contains("/kotlin/") && !name.contains("modifiers"))
+        .filter(|name| !name.contains("/kotlin/") && !name.starts_with("rules/modifiers/"))
         .map(|name| {
             repository()
                 .join("ward-lang-jvm/src/main/resources")
