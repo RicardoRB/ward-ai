@@ -8,6 +8,7 @@ use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::application::rule::parse_type_facts;
 use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_lang_jvm::domain::types::JavaTypeFacts;
 use ward_lang_jvm::infrastructure::types::JdkImage;
 
@@ -39,7 +40,7 @@ pub fn facts_of(rule: &str, source: &str) -> UnitTypeFacts {
     spans_of(&tree, &mut spans);
     let library = Arc::new(JdkImage::from_environment().expect("a JDK to read classes from"));
     let trees = BTreeMap::from([(unit.path().to_owned(), tree)]);
-    let answered = JavaTypeFacts::of(library, trees).facts_of(
+    let answered = JavaTypeFacts::new(library, Arc::new(KotlinFrontend)).of(trees, &BTreeMap::new()).facts_of(
         &unit,
         &spans.into_iter().collect::<Vec<_>>(),
         &BTreeSet::from(EVERY_FACT),

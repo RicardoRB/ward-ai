@@ -10,6 +10,7 @@ mod typer;
 
 use super::classes::{Classes, JvmLibrary};
 use super::facts::FactTable;
+use super::model::JvmClass;
 use super::typer::Typer;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -45,7 +46,7 @@ impl KotlinTypeFacts {
     /// files `java_trees`, over the library.
     #[must_use]
     pub fn of(&self, trees: BTreeMap<String, SyntaxNode>, java_trees: &BTreeMap<String, SyntaxNode>) -> Self {
-        let classes = project_classes(&self.library, &trees, java_trees);
+        let classes = super::project_classes(&self.library, java_trees, &trees, &super::package_scopes(java_trees));
         Self { library: Arc::clone(&self.library), java: Arc::clone(&self.java), project: Some(Project { classes, trees }), typed: Mutex::new(HashMap::new()) }
     }
 
@@ -68,14 +69,15 @@ impl KotlinTypeFacts {
     }
 }
 
-/// The classes of the project's Kotlin files `trees` and Java files `java_trees`, which see each
-/// other, as 0.12.x `JvmClasses` reads both from the source roots.
-fn project_classes(library: &Arc<dyn JvmLibrary>, trees: &BTreeMap<String, SyntaxNode>, java_trees: &BTreeMap<String, SyntaxNode>) -> Classes {
-    let names: HashSet<String> = trees.values().flat_map(model::declared_names).chain(java_trees.values().flat_map(super::source::declared_names)).collect();
-    let exists = |name: &str| names.contains(name) || library.exists(name);
-    let mut declared = super::java_classes(java_trees, &exists);
-    declared.extend(trees.values().flat_map(|tree| model::read_unit(tree, &exists).declared()).map(|(name, class)| (name, Arc::new(class))));
-    Classes::new(Arc::clone(library), declared)
+/// The binary names of the top-level classes of the Kotlin unit `tree`.
+pub(super) fn declared_names(tree: &SyntaxNode) -> Vec<String> {
+    model::declared_names(tree)
+}
+
+/// The classes the Kotlin unit `tree` declares, by binary name; `exists` tells what classes the
+/// rest of the world has.
+pub(super) fn declared_classes(tree: &SyntaxNode, exists: &dyn Fn(&str) -> bool) -> HashMap<String, JvmClass> {
+    model::read_unit(tree, exists).declared()
 }
 
 impl TypeFacts for KotlinTypeFacts {

@@ -34,7 +34,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Mutex, PoisonError};
 use typer::Typer;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::port::{ProjectContext, TypeFacts};
+use ward_analysis_api::domain::port::{LanguageFrontend, ProjectContext, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 
 type Typed = Arc<Typer>;
@@ -42,6 +42,7 @@ type Typed = Arc<Typer>;
 /// The Java type facts: none until [`TypeFacts::for_project`] gives the project.
 pub struct JavaTypeFacts {
     library: Arc<dyn JvmLibrary>,
+    kotlin: Arc<dyn LanguageFrontend>,
     project: Option<Project>,
     typed: Mutex<HashMap<(String, u64), Typed>>,
 }
@@ -53,18 +54,21 @@ struct Project {
 }
 
 impl JavaTypeFacts {
-    /// The facts over a library; they know no file yet.
+    /// The facts over a library, which parse the project's Kotlin files with `kotlin`; they know
+    /// no file yet.
     #[must_use]
-    pub fn new(library: Arc<dyn JvmLibrary>) -> Self {
-        Self { library, project: None, typed: Mutex::new(HashMap::new()) }
+    pub fn new(library: Arc<dyn JvmLibrary>, kotlin: Arc<dyn LanguageFrontend>) -> Self {
+        Self { library, kotlin, project: None, typed: Mutex::new(HashMap::new()) }
     }
 
-    /// The facts of the files `trees` by path, over `library`.
+    /// The facts of the Java files `trees` by path, which also see the classes of the Kotlin
+    /// files `kotlin_trees`, over the library.
     #[must_use]
-    pub fn of(library: Arc<dyn JvmLibrary>, trees: BTreeMap<String, SyntaxNode>) -> Self {
+    pub fn of(&self, trees: BTreeMap<String, SyntaxNode>, kotlin_trees: &BTreeMap<String, SyntaxNode>) -> Self {
         let packages = package_scopes(&trees);
-        let classes = project_classes(&library, &trees, &packages);
-        Self { library, project: Some(Project { classes, trees, packages }), typed: Mutex::new(HashMap::new()) }
+        let classes = project_classes(&self.library, &trees, kotlin_trees, &packages);
+        let project = Some(Project { classes, trees, packages });
+        Self { library: Arc::clone(&self.library), kotlin: Arc::clone(&self.kotlin), project, typed: Mutex::new(HashMap::new()) }
     }
 
     fn typed(&self, project: &Project, unit: &SourceUnit, tree: &SyntaxNode) -> Typed {
@@ -98,33 +102,49 @@ fn package_scopes(trees: &BTreeMap<String, SyntaxNode>) -> HashMap<String, Vec<S
         .collect()
 }
 
-fn project_classes(library: &Arc<dyn JvmLibrary>, trees: &BTreeMap<String, SyntaxNode>, packages: &HashMap<String, Vec<String>>) -> Classes {
-    let names: HashSet<String> = java_names(trees);
+/// The classes of the project's Java files `java` and Kotlin files `kotlin`, which see each other
+/// as 0.12.x `JvmClasses` read both from the source roots; `packages` are the annotations of the
+/// Java `package-info` units. When two files declare one name, the class of the file 0.12.x's
+/// `ProjectJvmSources` would have read wins: `<root>/<package>/<TopLevel>.java`, then the `.kt`
+/// in the same root, roots in path order; then the first other file by path.
+fn project_classes(library: &Arc<dyn JvmLibrary>, java: &BTreeMap<String, SyntaxNode>, kotlin: &BTreeMap<String, SyntaxNode>, packages: &HashMap<String, Vec<String>>) -> Classes {
+    let names: HashSet<String> = java.values().flat_map(source::declared_names).chain(kotlin.values().flat_map(kotlin::declared_names)).collect();
     let exists = |name: &str| names.contains(name) || library.exists(name);
-    Classes::new(Arc::clone(library), declared_classes(trees, packages, &exists))
-}
-
-/// The binary names of the classes the Java files `trees` declare.
-fn java_names(trees: &BTreeMap<String, SyntaxNode>) -> HashSet<String> {
-    trees.values().flat_map(source::declared_names).collect()
-}
-
-/// The classes the Java files `trees` declare, by binary name, where a name `exists` when a class
-/// of that name is known.
-fn declared_classes(trees: &BTreeMap<String, SyntaxNode>, packages: &HashMap<String, Vec<String>>, exists: &dyn Fn(&str) -> bool) -> HashMap<String, Arc<JvmClass>> {
-    let mut declared: HashMap<String, Arc<JvmClass>> = HashMap::new();
-    for tree in trees.values() {
-        for (name, class) in source::read_unit(tree, exists).declared() {
+    let mut found: HashMap<String, (SourceRank, Arc<JvmClass>)> = HashMap::new();
+    let mut add = |path: &str, name: String, class: Arc<JvmClass>| {
+        let rank = source_rank(path, &name);
+        if found.get(&name).is_none_or(|(known, _)| rank < *known) {
+            found.insert(name, (rank, class));
+        }
+    };
+    for (path, tree) in java {
+        for (name, class) in source::read_unit(tree, &exists).declared() {
             let annotations = packages.get(class.package()).map(Vec::as_slice).unwrap_or_default();
-            declared.insert(name, Arc::new(source::with_package_scopes(&class, annotations)));
+            add(path, name, Arc::new(source::with_package_scopes(&class, annotations)));
         }
     }
-    declared
+    for (path, tree) in kotlin {
+        for (name, class) in kotlin::declared_classes(tree, &exists) {
+            add(path, name, Arc::new(class));
+        }
+    }
+    Classes::new(Arc::clone(library), found.into_iter().map(|(name, (_, class))| (name, class)).collect())
 }
 
-/// The classes of the Java files `trees`, for the units of another JVM language.
-fn java_classes(trees: &BTreeMap<String, SyntaxNode>, exists: &dyn Fn(&str) -> bool) -> HashMap<String, Arc<JvmClass>> {
-    declared_classes(trees, &package_scopes(trees), exists)
+/// How early 0.12.x's `ProjectJvmSources` reads the file at a path for a class: a file at the
+/// class's layout path sorts by its root and then `.java` before `.kt`; any other file after them,
+/// by path.
+type SourceRank = (bool, String, u8);
+
+fn source_rank(path: &str, name: &str) -> SourceRank {
+    let top = name.split('$').next().unwrap_or(name).replace('.', "/");
+    for (suffix, order) in [(".java", 0), (".kt", 1)] {
+        let root = path.strip_suffix(suffix).and_then(|stem| stem.strip_suffix(top.as_str()));
+        if let Some(root) = root.filter(|root| root.is_empty() || root.ends_with('/')) {
+            return (false, root.to_owned(), order);
+        }
+    }
+    (true, path.to_owned(), 0)
 }
 
 impl TypeFacts for JavaTypeFacts {
@@ -139,13 +159,11 @@ impl TypeFacts for JavaTypeFacts {
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
-        let trees: BTreeMap<String, SyntaxNode> = project
-            .units
-            .iter()
-            .filter(|unit| unit.language() == AnalysisLanguage::Java)
-            .map(|unit| (unit.path().to_owned(), project.frontend.parse(unit).tree))
-            .collect();
-        Some(Arc::new(Self::of(Arc::clone(&self.library), trees)))
+        let parsed = |language: AnalysisLanguage, frontend: &Arc<dyn LanguageFrontend>| -> BTreeMap<String, SyntaxNode> {
+            project.units.iter().filter(|unit| unit.language() == language).map(|unit| (unit.path().to_owned(), frontend.parse(unit).tree)).collect()
+        };
+        let kotlin_trees = parsed(AnalysisLanguage::Kotlin, &self.kotlin);
+        Some(Arc::new(self.of(parsed(AnalysisLanguage::Java, &project.frontend), &kotlin_trees)))
     }
 
     fn project_digest(&self) -> String {

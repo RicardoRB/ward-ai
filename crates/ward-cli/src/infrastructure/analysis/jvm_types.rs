@@ -6,6 +6,7 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmLibrary, KotlinTypeFacts};
 use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_lang_jvm::infrastructure::types::{ClasspathLibrary, JdkImage};
 
 /// The Java and Kotlin type facts of a project over the JDK image, and over the jars of a
@@ -34,7 +35,7 @@ fn facts(library: impl FnOnce(Arc<dyn JvmLibrary>) -> Arc<dyn JvmLibrary>) -> Ve
         Some(image) => {
             let library = library(Arc::new(image));
             vec![
-                (AnalysisLanguage::Java, Arc::new(JavaTypeFacts::new(Arc::clone(&library)))),
+                (AnalysisLanguage::Java, Arc::new(JavaTypeFacts::new(Arc::clone(&library), Arc::new(KotlinFrontend)))),
                 (AnalysisLanguage::Kotlin, Arc::new(KotlinTypeFacts::new(library, Arc::new(JavaFrontend)))),
             ]
         }
