@@ -4,11 +4,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
-use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmLibrary};
+use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmLibrary, KotlinTypeFacts};
 use ward_lang_jvm::infrastructure::types::{ClasspathLibrary, JdkImage};
 
-/// The Java type facts of a project over the JDK image, and over the jars of a `java-classpath`
-/// file when the check has one. Without a JDK image there are none, so the type rules are not run.
+/// The Java and Kotlin type facts of a project over the JDK image, and over the jars of a
+/// `java-classpath` file when the check has one. Without a JDK image there are none, so the type
+/// rules are not run.
 pub struct JvmTypeFactsAdapters;
 
 impl TypeFactsAdapters for JvmTypeFactsAdapters {
@@ -25,10 +26,17 @@ impl TypeFactsAdapters for JvmTypeFactsAdapters {
     }
 }
 
-/// The Java facts over the library that `library` builds from the JDK image; none without a JDK.
+/// The Java and Kotlin facts over the library that `library` builds from the JDK image; none
+/// without a JDK.
 fn facts(library: impl FnOnce(Arc<dyn JvmLibrary>) -> Arc<dyn JvmLibrary>) -> Vec<LanguageTypeFacts> {
     match JdkImage::from_environment() {
-        Some(image) => vec![(AnalysisLanguage::Java, Arc::new(JavaTypeFacts::new(library(Arc::new(image)))))],
+        Some(image) => {
+            let library = library(Arc::new(image));
+            vec![
+                (AnalysisLanguage::Java, Arc::new(JavaTypeFacts::new(Arc::clone(&library)))),
+                (AnalysisLanguage::Kotlin, Arc::new(KotlinTypeFacts::new(library))),
+            ]
+        }
         None => {
             log::debug!("event=java-types jdk=missing");
             Vec::new()

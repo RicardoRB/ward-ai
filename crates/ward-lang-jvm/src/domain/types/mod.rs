@@ -9,6 +9,7 @@ mod facts;
 mod hierarchy;
 mod infer;
 mod jtype;
+mod kotlin;
 mod literals;
 mod members;
 mod model;
@@ -23,6 +24,7 @@ mod typer;
 mod written;
 
 pub use classes::JvmLibrary;
+pub use kotlin::KotlinTypeFacts;
 
 use classes::Classes;
 use facts::FactTable;

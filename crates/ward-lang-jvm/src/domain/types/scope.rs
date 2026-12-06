@@ -36,6 +36,12 @@ impl Imports {
         imports
     }
 
+    /// The imports of a Kotlin file: its package, its single imports by simple name and the
+    /// containers of its wildcard imports. Kotlin has no static imports.
+    pub(super) fn kotlin(package: String, single: HashMap<String, String>, on_demand: Vec<String>) -> Self {
+        Self { package, single, on_demand, ..Self::default() }
+    }
+
     /// The full name a single-type import gives to a simple name.
     pub(super) fn single_import(&self, simple: &str) -> Option<String> {
         self.single.get(simple).cloned()

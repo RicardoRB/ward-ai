@@ -215,7 +215,9 @@ mod tests {
         }
         assert!(java.type_facts().is_none(), "the project gives the facts, not the toolkit");
         let typed: Vec<AnalysisLanguage> = toolkit.type_facts.iter().flat_map(|adapters| adapters.for_project(std::path::Path::new("."))).map(|(language, _)| language).collect();
-        assert_eq!(typed.contains(&AnalysisLanguage::Java), ward_lang_jvm::infrastructure::types::JdkImage::from_environment().is_some());
+        let jdk = ward_lang_jvm::infrastructure::types::JdkImage::from_environment().is_some();
+        assert_eq!(typed.contains(&AnalysisLanguage::Java), jdk);
+        assert_eq!(typed.contains(&AnalysisLanguage::Kotlin), jdk);
     }
 
     #[test]

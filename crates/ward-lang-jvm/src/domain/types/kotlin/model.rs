@@ -1,0 +1,210 @@
+//! The classes a Kotlin file declares, as 0.12.x `KotlinUnitModel` and `KotlinClassReader` read
+//! them: their primary-constructor properties, properties and member functions with declared
+//! types. A member without a declared type is left out, so it is unknown.
+use super::names::{imports, written};
+use crate::domain::types::jtype::JType;
+use crate::domain::types::model::{ABSTRACT, CONSTRUCTOR, JvmClass, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, TypeParam};
+use crate::domain::types::scope::{Exists, TypeScope, qualified};
+use crate::domain::types::syntax::{child, children, find, has_token, text};
+use std::collections::HashMap;
+use ward_analysis_api::domain::ir::SyntaxNode;
+
+const SIMPLE: &str = "simpleIdentifier";
+const MEMBER_KINDS: [&str; 4] = ["functionDeclaration", "propertyDeclaration", "classDeclaration", "objectDeclaration"];
+
+/// A class with the syntax it came from.
+pub(super) struct Declared<'a> {
+    pub class: JvmClass,
+    pub node: &'a SyntaxNode,
+    pub scope: TypeScope,
+    pub members: Vec<&'a SyntaxNode>,
+}
+
+/// A Kotlin unit read as classes.
+pub(super) struct UnitModel<'a> {
+    pub scope: TypeScope,
+    pub classes: Vec<Declared<'a>>,
+}
+
+impl UnitModel<'_> {
+    /// The classes the unit declares, by binary name.
+    pub(super) fn declared(&self) -> HashMap<String, JvmClass> {
+        self.classes.iter().map(|declared| (declared.class.name.clone(), declared.class.clone())).collect()
+    }
+}
+
+/// The binary names of the top-level classes of a unit.
+pub(super) fn declared_names(tree: &SyntaxNode) -> Vec<String> {
+    let package = imports(tree).package;
+    top_classes(tree).into_iter().map(|node| qualified(&package, &name_of(node))).collect()
+}
+
+/// Reads the unit `tree`; `exists` tells what classes the rest of the world has.
+pub(super) fn read_unit<'a>(tree: &'a SyntaxNode, exists: Exists<'_>) -> UnitModel<'a> {
+    let imports = imports(tree);
+    let package = imports.package.clone();
+    let scope = TypeScope::new(imports);
+    let classes = top_classes(tree).into_iter().map(|node| read_class(node, &qualified(&package, &name_of(node)), &scope, exists)).collect();
+    UnitModel { scope, classes }
+}
+
+fn top_classes(tree: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let mut found = Vec::new();
+    collect_classes(tree, &mut found);
+    found
+}
+
+fn collect_classes<'a>(node: &'a SyntaxNode, out: &mut Vec<&'a SyntaxNode>) {
+    for part in &node.children {
+        match part.kind.as_str() {
+            "classDeclaration" => out.push(part),
+            "kotlinFile" | "topLevelObject" => collect_classes(part, out),
+            _ => {}
+        }
+    }
+}
+
+fn name_of(declaration: &SyntaxNode) -> String {
+    child(declaration, SIMPLE).map(text).unwrap_or_default()
+}
+
+/// The member declarations of a class, wherever the grammar put the class body.
+fn members(declaration: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let mut found = Vec::new();
+    declaration.children.iter().for_each(|part| collect_members(part, &mut found));
+    found
+}
+
+fn collect_members<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
+    if MEMBER_KINDS.contains(&node.kind.as_str()) {
+        found.push(node);
+        return;
+    }
+    node.children.iter().for_each(|part| collect_members(part, found));
+}
+
+fn read_class<'a>(node: &'a SyntaxNode, binary: &str, scope: &TypeScope, exists: Exists<'_>) -> Declared<'a> {
+    let params = type_params(node);
+    let inner = scope.in_class(binary, &params);
+    let interface = has_token(node, "interface");
+    let mut fields = Vec::new();
+    let mut methods = Vec::new();
+    constructor(node, &inner, exists, interface, &mut fields, &mut methods);
+    let members = members(node);
+    for member in &members {
+        match member.kind.as_str() {
+            "propertyDeclaration" => property_member(member, &inner, exists, &mut fields, &mut methods),
+            "functionDeclaration" => methods.extend(function(member, &inner, exists)),
+            _ => {}
+        }
+    }
+    let (superclass, interfaces) = supertypes(node, &inner, exists);
+    let flags = if text(node).starts_with("abstract") { ABSTRACT } else { 0 };
+    let class = JvmClass {
+        name: binary.to_owned(),
+        kind: if interface { Kind::Interface } else { Kind::Class },
+        access: PUBLIC | flags,
+        superclass: if interface { None } else { superclass },
+        interfaces,
+        type_params: params,
+        fields,
+        methods,
+        annotations: Vec::new(),
+        member_classes: Vec::new(),
+        sealed: false,
+    };
+    Declared { class, node, scope: inner, members }
+}
+
+fn constructor(node: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>, interface: bool, fields: &mut Vec<JvmField>, methods: &mut Vec<JvmMethod>) {
+    let mut types = Vec::new();
+    let mut resolved = true;
+    for parameter in constructor_parameters(node) {
+        let ty = child(parameter, "type").and_then(|ty| written(ty, inner, exists));
+        resolved &= ty.is_some();
+        let Some(ty) = ty else { continue };
+        types.push(ty.clone());
+        if has_token(parameter, "val") || has_token(parameter, "var") {
+            property(&text(child(parameter, SIMPLE).unwrap_or(parameter)), ty, has_token(parameter, "var"), fields, methods);
+        }
+    }
+    if resolved && !interface {
+        methods.push(method(CONSTRUCTOR, types, JType::primitive("void")));
+    }
+}
+
+fn constructor_parameters(node: &SyntaxNode) -> Vec<&SyntaxNode> {
+    child(node, "primaryConstructor").and_then(|ctor| child(ctor, "classParameters")).map(|list| children(list, "classParameter")).unwrap_or_default()
+}
+
+fn supertypes(node: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>) -> (Option<JType>, Vec<JType>) {
+    let mut superclass = Some(JType::object());
+    let mut interfaces = Vec::new();
+    let specifiers = find(node, "delegationSpecifiers").map(|found| children(found, "delegationSpecifier")).unwrap_or_default();
+    for specifier in specifiers {
+        let ty = find(specifier, "userType").and_then(|user| written(user, inner, exists)).filter(|ty| matches!(ty, JType::Class { .. }));
+        match ty {
+            Some(ty) if find(specifier, "constructorInvocation").is_some() => superclass = Some(ty),
+            Some(ty) => interfaces.push(ty),
+            None => {}
+        }
+    }
+    (superclass, interfaces)
+}
+
+fn type_params(node: &SyntaxNode) -> Vec<TypeParam> {
+    child(node, "typeParameters")
+        .map(|list| children(list, "typeParameter"))
+        .unwrap_or_default()
+        .into_iter()
+        .map(|parameter| TypeParam { name: text(child(parameter, SIMPLE).unwrap_or(parameter)), bounds: Vec::new() })
+        .collect()
+}
+
+fn method(name: &str, params: Vec<JType>, returns: JType) -> JvmMethod {
+    JvmMethod {
+        name: name.to_owned(),
+        access: PUBLIC,
+        type_params: Vec::new(),
+        params,
+        returns,
+        thrown: Vec::new(),
+        annotations: Vec::new(),
+        param_annotations: Vec::new(),
+    }
+}
+
+/// A property: its private field, its getter and, when it is a `var`, its setter.
+fn property(name: &str, ty: JType, mutable: bool, fields: &mut Vec<JvmField>, methods: &mut Vec<JvmMethod>) {
+    fields.push(JvmField { name: name.to_owned(), access: PRIVATE, ty: ty.clone(), constant: None, annotations: Vec::new() });
+    let mut letters = name.chars();
+    let suffix: String = letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default();
+    let getter = if ty.is_primitive_named("boolean") { "is" } else { "get" };
+    methods.push(method(&format!("{getter}{suffix}"), Vec::new(), ty.clone()));
+    if mutable {
+        methods.push(method(&format!("set{suffix}"), vec![ty], JType::primitive("void")));
+    }
+}
+
+fn property_member(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>, fields: &mut Vec<JvmField>, methods: &mut Vec<JvmMethod>) {
+    let Some(variable) = child(member, "variableDeclaration") else { return };
+    let Some(ty) = child(variable, "type").and_then(|ty| written(ty, inner, exists)) else { return };
+    property(&text(child(variable, SIMPLE).unwrap_or(variable)), ty, has_token(member, "var"), fields, methods);
+}
+
+/// A member function whose parameters all have a resolved type, and whose return type is written
+/// or is `void` for a block body.
+fn function(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>) -> Option<JvmMethod> {
+    let name = text(child(member, "identifier").unwrap_or(member));
+    let mut params = Vec::new();
+    for list in children(member, "functionValueParameters") {
+        for holder in children(list, "functionValueParameter") {
+            params.push(find(holder, "type").and_then(|ty| written(ty, inner, exists))?);
+        }
+    }
+    let returns = match child(member, "type") {
+        Some(declared) => written(declared, inner, exists),
+        None => find(member, "functionBody").filter(|body| child(body, "block").is_some()).map(|_| JType::primitive("void")),
+    } ?;
+    Some(method(&name, params, returns))
+}

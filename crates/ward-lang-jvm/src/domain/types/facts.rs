@@ -7,8 +7,10 @@ use super::typer::{DeclInfo, Key, Typed, Typer, key};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::Span;
-use ward_analysis_api::domain::types::{CallTarget, FactKind, SpanFacts, TypeComponent, TypeMembers, TypeRef, UnitTypeFacts};
+use ward_analysis_api::domain::types::{CallTarget, FactKind, Nullness, SpanFacts, TypeComponent, TypeMembers, TypeRef, UnitTypeFacts};
 
+const KOTLIN_NON_NULL: &str = "dev.ward.kotlin.NonNull";
+const KOTLIN_NULLABLE: &str = "dev.ward.kotlin.Nullable";
 const ARRAY_SUPERTYPES: [&str; 3] = [OBJECT, "java.lang.Cloneable", "java.io.Serializable"];
 
 /// The answers for a typed unit.
@@ -48,6 +50,7 @@ impl FactTable<'_> {
         }
         if wants(FactKind::Annotations) {
             facts.annotations = declaration.map(declared_annotations).unwrap_or_default();
+            facts.annotations.extend(self.nullness_marker(span, &typed));
             facts.scopes = declaration.map(|info| display_all(&info.scopes)).unwrap_or_default();
         }
         if wants(FactKind::Overrides) {
@@ -63,6 +66,20 @@ impl FactTable<'_> {
             facts.members = self.members(&typed, declaration);
         }
         facts
+    }
+
+    /// The marker of the nullness the Kotlin typer found for the expression of exactly `span`. A
+    /// span no expression was recorded for, such as a name inside a string template, would else
+    /// take the nullness of the enclosing expression, which says nothing about the name.
+    fn nullness_marker(&self, span: &Span, typed: &Typed) -> Option<String> {
+        if !self.typer.expressions.contains_key(&key(span)) {
+            return None;
+        }
+        match typed.nullness? {
+            Nullness::NonNull => Some(KOTLIN_NON_NULL.to_owned()),
+            Nullness::Nullable => Some(KOTLIN_NULLABLE.to_owned()),
+            Nullness::Unknown => None,
+        }
     }
 
     fn class_of(&self, typed: &Typed, declaration: Option<&DeclInfo>) -> Option<Arc<JvmClass>> {

@@ -20,7 +20,7 @@ use super::written::Written;
 use std::collections::HashMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
-use ward_analysis_api::domain::types::ConstantValue;
+use ward_analysis_api::domain::types::{ConstantValue, Nullness};
 
 /// The key of a span: its offsets.
 pub(super) type Key = (usize, usize);
@@ -39,6 +39,8 @@ pub(super) struct Typed {
     pub named: Option<JType>,
     /// The package prefix the expression names.
     pub package: Option<String>,
+    /// What the Kotlin typer knows of the nullness of the expression; none for Java.
+    pub nullness: Option<Nullness>,
 }
 
 impl Typed {
@@ -56,6 +58,11 @@ impl Typed {
 
     pub(super) fn with_constant(mut self, value: Option<ConstantValue>) -> Self {
         self.constant = value;
+        self
+    }
+
+    pub(super) fn with_nullness(mut self, value: Nullness) -> Self {
+        self.nullness = Some(value);
         self
     }
 
