@@ -42,6 +42,8 @@ pub struct Services {
     pub doctor: DoctorServices,
     /// `ward init`.
     pub init: crate::application::init::service::InitService,
+    /// The raw-key menus of the init wizard.
+    pub terminal: Box<dyn crate::domain::init::terminal::RawTerminal>,
 }
 
 /// What the process gives a run: its directory and `$WARD_JOBS`.

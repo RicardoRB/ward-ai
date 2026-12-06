@@ -29,7 +29,7 @@ pub fn run(args: &InitArgs, env: &Environment, services: &Services, out: &mut dy
     let base = directory(env, args.directory.as_deref());
     let service = &services.init;
     let console = services.agents.console.as_ref();
-    let wizard = &mut Wizard::new(console);
+    let wizard = &mut Wizard::new(console, services.terminal.as_ref());
     let mut projects = match targets(args, &base, services, wizard, out) {
         Ok(projects) => projects,
         Err(message) => return fail(err, &message),
@@ -84,7 +84,8 @@ fn targets(args: &InitArgs, base: &Path, services: &Services, wizard: &Wizard, o
     let supported = |project: &Project| unsupported(service, project).is_none() && service.handles(project);
     let detect = |dir: &Path| services.check.find_project(dir);
     let discover = |dir: &Path| service.discover(dir);
-    let finder = Finder { detect: &detect, discover: &discover, supported: &supported };
+    let members = |project: &Project| service.own_language_members(project);
+    let finder = Finder { detect: &detect, discover: &discover, supported: &supported, members: &members };
     let found = match targets::resolve(&finder, base, &args.projects) {
         Ok(found) => found,
         Err(Unresolved::Message(message)) => return Err(message),

@@ -24,6 +24,8 @@ ward-lang-rust = { path = "../ward-lang-rust" }
 ward-native-gates = { path = "../ward-native-gates" }
 # Decision points of the use cases, as the JUL logs of 0.12.x; the CLI installs the stderr logger.
 log = "0.4"
+# The raw-key menus of `ward init` switch the terminal out of canonical mode with termios.
+rustix = { version = "1", default-features = false, features = ["std", "termios"] }
 # The globs of `.editorconfig` sections become regular expressions.
 regex = "1"
 # The TypeScript declaration cache keys a package by the SHA-256 of its files' bytes, as 0.12.x.

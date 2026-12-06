@@ -1,12 +1,13 @@
 //! The questions of `ward init`'s setup wizard, read line by line from the input as 0.12.x asks
 //! them. On a terminal an invalid answer is asked again; from a pipe it ends the run.
-// shortcut: on a terminal 0.12.x shows the multi-selections as a raw-key menu; this build asks the
-// numbered line questions there too, until a RawTerminal port exists.
+//! On a terminal the multiple selections are raw-key menus, as in 0.12.x.
 
 use super::emit;
+use super::multi_select_menu::{self, MenuSpec};
 use crate::application::agent::Console;
 use crate::application::init::service::NO_INTEGRATION;
 use crate::domain::agent::AGENTS;
+use crate::domain::init::terminal::RawTerminal;
 use crate::domain::init::{Preset, ARCHITECTURES};
 use std::io::Write;
 
@@ -31,13 +32,20 @@ impl From<Invalid> for Stop {
 
 pub struct Wizard<'a> {
     console: &'a dyn Console,
+    terminal: &'a dyn RawTerminal,
     asked: usize,
     known: usize,
 }
 
 impl<'a> Wizard<'a> {
-    pub fn new(console: &'a dyn Console) -> Wizard<'a> {
-        Wizard { console, asked: 0, known: 0 }
+    pub fn new(console: &'a dyn Console, terminal: &'a dyn RawTerminal) -> Wizard<'a> {
+        Wizard { console, terminal, asked: 0, known: 0 }
+    }
+
+    /// The ids of the rows a raw-key menu confirms, or `None` when the input is not a terminal.
+    fn menu(&self, spec: &MenuSpec<'_>, ids: &[String], out: &mut dyn Write) -> Option<Result<Vec<String>, String>> {
+        let mut session = self.terminal.open()?;
+        Some(multi_select_menu::select(spec, &mut || session.read(), out).map(|rows| rows.into_iter().map(|row| ids[row].clone()).collect()))
     }
 
     pub fn console(&self) -> &'a dyn Console {
@@ -87,6 +95,10 @@ impl<'a> Wizard<'a> {
     pub fn integrations(&self, out: &mut dyn Write) -> Result<Vec<String>, String> {
         let ids: Vec<String> = std::iter::once(NO_INTEGRATION).chain(AGENTS.iter().map(|(id, _)| *id)).map(str::to_owned).collect();
         let labels: Vec<&str> = std::iter::once("No agent integration").chain(AGENTS.iter().map(|(_, label)| *label)).collect();
+        let spec = MenuSpec { title: "Select agent integrations", labels: labels.iter().map(|label| (*label).to_owned()).collect(), empty_selection: "Select at least one integration, or choose none.", initial: Vec::new() };
+        if let Some(chosen) = self.menu(&spec, &ids, out) {
+            return chosen;
+        }
         self.ask(out, |out| {
             let mut text = String::from("Select agent integrations (enter numbers separated by spaces, then press Enter):\n");
             labels.iter().enumerate().for_each(|(index, label)| text.push_str(&format!("> [ ] {}) {label}\n", index + 1)));
@@ -103,6 +115,10 @@ impl<'a> Wizard<'a> {
     /// The gates, from `choices` as `(id, label)`, starting with `preselected` ticked.
     pub fn gates(&self, choices: &[(String, String)], preselected: &[String], out: &mut dyn Write) -> Result<Vec<String>, String> {
         let ids: Vec<String> = choices.iter().map(|(id, _)| id.clone()).collect();
+        let spec = MenuSpec { title: "Select quality gates", labels: choices.iter().map(|(_, label)| label.clone()).collect(), empty_selection: "Select at least one quality gate.", initial: (0..ids.len()).filter(|row| preselected.contains(&ids[*row])).collect() };
+        if let Some(chosen) = self.menu(&spec, &ids, out) {
+            return chosen;
+        }
         self.ask(out, |out| {
             let mut text = String::from("Select quality gates (enter numbers separated by spaces, then press Enter):\n");
             for (index, (id, label)) in choices.iter().enumerate() {
@@ -132,6 +148,10 @@ impl<'a> Wizard<'a> {
 
     /// The projects to configure, from `ids` labelled `labels`, all ticked at first.
     pub fn projects(&self, labels: &[String], ids: &[String], out: &mut dyn Write) -> Result<Vec<String>, String> {
+        let spec = MenuSpec { title: "Select the projects to configure", labels: labels.to_vec(), empty_selection: "Select at least one project.", initial: (0..ids.len()).collect() };
+        if let Some(chosen) = self.menu(&spec, ids, out) {
+            return chosen;
+        }
         self.ask(out, |out| {
             let mut text = String::from("Select the projects to configure:\n");
             labels.iter().enumerate().for_each(|(index, label)| text.push_str(&format!("> [x] {}) {label}\n", index + 1)));
