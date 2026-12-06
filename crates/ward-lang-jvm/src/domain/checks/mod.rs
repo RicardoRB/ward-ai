@@ -2,6 +2,7 @@
 pub mod accessors;
 pub mod always_throws;
 pub mod annotated_member;
+pub mod annotation_checks;
 pub mod annotation_structure;
 pub mod api_usage;
 pub mod argument_entries;
@@ -52,6 +53,7 @@ pub mod guarded_by;
 pub mod hidden_field;
 pub mod identity;
 pub mod immutable_class;
+pub mod implied_modifiers;
 pub mod import_control;
 pub mod import_order;
 pub mod imports;
