@@ -6,6 +6,7 @@
 //! `fancy-regex`; a pattern that backtracks past the engine's limit counts as no match.
 
 mod java_compat;
+mod properties;
 
 pub use java_compat::java_compat;
 

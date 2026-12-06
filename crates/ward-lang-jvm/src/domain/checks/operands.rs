@@ -3,7 +3,7 @@ use super::call_match::call_arguments;
 use super::support::{TypedFind, descendants};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::types::{CallTarget, FactKind, UnitTypeFacts};
+use ward_analysis_api::domain::types::{CallTarget, ConstantValue, FactKind, UnitTypeFacts};
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::FactNeed;
@@ -13,6 +13,10 @@ const METHOD_CALL: &str = "methodCall";
 const OPERANDS: usize = 3;
 const HEX: u32 = 16;
 const DECIMAL: u32 = 10;
+const OCTAL: u32 = 8;
+const BINARY: u32 = 2;
+const INT_BITS: u32 = 32;
+const LONG_BITS: u32 = 64;
 const PAIR: usize = 2;
 
 /// What the operand and typed-call checks read.
@@ -46,29 +50,37 @@ impl Range {
     }
 }
 
+/// What `binary-operand-type` reads: the operand types and the constants of its operands.
+#[must_use]
+pub fn binary_need() -> FactNeed {
+    FactNeed::of(&[EXPRESSION], &[FactKind::Type, FactKind::Constant])
+}
+
+/// What `binary-operand-type` reports.
+pub struct BinaryRule {
+    /// The operators of the expressions to read.
+    pub operators: BTreeSet<String>,
+    /// The left operand types, each with the literals allowed on the right.
+    pub types: BTreeMap<String, Range>,
+    /// Whether the right operand must have one of the types as well.
+    pub both: bool,
+    /// Whether an expression whose two operands are constants that are not negative is left out.
+    pub skip_non_negative_constants: bool,
+}
+
 /// Reports `left op right` when the left type is listed and the right literal is out of range.
-pub fn binary_operand_type(
-    operators: BTreeSet<String>,
-    types: BTreeMap<String, Range>,
-    both: bool,
-) -> TypedFind {
+pub fn binary_operand_type(rule: BinaryRule) -> TypedFind {
     Box::new(move |root, facts| {
         visits(root, &|kind| kind == EXPRESSION)
             .into_iter()
             .map(|visit| visit.node)
-            .filter(|node| reported(node, &operators, &types, both, facts))
+            .filter(|node| reported(node, &rule, facts))
             .map(|node| node.span)
             .collect()
     })
 }
 
-fn reported(
-    node: &SyntaxNode,
-    operators: &BTreeSet<String>,
-    types: &BTreeMap<String, Range>,
-    both: bool,
-    facts: &UnitTypeFacts,
-) -> bool {
+fn reported(node: &SyntaxNode, rule: &BinaryRule, facts: &UnitTypeFacts) -> bool {
     let parts = &node.children;
     let (Some(left), Some(right)) = (parts.first(), parts.last()) else {
         return false;
@@ -77,39 +89,88 @@ fn reported(
         return false;
     }
     let operator: String = parts[1..parts.len() - 1].iter().map(text).collect();
-    let range = facts.type_of(&left.span).and_then(|ty| types.get(&ty.name));
-    operators.contains(&operator)
+    let range = facts
+        .type_of(&left.span)
+        .and_then(|ty| rule.types.get(&ty.name));
+    rule.operators.contains(&operator)
         && range.is_some_and(|range| {
-            (!both
+            (!rule.both
                 || facts
                 .type_of(&right.span)
-                .is_some_and(|ty| types.contains_key(&ty.name)))
+                .is_some_and(|ty| rule.types.contains_key(&ty.name)))
                 && outside_range(right, *range)
         })
+        && !(rule.skip_non_negative_constants
+            && non_negative(left, facts)
+            && non_negative(right, facts))
+}
+
+fn non_negative(operand: &SyntaxNode, facts: &UnitTypeFacts) -> bool {
+    let known = match facts.constant(&operand.span) {
+        Some(ConstantValue::Long(value)) => Some(i128::from(*value)),
+        _ => None,
+    };
+    known
+        .or_else(|| parse_literal(&text(operand).replace('_', "")))
+        .is_some_and(|value| value >= 0)
 }
 
 fn outside_range(right: &SyntaxNode, range: Range) -> bool {
     if !range.limits() {
         return true;
     }
-    let literal = text(right).replace('_', "");
-    let digits = literal.strip_suffix(['L', 'l']).unwrap_or(&literal);
-    parse_literal(digits).is_some_and(|value| range.excludes(value))
+    parse_literal(&text(right).replace('_', "")).is_some_and(|value| range.excludes(value))
 }
 
-fn parse_literal(digits: &str) -> Option<i128> {
-    let (negative, body) = digits
+/// The value of an integer literal, with its sign, by the rules of the language: a literal with a
+/// radix prefix or a leading zero that has no `L` is an `int`, so one with the high bit set is
+/// negative.
+fn parse_literal(written: &str) -> Option<i128> {
+    let (negative, body) = written
         .strip_prefix('-')
-        .map_or((false, digits), |rest| (true, rest));
-    let (radix, number) = body
-        .strip_prefix("0x")
-        .or_else(|| body.strip_prefix("0X"))
-        .map_or((DECIMAL, body), |rest| (HEX, rest));
+        .map_or((false, written), |rest| (true, rest));
+    let suffixed = body.ends_with(['L', 'l']);
+    let digits = body.strip_suffix(['L', 'l']).unwrap_or(body);
+    let radix = radix_of(digits);
+    let number = &digits[prefix_length(radix)..];
     if number.is_empty() || !number.chars().all(|c| c.is_digit(radix)) {
         return None;
     }
     let magnitude = i128::from_str_radix(number, radix).ok()?;
-    Some(if negative { -magnitude } else { magnitude })
+    let value = if negative { -magnitude } else { magnitude };
+    Some(if radix == DECIMAL {
+        value
+    } else {
+        wrapped(value, if suffixed { LONG_BITS } else { INT_BITS })
+    })
+}
+
+const fn prefix_length(radix: u32) -> usize {
+    match radix {
+        DECIMAL => 0,
+        OCTAL => 1,
+        _ => 2,
+    }
+}
+
+fn radix_of(digits: &str) -> u32 {
+    let lower = digits.to_lowercase();
+    if lower.starts_with("0x") {
+        HEX
+    } else if lower.starts_with("0b") {
+        BINARY
+    } else if digits.len() > 1 && digits.starts_with('0') {
+        OCTAL
+    } else {
+        DECIMAL
+    }
+}
+
+/// The two's complement value of `value` in `bits` bits.
+fn wrapped(value: i128, bits: u32) -> i128 {
+    let modulus = 1_i128 << bits;
+    let low = value.rem_euclid(modulus);
+    if low >= modulus >> 1 { low - modulus } else { low }
 }
 
 /// What a typed call's receiver must match; absent patterns place no limit.

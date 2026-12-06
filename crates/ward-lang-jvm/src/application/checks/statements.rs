@@ -12,6 +12,7 @@ use crate::domain::checks::fields_misc;
 use crate::domain::checks::guarded_by;
 use crate::domain::checks::hidden_field;
 use crate::domain::checks::initialization;
+use crate::domain::checks::inverted_length_guard;
 use crate::domain::checks::javadoc;
 use crate::domain::checks::javadoc_layout;
 use crate::domain::checks::javadoc_more;
@@ -29,6 +30,7 @@ use crate::domain::checks::parameters;
 use crate::domain::checks::quick_checks;
 use crate::domain::checks::serialization;
 use crate::domain::checks::shared_variable;
+use crate::domain::checks::shift_of_sum;
 use crate::domain::checks::small_syntax;
 use crate::domain::checks::snippets;
 use crate::domain::checks::statements as find;
@@ -39,7 +41,7 @@ use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody}
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 80] = [
+    let table: [Plain; 82] = [
         (
             "implicit-functional-interface",
             design::implicit_functional_interface,
@@ -153,6 +155,11 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             classes_more::assignment_to_non_final_static,
         ),
         ("equals-wrong-thing", classes_more::equals_wrong_thing),
+        ("shift-of-sum", shift_of_sum::shift_of_sum),
+        (
+            "inverted-length-guard",
+            inverted_length_guard::inverted_length_guard,
+        ),
         ("google-right-curly", curly::google_right_curly),
         ("self-recursive-method", curly::self_recursive_method),
         ("infinite-recursion", curly::infinite_recursion),
@@ -478,7 +485,8 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
                 javadoc::atclause_order(
                     kinds,
                     modifiers,
-                    body.optional_strings("tag-order")?.into_iter().collect(),
+                    // The list is an order, so it is read as written, not sorted.
+                    if body.contains("tag-order") { body.string_list("tag-order")? } else { Vec::new() },
                 ),
             )
         }),

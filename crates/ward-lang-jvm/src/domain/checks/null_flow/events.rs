@@ -5,7 +5,7 @@
 
 use super::operands::{NullOperands, field_name, is_creation, is_guarded, method_name};
 use super::states::Nullity;
-use super::syntax::first;
+use super::syntax::{descendants, first};
 use crate::domain::checks::jsyntax::is_assignment;
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, FlowEdgeKind, Span, SyntaxNode};
@@ -288,6 +288,7 @@ impl<'a> Reader<'a> {
             self.assignment(node);
         } else if is_guarded(&operator, parts) {
             self.visit(&parts[0]);
+            self.kill_guarded_writes(&parts[1..]);
         } else if let Some(compared) = self.operands.null_test(node) {
             self.out.push(NullEvent::compare(compared.variable, node));
         } else if operator == "." {
@@ -300,6 +301,23 @@ impl<'a> Reader<'a> {
         } else {
             self.other(node);
         }
+    }
+
+    /// The operands that may not run leave each local they assign with an unknown value.
+    fn kill_guarded_writes(&mut self, guarded: &[SyntaxNode]) {
+        let mut killed: Vec<Span> = Vec::new();
+        for operand in guarded {
+            for node in std::iter::once(operand).chain(descendants(operand)) {
+                let local = is_assignment(node)
+                    .then(|| node.children.first())
+                    .flatten()
+                    .and_then(|target| self.operands.local(target.span));
+                if let Some(local) = local.filter(|local| !killed.contains(local)) {
+                    killed.push(local);
+                }
+            }
+        }
+        self.out.extend(killed.into_iter().map(NullEvent::kill));
     }
 
     fn other(&mut self, node: &'a SyntaxNode) {

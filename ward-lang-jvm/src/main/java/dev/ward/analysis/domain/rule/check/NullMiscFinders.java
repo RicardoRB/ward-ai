@@ -131,8 +131,9 @@ final class NullMiscFinders {
           .filter(call -> "Optional.empty()".equals(call.receiver()))
           .ifPresent(call -> hits.add(NullHit.at(visit.node(), call.receiver())));
     }
+    final Set<String> optionals = OptionalReceivers.names(unit.root());
     for (final SyntaxWalk.Visit visit : SyntaxWalk.visits(unit.root(), Set.of("statement"))) {
-      guarded(visit.node(), hits);
+      guarded(visit.node(), optionals, hits);
     }
     return hits;
   }
@@ -140,7 +141,11 @@ final class NullMiscFinders {
   /**
    * The {@code get} calls in the then-branch of {@code if (!x.isPresent())} or {@code x.isEmpty()}.
    */
-  private static void guarded(final SyntaxNode statement, final List<NullHit> hits) {
+  private static void guarded(
+      final SyntaxNode statement,
+      final Set<String> optionals,
+      final List<NullHit> hits
+  ) {
     final List<SyntaxNode> parts = statement.children();
     if (parts.size() <= THEN || !"if".equals(SyntaxWalk.text(parts.get(0)))) {
       return;
@@ -150,9 +155,14 @@ final class NullMiscFinders {
       return;
     }
     final String name = absent.group(1) != null ? absent.group(1) : absent.group(2);
+    if (!optionals.contains(name)) {
+      return;
+    }
     for (final SyntaxNode expression : NullSyntax.expressions(parts.get(THEN))) {
       NullFlow.call(expression)
-          .filter(call -> "get".equals(call.name()) && name.equals(call.receiver()))
+          .filter(call -> "get".equals(call.name()) && call.args().isEmpty())
+          .filter(call -> name.equals(call.receiver()))
+          .filter(call -> !OptionalReceivers.reassignedBefore(parts.get(THEN), name, expression))
           .ifPresent(call -> hits.add(NullHit.at(expression, name)));
     }
   }

@@ -2,7 +2,7 @@
 use super::jnodes::{field_names, kid, members_of, name, simple_name};
 use super::members;
 use super::support::{FindBoxed, Hit, all_descendants};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
@@ -188,12 +188,39 @@ fn member_of(written: &str) -> String {
     }
 }
 
+/// The fields that the methods without parameters of this file only return, by method name.
+fn returned_fields(root: &SyntaxNode) -> BTreeMap<String, BTreeSet<String>> {
+    let getter = pattern("\\(\\)(?:throws[\\w.,]+)?\\{return(?:this\\.)?(\\w+);\\}$");
+    let mut returned: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for visit in visits(root, &|k| k == members::METHOD) {
+        if let Some(found) = getter.captures(&text(visit.node)) {
+            returned
+                .entry(name(visit.node))
+                .or_default()
+                .insert(found.text(1).to_owned());
+        }
+    }
+    returned
+}
+
+/// The member a text names: the field a getter of this file returns, or the name itself.
+fn members_named(written: &str, returned: &BTreeMap<String, BTreeSet<String>>) -> BTreeSet<String> {
+    let mut named = BTreeSet::from([member_of(written)]);
+    if written.ends_with("()")
+        && let Some(fields) = returned.get(&written.replace("()", ""))
+    {
+        named.extend(fields.iter().cloned());
+    }
+    named
+}
+
 /// A comparison inside `equals(Object)` of one member of this with a different member of the other.
 pub fn equals_wrong_thing() -> FindBoxed {
     let pair = pattern(
         "(?:(?:java\\.util\\.)?Objects\\.equals\\(((?:this\\.)?\\w+(?:\\(\\))?),(\\w+\\.\\w+(?:\\(\\))?)\\)|((?:this\\.)?\\w+(?:\\(\\))?)\\.equals\\((\\w+\\.\\w+(?:\\(\\))?)\\))",
     );
     Box::new(move |root, _| {
+        let returned = returned_fields(root);
         visits(root, &|k| k == members::METHOD)
             .into_iter()
             .map(|v| v.node)
@@ -210,10 +237,11 @@ pub fn equals_wrong_thing() -> FindBoxed {
                 };
                 let own = pick(1, 3);
                 let other = pick(2, 4);
-                let other_member = member_of(other.split_once('.').map_or("", |(_, rest)| rest));
-                (!other.starts_with("this.")
-                    && member_of(&own.replace("this.", "")) != other_member)
-                    .then(|| Hit::with(visit.node.span, other_member))
+                let other_name = other.split_once('.').map_or("", |(_, rest)| rest);
+                let mut same = members_named(&own.replace("this.", ""), &returned);
+                same.retain(|field| members_named(other_name, &returned).contains(field));
+                (!other.starts_with("this.") && same.is_empty())
+                    .then(|| Hit::with(visit.node.span, member_of(other_name)))
             })
             .collect()
     })

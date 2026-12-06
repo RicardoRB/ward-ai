@@ -1,5 +1,5 @@
 {
-  "3:5-3:17": {
+  "5:5-5:17": {
     "call": {
       "declaring": {
         "name": "java.io.File"
@@ -7,11 +7,66 @@
       "name": "delete",
       "params": [],
       "returns": {
-        "name": "java.lang.Object"
+        "name": "boolean"
       }
     }
   },
-  "5:16-5:28": {
+  "6:5-6:18": {
+    "call": {
+      "declaring": {
+        "name": "java.util.concurrent.locks.Lock"
+      },
+      "name": "tryLock",
+      "params": [],
+      "returns": {
+        "name": "boolean"
+      }
+    }
+  },
+  "7:5-7:63": {
+    "call": {
+      "declaring": {
+        "name": "java.util.concurrent.locks.ReentrantLock"
+      },
+      "name": "tryLock",
+      "params": [
+        {
+          "name": "long"
+        },
+        {
+          "name": "java.util.concurrent.TimeUnit"
+        }
+      ],
+      "returns": {
+        "name": "boolean"
+      }
+    }
+  },
+  "8:5-8:27": {
+    "call": {
+      "declaring": {
+        "name": "java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock"
+      },
+      "name": "tryLock",
+      "params": [],
+      "returns": {
+        "name": "boolean"
+      }
+    }
+  },
+  "9:5-9:28": {
+    "call": {
+      "declaring": {
+        "name": "java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock"
+      },
+      "name": "tryLock",
+      "params": [],
+      "returns": {
+        "name": "boolean"
+      }
+    }
+  },
+  "4:16-4:28": {
     "call": {
       "declaring": {
         "name": "java.io.File"
@@ -19,7 +74,50 @@
       "name": "delete",
       "params": [],
       "returns": {
-        "name": "java.lang.Object"
+        "name": "boolean"
+      }
+    }
+  },
+  "5:20-5:33": {
+    "call": {
+      "declaring": {
+        "name": "java.util.concurrent.locks.Lock"
+      },
+      "name": "tryLock",
+      "params": [],
+      "returns": {
+        "name": "boolean"
+      }
+    }
+  },
+  "6:9-6:67": {
+    "call": {
+      "declaring": {
+        "name": "java.util.concurrent.locks.ReentrantLock"
+      },
+      "name": "tryLock",
+      "params": [
+        {
+          "name": "long"
+        },
+        {
+          "name": "java.util.concurrent.TimeUnit"
+        }
+      ],
+      "returns": {
+        "name": "boolean"
+      }
+    }
+  },
+  "9:12-9:25": {
+    "call": {
+      "declaring": {
+        "name": "java.util.concurrent.locks.Lock"
+      },
+      "name": "tryLock",
+      "params": [],
+      "returns": {
+        "name": "boolean"
       }
     }
   }

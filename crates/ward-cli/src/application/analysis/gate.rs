@@ -1,7 +1,7 @@
 //! The `ward` gate: chooses the rules of the check, runs them over the project's source units and
 //! reports the findings.
 
-use super::ports::{ArchitectureFile, ProjectManifests, RuleConfigurationFiles, RuleToolkit, SourceUnits};
+use super::ports::{ArchitectureFile, LanguageTypeFacts, ProjectManifests, RuleConfigurationFiles, RuleToolkit, SourceUnits};
 use crate::domain::config::WardError;
 use super::results;
 use crate::domain::config::AnalysisSettings;
@@ -13,7 +13,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, AnalysisSeverity, SourceUnit, finding_order};
-use ward_analysis_api::domain::port::{DependencySupport, TypeFacts};
+use ward_analysis_api::domain::port::DependencySupport;
 use ward_analysis_engine::application::rule::{architecture, FrontendSupport, RuleEngine, CYCLES, INDEPENDENCE, LAYERS};
 use ward_analysis_engine::application::selection::RuleSet;
 use ward_analysis_engine::domain::rule::architecture::{self as general, ArchitectureRule, ConstraintKind};
@@ -86,13 +86,14 @@ impl AnalysisGate {
     /// whole project (project rules, unused definitions and import cycles from the summaries,
     /// duplicate code). The cache key of a unit holds the project's digest and what the unit
     /// follows into other files.
-    fn analyse(&self, root: &Path, units: &[SourceUnit], project: &ProjectFiles, rules: &[RuleDefinition], set: &RuleSet, architecture: &ArchitectureFile) -> RuleRunResult {
+    fn analyse(&self, root: &Path, sources: (&[SourceUnit], &ProjectFiles), rules: &[RuleDefinition], set: &RuleSet, extras: (&ArchitectureFile, &[LanguageTypeFacts])) -> RuleRunResult {
+        let (units, project) = sources;
+        let (architecture, typed) = extras;
         let toolkit = &self.toolkit;
         let names: BTreeSet<String> = toolkit.frontends.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
         // Each language's analyses also know the classes and names the other files declare.
         let files = self.sources.manifests(root, &names);
-        let typed: Vec<(AnalysisLanguage, Arc<dyn TypeFacts>)> = toolkit.type_facts.iter().flat_map(|adapters| adapters.for_project(root)).collect();
-        let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| with_types(support, &typed).for_units(units, &files)).collect();
+        let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| with_types(support, typed).for_units(units, &files)).collect();
         let dependencies: Vec<DependencySupport> = toolkit.dependencies.iter().flat_map(|adapters| adapters.for_project(root, units)).collect();
         let engine = toolkit.engine.clone().with_dependencies(dependencies.clone());
         let cache = toolkit.caches.open(root);
@@ -130,6 +131,19 @@ impl AnalysisGate {
             rules.push(rule(INDEPENDENCE, architecture::tables_body(&settings.independence)));
         }
         rules.into_iter().filter_map(Result::ok).collect()
+    }
+
+    /// The native type facts of the project; those of Java also read the classes of the check's
+    /// `java-classpath` file, which must be readable.
+    fn type_facts(&self, root: &Path) -> Result<Vec<LanguageTypeFacts>, String> {
+        let mut typed = Vec::new();
+        for adapters in &self.toolkit.type_facts {
+            match &self.settings.java_classpath {
+                Some(file) => typed.extend(adapters.for_classpath(root, file).map_err(|error| format!("[checks.{}] {}", self.name, error.0))?),
+                None => typed.extend(adapters.for_project(root)),
+            }
+        }
+        Ok(typed)
     }
 
     /// The manifest files the project checks read; none without a manifest reader.
@@ -170,10 +184,14 @@ impl QualityGate for AnalysisGate {
         };
         let rules: Vec<RuleDefinition> = set.rules().iter().filter(|rule| rule.capability() != RuleCapability::Text && self.in_scope(rule)).cloned().collect();
         log::debug!("event=ward-gate rules={}", rules.len());
+        let typed = match self.type_facts(&project.root) {
+            Ok(typed) => typed,
+            Err(problem) => return results::configuration_error(&self.name, &[problem]),
+        };
         let read = self.sources.read(&project.root, &self.toolkit.languages());
         let files = read.and_then(|units| Ok((units, self.project_files(&project.root)?)));
         match files {
-            Ok((units, manifests)) => results::result(&self.name, &self.analyse(&project.root, &units, &manifests, &rules, &set, &architecture), &rules),
+            Ok((units, manifests)) => results::result(&self.name, &self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed)), &rules),
             Err(error) => GateResult { summary: Some(error.0.clone()), stderr: error.0, ..GateResult::new(&self.name, GateStatus::ExecutionError) },
         }
     }
@@ -195,7 +213,7 @@ fn general_rules(architecture: &ArchitectureFile) -> Vec<RuleDefinition> {
 }
 
 /// The frontend with the native type facts of its language, when the project has some.
-fn with_types(support: &FrontendSupport, typed: &[(AnalysisLanguage, Arc<dyn TypeFacts>)]) -> FrontendSupport {
+fn with_types(support: &FrontendSupport, typed: &[LanguageTypeFacts]) -> FrontendSupport {
     typed.iter().find(|(language, _)| *language == support.language()).map_or_else(|| support.clone(), |(_, facts)| support.clone().with_type_facts(Arc::clone(facts)))
 }
 
@@ -263,7 +281,7 @@ mod tests {
     use ward_analysis_api::domain::ir::Span;
     use ward_analysis_api::domain::port::{LanguageFrontend, ParseResult};
     use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, RuleEngine};
-    use ward_analysis_api::domain::port::AnalysisCache;
+    use ward_analysis_api::domain::port::{AnalysisCache, TypeFacts};
     use ward_analysis_engine::application::selection::RuleConfigFile;
     use ward_analysis_engine::domain::check::ProjectCheck;
     use ward_analysis_engine::domain::rule::ProjectMatch;
@@ -486,7 +504,7 @@ mod tests {
     #[test]
     fn only_a_language_with_native_type_facts_gets_them() {
         let frontend = Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>;
-        let typed: Vec<(AnalysisLanguage, Arc<dyn TypeFacts>)> = vec![(AnalysisLanguage::Python, Arc::new(NoFacts))];
+        let typed: Vec<LanguageTypeFacts> = vec![(AnalysisLanguage::Python, Arc::new(NoFacts))];
         assert!(with_types(&FrontendSupport::new(AnalysisLanguage::Python, Arc::clone(&frontend)), &typed).type_facts().is_some());
         assert!(with_types(&FrontendSupport::new(AnalysisLanguage::Java, frontend), &typed).type_facts().is_none());
     }

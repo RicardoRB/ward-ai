@@ -742,11 +742,13 @@ dependencies = [
 name = "ward-lang-jvm"
 version = "0.13.0-SNAPSHOT"
 dependencies = [
+ "log",
  "toml",
  "ward-analysis-api",
  "ward-analysis-engine",
  "ward-frontend",
  "ward-native-gates",
+ "zip",
 ]
 
 [[package]]

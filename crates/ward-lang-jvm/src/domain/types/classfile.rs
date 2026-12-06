@@ -1,0 +1,311 @@
+//! Reads a class file (JVMS chapter 4) into a [`JvmClass`]: the members, generic signatures,
+//! visible annotations and constants the typer needs. Code, debug tables and invisible
+//! annotations are skipped.
+use super::jtype::JType;
+use super::model::{JvmClass, JvmField, JvmMethod, Kind};
+use super::signature::Signature;
+use ward_analysis_api::domain::types::ConstantValue;
+
+const MAGIC: u32 = 0xCAFE_BABE;
+const INTERFACE: u16 = 0x0200;
+const SYNTHETIC: u16 = 0x1000;
+const ANNOTATION: u16 = 0x2000;
+const ENUM: u16 = 0x4000;
+
+enum Entry {
+    Utf8(String),
+    Class(u16),
+    Text(u16),
+    Int(i64),
+    Float(f64),
+    Other,
+}
+
+struct Reader<'a> {
+    bytes: &'a [u8],
+    at: usize,
+}
+
+impl<'a> Reader<'a> {
+    fn take(&mut self, count: usize) -> Option<&'a [u8]> {
+        let end = self.at.checked_add(count)?;
+        let slice = self.bytes.get(self.at..end)?;
+        self.at = end;
+        Some(slice)
+    }
+
+    fn u1(&mut self) -> Option<u8> {
+        self.take(1).map(|b| b[0])
+    }
+
+    fn u2(&mut self) -> Option<u16> {
+        self.take(2).map(|b| u16::from_be_bytes([b[0], b[1]]))
+    }
+
+    fn u4(&mut self) -> Option<u32> {
+        self.take(4).map(|b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
+    }
+
+    fn u8(&mut self) -> Option<u64> {
+        let high = u64::from(self.u4()?);
+        Some(high << 32 | u64::from(self.u4()?))
+    }
+}
+
+/// The constants of a class, by index; long and double take two slots.
+struct Pool(Vec<Entry>);
+
+impl Pool {
+    fn read(reader: &mut Reader<'_>) -> Option<Self> {
+        let count = usize::from(reader.u2()?);
+        let mut entries = vec![Entry::Other];
+        while entries.len() < count {
+            let tag = reader.u1()?;
+            entries.push(entry(reader, tag)?);
+            if tag == 5 || tag == 6 {
+                entries.push(Entry::Other);
+            }
+        }
+        Some(Self(entries))
+    }
+
+    fn utf8(&self, index: u16) -> Option<&str> {
+        match self.0.get(usize::from(index))? {
+            Entry::Utf8(text) => Some(text),
+            _ => None,
+        }
+    }
+
+    fn class_name(&self, index: u16) -> Option<String> {
+        match self.0.get(usize::from(index))? {
+            Entry::Class(name) => self.utf8(*name).map(|text| text.replace('/', ".")),
+            _ => None,
+        }
+    }
+
+    fn constant(&self, index: u16, descriptor: &str) -> Option<ConstantValue> {
+        match self.0.get(usize::from(index))? {
+            Entry::Int(value) if descriptor == "Z" => Some(ConstantValue::Bool(*value != 0)),
+            Entry::Int(value) => Some(ConstantValue::Long(*value)),
+            Entry::Float(value) => Some(ConstantValue::Double(*value)),
+            Entry::Text(text) => self.utf8(*text).map(|s| ConstantValue::Text(s.to_owned())),
+            _ => None,
+        }
+    }
+}
+
+fn entry(reader: &mut Reader<'_>, tag: u8) -> Option<Entry> {
+    Some(match tag {
+        1 => {
+            let length = usize::from(reader.u2()?);
+            Entry::Utf8(String::from_utf8_lossy(reader.take(length)?).into_owned())
+        }
+        3 => Entry::Int(i64::from(reader.u4()? as i32)),
+        4 => Entry::Float(f64::from(f32::from_bits(reader.u4()?))),
+        5 => Entry::Int(reader.u8()? as i64),
+        6 => Entry::Float(f64::from_bits(reader.u8()?)),
+        7 => Entry::Class(reader.u2()?),
+        8 => Entry::Text(reader.u2()?),
+        9..=12 | 17 | 18 => skip(reader, 4)?,
+        15 => skip(reader, 3)?,
+        16 | 19 | 20 => skip(reader, 2)?,
+        _ => return None,
+    })
+}
+
+fn skip(reader: &mut Reader<'_>, count: usize) -> Option<Entry> {
+    reader.take(count).map(|_| Entry::Other)
+}
+
+/// The class a class file declares, none when the bytes are not a readable class file.
+pub(super) fn read(bytes: &[u8]) -> Option<JvmClass> {
+    let mut reader = Reader { bytes, at: 0 };
+    (reader.u4()? == MAGIC).then_some(())?;
+    reader.take(4)?;
+    let pool = Pool::read(&mut reader)?;
+    let access = reader.u2()?;
+    let name = pool.class_name(reader.u2()?)?;
+    let superclass = pool.class_name(reader.u2()?).map(|n| JType::class(&n));
+    let interfaces = (0..reader.u2()?)
+        .map(|_| reader.u2().and_then(|i| pool.class_name(i)).map(|n| JType::class(&n)))
+        .collect::<Option<Vec<_>>>()?;
+    let fields = members(&mut reader, &pool, field)?;
+    let methods = members(&mut reader, &pool, method)?;
+    let attributes = attributes(&mut reader, &pool)?;
+    let mut class = JvmClass {
+        kind: kind_of(access, superclass.as_ref()),
+        access,
+        superclass: superclass.filter(|_| access & INTERFACE == 0),
+        interfaces,
+        type_params: Vec::new(),
+        fields,
+        methods,
+        annotations: Vec::new(),
+        member_classes: Vec::new(),
+        sealed: false,
+        name,
+    };
+    apply(&mut class, &attributes, &pool);
+    Some(class)
+}
+
+fn kind_of(access: u16, superclass: Option<&JType>) -> Kind {
+    if access & ANNOTATION != 0 {
+        Kind::Annotation
+    } else if access & INTERFACE != 0 {
+        Kind::Interface
+    } else if access & ENUM != 0 {
+        Kind::Enum
+    } else if superclass.is_some_and(|s| s.is_named("java.lang.Record")) {
+        Kind::Record
+    } else {
+        Kind::Class
+    }
+}
+
+type Attributes<'a> = Vec<(String, &'a [u8])>;
+
+fn attributes<'a>(reader: &mut Reader<'a>, pool: &Pool) -> Option<Attributes<'a>> {
+    (0..reader.u2()?)
+        .map(|_| {
+            let name = pool.utf8(reader.u2()?)?.to_owned();
+            let length = reader.u4()? as usize;
+            Some((name, reader.take(length)?))
+        })
+        .collect()
+}
+
+fn members<T>(
+    reader: &mut Reader<'_>,
+    pool: &Pool,
+    read_one: fn(&Pool, u16, &str, &str, &Attributes<'_>) -> Option<T>,
+) -> Option<Vec<T>> {
+    let mut found = Vec::new();
+    for _ in 0..reader.u2()? {
+        let access = reader.u2()?;
+        let name = pool.utf8(reader.u2()?)?.to_owned();
+        let descriptor = pool.utf8(reader.u2()?)?.to_owned();
+        let attributes = attributes(reader, pool)?;
+        if access & SYNTHETIC == 0 && name != "<clinit>" {
+            found.extend(read_one(pool, access, &name, &descriptor, &attributes));
+        }
+    }
+    Some(found)
+}
+
+fn attribute<'a>(attributes: &'a Attributes<'_>, name: &str) -> Option<&'a [u8]> {
+    attributes.iter().find(|(each, _)| each == name).map(|(_, data)| *data)
+}
+
+fn signature_of(pool: &Pool, attributes: &Attributes<'_>) -> Option<String> {
+    let data = attribute(attributes, "Signature")?;
+    pool.utf8(u16::from_be_bytes([*data.first()?, *data.get(1)?])).map(str::to_owned)
+}
+
+fn field(pool: &Pool, access: u16, name: &str, descriptor: &str, attrs: &Attributes<'_>) -> Option<JvmField> {
+    let written = signature_of(pool, attrs).unwrap_or_else(|| descriptor.to_owned());
+    let constant = attribute(attrs, "ConstantValue")
+        .and_then(|data| pool.constant(u16::from_be_bytes([*data.first()?, *data.get(1)?]), descriptor));
+    Some(JvmField {
+        name: name.to_owned(),
+        access,
+        ty: Signature::new(&written).ty()?,
+        constant,
+        annotations: annotations_of(pool, attribute(attrs, "RuntimeVisibleAnnotations")),
+    })
+}
+
+fn method(pool: &Pool, access: u16, name: &str, descriptor: &str, attrs: &Attributes<'_>) -> Option<JvmMethod> {
+    let written = signature_of(pool, attrs);
+    let mut signature = Signature::new(written.as_deref().unwrap_or(descriptor));
+    let type_params = signature.type_params();
+    let (params, returns, mut thrown) = signature.method()?;
+    if thrown.is_empty() {
+        thrown = thrown_of(pool, attribute(attrs, "Exceptions"));
+    }
+    Some(JvmMethod {
+        name: name.to_owned(),
+        access,
+        type_params,
+        params,
+        returns,
+        thrown,
+        annotations: annotations_of(pool, attribute(attrs, "RuntimeVisibleAnnotations")),
+        param_annotations: parameter_annotations(pool, attribute(attrs, "RuntimeVisibleParameterAnnotations")),
+    })
+}
+
+fn thrown_of(pool: &Pool, data: Option<&[u8]>) -> Vec<JType> {
+    let Some(data) = data else { return Vec::new() };
+    let mut reader = Reader { bytes: data, at: 0 };
+    let count = reader.u2().unwrap_or(0);
+    (0..count)
+        .filter_map(|_| reader.u2().and_then(|i| pool.class_name(i)))
+        .map(|name| JType::class(&name))
+        .collect()
+}
+
+fn apply(class: &mut JvmClass, attributes: &Attributes<'_>, pool: &Pool) {
+    if let Some(written) = signature_of(pool, attributes) {
+        let mut signature = Signature::new(&written);
+        class.type_params = signature.type_params();
+        class.superclass = signature.ty().filter(|_| class.access & INTERFACE == 0);
+        class.interfaces = std::iter::from_fn(|| signature.ty()).collect();
+    }
+    class.annotations = annotations_of(pool, attribute(attributes, "RuntimeVisibleAnnotations"));
+    class.sealed = attribute(attributes, "PermittedSubclasses").is_some();
+    if let Some(data) = attribute(attributes, "InnerClasses") {
+        class.member_classes = member_classes(pool, data, &class.name);
+    }
+}
+
+fn member_classes(pool: &Pool, data: &[u8], owner: &str) -> Vec<String> {
+    let mut reader = Reader { bytes: data, at: 0 };
+    let count = reader.u2().unwrap_or(0);
+    let mut found = Vec::new();
+    for _ in 0..count {
+        let (Some(inner), Some(outer), Some(_), Some(_)) = (reader.u2(), reader.u2(), reader.u2(), reader.u2()) else {
+            break;
+        };
+        if pool.class_name(outer).as_deref() == Some(owner) {
+            found.extend(pool.class_name(inner));
+        }
+    }
+    found
+}
+
+fn annotations_of(pool: &Pool, data: Option<&[u8]>) -> Vec<String> {
+    let Some(data) = data else { return Vec::new() };
+    let mut reader = Reader { bytes: data, at: 0 };
+    annotation_list(pool, &mut reader).unwrap_or_default()
+}
+
+fn annotation_list(pool: &Pool, reader: &mut Reader<'_>) -> Option<Vec<String>> {
+    (0..reader.u2()?).map(|_| annotation(pool, reader)).collect()
+}
+
+fn annotation(pool: &Pool, reader: &mut Reader<'_>) -> Option<String> {
+    let descriptor = pool.utf8(reader.u2()?)?;
+    let name = descriptor.strip_prefix('L')?.strip_suffix(';')?.replace('/', ".");
+    for _ in 0..reader.u2()? {
+        reader.u2()?;
+        element_value(pool, reader)?;
+    }
+    Some(name)
+}
+
+fn element_value(pool: &Pool, reader: &mut Reader<'_>) -> Option<()> {
+    match reader.u1()? {
+        b'e' => reader.take(4).map(|_| ()),
+        b'@' => annotation(pool, reader).map(|_| ()),
+        b'[' => (0..reader.u2()?).try_for_each(|_| element_value(pool, reader)),
+        _ => reader.take(2).map(|_| ()),
+    }
+}
+
+fn parameter_annotations(pool: &Pool, data: Option<&[u8]>) -> Vec<Vec<String>> {
+    let Some(data) = data else { return Vec::new() };
+    let mut reader = Reader { bytes: data, at: 0 };
+    let count = reader.u1().unwrap_or(0);
+    (0..count).map(|_| annotation_list(pool, &mut reader).unwrap_or_default()).collect()
+}

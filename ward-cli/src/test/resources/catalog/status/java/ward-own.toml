@@ -2,6 +2,7 @@
 
 cognitive-complexity = "implemented"
 command-injection = "implemented"
+inverted-length-guard = "implemented"
 no-field-di = "implemented"
 no-standard-streams = "implemented"
 path-traversal = "implemented"

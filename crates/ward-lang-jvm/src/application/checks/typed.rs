@@ -470,12 +470,13 @@ fn binary_operand_type(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
             },
         );
     }
-    let find = operands::binary_operand_type(
-        body.strings("operators")?,
-        ranges,
-        body.boolean_or("both", false)?,
-    );
-    let check = TypedCheck::new(body.required("message")?, operands::type_need(), find);
+    let find = operands::binary_operand_type(operands::BinaryRule {
+        operators: body.strings("operators")?,
+        types: ranges,
+        both: body.boolean_or("both", false)?,
+        skip_non_negative_constants: body.boolean_or("skip-nonnegative-constants", false)?,
+    });
+    let check = TypedCheck::new(body.required("message")?, operands::binary_need(), find);
     Ok(BuiltCheck::Unit(Box::new(check)))
 }
 

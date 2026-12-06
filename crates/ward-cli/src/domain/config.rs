@@ -57,7 +57,9 @@ pub struct AnalysisSettings {
     /// `architecture-file`: the project-relative path of the general architecture rules; none
     /// reads `ward-architecture.toml` when it exists.
     pub architecture_file: Option<String>,
-    /// Keys that are set but that the Rust build cannot honour yet (`java-classpath`).
+    /// `java-classpath`: the project-relative file that lists the classpath entries.
+    pub java_classpath: Option<String>,
+    /// Keys that are set but that the Rust build cannot honour yet.
     pub unsupported: Vec<String>,
     /// `[[layers]]`: per boundary, the layers (`from`) that must not reach the `forbidden` ones.
     pub layers: Vec<LayerBoundary>,

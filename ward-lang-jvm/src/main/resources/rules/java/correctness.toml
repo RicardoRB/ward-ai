@@ -64,9 +64,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-text = '^[^()]*(<<|>>>?)(?!=)[^()\[\]]*[-+][^()]*$'
+check = "shift-of-sum"
 message = "{value} shifts by an unparenthesized sum; add parentheses to show the precedence"
 '''
 
@@ -786,6 +784,7 @@ body = '''
 check = "binary-operand-type"
 operators = ["|"]
 types = ["byte"]
+skip-nonnegative-constants = true
 message = "bitwise OR of a signed byte is sign-extended; mask it with 0xff first"
 '''
 

@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
 use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport, ModifierTables,
     RuleEngine, RuleFile, parse_modifier_table,
@@ -22,6 +22,8 @@ use ward_analysis_engine::domain::rule::{
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_jvm::domain::flow::JavaControlFlow;
+use ward_lang_jvm::domain::types::JavaTypeFacts;
+use ward_lang_jvm::infrastructure::types::JdkImage;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -36,7 +38,7 @@ fn rule_files() -> Vec<PathBuf> {
     text.lines()
         .filter_map(|line| line.trim().strip_prefix('"'))
         .filter_map(|line| line.split('"').next())
-        .filter(|name| !name.contains("/kotlin/") && !name.contains("modifiers"))
+        .filter(|name| !name.contains("/kotlin/") && !name.starts_with("rules/modifiers/"))
         .map(|name| {
             repository()
                 .join("ward-lang-jvm/src/main/resources")
@@ -144,22 +146,36 @@ fn unit_name(file: &Path) -> String {
     fs::read_to_string(named).map_or(fixture, |text| text.trim().to_owned())
 }
 
-/// The frontend, with the facts of the `types.json` beside the fixture when there is one.
-fn supports_for(engine: &(RuleEngine, Vec<FrontendSupport>), file: &Path) -> Vec<FrontendSupport> {
+/// The frontend, with the facts a fixture gets: its `types.json` when it ships one, else the
+/// native facts of the JDK that runs the test. `WARD_NATIVE_FACTS=1` uses the native facts even
+/// beside a `types.json`, to compare the two.
+fn supports_for(
+    engine: &(RuleEngine, Vec<FrontendSupport>),
+    file: &Path,
+    unit: &SourceUnit,
+) -> Vec<FrontendSupport> {
     let types = file.with_file_name("types.json");
-    let json = if types.is_file() {
-        fs::read_to_string(&types).expect("types.json")
+    let forced = std::env::var("WARD_NATIVE_FACTS").is_ok_and(|v| v == "1");
+    let facts: Arc<dyn TypeFacts> = if types.is_file() && !forced {
+        let json = fs::read_to_string(&types).expect("types.json");
+        Arc::new(
+            FixtureTypeFacts::parse(&json).unwrap_or_else(|e| panic!("{}: {e}", types.display())),
+        )
     } else {
-        // A fixture without facts runs with a resolver that knows nothing.
-        "{}".to_owned()
+        native_facts(unit)
     };
-    let facts =
-        FixtureTypeFacts::parse(&json).unwrap_or_else(|e| panic!("{}: {e}", types.display()));
     engine
         .1
         .iter()
-        .map(|support| support.clone().with_type_facts(Arc::new(facts.clone())))
+        .map(|support| support.clone().with_type_facts(Arc::clone(&facts)))
         .collect()
+}
+
+fn native_facts(unit: &SourceUnit) -> Arc<dyn TypeFacts> {
+    let tree = JavaFrontend.parse(unit).tree;
+    let library = Arc::new(JdkImage::from_environment().expect("a JDK to read classes from"));
+    let trees = BTreeMap::from([(unit.path().to_owned(), tree)]);
+    Arc::new(JavaTypeFacts::of(library, trees))
 }
 
 fn positions(
@@ -169,15 +185,17 @@ fn positions(
 ) -> Result<Vec<String>, String> {
     let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
     let name = unit_name(file);
-    let unit = SourceUnit::new(&name, AnalysisLanguage::Java, &text).expect("unit");
-    let supports = supports_for(engine, file);
-    let result = engine.0.run(&[unit], &supports, std::slice::from_ref(rule));
+    let units = [SourceUnit::new(&name, AnalysisLanguage::Java, &text).expect("unit")];
+    let supports = supports_for(engine, file, &units[0]);
+    let result = engine.0.run(&units, &supports, std::slice::from_ref(rule));
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
         return Err("not run".to_owned());
     }
+    let project = engine.0.run_project(&units, &supports, std::slice::from_ref(rule));
     Ok(result
         .findings()
         .iter()
+        .chain(project.iter())
         .filter(|f| f.rule_id() == rule.id())
         .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
         .collect())

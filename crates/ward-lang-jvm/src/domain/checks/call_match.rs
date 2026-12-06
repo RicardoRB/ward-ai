@@ -91,8 +91,16 @@ fn meets(c: &Criteria, ctx: &CallContext, visit: &Visit, types: &UnitTypeFacts) 
             && any_argument_meets(c, call, types)
             && c.text.is_match(&text(call))
             && c.spaced_text.is_match(&spaced_text(call))
-            && (!c.ignored || is_statement(call, visit))
+            && (!c.ignored || (is_statement(call, visit) && !returns_void(target)))
     })
+}
+
+/// Whether the declared return type resolved to `void`.
+fn returns_void(target: &CallTarget) -> bool {
+    target
+        .return_type
+        .as_ref()
+        .is_some_and(|ty| ty.primitive && ty.name == "void")
 }
 
 fn declares(c: &Criteria, target: &CallTarget) -> bool {

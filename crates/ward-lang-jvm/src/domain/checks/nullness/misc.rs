@@ -1,8 +1,10 @@
 //! The rules about where a nullness annotation sits, and about `Optional.get`.
 use super::flow::call;
+use super::optional_receivers;
 use super::syntax::{self, first, simple_name};
 use super::{Unit, hit, written};
 use crate::domain::checks::support::Hit;
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{Visit, text, visits};
 
@@ -128,26 +130,29 @@ pub(super) fn get_on_empty_optional(unit: &Unit<'_>) -> Vec<Hit> {
             hits.push(hit(visit.node, found.receiver));
         }
     }
+    let optionals = optional_receivers::names(unit.root);
     for visit in visits(unit.root, &|kind| kind == "statement") {
-        guarded(visit.node, &mut hits);
+        guarded(visit.node, &optionals, &mut hits);
     }
     hits
 }
 
 /// The `get` calls in the then-branch of `if (!x.isPresent())` or `x.isEmpty()`.
-fn guarded(statement: &SyntaxNode, hits: &mut Vec<Hit>) {
+fn guarded(statement: &SyntaxNode, optionals: &BTreeSet<String>, hits: &mut Vec<Hit>) {
     let parts = &statement.children;
     if parts.len() <= THEN || text(&parts[0]) != "if" {
         return;
     }
     let condition = text(&parts[2]);
-    let Some(name) = absent_name(&condition) else {
+    let Some(name) = absent_name(&condition).filter(|name| optionals.contains(*name)) else {
         return;
     };
     for expression in syntax::expressions(Some(&parts[THEN])) {
         if let Some(found) = call(expression)
             && found.name == "get"
+            && found.args.is_empty()
             && found.receiver == name
+            && !optional_receivers::reassigned_before(&parts[THEN], name, expression)
         {
             hits.push(hit(expression, name));
         }

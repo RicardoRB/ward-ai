@@ -29,6 +29,7 @@ use ward_lang_node::infrastructure::support::{javascript_support, typescript_sup
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_jvm::application::checks::kotlin_taint::kotlin_spec_source;
 use ward_lang_jvm::domain::flow::KotlinControlFlow;
+use super::jvm_types::JvmTypeFactsAdapters;
 use ward_lang_jvm::domain::kotlin_scopes::KotlinScopes;
 use ward_lang_jvm::infrastructure::builtins::KotlinBuiltins;
 use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
@@ -160,7 +161,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
                 .with_capabilities([RuleCapability::Symbols, RuleCapability::Taint])
                 .with_manifests(PYTHON_TEMPLATES.map(str::to_owned)),
             support(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),
-            support(AnalysisLanguage::Java, Arc::new(JavaFrontend)),
+            ward_lang_jvm::infrastructure::support::java_support(Arc::new(JavaFrontend)),
             support(AnalysisLanguage::Kotlin, Arc::new(KotlinFrontend))
                 .with_scopes(Arc::new(KotlinScopes::new(Arc::new(KotlinBuiltins))))
                 .with_flow(Arc::new(KotlinControlFlow))
@@ -186,7 +187,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             Box::new(RustDependencyAdapters),
             Box::new(NodeDependencyAdapters),
         ],
-        type_facts: vec![Box::new(NodeTypeFactsAdapters)],
+        type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters)],
         caches: Box::new(FileAnalysisCaches),
         version: env!("CARGO_PKG_VERSION").to_owned(),
     }
@@ -202,6 +203,19 @@ mod tests {
         assert!(toolkit.catalog_errors.is_empty(), "{:?}", toolkit.catalog_errors);
         assert_eq!(providers().iter().filter(|provider| provider.name() == CORE).count(), 1);
         assert!(CheckRegistry::new(providers()).is_ok());
+    }
+
+    #[test]
+    fn java_runs_taint_and_data_flow_rules_and_has_type_facts_when_a_jdk_is_found() {
+        let toolkit = bundled_toolkit();
+        let java = toolkit.frontends.iter().find(|support| support.language() == AnalysisLanguage::Java).expect("java");
+        assert!(java.flow().is_some());
+        for capability in [RuleCapability::Taint, RuleCapability::Dataflow, RuleCapability::Cfg] {
+            assert!(java.provides(capability), "{capability:?}");
+        }
+        assert!(java.type_facts().is_none(), "the project gives the facts, not the toolkit");
+        let typed: Vec<AnalysisLanguage> = toolkit.type_facts.iter().flat_map(|adapters| adapters.for_project(std::path::Path::new("."))).map(|(language, _)| language).collect();
+        assert_eq!(typed.contains(&AnalysisLanguage::Java), ward_lang_jvm::infrastructure::types::JdkImage::from_environment().is_some());
     }
 
     #[test]

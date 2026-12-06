@@ -10,6 +10,8 @@ use ward_analysis_engine::domain::rule::FactNeed;
 
 const EXPRESSION: &str = "expression";
 const OBJECT: &str = "java.lang.Object";
+/// Types whose variable-arity methods are signature polymorphic: arguments are not spread.
+const POLYMORPHIC: [&str; 2] = ["java.lang.invoke.MethodHandle", "java.lang.invoke.VarHandle"];
 
 fn expressions(root: &SyntaxNode) -> Vec<&SyntaxNode> {
     visits(root, &|kind| kind == EXPRESSION)
@@ -135,19 +137,23 @@ fn spreads_primitive_array(call: &SyntaxNode, types: &UnitTypeFacts) -> bool {
     let Some(target) = types.call_target(&call.span).filter(|t| t.is_varargs) else {
         return false;
     };
-    let Some(last) = target.parameters.last() else {
+    let polymorphic = target
+        .declaring_type
+        .as_ref()
+        .is_some_and(|declaring| POLYMORPHIC.contains(&declaring.name.as_str()));
+    let Some(last) = target.parameters.last().filter(|_| !polymorphic) else {
         return false;
     };
     if last.name != OBJECT || last.array_depth == 0 {
         return false;
     }
-    let first_vararg = target.parameters.len() - 1;
     let arguments = arguments_below(call);
-    arguments.iter().skip(first_vararg).any(|argument| {
-        types
-            .type_of(&argument.span)
-            .is_some_and(|ty| ty.primitive && ty.array_depth > 0)
-    })
+    arguments.len() == target.parameters.len()
+        && arguments.last().is_some_and(|argument| {
+            types
+                .type_of(&argument.span)
+                .is_some_and(|ty| ty.primitive && ty.array_depth > 0)
+        })
 }
 
 /// The arguments of the first method call below `call`, as the Java original reads them.

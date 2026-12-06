@@ -34,11 +34,23 @@ pub trait DependencyAdapters {
     fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport>;
 }
 
+/// The type facts of one language.
+pub type LanguageTypeFacts = (AnalysisLanguage, Arc<dyn TypeFacts>);
+
 /// The native type facts of one or more languages for a project, as 0.12.x's
 /// `AnalysisPorts.nativeTypeFacts` gives them: they read the project's declarations from its root.
 pub trait TypeFactsAdapters {
     /// The facts of each language they answer for the project at `root`.
-    fn for_project(&self, root: &Path) -> Vec<(AnalysisLanguage, Arc<dyn TypeFacts>)>;
+    fn for_project(&self, root: &Path) -> Vec<LanguageTypeFacts>;
+
+    /// The same, for a check whose `java-classpath` is `file`, relative to `root`: the library
+    /// classes it lists are known too. Languages without a classpath answer as `for_project`.
+    ///
+    /// # Errors
+    /// Fails when a language that reads `file` cannot read it.
+    fn for_classpath(&self, root: &Path, _file: &str) -> Result<Vec<LanguageTypeFacts>, WardError> {
+        Ok(self.for_project(root))
+    }
 }
 
 /// Opens the analysis result cache of a project.

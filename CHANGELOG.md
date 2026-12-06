@@ -10,6 +10,7 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ### Fixed
 
+- `ward:java/dereference-nullable` no longer reports a nullable field in a private helper when every call of the helper in the class is preceded by a check of that field: an early return or throw on null, `requireNonNull`, or an `if (field != null)` around the call, also inside a lambda (#948). This differs from NullAway, which reads each method alone. A helper that is not private, is overloaded or used as a method reference, has a call without the check, or whose caller assigns the field keeps the finding.
 - `knip-unlisted`, `knip-files`, `knip-unresolved` and the enum and namespace member checks read the `paths` and `baseUrl` of `tsconfig.json`, with relative `extends` and comments, so an import through an alias such as `@/lib/b` is no unlisted package and its file is reached; an alias that matches no file is reported by `knip-unresolved` (#1035).
 - `knip-files` and `knip-exports` treat a source file that a `package.json` script or a `ward.toml` command names, also as `--config=<file>` or from a workspace through `../`, as an entry point, and `.dependency-cruiser.{js,cjs,mjs}` when dependency-cruiser is a dependency or a command runs it (#1036).
 

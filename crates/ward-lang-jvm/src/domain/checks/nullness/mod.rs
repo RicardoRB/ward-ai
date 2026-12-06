@@ -12,6 +12,8 @@ mod library;
 mod members;
 mod misc;
 mod model;
+mod optional_receivers;
+mod private_guards;
 mod override_pairs;
 mod overrides;
 pub mod plain;
