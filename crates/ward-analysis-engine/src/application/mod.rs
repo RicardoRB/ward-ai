@@ -2,3 +2,4 @@
 
 pub mod rule;
 pub mod selection;
+pub mod toml_error;

@@ -12,7 +12,7 @@ use super::on_path;
 use crate::domain::agent::{FileAction, PlannedFileChange};
 use crate::domain::doctor::java_feature;
 use crate::domain::init::compatibility::{java_warning, resolve, resolved, Candidate, Finding, Outcome, ToolchainSnapshot, GRADLE_CATALOG, JACOCO_ENGINE, JACOCO_MAVEN, MAVEN_CATALOG, PITEST_ENGINE, PITEST_PLUGIN, PIT_MAVEN};
-use crate::domain::init::{Approval, BuildFileChange, GateOmission, GateOption, Preset, ToolchainSetup};
+use crate::domain::init::{Approval, BuildFileChange, ConfigTarget, GateOmission, GateOption, Preset, ToolchainSetup};
 use crate::domain::process::CommandExecutor;
 use crate::domain::project::{BuildTool, Project};
 use regex::Regex;
@@ -454,6 +454,18 @@ fn java_files(directory: &Path) -> Vec<PathBuf> {
 }
 
 impl ToolchainSetup for JvmSetup {
+    /// The rule file an earlier init wrote for Maven Enforcer: a Ward copy is removed, a user's one
+    /// is kept; the plugin entry in pom.xml is the user's to remove.
+    fn config_targets(&self, project: &Project, _preset: Option<Preset>, _gates: &[GateOption]) -> Vec<ConfigTarget> {
+        let file = project.root.join("config").join("enforcer-rules.xml");
+        let Ok(text) = fs::read_to_string(&file) else { return Vec::new() };
+        let rest = "; ward:build/dependency-convergence and ward:build/require-upper-bound replace the Enforcer gate, so remove maven-enforcer-plugin from pom.xml if Ward added it";
+        if text.starts_with("<!-- managed-by: ward preset=") {
+            return vec![ConfigTarget::Remove { file, detail: format!("removed: Ward's earlier config/enforcer-rules.xml{rest}") }];
+        }
+        vec![ConfigTarget::Keep { file, detail: Some(format!("kept: your config/enforcer-rules.xml is no longer used{rest}")) }]
+    }
+
     fn runtime_jdk(&self, project: &Project) -> Option<u32> {
         self.inspect(project).runtime_jdk
     }
@@ -538,6 +550,21 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_ward_enforcer_rule_file_is_removed_and_a_users_one_kept() {
+        let root = std::env::temp_dir().join(format!("ward-enforcer-{}", std::process::id()));
+        fs::create_dir_all(root.join("config")).expect("config dir");
+        let project = Project::new(root.clone(), crate::domain::project::Language::Java, BuildTool::Maven, crate::domain::project::Framework::None);
+        let setup = JvmSetup::new(Rc::new(crate::infrastructure::process::ProcessCommandExecutor));
+        let file = root.join("config").join("enforcer-rules.xml");
+        assert_eq!(setup.config_targets(&project, None, &[]), []);
+        fs::write(&file, "<!-- managed-by: ward preset=strict -->\n<rules/>").expect("ward file");
+        assert!(matches!(&setup.config_targets(&project, None, &[])[..], [ConfigTarget::Remove { detail, .. }] if detail.starts_with("removed: Ward's earlier config/enforcer-rules.xml; ")));
+        fs::write(&file, "<rules/>").expect("user file");
+        assert!(matches!(&setup.config_targets(&project, None, &[])[..], [ConfigTarget::Keep { detail: Some(detail), .. }] if detail.starts_with("kept: your config/enforcer-rules.xml is no longer used; ")));
+        fs::remove_dir_all(root).expect("cleanup");
+    }
 
     #[test]
     fn reads_the_release_and_the_pinned_plugins() {

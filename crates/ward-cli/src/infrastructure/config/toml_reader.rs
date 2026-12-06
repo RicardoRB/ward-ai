@@ -30,7 +30,7 @@ impl ConfigurationReader for TomlConfigurationReader {
 fn parse(text: &str, file: &Path) -> Result<WardConfiguration, WardError> {
     let table: Table = text
         .parse()
-        .map_err(|e: toml::de::Error| WardError::new(format!("Invalid TOML in {}: {}", file.display(), e.message())))?;
+        .map_err(|e: toml::de::Error| WardError::new(format!("Invalid TOML in {}: {}", file.display(), ward_analysis_engine::application::toml_error::describe(text, &e))))?;
     check_version(&table)?;
     reject_unknown_keys(&table)?;
     Ok(WardConfiguration { checks: parse_checks(&table)?, max_findings: max_findings(&table)? })
@@ -151,7 +151,7 @@ mod tests {
 
     #[test]
     fn invalid_toml_names_the_file() {
-        assert!(error("version = ").starts_with("Invalid TOML in ward.toml: "));
+        assert_eq!(error("version = "), "Invalid TOML in ward.toml: Unexpected end of input, expected a value (line 1, column 11)");
     }
 
     #[test]
