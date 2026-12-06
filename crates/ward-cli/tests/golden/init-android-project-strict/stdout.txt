@@ -1,0 +1,16 @@
+Selected quality gate 'compile': AVAILABLE
+Selected quality gate 'tests': AVAILABLE
+Selected quality gate 'build-policy': AVAILABLE
+Selected quality gate 'mutation': AVAILABLE
+Selected quality gate 'android-lint': AVAILABLE
+Selected quality gate 'android-unit-test': AVAILABLE
+Selected quality gate 'android-coverage': AVAILABLE
+Created ROOT/ward.toml
+Updated the Gradle build with tools:
+- info.solidsoft.pitest
+- pitest-junit5
+- android-coverage
+Warning: No module applies the Kotlin JVM plugin, or the Java plugin with Java sources, directly, so the coverage and mutation gates stay in the root build script.
+Wrote Ward section: ROOT/.gitignore
+Wrote Ward section: ROOT/.editorconfig
+No agent integration installed.

@@ -28,6 +28,36 @@ fn placed(dir: &Path) -> bool {
     kotlin_jvm().is_match(&script) || (java().is_match(&script) && has_java_sources(dir))
 }
 
+/// Whether a build script applies the Java or the Kotlin JVM plugin itself.
+pub fn applies_jvm(script: &str) -> bool {
+    java().is_match(script) || kotlin_jvm().is_match(script)
+}
+
+/// The Gradle modules below `root` whose own script applies Kotlin or (with Java sources) Java,
+/// sorted; init places the coverage and mutation gates in each.
+pub fn gradle_kotlin_modules(root: &Path) -> Vec<PathBuf> {
+    jvm::directories_below(root, jvm::MAX_SEARCH_DEPTH).into_iter().filter(|dir| dir != root && !gradle::nested(root, dir) && placed(dir)).collect()
+}
+
+/// The Gradle modules below `root` whose own script applies the Android Gradle Plugin.
+pub fn gradle_android_modules(root: &Path) -> Vec<PathBuf> {
+    gradle::android_modules(root)
+}
+
+/// The Gradle modules with a script that init places nothing in, relative to `root`.
+pub fn gradle_skipped_modules(root: &Path) -> Vec<String> {
+    jvm::directories_below(root, jvm::MAX_SEARCH_DEPTH)
+        .into_iter()
+        .filter(|dir| dir != root && !gradle::nested(root, dir) && gradle::script_file(dir).is_some() && !placed(dir) && !gradle::applies_android(&gradle::script_text(dir)))
+        .map(|dir| dir.strip_prefix(root).unwrap_or(&dir).display().to_string())
+        .collect()
+}
+
+/// Whether the project or its modules have Kotlin sources.
+pub fn has_kotlin_sources(root: &Path) -> bool {
+    jvm::source_languages(root).contains(&crate::domain::project::Language::Kotlin)
+}
+
 /// The module folders below `root`, the root first, each once.
 pub fn jvm_modules(root: &Path) -> Vec<PathBuf> {
     let mut modules = vec![root.to_path_buf()];

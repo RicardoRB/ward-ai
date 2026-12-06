@@ -24,5 +24,6 @@ pub use node::workspace_members as node_workspace_members;
 pub use discovery::FileSystemProjectDiscovery;
 pub use existence::FilePathExistence;
 pub use filesystem::FileSystemProjectInspection;
-pub use jvm_modules::jvm_modules;
+pub use gradle::script_file as gradle_script;
+pub use jvm_modules::{applies_jvm, gradle_android_modules, gradle_kotlin_modules, gradle_skipped_modules, has_kotlin_sources, jvm_modules};
 pub use python::source_roots as python_source_roots;

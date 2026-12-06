@@ -23,6 +23,21 @@ pub fn declaration(kotlin: bool, id: &str, version: &str) -> String {
     if version.is_empty() { base } else { format!("{base} version {}", quote(kotlin, version)) }
 }
 
+/// The root's declaration of a plugin only its modules apply: versioned, `apply false`.
+pub fn module_declaration(kotlin: bool, id: &str, version: &str) -> String {
+    format!("{} apply false", declaration(kotlin, id, version))
+}
+
+/// Turns on AGP's JaCoCo report of the debug unit tests in an Android module; the lint and unit
+/// test gates run AGP's own tasks and need no block.
+pub fn android_coverage(kotlin: bool) -> &'static str {
+    if kotlin {
+        "android {\n    buildTypes {\n        getByName(\"debug\") {\n            enableUnitTestCoverage = true\n        }\n    }\n}\n"
+    } else {
+        "android {\n    buildTypes {\n        debug {\n            enableUnitTestCoverage = true\n        }\n    }\n}\n"
+    }
+}
+
 /// The body of the block whose tool is `tool`, with `version` its engine's version.
 pub fn block(kotlin: bool, tool: &str, version: &str) -> String {
     match tool {

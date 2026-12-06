@@ -1,0 +1,18 @@
+plugins {
+    alias(libs.plugins.android.application)
+}
+
+android {
+    namespace = "dev.sample.app"
+    compileSdk = 35
+}
+
+// Ward-managed quality gate configuration
+android {
+    buildTypes {
+        getByName("debug") {
+            enableUnitTestCoverage = true
+        }
+    }
+}
+

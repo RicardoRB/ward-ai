@@ -308,7 +308,7 @@ impl InitService {
                 Ok(setup) => node::preset_gates(project, self.node_tools(setup, project, Some(preset)).test_gate, preset),
                 Err(_) => Vec::new(),
             },
-            Toolchain::Jvm => jvm::preset_gates(preset),
+            Toolchain::Jvm => jvm::preset_gates(preset, project.framework),
             Toolchain::Rust => rust::preset_gates(preset),
             Toolchain::Dotnet => dotnet::preset_gates(preset),
             Toolchain::Swift => swift::preset_gates(project.build_tool == BuildTool::Xcode),
