@@ -1,11 +1,51 @@
 //! Shared by the unit tests that run a typed check over a rule fixture and its type facts.
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::port::LanguageFrontend;
-use ward_analysis_api::domain::types::UnitTypeFacts;
+use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
+use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::application::rule::parse_type_facts;
 use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_lang_jvm::domain::types::JavaTypeFacts;
+use ward_lang_jvm::infrastructure::types::JdkImage;
+
+const EVERY_FACT: [FactKind; 8] = [
+    FactKind::Type,
+    FactKind::Shape,
+    FactKind::Call,
+    FactKind::Annotations,
+    FactKind::Overrides,
+    FactKind::Throws,
+    FactKind::Constant,
+    FactKind::Members,
+];
+
+fn spans_of(node: &SyntaxNode, into: &mut BTreeSet<Span>) {
+    into.insert(node.span);
+    node.children.iter().for_each(|child| spans_of(child, into));
+}
+
+/// The facts of `source` of the fixture of `rule`: its `types.json` when it ships one, else the
+/// native facts of the JDK that runs the test, asked for every span of the tree.
+pub fn facts_of(rule: &str, source: &str) -> UnitTypeFacts {
+    if let Some(json) = fixture(rule, "types.json") {
+        return parse_type_facts(&json).expect("facts");
+    }
+    let unit = SourceUnit::new("A.java", AnalysisLanguage::Java, source).expect("unit");
+    let tree = JavaFrontend.parse(&unit).tree;
+    let mut spans = BTreeSet::new();
+    spans_of(&tree, &mut spans);
+    let library = Arc::new(JdkImage::from_environment().expect("a JDK to read classes from"));
+    let trees = BTreeMap::from([(unit.path().to_owned(), tree)]);
+    let answered = JavaTypeFacts::of(library, trees).facts_of(
+        &unit,
+        &spans.into_iter().collect::<Vec<_>>(),
+        &BTreeSet::from(EVERY_FACT),
+    );
+    (*answered).clone()
+}
 
 pub fn fixture(rule: &str, file: &str) -> Option<String> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -21,9 +61,8 @@ where
     F: Fn(&SyntaxNode, &UnitTypeFacts) -> Vec<Span>,
 {
     let source = fixture(rule, "violating.java").expect("violating fixture");
-    let json = fixture(rule, "types.json").unwrap_or_else(|| "{}".to_owned());
     let facts = if with_facts {
-        parse_type_facts(&json).expect("facts")
+        facts_of(rule, &source)
     } else {
         UnitTypeFacts::default()
     };
