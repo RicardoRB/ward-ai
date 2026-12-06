@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::{ControlFlowLowering, LanguageFrontend, ScopeAnalysis};
+use ward_analysis_api::domain::port::{ControlFlowLowering, LanguageFrontend, ScopeAnalysis, TypeFacts};
 use ward_analysis_engine::application::rule::{
     CheckProvider, CheckRegistry, DeclarativeRuleMatcher, FixtureTypeFacts, FrontendSupport,
     ModifierTables, RuleEngine, RuleFile, parse_modifier_table,
@@ -26,6 +26,9 @@ const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 fn repository() -> PathBuf {
     Path::new(ROOT).join("../..")
 }
+
+/// Gives the native type facts of one unit.
+pub type NativeFacts = fn(&SourceUnit) -> Arc<dyn TypeFacts>;
 
 /// What differs between the JVM languages a fixture run covers.
 pub struct Language {
@@ -42,6 +45,8 @@ pub struct Language {
     pub scopes: Option<Arc<dyn ScopeAnalysis>>,
     /// The control-flow lowering of the language, if the rules read graphs.
     pub flow: Option<Arc<dyn ControlFlowLowering>>,
+    /// The native type facts of a unit alone, for the run that replaces each `types.json` by them.
+    pub native: Option<NativeFacts>,
 }
 
 fn rule_files(language: &Language) -> Vec<PathBuf> {
@@ -94,6 +99,8 @@ struct Engine {
     supports: Vec<FrontendSupport>,
     language: AnalysisLanguage,
     extension: &'static str,
+    /// The native facts that replace each `types.json`, in the native run.
+    native: Option<NativeFacts>,
 }
 
 struct Modifiers(ModifierTable);
@@ -125,6 +132,7 @@ fn engine(language: &Language, registry: CheckRegistry) -> Engine {
         supports: vec![support],
         language: language.language,
         extension: language.extension,
+        native: None,
     }
 }
 
@@ -169,19 +177,24 @@ fn unit_name(file: &Path) -> String {
     fs::read_to_string(named).map_or(fixture, |text| text.trim().to_owned())
 }
 
-/// The frontend, with the facts of the `types.json` beside the fixture when there is one.
-fn supports_for(engine: &Engine, file: &Path) -> Vec<FrontendSupport> {
+/// The frontend, with the facts of the `types.json` beside the fixture when there is one, or the
+/// native facts of the unit in their place in the native run.
+fn supports_for(engine: &Engine, file: &Path, unit: &SourceUnit) -> Vec<FrontendSupport> {
     let types = file.with_file_name("types.json");
     if !types.is_file() {
         return engine.supports.clone();
     }
-    let json = fs::read_to_string(&types).expect("types.json");
-    let facts =
-        FixtureTypeFacts::parse(&json).unwrap_or_else(|e| panic!("{}: {e}", types.display()));
+    let facts: Arc<dyn TypeFacts> = match engine.native {
+        Some(native) => native(unit),
+        None => {
+            let json = fs::read_to_string(&types).expect("types.json");
+            Arc::new(FixtureTypeFacts::parse(&json).unwrap_or_else(|e| panic!("{}: {e}", types.display())))
+        }
+    };
     engine
         .supports
         .iter()
-        .map(|support| support.clone().with_type_facts(Arc::new(facts.clone())))
+        .map(|support| support.clone().with_type_facts(Arc::clone(&facts)))
         .collect()
 }
 
@@ -189,7 +202,7 @@ fn positions(engine: &Engine, rule: &RuleDefinition, file: &Path) -> Result<Vec<
     let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
     let name = unit_name(file);
     let unit = SourceUnit::new(&name, engine.language, &text).expect("unit");
-    let supports = supports_for(engine, file);
+    let supports = supports_for(engine, file, &unit);
     let result = engine
         .rules
         .run(&[unit], &supports, std::slice::from_ref(rule));
@@ -265,12 +278,30 @@ fn run_case(
 
 /// Runs every implemented rule of `language` on its fixtures and fails on any rule that differs.
 pub fn run(language: &Language) {
+    let failures = run_with(language, false);
+    assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
+}
+
+/// Runs every implemented rule of `language` whose fixtures ship a `types.json`, with the native
+/// facts of the language in its place. It fails unless exactly the rules of `limited` differ: the
+/// rules whose fixtures 0.12.x's native facts did not type either, each with its reason.
+pub fn run_native(language: &Language, limited: &[(&str, &str)]) {
+    let failures = run_with(language, true);
+    let failing: Vec<&str> = failures.iter().filter_map(|failure| failure.split(": ").next()).collect();
+    let expected: Vec<&str> = limited.iter().map(|(rule, _)| *rule).collect();
+    assert_eq!(failing, expected, "failing from native facts:\n{}", failures.join("\n"));
+}
+
+fn run_with(language: &Language, native: bool) -> Vec<String> {
     let registry = CheckRegistry::new((language.providers)()).expect("registry");
     let known: Vec<String> = registry.names().iter().map(|n| (*n).to_owned()).collect();
     let only: Vec<String> = std::env::var("WARD_FIXTURES_CHECK")
         .map(|v| v.split(',').map(str::to_owned).collect())
         .unwrap_or_default();
-    let engine = engine(language, registry);
+    let mut engine = engine(language, registry);
+    if native {
+        engine.native = Some(language.native.expect("native facts for the native run"));
+    }
     let mut tally: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     let mut failures = Vec::new();
     let mut pending = 0;
@@ -281,6 +312,9 @@ pub fn run(language: &Language) {
         let check = check_of(&rule);
         let directory = fixtures_of(&rule);
         if !directory.is_dir() || (!only.is_empty() && !only.contains(&check)) {
+            continue;
+        }
+        if native && !directory.join("types.json").is_file() {
             continue;
         }
         if check.is_empty() {
@@ -318,10 +352,6 @@ pub fn run(language: &Language) {
     eprintln!(
         "fixtures pending (check not ported): {pending}; awaiting a view: {awaiting}; other matchers: {other}"
     );
-    assert!(
-        failures.is_empty(),
-        "{} failing:\n{}",
-        failures.len(),
-        failures.join("\n")
-    );
+    failures.sort();
+    failures
 }
