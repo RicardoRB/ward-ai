@@ -463,3 +463,36 @@ fn declared_types_and_floating_constants_are_facts() {
     let facts = probe.at(&span);
     assert_eq!(facts.constant(&span), Some(&ConstantValue::Double(3.0)));
 }
+
+#[test]
+fn a_class_header_names_the_shape_of_its_superclass() {
+    let text = "class Impl extends Shape {\n}\nabstract class Shape {\n}\n";
+    let probe = Probe::of(text);
+    let at = text.find("Shape").unwrap();
+    let span = ward_analysis_api::domain::ir::Span::from_byte_range(text, at..at + "Shape".len()).unwrap();
+
+    let shape = probe.at(&span).shape_of(&span).cloned().expect("shape");
+
+    assert!(shape.is_abstract);
+}
+
+#[test]
+fn a_call_with_explicit_type_arguments_has_a_target() {
+    let text = "class S {\n  String run(String v) {\n    return U.<String>pick(v);\n  }\n}\nclass U {\n  static <T> T pick(T v) {\n    return v;\n  }\n}\n";
+    let probe = Probe::of(text);
+
+    let call = probe.call("U.<String>pick(v)").expect("call");
+
+    assert_eq!(call.name, "pick");
+}
+
+#[test]
+fn the_override_of_an_interface_method_is_a_fact_of_its_declaration() {
+    let text = "interface A {\n  void go();\n}\ninterface B extends A {\n  default void go() {}\n}\n";
+    let probe = Probe::of(text);
+    let span = probe.span("default void go() {}");
+
+    let overrides = probe.at(&span).at(&span).overrides.clone();
+
+    assert_eq!(overrides.len(), 1);
+}

@@ -117,6 +117,7 @@ impl Typer {
         let saved = std::mem::replace(&mut self.scope, decl.scope.clone());
         let outer = self.annotations.clone();
         self.annotations = decl.class.annotations.iter().chain(&outer).cloned().collect();
+        self.note_header_types(decl.node);
         decl.members.iter().for_each(|member| self.visit_member(member, decl));
         decl.nested.iter().for_each(|inner| self.visit_class(inner));
         self.annotations = outer;
@@ -135,6 +136,9 @@ impl Typer {
             };
             self.declare(member.outer, &info);
             self.declare(member.node, &info);
+            if let Some(wrapper) = member.wrapper {
+                self.declare(wrapper, &info);
+            }
         }
         self.frames.push(member.params.iter().map(|v| (v.name.clone(), v.ty.clone())).collect());
         if let Some(body) = member.body {
@@ -153,6 +157,14 @@ impl Typer {
             self.record(node, &typed);
         }
         node.children.iter().for_each(|part| self.note_types(part));
+    }
+
+    /// Records the types a class header names (`extends`, `implements`, `permits`), in the scope
+    /// of the class, so a rule can ask for the shape of a superclass where it is written.
+    fn note_header_types(&mut self, class: &SyntaxNode) {
+        for part in class.children.iter().filter(|part| matches!(part.kind.as_str(), "typeType" | "typeList")) {
+            self.note_types(part);
+        }
     }
 
     pub(super) fn declare(&mut self, node: &SyntaxNode, info: &DeclInfo) {

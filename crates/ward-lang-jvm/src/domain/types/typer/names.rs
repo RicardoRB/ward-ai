@@ -52,6 +52,12 @@ impl Typer {
         if right.kind == "methodCall" {
             return self.qualified_call(&qualifier, right);
         }
+        if right.kind == "explicitGenericInvocation" {
+            // shortcut: the explicit type arguments are not bound, inference types the call as
+            // without them; bind them if a rule needs the declared instantiation.
+            return child(right, "explicitGenericInvocationSuffix")
+                .map_or_else(Typed::default, |suffix| self.qualified_call(&qualifier, suffix));
+        }
         if right.kind != "identifier" {
             return Typed::default();
         }
