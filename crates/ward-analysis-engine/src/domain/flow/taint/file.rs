@@ -87,8 +87,9 @@ fn prepare_with(
     let checked = methods.clone();
     let lookups = Lookups::over(&checked, graphs, related, spec);
     let typing = typed_calls::typing(&checked);
+    let checking = guarded_calls::checking(&checked);
     let guards = |graph: &ControlFlowGraph| {
-        let typed = typed_calls::apply(&guarded_calls::apply(graph, &checked), &typing);
+        let typed = typed_calls::apply(&guarded_calls::apply(graph, &checking), &typing);
         if members { lookups.apply(&typed) } else { typed }
     };
     let methods: BTreeMap<String, LocalMethod> = methods
@@ -117,27 +118,33 @@ fn reachable(
     own: &[ControlFlowGraph],
 ) -> BTreeMap<String, LocalMethod> {
     let declared = LocalMethod::index_external(related);
+    // Grouped by `name/arity` once, so each called name reads its own methods, in key order,
+    // instead of scanning every declared method; only a method that is reached is copied.
+    let mut by_name: BTreeMap<&str, Vec<(&String, &ControlFlowGraph)>> = BTreeMap::new();
+    for (key, (name_key, graph)) in &declared {
+        by_name.entry(name_key.as_str()).or_default().push((key, *graph));
+    }
     let mut found: BTreeMap<String, LocalMethod> = BTreeMap::new();
     let mut pending: BTreeSet<String> = called.clone();
     let mut visited: BTreeSet<String> = BTreeSet::new();
     let own_keys: BTreeSet<String> = own
         .iter()
-        .filter_map(LocalMethod::parse)
-        .map(|method| method.key())
+        .filter_map(LocalMethod::signature)
+        .map(|signature| signature.name_key())
         .collect();
     while let Some(name) = pending.pop_first() {
         if !visited.insert(name.clone()) {
             continue;
         }
-        for (key, method) in declared
-            .iter()
-            .filter(|(_, method)| method.name_key() == name)
-        {
+        for &(key, graph) in by_name.get(name.as_str()).into_iter().flatten() {
             if found.contains_key(key) || own_keys.contains(key) {
                 continue;
             }
-            pending.extend(call_keys(std::slice::from_ref(&method.graph)));
-            found.insert(key.clone(), method.clone());
+            let Some(method) = LocalMethod::parse(graph) else {
+                continue;
+            };
+            pending.extend(call_keys(std::slice::from_ref(graph)));
+            found.insert(key.clone(), method.into_external(false));
         }
     }
     found

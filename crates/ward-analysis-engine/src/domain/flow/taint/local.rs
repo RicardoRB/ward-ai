@@ -12,6 +12,21 @@ const PACKAGE_END: char = ':';
 /// The annotation of the parameter site that a summary run adds.
 pub(super) const MARK: &str = "ward:tainted-parameter";
 
+/// The name, owner and arity of a method, read from the body name of its graph without copying
+/// the graph.
+pub(super) struct Signature {
+    pub name: String,
+    pub owner: String,
+    pub arity: usize,
+}
+
+impl Signature {
+    /// `name/arity`.
+    pub(super) fn name_key(&self) -> String {
+        LocalMethod::key_of(&self.name, self.arity)
+    }
+}
+
 /// A method with a graph.
 #[derive(Debug, Clone)]
 pub(super) struct LocalMethod {
@@ -53,23 +68,26 @@ impl LocalMethod {
         }
     }
 
-    /// Indexes the graphs of other files by owner, name and arity, leaving out the ambiguous ones
-    /// and the methods with no owner.
-    pub(super) fn index_external(graphs: &[ControlFlowGraph]) -> BTreeMap<String, Self> {
-        let mut found: BTreeMap<String, Self> = BTreeMap::new();
+    /// Indexes the graphs of other files by their external key `owner#name/arity`, with the
+    /// `name/arity` of each, leaving out the ambiguous ones and the methods with no owner. The
+    /// graphs are borrowed: a caller copies only the methods it reads.
+    pub(super) fn index_external(
+        graphs: &[ControlFlowGraph],
+    ) -> BTreeMap<String, (String, &ControlFlowGraph)> {
+        let mut found: BTreeMap<String, (String, &ControlFlowGraph)> = BTreeMap::new();
         let mut ambiguous = BTreeSet::new();
-        for method in graphs
+        for (signature, graph) in graphs
             .iter()
-            .filter_map(Self::parse)
-            .filter(|method| !method.owner.is_empty())
-            .map(|method| method.into_external(false))
+            .filter_map(|graph| Self::signature(graph).map(|signature| (signature, graph)))
+            .filter(|(signature, _)| !signature.owner.is_empty())
         {
-            match found.entry(method.key()) {
+            let name_key = signature.name_key();
+            match found.entry(format!("{}#{name_key}", signature.owner)) {
                 Entry::Occupied(taken) => {
                     ambiguous.insert(taken.key().clone());
                 }
                 Entry::Vacant(free) => {
-                    free.insert(method);
+                    free.insert((name_key, graph));
                 }
             }
         }
@@ -79,6 +97,19 @@ impl LocalMethod {
 
     /// The method that `graph` is the body of, when its body name has the form.
     pub(super) fn parse(graph: &ControlFlowGraph) -> Option<Self> {
+        let Signature { name, owner, arity } = Self::signature(graph)?;
+        Some(Self {
+            name,
+            owner,
+            arity,
+            graph: graph.clone(),
+            external: false,
+            bare: false,
+        })
+    }
+
+    /// The signature of the method that `graph` is the body of, when its body name has the form.
+    pub(super) fn signature(graph: &ControlFlowGraph) -> Option<Signature> {
         let body = graph.body();
         let (head, declared) = split_arity(body);
         let (scope, name) = head.rsplit_once('#').unwrap_or(("", head));
@@ -92,23 +123,25 @@ impl LocalMethod {
         if head.contains('#') && scope.is_empty() && !head.starts_with('#') {
             return None;
         }
-        let owner = owner_of_scope(scope);
-        let method = Self {
+        let arity = declared.unwrap_or_else(|| {
+            graph
+                .blocks()
+                .iter()
+                .flat_map(|block| block.accesses.iter())
+                .filter(|access| access.kind == AccessKind::Parameter)
+                .count()
+        });
+        Some(Signature {
             name: name.to_owned(),
-            owner,
-            arity: 0,
-            graph: graph.clone(),
-            external: false,
-            bare: false,
-        };
-        let arity = declared.unwrap_or_else(|| method.parameters().len());
-        Some(Self { arity, ..method })
+            owner: owner_of_scope(scope),
+            arity,
+        })
     }
 
     /// The owner of the method that `graph` is the body of, when it has one.
     pub(super) fn owner_of(graph: &ControlFlowGraph) -> Option<String> {
-        Self::parse(graph)
-            .map(|method| method.owner)
+        Self::signature(graph)
+            .map(|signature| signature.owner)
             .filter(|owner| !owner.is_empty())
     }
 
