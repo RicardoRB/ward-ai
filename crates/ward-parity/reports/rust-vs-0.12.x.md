@@ -175,11 +175,12 @@ zero. The reference to use is the jar CLI on the same tree: `ward-parity corpora
 ward-cli/target/ward.jar" ...`.
 
 Rust CLI against jar CLI, same tree, same rules: got, Juice Shop, Python, Flask, Swift and Kotlin all
-**identical** per rule. Java: see the note at the end of this section.
+**identical** per rule. Java (jar CLI on the same tree, Rust finished in under the 2400 s limit): **2 rules differ**, nothing else:
+`java/line-length` jar CLI 17187, Rust 17188; `java/public-member-in-non-public-type` jar CLI 9250, Rust 9251.
 
-The two Java rules that are off by one between Rust and the jar (`line-length` 17187/17188 and
-`public-member-in-non-public-type` 9250/9251) stay as the jar reports them; those two lines change if the jar turns
-out to be wrong.
+The two Java rules that are off by one stay as the jar's smoke test reports them (`line-length` 17188,
+`public-member-in-non-public-type` 9251), which is what Rust gives; the jar CLI gives one less on each. The report
+lines change if the other session decides the jar is wrong.
 
 ### The candidate job
 
