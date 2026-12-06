@@ -16,7 +16,6 @@ ward:javascript/no-delete | documentation/examples/h2c.js:12 | tp | the delete o
 ward:javascript/no-for-in | documentation/examples/h2c.js:21 | tp | a for-in loop
 ward:javascript/no-process-env | documentation/examples/advanced-creation.js:113 | tp | process.env is read directly
 ward:javascript/no-process-env | documentation/examples/gh-got.js:23 | tp | process.env is read directly
-ward:javascript/no-unused-function-parameters | documentation/examples/h2c.js:42 | tp | the first parameter of the callback is not used
 ward:javascript/no-use-before-define | documentation/examples/uppercase-headers.js:58 | tp | the name is used in a function that is written above the declaration of the name
 ward:javascript/no-use-before-define | documentation/examples/uppercase-headers.js:70 | tp | the name is used in a function that is written above the declaration of the name
 ward:typescript/cleartext-transport | test/abort.ts:494 | un | a plain HTTP URL of a host that the test never reaches or that does not exist
