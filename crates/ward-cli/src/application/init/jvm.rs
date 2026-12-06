@@ -1,7 +1,7 @@
 //! The gates init offers a Maven or Gradle project and the presets that select them.
 
 use crate::domain::init::{GateOption, Preset};
-use crate::domain::project::{BuildTool, Project};
+use crate::domain::project::{BuildTool, Framework, Project};
 
 const STANDARD: [&str; 3] = ["compile", "tests", "coverage"];
 const STRICT: [&str; 5] = ["compile", "tests", "coverage", "build-policy", "mutation"];
@@ -10,6 +10,8 @@ const STRICT_COVERAGE: u32 = 85;
 const STRICT_BRANCHES: u32 = 75;
 const CUSTOM_COVERAGE: u32 = 80;
 const GRADLE_MUTATION: u32 = 60;
+const ANDROID_COVERAGE: u32 = 80;
+const ANDROID_GATES: [&str; 3] = ["android-lint", "android-unit-test", "android-coverage"];
 const COVERAGE_NOTE: &str = " (the minimum is configured in ward.toml; the build writes the JaCoCo XML report.)";
 
 /// What the gate commands depend on besides the project.
@@ -46,6 +48,13 @@ impl JvmTools<'_> {
             self.option("coverage", "jacocoTestReport", "jacoco:report", COVERAGE_NOTE, self.coverage()),
             self.option("mutation", "pitest", "pitest:mutationCoverage", "", self.mutation()),
         ];
+        // An Android root build has no JaCoCo task, so AGP's own gates replace the coverage gate.
+        if self.project.framework == Framework::Android {
+            gates.retain(|gate| gate.id != "coverage");
+            gates.push(self.option("android-lint", "lintDebug", "lintDebug", "", Vec::new()));
+            gates.push(self.option("android-unit-test", "testDebugUnitTest", "testDebugUnitTest", "", Vec::new()));
+            gates.push(self.option("android-coverage", "createDebugUnitTestCoverageReport", "createDebugUnitTestCoverageReport", "", vec![("minimum".to_owned(), ANDROID_COVERAGE.to_string())]));
+        }
         gates.push(GateOption::native("build-policy", ""));
         if self.release_tag {
             gates.push(GateOption::native("api-compat", "compares sources with the latest release tag; needs full Git history and tags"));
@@ -74,8 +83,12 @@ impl JvmTools<'_> {
 }
 
 /// The gates a preset selects for a JVM project.
-pub fn preset_gates(preset: Preset) -> Vec<&'static str> {
-    if Preset::strict_gates(Some(preset)) { STRICT.to_vec() } else { STANDARD.to_vec() }
+pub fn preset_gates(preset: Preset, framework: Framework) -> Vec<&'static str> {
+    let gates = if Preset::strict_gates(Some(preset)) { STRICT.to_vec() } else { STANDARD.to_vec() };
+    if framework != Framework::Android {
+        return gates;
+    }
+    gates.into_iter().filter(|gate| *gate != "coverage").chain(ANDROID_GATES).collect()
 }
 
 #[cfg(test)]
@@ -100,6 +113,9 @@ mod tests {
         assert_eq!(gates[3].settings, [("minimum".to_owned(), "60".to_owned())]);
         assert_eq!(gates[5].id, "api-compat");
         assert_eq!(JvmTools { project: &maven, preset: None, available: false, release_tag: false }.gates()[0].availability, "Maven is unavailable; install Maven or add a Maven Wrapper before running this gate.");
-        assert_eq!(preset_gates(Preset::Agent).len(), 5);
+        assert_eq!(preset_gates(Preset::Agent, Framework::None).len(), 5);
+        assert_eq!(preset_gates(Preset::Standard, Framework::Android), ["compile", "tests", "android-lint", "android-unit-test", "android-coverage"]);
+        let android = Project::new(PathBuf::from("/p"), Language::Kotlin, BuildTool::Gradle, Framework::Android);
+        assert_eq!(ids_and_commands(&android, None)[2..6], ["mutation gradle pitest", "android-lint gradle lintDebug", "android-unit-test gradle testDebugUnitTest", "android-coverage gradle createDebugUnitTestCoverageReport"]);
     }
 }

@@ -141,6 +141,20 @@ pub fn lists_by_pattern(root: &Path, candidate: &Path) -> bool {
     globs::matches_any(&patterns(root, &manifest(root)), root, candidate)
 }
 
+/// The members of `root`'s workspace that hold another language's build file, sorted: each is that
+/// language's project, which init configures on its own.
+pub fn own_language_member_directories(root: &Path) -> Vec<std::path::PathBuf> {
+    let patterns = patterns(root, &manifest(root));
+    if patterns.is_empty() {
+        return Vec::new();
+    }
+    let mut dirs = Vec::new();
+    walk(root, MAX_SEARCH_DEPTH, &mut dirs);
+    dirs.retain(|dir| !dir.to_string_lossy().contains("node_modules") && has_other_build_file(dir) && globs::matches_any(&patterns, root, dir) && has_project_file(dir));
+    dirs.sort();
+    dirs
+}
+
 /// Whether `candidate` is a workspace member of `root`: a package that no other language builds.
 pub fn is_member(root: &Path, candidate: &Path) -> bool {
     has_project_file(candidate) && !has_other_build_file(candidate) && lists_by_pattern(root, candidate)

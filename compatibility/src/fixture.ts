@@ -3,7 +3,6 @@ import {
   appendFileSync,
   constants,
   cpSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
   rmSync,
@@ -25,28 +24,18 @@ export interface WardLauncher {
 }
 
 /**
- * Resolves the built Ward launcher: an explicit WARD_COMPAT_WARD executable, the
- * native image, or the packaged JAR. Fixtures always use real Ward output, never templates.
+ * Resolves the built Ward launcher: an explicit WARD_COMPAT_WARD executable, else the newest of the
+ * cargo release and debug binaries. Fixtures always use real Ward output, never templates.
  */
 export function wardLauncher(env: Record<string, string | undefined>): WardLauncher | undefined {
   const explicit = env.WARD_COMPAT_WARD;
   if (explicit) return executable(explicit) ? { argv: [explicit] } : undefined;
-  // Use the most recently built launcher so a stale native image never stands in for a newer JAR.
-  const candidates: {
-    argv: string[];
-    built: number
-  } [] = [];
-  const native = join(REPO_ROOT, "ward-cli", "target", "ward");
-  if (executable(native)) candidates.push({ argv: [native], built: statSync(native).mtimeMs });
-  const jar = join(REPO_ROOT, "ward-cli", "target", "ward.jar");
-  const java = env.JAVA_HOME ? join(env.JAVA_HOME, "bin", "java") : "/usr/bin/java";
-  if (executable(java) && existsSync(jar)) candidates.push({
-    argv: [java, "-jar", jar],
-    built: statSync(jar).mtimeMs
-  });
-  candidates.sort((a, b) => b.built - a.built);
-  if (candidates.length > 0) return { argv: candidates[0].argv };
-  return undefined;
+  // Use the most recently built binary so a stale release build never stands in for a newer debug one.
+  const built = ["release", "debug"]
+  .map((profile) => join(REPO_ROOT, "target", profile, "ward"))
+  .filter(executable)
+  .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+  return built.length > 0 ? { argv: [built[0]] } : undefined;
 }
 
 export interface Fixture {

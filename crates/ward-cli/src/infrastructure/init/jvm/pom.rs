@@ -177,6 +177,21 @@ pub fn replace_plugin_version(pom: &str, artifact: &str, current: &str, selected
     Ok(None)
 }
 
+/// Whether the project-level `<build><plugins>` declares `artifact`.
+pub fn has_project_plugin(pom: &str, artifact: &str) -> Result<bool, String> {
+    let Some(plugins) = child(pom, project(pom)?, BUILD)?.map(|build| child(pom, build, PLUGINS)).transpose()?.flatten() else { return Ok(false) };
+    let mut tag = next_tag(pom, plugins.open_end, plugins.close_start)?;
+    while let Some(open) = tag {
+        let plugin = element(pom, &open, plugins)?;
+        if child(pom, plugin, "artifactId")?.is_some_and(|id| text(pom, id) == artifact) {
+            return Ok(true);
+        }
+        let end = if plugin.self_closing { plugin.open_end } else { skip_past(pom, plugin.close_start, ">")? };
+        tag = next_tag(pom, end, plugins.close_start)?;
+    }
+    Ok(false)
+}
+
 fn text(xml: &str, element: Element) -> &str {
     xml[element.open_end..element.close_start].trim()
 }
@@ -206,5 +221,6 @@ mod tests {
         assert_eq!(replace_plugin_version(pinned, "a", "1", "2").unwrap().unwrap(), pinned.replace("<version>1<", "<version>2<"));
         assert_eq!(replace_plugin_version(pinned, "a", "9", "2"), Err("Could not safely update managed Maven plugin a.".to_owned()));
         assert_eq!(replace_plugin_version(pinned, "c", "1", "2"), Ok(None));
+        assert_eq!((has_project_plugin(pinned, "a"), has_project_plugin(pinned, "c"), has_project_plugin("<project/>", "a")), (Ok(true), Ok(false), Err("Cannot safely update pom.xml: missing <project> element.".to_owned())));
     }
 }

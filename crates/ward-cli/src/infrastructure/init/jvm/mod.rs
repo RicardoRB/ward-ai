@@ -14,12 +14,13 @@ use crate::domain::doctor::java_feature;
 use crate::domain::init::compatibility::{java_warning, resolve, resolved, Candidate, Finding, Outcome, ToolchainSnapshot, GRADLE_CATALOG, JACOCO_ENGINE, JACOCO_MAVEN, MAVEN_CATALOG, PITEST_ENGINE, PITEST_PLUGIN, PIT_MAVEN};
 use crate::domain::init::{Approval, BuildFileChange, GateOmission, GateOption, Preset, ToolchainSetup};
 use crate::domain::process::CommandExecutor;
-use crate::domain::project::{BuildTool, Framework, Project};
+use crate::domain::project::{BuildTool, Project};
 use regex::Regex;
 use std::cell::RefCell;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use crate::infrastructure::project::{applies_jvm, gradle_android_modules, gradle_kotlin_modules, gradle_script, gradle_skipped_modules, has_kotlin_sources, maven_java_modules, maven_skipped_modules};
 use ward_native_gates::domain::build_policy::maven_lifecycle::for_packaging;
 
 const DEFAULT_PACKAGE: &str = "com.example";
@@ -53,12 +54,14 @@ struct Edit {
     tools: Vec<String>,
     details: Vec<String>,
     warnings: Vec<String>,
+    /// The module build files of a multi-module build, each with what init adds to it.
+    modules: Vec<Edit>,
 }
 
 impl Edit {
     fn read(file: PathBuf, build_tool: &str) -> Result<Edit, String> {
         let original = fs::read_to_string(&file).map_err(|error| format!("Could not configure {build_tool} tools in {}: {error}", file.display()))?;
-        Ok(Edit { file, content: original.clone(), original, tools: Vec::new(), details: Vec::new(), warnings: Vec::new() })
+        Ok(Edit { file, content: original.clone(), original, tools: Vec::new(), details: Vec::new(), warnings: Vec::new(), modules: Vec::new() })
     }
 }
 
@@ -100,12 +103,14 @@ impl JvmSetup {
     }
 
     fn findings(&self, project: &Project, gates: &[&str]) -> Result<Vec<Finding>, String> {
+        if project.build_tool == BuildTool::Maven {
+            unreadable_pom(&fs::read_to_string(project.root.join("pom.xml")).unwrap_or_default()).map_or(Ok(()), Err)?;
+        }
         let tools: Vec<&str> = gates.iter().flat_map(|gate| gate_tools(project.build_tool, gate)).copied().collect();
         resolved(&self.inspect(project), catalog(project.build_tool), &tools)
     }
 
     fn compute(&self, project: &Project, gates: &[GateOption], preset: Option<Preset>, approve: Approval) -> Result<Edit, String> {
-        refuse_unported(project)?;
         let selected: Vec<&str> = gates.iter().map(|gate| gate.id.as_str()).collect();
         let findings = self.findings(project, &selected)?;
         let warning = self.inspect(project).runtime_jdk.and_then(java_warning);
@@ -113,20 +118,21 @@ impl JvmSetup {
     }
 }
 
-/// Multi-module and Android builds need the module placement 0.12.x has; this build refuses them.
-fn refuse_unported(project: &Project) -> Result<(), String> {
-    let root = &project.root;
-    let modules = if project.build_tool == BuildTool::Maven {
-        fs::read_to_string(root.join("pom.xml")).is_ok_and(|pom| pom.contains("<modules>"))
+/// Why 0.12.x's parser rejects `pom` before init writes anything, in the parser's words for the
+/// cases a user meets: a DOCTYPE, an undeclared entity, a truncated document.
+fn unreadable_pom(pom: &str) -> Option<String> {
+    let problem = if pom.contains("<!DOCTYPE") {
+        "DOCTYPE is disallowed when the feature \"http://apache.org/xml/features/disallow-doctype-decl\" set to true.".to_owned()
+    } else if let Some(entity) = Regex::new(r"&([A-Za-z_][\w.-]*);").ok()?.captures_iter(pom).map(|found| found[1].to_owned()).find(|name| !["amp", "lt", "gt", "quot", "apos"].contains(&name.as_str())) {
+        format!("The entity \"{entity}\" was referenced, but not declared.")
     } else {
-        ["settings.gradle", "settings.gradle.kts"].iter().filter_map(|name| fs::read_to_string(root.join(name)).ok()).any(|settings| Regex::new(r"(?m)^\s*include\b").is_ok_and(|pattern| pattern.is_match(&settings)))
+        match ward_native_gates::infrastructure::xml::parse(pom) {
+            Ok(_) => return None,
+            Err(message) if message == "unclosed element" || message == "no root element" => "XML document structures must start and end within the same entity.".to_owned(),
+            Err(message) => message,
+        }
     };
-    let kind = match (modules, project.framework) {
-        (_, Framework::Android) => "an Android",
-        (true, _) => "a multi-module",
-        _ => return Ok(()),
-    };
-    Err(format!("ward init for {kind} {} build is not available in the Rust build yet; use Ward 0.12.x for it.", project.build_tool.display_name()))
+    Some(format!("Could not inspect Maven compatibility metadata: {problem}"))
 }
 
 fn finding<'a>(findings: &'a [Finding], tool: &str) -> Option<&'a Finding> {
@@ -143,40 +149,98 @@ fn maven_edit(project: &Project, selected: &[&str], findings: &[Finding], warnin
         edit.warnings.push(warning.clone());
         edit.details.push(warning);
     }
+    for module in maven_java_modules(&project.root) {
+        edit.modules.push(Edit::read(module.join("pom.xml"), "Maven")?);
+    }
+    log::info!("event=maven-module-placement modules={}", edit.modules.len());
     for (gate, artifact, snippet) in MAVEN_TOOLS.iter().filter(|(gate, _, _)| selected.contains(gate)) {
         if let Some(reason) = unavailable(findings, BuildTool::Maven, gate) {
             edit.warnings.push(format!("{gate} omitted: {reason}"));
             continue;
         }
-        let presetted = *gate == "mutation" && Preset::strict_gates(preset);
-        let found = finding(findings, artifact);
-        if pom::declares(&edit.content, artifact) {
-            match found {
-                Some(found) if found.changes_version() => {
-                    if approve(found) {
-                        update_version(&mut edit, artifact, found)?;
-                    } else {
-                        edit.warnings.push(format!("Compatibility update declined for {artifact}; selected gate was not reconfigured."));
-                    }
-                }
-                _ if presetted => edit.warnings.push(format!("{artifact} already declared; {} settings not applied", preset.map(Preset::id).unwrap_or_default())),
-                _ => {}
-            }
-            continue;
-        }
-        let declaration = if presetted { snippet.replace("</plugin>\n", PIT_THRESHOLD) } else { (*snippet).to_owned() };
-        let version = found.and_then(|found| found.selected.clone());
-        let declaration = match &version {
-            Some(chosen) => with_version(&declaration, chosen),
-            None => declaration,
-        };
-        edit.content = pom::add_plugin(&edit.content, &declaration)?;
-        let shown = version.clone().unwrap_or_else(|| snippet_version(&declaration));
-        edit.tools.push(version.map_or_else(|| (*artifact).to_owned(), |chosen| format!("{artifact} {chosen}")));
-        edit.details.push(format!("+ {artifact} {shown}"));
+        let tool = MavenTool { gate, artifact, snippet, presetted: *gate == "mutation" && Preset::strict_gates(preset), found: finding(findings, artifact) };
+        // Both Maven tools are module-placed, as in 0.12.x's `PomTools`.
+        if edit.modules.is_empty() { place_in_root(&mut edit, &tool, preset, approve)? } else { place_in_modules(&mut edit, &tool)? }
     }
     pin_lifecycle(&mut edit, selected, preset)?;
     Ok(edit)
+}
+
+/// A selected Maven plugin and the compatibility finding of its version.
+struct MavenTool<'a> {
+    gate: &'a str,
+    artifact: &'a str,
+    snippet: &'a str,
+    /// Whether the strict presets' settings go into the declaration.
+    presetted: bool,
+    found: Option<&'a Finding>,
+}
+
+impl MavenTool<'_> {
+    fn selected(&self) -> Option<String> {
+        self.found.and_then(|found| found.selected.clone())
+    }
+
+    /// The declaration with the preset's settings and the selected version.
+    fn declaration(&self) -> String {
+        let declaration = if self.presetted { self.snippet.replace("</plugin>\n", PIT_THRESHOLD) } else { self.snippet.to_owned() };
+        self.selected().map_or_else(|| declaration.clone(), |chosen| with_version(&declaration, &chosen))
+    }
+
+    fn version(&self) -> String {
+        self.selected().unwrap_or_else(|| snippet_version(self.snippet))
+    }
+}
+
+/// Adds the plugin to `edit`'s own build, or moves the version it declares there.
+fn place_in_root(edit: &mut Edit, tool: &MavenTool, preset: Option<Preset>, approve: Approval) -> Result<(), String> {
+    let artifact = tool.artifact;
+    if !pom::declares(&edit.content, artifact) {
+        return add_declared(edit, tool);
+    }
+    match tool.found {
+        Some(found) if found.changes_version() => {
+            if approve(found) {
+                update_version(edit, artifact, found)?;
+            } else {
+                edit.warnings.push(format!("Compatibility update declined for {artifact}; selected gate was not reconfigured."));
+            }
+        }
+        _ if tool.presetted => edit.warnings.push(format!("{artifact} already declared; {} settings not applied", preset.map(Preset::id).unwrap_or_default())),
+        _ => {}
+    }
+    Ok(())
+}
+
+fn add_declared(edit: &mut Edit, tool: &MavenTool) -> Result<(), String> {
+    edit.content = pom::add_plugin(&edit.content, &tool.declaration())?;
+    edit.tools.push(tool.selected().map_or_else(|| tool.artifact.to_owned(), |chosen| format!("{} {chosen}", tool.artifact)));
+    edit.details.push(format!("+ {} {}", tool.artifact, tool.version()));
+    Ok(())
+}
+
+/// As 0.12.x's `PomModulePlacement`: each Java module without the plugin declares it, and the
+/// aggregator pins its version in `pluginManagement`, unless its own build already declares it.
+fn place_in_modules(edit: &mut Edit, tool: &MavenTool) -> Result<(), String> {
+    let artifact = tool.artifact;
+    if pom::has_project_plugin(&edit.content, artifact)? {
+        edit.warnings.push(format!("{artifact} is declared in the aggregator's build/plugins, so {} is not placed in modules.", tool.gate));
+        return Ok(());
+    }
+    if edit.modules.iter().all(|module| pom::declares(&module.content, artifact)) {
+        return Ok(());
+    }
+    if !pom::declares(&edit.content, artifact) {
+        let group = Regex::new("<groupId>([^<]+)</groupId>").ok().and_then(|pattern| pattern.captures(tool.snippet)).map(|found| found[1].to_owned()).unwrap_or_default();
+        let managed = format!("<plugin>\n  <groupId>{group}</groupId>\n  <artifactId>{artifact}</artifactId>\n  <version>{}</version>\n</plugin>\n", tool.version());
+        edit.content = pom::add_managed_plugin(&edit.content, &managed)?;
+        edit.tools.push(artifact.to_owned());
+        edit.details.push(format!("+ {artifact} {} (pluginManagement)", tool.version()));
+    }
+    for module in edit.modules.iter_mut().filter(|module| !pom::declares(&module.content, artifact)) {
+        add_declared(module, tool)?;
+    }
+    Ok(())
 }
 
 /// Moves a plugin of the project-level build to the version the toolchain needs.
@@ -222,9 +286,17 @@ fn pin_lifecycle(edit: &mut Edit, selected: &[&str], preset: Option<Preset>) -> 
     Ok(())
 }
 
+/// The gates whose plugins and blocks go into each Kotlin or Java module of a multi-module build.
+const MODULE_GATES: [&str; 2] = ["coverage", "mutation"];
+const NO_KOTLIN_MODULE: &str = "No module applies the Kotlin JVM plugin, or the Java plugin with Java sources, directly, so the coverage and mutation gates stay in the root build script.";
+
+/// The root script edit, with the module scripts of a multi-module build, as 0.12.x's
+/// `GradleToolConfigurator` places them: the coverage and mutation gates go into every Kotlin or
+/// Java module unless the root applies a JVM plugin itself, the root declares their versioned
+/// plugins with `apply false`, and each Android module turns on its unit test coverage.
 fn gradle_edit(project: &Project, selected: &[&str], findings: &[Finding], warning: Option<String>) -> Result<Edit, String> {
     let file = script_file(&project.root).ok_or_else(|| "Could not configure Gradle tools: no build.gradle or build.gradle.kts found.".to_owned())?;
-    let kotlin = file.extension().is_some_and(|extension| extension == "kts");
+    let kotlin = is_kotlin(&file);
     let mut edit = Edit::read(file, "Gradle")?;
     edit.warnings.extend(warning);
     let mut sorted = selected.to_vec();
@@ -236,21 +308,79 @@ fn gradle_edit(project: &Project, selected: &[&str], findings: &[Finding], warni
     }
     let placed: Vec<&str> = selected.iter().copied().filter(|gate| unavailable(findings, BuildTool::Gradle, gate).is_none()).collect();
     let version = |tool: &str| finding(findings, tool).and_then(|found| found.selected.clone()).or_else(|| GRADLE_CATALOG.iter().rev().find(|row| row.tool == tool).map(|row| row.version.to_owned())).unwrap_or_default();
+    let kotlin_modules = gradle_kotlin_modules(&project.root);
+    let root_jvm = applies_jvm(&edit.original);
+    let module_gates: Vec<&str> = if kotlin_modules.is_empty() { Vec::new() } else { placed.iter().copied().filter(|gate| MODULE_GATES.contains(gate)).collect() };
+    let root_gates: Vec<&str> = if root_jvm || module_gates.is_empty() { placed.clone() } else { placed.iter().copied().filter(|gate| !module_gates.contains(gate)).collect() };
+    log::info!("event=gradle-module-placement modules={} root={}", kotlin_modules.len(), if root_jvm { "yes" } else { "no" });
     let mut declarations = Vec::new();
     for (gate, id, versioned) in gradle::PLUGINS {
-        if edit.content.contains(id) || !placed.contains(&gate) {
+        if edit.content.contains(id) {
             continue;
         }
-        let pinned = if versioned { version(id) } else { String::new() };
-        declarations.push(gradle::declaration(kotlin, id, &pinned));
-        record(&mut edit, id, &pinned);
+        if root_gates.contains(&gate) {
+            let pinned = if versioned { version(id) } else { String::new() };
+            declarations.push(gradle::declaration(kotlin, id, &pinned));
+            record(&mut edit, id, &pinned);
+        } else if module_gates.contains(&gate) && versioned {
+            let pinned = version(id);
+            declarations.push(gradle::module_declaration(kotlin, id, &pinned));
+            record(&mut edit, id, &pinned);
+        }
     }
     edit.content = gradle::add_plugins(&edit.content, &declarations);
+    append_blocks(&mut edit, &root_gates, &version);
+    for module in &kotlin_modules {
+        edit.modules.push(module_edit(module, &module_gates, &version)?);
+    }
+    for module in gradle_android_modules(&project.root) {
+        edit.modules.push(android_edit(&module, &placed)?);
+    }
+    if kotlin_modules.is_empty() && !root_jvm && placed.iter().any(|gate| MODULE_GATES.contains(gate)) && has_kotlin_sources(&project.root) {
+        edit.warnings.push(NO_KOTLIN_MODULE.to_owned());
+    }
+    Ok(edit)
+}
+
+fn is_kotlin(script: &Path) -> bool {
+    script.extension().is_some_and(|extension| extension == "kts")
+}
+
+fn append_blocks(edit: &mut Edit, gates: &[&str], version: &dyn Fn(&str) -> String) {
+    let kotlin = is_kotlin(&edit.file);
     for (gate, present, tool, engine) in gradle::BLOCKS {
-        if placed.contains(&gate) && !edit.content.contains(present) {
+        if gates.contains(&gate) && !edit.content.contains(present) {
             edit.content = format!("{}\n{}\n{}\n", edit.content, gradle::BLOCK_MARKER, gradle::block(kotlin, tool, &version(engine)));
-            record(&mut edit, tool, "");
+            record(edit, tool, "");
         }
+    }
+}
+
+/// A Kotlin or Java module script with the module gates' plugins, unversioned, and blocks.
+fn module_edit(module: &Path, gates: &[&str], version: &dyn Fn(&str) -> String) -> Result<Edit, String> {
+    let script = gradle_script(module).ok_or("Could not configure Gradle tools: a module has no script.")?;
+    let kotlin = is_kotlin(&script);
+    let mut edit = Edit::read(script, "Gradle")?;
+    let mut declarations = Vec::new();
+    for (gate, id, _) in gradle::PLUGINS {
+        if gates.contains(&gate) && !edit.content.contains(id) {
+            declarations.push(gradle::declaration(kotlin, id, ""));
+            record(&mut edit, id, "");
+        }
+    }
+    edit.content = gradle::add_plugins(&edit.content, &declarations);
+    append_blocks(&mut edit, gates, version);
+    Ok(edit)
+}
+
+/// An Android module script with the coverage of its debug unit tests turned on.
+fn android_edit(module: &Path, gates: &[&str]) -> Result<Edit, String> {
+    let script = gradle_script(module).ok_or("Could not configure Gradle tools: a module has no script.")?;
+    let kotlin = is_kotlin(&script);
+    let mut edit = Edit::read(script, "Gradle")?;
+    if gates.contains(&"android-coverage") && !edit.content.contains("enableUnitTestCoverage") {
+        edit.content = format!("{}\n{}\n{}\n", edit.content, gradle::BLOCK_MARKER, gradle::android_coverage(kotlin));
+        record(&mut edit, "android-coverage", "");
     }
     Ok(edit)
 }
@@ -309,6 +439,15 @@ fn base_package(root: &Path) -> String {
     if common.is_empty() { DEFAULT_PACKAGE.to_owned() } else { common.join(".") }
 }
 
+/// As 0.12.x's `MavenCodeRoot`: a Maven aggregator without sources of its own takes the package of
+/// its first module with Java sources.
+fn code_root(project: &Project) -> PathBuf {
+    if project.build_tool != BuildTool::Maven || project.root.join("src/main/java").is_dir() {
+        return project.root.clone();
+    }
+    maven_java_modules(&project.root).into_iter().next().unwrap_or_else(|| project.root.clone())
+}
+
 fn java_files(directory: &Path) -> Vec<PathBuf> {
     let Ok(entries) = fs::read_dir(directory) else { return Vec::new() };
     entries.flatten().map(|entry| entry.path()).flat_map(|path| if path.is_dir() { java_files(&path) } else if path.extension().is_some_and(|extension| extension == "java") { vec![path] } else { Vec::new() }).collect()
@@ -337,23 +476,41 @@ impl ToolchainSetup for JvmSetup {
         details.extend(edit.details);
         details.extend(pending.iter().map(|found| format!("~ {} {} -> {} (requires approval)", found.tool, found.current.as_deref().unwrap_or_default(), found.selected.as_deref().unwrap_or_default())));
         let changed = changed || !pending.is_empty();
-        Ok(vec![PlannedFileChange { file: edit.file, action: if changed { FileAction::Modify } else { FileAction::Unchanged }, details }])
+        let modules = edit.modules.into_iter().filter(|module| !module.details.is_empty()).map(|module| PlannedFileChange { file: module.file, action: FileAction::Modify, details: module.details });
+        Ok(std::iter::once(PlannedFileChange { file: edit.file, action: if changed { FileAction::Modify } else { FileAction::Unchanged }, details }).chain(modules).collect())
     }
 
     fn apply_build(&self, project: &Project, gates: &[GateOption], preset: Option<Preset>, approve: Approval) -> Result<BuildFileChange, String> {
-        let edit = self.compute(project, gates, preset, approve)?;
+        let mut edit = self.compute(project, gates, preset, approve)?;
         let heading = if project.build_tool == BuildTool::Maven { "Updated pom.xml with Maven tools:" } else { "Updated the Gradle build with tools:" };
-        let mut change = BuildFileChange { heading: heading.to_owned(), tools: edit.tools, warnings: edit.warnings, restore: Vec::new() };
-        if edit.content != edit.original {
-            fs::write(&edit.file, &edit.content).map_err(|error| format!("Could not configure {} tools in {}: {error}", project.build_tool.display_name(), edit.file.display()))?;
-            change.restore.push((edit.file, Some(edit.original)));
+        let mut tools = edit.tools.clone();
+        for tool in edit.modules.iter().flat_map(|module| &module.tools) {
+            if !tools.contains(tool) {
+                tools.push(tool.clone());
+            }
+        }
+        let mut change = BuildFileChange { heading: heading.to_owned(), tools, warnings: edit.warnings.clone(), restore: Vec::new() };
+        let modules = std::mem::take(&mut edit.modules);
+        for edit in std::iter::once(edit).chain(modules) {
+            if edit.content != edit.original {
+                if let Err(error) = fs::write(&edit.file, &edit.content) {
+                    // Put back the scripts already written before the service rolls back the rest.
+                    change.restore.iter().for_each(|(file, original)| drop(original.as_ref().map(|text| fs::write(file, text))));
+                    return Err(format!("Could not configure {} tools in {}: {error}", project.build_tool.display_name(), edit.file.display()));
+                }
+                change.restore.push((edit.file, Some(edit.original)));
+            }
         }
         log::info!("event=jvm-build-configured tools={}", change.tools.len());
         Ok(change)
     }
 
     fn architecture(&self, project: &Project, _style: &str) -> Result<(Vec<String>, Vec<String>), String> {
-        Ok((vec![format!("src/main/java/{}", base_package(&project.root).replace('.', "/"))], Vec::new()))
+        Ok((vec![format!("src/main/java/{}", base_package(&code_root(project)).replace('.', "/"))], Vec::new()))
+    }
+
+    fn skipped_modules(&self, project: &Project) -> Vec<String> {
+        if project.build_tool == BuildTool::Gradle { gradle_skipped_modules(&project.root) } else { maven_skipped_modules(&project.root) }
     }
 
     fn omissions(&self, project: &Project, gates: &[String]) -> Vec<GateOmission> {
@@ -371,6 +528,15 @@ impl ToolchainSetup for JvmSetup {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_pom_the_parser_of_0_12_x_rejects_stops_init_with_its_message() {
+        let pom = "<project><version>1</version></project>";
+        assert_eq!(unreadable_pom(pom), None);
+        assert_eq!(unreadable_pom(&pom.replace('1', "&bad;")).as_deref(), Some("Could not inspect Maven compatibility metadata: The entity \"bad\" was referenced, but not declared."));
+        assert_eq!(unreadable_pom(&pom.replace("</project>", "")).as_deref(), Some("Could not inspect Maven compatibility metadata: XML document structures must start and end within the same entity."));
+        assert!(unreadable_pom(&format!("<!DOCTYPE project>{pom}")).is_some_and(|message| message.ends_with("disallow-doctype-decl\" set to true.")));
+    }
+
     use super::*;
 
     #[test]

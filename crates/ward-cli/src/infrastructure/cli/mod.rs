@@ -11,6 +11,7 @@ mod detect_command;
 mod doctor_command;
 mod init_command;
 mod init_wizard;
+mod multi_select_menu;
 mod document_command;
 mod json;
 pub mod logging;

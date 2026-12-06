@@ -297,9 +297,8 @@ fn the_toolchain_decides_which_jvm_gates_init_can_place() {
     let without_maven = Repository::jvm("pom.xml", POM, "git", "#!/bin/sh\nexec /usr/bin/git \"$@\"\n");
     let (out, err, code) = without_maven.init_with_path(&["--yes"], "/nonexistent");
     assert!(out.starts_with("Selected quality gate 'compile': UNAVAILABLE - Maven is unavailable; install Maven or add a Maven Wrapper before running this gate.\n"), "{out}");
-    assert_eq!((err.as_str(), code), ("ward: Build tool version could not be determined; install Maven or Gradle, or provide a wrapper.\n", Some(2)));
-    let modules = Repository::jvm("pom.xml", &POM.replace("</project>", "  <modules><module>a</module></modules>\n</project>"), "mvn", MAVEN_VERSION);
-    assert_eq!(modules.init(&["--yes"]).1, "ward: ward init for a multi-module Maven build is not available in the Rust build yet; use Ward 0.12.x for it.\n");
+    assert_eq!((err.lines().last(), code), (Some("ward: Build tool version could not be determined; install Maven or Gradle, or provide a wrapper."), Some(2)));
+    assert!(err.starts_with("[WARNING] dev.ward.infrastructure.process.ProcessCommandExecutor: event=process-failure executable=mvn category=start-failure\n"), "{err}");
 }
 
 #[test]
@@ -448,4 +447,47 @@ fn a_failed_npm_install_restores_package_json() {
     assert_eq!((err.as_str(), code), ("[WARNING] dev.ward.application.init.InitService: event=initialization-rollback status=applied\nward: `npm install` failed with exit code 4; package.json and package-lock.json were restored.\n", Some(2)));
     assert_eq!(repository.read("package.json").as_deref(), Some(manifest));
     assert!(repository.read("package-lock.json").is_none() && repository.read("ward.toml").is_none());
+}
+
+fn fixture_dir(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-cli/src/test/resources/fixtures").join(name)
+}
+
+/// A copy of the 0.12.x fixture `name`.
+fn fixture(name: &str) -> Repository {
+    let repository = Repository::empty();
+    assert!(Command::new("cp").arg("-R").arg(format!("{}/.", fixture_dir(name).display())).arg(&repository.0).status().expect("cp").success());
+    repository
+}
+
+/// A copy of the 0.12.x fixture `name`, with a wrapper that prints a Gradle version.
+fn gradle_fixture(name: &str) -> Repository {
+    let repository = fixture(name);
+    repository.write("gradlew", GRADLE_VERSION);
+    fs::set_permissions(repository.0.join("gradlew"), fs::Permissions::from_mode(0o755)).expect("chmod");
+    repository
+}
+
+#[test]
+fn gradle_module_and_android_builds_get_the_module_scripts_of_0_12_4() {
+    let cases: [(&str, &[&str]); 2] = [("gradle-kotlin-modules", &["build.gradle.kts", "api/build.gradle.kts", "domain/build.gradle", "ward.toml"]), ("android-project", &["build.gradle.kts", "app/build.gradle.kts", "core/build.gradle.kts", "ward.toml"])];
+    for (name, files) in cases {
+        let repository = gradle_fixture(name);
+        let (out, err, code) = repository.init(&["--preset", "strict"]);
+        assert_eq!((out.as_str(), err.as_str(), code), (golden(&format!("init-{name}-strict/stdout.txt")).as_str(), "", Some(0)), "{name}");
+        for file in files {
+            assert_eq!(repository.read(file), Some(golden(&format!("init-{name}-strict/{file}.txt"))), "{name} {file}");
+        }
+    }
+}
+
+#[test]
+fn a_multi_module_maven_build_gets_the_module_poms_of_0_12_4() {
+    let repository = fixture("maven-multi-module");
+    let (out, err, code) = repository.init(&["--preset", "strict"]);
+    assert_eq!((out.as_str(), err.as_str(), code), (golden("init-maven-multi-module-strict/stdout.txt").as_str(), "", Some(0)));
+    for file in ["pom.xml", "core/pom.xml", "app/pom.xml", "ward.toml"] {
+        assert_eq!(repository.read(file), Some(golden(&format!("init-maven-multi-module-strict/{file}.txt"))), "{file}");
+    }
+    assert_eq!(repository.read("docs/pom.xml"), fs::read_to_string(fixture_dir("maven-multi-module").join("docs/pom.xml")).ok());
 }

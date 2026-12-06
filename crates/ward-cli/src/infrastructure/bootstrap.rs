@@ -27,7 +27,7 @@ use super::agent::integrations;
 use super::init::{BuildFilePins, FileConfigurationStorage, DotnetSetup, GitInitEnvironment, GitQualityHooks, JvmSetup, OwnedSectionWriter, PythonSetup, NodeSetup, RustSetup, SwiftSetup};
 use crate::application::init::service::InitService;
 use super::learning::{system_instant, JsonLearningStore};
-use super::process::{GitProjectChanges, ProcessConsole};
+use super::process::{GitProjectChanges, PosixRawTerminal, ProcessConsole};
 use super::doctor::{GithubReleaseLookup, ProcessRuntimeJdk, ProcessXcodeInspection, SystemEnvironmentInspection};
 use crate::application::doctor::{DoctorService, ToolchainPorts, UpdateCheck, OPT_OUT};
 use std::rc::Rc;
@@ -91,7 +91,7 @@ pub fn run_process() -> i32 {
     let agents = agent_services(&executor);
     let doctor = doctor_services(&executor);
     let init = init_service(&executor);
-    let services = Services { agents, doctor, init, check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
+    let services = Services { agents, doctor, init, terminal: Box::new(PosixRawTerminal), check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
     cli::logging::install();
     // Unlocked streams: a worker thread that logs would wait forever on a lock held for the whole run.
     cli::run(&args, &environment, &services, &mut std::io::stdout(), &mut std::io::stderr())
