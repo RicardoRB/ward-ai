@@ -766,9 +766,21 @@ fn jdk_tool(tool: &str) -> Option<PathBuf> {
 
 /// A Java project whose `Use` ignores `size()` of `lib.Names`, a class that only a jar holds, and
 /// that is the library class built with the JDK's `javac` and `jar`; `None` without those tools.
+/// A Java project written by the test (Java sources must not sit under `crates`).
+fn java_classpath_project() -> Project {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!("ward-cli-java-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
+    fs::create_dir_all(dir.join("src")).expect("dirs");
+    fs::write(dir.join("src/Use.java"), "class Use {\n  void run(lib.Names names) {\n    names.size();\n  }\n}\n").expect("write");
+    fs::write(dir.join("ward.toml"), "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n\n[checks.ward.paths]\nmatch = [\"src/**/*.java\"]\n").expect("write");
+    let rules = "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"java.rv-return-value-ignored-no-side-effect\"]\n";
+    fs::write(dir.join("ward-rules.toml"), rules).expect("write");
+    Project(fs::canonicalize(dir).expect("temp dir"))
+}
+
 fn java_project_over_a_library_jar(classpath: bool) -> Option<Project> {
     let (javac, jar) = (jdk_tool("javac")?, jdk_tool("jar")?);
-    let project = Project::from("java-classpath");
+    let project = java_classpath_project();
     let root = &project.0;
     // Outside the project, so its sources are never read as project files.
     let scratch = root.with_file_name(format!("{}-library", root.file_name().expect("name").to_string_lossy()));

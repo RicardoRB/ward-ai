@@ -16,6 +16,9 @@ const ARRAY_SUPERTYPES: [&str; 3] = [OBJECT, "java.lang.Cloneable", "java.io.Ser
 /// The answers for a typed unit.
 pub(super) struct FactTable<'a> {
     pub typer: &'a Typer,
+    /// Whether a class declaration's own span answers `type_of` with the class (Java does, as
+    /// the Java typer records a type for it; 0.12.4's Kotlin facts leave it without a type).
+    pub class_declaration_types: bool,
 }
 
 impl FactTable<'_> {
@@ -44,7 +47,7 @@ impl FactTable<'_> {
                 .ty
                 .as_ref()
                 .and_then(|ty| reference(ty, &Bindings::new()))
-                .or_else(|| declaration.and_then(|info| info.class.as_ref()).map(|class| class_ref(&class.name)));
+                .or_else(|| self.declared_class_type(declaration));
         }
         if wants(FactKind::Shape) {
             facts.shape = self.class_of(&typed, declaration).map(|class| shape(&class));
@@ -70,6 +73,11 @@ impl FactTable<'_> {
             facts.members = self.members(&typed, declaration);
         }
         facts
+    }
+
+    fn declared_class_type(&self, declaration: Option<&DeclInfo>) -> Option<TypeRef> {
+        let class = declaration.and_then(|info| info.class.as_ref())?;
+        self.class_declaration_types.then(|| class_ref(&class.name))
     }
 
     /// The marker of the nullness the Kotlin typer found for the expression of exactly `span`. A
