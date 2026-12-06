@@ -20,7 +20,9 @@ import org.junit.jupiter.api.condition.EnabledIf;
  * error-level results (check id, method, path) with what all Ward rules report on the same pair.
  * Every difference must be listed with its reason in {@code parity/oasdiff-approximations.txt}, and
  * every listed difference must still occur. Skipped unless {@code -Dward.parity.oasdiff} names the
- * oasdiff executable; the pinned version is 1.37.0.
+ * oasdiff executable; the pinned version is 1.37.0. With {@code -Dward.binary} naming the Rust
+ * binary, a second test takes Ward's side from the binary's {@code openapi-diff} check, with the
+ * base committed and the revision in the working tree, against the same list (#1058).
  */
 final class OasdiffParitySmokeTest {
   private static final String PROPERTY = "ward.parity.oasdiff";
@@ -37,12 +39,28 @@ final class OasdiffParitySmokeTest {
 
   @Test
   @EnabledIf("oasdiffConfigured")
-  void everyDifferenceFromOasdiffIsListedWithItsReason() throws IOException {
+  void everyDifferenceFromOasdiffIsListedWithItsReason() throws IOException, InterruptedException {
+    assertListed(false);
+  }
+
+  /** Whether both oasdiff and the Rust binary are named. */
+  static boolean oasdiffAndRustConfigured() {
+    return oasdiffConfigured() && RustOpenApiRuns.configured();
+  }
+
+  @Test
+  @EnabledIf("oasdiffAndRustConfigured")
+  void theRustBinaryHasOnlyTheListedDifferencesFromOasdiff()
+      throws IOException, InterruptedException {
+    assertListed(true);
+  }
+
+  private static void assertListed(final boolean binary) throws IOException, InterruptedException {
     final String oasdiff = System.getProperty(PROPERTY);
     final Set<String> differences = new TreeSet<>();
     try (Stream<Path> directories = Files.list(BreakingFixtures.root())) {
       for (final Path directory : directories.sorted().toList()) {
-        differences.addAll(differences(oasdiff, directory));
+        differences.addAll(differences(oasdiff, directory, binary));
       }
     }
 
@@ -53,13 +71,21 @@ final class OasdiffParitySmokeTest {
     assertThat(listed).as("listed differences that no longer occur").isSubsetOf(differences);
   }
 
-  private static Set<String> differences(final String oasdiff, final Path directory)
-      throws IOException {
+  private static Set<String> differences(
+      final String oasdiff,
+      final Path directory,
+      final boolean binary
+  )
+      throws IOException, InterruptedException {
     final String name = directory.getFileName().toString();
     final Set<String> theirs = new TreeSet<>(oasdiffResults(oasdiff, directory));
     final Set<String> ours = new TreeSet<>();
-    BreakingFixtures.findings(directory, "revision.yaml", "")
-        .forEach(finding -> ours.add(BreakingFixtures.operation(finding)));
+    if (binary) {
+      ours.addAll(RustOpenApiRuns.breaking(directory, "revision.yaml"));
+    } else {
+      BreakingFixtures.findings(directory, "revision.yaml", "")
+          .forEach(finding -> ours.add(BreakingFixtures.operation(finding)));
+    }
     final Set<String> differences = new TreeSet<>();
     theirs.stream()
         .filter(result -> !ours.contains(result))

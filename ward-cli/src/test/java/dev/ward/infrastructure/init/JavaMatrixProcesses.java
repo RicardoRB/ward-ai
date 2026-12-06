@@ -2,6 +2,7 @@ package dev.ward.infrastructure.init;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.ward.WardBinary;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -24,10 +25,13 @@ final class JavaMatrixProcesses {
 
   static CommandRun ward(final Path dir, final String... args)
       throws IOException, InterruptedException {
-    final List<String> command = new ArrayList<>();
-    command.add(ProcessHandle.current().info().command().orElse("java"));
-    command.add("-jar");
-    command.add(Path.of(System.getProperty(JAR_PROPERTY)).toAbsolutePath().toString());
+    final List<String> command =
+        new ArrayList<>(
+            WardBinary.command(
+                ProcessHandle.current().info().command().orElse("java"),
+                JAR_PROPERTY
+            )
+        );
     command.addAll(List.of(args));
     return run(dir, command);
   }

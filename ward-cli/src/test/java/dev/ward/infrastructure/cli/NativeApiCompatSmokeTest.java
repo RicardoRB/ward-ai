@@ -2,6 +2,7 @@ package dev.ward.infrastructure.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.ward.WardBinary;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -12,16 +13,17 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Runs a built executable's {@code api-compat} gate over a Git repository with one release tag and
  * one public method removed since it. Run it with {@code ./mvnw -Dtest=NativeApiCompatSmokeTest
- * -Dward.native.binary=target/ward test} after {@code native:compile}.
+ * -Dward.native.binary=target/ward test} after {@code native:compile}; {@code
+ * -Dward.binary=target/release/ward} runs the Rust binary instead (#1058).
  */
-@EnabledIfSystemProperty(named = "ward.native.binary", matches = ".+")
+@EnabledIf("dev.ward.WardBinary#smokeConfigured")
 @DisabledOnOs(OS.WINDOWS)
 class NativeApiCompatSmokeTest {
   private static final Duration RUN_TIMEOUT = Duration.ofMinutes(2);
@@ -70,8 +72,7 @@ class NativeApiCompatSmokeTest {
   /** Commits the project, tags it, commits {@code revised} and returns the stdout of the check. */
   private String removeSinceTheTag(final String path, final String revised)
       throws IOException, InterruptedException {
-    final Path binary = Path.of(System.getProperty("ward.native.binary")).toAbsolutePath();
-    assertThat(binary).as("ward.native.binary; run native:compile first").isExecutable();
+    final Path binary = WardBinary.smokeBinary();
     write("ward.toml", "version = 2\n\n[checks.api-compat]\nuses = \"api-compat\"\n");
     git("init", "-q");
     git("add", "-A");

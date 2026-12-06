@@ -2,6 +2,7 @@ package dev.ward.infrastructure.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.ward.WardBinary;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -12,7 +13,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -22,9 +23,10 @@ import org.junit.jupiter.api.io.TempDir;
  * <p>The JVM tests cannot see what the native image leaves out: grammars, rule and taint resources,
  * reflective codecs. This test runs the real binary twice, so the second run also reads the
  * analysis cache. Run it with {@code ./mvnw -Dtest=NativeWardGateSmokeTest
- * -Dward.native.binary=target/ward test} after {@code native:compile}.
+ * -Dward.native.binary=target/ward test} after {@code native:compile}; {@code
+ * -Dward.binary=target/release/ward} runs the Rust binary instead (#1058).
  */
-@EnabledIfSystemProperty(named = "ward.native.binary", matches = ".+")
+@EnabledIf("dev.ward.WardBinary#smokeConfigured")
 class NativeWardGateSmokeTest {
   private static final Duration RUN_TIMEOUT = Duration.ofMinutes(2);
   private static final int FAILED = 1;
@@ -111,8 +113,7 @@ class NativeWardGateSmokeTest {
 
   @Test
   void wardGateReportsEveryLanguageAndRepeatsItsOutputFromTheCache() throws Exception {
-    final Path binary = Path.of(System.getProperty("ward.native.binary")).toAbsolutePath();
-    assertThat(binary).as("ward.native.binary; run native:compile first").isExecutable();
+    final Path binary = WardBinary.smokeBinary();
     writeProject();
 
     final Run cold = check(binary);
@@ -138,7 +139,7 @@ class NativeWardGateSmokeTest {
 
   @Test
   void licenseGateSbomAndLicensesRunFromTheNativeImage() throws Exception {
-    final Path binary = Path.of(System.getProperty("ward.native.binary")).toAbsolutePath();
+    final Path binary = WardBinary.smokeBinary();
     write(
         "package.json",
         "{\"name\":\"shop\",\"version\":\"1.0.0\",\"dependencies\":{\"left-pad\":\"1.3.0\"}}"
