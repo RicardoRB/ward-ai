@@ -12,4 +12,17 @@ pub trait DeclarationFiles: Send + Sync {
 
     /// The names in `directory`, sorted.
     fn list(&self, directory: &str) -> Vec<String>;
+
+    /// A hash of the manifest and declaration files of the package at `directory`, which changes
+    /// when the package does; none when it cannot be read.
+    fn package_hash(&self, directory: &str) -> Option<String>;
+}
+
+/// Keeps the declarations of package files between runs, by a key that holds the package's hash.
+pub trait DeclarationCache: Send + Sync {
+    /// The bytes stored under `key`.
+    fn load(&self, key: &str) -> Option<Vec<u8>>;
+
+    /// Stores `bytes` under `key`.
+    fn store(&self, key: &str, bytes: &[u8]);
 }

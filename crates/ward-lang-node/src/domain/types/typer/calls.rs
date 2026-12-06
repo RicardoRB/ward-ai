@@ -253,13 +253,12 @@ fn unify(declared: &TsType, argument: &TsType, params: &[String], out: &mut Subs
         (TsType::Named(name, args, _), _) => {
             if args.is_empty() && params.contains(name) {
                 out.entry(name.clone()).or_insert_with(|| widen(argument.clone()));
-            } else if let TsType::Named(other, given, _) = argument {
-                if other == name {
+            } else if let TsType::Named(other, given, _) = argument
+                && other == name {
                     for (declared, given) in args.iter().zip(given) {
                         unify(declared, given, params, out);
                     }
                 }
-            }
         }
         (TsType::Arr(element), TsType::Arr(other)) => unify(element, other, params, out),
         (TsType::Fn(sig), TsType::Fn(other)) => unify(&sig.returns, &other.returns, params, out),

@@ -2,14 +2,16 @@
 //! `TypeProject`, `MemoryFiles` and `TypeScenarios` helpers build them.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span};
 use ward_analysis_api::domain::port::{BuiltinNames, LanguageFrontend, ParseResult, TypeFacts};
 use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::domain::dependency::{NodeProjectLayout, resolve};
 use ward_lang_node::domain::scopes::NodeScopes;
-use ward_lang_node::domain::types::files::DeclarationFiles;
+use ward_lang_node::domain::types::files::{DeclarationCache, DeclarationFiles};
 use ward_lang_node::domain::types::{NativeNodeTypeFacts, Program};
 
 pub const UNIT: &str = "src/app.ts";
@@ -28,23 +30,52 @@ interface Boolean { valueOf(): boolean; }
 interface Function { call(thisArg: any): any; }
 ";
 
-/// Files kept in memory, listed by directory as a file system lists them.
-#[derive(Default, Clone)]
-pub struct MemoryFiles(BTreeMap<String, String>);
+/// Files kept in memory, listed by directory as a file system lists them; reads are counted.
+#[derive(Default)]
+pub struct MemoryFiles {
+    files: BTreeMap<String, String>,
+    reads: AtomicUsize,
+}
 
 impl DeclarationFiles for MemoryFiles {
     fn read(&self, path: &str) -> Option<String> {
-        self.0.get(path).cloned()
+        self.reads.fetch_add(1, Ordering::Relaxed);
+        self.files.get(path).cloned()
     }
 
     fn exists(&self, path: &str) -> bool {
-        self.0.contains_key(path)
+        self.files.contains_key(path)
     }
 
     fn list(&self, directory: &str) -> Vec<String> {
         let prefix = format!("{directory}/");
-        let names: BTreeSet<String> = self.0.keys().filter_map(|path| path.strip_prefix(&prefix)).map(|rest| rest.split('/').next().unwrap_or(rest).to_owned()).collect();
+        let names: BTreeSet<String> = self.files.keys().filter_map(|path| path.strip_prefix(&prefix)).map(|rest| rest.split('/').next().unwrap_or(rest).to_owned()).collect();
         names.into_iter().collect()
+    }
+
+    fn package_hash(&self, directory: &str) -> Option<String> {
+        let prefix = format!("{directory}/");
+        let content: String = self.files.iter().filter(|(path, _)| path.starts_with(&prefix)).map(|(path, text)| format!("{path}{text}")).collect();
+        (!content.is_empty()).then(|| sha256(&content))
+    }
+}
+
+/// A declaration cache kept in memory that counts its hits.
+#[derive(Default)]
+pub struct MemoryCache {
+    entries: Mutex<BTreeMap<String, Vec<u8>>>,
+    hits: AtomicUsize,
+}
+
+impl DeclarationCache for MemoryCache {
+    fn load(&self, key: &str) -> Option<Vec<u8>> {
+        let found = self.entries.lock().unwrap().get(key).cloned();
+        self.hits.fetch_add(usize::from(found.is_some()), Ordering::Relaxed);
+        found
+    }
+
+    fn store(&self, key: &str, bytes: &[u8]) {
+        self.entries.lock().unwrap().insert(key.to_owned(), bytes.to_vec());
     }
 }
 
@@ -57,28 +88,41 @@ impl LanguageFrontend for NodeFrontend {
     }
 }
 
-/// A project of in-memory files.
+/// A project of in-memory files with an in-memory declaration cache.
 #[derive(Default)]
 pub struct TypeProject {
-    pub files: MemoryFiles,
+    files: Arc<MemoryFiles>,
+    cache: Arc<MemoryCache>,
 }
 
 impl TypeProject {
     pub fn file(mut self, path: &str, text: &str) -> Self {
-        self.files.0.insert(path.to_owned(), text.to_owned());
+        Arc::get_mut(&mut self.files).expect("files are added before the first query").files.insert(path.to_owned(), text.to_owned());
         self
     }
 
     pub fn text(&self, path: &str) -> String {
-        self.files.0[path].clone()
+        self.files.files[path].clone()
+    }
+
+    pub fn reads(&self) -> usize {
+        self.files.reads.load(Ordering::Relaxed)
+    }
+
+    pub fn cache_hits(&self) -> usize {
+        self.cache.hits.load(Ordering::Relaxed)
+    }
+
+    pub fn cache_entries(&self) -> usize {
+        self.cache.entries.lock().unwrap().len()
     }
 
     pub fn facts(&self) -> NativeNodeTypeFacts {
-        let layout = NodeProjectLayout { files: self.files.0.keys().filter(|path| !path.contains("node_modules/")).cloned().collect(), ..NodeProjectLayout::default() };
+        let layout = NodeProjectLayout { files: self.files.files.keys().filter(|path| !path.contains("node_modules/")).cloned().collect(), ..NodeProjectLayout::default() };
         let project_files = layout.files.clone();
         let frontend: Arc<dyn LanguageFrontend> = Arc::new(NodeFrontend);
         let resolver = Box::new(move |from: &str, specifier: &str| resolve(&layout, from, "static", specifier));
-        let program = Program::new(Arc::new(self.files.clone()), Arc::clone(&frontend), &project_files, resolver);
+        let program = Program::new(Arc::clone(&self.files) as Arc<dyn DeclarationFiles>, Arc::clone(&self.cache) as Arc<dyn DeclarationCache>, Arc::clone(&frontend), &project_files, resolver);
         let none: Arc<dyn BuiltinNames> = Arc::new(|_: &BTreeSet<String>| BTreeSet::new());
         NativeNodeTypeFacts::new(program, frontend, Arc::new(NodeScopes::new(none)))
     }

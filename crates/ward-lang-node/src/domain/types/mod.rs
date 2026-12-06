@@ -2,6 +2,7 @@
 //! reads them: the unit is parsed, its names resolve on the scope model, and the declarations of
 //! other files, of packages and of the TypeScript library come from their `.d.ts` text. A fact that
 //! would need full checking is left out.
+mod codec;
 mod exprs;
 mod facts;
 pub mod files;

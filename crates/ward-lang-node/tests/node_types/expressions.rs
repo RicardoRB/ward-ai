@@ -1,7 +1,6 @@
 //! The facts the native resolver computes for expressions, declarations and operators of a unit,
 //! as the Java `NativeNodeExpressionFactsTest` and `NativeNodeOperatorFactsTest` check them.
 
-
 use super::scenarios::{ES5, LIB, TypeProject, UNIT, project, span, type_of};
 use ward_analysis_api::domain::types::{ConstantValue, TypeKind};
 

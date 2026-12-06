@@ -1,7 +1,6 @@
 //! Member access, calls, generics and the members of types through declared types, as the Java
 //! `NativeNodeMemberFactsTest` and `NativeNodeMembersTest` check them.
 
-
 use super::scenarios::{TypeProject, UNIT, project, span, type_of};
 use ward_analysis_api::domain::types::{CallTarget, FieldRef, TypeKind};
 
@@ -184,4 +183,26 @@ const copy = counter;
     let members = facts.members_of(&span(unit, "counter")).unwrap();
     assert_eq!(names(&members.methods), ["bump"]);
     assert_eq!(field_names(&members.fields), ["total"]);
+}
+
+#[test]
+fn two_expressions_of_one_class_share_their_members_and_subclasses_keep_inherited() {
+    let unit = "declare class Base { run(): string; }
+declare class Svc extends Base { size: number; }
+declare class Sub extends Svc {}
+declare const firstSvc: Svc;
+declare const secondSvc: Svc;
+declare const sub: Sub;
+use(firstSvc);
+use(secondSvc);
+use(sub);
+";
+    let facts = project(unit).answer(UNIT, &["firstSvc", "secondSvc", "sub"]);
+    let first = facts.members_of(&span(unit, "firstSvc")).unwrap();
+    let sub = facts.members_of(&span(unit, "sub")).unwrap();
+
+    assert_eq!(Some(first), facts.members_of(&span(unit, "secondSvc")));
+    assert_ne!(sub, first);
+    assert!(names(&sub.inherited_methods).contains(&"run"));
+    assert!(field_names(&sub.inherited_fields).contains(&"size"));
 }

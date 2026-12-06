@@ -1,7 +1,5 @@
 //! The facts the native resolver reads from declaration files and export forms, as the Java
-//! `NativeNodeDeclarationFactsTest` and `NativeNodeExportFactsTest` check them. The test of the
-//! declaration cache waits for the cache port.
-
+//! `NativeNodeDeclarationFactsTest` and `NativeNodeExportFactsTest` check them.
 
 use super::scenarios::{UNIT, project, span, type_of};
 
@@ -82,6 +80,24 @@ fn reads_aliases_unions_literals_and_generics_at_declaration_level() {
     assert_eq!(type_of(&p, "mode"), "Mode");
     assert_eq!(type_of(&p, "d.first"), "string");
     assert_eq!(type_of(&p, "o.depth"), NUMBER);
+}
+
+#[test]
+fn keeps_package_indexes_between_runs_by_content_hash() {
+    let p = project("import { load } from \"pkg\";\nconst r = load(1);\n")
+        .file("node_modules/pkg/package.json", "{\"types\":\"index.d.ts\"}")
+        .file("node_modules/pkg/index.d.ts", "export declare function load(id: number): Promise<string>;\n");
+
+    let first = type_of(&p, "load(1)");
+    let stored = p.cache_entries();
+    let reads_before = p.reads();
+    let second = type_of(&p, "load(1)");
+
+    assert_eq!(first, "Promise<string>");
+    assert_eq!(second, first);
+    assert!(stored > 0 && p.cache_hits() > 0);
+    assert_eq!(p.cache_entries(), stored);
+    assert!(p.reads() - reads_before < reads_before);
 }
 
 const EXPORTS: &str = "import dflt from \"a\";

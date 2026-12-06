@@ -127,11 +127,10 @@ fn export_statement(node: &SyntaxNode, sink: &mut DeclSink) {
         }
     } else if is_default {
         default_expression(child(node, SINGLE), flags, sink);
-    } else if has_token(node, "=") {
-        if let Some(value) = child(node, SINGLE) {
+    } else if has_token(node, "=")
+        && let Some(value) = child(node, SINGLE) {
             sink.exports.push(Export { exported: "=".to_owned(), local: text(value), specifier: String::new() });
         }
-    }
 }
 
 fn export_block(block: &SyntaxNode, sink: &mut DeclSink) {

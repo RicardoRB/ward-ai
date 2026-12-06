@@ -1,6 +1,6 @@
 //! The native TypeScript facts that the `ward` gate opens over a project answer what `tsc` answered
 //! for the committed fixture, as 0.12.x's `NativeNodeTypesTest` checks them; without the packages or
-//! the TypeScript library the types stay unknown. The declaration cache is not ported yet.
+//! the TypeScript library the types stay unknown.
 #![forbid(unsafe_code)]
 
 use std::collections::BTreeSet;
@@ -56,7 +56,7 @@ fn answers_the_same_facts_as_the_fixture_json() {
     let run = span(&text, "run(): number {\n    return 1;\n  }");
     let nope = span(&text, "nope.value");
 
-    let actual = ask(&root, PATH, &text, &[max.clone(), base.clone(), implementation.clone(), run.clone(), nope.clone()]);
+    let actual = ask(&root, PATH, &text, &[max, base, implementation, run, nope]);
 
     assert!(actual.call_target(&max).is_some());
     assert_eq!(actual.call_target(&max), expected.call_target(&max));
@@ -78,7 +78,7 @@ fn leaves_types_unknown_without_the_packages_or_the_type_script_library() {
     write(&root, USE, text);
     let (load, max) = (span(text, "load(1)"), span(text, "Math.max(1, 2)"));
 
-    let facts = ask(&root, USE, text, &[load.clone(), max.clone()]);
+    let facts = ask(&root, USE, text, &[load, max]);
 
     assert!(facts.type_of(&load).is_none() && facts.type_of(&max).is_none());
     fs::remove_dir_all(root).unwrap();

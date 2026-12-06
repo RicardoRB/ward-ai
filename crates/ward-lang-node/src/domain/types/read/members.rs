@@ -125,11 +125,10 @@ fn other(node: &SyntaxNode, flags: u32, decorated: Vec<String>, sink: &mut Membe
     if let Some(accessor) = child(node, "getAccessor") {
         let name = text_of(child(accessor, "getter").and_then(|getter| child(getter, CLASS_ELEMENT_NAME)));
         sink.add(Member::new(name, sigs::returns(accessor), Vec::new(), flags, decorated));
-    } else if let Some(abstract_member) = child(node, "abstractDeclaration") {
-        if let (Some(name), Some(signature)) = (child(abstract_member, "identifier"), child(abstract_member, CALL_SIGNATURE)) {
+    } else if let Some(abstract_member) = child(node, "abstractDeclaration")
+        && let (Some(name), Some(signature)) = (child(abstract_member, "identifier"), child(abstract_member, CALL_SIGNATURE)) {
             sink.method(text(name), sigs::of(signature), Member::ABSTRACT, decorated);
         }
-    }
 }
 
 fn parameter_property(argument: &SyntaxNode, sink: &mut MemberSink) {

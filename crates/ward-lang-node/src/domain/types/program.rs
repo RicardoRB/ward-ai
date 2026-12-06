@@ -2,8 +2,9 @@
 //! `NameRef`, `Names` and `ModuleSyms` resolve them: the files of the project, of its packages and
 //! of the TypeScript library, read on demand.
 
-use super::files::DeclarationFiles;
-use super::locator::{bare, directory_of, installed, normalize, relative, string_field, types_name};
+use super::codec;
+use super::files::{DeclarationCache, DeclarationFiles};
+use super::locator::{bare, directory_of, installed, normalize, package_directory, relative, string_field, types_name};
 use super::model::{Decl, DeclKind, Export, FileDecls, Header, TsType};
 use super::read::{self, GLOBAL};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
@@ -433,6 +434,7 @@ fn types_entry(files: &dyn DeclarationFiles, directory: &str) -> String {
 /// The declarations a project's units can see, read once per file.
 pub struct Program {
     files: Arc<dyn DeclarationFiles>,
+    cache: Arc<dyn DeclarationCache>,
     frontend: Arc<dyn LanguageFrontend>,
     project_resolver: ProjectResolver,
     globals: Globals,
@@ -441,12 +443,14 @@ pub struct Program {
 }
 
 impl Program {
-    /// The program over `files`, parsing them with `frontend`; `project_files` are the source files
-    /// of the project and `project_resolver` resolves a specifier to one of them.
-    pub fn new(files: Arc<dyn DeclarationFiles>, frontend: Arc<dyn LanguageFrontend>, project_files: &BTreeSet<String>, project_resolver: ProjectResolver) -> Arc<Self> {
+    /// The program over `files`, parsing them with `frontend` and keeping the declarations of package
+    /// files in `cache`; `project_files` are the source files of the project and `project_resolver`
+    /// resolves a specifier to one of them.
+    pub fn new(files: Arc<dyn DeclarationFiles>, cache: Arc<dyn DeclarationCache>, frontend: Arc<dyn LanguageFrontend>, project_files: &BTreeSet<String>, project_resolver: ProjectResolver) -> Arc<Self> {
         let declarations: BTreeSet<String> = project_files.iter().filter(|path| path.ends_with(".d.ts") && !path.contains("node_modules/")).cloned().collect();
         Arc::new_cyclic(|program| Self {
             files,
+            cache,
             frontend,
             project_resolver,
             globals: Globals { program: program.clone(), project_declaration_files: declarations, index: OnceLock::new(), ambient_modules: Mutex::new(HashMap::new()) },
@@ -460,8 +464,25 @@ impl Program {
         if let Some(known) = locked(&self.parsed).get(path) {
             return Arc::clone(known);
         }
-        let loaded = Arc::new(self.files.read(path).map(|text| self.parse(path, &text)).unwrap_or_default());
+        let loaded = Arc::new(self.load(path));
         Arc::clone(locked(&self.parsed).entry(path.to_owned()).or_insert(loaded))
+    }
+
+    /// The declarations of a package file from the cache when its package is unchanged, otherwise
+    /// parsed and stored.
+    fn load(&self, path: &str) -> FileDecls {
+        let key = package_directory(path).and_then(|directory| self.files.package_hash(&directory)).map(|hash| format!("{hash}:{path}"));
+        if let Some(cached) = key.as_deref().and_then(|key| self.cache.load(key)).and_then(|bytes| codec::decode(&bytes)) {
+            return cached;
+        }
+        let Some(text) = self.files.read(path) else {
+            return FileDecls::default();
+        };
+        let decls = self.parse(path, &text);
+        if let Some((key, bytes)) = key.zip(codec::encode(&decls)) {
+            self.cache.store(&key, &bytes);
+        }
+        decls
     }
 
     fn parse(&self, path: &str, text: &str) -> FileDecls {

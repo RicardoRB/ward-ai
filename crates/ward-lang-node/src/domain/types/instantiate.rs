@@ -24,11 +24,10 @@ pub fn apply(ty: &TsType, subst: &Subst, scope: Option<&Lookup>) -> TsType {
 }
 
 fn named(name: &str, args: &[TsType], reference: Option<&Arc<NameRef>>, subst: &Subst, scope: Option<&Lookup>) -> TsType {
-    if args.is_empty() {
-        if let Some(found) = subst.get(name) {
+    if args.is_empty()
+        && let Some(found) = subst.get(name) {
             return found.clone();
         }
-    }
     let bound = match (reference, scope) {
         (Some(reference), _) => Some(Arc::clone(reference)),
         (None, Some(scope)) if is_reference(name) => Some(Arc::new(NameRef::new(scope.clone(), name))),

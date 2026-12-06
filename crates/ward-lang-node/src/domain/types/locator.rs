@@ -32,15 +32,12 @@ fn parent(path: &str) -> &str {
 pub fn string_field(manifest: &str, fields: &[&str]) -> Option<String> {
     let mut from = 0;
     while let Some(start) = manifest[from..].find('"').map(|at| at + from) {
-        let Some(end) = manifest[start + 1..].find('"').map(|at| at + start + 1) else {
-            return None;
-        };
+        let end = manifest[start + 1..].find('"').map(|at| at + start + 1)?;
         let key = &manifest[start + 1..end];
-        if fields.contains(&key) {
-            if let Some(value) = value_after(&manifest[end + 1..]) {
+        if fields.contains(&key)
+            && let Some(value) = value_after(&manifest[end + 1..]) {
                 return Some(value);
             }
-        }
         from = start + 1;
     }
     None
@@ -59,6 +56,14 @@ pub fn types_name(package: &str) -> String {
 }
 
 /// `specifier` without a `node:` prefix.
+/// The package directory under the last `node_modules` of `path`, when `path` is a file in it.
+pub fn package_directory(path: &str) -> Option<String> {
+    let marker = path.rfind("node_modules/")?;
+    let segments: Vec<&str> = path[marker + "node_modules/".len()..].split('/').collect();
+    let length = if segments[0].starts_with('@') { 2 } else { 1 };
+    (segments.len() > length).then(|| format!("{}node_modules/{}", &path[..marker], segments[..length].join("/")))
+}
+
 pub fn bare(specifier: &str) -> &str {
     specifier.strip_prefix("node:").unwrap_or(specifier)
 }
@@ -140,6 +145,14 @@ fn strip_script_extension(path: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_package_file_names_its_package_directory() {
+        assert_eq!(package_directory("node_modules/@s/p/lib/x.d.ts").as_deref(), Some("node_modules/@s/p"));
+        assert_eq!(package_directory("a/node_modules/p/index.d.ts").as_deref(), Some("a/node_modules/p"));
+        assert_eq!(package_directory("node_modules/p"), None);
+        assert_eq!(package_directory("src/x.ts"), None);
+    }
 
     #[test]
     fn paths_fold_and_packages_are_found_by_their_directory() {
