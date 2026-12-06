@@ -32,7 +32,7 @@ impl ExportedComponentCheck {
     fn protected(&self, element: &SyntaxNode) -> bool {
         has(element, "permission")
             || self.component == PROVIDER
-                && (has(element, "readPermission") || has(element, "writePermission") || has_child(element, "path-permission"))
+            && (has(element, "readPermission") || has(element, "writePermission") || has_child(element, "path-permission"))
     }
 }
 
