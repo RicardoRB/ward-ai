@@ -11,17 +11,13 @@ use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
 use ward_analysis_engine::application::rule::FrontendSupport;
-use ward_analysis_engine::domain::rule::RuleCapability;
-use ward_lang_jvm::domain::flow::JavaControlFlow;
 use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmLibrary};
 use ward_lang_jvm::infrastructure::types::{ClasspathLibrary, JdkImage};
 
-/// The Java support: its control flow, the taint and data-flow rules, and the type facts over the
+/// The Java support: scopes, control flow, the taint and data-flow rules, and the type facts over the
 /// JDK image. Without a JDK image the support has no type facts, so its type rules are not run.
 pub fn java_support(frontend: Arc<dyn LanguageFrontend>) -> FrontendSupport {
-    let support = FrontendSupport::new(AnalysisLanguage::Java, frontend)
-        .with_flow(Arc::new(JavaControlFlow))
-        .with_capabilities([RuleCapability::Taint, RuleCapability::Dataflow, RuleCapability::Cfg]);
+    let support = ward_lang_jvm::infrastructure::support::java_support(frontend);
     match JdkImage::from_environment() {
         Some(image) => support.with_type_facts(Arc::new(JavaTypeFacts::new(Arc::new(image)))),
         None => {
