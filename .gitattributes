@@ -1,6 +1,8 @@
 # Help texts and the jar's goldens are compared byte for byte, so a Windows checkout must keep LF.
 crates/ward-cli/src/infrastructure/cli/help/*.txt text eol=lf
 crates/ward-cli/tests/golden/** text eol=lf
+# Templates embedded with include_str! are written out as they are, so they keep LF too.
+crates/*/resources/** text eol=lf
 # The CLI tests edit the fixtures by matching "\n".
 crates/ward-cli/tests/fixtures/** text eol=lf
 crates/ward-frontend/tests/fixtures/python/layout-crlf.py -text
