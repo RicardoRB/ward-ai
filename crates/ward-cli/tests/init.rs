@@ -297,7 +297,8 @@ fn the_toolchain_decides_which_jvm_gates_init_can_place() {
     let without_maven = Repository::jvm("pom.xml", POM, "git", "#!/bin/sh\nexec /usr/bin/git \"$@\"\n");
     let (out, err, code) = without_maven.init_with_path(&["--yes"], "/nonexistent");
     assert!(out.starts_with("Selected quality gate 'compile': UNAVAILABLE - Maven is unavailable; install Maven or add a Maven Wrapper before running this gate.\n"), "{out}");
-    assert_eq!((err.as_str(), code), ("ward: Build tool version could not be determined; install Maven or Gradle, or provide a wrapper.\n", Some(2)));
+    assert_eq!((err.lines().last(), code), (Some("ward: Build tool version could not be determined; install Maven or Gradle, or provide a wrapper."), Some(2)));
+    assert!(err.starts_with("[WARNING] dev.ward.infrastructure.process.ProcessCommandExecutor: event=process-failure executable=mvn category=start-failure\n"), "{err}");
     let modules = Repository::jvm("pom.xml", &POM.replace("</project>", "  <modules><module>a</module></modules>\n</project>"), "mvn", MAVEN_VERSION);
     assert_eq!(modules.init(&["--yes"]).1, "ward: ward init for a multi-module Maven build is not available in the Rust build yet; use Ward 0.12.x for it.\n");
 }

@@ -237,5 +237,6 @@ mod tests {
         assert_eq!(lines(&findings(&project(BuildTool::SwiftPm, Framework::None), &facts(&[], &[]), &ports(None, Xcode(false, None)), &[]))[1], "[WARNING] platform Ward verifies Swift projects on macOS only.");
         assert_eq!(lines(&findings(&project(BuildTool::Go, Framework::None), &facts(&[], &[]), &ports(None, Xcode(true, None)), &[])), ["[WARNING] go Ward does not check the Go toolchain yet."]);
         assert_eq!(lines(&findings(&project(BuildTool::Cargo, Framework::None), &facts(&["cargo"], &[]), &ports(None, Xcode(true, None)), &[])), ["[OK] cargo cargo available."]);
+        assert_eq!(lines(&findings(&project(BuildTool::Dotnet, Framework::None), &facts(&[], &[]), &ports(None, Xcode(true, None)), &[])), ["[ERROR] dotnet dotnet is required on PATH; install the .NET SDK from https://dotnet.microsoft.com/download."]);
     }
 }

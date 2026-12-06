@@ -27,6 +27,8 @@ pub struct Finder<'a> {
     pub detect: &'a dyn Fn(&Path) -> Option<Project>,
     pub discover: &'a dyn Fn(&Path) -> Vec<DiscoveredProject>,
     pub supported: &'a dyn Fn(&Project) -> bool,
+    /// The projects of another language a containing project brings along (Turborepo members).
+    pub members: &'a dyn Fn(&Project) -> Vec<Project>,
 }
 
 /// Resolves the projects for `base` (absolute and normalized).
@@ -38,8 +40,10 @@ pub fn resolve(finder: &Finder, base: &Path, explicit: &[String]) -> Result<Targ
     }
     let containing = (finder.detect)(base);
     if let Some(project) = containing.clone().filter(|project| (finder.supported)(project)) {
-        log::info!("event=init-targets source=containing count=1");
-        return Ok(Targets { projects: vec![DiscoveredProject { project, module_count: 0 }], discovered: false, choice_required: false });
+        let own: Vec<DiscoveredProject> = (finder.members)(&project).into_iter().filter(|member| (finder.supported)(member)).map(|member| DiscoveredProject { project: member, module_count: 0 }).collect();
+        log::info!("event=init-targets source=containing count={}", 1 + own.len());
+        let projects = std::iter::once(DiscoveredProject { project, module_count: 0 }).chain(own).collect();
+        return Ok(Targets { projects, discovered: false, choice_required: false });
     }
     let discovered: Vec<DiscoveredProject> = (finder.discover)(base).into_iter().filter(|found| (finder.supported)(&found.project) && found.project.root.starts_with(base)).collect();
     log::info!("event=init-targets source=discovered count={}", discovered.len());
@@ -86,12 +90,16 @@ mod tests {
         let contained = |_: &Path| Some(project("/r"));
         let found = |_: &Path| vec![DiscoveredProject { project: project("/r/a"), module_count: 0 }, DiscoveredProject { project: project("/elsewhere"), module_count: 0 }];
         let all = |_: &Project| true;
-        let containing = resolve(&Finder { detect: &contained, discover: &found, supported: &all }, Path::new("/r"), &[]).expect("containing");
+        let alone = |_: &Project| Vec::new();
+        let member = |_: &Project| vec![project("/r/api")];
+        let containing = resolve(&Finder { detect: &contained, discover: &found, supported: &all, members: &alone }, Path::new("/r"), &[]).expect("containing");
         assert_eq!((containing.projects[0].project.root.as_path(), containing.discovered), (Path::new("/r"), false));
-        let discovered = resolve(&Finder { detect: &none, discover: &found, supported: &all }, Path::new("/r"), &[]).expect("discovered");
+        let with_member = resolve(&Finder { detect: &contained, discover: &found, supported: &all, members: &member }, Path::new("/r"), &[]).expect("member");
+        assert_eq!(with_member.projects.iter().map(|found| found.project.root.clone()).collect::<Vec<_>>(), [PathBuf::from("/r"), PathBuf::from("/r/api")]);
+        let discovered = resolve(&Finder { detect: &none, discover: &found, supported: &all, members: &alone }, Path::new("/r"), &[]).expect("discovered");
         assert_eq!((discovered.projects.len(), discovered.discovered, discovered.choice_required), (1, true, false));
         let nothing = |_: &Project| false;
-        assert_eq!(resolve(&Finder { detect: &contained, discover: &found, supported: &nothing }, Path::new("/r"), &[]).err(), Some(Unresolved::NotFound { containing: Some(Box::new(project("/r"))) }));
+        assert_eq!(resolve(&Finder { detect: &contained, discover: &found, supported: &nothing, members: &member }, Path::new("/r"), &[]).err(), Some(Unresolved::NotFound { containing: Some(Box::new(project("/r"))) }));
         assert_eq!(display(Path::new("/r"), Path::new("/r")), ".");
         assert_eq!(display(Path::new("/r"), Path::new("/x")), "/x");
     }
