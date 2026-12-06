@@ -152,7 +152,7 @@ async function runHarness(
   const launcher = wardLauncher(options.env);
   if (!launcher) return blockedAll(
     driver.scenarios.map((s) => s.id),
-    "built Ward launcher (./mvnw package)"
+    "built Ward launcher (cargo build -p ward-cli)"
   );
 
   const records: ScenarioRecord[] = [];

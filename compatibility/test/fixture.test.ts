@@ -44,7 +44,7 @@ GLOBAL_PATHS.map(
 
 describe("disposable fixtures", () => {
   test("a built Ward launcher is required, not skipped", () => {
-    // Build with ./mvnw package (or the native profile) before running compatibility tests.
+    // Build with cargo build -p ward-cli before running compatibility tests.
     expect(launcher).toBeDefined();
   });
 
