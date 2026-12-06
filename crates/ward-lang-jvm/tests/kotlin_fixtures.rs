@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
+use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_lang_jvm::application::checks::kotlin_providers;
 use ward_lang_jvm::domain::flow::KotlinControlFlow;
@@ -18,7 +19,7 @@ use ward_lang_jvm::infrastructure::types::JdkImage;
 fn native(unit: &SourceUnit) -> Arc<dyn TypeFacts> {
     let tree = KotlinFrontend.parse(unit).tree;
     let library = Arc::new(JdkImage::from_environment().expect("a JDK to read classes from"));
-    Arc::new(KotlinTypeFacts::of(library, BTreeMap::from([(unit.path().to_owned(), tree)])))
+    Arc::new(KotlinTypeFacts::new(library, Arc::new(JavaFrontend)).of(BTreeMap::from([(unit.path().to_owned(), tree)]), &BTreeMap::new()))
 }
 
 fn kotlin() -> fixtures::Language {

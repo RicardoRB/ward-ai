@@ -99,16 +99,32 @@ fn package_scopes(trees: &BTreeMap<String, SyntaxNode>) -> HashMap<String, Vec<S
 }
 
 fn project_classes(library: &Arc<dyn JvmLibrary>, trees: &BTreeMap<String, SyntaxNode>, packages: &HashMap<String, Vec<String>>) -> Classes {
-    let names: HashSet<String> = trees.values().flat_map(source::declared_names).collect();
+    let names: HashSet<String> = java_names(trees);
     let exists = |name: &str| names.contains(name) || library.exists(name);
+    Classes::new(Arc::clone(library), declared_classes(trees, packages, &exists))
+}
+
+/// The binary names of the classes the Java files `trees` declare.
+fn java_names(trees: &BTreeMap<String, SyntaxNode>) -> HashSet<String> {
+    trees.values().flat_map(source::declared_names).collect()
+}
+
+/// The classes the Java files `trees` declare, by binary name, where a name `exists` when a class
+/// of that name is known.
+fn declared_classes(trees: &BTreeMap<String, SyntaxNode>, packages: &HashMap<String, Vec<String>>, exists: &dyn Fn(&str) -> bool) -> HashMap<String, Arc<JvmClass>> {
     let mut declared: HashMap<String, Arc<JvmClass>> = HashMap::new();
     for tree in trees.values() {
-        for (name, class) in source::read_unit(tree, &exists).declared() {
+        for (name, class) in source::read_unit(tree, exists).declared() {
             let annotations = packages.get(class.package()).map(Vec::as_slice).unwrap_or_default();
             declared.insert(name, Arc::new(source::with_package_scopes(&class, annotations)));
         }
     }
-    Classes::new(Arc::clone(library), declared)
+    declared
+}
+
+/// The classes of the Java files `trees`, for the units of another JVM language.
+fn java_classes(trees: &BTreeMap<String, SyntaxNode>, exists: &dyn Fn(&str) -> bool) -> HashMap<String, Arc<JvmClass>> {
+    declared_classes(trees, &package_scopes(trees), exists)
 }
 
 impl TypeFacts for JavaTypeFacts {

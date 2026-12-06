@@ -1,9 +1,9 @@
 //! The native Kotlin type facts of every syntax node of each file under `types/kotlin`, compared
 //! with the facts 0.12.4's `NativeJvmTypeFacts` gives the same file over the same JDK (the
 //! `.facts` beside it). The files hold the scenarios of 0.12.x's Kotlin typer tests and, under
-//! `rules/`, the fixtures of every Kotlin rule that ships a `types.json`. A member list names each
-//! member once without the synthetic ones, and ancestors are sorted, where the shared class-file
-//! reader differs from 0.12.4's for every JVM language.
+//! `rules/`, the fixtures of every Kotlin rule that ships a `types.json`; each folder under
+//! `projects/` is a project whose `App.kt` uses the classes of the Java files beside it, found by
+//! package as 0.12.x found them in the source roots. A member list longer than 20 is its count.
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -11,11 +11,14 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
 use ward_analysis_api::domain::types::{CallTarget, ConstantValue, FactKind, SpanFacts, TypeMembers, TypeRef, TypeShape, UnitTypeFacts};
+use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_lang_jvm::domain::types::KotlinTypeFacts;
 use ward_lang_jvm::infrastructure::types::JdkImage;
 
 const UNIT: &str = "src/App.kt";
+/// A longer member list is written as its count.
+const LISTED: usize = 20;
 
 fn folder() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-lang-jvm/src/test/resources/types/kotlin")
@@ -66,24 +69,18 @@ fn shape(shape: &TypeShape) -> String {
     )
 }
 
-/// The distinct names of a member list, without the synthetic members, which the class-file reader
-/// of 0.13.0 leaves out and 0.12.4's kept.
-fn names(list: Vec<String>) -> String {
-    let kept: BTreeSet<String> = list.into_iter().filter(|name| !name.starts_with('$') && !name.starts_with("lambda$") && !name.starts_with("access$") && name != "<clinit>").collect();
-    let kept: Vec<String> = kept.into_iter().collect();
-    if kept.len() <= 20 { listed(&kept) } else { kept.len().to_string() }
+/// The names of a member list in order, or their count past 20.
+fn names(list: &[String]) -> String {
+    if list.len() <= LISTED { listed(list) } else { list.len().to_string() }
 }
 
 fn members(members: &TypeMembers) -> String {
-    // Sorted: for an interface, 0.12.4 lists `Object` first and 0.13.0 last.
-    let mut ancestors = members.ancestors.clone();
-    ancestors.sort_by(|a, b| a.name.cmp(&b.name));
     let components: Vec<String> = members.components.iter().map(|c| reference(c.ty.as_ref())).collect();
     format!(
         "anc={} m={} f={} im={} if={} comp={}",
-        references(&ancestors),
-        names(members.methods.iter().map(|m| m.name.clone()).collect()),
-        names(members.fields.iter().map(|f| f.name.clone()).collect()),
+        references(&members.ancestors),
+        names(&members.methods.iter().map(|m| m.name.clone()).collect::<Vec<_>>()),
+        names(&members.fields.iter().map(|f| f.name.clone()).collect::<Vec<_>>()),
         members.inherited_methods.len(),
         members.inherited_fields.len(),
         listed(&components)
@@ -131,14 +128,29 @@ fn render(facts: &SpanFacts) -> String {
     out
 }
 
-fn dump(file: &Path) -> String {
+/// The Java files under `folder`, parsed, by path.
+fn java_trees(folder: &Path, trees: &mut BTreeMap<String, SyntaxNode>) {
+    for entry in fs::read_dir(folder).expect("folder").filter_map(Result::ok) {
+        let path = entry.path();
+        if path.is_dir() {
+            java_trees(&path, trees);
+        } else if path.extension().is_some_and(|ext| ext == "java") {
+            let name = path.to_string_lossy().into_owned();
+            let unit = SourceUnit::new(&name, AnalysisLanguage::Java, fs::read_to_string(&path).expect("java")).expect("unit");
+            trees.insert(name, JavaFrontend.parse(&unit).tree);
+        }
+    }
+}
+
+/// The facts of the Kotlin file `file`, which sees the classes of the Java files `java`.
+fn dump(file: &Path, java: &BTreeMap<String, SyntaxNode>) -> String {
     let text = fs::read_to_string(file).expect("source");
     let unit = SourceUnit::new(UNIT, AnalysisLanguage::Kotlin, &text).expect("unit");
     let tree = KotlinFrontend.parse(&unit).tree;
     let mut spans = Vec::new();
     collect(&tree, &mut spans);
     let library = Arc::new(JdkImage::from_environment().expect("a JDK to read classes from"));
-    let facts = KotlinTypeFacts::of(library, BTreeMap::from([(UNIT.to_owned(), tree)]));
+    let facts = KotlinTypeFacts::new(library, Arc::new(JavaFrontend)).of(BTreeMap::from([(UNIT.to_owned(), tree)]), java);
     let kinds = BTreeSet::from([
         FactKind::Type,
         FactKind::Shape,
@@ -162,20 +174,26 @@ fn dump(file: &Path) -> String {
 
 #[test]
 fn every_file_gives_the_facts_of_0_12_4() {
-    let mut files: Vec<PathBuf> = [folder(), folder().join("rules")]
+    let mut cases: Vec<(PathBuf, PathBuf, BTreeMap<String, SyntaxNode>)> = [folder(), folder().join("rules")]
         .iter()
         .flat_map(|dir| fs::read_dir(dir).expect("folder").filter_map(|entry| Some(entry.ok()?.path())))
         .filter(|path| path.extension().is_some_and(|ext| ext == "kt"))
+        .map(|file| (file.clone(), file.with_extension("facts"), BTreeMap::new()))
         .collect();
-    files.sort();
-    let differing: Vec<String> = files
+    for project in fs::read_dir(folder().join("projects")).expect("projects").filter_map(Result::ok) {
+        let mut java = BTreeMap::new();
+        java_trees(&project.path(), &mut java);
+        cases.push((project.path().join("App.kt"), project.path().join("App.facts"), java));
+    }
+    cases.sort_by(|a, b| a.0.cmp(&b.0));
+    let differing: Vec<String> = cases
         .iter()
-        .filter_map(|file| {
-            let expected = fs::read_to_string(file.with_extension("facts")).expect("golden");
-            let found = dump(file);
+        .filter_map(|(file, golden, java)| {
+            let expected = fs::read_to_string(golden).expect("golden");
+            let found = dump(file, java);
             let expected = if expected.trim().is_empty() { String::new() } else { expected };
             (found != expected).then(|| format!("{}\n--- expected\n{expected}--- found\n{found}", file.display()))
         })
         .collect();
-    assert!(differing.is_empty(), "{} of {} files differ:\n{}", differing.len(), files.len(), differing.join("\n"));
+    assert!(differing.is_empty(), "{} of {} files differ:\n{}", differing.len(), cases.len(), differing.join("\n"));
 }
