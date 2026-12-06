@@ -390,14 +390,14 @@ fn the_edit_profile_reports_only_the_findings_of_the_edited_files() {
 }
 
 #[test]
-fn a_ward_check_that_sets_an_architecture_table_is_not_run_without_it() {
+fn a_ward_check_that_sets_a_key_the_rust_build_lacks_is_not_run_without_it() {
     let project = Project::from("python");
     let toml = project.0.join("ward.toml");
     let text = fs::read_to_string(&toml).expect("ward.toml");
-    fs::write(&toml, text.replace("uses = \"ward\"\n", "uses = \"ward\"\ncycles = []\n")).expect("write");
+    fs::write(&toml, text.replace("uses = \"ward\"\n", "uses = \"ward\"\njava-classpath = [\"lib\"]\n")).expect("write");
     let (report, code) = project.normalised(&["check", "--gate", "ward"]);
     assert!(report.contains("✗ ward — unavailable"), "{report}");
-    assert!(report.contains("sets cycles which the Rust build does not support yet"), "{report}");
+    assert!(report.contains("sets java-classpath which the Rust build does not support yet"), "{report}");
     assert_eq!(code, 1);
 }
 
@@ -734,4 +734,26 @@ fn verbose_logs_the_stage_lines_on_stderr_and_a_normal_run_logs_nothing() {
     assert!(err.contains("[FINE] ward_analysis_engine::application::rule::engine: event=cache-run analyzed="), "{err}");
     assert!(!err.contains("[FINER]") && !err.contains("event=cache-miss"), "{err}");
     assert!(stdout(&out).trim_start().starts_with('{') && !stdout(&out).contains("[FINE]"));
+}
+
+#[test]
+fn the_architecture_file_reports_its_rule_name_and_reason_as_0_12_x_does() {
+    let project = Project::from("python");
+    for (path, text) in [
+        ("src/main/java/shop/domain/Order.java", "package shop.domain;\n\nimport shop.infrastructure.Db;\n\npublic class Order {}\n"),
+        ("src/main/java/shop/infrastructure/Db.java", "package shop.infrastructure;\n\npublic class Db {}\n"),
+    ] {
+        fs::create_dir_all(project.0.join(path).parent().expect("parent")).expect("dirs");
+        fs::write(project.0.join(path), text).expect("write");
+    }
+    fs::write(project.0.join("ward.toml"), "version = 2\n[checks.ward]\nuses = \"ward\"\n").expect("write");
+    fs::write(project.0.join("ward-architecture.toml"), "version = 1\n\n[[rule]]\nname = \"domain-is-pure\"\nselect = { directories = [\"domain\"] }\nmust-not-depend-on = { directories = [\"infrastructure\"] }\nbecause = \"the domain must not know its adapters\"\n").expect("write");
+    let (report, code) = project.normalised(&["check", "--format", "json"]);
+    assert_eq!(code, 1, "{report}");
+    assert!(report.contains("\"rule\": \"ward:architecture/dependencies\"") || report.contains("\"rule\":\"ward:architecture/dependencies\""), "{report}");
+    assert!(report.contains("domain-is-pure: src/main/java/shop/domain/Order.java must not depend on src/main/java/shop/infrastructure/Db.java, because the domain must not know its adapters"), "{report}");
+    fs::write(project.0.join("ward-architecture.toml"), "version = 2\n").expect("write");
+    let (report, code) = project.normalised(&["check", "--gate", "ward"]);
+    assert!(report.contains("ward-architecture.toml: version: expected 1, got 2"), "{report}");
+    assert_eq!(code, 1);
 }

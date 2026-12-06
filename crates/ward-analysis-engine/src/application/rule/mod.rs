@@ -34,6 +34,7 @@ pub use matcher::DeclarativeRuleMatcher;
 pub use modifiers::{ModifierTables, NoModifierTables, parse_modifier_table};
 pub use registry::{BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, RegistryError};
 pub use rule_file::RuleFile;
+pub use symbols::architecture::{self, CYCLES, INDEPENDENCE, LAYERS};
 pub use symbols::is_symbols_rule;
 pub use taint_checks::{SpecSource, TaintCheckProvider, parse_spec};
 pub use type_facts_json::{FixtureTypeFacts, parse_type_facts};
