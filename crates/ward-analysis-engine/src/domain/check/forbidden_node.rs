@@ -137,10 +137,11 @@ fn found(pattern: Option<&JavaRegex>, text: &str) -> bool {
 
 impl Condition {
     fn holds(&self, visit: &Visit<'_>) -> bool {
-        // The text of a node is costly to build, so the conditions on its kind come first.
+        // The text of a node is costly to build, so the conditions on its kind come first, then
+        // the node's own text, which is never longer than the text of a parent, scope or root.
         self.structure_ok(visit)
-            && self.surrounding_text_ok(visit)
             && self.own_text_ok(visit)
+            && self.surrounding_text_ok(visit)
             && self.position.holds(visit)
     }
 
