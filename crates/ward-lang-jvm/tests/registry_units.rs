@@ -55,6 +55,11 @@ fn the_jvm_provider_is_named_and_every_family_registers_checks() {
         "redundant-interface",
         "kotlin-hidden-field",
         "kotlin-may-be-const",
+        "proto-null-comparison",
+        "kotlin-redundant-suspend",
+        "kotlin-unused-parameter",
+        "array-receiver-call",
+        "need-braces",
     ] {
         assert!(registry.find(name).is_some(), "{name}");
     }
@@ -65,12 +70,17 @@ fn the_jvm_provider_is_named_and_every_family_registers_checks() {
 #[test]
 fn every_taint_specification_of_the_java_rules_resolves() {
     let source = java_spec_source();
-    for name in [
-        "ward-environment-injection",
-        "ward-log-forging",
-        "ward-untrusted-redirect",
-    ] {
-        let path = format!("taint/java/{name}.toml");
-        assert!(source(&path).is_some(), "{path}");
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-lang-jvm/src/main/resources/taint/java");
+    let mut checked = 0;
+    for entry in fs::read_dir(dir).expect("taint directory") {
+        let name = entry.expect("entry").file_name();
+        let name = name.to_string_lossy().into_owned();
+        if name.starts_with("ward-") {
+            let path = format!("taint/java/{name}");
+            assert!(source(&path).is_some(), "{path}");
+            checked += 1;
+        }
     }
+    assert!(checked > 10);
+    assert!(source("taint/java/missing.toml").is_none());
 }
