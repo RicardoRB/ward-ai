@@ -5,3 +5,7 @@ final class Index {
     return new HashMap<Color, String>();
   }
 }
+
+enum Color {
+  RED
+}

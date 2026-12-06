@@ -14,3 +14,7 @@ class Child extends Base {
     return 2;
   }
 }
+
+class Base {
+  public boolean equals(Object o) { return true; }
+}

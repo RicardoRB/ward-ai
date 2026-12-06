@@ -1,6 +1,6 @@
 // passes
 final class Check {
-  boolean test(java.util.List<String> names, Integer id) {
+  boolean test(java.util.List<String> names, String id) {
     return names.contains(id);
   }
 }

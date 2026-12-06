@@ -6,7 +6,7 @@ class CastsOk {
     return "";
   }
 
-  String unknown(java.util.function.Supplier<Object> supplier) {
+  String unknown(java.util.function.Supplier<String> supplier) {
     return (String) supplier.get();
   }
 

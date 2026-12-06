@@ -6,3 +6,8 @@ class Sample {
     m.computeIfAbsent(id.trim(), Holder::new);
   }
 }
+
+class Holder {
+  Holder() {}
+  Holder(String key) {}
+}

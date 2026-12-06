@@ -1,4 +1,4 @@
-class Version implements Comparable<Version> {
+import java.util.Comparator; class Version implements Comparable<Version> {
   int n;
 
   public int compareTo(Version o) {

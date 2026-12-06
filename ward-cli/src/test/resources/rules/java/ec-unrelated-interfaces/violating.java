@@ -3,3 +3,6 @@ final class Check {
     return left.equals(right);
   }
 }
+
+interface A {}
+interface B {}

@@ -19,3 +19,8 @@ class Solo {
 abstract class Shape extends Base {
   abstract boolean equals(Shape other);
 }
+
+class Base {
+  public boolean equals(Object o) { return true; }
+  public int hashCode() { return 0; }
+}

@@ -4,3 +4,6 @@ class Sample implements java.io.Serializable {
   static Helper shared;
   int count;
 }
+
+class Helper {
+}

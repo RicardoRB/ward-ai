@@ -7,3 +7,7 @@ class Outer {
     }
   }
 }
+
+class Base {
+  void run(int n) {}
+}

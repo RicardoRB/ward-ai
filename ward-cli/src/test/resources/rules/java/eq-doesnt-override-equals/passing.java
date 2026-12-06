@@ -16,3 +16,8 @@ class Own extends Base {
 class Fresh {
   int field;
 }
+
+class Base {
+  public boolean equals(Object o) { return true; }
+  public int hashCode() { return 0; }
+}
