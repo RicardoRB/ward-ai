@@ -1,0 +1,4 @@
+# Fixture cases where the CLI differs from expected.txt on purpose, one per line:
+#   <rule> | <case label> | <reason>
+# A listed case that runs and agrees fails the check, so the list only holds real differences.
+swift/typesafe-array-init | violating | expected.txt comes from the JUnit run, which has no type facts and falls back to the file text for Generator(); the CLI of 0.12.4 and the Rust binary both type Generator() natively, drop the stdlib Sequence supertype and do not report 11:25

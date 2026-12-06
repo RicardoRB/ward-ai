@@ -20,7 +20,7 @@ const USAGE: &str = "usage: ward-parity <fixtures|corpora|json> [options]
   --archives <dir>      corpora: output directory of corpus/fetch-corpora.sh
   --reports <dir>       corpora: the committed benchmark directory
   --projects <file>     json: the pinned project list
-  --intended <file>     json: the list of intended differences
+  --intended <file>     json, fixtures: the list of intended differences
   --jobs <n>            parallel analyses (default 4)";
 
 fn options(args: &[String]) -> Result<HashMap<String, String>, String> {
@@ -51,7 +51,11 @@ fn dispatch(args: &[String], out: &mut dyn Write) -> Result<bool, String> {
     match command.as_str() {
         "fixtures" => {
             let resources = Path::new(need(&map, "resources")?);
-            Ok(fixtures::run(&candidate, resources, filter, jobs, out))
+            let intended = match map.get("intended") {
+                Some(file) => json::load_intended(Path::new(file))?,
+                None => Vec::new(),
+            };
+            Ok(fixtures::run(&candidate, resources, filter, &intended, jobs, out))
         }
         "corpora" => Ok(corpora::run(
             &candidate,

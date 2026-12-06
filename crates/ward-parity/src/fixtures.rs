@@ -5,6 +5,7 @@
 //! the fixture case), and `ward check --format json --max-findings 0 --gate <gate>` reports.
 //! Only the findings of that rule are compared with `expected.txt`.
 
+use crate::json::Intended;
 use crate::run::{Scratch, Ward, parallel, say, ward_toml};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -471,13 +472,26 @@ pub fn run(
     ward: &Ward,
     resources: &Path,
     filter: Option<&str>,
+    intended: &[Intended],
     jobs: usize,
     out: &mut dyn Write,
 ) -> bool {
     let (cases, skipped) = discover(resources, filter);
     let results = parallel(&cases, jobs, |case| run_case(ward, case));
+    let (listed, unlisted): (Vec<Mismatch>, Vec<Mismatch>) = results
+        .into_iter()
+        .flatten()
+        .partition(|m| m.found.is_ok() && entry_of(intended, m).is_some());
+    for m in &listed {
+        let reason = entry_of(intended, m).map_or("", |e| e.reason.as_str());
+        say!(out, "intended: {} {}: {reason}", m.rule, m.label);
+    }
+    let stale = stale_entries(intended, &cases, &listed);
+    for entry in &stale {
+        say!(out, "listed but no longer different: {} {}", entry.project, entry.location);
+    }
     let mut by_rule: BTreeMap<String, Vec<Mismatch>> = BTreeMap::new();
-    for mismatch in results.into_iter().flatten() {
+    for mismatch in unlisted {
         by_rule
             .entry(mismatch.rule.clone())
             .or_default()
@@ -512,7 +526,23 @@ pub fn run(
         by_rule.len(),
         skipped.len()
     );
-    by_rule.is_empty()
+    by_rule.is_empty() && stale.is_empty()
+}
+
+/// The intended-difference entry for a mismatch: `<rule> | <case label> | <reason>`.
+fn entry_of<'a>(intended: &'a [Intended], mismatch: &Mismatch) -> Option<&'a Intended> {
+    intended
+        .iter()
+        .find(|e| e.project == mismatch.rule && e.location == mismatch.label)
+}
+
+/// Entries whose case ran in this call and no longer differs, so the list stays honest.
+fn stale_entries<'a>(intended: &'a [Intended], cases: &[Case], listed: &[Mismatch]) -> Vec<&'a Intended> {
+    intended
+        .iter()
+        .filter(|e| cases.iter().any(|c| c.rule == e.project && c.label == e.location))
+        .filter(|e| !listed.iter().any(|m| m.rule == e.project && m.label == e.location))
+        .collect()
 }
 
 #[cfg(test)]
@@ -784,12 +814,36 @@ mod tests {
         let dir = resources();
         let ward = Ward::parse("/nonexistent/ward").unwrap();
         let mut out = Vec::new();
-        assert!(!run(&ward, &dir, Some("java/a"), 2, &mut out));
+        assert!(!run(&ward, &dir, Some("java/a"), &[], 2, &mut out));
         let text = String::from_utf8(out).unwrap();
         assert!(
             text.contains("cannot analyse: cannot start /nonexistent/ward"),
             "{text}"
         );
         assert!(text.contains("rule(s) with a mismatch"));
+    }
+
+    #[test]
+    fn a_listed_difference_is_intended_and_a_listed_case_that_agrees_is_stale() {
+        let (cases, _) = discover(&resources(), Some("java/a"));
+        let entry = |rule: &str, label: &str| Intended {
+            project: rule.to_owned(),
+            location: label.to_owned(),
+            reason: "why".to_owned(),
+        };
+        let intended = [entry("java/a", "violating"), entry("java/a", "passing"), entry("python/g", "violating")];
+        let differing = Mismatch {
+            rule: "java/a".to_owned(),
+            label: "violating".to_owned(),
+            expected: vec!["1:1".to_owned()],
+            found: Ok(Vec::new()),
+        };
+        assert_eq!(entry_of(&intended, &differing).map(|e| e.location.as_str()), Some("violating"));
+        let unlisted = Mismatch { label: "violating-small".to_owned(), ..differing };
+        assert!(entry_of(&intended, &unlisted).is_none());
+        let listed = [Mismatch { label: "violating".to_owned(), ..unlisted }];
+        let stale = stale_entries(&intended, &cases, &listed);
+        // python/g did not run in this call, so it is not judged; java/a passing ran and agreed.
+        assert_eq!(stale.iter().map(|e| (e.project.as_str(), e.location.as_str())).collect::<Vec<_>>(), vec![("java/a", "passing")]);
     }
 }

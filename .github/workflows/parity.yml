@@ -108,6 +108,7 @@ jobs:
         run: >-
           "$PARITY" fixtures --candidate "$PWD/$CANDIDATE"
           --resources "$RESOURCES" --jobs 4
+          --intended crates/ward-parity/intended-fixture-differences.txt
 
       - name: JSON
         run: >-
