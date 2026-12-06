@@ -5,16 +5,15 @@ name: Parity
 # the per-rule counts of the corpus reports, and `ward check --format json` byte for byte.
 #
 # The self-check runs the harness against the jar itself, so a harness that stops detecting a
-# difference fails here. The candidate job runs only once a Rust binary exists: set the repository
-# variable PARITY_CANDIDATE_BUILD (a shell command that builds it) and PARITY_CANDIDATE (the
-# command that runs it, relative to the repository root).
+# difference fails here. The candidate job checks the Rust binary of this branch. The jar is built
+# from this repository's Java code, so #1059 deletes this workflow together with that code.
 on:
   push:
     branches: ['0.13.0']
-    paths: ['crates/ward-parity/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/parity.yml', 'ward-cli/src/test/resources/**']
+    paths: ['crates/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/parity.yml', 'ward-cli/src/test/resources/**']
   pull_request:
     branches: ['0.13.0']
-    paths: ['crates/ward-parity/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/parity.yml', 'ward-cli/src/test/resources/**']
+    paths: ['crates/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/parity.yml', 'ward-cli/src/test/resources/**']
   workflow_dispatch:
 
 permissions:
@@ -24,6 +23,7 @@ env:
   MAVEN_ARGS: -ntp -Daether.connector.http.retryHandler.count=10
   PARITY: target/release/ward-parity
   RESOURCES: ward-cli/src/test/resources
+  CANDIDATE: target/release/ward
 
 jobs:
   self-check:
@@ -79,7 +79,6 @@ jobs:
 
   candidate:
     name: Candidate against the jar
-    if: vars.PARITY_CANDIDATE != ''
     needs: self-check
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -100,18 +99,18 @@ jobs:
           cargo build --release -p ward-parity
 
       - name: Build the candidate
-        run: ${{ vars.PARITY_CANDIDATE_BUILD }}
+        run: cargo build --release -p ward-cli
 
       - name: Fixtures
         run: >-
-          "$PARITY" fixtures --candidate "$PWD/${{ vars.PARITY_CANDIDATE }}"
+          "$PARITY" fixtures --candidate "$PWD/$CANDIDATE"
           --resources "$RESOURCES" --jobs 4
 
       - name: JSON
         run: >-
           "$PARITY" json
           --reference "java -jar $PWD/ward-cli/target/ward.jar"
-          --candidate "$PWD/${{ vars.PARITY_CANDIDATE }}"
+          --candidate "$PWD/$CANDIDATE"
           --projects crates/ward-parity/projects.txt
           --intended crates/ward-parity/intended-differences.txt
 
@@ -122,6 +121,6 @@ jobs:
 
       - name: Corpus counts
         run: >-
-          "$PARITY" corpora --candidate "$PWD/${{ vars.PARITY_CANDIDATE }}"
+          "$PARITY" corpora --candidate "$PWD/$CANDIDATE"
           --reference "java -jar $PWD/ward-cli/target/ward.jar"
           --archives "$RUNNER_TEMP/corpus" --reports $RESOURCES/benchmark
