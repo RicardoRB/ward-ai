@@ -261,7 +261,16 @@ public abstract class TypeScriptLexerBase extends WardLexerBase {
     return "\"use strict\"".equals(text) || "'use strict'".equals(text);
   }
 
-  /** Enters one more template literal. */
+  /**
+   * Tells whether the lexer is at the first character of the unit, the only place a hashbang line
+   * may start.
+   *
+   * @return {@code true} before any character is read
+   */
+  public boolean isStartOfFile() {
+    return getCharIndex() == 0;
+  }
+
   /**
    * Tells whether the lexer can match a regex literal. At the start of the input a regex is
    * possible; after one of the tokens in {@code NO_REGEX_AFTER} it is not.

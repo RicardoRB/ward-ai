@@ -1,4 +1,4 @@
-//! `bun.lock`, the text lockfile of Bun (JSON with comments and trailing commas), versions 0 and 1.
+//! `bun.lock`, the text lockfile of Bun (JSON with comments and trailing commas), versions 0, 1 and 2.
 
 use super::lock::{npm_id, Collector, NodeLock};
 use crate::domain::dependency::PackageId;
@@ -78,7 +78,7 @@ pub fn read(text: &str) -> Result<NodeLock, String> {
     let parsed: Value = serde_json::from_str(&to_json(text)).map_err(|_| "it is not valid JSON".to_owned())?;
     let root = parsed.as_object().ok_or("it is not a JSON object")?;
     match root.get("lockfileVersion").and_then(Value::as_i64) {
-        Some(0 | 1) => {}
+        Some(0..=2) => {}
         _ => return Err(format!("unsupported lockfileVersion {}", root.get("lockfileVersion").map_or_else(|| "null".to_owned(), ToString::to_string))),
     }
     Ok(Bun::new(root).into_lock())
@@ -220,6 +220,6 @@ mod tests {
         assert_eq!(read("{").err().unwrap(), "it is not valid JSON");
         assert_eq!(read("[]").err().unwrap(), "it is not a JSON object");
         assert_eq!(read("{}").err().unwrap(), "unsupported lockfileVersion null");
-        assert_eq!(read("{\"lockfileVersion\": 2}").err().unwrap(), "unsupported lockfileVersion 2");
+        assert_eq!(read("{\"lockfileVersion\": 3}").err().unwrap(), "unsupported lockfileVersion 3");
     }
 }

@@ -77,10 +77,9 @@ program 1:1-5:1
                     identifier 4:30-4:32
                       Identifier 4:30-4:32
                 '?.' 4:33-4:34
-                singleExpression 4:35-4:38
-                  identifierName 4:35-4:38
-                    identifier 4:35-4:38
-                      Identifier 4:35-4:38
+                identifierName 4:35-4:38
+                  identifier 4:35-4:38
+                    Identifier 4:35-4:38
           classTail 4:40-4:41
             '{' 4:40-4:40
             '}' 4:41-4:41
@@ -102,10 +101,9 @@ program 1:1-5:1
                         identifier 5:30-5:32
                           Identifier 5:30-5:32
                     '?.' 5:33-5:34
-                    singleExpression 5:35-5:38
-                      identifierName 5:35-5:38
-                        identifier 5:35-5:38
-                          Identifier 5:35-5:38
+                    identifierName 5:35-5:38
+                      identifier 5:35-5:38
+                        Identifier 5:35-5:38
                 ')' 5:39-5:39
           classTail 5:41-5:42
             '{' 5:41-5:41

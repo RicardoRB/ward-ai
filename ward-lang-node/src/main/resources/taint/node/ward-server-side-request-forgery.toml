@@ -1,9 +1,30 @@
 # Written for Ward from the documentation named in the catalog row of the rule; sources: taint/node/sources.toml.
 # Request sinks: fetch, axios, got and the http module, whose argument 0 is the address.
 
+# Only the global fetch sends a request by its address: a method named fetch on another value
+# (such as a Durable Object stub) routes by what that value is.
 [[sinks]]
 kind = "call"
 name = "fetch"
+qualifier = "<none>"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "fetch"
+qualifier = "globalThis"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "fetch"
+qualifier = "window"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "fetch"
+qualifier = "self"
 arguments = [0]
 
 [[sinks]]

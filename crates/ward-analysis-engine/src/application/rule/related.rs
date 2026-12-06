@@ -11,11 +11,14 @@ use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, FileSummary, SourceUnit};
 use ward_analysis_api::domain::port::DependencySupport;
 use crate::domain::check::RelatedFile;
+use crate::domain::flow::taint::may_vouch;
 
 /// The graphs of the files each unit reaches through its dependencies.
 #[derive(Default)]
 pub(super) struct Related {
     closure: BTreeMap<String, Vec<String>>,
+    /// The files that depend, directly or through others, on each file.
+    dependents: BTreeMap<String, Vec<String>>,
     graphs: BTreeMap<String, Vec<ControlFlowGraph>>,
     trees: BTreeMap<String, Arc<RelatedFile>>,
     /// A digest of the text of each unit's closure, empty when it depends on no file.
@@ -34,7 +37,9 @@ impl Related {
         }
         let summaries = summaries(units, frontends, dependencies);
         let mut next: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        let mut previous: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         for edge in edges(units, dependencies, &summaries) {
+            previous.entry(edge.to.clone()).or_default().insert(edge.from.clone());
             next.entry(edge.from).or_default().insert(edge.to);
         }
         let subtypes = Subtypes { files: subtypes::index(units), summaries: &summaries };
@@ -42,10 +47,15 @@ impl Related {
             .iter()
             .map(|unit| (unit.path().to_owned(), closure_of(unit.path(), &next, &subtypes)))
             .collect();
+        let dependents = previous
+            .keys()
+            .map(|path| (path.clone(), reached(path, &previous)))
+            .collect();
         let digests = digests_of(units, &closure);
         let (graphs, trees) = lowered(units, frontends);
         Self {
             closure,
+            dependents,
             graphs,
             trees,
             digests,
@@ -71,18 +81,35 @@ impl Related {
         )
     }
 
-    /// The graphs of the files that the unit at `path` depends on, in path order.
-    pub(super) fn of(&self, path: &str) -> Arc<Vec<ControlFlowGraph>> {
-        Arc::new(
-            self.closure
-                .get(path)
-                .into_iter()
-                .flatten()
-                .filter_map(|other| self.graphs.get(other))
-                .flatten()
-                .cloned()
-                .collect(),
-        )
+    /// The graphs of the files that the unit at `path` depends on, in path order. When the unit's
+    /// own graphs or theirs have a null check that a membership may vouch for, also the graphs of
+    /// the files that depend on them: the proof reads every place that can write to the
+    /// collection.
+    pub(super) fn of(&self, path: &str, own: &[ControlFlowGraph]) -> Arc<Vec<ControlFlowGraph>> {
+        let closure = self.closure.get(path).map_or(&[][..], Vec::as_slice);
+        let mut related = self.graphs_of(closure);
+        if may_vouch(own) || may_vouch(&related) {
+            let around = self.dependents_around(path, closure);
+            related.extend(self.graphs_of(&around));
+        }
+        Arc::new(related)
+    }
+
+    fn graphs_of<'p>(&self, paths: impl IntoIterator<Item = &'p String>) -> Vec<ControlFlowGraph> {
+        paths.into_iter().filter_map(|other| self.graphs.get(other)).flatten().cloned().collect()
+    }
+
+    /// The files that depend, directly or through others, on the file at `path` or on a file it
+    /// depends on, and are neither of those; in path order.
+    fn dependents_around(&self, path: &str, closure: &[String]) -> BTreeSet<String> {
+        let mut around: BTreeSet<&str> = closure.iter().map(String::as_str).collect();
+        around.insert(path);
+        around
+            .iter()
+            .flat_map(|file| self.dependents.get(*file).into_iter().flatten())
+            .filter(|file| !around.contains(file.as_str()))
+            .cloned()
+            .collect()
     }
 }
 

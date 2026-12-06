@@ -29,7 +29,7 @@ use ward_lang_node::infrastructure::support::{javascript_support, typescript_sup
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_jvm::application::checks::kotlin_taint::kotlin_spec_source;
 use ward_lang_jvm::domain::flow::KotlinControlFlow;
-use super::jvm_types::{JvmClasspathTypes, java_support};
+use super::jvm_types::JvmTypeFactsAdapters;
 use ward_lang_jvm::domain::kotlin_scopes::KotlinScopes;
 use ward_lang_jvm::infrastructure::builtins::KotlinBuiltins;
 use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
@@ -52,6 +52,7 @@ use super::file_cache::FileAnalysisCaches;
 use super::csharp_dependencies::CSharpDependencyAdapters;
 use super::jvm_dependencies::JvmDependencyAdapters;
 use super::node_dependencies::NodeDependencyAdapters;
+use super::node_types::NodeTypeFactsAdapters;
 use super::python_dependencies::PythonDependencyAdapters;
 use super::rust_dependencies::RustDependencyAdapters;
 use super::swift::{LAYOUT_FILES, SwiftDependencyAdapters, layout_of};
@@ -160,7 +161,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
                 .with_capabilities([RuleCapability::Symbols, RuleCapability::Taint])
                 .with_manifests(PYTHON_TEMPLATES.map(str::to_owned)),
             support(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),
-            java_support(Arc::new(JavaFrontend)),
+            ward_lang_jvm::infrastructure::support::java_support(Arc::new(JavaFrontend)),
             support(AnalysisLanguage::Kotlin, Arc::new(KotlinFrontend))
                 .with_scopes(Arc::new(KotlinScopes::new(Arc::new(KotlinBuiltins))))
                 .with_flow(Arc::new(KotlinControlFlow))
@@ -186,8 +187,8 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             Box::new(RustDependencyAdapters),
             Box::new(NodeDependencyAdapters),
         ],
+        type_facts: vec![Box::new(NodeTypeFactsAdapters), Box::new(JvmTypeFactsAdapters)],
         caches: Box::new(FileAnalysisCaches),
-        classpath: Box::new(JvmClasspathTypes),
         version: env!("CARGO_PKG_VERSION").to_owned(),
     }
 }
@@ -212,7 +213,9 @@ mod tests {
         for capability in [RuleCapability::Taint, RuleCapability::Dataflow, RuleCapability::Cfg] {
             assert!(java.provides(capability), "{capability:?}");
         }
-        assert_eq!(java.type_facts().is_some(), ward_lang_jvm::infrastructure::types::JdkImage::from_environment().is_some());
+        assert!(java.type_facts().is_none(), "the project gives the facts, not the toolkit");
+        let typed: Vec<AnalysisLanguage> = toolkit.type_facts.iter().flat_map(|adapters| adapters.for_project(std::path::Path::new("."))).map(|(language, _)| language).collect();
+        assert_eq!(typed.contains(&AnalysisLanguage::Java), ward_lang_jvm::infrastructure::types::JdkImage::from_environment().is_some());
     }
 
     #[test]

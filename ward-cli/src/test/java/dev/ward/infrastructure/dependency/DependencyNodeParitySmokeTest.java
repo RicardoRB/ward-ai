@@ -68,6 +68,26 @@ class DependencyNodeParitySmokeTest {
         .isEqualTo(withoutMembers(listed));
   }
 
+  @Test
+  void bunMatchesBunPmLsAll(@TempDir final Path work) throws IOException {
+    ParitySupport.enabled("bun");
+    final Path dir = ParitySupport.copy("bun", work);
+    ParitySupport.run(dir, "bun", "install", "--ignore-scripts", "--frozen-lockfile");
+    final Set<String> listed = new TreeSet<>();
+    for (final String line : ParitySupport.run(dir, "bun", "pm", "ls", "--all").split("\n")) {
+      final String entry = line.replaceAll("^[│├└─ ]+", "");
+      if (entry.length() < line.length()) {
+        listed.add(entry);
+      }
+    }
+
+    final DependencyInventory inventory =
+        new NodeDependencySource(ParitySupport.CODEC)
+            .read(new Project(dir, Language.JAVASCRIPT, BuildTool.BUN, Framework.NONE));
+
+    assertThat(ParitySupport.inventorySet(inventory, Ecosystem.NPM)).isEqualTo(listed);
+  }
+
   /** Drops the workspace members that a listing marks with {@code local:<name>}. */
   private static Set<String> withoutMembers(final Set<String> listed) {
     final Set<String> members =

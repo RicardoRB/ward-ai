@@ -112,14 +112,18 @@ pub(super) fn super_calls(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     found
 }
 
-fn collect_super_calls<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
-    let call = node.kind == "singleExpression"
+/// A call whose callee's first token is the super keyword, and which has arguments.
+pub(super) fn is_super_call(node: &SyntaxNode) -> bool {
+    node.kind == "singleExpression"
         && node
             .children
             .first()
             .is_some_and(|callee| first_leaf(callee).kind == "'super'")
-            && node.children.iter().any(|child| child.kind == "arguments");
-    if call {
+            && node.children.iter().any(|child| child.kind == "arguments")
+}
+
+fn collect_super_calls<'t>(node: &'t SyntaxNode, found: &mut Vec<&'t SyntaxNode>) {
+    if is_super_call(node) {
         found.push(node);
     }
     for child in &node.children {

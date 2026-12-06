@@ -13,3 +13,5 @@ function twice(p: number) {
 const blockUnused = (flag: boolean) => {
   return 1;
 };
+const keepFirst = (first: number, second: number) => first;
+const allUnused = (x: number, y: number) => 1;

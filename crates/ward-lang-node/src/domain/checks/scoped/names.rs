@@ -127,7 +127,8 @@ impl ViewedCheck for NamespaceAccessCheck {
     }
 }
 
-/// Reports each function or arrow parameter that nothing reads, except the parameters of an
+/// Reports each function or arrow parameter that nothing reads and that no later parameter reads
+/// either (after-used, so `(key, value) => value` is accepted), except the parameters of an
 /// overload signature. A name that starts with `_` is left alone, and with `ignore_rest_siblings`
 /// every destructured parameter is skipped.
 #[derive(Debug, Clone)]
@@ -152,10 +153,35 @@ impl UnusedParameterCheck {
             && !binding.has(BindingFlag::ParameterProperty)
             && !binding.name.starts_with('_')
             && !(self.ignore_rest_siblings && binding.has(BindingFlag::Destructured))
-            && scopes
-                .uses_of(binding)
-                .iter()
-                .all(|use_| use_.access == ReferenceAccess::Write)
+            && !Self::read(binding, scopes)
+    }
+
+    fn read(binding: &Binding, scopes: &UnitScopes) -> bool {
+        scopes
+            .uses_of(binding)
+            .iter()
+            .any(|use_| use_.access != ReferenceAccess::Write)
+    }
+
+    /// After-used: a plain parameter followed by a used parameter is left alone.
+    fn reported<'b>(&self, bindings: &'b [Binding], scopes: &UnitScopes) -> Vec<&'b Binding> {
+        let parameters: Vec<&Binding> = bindings
+            .iter()
+            .filter(|binding| binding.kind == BindingKind::Parameter)
+            .collect();
+        let last_used = parameters
+            .iter()
+            .filter(|binding| Self::read(binding, scopes))
+            .map(|binding| binding.declaration.start_offset())
+            .max();
+        parameters
+            .into_iter()
+            .filter(|binding| self.unused(binding, scopes))
+            .filter(|binding| {
+                binding.has(BindingFlag::Destructured)
+                    || last_used.is_none_or(|last| binding.declaration.start_offset() > last)
+            })
+            .collect()
     }
 }
 
@@ -167,8 +193,7 @@ impl ViewedCheck for UnusedParameterCheck {
             .iter()
             .filter(|scope| matches!(scope.kind, ScopeKind::Function | ScopeKind::Lambda))
             .filter(|scope| !scope.open)
-            .flat_map(|scope| &scope.bindings)
-            .filter(|binding| self.unused(binding, scopes))
+            .flat_map(|scope| self.reported(&scope.bindings, scopes))
             .map(|binding| RuleMatch::at(binding.declaration, fill(&self.message, &binding.name)))
             .collect();
         sort_by_start(&mut found);
@@ -196,6 +221,9 @@ impl UnassignedVarsCheck {
     }
 
     fn collect(node: &SyntaxNode, out: &mut BTreeMap<usize, Span>) {
+        if Self::is_ambient(node) {
+            return;
+        }
         let listed = matches!(node.kind.as_str(), VARIABLE_LIST | "variableStatement");
         if listed && Self::is_variable_node(node) {
             for declaration in Self::declarations(node) {
@@ -207,6 +235,15 @@ impl UnassignedVarsCheck {
         for child in &node.children {
             Self::collect(child, out);
         }
+    }
+
+    /// A `declare` variable, module or global block holds names that are never assigned here.
+    fn is_ambient(node: &SyntaxNode) -> bool {
+        matches!(node.kind.as_str(), "variableStatement" | "namespaceDeclaration")
+            && node
+                .children
+                .iter()
+                .any(|child| child.children.is_empty() && text(child) == "declare")
     }
 
     /// The declarations of a list, or of a statement's lists; the modifier may sit on either.
@@ -270,10 +307,12 @@ impl UnassignedVarsCheck {
 }
 
 impl ViewedCheck for UnassignedVarsCheck {
-    fn scoped(&self, root: &SyntaxNode, _unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
+    fn scoped(&self, root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<RuleMatch> {
         let scopes = view.scopes();
         let mut declarators = BTreeMap::new();
-        Self::collect(root, &mut declarators);
+        if !unit.path().ends_with(".d.ts") {
+            Self::collect(root, &mut declarators);
+        }
         declarators
             .values()
             .filter_map(|identifier| {

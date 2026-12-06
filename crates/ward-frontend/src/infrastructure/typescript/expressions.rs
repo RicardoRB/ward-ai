@@ -505,21 +505,11 @@ impl B<'_, '_> {
             return;
         };
         if let Some(chain) = optional {
-            let dialect_js = self.dialect == Dialect::JavaScript;
-            let token = self.tk("'?.'", chain.start_byte(), chain.end_byte());
-            if dialect_js {
-                let mut tokens = vec![token];
-                tokens.extend(self.member_name(property));
-                out.push_back(Item::Post(Op::MemberDot, tokens));
-            } else {
-                out.push_back(Item::Bin(Op::OptionalChain, vec![token]));
-                let atom = if property.kind() == "private_property_identifier" {
-                    single(vec![self.private_identifier(property)])
-                } else {
-                    single(vec![self.identifier_name(property)])
-                };
-                out.push_back(Item::Atom(atom));
-            }
+            // `a?.b`: the grammar's first member alternative, `singleExpression '?.' '#'?
+            // identifierName`.
+            let mut tokens = vec![self.tk("'?.'", chain.start_byte(), chain.end_byte())];
+            tokens.extend(self.member_name(property));
+            out.push_back(Item::Post(Op::OptionalChain, tokens));
             return;
         }
         let mut tokens = Vec::new();
@@ -565,25 +555,6 @@ impl B<'_, '_> {
         self.flat(object, out);
         let optional = field(n, "optional_chain");
         let index = field(n, "index");
-        if let (Some(chain), Dialect::TypeScript) = (optional, self.dialect) {
-            // `a?.[i]`: the optional chain reads an array literal.
-            out.push_back(Item::Bin(
-                Op::OptionalChain,
-                vec![self.tk("'?.'", chain.start_byte(), chain.end_byte())],
-            ));
-            let mut elements = Vec::new();
-            for c in ch(n) {
-                match c.kind() {
-                    "[" | "]" => elements.push(self.lit(c)),
-                    _ if Some(c) == index => {
-                        elements.push(r("elementList", self.sequence_elements(c)));
-                    }
-                    _ => {}
-                }
-            }
-            out.push_back(Item::Atom(single(vec![r("arrayLiteral", elements)])));
-            return;
-        }
         let mut tokens = Vec::new();
         if let Some(chain) = optional {
             tokens.push(self.tk("'?.'", chain.start_byte(), chain.end_byte()));
@@ -596,19 +567,6 @@ impl B<'_, '_> {
             }
         }
         out.push_back(Item::Post(Op::MemberIndex, tokens));
-    }
-
-    /// The `arrayElement`s of an index that the optional chain reads as an array literal.
-    fn sequence_elements(&self, n: Node) -> Vec<J> {
-        let mut parts = Vec::new();
-        self.seq_parts(n, &mut parts);
-        parts
-            .into_iter()
-            .map(|p| match p {
-                J::T(t) => J::T(t),
-                other => r("arrayElement", vec![other]),
-            })
-            .collect()
     }
 
     fn flat_call(&self, n: Node, out: &mut VecDeque<Item>) {
@@ -644,30 +602,6 @@ impl B<'_, '_> {
         }
         let chain =
             field(n, "optional_chain").or_else(|| ch(n).into_iter().find(|c| c.kind() == "?."));
-        if let (Some(chain), Dialect::TypeScript) = (chain, self.dialect) {
-            // `f?.(a)`: the optional chain reads a parenthesized expression; with no argument, or
-            // a spread one, it is an optional call.
-            let items: Vec<Node> = ch(args).into_iter().filter(Node::is_named).collect();
-            let plain = !items.is_empty() && items.iter().all(|a| a.kind() != "spread_element");
-            if plain {
-                out.push_back(Item::Bin(Op::OptionalChain, vec![self.lit(chain)]));
-                let mut children = Vec::new();
-                let mut seq = Vec::new();
-                for c in ch(args) {
-                    match c.kind() {
-                        "(" => children.push(self.lit(c)),
-                        ")" => {
-                            children.push(r("expressionSequence", std::mem::take(&mut seq)));
-                            children.push(self.lit(c));
-                        }
-                        "," => seq.push(self.lit(c)),
-                        _ => seq.push(self.expr(c)),
-                    }
-                }
-                out.push_back(Item::Atom(single(children)));
-                return;
-            }
-        }
         let mut tokens = Vec::new();
         if let (Some(chain), Dialect::JavaScript) = (chain, self.dialect) {
             tokens.push(self.lit(chain));

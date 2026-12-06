@@ -80,6 +80,7 @@ fn node_fixtures_of_every_package_manager_equal_expected() {
         ("yarn-berry", BuildTool::Yarn),
         ("yarn-berry-workspace", BuildTool::Yarn),
         ("bun", BuildTool::Bun),
+        ("bun-v2", BuildTool::Bun),
         ("bun-workspace", BuildTool::Bun),
     ];
     for (name, tool) in cases {

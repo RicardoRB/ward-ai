@@ -4,6 +4,8 @@ import dev.ward.analysis.domain.ir.SyntaxNode;
 
 /** Reads the type names, {@code typeof} queries and built-in types of TypeScript. */
 final class NodeScopeTypeReads {
+  private static final String IMPORT_TYPE = "importType";
+
   private final NodeScopeExpressions walk;
 
   NodeScopeTypeReads(final NodeScopeExpressions walk) {
@@ -18,8 +20,14 @@ final class NodeScopeTypeReads {
     }
   }
 
-  /** Handles {@code typeof x} in a type position. */
+  /**
+   * Handles {@code typeof x} in a type position. In {@code typeof import('m').x} the name is a
+   * member of the module, so nothing is read.
+   */
   void typeQuery(final SyntaxNode node) {
+    if (node.children().stream().anyMatch(child -> IMPORT_TYPE.equals(child.kind()))) {
+      return;
+    }
     NodeLeaves.of(node).stream()
         .filter(NodeScopeNames::isName)
         .filter(leaf -> !"typeof".equals(NodeFlowSyntax.text(leaf)))

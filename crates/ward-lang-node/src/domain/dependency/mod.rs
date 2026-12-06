@@ -5,7 +5,9 @@ mod layout;
 mod resolver;
 mod specifiers;
 mod summarizer;
+pub mod tsconfig_text;
 
 pub use layout::{ExportEntry, NodePackage, NodeProjectLayout, NodeTsConfig};
 pub use resolver::NodeResolver;
+pub use specifiers::{declares_alias, resolve};
 pub use summarizer::NodeFileSummarizer;

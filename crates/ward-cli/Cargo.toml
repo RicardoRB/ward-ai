@@ -26,6 +26,8 @@ ward-native-gates = { path = "../ward-native-gates" }
 log = "0.4"
 # The globs of `.editorconfig` sections become regular expressions.
 regex = "1"
+# The TypeScript declaration cache keys a package by the SHA-256 of its files' bytes, as 0.12.x.
+sha2 = "0.10"
 # ward.toml is TOML; `preserve_order` keeps the checks in declaration order, which the report shows.
 toml = { version = "0.9", features = ["preserve_order"] }
 # The `--format json` document: `preserve_order` keeps the field order of the 0.12.x schema.

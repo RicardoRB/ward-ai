@@ -39,6 +39,13 @@ fn is_declaration(node: &SyntaxNode) -> bool {
     DECLARATIONS.contains(&node.kind.as_str())
 }
 
+/// Whether the `declare` keyword is among `found`.
+pub(super) fn is_declared(found: &[&SyntaxNode]) -> bool {
+    found
+        .iter()
+        .any(|part| part.children.is_empty() && text(part) == "declare")
+}
+
 fn is_method_signature(node: &SyntaxNode) -> bool {
     METHODS.contains(&node.kind.as_str())
         || node.kind == "propertyMemberDeclaration"
@@ -85,6 +92,7 @@ impl Walk {
             is_method_signature(node) || is_declaration(node) && !self.expression_function;
         self.expression_function = node.kind == "anonymousFunction";
         if signature {
+            self.declare_ambient(node);
             self.builder.open(ScopeKind::Function, node.span);
             self.signature = true;
             self.generic(node);
@@ -94,6 +102,18 @@ impl Walk {
             self.generic(node);
         }
         self.expression_function = false;
+    }
+
+    /// An ambient function has no body, so its name is declared at its signature, once.
+    fn declare_ambient(&mut self, node: &SyntaxNode) {
+        let found = parts(node);
+        let Some(name) = first_of(&found, "identifier").filter(|_| is_declaration(node)) else {
+            return;
+        };
+        let ambient = self.ambient > 0 || is_declared(&found);
+        if ambient && !self.builder.declares(self.builder.current(), &text(name)) {
+            self.declare_function_name(name);
+        }
     }
 
     fn declare_function_name(&mut self, name: &SyntaxNode) {

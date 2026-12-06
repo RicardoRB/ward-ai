@@ -1,28 +1,37 @@
-//! The native Java type facts of the `ward` gate: the classes of the JDK image, and those of the
-//! jars and directories that the `java-classpath` file lists. No process runs.
-
-use crate::application::analysis::{ClasspathFacts, ClasspathTypes};
+use crate::application::analysis::{LanguageTypeFacts, TypeFactsAdapters};
 use crate::domain::config::WardError;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::UNIX_EPOCH;
-use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
-use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
-use ward_analysis_engine::application::rule::FrontendSupport;
 use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmLibrary};
 use ward_lang_jvm::infrastructure::types::{ClasspathLibrary, JdkImage};
 
-/// The Java support: scopes, control flow, the taint and data-flow rules, and the type facts over the
-/// JDK image. Without a JDK image the support has no type facts, so its type rules are not run.
-pub fn java_support(frontend: Arc<dyn LanguageFrontend>) -> FrontendSupport {
-    let support = ward_lang_jvm::infrastructure::support::java_support(frontend);
+/// The Java type facts of a project over the JDK image, and over the jars of a `java-classpath`
+/// file when the check has one. Without a JDK image there are none, so the type rules are not run.
+pub struct JvmTypeFactsAdapters;
+
+impl TypeFactsAdapters for JvmTypeFactsAdapters {
+    fn for_project(&self, _root: &Path) -> Vec<LanguageTypeFacts> {
+        facts(|image| image)
+    }
+
+    fn for_classpath(&self, root: &Path, file: &str) -> Result<Vec<LanguageTypeFacts>, WardError> {
+        let text = fs::read_to_string(root.join(file))
+            .map_err(|_| WardError::new(format!("'java-classpath' names '{file}', which cannot be read")))?;
+        let entries = entries(root, &text);
+        log::debug!("event=java-classpath entries={}", entries.len());
+        Ok(facts(|image| Arc::new(ClasspathLibrary::new(image, &entries))))
+    }
+}
+
+/// The Java facts over the library that `library` builds from the JDK image; none without a JDK.
+fn facts(library: impl FnOnce(Arc<dyn JvmLibrary>) -> Arc<dyn JvmLibrary>) -> Vec<LanguageTypeFacts> {
     match JdkImage::from_environment() {
-        Some(image) => support.with_type_facts(Arc::new(JavaTypeFacts::new(Arc::new(image)))),
+        Some(image) => vec![(AnalysisLanguage::Java, Arc::new(JavaTypeFacts::new(library(Arc::new(image)))))],
         None => {
             log::debug!("event=java-types jdk=missing");
-            support
+            Vec::new()
         }
     }
 }
@@ -35,34 +44,6 @@ pub fn entries(root: &Path, text: &str) -> Vec<PathBuf> {
         .filter(|entry| !entry.as_os_str().is_empty())
         .map(|entry| root.join(entry))
         .collect()
-}
-
-/// The size and the modification time of each entry, which change when a jar is rebuilt.
-fn fingerprint(entries: &[PathBuf]) -> String {
-    let stamp = |entry: &PathBuf| {
-        let meta = fs::metadata(entry).ok();
-        let modified = meta.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(UNIX_EPOCH).ok());
-        format!("{}:{}:{:?}", entry.display(), meta.map_or(0, |m| m.len()), modified)
-    };
-    sha256(&entries.iter().map(stamp).collect::<Vec<_>>().join("\n"))
-}
-
-/// Reads the `java-classpath` file from the project and layers its entries over the JDK image.
-pub struct JvmClasspathTypes;
-
-impl ClasspathTypes for JvmClasspathTypes {
-    fn facts(&self, root: &Path, file: &str) -> Result<ClasspathFacts, WardError> {
-        let text = fs::read_to_string(root.join(file))
-            .map_err(|_| WardError::new(format!("'java-classpath' names '{file}', which cannot be read")))?;
-        let entries = entries(root, &text);
-        let Some(image) = JdkImage::from_environment() else {
-            return Ok(ClasspathFacts::default());
-        };
-        let library: Arc<dyn JvmLibrary> = Arc::new(ClasspathLibrary::new(Arc::new(image), &entries));
-        let facts: Arc<dyn TypeFacts> = Arc::new(JavaTypeFacts::new(library));
-        log::debug!("event=java-classpath entries={}", entries.len());
-        Ok(ClasspathFacts { facts: vec![(AnalysisLanguage::Java, facts)], digest: fingerprint(&entries) })
-    }
 }
 
 #[cfg(test)]
@@ -79,7 +60,7 @@ mod tests {
 
     #[test]
     fn a_missing_classpath_file_names_the_key_and_the_file() {
-        let error = JvmClasspathTypes.facts(Path::new("/nowhere"), "target/classpath.txt").err().expect("error");
+        let error = JvmTypeFactsAdapters.for_classpath(Path::new("/nowhere"), "target/classpath.txt").err().expect("error");
         assert!(error.0.contains("java-classpath") && error.0.contains("target/classpath.txt"), "{}", error.0);
     }
 }

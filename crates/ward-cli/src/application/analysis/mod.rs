@@ -5,4 +5,4 @@ mod ports;
 mod results;
 
 pub use gate::{listed_with_file, AnalysisGate};
-pub use ports::{AnalysisCaches, ArchitectureFile, ClasspathFacts, ClasspathTypes, DependencyAdapters, ProjectManifests, ProjectReads, RuleConfigurationFiles, RuleToolkit, SourceUnits};
+pub use ports::{AnalysisCaches, ArchitectureFile, DependencyAdapters, LanguageTypeFacts, ProjectManifests, ProjectReads, RuleConfigurationFiles, RuleToolkit, SourceUnits, TypeFactsAdapters};

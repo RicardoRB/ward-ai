@@ -692,6 +692,7 @@ dependencies = [
  "log",
  "regex",
  "serde_json",
+ "sha2",
  "toml",
  "ureq",
  "ward-analysis-api",
@@ -741,6 +742,7 @@ dependencies = [
 name = "ward-lang-jvm"
 version = "0.13.0-SNAPSHOT"
 dependencies = [
+ "log",
  "toml",
  "ward-analysis-api",
  "ward-analysis-engine",

@@ -1,7 +1,10 @@
 //! Project-relative paths of TypeScript and JavaScript files, and the resolution of a relative
 //! module specifier to the project file it names, as Node and TypeScript look files up.
 
+use crate::domain::dependency::tsconfig_text;
+use crate::domain::dependency::{NodeProjectLayout, NodeTsConfig, declares_alias, resolve};
 use std::collections::BTreeSet;
+use ward_analysis_engine::domain::rule::ProjectFiles;
 
 /// The extensions a file import may omit, in the order Node and TypeScript try them.
 const EXTENSIONS: [&str; 9] = [
@@ -69,36 +72,56 @@ fn substituted(files: &BTreeSet<String>, base: &str) -> Option<String> {
         .find(|candidate| files.contains(candidate))
 }
 
-/// Resolves the module specifiers of a project of known files. Only relative specifiers name a
-/// project file: the dead-code checks give it no TypeScript configs and no workspace packages, so a
-/// bare specifier resolves to nothing.
+/// Resolves the module specifiers of a project of known files: a relative specifier, and one that
+/// the `paths` or `baseUrl` of the nearest `tsconfig.json` maps to a file. The dead-code checks give
+/// it no workspace packages, so any other bare specifier resolves to nothing.
 #[derive(Debug, Clone)]
 pub struct ModuleResolver {
-    files: BTreeSet<String>,
+    layout: NodeProjectLayout,
 }
 
 impl ModuleResolver {
-    /// The resolver over the project files `files`.
+    /// The resolver over the project files `files`, with no TypeScript configs.
     #[must_use]
     pub const fn new(files: BTreeSet<String>) -> Self {
-        Self { files }
+        Self::with_configs(files, Vec::new())
+    }
+
+    /// The resolver over the project files `files` and the TypeScript configs `tsconfigs`.
+    #[must_use]
+    pub const fn with_configs(files: BTreeSet<String>, tsconfigs: Vec<NodeTsConfig>) -> Self {
+        Self {
+            layout: NodeProjectLayout {
+                files,
+                tsconfigs,
+                packages: Vec::new(),
+            },
+        }
+    }
+
+    /// The resolver over `known` files and the `tsconfig` files that `files` holds.
+    #[must_use]
+    pub fn of_project(known: BTreeSet<String>, files: &ProjectFiles) -> Self {
+        let texts = files
+            .paths()
+            .filter(|path| path.ends_with(".json") && path.contains("tsconfig"))
+            .filter_map(|path| Some((path.to_owned(), files.text(path)?.to_owned())))
+            .collect();
+        Self::with_configs(known, tsconfig_text::read(&texts))
     }
 
     /// The project file that `specifier`, written in `from`, names.
     #[must_use]
     pub fn resolve(&self, from: &str, specifier: &str) -> Option<String> {
-        if is_relative(specifier) {
-            return join(parent(from), specifier).and_then(|base| file(&self.files, &base));
-        }
-        None
+        resolve(&self.layout, from, "static", specifier)
     }
-}
 
-fn is_relative(specifier: &str) -> bool {
-    specifier.starts_with("./")
-        || specifier.starts_with("../")
-        || specifier == "."
-        || specifier == ".."
+    /// Whether `specifier`, written in `from`, matches a `paths` alias of the nearest TypeScript
+    /// config, whether or not a file exists behind it.
+    #[must_use]
+    pub fn declares_alias(&self, from: &str, specifier: &str) -> bool {
+        declares_alias(&self.layout, from, specifier)
+    }
 }
 
 #[cfg(test)]

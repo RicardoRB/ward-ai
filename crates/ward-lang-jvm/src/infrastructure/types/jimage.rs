@@ -3,9 +3,11 @@
 //! image whose resources are compressed reads as holding no class.
 use crate::domain::types::JvmLibrary;
 use std::collections::HashMap;
+use std::ffi::OsString;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::sync::{Mutex, PoisonError};
 
 const MAGIC: u32 = 0xCAFE_DADA;
@@ -76,10 +78,11 @@ impl JdkImage {
         Some(Self { index, file: Mutex::new(file), known: Mutex::new(HashMap::new()) })
     }
 
-    /// The image of the JDK `JAVA_HOME` names, else of the `java` first on the `PATH`.
+    /// The image of the JDK `JAVA_HOME` names, else of the `java` on the `PATH` (through its
+    /// links), else, on macOS, of the JDK `/usr/libexec/java_home` names.
     #[must_use]
     pub fn from_environment() -> Option<Self> {
-        java_homes().into_iter().find_map(|home| Self::open(&home.join("lib").join("modules")))
+        discover(&SystemHost, |home| Self::open(&home.join("lib").join("modules")))
     }
 
     fn locate(&self, resource: &str) -> Option<Location> {
@@ -179,16 +182,116 @@ fn parse_location(index: &Index, start: usize) -> Option<(String, Location)> {
     Some((name, Location { offset: attributes[5], compressed: attributes[6], size: attributes[7] }))
 }
 
-fn java_homes() -> Vec<PathBuf> {
-    let mut homes = Vec::new();
-    if let Some(home) = std::env::var_os("JAVA_HOME") {
-        homes.push(PathBuf::from(home));
+/// What the discovery of a JDK reads from the machine.
+trait Host {
+    fn var(&self, name: &str) -> Option<OsString>;
+    /// The path with its links resolved, none when it does not exist.
+    fn real_path(&self, path: &Path) -> Option<PathBuf>;
+    /// The home `/usr/libexec/java_home` prints, on macOS only.
+    fn macos_java_home(&self) -> Option<PathBuf>;
+}
+
+struct SystemHost;
+
+impl Host for SystemHost {
+    fn var(&self, name: &str) -> Option<OsString> {
+        std::env::var_os(name)
     }
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    for directory in std::env::split_paths(&path) {
-        if let Ok(real) = directory.join("java").canonicalize() {
-            homes.extend(real.parent().and_then(Path::parent).map(Path::to_path_buf));
+
+    fn real_path(&self, path: &Path) -> Option<PathBuf> {
+        path.canonicalize().ok()
+    }
+
+    fn macos_java_home(&self) -> Option<PathBuf> {
+        if !cfg!(target_os = "macos") {
+            return None;
+        }
+        let output = Command::new("/usr/libexec/java_home").stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+        let printed = String::from_utf8(output.stdout).ok()?;
+        (output.status.success() && !printed.trim().is_empty()).then(|| PathBuf::from(printed.trim()))
+    }
+}
+
+/// The first candidate home that `open` accepts: `JAVA_HOME`, then the home of the `java` on the
+/// `PATH`, then the macOS `java_home` tool, which only runs when the others gave nothing. The
+/// source that was taken is logged, never the environment.
+fn discover<T>(host: &dyn Host, open: impl Fn(&Path) -> Option<T>) -> Option<T> {
+    let variable = host.var("JAVA_HOME").filter(|home| !home.is_empty()).map(PathBuf::from).into_iter().map(|home| ("JAVA_HOME", home));
+    let path = host.var("PATH").unwrap_or_default();
+    let on_path: Vec<PathBuf> = std::env::split_paths(&path)
+        .filter_map(|directory| host.real_path(&directory.join("java")))
+        .filter_map(|java| Some(java.parent()?.parent()?.to_path_buf()))
+        .collect();
+    let tool = std::iter::once_with(|| host.macos_java_home()).flatten().map(|home| ("java_home", home));
+    variable.chain(on_path.into_iter().map(|home| ("PATH", home))).chain(tool).find_map(|(source, home)| {
+        let opened = open(&home)?;
+        log::debug!("event=jdk-image source={source}");
+        Some(opened)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+    use std::collections::HashMap;
+
+    struct Fake {
+        vars: HashMap<&'static str, &'static str>,
+        links: HashMap<PathBuf, PathBuf>,
+        tool: Option<&'static str>,
+        asked: Cell<bool>,
+    }
+
+    impl Fake {
+        fn new(vars: &[(&'static str, &'static str)], links: &[(&str, &str)], tool: Option<&'static str>) -> Self {
+            Self {
+                vars: vars.iter().copied().collect(),
+                links: links.iter().map(|(from, to)| (PathBuf::from(from), PathBuf::from(to))).collect(),
+                tool,
+                asked: Cell::new(false),
+            }
         }
     }
-    homes
+
+    impl Host for Fake {
+        fn var(&self, name: &str) -> Option<OsString> {
+            self.vars.get(name).map(OsString::from)
+        }
+
+        fn real_path(&self, path: &Path) -> Option<PathBuf> {
+            self.links.get(path).cloned()
+        }
+
+        fn macos_java_home(&self) -> Option<PathBuf> {
+            self.asked.set(true);
+            self.tool.map(PathBuf::from)
+        }
+    }
+
+    fn only(jdks: &'static [&str]) -> impl Fn(&Path) -> Option<PathBuf> {
+        move |home| jdks.iter().any(|jdk| Path::new(jdk) == home).then(|| home.to_path_buf())
+    }
+
+    #[test]
+    fn java_home_wins_and_the_tool_is_not_run_when_something_earlier_is_found() {
+        let host = Fake::new(&[("JAVA_HOME", "/jdk-a"), ("PATH", "/bin")], &[("/bin/java", "/jdk-b/bin/java")], Some("/jdk-c"));
+        assert_eq!(discover(&host, only(&["/jdk-a", "/jdk-b", "/jdk-c"])), Some(PathBuf::from("/jdk-a")));
+        assert!(!host.asked.get());
+    }
+
+    #[test]
+    fn an_unusable_java_home_falls_to_the_java_on_the_path_through_its_links() {
+        let host = Fake::new(&[("JAVA_HOME", "/gone"), ("PATH", "/shim:/bin")], &[("/bin/java", "/jdk-b/bin/java")], Some("/jdk-c"));
+        assert_eq!(discover(&host, only(&["/jdk-b", "/jdk-c"])), Some(PathBuf::from("/jdk-b")));
+        assert!(!host.asked.get());
+    }
+
+    #[test]
+    fn the_macos_tool_is_the_last_resort_and_nothing_found_is_none() {
+        let host = Fake::new(&[("JAVA_HOME", ""), ("PATH", "/usr/bin")], &[("/usr/bin/java", "/usr/bin/java")], Some("/jdk-c"));
+        assert_eq!(discover(&host, only(&["/jdk-c"])), Some(PathBuf::from("/jdk-c")));
+        assert!(host.asked.get());
+        assert_eq!(discover(&Fake::new(&[], &[], None), only(&["/jdk-c"])), None);
+    }
 }

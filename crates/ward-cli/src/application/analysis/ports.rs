@@ -34,28 +34,29 @@ pub trait DependencyAdapters {
     fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport>;
 }
 
+/// The type facts of one language.
+pub type LanguageTypeFacts = (AnalysisLanguage, Arc<dyn TypeFacts>);
+
+/// The native type facts of one or more languages for a project, as 0.12.x's
+/// `AnalysisPorts.nativeTypeFacts` gives them: they read the project's declarations from its root.
+pub trait TypeFactsAdapters {
+    /// The facts of each language they answer for the project at `root`.
+    fn for_project(&self, root: &Path) -> Vec<LanguageTypeFacts>;
+
+    /// The same, for a check whose `java-classpath` is `file`, relative to `root`: the library
+    /// classes it lists are known too. Languages without a classpath answer as `for_project`.
+    ///
+    /// # Errors
+    /// Fails when a language that reads `file` cannot read it.
+    fn for_classpath(&self, root: &Path, _file: &str) -> Result<Vec<LanguageTypeFacts>, WardError> {
+        Ok(self.for_project(root))
+    }
+}
+
 /// Opens the analysis result cache of a project.
 pub trait AnalysisCaches {
     /// The cache that keeps the outcomes of the analysis of the project at `root`.
     fn open(&self, root: &Path) -> Arc<dyn AnalysisCache>;
-}
-
-/// The type facts that know the library classes of a project's classpath.
-#[derive(Clone, Default)]
-pub struct ClasspathFacts {
-    /// The facts of each language that has them.
-    pub facts: Vec<(AnalysisLanguage, Arc<dyn TypeFacts>)>,
-    /// What the classpath adds to a cached result's key, so a rebuilt jar is not answered from the cache.
-    pub digest: String,
-}
-
-/// Builds the type facts over the classpath that a check's `java-classpath` file lists.
-pub trait ClasspathTypes {
-    /// The facts over the entries of `file`, relative to `root`.
-    ///
-    /// # Errors
-    /// Fails when `file` cannot be read.
-    fn facts(&self, root: &Path, file: &str) -> Result<ClasspathFacts, WardError>;
 }
 
 /// The manifest files of a project that the project checks read, such as `package.json`.
@@ -117,10 +118,10 @@ pub struct RuleToolkit {
     pub catalog_errors: Vec<String>,
     /// The dependency analysis of each language that has one, for the rules that follow other files.
     pub dependencies: Vec<Box<dyn DependencyAdapters>>,
+    /// The native type facts that read the project, which give a language the `Types` capability.
+    pub type_facts: Vec<Box<dyn TypeFactsAdapters>>,
     /// Where the outcome of each unit is kept between runs.
     pub caches: Box<dyn AnalysisCaches>,
-    /// The facts that read the jars of a `java-classpath` file.
-    pub classpath: Box<dyn ClasspathTypes>,
     /// The version of the engine, the first part of every cache key.
     pub version: String,
 }

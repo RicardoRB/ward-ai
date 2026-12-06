@@ -16,6 +16,7 @@ pub mod members;
 pub mod modules;
 pub mod paths;
 pub(crate) mod tokens;
+pub mod tool_commands;
 pub mod usage;
 
 use std::collections::{BTreeMap, BTreeSet};

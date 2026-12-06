@@ -369,10 +369,13 @@ impl B<'_, '_> {
 
     pub(super) fn identifier_name_at(&self, s: usize, e: usize) -> J {
         let text = &self.src.text[s..e];
-        let tok = self.word(s, e);
+        // The JavaScript lexer reads `static` as a keyword only in strict code.
+        let sloppy_static =
+            self.dialect == Dialect::JavaScript && text == "static" && !self.strict_words.contains(&s);
+        let tok = if sloppy_static { self.tk("Identifier", s, e) } else { self.word(s, e) };
         if text == "null" || text == "true" || text == "false" {
             r("identifierName", vec![r("reservedWord", vec![tok])])
-        } else if self.in_identifier(text) || self.sloppy_word(text, s) {
+        } else if self.in_identifier(text) || self.sloppy_word(text, s) || sloppy_static {
             r("identifierName", vec![r("identifier", vec![tok])])
         } else {
             r(

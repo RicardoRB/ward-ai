@@ -2,6 +2,7 @@
 //! type references are reads, and type parameters, `infer` names, mapped keys and the parameters of
 //! a function type are type-only declarations.
 
+use super::functions::is_declared;
 use super::names::{is_name, name_of};
 use super::walk::Walk;
 use crate::domain::syntax::{all_of, first_of, leaves, parts, text};
@@ -10,7 +11,12 @@ use std::ptr;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::scope::{BindingFlag, BindingKind, MODULE_ID, ScopeKind};
 
-const SIGNATURES: [&str; 3] = ["callSignature", "functionType", "constructorType"];
+const SIGNATURES: [&str; 4] = [
+    "callSignature",
+    "constructSignature",
+    "functionType",
+    "constructorType",
+];
 const PARAMETER_KINDS: [&str; 3] = ["requiredParameter", "optionalParameter", "restParameter"];
 
 fn is_same(part: &SyntaxNode, other: Option<&SyntaxNode>) -> bool {
@@ -75,11 +81,14 @@ impl Walk {
             self.builder
                 .declare(&text(leaf), BindingKind::Type, leaf.span, BTreeSet::new());
         }
+        let ambient = usize::from(is_declared(&found));
+        self.ambient += ambient;
         self.builder.open(ScopeKind::Block, node.span);
         for part in found.into_iter().filter(|part| !is_same(part, name)) {
             self.visit(part);
         }
         self.builder.close();
+        self.ambient -= ambient;
     }
 
     pub(super) fn export_statement(&mut self, node: &SyntaxNode) {
@@ -134,7 +143,11 @@ impl Walk {
         }
     }
 
+    /// In `typeof import('m').x` the name is a member of the module, so nothing is read.
     pub(super) fn type_query(&mut self, node: &SyntaxNode) {
+        if node.children.iter().any(|child| child.kind == "importType") {
+            return;
+        }
         let found = leaves(node);
         if let Some(name) = found
             .into_iter()
@@ -156,21 +169,27 @@ impl Walk {
             .declare(&text(name), BindingKind::Type, name.span, type_only());
     }
 
+    /// `infer X` declares `X` for the true branch of its condition, even when the clause sits
+    /// inside a function type of the `extends` clause.
     fn declare_inferred(&mut self, node: &SyntaxNode) {
         let found = leaves(node);
         if let Some(name) = found
             .into_iter()
             .find(|leaf| is_name(leaf) && text(leaf) != "infer")
         {
-            self.declare_type_name(name);
+            let scope = self.conditional_scope.unwrap_or_else(|| self.builder.current());
+            self.builder
+                .declare_in(scope, &text(name), BindingKind::Type, name.span, type_only());
         }
     }
 
     fn conditional(&mut self, node: &SyntaxNode) {
-        self.builder.open(ScopeKind::Function, node.span);
+        let outer = self.conditional_scope;
+        self.conditional_scope = Some(self.builder.open(ScopeKind::Function, node.span));
         for child in &node.children {
             self.types(child);
         }
+        self.conditional_scope = outer;
         self.builder.close();
     }
 
