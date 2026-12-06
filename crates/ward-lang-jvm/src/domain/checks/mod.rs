@@ -85,6 +85,8 @@ pub mod members_misc;
 pub mod method_override;
 pub mod more2;
 pub mod more3;
+pub mod modifier_style;
+pub mod modifiers;
 pub mod module_order;
 pub mod numeric_checks;
 pub mod misc_checks;

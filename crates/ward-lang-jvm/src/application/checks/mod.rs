@@ -7,6 +7,7 @@ mod kotlin;
 pub mod kotlin_taint;
 mod leftovers;
 mod misc;
+mod modifiers;
 mod modules;
 mod nullness;
 mod numeric;
@@ -48,6 +49,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(numeric::checks());
         all.extend(api::checks());
         all.extend(misc::checks());
+        all.extend(modifiers::checks());
         all
     }
 }
