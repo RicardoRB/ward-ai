@@ -19,6 +19,8 @@ use ward_frontend::infrastructure::python::PythonFrontend;
 use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_frontend::infrastructure::swift::SwiftFrontend;
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
+use ward_lang_android::application::{AndroidXmlFrontend, android_providers};
+use ward_lang_android::infrastructure::support::android_support;
 use ward_lang_csharp::application::checks::csharp_providers;
 use ward_lang_csharp::application::checks::taint::csharp_spec_source;
 use ward_lang_csharp::infrastructure::support::csharp_support;
@@ -58,7 +60,7 @@ use super::rust_dependencies::RustDependencyAdapters;
 use super::swift::{LAYOUT_FILES, SwiftDependencyAdapters, layout_of};
 use ward_lang_swift::domain::types::SwiftTypeFacts;
 use super::rule_catalog;
-use super::rule_files_bundled::{CSHARP_RULE_FILES, JVM_RULE_FILES, NODE_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, RUST_RULE_FILES, SWIFT_RULE_FILES};
+use super::rule_files_bundled::{ANDROID_RULE_FILES, CSHARP_RULE_FILES, JVM_RULE_FILES, NODE_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, RUST_RULE_FILES, SWIFT_RULE_FILES};
 
 const JAVA_MODIFIERS: &str = include_str!("../../../../../ward-lang-jvm/src/main/resources/rules/modifiers/java.toml");
 const KOTLIN_MODIFIERS: &str = include_str!("../../../../../ward-lang-jvm/src/main/resources/rules/modifiers/kotlin.toml");
@@ -85,7 +87,7 @@ fn taint_specs() -> SpecSource {
 /// The check providers of every bundled language, the core ones first and once, then one taint
 /// provider over the specifications of all languages.
 fn providers() -> Vec<Box<dyn CheckProvider>> {
-    let languages = [python_providers(), openapi_providers(), java_providers(), swift_providers(), csharp_providers(), rust_providers(), node_providers()];
+    let languages = [python_providers(), openapi_providers(), android_providers(), java_providers(), swift_providers(), csharp_providers(), rust_providers(), node_providers()];
     let own = languages.into_iter().flatten().filter(|provider| provider.name() != CORE && provider.name() != TAINT);
     std::iter::once(Box::new(CoreCheckProvider) as Box<dyn CheckProvider>)
         .chain(own)
@@ -135,7 +137,7 @@ fn modifiers(errors: &mut Vec<String>) -> BundledModifiers {
 }
 
 fn rule_files() -> Vec<(&'static str, &'static str)> {
-    PYTHON_RULE_FILES.iter().chain(OPENAPI_RULE_FILES).chain(JVM_RULE_FILES).chain(SWIFT_RULE_FILES).chain(CSHARP_RULE_FILES).chain(RUST_RULE_FILES).chain(NODE_RULE_FILES).copied().collect()
+    PYTHON_RULE_FILES.iter().chain(OPENAPI_RULE_FILES).chain(JVM_RULE_FILES).chain(SWIFT_RULE_FILES).chain(CSHARP_RULE_FILES).chain(RUST_RULE_FILES).chain(NODE_RULE_FILES).chain(ANDROID_RULE_FILES).copied().collect()
 }
 
 /// The engine with every bundled frontend and rule. A rule whose check is not ported yet stays in
@@ -161,6 +163,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
                 .with_capabilities([RuleCapability::Symbols, RuleCapability::Taint])
                 .with_manifests(PYTHON_TEMPLATES.map(str::to_owned)),
             support(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),
+            android_support(Arc::new(AndroidXmlFrontend)),
             ward_lang_jvm::infrastructure::support::java_support(Arc::new(JavaFrontend)),
             support(AnalysisLanguage::Kotlin, Arc::new(KotlinFrontend))
                 .with_scopes(Arc::new(KotlinScopes::new(Arc::new(KotlinBuiltins))))

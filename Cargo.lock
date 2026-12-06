@@ -734,6 +734,7 @@ dependencies = [
  "ward-analysis-api",
  "ward-analysis-engine",
  "ward-frontend",
+ "ward-lang-android",
  "ward-lang-csharp",
  "ward-lang-jvm",
  "ward-lang-node",
@@ -762,6 +763,11 @@ dependencies = [
 [[package]]
 name = "ward-lang-android"
 version = "0.13.0-SNAPSHOT"
+dependencies = [
+ "regex",
+ "ward-analysis-api",
+ "ward-analysis-engine",
+]
 
 [[package]]
 name = "ward-lang-csharp"
