@@ -764,8 +764,6 @@ fn jdk_tool(tool: &str) -> Option<PathBuf> {
     home.filter(|path| path.is_file()).or(on_path)
 }
 
-/// A Java project whose `Use` ignores `size()` of `lib.Names`, a class that only a jar holds, and
-/// that is the library class built with the JDK's `javac` and `jar`; `None` without those tools.
 /// A Java project written by the test (Java sources must not sit under `crates`).
 fn java_classpath_project() -> Project {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
@@ -778,6 +776,8 @@ fn java_classpath_project() -> Project {
     Project(fs::canonicalize(dir).expect("temp dir"))
 }
 
+/// A Java project whose `Use` ignores `size()` of `lib.Names`, a class that only a jar holds, and
+/// that is the library class built with the JDK's `javac` and `jar`; `None` without those tools.
 fn java_project_over_a_library_jar(classpath: bool) -> Option<Project> {
     let (javac, jar) = (jdk_tool("javac")?, jdk_tool("jar")?);
     let project = java_classpath_project();

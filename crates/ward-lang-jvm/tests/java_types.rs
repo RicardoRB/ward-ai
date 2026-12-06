@@ -5,6 +5,10 @@
 mod probe;
 
 use probe::Probe;
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::Arc;
+use ward_lang_jvm::infrastructure::types::{ClasspathLibrary, JdkImage};
 use ward_analysis_api::domain::types::{ConstantValue, TypeKind};
 
 fn body(statements: &str) -> String {
@@ -515,4 +519,117 @@ fn an_annotation_declared_in_source_extends_the_annotation_interface() {
     let members = probe.at(&span).members_of(&span).cloned().expect("members");
 
     assert!(members.ancestors.iter().any(|a| a.name == "java.lang.annotation.Annotation"));
+}
+
+const ANNOTATED_SOURCE: &str = r#"class App {
+  boolean run(Box<String> box) {
+    return box.has("k", 1);
+  }
+}
+@Tag(name = "box", paths = "root")
+class Box<K> {
+  @Tag(name = "a\\b\"c", paths = {"x", "y"}, on = true, type = String.class, mode = Mode.FAST, n = 3, inner = @Inner(v = "z"))
+  boolean has(@com.google.errorprone.annotations.CompatibleWith("K") Object key, int plain) {
+    return false;
+  }
+}
+"#;
+
+#[test]
+fn the_values_of_the_annotations_of_a_source_method_and_class_are_facts_of_its_call() {
+    let probe = Probe::of(ANNOTATED_SOURCE);
+
+    let call = probe.call("box.has(\"k\", 1)").expect("target");
+
+    let one = |key: &str| call.annotation_values.get(key).cloned().unwrap_or_default();
+    assert_eq!(one("Tag#name"), ["a\\b\"c"]);
+    assert_eq!(one("Tag#paths"), ["x", "y"]);
+    assert_eq!(one("Tag#on"), ["true"]);
+    assert_eq!(one("Tag#type"), ["java.lang.String"]);
+    assert_eq!(one("Tag#mode"), ["FAST"]);
+    assert_eq!(one("Tag#n"), ["3"]);
+    assert_eq!(one("Inner#v"), ["z"]);
+    assert_eq!(call.declaring_annotation_values.get("Tag#name"), Some(&vec!["box".to_owned()]));
+    assert_eq!(call.declaring_annotation_values.get("Tag#paths"), Some(&vec!["root".to_owned()]));
+}
+
+#[test]
+fn the_compatible_with_value_of_each_parameter_of_a_source_method_is_a_fact_of_its_call() {
+    let probe = Probe::of(ANNOTATED_SOURCE);
+
+    let call = probe.call("box.has(\"k\", 1)").expect("target");
+
+    assert_eq!(call.compatible_with, ["K", ""]);
+}
+
+#[test]
+fn a_jdk_method_gives_the_values_of_its_annotations_from_the_class_file() {
+    let probe = Probe::of("class App {\n  void run(Thread thread) {\n    thread.stop();\n  }\n}\n");
+
+    let call = probe.call("thread.stop()").expect("target");
+
+    assert_eq!(call.annotation_values.get("java.lang.Deprecated#since"), Some(&vec!["1.2".to_owned()]));
+    assert_eq!(call.annotation_values.get("java.lang.Deprecated#forRemoval"), Some(&vec!["true".to_owned()]));
+}
+
+const LIBRARY: [(&str, &str); 3] = [
+    (
+        "com/google/errorprone/annotations/CompatibleWith.java",
+        "package com.google.errorprone.annotations;\n@java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)\npublic @interface CompatibleWith { String value(); }\n",
+    ),
+    (
+        "lib/Tag.java",
+        "package lib;\n@java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)\npublic @interface Tag { String name(); String[] paths() default {}; boolean on() default false; Class<?> type() default Object.class; Thread.State state() default Thread.State.NEW; int n() default 0; }\n",
+    ),
+    (
+        "lib/Box.java",
+        "package lib;\n@Tag(name = \"box\")\npublic class Box<K> {\n  @Tag(name = \"x\", paths = {\"a\", \"b\"}, on = true, type = String.class, state = Thread.State.BLOCKED, n = 3)\n  public boolean has(@com.google.errorprone.annotations.CompatibleWith(\"K\") Object key, int plain) { return false; }\n}\n",
+    ),
+];
+
+fn javac() -> Option<PathBuf> {
+    let file = if cfg!(windows) { "javac.exe" } else { "javac" };
+    let home = std::env::var_os("JAVA_HOME").map(|home| PathBuf::from(home).join("bin").join(file));
+    let on_path = std::env::var_os("PATH").and_then(|paths| std::env::split_paths(&paths).map(|dir| dir.join(file)).find(|path| path.is_file()));
+    home.filter(|path| path.is_file()).or(on_path)
+}
+
+/// The class files of `LIBRARY`, built with the JDK's `javac` into a scratch directory.
+fn library_classes() -> Option<PathBuf> {
+    let root = std::env::temp_dir().join(format!("ward-jvm-annotations-{}", std::process::id()));
+    let classes = root.join("classes");
+    std::fs::create_dir_all(&classes).ok()?;
+    let mut command = Command::new(javac()?);
+    command.arg("-d").arg(&classes);
+    for (path, source) in LIBRARY {
+        let file = root.join("src").join(path);
+        std::fs::create_dir_all(file.parent()?).ok()?;
+        std::fs::write(&file, source).ok()?;
+        command.arg(&file);
+    }
+    command.status().ok()?.success().then_some(classes)
+}
+
+#[test]
+fn a_class_file_gives_the_values_of_its_annotations_and_the_compatible_with_of_its_parameters() {
+    let Some(classes) = library_classes() else {
+        eprintln!("SKIPPED: no javac in JAVA_HOME or on the PATH");
+        return;
+    };
+    let base = Arc::new(JdkImage::from_environment().expect("a JDK to read classes from"));
+    let library = Arc::new(ClasspathLibrary::new(base, std::slice::from_ref(&classes)));
+    let probe = Probe::over(library, "class App {\n  boolean run(lib.Box<String> box) {\n    return box.has(\"k\", 1);\n  }\n}\n", &[]);
+
+    let call = probe.call("box.has(\"k\", 1)").expect("target");
+
+    let one = |key: &str| call.annotation_values.get(key).cloned().unwrap_or_default();
+    assert_eq!(call.compatible_with, ["K", ""]);
+    assert_eq!(one("lib.Tag#name"), ["x"]);
+    assert_eq!(one("lib.Tag#paths"), ["a", "b"]);
+    assert_eq!(one("lib.Tag#on"), ["true"]);
+    assert_eq!(one("lib.Tag#type"), ["java.lang.String"]);
+    assert_eq!(one("lib.Tag#state"), ["BLOCKED"]);
+    assert_eq!(one("lib.Tag#n"), ["3"]);
+    assert_eq!(call.declaring_annotation_values.get("lib.Tag#name"), Some(&vec!["box".to_owned()]));
+    let _ = std::fs::remove_dir_all(classes.parent().expect("root"));
 }

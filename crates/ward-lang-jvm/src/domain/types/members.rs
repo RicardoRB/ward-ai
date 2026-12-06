@@ -151,8 +151,10 @@ impl MemberReader<'_> {
         let constructor = core.kind == "constructorDeclaration";
         let formals = formal_parameters(core);
         let mut variables = Vec::new();
+        let mut compatible_with = Vec::new();
         let mut varargs = false;
         for formal in formals {
+            compatible_with.push(modifiers::compatible_with(&children(formal, "variableModifier"), &inner, self.exists));
             let id = child(formal, "variableDeclaratorId").unwrap_or(formal);
             varargs = has_token(formal, "...");
             let extra = dimensions(id) + usize::from(varargs);
@@ -198,6 +200,8 @@ impl MemberReader<'_> {
             thrown,
             annotations: modifiers::annotations(&mods, &inner, self.exists),
             param_annotations: Vec::new(),
+            compatible_with,
+            annotation_values: modifiers::annotation_values(&mods, &inner, self.exists),
         });
         Some(Member { node: core, wrapper: (node.span != core.span).then_some(node), outer: entry.outer, scope: inner, method, fields: Vec::new(), params: variables, body })
     }
@@ -255,7 +259,7 @@ impl MemberReader<'_> {
 }
 
 fn implicit(name: &str, extra: u16, params: Vec<JType>, returns: JType) -> JvmMethod {
-    JvmMethod { name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new() }
+    JvmMethod { name: name.to_owned(), access: PUBLIC | extra, type_params: Vec::new(), params, returns, thrown: Vec::new(), annotations: Vec::new(), param_annotations: Vec::new(), compatible_with: Vec::new(), annotation_values: Default::default() }
 }
 
 fn add_record_members(members: &[Member<'_>], methods: &mut Vec<JvmMethod>) {

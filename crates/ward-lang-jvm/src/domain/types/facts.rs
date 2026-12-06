@@ -149,6 +149,7 @@ impl FactTable<'_> {
             fields: class.fields.iter().map(field_ref).collect(),
             ancestors: names.iter().map(|name| class_ref(name)).collect(),
             annotations: display_all(&class.annotations),
+            annotation_values: class.annotation_values.clone(),
             inherited_methods,
             inherited_fields,
             ..TypeMembers::default()

@@ -29,6 +29,7 @@ class Sample {
 }
 
 class Api {
+  @com.google.errorprone.annotations.RestrictedApi(explanation = "internal only", allowedOnPath = ".*passing\\.java")
   void dangerous() {}
 
   void safe() {}
