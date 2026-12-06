@@ -485,7 +485,8 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
                 javadoc::atclause_order(
                     kinds,
                     modifiers,
-                    body.optional_strings("tag-order")?.into_iter().collect(),
+                    // The list is an order, so it is read as written, not sorted.
+                    if body.contains("tag-order") { body.string_list("tag-order")? } else { Vec::new() },
                 ),
             )
         }),
