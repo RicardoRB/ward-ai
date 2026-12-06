@@ -450,3 +450,26 @@ fn a_failed_npm_install_restores_package_json() {
     assert_eq!(repository.read("package.json").as_deref(), Some(manifest));
     assert!(repository.read("package-lock.json").is_none() && repository.read("ward.toml").is_none());
 }
+
+/// A copy of the 0.12.x fixture `name`, with a wrapper that prints a Gradle version.
+fn gradle_fixture(name: &str) -> Repository {
+    let repository = Repository::empty();
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-cli/src/test/resources/fixtures").join(name);
+    assert!(Command::new("cp").arg("-R").arg(format!("{}/.", fixture.display())).arg(&repository.0).status().expect("cp").success());
+    repository.write("gradlew", GRADLE_VERSION);
+    fs::set_permissions(repository.0.join("gradlew"), fs::Permissions::from_mode(0o755)).expect("chmod");
+    repository
+}
+
+#[test]
+fn gradle_module_and_android_builds_get_the_module_scripts_of_0_12_4() {
+    let cases: [(&str, &[&str]); 2] = [("gradle-kotlin-modules", &["build.gradle.kts", "api/build.gradle.kts", "domain/build.gradle", "ward.toml"]), ("android-project", &["build.gradle.kts", "app/build.gradle.kts", "core/build.gradle.kts", "ward.toml"])];
+    for (name, files) in cases {
+        let repository = gradle_fixture(name);
+        let (out, err, code) = repository.init(&["--preset", "strict"]);
+        assert_eq!((out.as_str(), err.as_str(), code), (golden(&format!("init-{name}-strict/stdout.txt")).as_str(), "", Some(0)), "{name}");
+        for file in files {
+            assert_eq!(repository.read(file), Some(golden(&format!("init-{name}-strict/{file}.txt"))), "{name} {file}");
+        }
+    }
+}

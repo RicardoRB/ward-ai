@@ -50,7 +50,7 @@ fn framework(dir: &Path) -> Framework {
 
 /// The modules below `root` whose own build script applies the Android Gradle Plugin; buildSrc and
 /// nested settings builds are left out.
-fn android_modules(root: &Path) -> Vec<PathBuf> {
+pub(super) fn android_modules(root: &Path) -> Vec<PathBuf> {
     jvm::directories_below(root, jvm::MAX_SEARCH_DEPTH)
         .into_iter()
         .filter(|dir| dir != root && !nested(root, dir))
@@ -58,13 +58,17 @@ fn android_modules(root: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
+/// The build script of `dir`, the Kotlin DSL first.
+pub fn script_file(dir: &Path) -> Option<PathBuf> {
+    ["build.gradle.kts", "build.gradle"].iter().map(|file| dir.join(file)).find(|path| path.is_file())
+}
+
 pub(super) fn script_text(dir: &Path) -> String {
-    ["build.gradle.kts", "build.gradle"]
-        .iter()
-        .map(|file| dir.join(file))
-        .find(|path| path.is_file())
-        .and_then(|path| fs::read_to_string(path).ok())
-        .unwrap_or_default()
+    script_file(dir).and_then(|path| fs::read_to_string(path).ok()).unwrap_or_default()
+}
+
+pub(super) fn applies_android(script: &str) -> bool {
+    android().is_match(script)
 }
 
 pub(super) fn nested(root: &Path, dir: &Path) -> bool {

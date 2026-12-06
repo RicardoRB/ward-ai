@@ -14,12 +14,13 @@ use crate::domain::doctor::java_feature;
 use crate::domain::init::compatibility::{java_warning, resolve, resolved, Candidate, Finding, Outcome, ToolchainSnapshot, GRADLE_CATALOG, JACOCO_ENGINE, JACOCO_MAVEN, MAVEN_CATALOG, PITEST_ENGINE, PITEST_PLUGIN, PIT_MAVEN};
 use crate::domain::init::{Approval, BuildFileChange, GateOmission, GateOption, Preset, ToolchainSetup};
 use crate::domain::process::CommandExecutor;
-use crate::domain::project::{BuildTool, Framework, Project};
+use crate::domain::project::{BuildTool, Project};
 use regex::Regex;
 use std::cell::RefCell;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use crate::infrastructure::project::{applies_jvm, gradle_android_modules, gradle_kotlin_modules, gradle_script, gradle_skipped_modules, has_kotlin_sources};
 use ward_native_gates::domain::build_policy::maven_lifecycle::for_packaging;
 
 const DEFAULT_PACKAGE: &str = "com.example";
@@ -53,12 +54,14 @@ struct Edit {
     tools: Vec<String>,
     details: Vec<String>,
     warnings: Vec<String>,
+    /// The module scripts of a multi-module Gradle build, each with what init adds to it.
+    modules: Vec<Edit>,
 }
 
 impl Edit {
     fn read(file: PathBuf, build_tool: &str) -> Result<Edit, String> {
         let original = fs::read_to_string(&file).map_err(|error| format!("Could not configure {build_tool} tools in {}: {error}", file.display()))?;
-        Ok(Edit { file, content: original.clone(), original, tools: Vec::new(), details: Vec::new(), warnings: Vec::new() })
+        Ok(Edit { file, content: original.clone(), original, tools: Vec::new(), details: Vec::new(), warnings: Vec::new(), modules: Vec::new() })
     }
 }
 
@@ -133,20 +136,11 @@ fn unreadable_pom(pom: &str) -> Option<String> {
     Some(format!("Could not inspect Maven compatibility metadata: {problem}"))
 }
 
-/// Multi-module and Android builds need the module placement 0.12.x has; this build refuses them.
+/// A multi-module Maven build needs the module placement of 0.12.x's `PomModulePlacement`, which
+/// this build does not have yet, so it refuses it.
 fn refuse_unported(project: &Project) -> Result<(), String> {
-    let root = &project.root;
-    let modules = if project.build_tool == BuildTool::Maven {
-        fs::read_to_string(root.join("pom.xml")).is_ok_and(|pom| pom.contains("<modules>"))
-    } else {
-        ["settings.gradle", "settings.gradle.kts"].iter().filter_map(|name| fs::read_to_string(root.join(name)).ok()).any(|settings| Regex::new(r"(?m)^\s*include\b").is_ok_and(|pattern| pattern.is_match(&settings)))
-    };
-    let kind = match (modules, project.framework) {
-        (_, Framework::Android) => "an Android",
-        (true, _) => "a multi-module",
-        _ => return Ok(()),
-    };
-    Err(format!("ward init for {kind} {} build is not available in the Rust build yet; use Ward 0.12.x for it.", project.build_tool.display_name()))
+    let modules = project.build_tool == BuildTool::Maven && fs::read_to_string(project.root.join("pom.xml")).is_ok_and(|pom| pom.contains("<modules>"));
+    if modules { Err("ward init for a multi-module Maven build is not available in the Rust build yet; use Ward 0.12.x for it.".to_owned()) } else { Ok(()) }
 }
 
 fn finding<'a>(findings: &'a [Finding], tool: &str) -> Option<&'a Finding> {
@@ -242,9 +236,17 @@ fn pin_lifecycle(edit: &mut Edit, selected: &[&str], preset: Option<Preset>) -> 
     Ok(())
 }
 
+/// The gates whose plugins and blocks go into each Kotlin or Java module of a multi-module build.
+const MODULE_GATES: [&str; 2] = ["coverage", "mutation"];
+const NO_KOTLIN_MODULE: &str = "No module applies the Kotlin JVM plugin, or the Java plugin with Java sources, directly, so the coverage and mutation gates stay in the root build script.";
+
+/// The root script edit, with the module scripts of a multi-module build, as 0.12.x's
+/// `GradleToolConfigurator` places them: the coverage and mutation gates go into every Kotlin or
+/// Java module unless the root applies a JVM plugin itself, the root declares their versioned
+/// plugins with `apply false`, and each Android module turns on its unit test coverage.
 fn gradle_edit(project: &Project, selected: &[&str], findings: &[Finding], warning: Option<String>) -> Result<Edit, String> {
     let file = script_file(&project.root).ok_or_else(|| "Could not configure Gradle tools: no build.gradle or build.gradle.kts found.".to_owned())?;
-    let kotlin = file.extension().is_some_and(|extension| extension == "kts");
+    let kotlin = is_kotlin(&file);
     let mut edit = Edit::read(file, "Gradle")?;
     edit.warnings.extend(warning);
     let mut sorted = selected.to_vec();
@@ -256,21 +258,79 @@ fn gradle_edit(project: &Project, selected: &[&str], findings: &[Finding], warni
     }
     let placed: Vec<&str> = selected.iter().copied().filter(|gate| unavailable(findings, BuildTool::Gradle, gate).is_none()).collect();
     let version = |tool: &str| finding(findings, tool).and_then(|found| found.selected.clone()).or_else(|| GRADLE_CATALOG.iter().rev().find(|row| row.tool == tool).map(|row| row.version.to_owned())).unwrap_or_default();
+    let kotlin_modules = gradle_kotlin_modules(&project.root);
+    let root_jvm = applies_jvm(&edit.original);
+    let module_gates: Vec<&str> = if kotlin_modules.is_empty() { Vec::new() } else { placed.iter().copied().filter(|gate| MODULE_GATES.contains(gate)).collect() };
+    let root_gates: Vec<&str> = if root_jvm || module_gates.is_empty() { placed.clone() } else { placed.iter().copied().filter(|gate| !module_gates.contains(gate)).collect() };
+    log::info!("event=gradle-module-placement modules={} root={}", kotlin_modules.len(), if root_jvm { "yes" } else { "no" });
     let mut declarations = Vec::new();
     for (gate, id, versioned) in gradle::PLUGINS {
-        if edit.content.contains(id) || !placed.contains(&gate) {
+        if edit.content.contains(id) {
             continue;
         }
-        let pinned = if versioned { version(id) } else { String::new() };
-        declarations.push(gradle::declaration(kotlin, id, &pinned));
-        record(&mut edit, id, &pinned);
+        if root_gates.contains(&gate) {
+            let pinned = if versioned { version(id) } else { String::new() };
+            declarations.push(gradle::declaration(kotlin, id, &pinned));
+            record(&mut edit, id, &pinned);
+        } else if module_gates.contains(&gate) && versioned {
+            let pinned = version(id);
+            declarations.push(gradle::module_declaration(kotlin, id, &pinned));
+            record(&mut edit, id, &pinned);
+        }
     }
     edit.content = gradle::add_plugins(&edit.content, &declarations);
+    append_blocks(&mut edit, &root_gates, &version);
+    for module in &kotlin_modules {
+        edit.modules.push(module_edit(module, &module_gates, &version)?);
+    }
+    for module in gradle_android_modules(&project.root) {
+        edit.modules.push(android_edit(&module, &placed)?);
+    }
+    if kotlin_modules.is_empty() && !root_jvm && placed.iter().any(|gate| MODULE_GATES.contains(gate)) && has_kotlin_sources(&project.root) {
+        edit.warnings.push(NO_KOTLIN_MODULE.to_owned());
+    }
+    Ok(edit)
+}
+
+fn is_kotlin(script: &Path) -> bool {
+    script.extension().is_some_and(|extension| extension == "kts")
+}
+
+fn append_blocks(edit: &mut Edit, gates: &[&str], version: &dyn Fn(&str) -> String) {
+    let kotlin = is_kotlin(&edit.file);
     for (gate, present, tool, engine) in gradle::BLOCKS {
-        if placed.contains(&gate) && !edit.content.contains(present) {
+        if gates.contains(&gate) && !edit.content.contains(present) {
             edit.content = format!("{}\n{}\n{}\n", edit.content, gradle::BLOCK_MARKER, gradle::block(kotlin, tool, &version(engine)));
-            record(&mut edit, tool, "");
+            record(edit, tool, "");
         }
+    }
+}
+
+/// A Kotlin or Java module script with the module gates' plugins, unversioned, and blocks.
+fn module_edit(module: &Path, gates: &[&str], version: &dyn Fn(&str) -> String) -> Result<Edit, String> {
+    let script = gradle_script(module).ok_or("Could not configure Gradle tools: a module has no script.")?;
+    let kotlin = is_kotlin(&script);
+    let mut edit = Edit::read(script, "Gradle")?;
+    let mut declarations = Vec::new();
+    for (gate, id, _) in gradle::PLUGINS {
+        if gates.contains(&gate) && !edit.content.contains(id) {
+            declarations.push(gradle::declaration(kotlin, id, ""));
+            record(&mut edit, id, "");
+        }
+    }
+    edit.content = gradle::add_plugins(&edit.content, &declarations);
+    append_blocks(&mut edit, gates, version);
+    Ok(edit)
+}
+
+/// An Android module script with the coverage of its debug unit tests turned on.
+fn android_edit(module: &Path, gates: &[&str]) -> Result<Edit, String> {
+    let script = gradle_script(module).ok_or("Could not configure Gradle tools: a module has no script.")?;
+    let kotlin = is_kotlin(&script);
+    let mut edit = Edit::read(script, "Gradle")?;
+    if gates.contains(&"android-coverage") && !edit.content.contains("enableUnitTestCoverage") {
+        edit.content = format!("{}\n{}\n{}\n", edit.content, gradle::BLOCK_MARKER, gradle::android_coverage(kotlin));
+        record(&mut edit, "android-coverage", "");
     }
     Ok(edit)
 }
@@ -357,16 +417,30 @@ impl ToolchainSetup for JvmSetup {
         details.extend(edit.details);
         details.extend(pending.iter().map(|found| format!("~ {} {} -> {} (requires approval)", found.tool, found.current.as_deref().unwrap_or_default(), found.selected.as_deref().unwrap_or_default())));
         let changed = changed || !pending.is_empty();
-        Ok(vec![PlannedFileChange { file: edit.file, action: if changed { FileAction::Modify } else { FileAction::Unchanged }, details }])
+        let modules = edit.modules.into_iter().filter(|module| !module.details.is_empty()).map(|module| PlannedFileChange { file: module.file, action: FileAction::Modify, details: module.details });
+        Ok(std::iter::once(PlannedFileChange { file: edit.file, action: if changed { FileAction::Modify } else { FileAction::Unchanged }, details }).chain(modules).collect())
     }
 
     fn apply_build(&self, project: &Project, gates: &[GateOption], preset: Option<Preset>, approve: Approval) -> Result<BuildFileChange, String> {
-        let edit = self.compute(project, gates, preset, approve)?;
+        let mut edit = self.compute(project, gates, preset, approve)?;
         let heading = if project.build_tool == BuildTool::Maven { "Updated pom.xml with Maven tools:" } else { "Updated the Gradle build with tools:" };
-        let mut change = BuildFileChange { heading: heading.to_owned(), tools: edit.tools, warnings: edit.warnings, restore: Vec::new() };
-        if edit.content != edit.original {
-            fs::write(&edit.file, &edit.content).map_err(|error| format!("Could not configure {} tools in {}: {error}", project.build_tool.display_name(), edit.file.display()))?;
-            change.restore.push((edit.file, Some(edit.original)));
+        let mut tools = edit.tools.clone();
+        for tool in edit.modules.iter().flat_map(|module| &module.tools) {
+            if !tools.contains(tool) {
+                tools.push(tool.clone());
+            }
+        }
+        let mut change = BuildFileChange { heading: heading.to_owned(), tools, warnings: edit.warnings.clone(), restore: Vec::new() };
+        let modules = std::mem::take(&mut edit.modules);
+        for edit in std::iter::once(edit).chain(modules) {
+            if edit.content != edit.original {
+                if let Err(error) = fs::write(&edit.file, &edit.content) {
+                    // Put back the scripts already written before the service rolls back the rest.
+                    change.restore.iter().for_each(|(file, original)| drop(original.as_ref().map(|text| fs::write(file, text))));
+                    return Err(format!("Could not configure {} tools in {}: {error}", project.build_tool.display_name(), edit.file.display()));
+                }
+                change.restore.push((edit.file, Some(edit.original)));
+            }
         }
         log::info!("event=jvm-build-configured tools={}", change.tools.len());
         Ok(change)
@@ -374,6 +448,10 @@ impl ToolchainSetup for JvmSetup {
 
     fn architecture(&self, project: &Project, _style: &str) -> Result<(Vec<String>, Vec<String>), String> {
         Ok((vec![format!("src/main/java/{}", base_package(&project.root).replace('.', "/"))], Vec::new()))
+    }
+
+    fn skipped_modules(&self, project: &Project) -> Vec<String> {
+        if project.build_tool == BuildTool::Gradle { gradle_skipped_modules(&project.root) } else { Vec::new() }
     }
 
     fn omissions(&self, project: &Project, gates: &[String]) -> Vec<GateOmission> {
