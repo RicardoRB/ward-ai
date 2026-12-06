@@ -53,6 +53,26 @@ pub fn gradle_skipped_modules(root: &Path) -> Vec<String> {
         .collect()
 }
 
+/// The module folders a Maven aggregator at `root` lists, as 0.12.x's `MavenJavaModules` reads them
+/// (any `<module>` element), that have a `pom.xml`.
+fn maven_declared(root: &Path) -> Vec<PathBuf> {
+    static MODULE: OnceLock<Regex> = OnceLock::new();
+    let pattern = MODULE.get_or_init(|| Regex::new(r"<module>\s*([^<\s]+)\s*</module>").expect("module pattern"));
+    let pom = std::fs::read_to_string(root.join("pom.xml")).unwrap_or_default();
+    pattern.captures_iter(&pom).map(|found| crate::domain::paths::normalize(&root.join(&found[1]))).filter(|dir| dir.join("pom.xml").is_file()).collect()
+}
+
+/// The modules of the Maven aggregator at `root` with Java sources, in declaration order; init
+/// places the coverage and mutation plugins in each.
+pub fn maven_java_modules(root: &Path) -> Vec<PathBuf> {
+    maven_declared(root).into_iter().filter(|dir| has_java_sources(dir)).collect()
+}
+
+/// The modules of the Maven aggregator at `root` without Java sources, relative to `root`.
+pub fn maven_skipped_modules(root: &Path) -> Vec<String> {
+    maven_declared(root).into_iter().filter(|dir| !has_java_sources(dir)).map(|dir| dir.strip_prefix(root).unwrap_or(&dir).display().to_string()).collect()
+}
+
 /// Whether the project or its modules have Kotlin sources.
 pub fn has_kotlin_sources(root: &Path) -> bool {
     jvm::source_languages(root).contains(&crate::domain::project::Language::Kotlin)
@@ -94,7 +114,9 @@ mod tests {
         }
         fs::create_dir_all(root.join("core/src/main/java")).unwrap();
         let found: Vec<String> = jvm_modules(&root).iter().map(|dir| dir.strip_prefix(&root).unwrap().display().to_string()).collect();
+        let (maven, skipped) = (maven_java_modules(&root), maven_skipped_modules(&root));
         fs::remove_dir_all(&root).unwrap();
         assert_eq!(found, ["", "core", "app"]);
+        assert_eq!((maven, skipped), (vec![root.join("core")], vec!["docs".to_owned()]));
     }
 }

@@ -20,7 +20,7 @@ use std::cell::RefCell;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use crate::infrastructure::project::{applies_jvm, gradle_android_modules, gradle_kotlin_modules, gradle_script, gradle_skipped_modules, has_kotlin_sources};
+use crate::infrastructure::project::{applies_jvm, gradle_android_modules, gradle_kotlin_modules, gradle_script, gradle_skipped_modules, has_kotlin_sources, maven_java_modules, maven_skipped_modules};
 use ward_native_gates::domain::build_policy::maven_lifecycle::for_packaging;
 
 const DEFAULT_PACKAGE: &str = "com.example";
@@ -54,7 +54,7 @@ struct Edit {
     tools: Vec<String>,
     details: Vec<String>,
     warnings: Vec<String>,
-    /// The module scripts of a multi-module Gradle build, each with what init adds to it.
+    /// The module build files of a multi-module build, each with what init adds to it.
     modules: Vec<Edit>,
 }
 
@@ -111,7 +111,6 @@ impl JvmSetup {
     }
 
     fn compute(&self, project: &Project, gates: &[GateOption], preset: Option<Preset>, approve: Approval) -> Result<Edit, String> {
-        refuse_unported(project)?;
         let selected: Vec<&str> = gates.iter().map(|gate| gate.id.as_str()).collect();
         let findings = self.findings(project, &selected)?;
         let warning = self.inspect(project).runtime_jdk.and_then(java_warning);
@@ -136,13 +135,6 @@ fn unreadable_pom(pom: &str) -> Option<String> {
     Some(format!("Could not inspect Maven compatibility metadata: {problem}"))
 }
 
-/// A multi-module Maven build needs the module placement of 0.12.x's `PomModulePlacement`, which
-/// this build does not have yet, so it refuses it.
-fn refuse_unported(project: &Project) -> Result<(), String> {
-    let modules = project.build_tool == BuildTool::Maven && fs::read_to_string(project.root.join("pom.xml")).is_ok_and(|pom| pom.contains("<modules>"));
-    if modules { Err("ward init for a multi-module Maven build is not available in the Rust build yet; use Ward 0.12.x for it.".to_owned()) } else { Ok(()) }
-}
-
 fn finding<'a>(findings: &'a [Finding], tool: &str) -> Option<&'a Finding> {
     findings.iter().find(|finding| finding.tool == tool)
 }
@@ -157,40 +149,98 @@ fn maven_edit(project: &Project, selected: &[&str], findings: &[Finding], warnin
         edit.warnings.push(warning.clone());
         edit.details.push(warning);
     }
+    for module in maven_java_modules(&project.root) {
+        edit.modules.push(Edit::read(module.join("pom.xml"), "Maven")?);
+    }
+    log::info!("event=maven-module-placement modules={}", edit.modules.len());
     for (gate, artifact, snippet) in MAVEN_TOOLS.iter().filter(|(gate, _, _)| selected.contains(gate)) {
         if let Some(reason) = unavailable(findings, BuildTool::Maven, gate) {
             edit.warnings.push(format!("{gate} omitted: {reason}"));
             continue;
         }
-        let presetted = *gate == "mutation" && Preset::strict_gates(preset);
-        let found = finding(findings, artifact);
-        if pom::declares(&edit.content, artifact) {
-            match found {
-                Some(found) if found.changes_version() => {
-                    if approve(found) {
-                        update_version(&mut edit, artifact, found)?;
-                    } else {
-                        edit.warnings.push(format!("Compatibility update declined for {artifact}; selected gate was not reconfigured."));
-                    }
-                }
-                _ if presetted => edit.warnings.push(format!("{artifact} already declared; {} settings not applied", preset.map(Preset::id).unwrap_or_default())),
-                _ => {}
-            }
-            continue;
-        }
-        let declaration = if presetted { snippet.replace("</plugin>\n", PIT_THRESHOLD) } else { (*snippet).to_owned() };
-        let version = found.and_then(|found| found.selected.clone());
-        let declaration = match &version {
-            Some(chosen) => with_version(&declaration, chosen),
-            None => declaration,
-        };
-        edit.content = pom::add_plugin(&edit.content, &declaration)?;
-        let shown = version.clone().unwrap_or_else(|| snippet_version(&declaration));
-        edit.tools.push(version.map_or_else(|| (*artifact).to_owned(), |chosen| format!("{artifact} {chosen}")));
-        edit.details.push(format!("+ {artifact} {shown}"));
+        let tool = MavenTool { gate, artifact, snippet, presetted: *gate == "mutation" && Preset::strict_gates(preset), found: finding(findings, artifact) };
+        // Both Maven tools are module-placed, as in 0.12.x's `PomTools`.
+        if edit.modules.is_empty() { place_in_root(&mut edit, &tool, preset, approve)? } else { place_in_modules(&mut edit, &tool)? }
     }
     pin_lifecycle(&mut edit, selected, preset)?;
     Ok(edit)
+}
+
+/// A selected Maven plugin and the compatibility finding of its version.
+struct MavenTool<'a> {
+    gate: &'a str,
+    artifact: &'a str,
+    snippet: &'a str,
+    /// Whether the strict presets' settings go into the declaration.
+    presetted: bool,
+    found: Option<&'a Finding>,
+}
+
+impl MavenTool<'_> {
+    fn selected(&self) -> Option<String> {
+        self.found.and_then(|found| found.selected.clone())
+    }
+
+    /// The declaration with the preset's settings and the selected version.
+    fn declaration(&self) -> String {
+        let declaration = if self.presetted { self.snippet.replace("</plugin>\n", PIT_THRESHOLD) } else { self.snippet.to_owned() };
+        self.selected().map_or_else(|| declaration.clone(), |chosen| with_version(&declaration, &chosen))
+    }
+
+    fn version(&self) -> String {
+        self.selected().unwrap_or_else(|| snippet_version(self.snippet))
+    }
+}
+
+/// Adds the plugin to `edit`'s own build, or moves the version it declares there.
+fn place_in_root(edit: &mut Edit, tool: &MavenTool, preset: Option<Preset>, approve: Approval) -> Result<(), String> {
+    let artifact = tool.artifact;
+    if !pom::declares(&edit.content, artifact) {
+        return add_declared(edit, tool);
+    }
+    match tool.found {
+        Some(found) if found.changes_version() => {
+            if approve(found) {
+                update_version(edit, artifact, found)?;
+            } else {
+                edit.warnings.push(format!("Compatibility update declined for {artifact}; selected gate was not reconfigured."));
+            }
+        }
+        _ if tool.presetted => edit.warnings.push(format!("{artifact} already declared; {} settings not applied", preset.map(Preset::id).unwrap_or_default())),
+        _ => {}
+    }
+    Ok(())
+}
+
+fn add_declared(edit: &mut Edit, tool: &MavenTool) -> Result<(), String> {
+    edit.content = pom::add_plugin(&edit.content, &tool.declaration())?;
+    edit.tools.push(tool.selected().map_or_else(|| tool.artifact.to_owned(), |chosen| format!("{} {chosen}", tool.artifact)));
+    edit.details.push(format!("+ {} {}", tool.artifact, tool.version()));
+    Ok(())
+}
+
+/// As 0.12.x's `PomModulePlacement`: each Java module without the plugin declares it, and the
+/// aggregator pins its version in `pluginManagement`, unless its own build already declares it.
+fn place_in_modules(edit: &mut Edit, tool: &MavenTool) -> Result<(), String> {
+    let artifact = tool.artifact;
+    if pom::has_project_plugin(&edit.content, artifact)? {
+        edit.warnings.push(format!("{artifact} is declared in the aggregator's build/plugins, so {} is not placed in modules.", tool.gate));
+        return Ok(());
+    }
+    if edit.modules.iter().all(|module| pom::declares(&module.content, artifact)) {
+        return Ok(());
+    }
+    if !pom::declares(&edit.content, artifact) {
+        let group = Regex::new("<groupId>([^<]+)</groupId>").ok().and_then(|pattern| pattern.captures(tool.snippet)).map(|found| found[1].to_owned()).unwrap_or_default();
+        let managed = format!("<plugin>\n  <groupId>{group}</groupId>\n  <artifactId>{artifact}</artifactId>\n  <version>{}</version>\n</plugin>\n", tool.version());
+        edit.content = pom::add_managed_plugin(&edit.content, &managed)?;
+        edit.tools.push(artifact.to_owned());
+        edit.details.push(format!("+ {artifact} {} (pluginManagement)", tool.version()));
+    }
+    for module in edit.modules.iter_mut().filter(|module| !pom::declares(&module.content, artifact)) {
+        add_declared(module, tool)?;
+    }
+    Ok(())
 }
 
 /// Moves a plugin of the project-level build to the version the toolchain needs.
@@ -389,6 +439,15 @@ fn base_package(root: &Path) -> String {
     if common.is_empty() { DEFAULT_PACKAGE.to_owned() } else { common.join(".") }
 }
 
+/// As 0.12.x's `MavenCodeRoot`: a Maven aggregator without sources of its own takes the package of
+/// its first module with Java sources.
+fn code_root(project: &Project) -> PathBuf {
+    if project.build_tool != BuildTool::Maven || project.root.join("src/main/java").is_dir() {
+        return project.root.clone();
+    }
+    maven_java_modules(&project.root).into_iter().next().unwrap_or_else(|| project.root.clone())
+}
+
 fn java_files(directory: &Path) -> Vec<PathBuf> {
     let Ok(entries) = fs::read_dir(directory) else { return Vec::new() };
     entries.flatten().map(|entry| entry.path()).flat_map(|path| if path.is_dir() { java_files(&path) } else if path.extension().is_some_and(|extension| extension == "java") { vec![path] } else { Vec::new() }).collect()
@@ -447,11 +506,11 @@ impl ToolchainSetup for JvmSetup {
     }
 
     fn architecture(&self, project: &Project, _style: &str) -> Result<(Vec<String>, Vec<String>), String> {
-        Ok((vec![format!("src/main/java/{}", base_package(&project.root).replace('.', "/"))], Vec::new()))
+        Ok((vec![format!("src/main/java/{}", base_package(&code_root(project)).replace('.', "/"))], Vec::new()))
     }
 
     fn skipped_modules(&self, project: &Project) -> Vec<String> {
-        if project.build_tool == BuildTool::Gradle { gradle_skipped_modules(&project.root) } else { Vec::new() }
+        if project.build_tool == BuildTool::Gradle { gradle_skipped_modules(&project.root) } else { maven_skipped_modules(&project.root) }
     }
 
     fn omissions(&self, project: &Project, gates: &[String]) -> Vec<GateOmission> {
