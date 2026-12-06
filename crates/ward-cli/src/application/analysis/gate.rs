@@ -194,13 +194,13 @@ fn general_rules(architecture: &ArchitectureFile) -> Vec<RuleDefinition> {
         .collect()
 }
 
-/// The engine version joined with the project digest of each language, so a result is not reused
-/// after the classes or names the project declares change.
 /// The frontend with the native type facts of its language, when the project has some.
 fn with_types(support: &FrontendSupport, typed: &[(AnalysisLanguage, Arc<dyn TypeFacts>)]) -> FrontendSupport {
     typed.iter().find(|(language, _)| *language == support.language()).map_or_else(|| support.clone(), |(_, facts)| support.clone().with_type_facts(Arc::clone(facts)))
 }
 
+/// The engine version joined with the project digest of each language, so a result is not reused
+/// after the classes or names the project declares change.
 fn project_version(engine: &str, frontends: &[FrontendSupport]) -> String {
     let digest: Vec<String> = frontends
         .iter()
@@ -473,5 +473,21 @@ mod tests {
         let manifests = Rc::new(Manifests(Err("cannot read package.json".to_owned()), RefCell::new(Vec::new())));
         let result = manifest_gate(manifests);
         assert_eq!((result.status, result.summary.as_deref()), (GateStatus::ExecutionError, Some("cannot read package.json")));
+    }
+
+    struct NoFacts;
+
+    impl TypeFacts for NoFacts {
+        fn facts_of(&self, _: &SourceUnit, _: &[Span], _: &BTreeSet<ward_analysis_api::domain::types::FactKind>) -> Arc<ward_analysis_api::domain::types::UnitTypeFacts> {
+            Arc::default()
+        }
+    }
+
+    #[test]
+    fn only_a_language_with_native_type_facts_gets_them() {
+        let frontend = Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>;
+        let typed: Vec<(AnalysisLanguage, Arc<dyn TypeFacts>)> = vec![(AnalysisLanguage::Python, Arc::new(NoFacts))];
+        assert!(with_types(&FrontendSupport::new(AnalysisLanguage::Python, Arc::clone(&frontend)), &typed).type_facts().is_some());
+        assert!(with_types(&FrontendSupport::new(AnalysisLanguage::Java, frontend), &typed).type_facts().is_none());
     }
 }
