@@ -135,3 +135,55 @@ and Juice Shop (7×). Another `ward` process was running at the same time, so tr
 5. `json`: only the first differing byte is printed. The rule-count summary hides every other difference.
 6. The committed corpus reports do not match the jar of this commit (see the rerun table), so the corpora check
    would fail for the jar too.
+
+
+## Update after the harness fixes (2026-12-06)
+
+The six defects are fixed in `crates/ward-parity` (each has a unit or scenario test):
+
+1. `corpora`: reports with `# Archive sha-256 <hash>.` and no name are mapped to their project through
+   `corpus/archives.txt` by hash. Both header forms are read.
+2. `fixtures`: rules defined in `rules-examples/*.toml` are skipped (33 rules, listed as "test-only example rule").
+3. `fixtures`: `knip-*` fixtures keep findings on the project's `package.json`.
+4. `fixtures`: findings on the generated `Package.swift` are dropped.
+5. `json`: every differing field is listed with both values, not the first differing byte.
+6. Reports: see below. `corpora --reference <jar cmd>` compares Rust with the jar on the same tree.
+
+### Fixtures (Rust binary, `--jobs 3`)
+
+`fixtures: 6180 analysed, 14 rule(s) with a mismatch, 288 rule(s) skipped`. The 14 are the 9 Android rules, the 4
+Cargo and .NET build-policy rules, and `swift/typesafe-array-init` (the jar misses the same position, so it is a
+fixture the harness cannot feed, not a Rust gap). Nothing else.
+
+### JSON (26 projects)
+
+Every project differs only in: the two summary strings (`ward` rule count 2729 against 2720 from the Android
+rules; `secrets` summary text), `broken-typescript` and `broken-javascript` (the formatter does not fail on a syntax
+error), and `turborepo-multi-language` (the jar needs a `ward.toml` per member). No finding differs.
+
+### Corpora: the reports were not out of date
+
+Regenerating through the jar's own smoke tests (`-Dward.benchmark.write=true`) left every report unchanged except
+Java, which gained a line for the new rule `ward:java/inverted-length-guard` (0 findings). The numbers in the
+"Harness defects" section above (`duplicate-code`, Juice Shop `syntax`, Python 2573, Java `log-forging` 5) are not
+differences from the jar's smoke tests. They come from the CLI.
+
+The CLI and the engine-API smoke tests differ by design: the CLI resolves across files, the smoke tests do not.
+Example: on healthchecks the CLI reports 2573 `python/missing-function-docstring`, the smoke test 2524; the 49 extra
+are in `hc/integrations/*/transport.py`. Comparing the Rust CLI with the committed reports therefore cannot reach
+zero. The reference to use is the jar CLI on the same tree: `ward-parity corpora --reference "java -jar
+ward-cli/target/ward.jar" ...`.
+
+Rust CLI against jar CLI, same tree, same rules: got, Juice Shop, Python, Flask, Swift and Kotlin all
+**identical** per rule. Java: see the note at the end of this section.
+
+The two Java rules that are off by one between Rust and the jar (`line-length` 17187/17188 and
+`public-member-in-non-public-type` 9250/9251) stay as the jar reports them; those two lines change if the jar turns
+out to be wrong.
+
+### The candidate job
+
+`.github/workflows/parity.yml` runs the candidate job only if `vars.PARITY_CANDIDATE` is set. It needs two
+repository variables: `PARITY_CANDIDATE_BUILD` (the build command, for example `cargo build --release -p ward-cli`)
+and `PARITY_CANDIDATE` (the binary relative to the repository root, `target/release/ward`). The job now passes
+`--reference` to `corpora` (the jar CLI), so the corpus step compares Rust with the jar. Until the real gaps above are closed, it fails.

@@ -123,4 +123,5 @@ jobs:
       - name: Corpus counts
         run: >-
           "$PARITY" corpora --candidate "$PWD/${{ vars.PARITY_CANDIDATE }}"
+          --reference "java -jar $PWD/ward-cli/target/ward.jar"
           --archives "$RUNNER_TEMP/corpus" --reports $RESOURCES/benchmark
