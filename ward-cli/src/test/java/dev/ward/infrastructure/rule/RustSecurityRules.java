@@ -19,7 +19,12 @@ final class RustSecurityRules {
 
   /** Runs the three taint rules over one source file and returns the findings in order. */
   static List<AnalysisFinding> run(final String text) {
-    final SourceUnit unit = new SourceUnit("main.rs", AnalysisLanguage.RUST, text);
+    return run("main.rs", text);
+  }
+
+  /** Runs the three taint rules over one source file at {@code path}. */
+  static List<AnalysisFinding> run(final String path, final String text) {
+    final SourceUnit unit = new SourceUnit(path, AnalysisLanguage.RUST, text);
     final List<RuleDefinition> rules =
         new ClasspathRuleSource()
             .load().rules().stream().filter(rule -> rule.id().matches(TAINT_IDS)).toList();

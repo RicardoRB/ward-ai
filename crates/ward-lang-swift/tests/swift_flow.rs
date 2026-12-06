@@ -186,6 +186,6 @@ fn every_syntax_and_rule_fixture_gives_the_java_graphs() {
         }
     }
     assert!(different.is_empty(), "{} of {checked} differ: {different:?}", different.len());
-    assert_eq!(checked, 469);
+    assert_eq!(checked, 470);
     assert!(graphs > 0);
 }

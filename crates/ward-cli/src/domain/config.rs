@@ -44,6 +44,9 @@ pub struct PartialGateConfiguration {
     pub command: Vec<String>,
 }
 
+/// One layer boundary: the layers (`from`) and the layers they must not reach (`forbidden`).
+pub type LayerBoundary = (Vec<String>, Vec<String>);
+
 /// The keys of a `ward` check that choose its rules.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AnalysisSettings {
@@ -51,10 +54,19 @@ pub struct AnalysisSettings {
     pub rules: Vec<String>,
     /// `rules-file`: the project-relative path of the rule configuration file.
     pub rules_file: Option<String>,
+    /// `architecture-file`: the project-relative path of the general architecture rules; none
+    /// reads `ward-architecture.toml` when it exists.
+    pub architecture_file: Option<String>,
     /// `java-classpath`: the project-relative file that lists the classpath entries.
     pub java_classpath: Option<String>,
-    /// Keys that are set but that the Rust build cannot honour yet (`layers`, `cycles`, ...).
+    /// Keys that are set but that the Rust build cannot honour yet.
     pub unsupported: Vec<String>,
+    /// `[[layers]]`: per boundary, the layers (`from`) that must not reach the `forbidden` ones.
+    pub layers: Vec<LayerBoundary>,
+    /// `cycles.roots`: the directories whose subfolders must not form a cycle.
+    pub cycle_roots: Vec<String>,
+    /// `[[independence]]`: per table, the modules that must not depend on each other.
+    pub independence: Vec<Vec<String>>,
 }
 
 /// The `report`, `minimum-branches` and `max` keys of a `coverage` or `crap` check.

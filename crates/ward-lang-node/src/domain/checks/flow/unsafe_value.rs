@@ -3,7 +3,7 @@
 use super::support::graphs_of;
 use crate::domain::flow::{NodeSafeValues, SafeMode, sink_value};
 use crate::domain::syntax::text;
-use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, UnitViews};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -30,10 +30,9 @@ impl NodeUnsafeValueCheck {
         }
     }
 
-    fn found(&self, root: &SyntaxNode, graphs: &[ControlFlowGraph]) -> Vec<RuleMatch> {
-        let safe = NodeSafeValues::new(graphs, self.mode);
+    fn found(&self, root: &SyntaxNode, safe: &NodeSafeValues<'_>) -> Vec<RuleMatch> {
         let mut found = Vec::new();
-        self.collect(root, &safe, &mut found);
+        self.collect(root, safe, &mut found);
         found
     }
 
@@ -69,9 +68,14 @@ impl RuleCheck for NodeUnsafeValueCheck {
     fn matches_viewed(
         &self,
         root: &SyntaxNode,
-        _unit: &SourceUnit,
+        unit: &SourceUnit,
         views: &UnitViews,
     ) -> Vec<RuleMatch> {
-        self.found(root, graphs_of(views))
+        let graphs = graphs_of(views);
+        let safe = match (self.mode, views.flow.as_ref()) {
+            (SafeMode::Markup, Some(flow)) => NodeSafeValues::with_program(graphs, unit, root, &flow.files),
+            _ => NodeSafeValues::new(graphs, self.mode),
+        };
+        self.found(root, &safe)
     }
 }

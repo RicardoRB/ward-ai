@@ -1,11 +1,12 @@
 //! Taint analysis of one file: the findings of every body of the file for one specification.
 
 use super::local::LocalMethod;
+use super::member_lookups::Lookups;
 use super::spec::TaintSpec;
 use super::summary::summarized;
 use super::unfollowed::Unfollowed;
 use super::{analysis, fields};
-use super::{bound_getters, dispatched, guarded_calls};
+use super::{bound_getters, dispatched, guarded_calls, typed_calls};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{
     Confidence, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep,
@@ -43,7 +44,17 @@ pub fn run(
     related: &[ControlFlowGraph],
     spec: &TaintSpec,
 ) -> Vec<TaintFinding> {
-    let (own, effective) = prepare(graphs, related, spec);
+    findings(graphs, related, spec, true)
+}
+
+/// The findings of the bodies of `graphs` without the checks that a membership vouches for, as
+/// `member_collections` runs them over the whole project.
+pub(super) fn run_without_members(graphs: &[ControlFlowGraph], spec: &TaintSpec) -> Vec<TaintFinding> {
+    findings(graphs, &[], spec, false)
+}
+
+fn findings(graphs: &[ControlFlowGraph], related: &[ControlFlowGraph], spec: &TaintSpec, members: bool) -> Vec<TaintFinding> {
+    let (own, effective) = prepare_with(graphs, related, spec, members);
     let fields = fields::of(&own, &effective);
     own.iter()
         .flat_map(|graph| analysis::run(graph, &fields::spec_for(graph, &effective, &fields)))
@@ -56,6 +67,16 @@ pub(super) fn prepare(
     related: &[ControlFlowGraph],
     declared: &TaintSpec,
 ) -> (Vec<ControlFlowGraph>, TaintSpec) {
+    prepare_with(graphs, related, declared, true)
+}
+
+/// Like `prepare`; `members` writes the keys that a membership or a listing vouches for clean.
+fn prepare_with(
+    graphs: &[ControlFlowGraph],
+    related: &[ControlFlowGraph],
+    declared: &TaintSpec,
+    members: bool,
+) -> (Vec<ControlFlowGraph>, TaintSpec) {
     let spec = &bound_getters::extend(declared, &bound_getters::types_of(graphs, related));
     let graphs = &dispatched::apply(graphs, related, spec);
     let called = call_keys(graphs);
@@ -64,7 +85,12 @@ pub(super) fn prepare(
     methods.extend(reachable(related, &called, graphs));
     let unfollowed = Unfollowed::of(graphs, related, &methods, spec);
     let checked = methods.clone();
-    let guards = |graph: &ControlFlowGraph| guarded_calls::apply(graph, &checked);
+    let lookups = Lookups::over(&checked, graphs, related, spec);
+    let typing = typed_calls::typing(&checked);
+    let guards = |graph: &ControlFlowGraph| {
+        let typed = typed_calls::apply(&guarded_calls::apply(graph, &checked), &typing);
+        if members { lookups.apply(&typed) } else { typed }
+    };
     let methods: BTreeMap<String, LocalMethod> = methods
         .into_iter()
         .map(|(key, method)| {

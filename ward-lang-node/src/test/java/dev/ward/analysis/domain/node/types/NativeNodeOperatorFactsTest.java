@@ -49,6 +49,9 @@ class NativeNodeOperatorFactsTest {
       const k1 = big < big;
       const k2 = m + t;
       const k3 = m + big;
+      const l1 = m > 1 ? m * 2 : 0;
+      const l2 = m > 1 ? "x" : t;
+      const l3 = m > 1 ? 1 : 2;
       """;
 
   private static String type(final String token) {
@@ -87,6 +90,13 @@ class NativeNodeOperatorFactsTest {
     assertThat(type("n ?? \"z\"")).isEqualTo("1 | \"z\"");
     assertThat(type("m > 1 ? \"x\" : \"y\"")).isEqualTo("\"x\" | \"y\"");
     assertThat(type("m > 1 ? 1 : 1")).isEqualTo("1");
+  }
+
+  @Test
+  void aConditionalWithALiteralOfTheOtherBranchTypeKeepsThePrimitive() {
+    assertThat(type("m > 1 ? m * 2 : 0")).isEqualTo(NUMBER);
+    assertThat(type("m > 1 ? \"x\" : t")).isEqualTo(STRING);
+    assertThat(type("m > 1 ? 1 : 2")).isEqualTo("1 | 2");
   }
 
   @Test

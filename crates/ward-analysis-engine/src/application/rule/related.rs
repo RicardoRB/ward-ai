@@ -10,12 +10,14 @@ use std::sync::Arc;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, FileSummary, SourceUnit};
 use ward_analysis_api::domain::port::DependencySupport;
+use crate::domain::check::RelatedFile;
 
 /// The graphs of the files each unit reaches through its dependencies.
 #[derive(Default)]
 pub(super) struct Related {
     closure: BTreeMap<String, Vec<String>>,
     graphs: BTreeMap<String, Vec<ControlFlowGraph>>,
+    trees: BTreeMap<String, Arc<RelatedFile>>,
     /// A digest of the text of each unit's closure, empty when it depends on no file.
     digests: BTreeMap<String, String>,
 }
@@ -41,9 +43,11 @@ impl Related {
             .map(|unit| (unit.path().to_owned(), closure_of(unit.path(), &next, &subtypes)))
             .collect();
         let digests = digests_of(units, &closure);
+        let (graphs, trees) = lowered(units, frontends);
         Self {
             closure,
-            graphs: lowered(units, frontends),
+            graphs,
+            trees,
             digests,
         }
     }
@@ -52,6 +56,19 @@ impl Related {
     /// of its cached outcome, so editing a dependency analyses the unit again.
     pub(super) fn digest_of(&self, path: &str) -> &str {
         self.digests.get(path).map_or("", String::as_str)
+    }
+
+    /// The files that the unit at `path` depends on and that parsed, with their trees, in path
+    /// order.
+    pub(super) fn files_of(&self, path: &str) -> Arc<Vec<Arc<RelatedFile>>> {
+        Arc::new(
+            self.closure
+                .get(path)
+                .into_iter()
+                .flatten()
+                .filter_map(|other| self.trees.get(other).cloned())
+                .collect(),
+        )
     }
 
     /// The graphs of the files that the unit at `path` depends on, in path order.
@@ -136,11 +153,12 @@ fn reached(path: &str, next: &BTreeMap<String, BTreeSet<String>>) -> Vec<String>
     seen.into_iter().collect()
 }
 
-fn lowered(
-    units: &[SourceUnit],
-    frontends: &[FrontendSupport],
-) -> BTreeMap<String, Vec<ControlFlowGraph>> {
+/// The graphs and the tree of each unit that parses.
+type Lowered = (BTreeMap<String, Vec<ControlFlowGraph>>, BTreeMap<String, Arc<RelatedFile>>);
+
+fn lowered(units: &[SourceUnit], frontends: &[FrontendSupport]) -> Lowered {
     let mut graphs = BTreeMap::new();
+    let mut trees = BTreeMap::new();
     for unit in units {
         let Some(support) = frontends.iter().find(|f| f.language() == unit.language()) else {
             continue;
@@ -156,9 +174,14 @@ fn lowered(
                 unit.path().to_owned(),
                 lowering.lower(unit, &parsed.tree).graphs,
             );
+            let file = RelatedFile {
+                unit: unit.clone(),
+                tree: parsed.tree,
+            };
+            trees.insert(unit.path().to_owned(), Arc::new(file));
         }
     }
-    graphs
+    (graphs, trees)
 }
 
 #[cfg(test)]

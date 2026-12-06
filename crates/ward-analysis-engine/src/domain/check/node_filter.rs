@@ -65,6 +65,12 @@ impl NodeFilter {
         self.is_kind(node)
     }
 
+    /// The kinds of the filter as written, selectors included.
+    #[must_use]
+    pub const fn kinds(&self) -> &BTreeSet<String> {
+        &self.kinds
+    }
+
     /// The node kinds the filter looks at, without the children that narrow a selector.
     #[must_use]
     pub fn plain_kinds(&self) -> BTreeSet<String> {
