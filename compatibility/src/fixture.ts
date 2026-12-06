@@ -32,9 +32,9 @@ export function wardLauncher(env: Record<string, string | undefined>): WardLaunc
   if (explicit) return executable(explicit) ? { argv: [explicit] } : undefined;
   // Use the most recently built binary so a stale release build never stands in for a newer debug one.
   const built = ["release", "debug"]
-    .map((profile) => join(REPO_ROOT, "target", profile, "ward"))
-    .filter(executable)
-    .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+  .map((profile) => join(REPO_ROOT, "target", profile, "ward"))
+  .filter(executable)
+  .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
   return built.length > 0 ? { argv: [built[0]] } : undefined;
 }
 
