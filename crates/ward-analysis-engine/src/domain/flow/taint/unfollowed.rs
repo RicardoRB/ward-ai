@@ -1,7 +1,7 @@
 //! Calls that the analysis does not follow into: a call of a method the project declares whose
 //! body the analysis cannot read marks the flow through it as assumed.
 
-use super::local::LocalMethod;
+use super::local::{LocalMethod, Signature};
 use super::spans::contains;
 use super::spec::TaintSpec;
 use std::collections::{BTreeMap, BTreeSet};
@@ -46,10 +46,10 @@ impl<'a> Unfollowed<'a> {
         methods: &BTreeMap<String, LocalMethod>,
         spec: &'a TaintSpec,
     ) -> Self {
-        let parsed: Vec<LocalMethod> = graphs
+        let parsed: Vec<Signature> = graphs
             .iter()
             .chain(related)
-            .filter_map(LocalMethod::parse)
+            .filter_map(LocalMethod::signature)
             .collect();
         let mut followed: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         for method in methods.values() {
@@ -59,7 +59,7 @@ impl<'a> Unfollowed<'a> {
                 .extend(method.qualifiers());
         }
         Self {
-            declared: parsed.iter().map(LocalMethod::name_key).collect(),
+            declared: parsed.iter().map(Signature::name_key).collect(),
             owners: parsed
                 .iter()
                 .filter(|method| !method.owner.is_empty())

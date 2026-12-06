@@ -37,3 +37,48 @@ fn every_fixture_gives_the_java_dump() {
         assert_eq!(flow_of(&source), golden, "{name}");
     }
 }
+
+/// A large file lowers in about linear time: the sites of its arguments, literals, stores and
+/// concatenations read patterns compiled once, not once per node.
+#[test]
+fn a_file_with_many_calls_and_literals_lowers_quickly() {
+    let methods = 300;
+    let mut source = String::from("class Many {\nString f;\n");
+    for index in 0..methods {
+        source.push_str(&format!(
+            "void m{index}(String v, int[] a) {{\n\
+             sink(\"https://h/?q=\" + v, \"text\".getBytes(), a.length);\n\
+             f = String.valueOf(v).replace(\"\\n\", \"\").replace(\"\\r\", \"\");\n\
+             out.b[0] = call(\"one\", \"two\" + v, other(\"three\"));\n\
+             }}\n"
+        ));
+    }
+    source.push_str("}\n");
+    let started = std::time::Instant::now();
+    let dump = flow_of(&source);
+    assert_eq!(dump.matches("graph Many#m").count(), methods);
+    assert!(started.elapsed().as_secs() < 5, "{:?}", started.elapsed());
+}
+
+/// A type with many initialized fields lowers in about linear time: the nodes below the type read
+/// its fields instead of copying them, initializers included, once per node.
+#[test]
+fn a_type_with_many_initialized_fields_lowers_quickly() {
+    let count = 300;
+    let mut source = String::from("class Wide {\n");
+    for index in 0..count {
+        source.push_str(&format!(
+            "static final String[] F{index} = {{\"a{index}\", \"b\" + {index}, String.valueOf({index})}};\n"
+        ));
+    }
+    for index in 0..count {
+        source.push_str(&format!(
+            "int m{index}(int v) {{ if (v > {index}) {{ return v + F{index}.length; }} return {index}; }}\n"
+        ));
+    }
+    source.push_str("}\n");
+    let started = std::time::Instant::now();
+    let dump = flow_of(&source);
+    assert_eq!(dump.matches("graph Wide#m").count(), count);
+    assert!(started.elapsed().as_secs() < 5, "{:?}", started.elapsed());
+}

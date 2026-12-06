@@ -30,7 +30,10 @@ use super::learning::{system_instant, JsonLearningStore};
 use super::process::{GitProjectChanges, PosixRawTerminal, ProcessConsole};
 use super::doctor::{GithubReleaseLookup, ProcessRuntimeJdk, ProcessXcodeInspection, SystemEnvironmentInspection};
 use crate::application::doctor::{DoctorService, ToolchainPorts, UpdateCheck, OPT_OUT};
+use std::num::NonZeroUsize;
 use std::rc::Rc;
+use std::sync::Arc;
+use ward_analysis_api::domain::port::WorkLimit;
 use ward_analysis_engine::domain::format::{FormatterEntry, FormatterRegistry};
 use ward_frontend::infrastructure::format::csharp::{CSharpFormatSyntax, CSharpFormatter};
 use ward_frontend::infrastructure::format::java::{JavaFormatSyntax, JavaFormatter};
@@ -71,7 +74,9 @@ pub fn run_process() -> i32 {
     let documents = NativeDocuments::new(locations.clone(), env!("CARGO_PKG_VERSION"));
     let dependencies = DependencyNativeGates::new(Rc::clone(&configurations), Rc::clone(&mode), Rc::new(FileSystemProjectDiscovery), locations, env!("CARGO_PKG_VERSION"), Box::new(UnavailableNativeGates));
     let rules = RulesService::new(bundled_catalog().0, Rc::clone(&configurations), Box::new(FileRuleSelection));
-    let toolkit = Rc::new(bundled_toolkit());
+    let mut toolkit = bundled_toolkit();
+    toolkit.engine = toolkit.engine.with_work_limit(Arc::new(work_limit(&args, &environment)));
+    let toolkit = Rc::new(toolkit);
     let core = CoreNativeGates::new(executor.clone(), Rc::clone(&configurations), Box::new(dependencies));
     let api_compat = ApiCompatNativeGates::new(Box::new(core));
     let behind = CoverageNativeGates::new(executor.clone(), Rc::clone(&sources), Box::new(api_compat));
@@ -95,6 +100,16 @@ pub fn run_process() -> i32 {
     cli::logging::install();
     // Unlocked streams: a worker thread that logs would wait forever on a lock held for the whole run.
     cli::run(&args, &environment, &services, &mut std::io::stdout(), &mut std::io::stderr())
+}
+
+/// The threads of `--jobs` (or `$WARD_JOBS`) for `ward check`, all cores for `auto`; one otherwise.
+fn work_limit(args: &[String], environment: &Environment) -> WorkLimit {
+    let jobs = match cli::parse(args, environment.jobs.as_deref()).action {
+        cli::Action::Check(check) => check.jobs,
+        _ => 1,
+    };
+    let threads = if jobs == 0 { std::thread::available_parallelism().map_or(1, NonZeroUsize::get) } else { jobs };
+    WorkLimit::new(threads).unwrap_or_else(WorkLimit::serial)
 }
 
 /// The use case of `ward init`.

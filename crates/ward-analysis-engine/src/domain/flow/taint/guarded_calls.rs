@@ -21,7 +21,7 @@ pub(super) const GUARD: &str = "<allow-listed>";
 const PAST_END: usize = usize::MAX;
 
 /// A method with the argument positions it checks.
-struct Checking<'a> {
+pub(super) struct Checking<'a> {
     method: &'a LocalMethod,
     parameters: BTreeSet<usize>,
 }
@@ -44,27 +44,28 @@ pub(super) fn calls(method: &LocalMethod, site: &FlowSite) -> bool {
         })
 }
 
-/// The graph with a clean write after each call to a method of `methods` that checks an argument;
-/// the graph itself when no method checks one.
-pub(super) fn apply(
-    graph: &ControlFlowGraph,
-    methods: &BTreeMap<String, LocalMethod>,
-) -> ControlFlowGraph {
-    let checking: Vec<Checking> = methods
+/// The methods of `methods` that check an argument, read once for all the graphs of a file.
+pub(super) fn checking(methods: &BTreeMap<String, LocalMethod>) -> Vec<Checking<'_>> {
+    methods
         .values()
         .map(|method| Checking {
             method,
             parameters: checked_parameters(method),
         })
         .filter(|candidate| !candidate.parameters.is_empty())
-        .collect();
+        .collect()
+}
+
+/// The graph with a clean write after each call to a method of `checking`; the graph itself when
+/// no method checks an argument.
+pub(super) fn apply(graph: &ControlFlowGraph, checking: &[Checking<'_>]) -> ControlFlowGraph {
     if checking.is_empty() {
         return graph.clone();
     }
     let blocks: Vec<BasicBlock> = graph
         .blocks()
         .iter()
-        .map(|block| apply_block(block, &checking))
+        .map(|block| apply_block(block, checking))
         .collect();
     ControlFlowGraph::new(
         graph.body(),

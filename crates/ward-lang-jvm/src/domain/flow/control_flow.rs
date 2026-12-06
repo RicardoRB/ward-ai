@@ -52,24 +52,24 @@ struct Collector<'a> {
 }
 
 impl Collector<'_> {
+    /// Only a type declaration adds fields and a scope; every other node borrows those of its
+    /// type, so the fields (with their initializers) are not copied once per node.
     fn visit(&mut self, node: &SyntaxNode, owner: &str, outer: &[Field]) {
-        let is_type = TYPES.contains(&node.kind.as_str());
-        let scope = if is_type {
-            self.type_scope(node, owner)
-        } else {
-            owner.to_owned()
-        };
-        let fields = if is_type {
-            merged(outer, node)
-        } else {
-            outer.to_vec()
-        };
-        self.lower_body(node, &scope, &fields);
-        if is_type {
+        if TYPES.contains(&node.kind.as_str()) {
+            let scope = self.type_scope(node, owner);
+            let fields = merged(outer, node);
+            self.lower_body(node, &scope, &fields);
             self.supertypes(node, &scope);
+            self.visit_children(node, &scope, &fields);
+        } else {
+            self.lower_body(node, owner, outer);
+            self.visit_children(node, owner, outer);
         }
+    }
+
+    fn visit_children(&mut self, node: &SyntaxNode, scope: &str, fields: &[Field]) {
         for child in &node.children {
-            self.visit(child, &scope, &fields);
+            self.visit(child, scope, fields);
         }
     }
 

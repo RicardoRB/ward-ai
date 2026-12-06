@@ -4,6 +4,7 @@
 use super::fields::Field;
 use super::syntax::{all_of, parts, text, unwrap};
 use std::collections::HashSet;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode, VariableAccess};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
@@ -13,6 +14,14 @@ fn regex(source: &str) -> JavaRegex {
     JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
 }
 
+static COLLECTION: LazyLock<JavaRegex> = LazyLock::new(|| {
+    regex(
+        r"^(?:Set|List|Collection|SortedSet|NavigableSet|EnumSet|HashSet|LinkedHashSet|TreeSet|ArrayList|ImmutableSet|ImmutableList)(?:<.*>)?$",
+    )
+});
+static GUARD: LazyLock<JavaRegex> =
+    LazyLock::new(|| regex(r"^!([A-Za-z_$][\w$]*)\.contains\(([A-Za-z_$][\w$]*)\)$"));
+
 /// The final collection fields with an initializer.
 pub(super) struct Guards {
     allow_lists: HashSet<String>,
@@ -20,13 +29,10 @@ pub(super) struct Guards {
 
 impl Guards {
     pub(super) fn new(fields: &[Field]) -> Self {
-        let collection = regex(
-            r"^(?:Set|List|Collection|SortedSet|NavigableSet|EnumSet|HashSet|LinkedHashSet|TreeSet|ArrayList|ImmutableSet|ImmutableList)(?:<.*>)?$",
-        );
         let allow_lists = fields
             .iter()
             .filter(|f| {
-                f.is_final && f.initializer.is_some() && collection.is_whole_match(&f.type_name)
+                f.is_final && f.initializer.is_some() && COLLECTION.is_whole_match(&f.type_name)
             })
             .map(|f| f.name.clone())
             .collect();
@@ -40,8 +46,7 @@ impl Guards {
         then: &SyntaxNode,
         local: &dyn Fn(&str) -> bool,
     ) -> Option<String> {
-        let guard = regex(r"^!([A-Za-z_$][\w$]*)\.contains\(([A-Za-z_$][\w$]*)\)$")
-            .captures(&text(unwrap(condition)))?;
+        let guard = GUARD.captures(&text(unwrap(condition)))?;
         let (collection, value) = (guard.text(1), guard.text(2));
         let usable = self.allow_lists.contains(collection)
             && !local(collection)

@@ -344,3 +344,34 @@ fn a_function_of_a_related_file_is_followed_by_the_module_that_names_it() {
     );
     assert!(run(&[caller], &[], &spec()).is_empty());
 }
+
+/// Following the calls of a file into many related methods reads the methods of each called name
+/// only, so a long chain of related calls is followed in about linear time.
+#[test]
+fn a_long_chain_of_related_calls_is_followed_quickly() {
+    let count = 8000;
+    let related: Vec<ControlFlowGraph> = (0..count)
+        .map(|index| {
+            let src = format!("def g{index}(): g{}()\n", index + 1);
+            let callee = format!("g{}()", index + 1);
+            graph(
+                &format!("lib#g{index}(0)"),
+                &src,
+                vec![node("expr_stmt", whole(&src, &callee), vec![])],
+                Vec::new(),
+                vec![call(&format!("g{}", index + 1), whole(&src, &callee), vec![])],
+            )
+        })
+        .collect();
+    let src = "g0()\n";
+    let caller = graph(
+        "app#caller(0)",
+        src,
+        vec![node("expr_stmt", whole(src, "g0()"), vec![])],
+        Vec::new(),
+        vec![call("g0", whole(src, "g0()"), vec![])],
+    );
+    let started = std::time::Instant::now();
+    assert!(run(&[caller], &related, &spec()).is_empty());
+    assert!(started.elapsed().as_secs() < 5, "{:?}", started.elapsed());
+}

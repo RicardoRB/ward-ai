@@ -38,7 +38,7 @@ fn known(graphs: &[ControlFlowGraph], related: &[ControlFlowGraph]) -> Known {
     let mut methods = BTreeSet::new();
     let mut subtypes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for graph in graphs.iter().chain(related) {
-        if let Some(method) = LocalMethod::parse(graph).filter(|method| !method.owner.is_empty()) {
+        if let Some(method) = LocalMethod::signature(graph).filter(|method| !method.owner.is_empty()) {
             methods.insert(format!("{}#{}", method.owner, method.name_key()));
         }
         if let Some((supertype, subtype)) = subtype_of(graph) {
