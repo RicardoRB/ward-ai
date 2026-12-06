@@ -16,6 +16,7 @@ mod project;
 mod registry;
 mod related;
 mod rule_file;
+mod subtypes;
 mod symbols;
 mod taint_checks;
 mod trees;
