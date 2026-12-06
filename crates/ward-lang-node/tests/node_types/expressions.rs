@@ -1,0 +1,211 @@
+//! The facts the native resolver computes for expressions, declarations and operators of a unit,
+//! as the Java `NativeNodeExpressionFactsTest` and `NativeNodeOperatorFactsTest` check them.
+
+
+use super::scenarios::{ES5, LIB, TypeProject, UNIT, project, span, type_of};
+use ward_analysis_api::domain::types::{ConstantValue, TypeKind};
+
+const NUMBER: &str = "number";
+
+#[test]
+fn types_variables_calls_and_members_from_declarations_and_initializers() {
+    let unit = "interface Config { port: number; name?: string }
+const config: Config = { port: 1 };
+const port = config.port;
+let count = 1;
+const label = \"a\";
+const names = [\"a\", \"b\"];
+const first = names[0];
+const lengths = names.map((n) => n.length);
+const obj = { x: 1, y: \"s\" };
+const sum = count + 2;
+const text = label + count;
+const same = count === 2;
+const big = Math.max(1, 2);
+function twice(x: number) { return x * 2; }
+const t = twice(3);
+const arrow = (n: number) => n + 1;
+const a = arrow(2);
+function id<T>(v: T): T { return v; }
+const i = id(5);
+";
+    let p = project(unit);
+    for (token, expected) in [
+        ("config.port", NUMBER),
+        ("config", "Config"),
+        ("count", NUMBER),
+        ("label", "\"a\""),
+        ("names", "string[]"),
+        ("names[0]", "string"),
+        ("names.map((n) => n.length)", "number[]"),
+        ("{ x: 1, y: \"s\" }", "{ x: number; y: string; }"),
+        ("count + 2", NUMBER),
+        ("label + count", "string"),
+        ("count === 2", "boolean"),
+        ("Math.max(1, 2)", NUMBER),
+        ("twice(3)", NUMBER),
+        ("arrow(2)", NUMBER),
+        ("id(5)", NUMBER),
+    ] {
+        assert_eq!(type_of(&p, token), expected, "{token}");
+    }
+}
+
+#[test]
+fn leaves_what_needs_full_checking_unknown() {
+    let unit = "import { gone } from \"missing\";
+import { cond } from \"./cond\";
+const a = gone();
+const b = cond;
+const c = nope.value;
+const d = (window as any).anything;
+const e = JSON.parse(\"1\");
+";
+    let p = project(unit).file("src/cond.d.ts", "export declare const cond: T extends string ? 1 : 2;\n");
+    for token in ["gone()", "b", "nope.value", "(window as any).anything", "JSON.parse(\"1\")"] {
+        assert_eq!(type_of(&p, token), "-", "{token}");
+    }
+}
+
+#[test]
+fn library_types_are_unknown_without_the_typescript_package() {
+    let p = TypeProject::default().file(UNIT, "const a = Math.max(1, 2);\nconst b = [1].length;\n");
+    assert_eq!(type_of(&p, "Math.max(1, 2)"), "-");
+    assert_eq!(type_of(&p, "[1].length"), "-");
+}
+
+#[test]
+fn shapes_and_overrides_follow_declared_heritage() {
+    let unit = "interface Named { name: string }
+abstract class Base { abstract run(): number; }
+class Impl extends Base implements Named {
+  name = \"x\";
+  run(): number { return 1; }
+}
+";
+    let p = project(unit);
+    let base = &unit[unit.find("abstract class Base").unwrap()..unit.find("class Impl").unwrap() - 1];
+    let implementation = &unit[unit.find("class Impl").unwrap()..=unit.rfind('}').unwrap()];
+    let run = "run(): number { return 1; }";
+    let named = "interface Named { name: string }";
+    let facts = p.answer(UNIT, &[base, implementation, run, named]);
+
+    let base_shape = facts.shape_of(&span(unit, base)).unwrap();
+    assert_eq!(base_shape.kind, TypeKind::Class);
+    assert!(base_shape.is_abstract);
+    let supertypes: Vec<String> = facts.shape_of(&span(unit, implementation)).unwrap().supertypes.iter().map(|ty| ty.display()).collect();
+    assert_eq!(supertypes, ["Base", "Named"]);
+    assert_eq!(facts.shape_of(&span(unit, named)).unwrap().kind, TypeKind::Interface);
+    let overrides: Vec<String> = facts.at(&span(unit, run)).overrides.iter().map(|target| format!("{}.{}", target.declaring_type.as_ref().unwrap().name, target.name)).collect();
+    assert_eq!(overrides, ["Base.run"]);
+}
+
+#[test]
+fn reads_decorators_and_constants() {
+    let unit = "@Injectable()\nclass Service {\n  @Input() value = 1;\n}\nconst limit = 10;\nconst name = \"svc\";\nconst ratio = 1.5;\nconst on = true;\n";
+    let p = project(unit);
+    let class = &unit[..unit.find("const limit").unwrap() - 1];
+    let facts = p.answer(UNIT, &[class, "10", "\"svc\"", "1.5", "true"]);
+
+    assert_eq!(facts.at(&span(unit, class)).annotations, ["Injectable"]);
+    assert_eq!(facts.constant(&span(unit, "10")), Some(&ConstantValue::Long(10)));
+    assert_eq!(facts.constant(&span(unit, "\"svc\"")), Some(&ConstantValue::Text("svc".to_owned())));
+    assert_eq!(facts.constant(&span(unit, "1.5")), Some(&ConstantValue::Double(1.5)));
+    assert_eq!(facts.constant(&span(unit, "true")), Some(&ConstantValue::Bool(true)));
+}
+
+#[test]
+fn answers_java_script_units_from_initializers() {
+    let unit = "const items = [1, 2];\nconst n = items.length;\nfunction add(a, b) { return a + b; }\nconst s = add(1, 2);\n";
+    let path = "src/app.js";
+    let p = TypeProject::default().file(path, unit).file(&format!("{LIB}lib.d.ts"), "/// <reference lib=\"es5\" />\n").file(&format!("{LIB}lib.es5.d.ts"), ES5);
+    let facts = p.answer(path, &["items.length", "add(1, 2)"]);
+
+    assert_eq!(facts.type_of(&span(unit, "items.length")).map(|ty| ty.display()).as_deref(), Some(NUMBER));
+    assert!(facts.type_of(&span(unit, "add(1, 2)")).is_none());
+}
+
+const OPERATORS: &str = "const n = 1;
+let m = 2;
+const s = \"a\";
+let t = \"b\";
+const big = 10n;
+const a1 = typeof n;
+const a2 = void n;
+const a3 = !n;
+const a4 = -n;
+const a5 = -m;
+const a6 = ~big;
+const a7 = m++;
+const b1 = m - 1;
+const b2 = big - big;
+const b3 = big + big;
+const b4 = s + m;
+const b5 = m < 3;
+const b6 = m === 3 && s;
+const b7 = t || \"x\";
+const b8 = n ?? \"z\";
+const c1 = m > 1 ? \"x\" : \"y\";
+const c2 = m > 1 ? 1 : 1;
+const e1 = [1, \"a\"];
+const e2 = [];
+const e3 = { a: 1, b: [true] };
+const g1 = m as unknown;
+const g2 = t!;
+const h1 = `x${m}`;
+const h2 = /re/;
+const i1 = m = 5;
+const i2 = delete t;
+const i3 = m ** 2;
+const j1 = (m, t);
+const k1 = big < big;
+const k2 = m + t;
+const k3 = m + big;
+const l1 = m > 1 ? m * 2 : 0;
+const l2 = m > 1 ? \"x\" : t;
+const l3 = m > 1 ? 1 : 2;
+";
+
+fn check_operators(cases: &[(&str, &str)]) {
+    let p = project(OPERATORS);
+    for (token, expected) in cases {
+        assert_eq!(type_of(&p, token), *expected, "{token}");
+    }
+}
+
+#[test]
+fn prefix_operators_have_their_result_types() {
+    check_operators(&[("typeof n", "string"), ("void n", "undefined"), ("!n", "boolean"), ("delete t", "boolean"), ("-n", "-1"), ("-m", NUMBER), ("~big", "bigint"), ("m++", NUMBER)]);
+}
+
+#[test]
+fn binary_operators_follow_their_operand_types() {
+    check_operators(&[("m - 1", NUMBER), ("m ** 2", NUMBER), ("big - big", "bigint"), ("big + big", "bigint"), ("s + m", "string"), ("m + t", "string"), ("m + big", "-"), ("m < 3", "boolean"), ("big < big", "boolean")]);
+}
+
+#[test]
+fn logical_operators_and_conditionals_join_their_branches() {
+    check_operators(&[("m === 3 && s", "-"), ("n ?? \"z\"", "1 | \"z\""), ("m > 1 ? \"x\" : \"y\"", "\"x\" | \"y\""), ("m > 1 ? 1 : 1", "1")]);
+    assert!(type_of(&project(OPERATORS), "t || \"x\"").starts_with("string"));
+}
+
+#[test]
+fn a_conditional_with_a_literal_of_the_other_branch_type_keeps_the_primitive() {
+    check_operators(&[("m > 1 ? m * 2 : 0", NUMBER), ("m > 1 ? \"x\" : t", "string"), ("m > 1 ? 1 : 2", "1 | 2")]);
+}
+
+#[test]
+fn literals_and_assertions_have_their_types() {
+    check_operators(&[
+        ("[1, \"a\"]", "(number | string)[]"),
+        ("[]", "-"),
+        ("{ a: 1, b: [true] }", "{ a: number; b: boolean[]; }"),
+        ("m as unknown", "unknown"),
+        ("t!", "string"),
+        ("`x${m}`", "string"),
+        ("/re/", "RegExp"),
+        ("10n", "bigint"),
+        ("m = 5", "5"),
+        ("(m, t)", "string"),
+    ]);
+}

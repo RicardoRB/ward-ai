@@ -10,9 +10,10 @@ use crate::domain::project::Project;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::rc::Rc;
+use std::sync::Arc;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit, finding_order};
-use ward_analysis_api::domain::port::DependencySupport;
+use ward_analysis_api::domain::port::{DependencySupport, TypeFacts};
 use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine};
 use ward_analysis_engine::application::selection::RuleSet;
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleRunResult};
@@ -89,7 +90,8 @@ impl AnalysisGate {
         let names: BTreeSet<String> = toolkit.frontends.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
         // Each language's analyses also know the classes and names the other files declare.
         let files = self.sources.manifests(root, &names);
-        let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| support.for_units(units, &files)).collect();
+        let typed: Vec<(AnalysisLanguage, Arc<dyn TypeFacts>)> = toolkit.type_facts.iter().flat_map(|adapters| adapters.for_project(root)).collect();
+        let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| with_types(support, &typed).for_units(units, &files)).collect();
         let dependencies: Vec<DependencySupport> = toolkit.dependencies.iter().flat_map(|adapters| adapters.for_project(root, units)).collect();
         let engine = toolkit.engine.clone().with_dependencies(dependencies.clone());
         let cache = toolkit.caches.open(root);
@@ -152,6 +154,11 @@ impl QualityGate for AnalysisGate {
 
 /// The engine version joined with the project digest of each language, so a result is not reused
 /// after the classes or names the project declares change.
+/// The frontend with the native type facts of its language, when the project has some.
+fn with_types(support: &FrontendSupport, typed: &[(AnalysisLanguage, Arc<dyn TypeFacts>)]) -> FrontendSupport {
+    typed.iter().find(|(language, _)| *language == support.language()).map_or_else(|| support.clone(), |(_, facts)| support.clone().with_type_facts(Arc::clone(facts)))
+}
+
 fn project_version(engine: &str, frontends: &[FrontendSupport]) -> String {
     let digest: Vec<String> = frontends
         .iter()
@@ -304,6 +311,7 @@ mod tests {
             catalog: vec![rule("ward:python/a"), rule("ward:python/b")],
             catalog_errors: errors.iter().map(|e| (*e).to_owned()).collect(),
             dependencies: Vec::new(),
+            type_facts: Vec::new(),
             caches: Box::new(NoCaches),
             version: "test".to_owned(),
         })
@@ -396,6 +404,7 @@ mod tests {
             catalog: vec![rule],
             catalog_errors: Vec::new(),
             dependencies: Vec::new(),
+            type_facts: Vec::new(),
             caches: Box::new(NoCaches),
             version: "test".to_owned(),
         });

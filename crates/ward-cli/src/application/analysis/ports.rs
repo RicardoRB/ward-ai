@@ -6,7 +6,7 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
-use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport};
+use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport, TypeFacts};
 use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine};
 use ward_analysis_engine::application::selection::RuleConfigFile;
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleDefinition};
@@ -31,6 +31,13 @@ pub trait DependencyAdapters {
     /// The support for the project at `root` made of `units`; empty when the language has none in
     /// `units`.
     fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport>;
+}
+
+/// The native type facts of one or more languages for a project, as 0.12.x's
+/// `AnalysisPorts.nativeTypeFacts` gives them: they read the project's declarations from its root.
+pub trait TypeFactsAdapters {
+    /// The facts of each language they answer for the project at `root`.
+    fn for_project(&self, root: &Path) -> Vec<(AnalysisLanguage, Arc<dyn TypeFacts>)>;
 }
 
 /// Opens the analysis result cache of a project.
@@ -73,6 +80,8 @@ pub struct RuleToolkit {
     pub catalog_errors: Vec<String>,
     /// The dependency analysis of each language that has one, for the rules that follow other files.
     pub dependencies: Vec<Box<dyn DependencyAdapters>>,
+    /// The native type facts that read the project, which give a language the `Types` capability.
+    pub type_facts: Vec<Box<dyn TypeFactsAdapters>>,
     /// Where the outcome of each unit is kept between runs.
     pub caches: Box<dyn AnalysisCaches>,
     /// The version of the engine, the first part of every cache key.
