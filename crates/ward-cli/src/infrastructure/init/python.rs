@@ -316,7 +316,7 @@ fn restore_file(file: &Path, original: Option<&str>) -> Result<(), String> {
 }
 
 fn parse(text: &str) -> Result<toml::Table, String> {
-    text.parse::<toml::Table>().map_err(|error| format!("pyproject.toml is not valid TOML: {}", error.message()))
+    text.parse::<toml::Table>().map_err(|error| format!("pyproject.toml is not valid TOML: {}", ward_analysis_engine::application::toml_error::message(text, &error)))
 }
 
 fn lookup<'a>(table: &'a toml::Table, keys: &[&str]) -> Option<&'a toml::Value> {

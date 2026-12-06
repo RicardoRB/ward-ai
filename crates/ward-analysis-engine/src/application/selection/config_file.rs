@@ -62,13 +62,11 @@ impl RuleConfigFile {
         let toml: Table = match text.parse() {
             Ok(table) => table,
             Err(error) => {
-                let detail = error
-                    .message()
-                    .lines()
-                    .next()
-                    .unwrap_or_default()
-                    .to_owned();
-                return Self::unusable(name, &format!("not valid TOML: {detail}"));
+                let detail = match crate::application::toml_error::parts(text, &error) {
+                    Some((message, line, column)) => format!("not valid TOML at line {line}, column {column}: {message}"),
+                    None => format!("not valid TOML: {}", error.message().lines().next().unwrap_or_default()),
+                };
+                return Self::unusable(name, &detail);
             }
         };
         let mut problems = Problems::new(name, &[]);

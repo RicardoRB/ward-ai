@@ -22,7 +22,7 @@ impl CommandExecutor for ProcessCommandExecutor {
             Err(error) => {
                 // The logger name of 0.12.x, so the stderr line stays the same.
                 log::warn!(target: "dev.ward.infrastructure.process.ProcessCommandExecutor", "event=process-failure executable={executable} category=start-failure");
-                CommandResult::could_not_start(executable, &error.to_string(), start.elapsed())
+                CommandResult::could_not_start(executable, &start_failure(executable, working_directory, &error), start.elapsed())
             }
         }
     }
@@ -41,12 +41,21 @@ fn spawn(command: &[String], working_directory: &Path) -> std::io::Result<std::p
         .spawn()
 }
 
+/// The JDK's text for a program that did not start, which 0.12.x reports, such as
+/// `Cannot run program "tool" (in directory "/repo"): Exec failed, error: 2 (No such file or directory) `.
+fn start_failure(executable: &str, working_directory: &Path, error: &std::io::Error) -> String {
+    let Some(code) = error.raw_os_error() else { return error.to_string() };
+    let text = error.to_string();
+    let reason = text.strip_suffix(&format!(" (os error {code})")).unwrap_or(&text);
+    format!("Cannot run program \"{}\" (in directory \"{}\"): Exec failed, error: {code} ({reason}) ", resolve(executable, working_directory).display(), working_directory.display())
+}
+
 /// A relative executable that contains a path separator (`./tool`) is resolved against the working
 /// directory, so the behaviour does not depend on the directory Ward itself runs in.
 fn resolve(executable: &str, working_directory: &Path) -> std::path::PathBuf {
     let path = Path::new(executable);
     if executable.contains('/') && !path.is_absolute() {
-        working_directory.join(path)
+        crate::domain::paths::normalize(&working_directory.join(path))
     } else {
         path.to_path_buf()
     }
@@ -111,7 +120,8 @@ mod tests {
     fn a_missing_executable_could_not_start() {
         let result = run(&["no-such-binary-xyz", "a"]);
         assert_eq!(result.exit_code, -1);
-        assert!(result.stderr.starts_with("Could not start no-such-binary-xyz: "));
+        let directory = std::env::temp_dir();
+        assert_eq!(result.stderr, format!("Could not start no-such-binary-xyz: Cannot run program \"no-such-binary-xyz\" (in directory \"{}\"): Exec failed, error: 2 (No such file or directory) ", directory.display()));
         assert_eq!(result.execution_error.as_deref(), Some("PROCESS_START_FAILURE"));
     }
 
