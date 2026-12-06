@@ -1,6 +1,7 @@
 //! Strings built from a constant host and a query: concatenations and `format` calls.
 
 use super::syntax::{parts, text};
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
@@ -12,8 +13,11 @@ fn regex(source: &str) -> JavaRegex {
     JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
 }
 
+static LITERAL_PATTERN: LazyLock<JavaRegex> = LazyLock::new(|| regex(LITERAL));
+static CONSTANT_BASE_PATTERN: LazyLock<JavaRegex> = LazyLock::new(|| regex(CONSTANT_BASE));
+
 fn literal_of(written: &str) -> Option<String> {
-    regex(LITERAL)
+    LITERAL_PATTERN
         .captures(written)
         .map(|found| found.text(1).to_owned())
 }
@@ -41,7 +45,7 @@ fn site(spans: Vec<Span>, span: Span) -> FlowSite {
 }
 
 fn built(prefix: &str, values: &[&SyntaxNode], span: Span) -> Option<FlowSite> {
-    if values.is_empty() || !regex(CONSTANT_BASE).is_match(prefix) {
+    if values.is_empty() || !CONSTANT_BASE_PATTERN.is_match(prefix) {
         return None;
     }
     Some(site(values.iter().map(|v| v.span).collect(), span))

@@ -3,6 +3,7 @@
 use super::calls::arguments_of;
 use super::names::identifier_of;
 use super::syntax::text;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::regex::JavaRegex;
 
@@ -26,10 +27,14 @@ fn collect<'a>(node: &'a SyntaxNode, calls: &mut Vec<&'a SyntaxNode>) {
     node.children.iter().for_each(|child| collect(child, calls));
 }
 
+static JSON_LITERAL: LazyLock<JavaRegex> =
+    LazyLock::new(|| regex("^\"application/(?:[\\w.-]+\\+)?json(?:;[^\"]*)?\"$"));
+static JSON_CONSTANT: LazyLock<JavaRegex> = LazyLock::new(|| {
+    regex(r"^(?:[\w.]*\.)?MediaType\.APPLICATION_(?:PROBLEM_)?JSON(?:_UTF8)?(?:_VALUE)?$")
+});
+
 fn json_type(argument: &str) -> bool {
-    regex("^\"application/(?:[\\w.-]+\\+)?json(?:;[^\"]*)?\"$").is_whole_match(argument)
-        || regex(r"^(?:[\w.]*\.)?MediaType\.APPLICATION_(?:PROBLEM_)?JSON(?:_UTF8)?(?:_VALUE)?$")
-            .is_whole_match(argument)
+    JSON_LITERAL.is_whole_match(argument) || JSON_CONSTANT.is_whole_match(argument)
 }
 
 /// Whether the body sets a JSON content type and no other content type.

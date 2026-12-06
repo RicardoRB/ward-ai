@@ -1,5 +1,6 @@
 //! Calls that strip every line break from a string: `replace` and `replaceAll` chains.
 
+use std::sync::LazyLock;
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) const NAME: &str = "<line-breaks-removed>";
@@ -22,12 +23,22 @@ fn regex(source: &str) -> JavaRegex {
     JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
 }
 
+static WHOLE_LITERAL: LazyLock<JavaRegex> = LazyLock::new(|| regex(&format!("^{LITERAL}$")));
+static QUOTED: LazyLock<JavaRegex> = LazyLock::new(|| regex(LITERAL));
+static FACTORY: LazyLock<JavaRegex> = LazyLock::new(|| {
+    regex(
+        r"^(?:(?:java\.lang\.)?String\.(?:valueOf|format|join)|(?:java\.util\.)?Objects\.toString)\(",
+    )
+});
+static TRAILING: LazyLock<JavaRegex> =
+    LazyLock::new(|| regex(&format!(r"\.(replace|replaceAll)\({LITERAL},{LITERAL}\)$")));
+
 fn is_replace(name: &str) -> bool {
     name == "replace" || name == "replaceAll"
 }
 
 fn value(literal: &str) -> Option<String> {
-    if !regex(&format!("^{LITERAL}$")).is_whole_match(literal) {
+    if !WHOLE_LITERAL.is_whole_match(literal) {
         return None;
     }
     let chars: Vec<char> = literal.chars().collect();
@@ -77,8 +88,7 @@ fn removed_by(name: &str, target: &str, replacement: &str) -> Vec<char> {
 }
 
 fn closes_at_end(text: &str, open: usize) -> bool {
-    let quoted = regex(LITERAL);
-    let code = quoted_removed(&quoted, text);
+    let code = quoted_removed(&QUOTED, text);
     let chars: Vec<char> = code.chars().collect();
     let mut depth = 0_i32;
     for next in &chars[open..chars.len().saturating_sub(1)] {
@@ -110,10 +120,7 @@ fn is_string_expression(text: &str) -> bool {
     if text.ends_with(".toString()") {
         return true;
     }
-    let factory = regex(
-        r"^(?:(?:java\.lang\.)?String\.(?:valueOf|format|join)|(?:java\.util\.)?Objects\.toString)\(",
-    );
-    factory
+    FACTORY
         .captures(text)
         .and_then(|found| found.range(0))
         .is_some_and(|(_, end)| closes_at_end(text, end - 1))
@@ -130,9 +137,8 @@ pub(super) fn removes_all(
         return false;
     }
     let mut removed = removed_by(name, &arguments[0], &arguments[1]);
-    let trailing = regex(&format!(r"\.(replace|replaceAll)\({LITERAL},{LITERAL}\)$"));
     let mut base = qualifier.to_owned();
-    while let Some(found) = trailing.captures(&base) {
+    while let Some(found) = TRAILING.captures(&base) {
         removed.extend(removed_by(found.text(1), found.text(2), found.text(3)));
         let start = found.range(0).map_or(0, |(start, _)| start);
         base = base.chars().take(start).collect();

@@ -2,6 +2,7 @@
 
 use super::syntax::{all_of, first_of, parts, text};
 use super::types::TypeNames;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
@@ -9,6 +10,10 @@ pub(super) const PRIMITIVE: &str = "<primitive-value>";
 pub(super) const PROPERTY: &str = "<jvm-property>";
 pub(super) const REQUEST_URI: &str = "<undecoded-uri>";
 pub(super) const DECODED_URI: &str = "<decoded-uri>";
+static REQUEST_URI_CALL: LazyLock<JavaRegex> = LazyLock::new(|| {
+    JavaRegex::new(r"[\w.]+\.getRequestURI\(\)")
+        .unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
+});
 const STANDARD_KEYS: [&str; 8] = [
     "\"user.dir\"",
     "\"user.home\"",
@@ -164,10 +169,9 @@ pub(super) fn is_decoded_request_uri(
     let decoder = receiver_type.is_some_and(|t| {
         t == "java.net.URLDecoder" || t == "org.springframework.web.util.UriUtils"
     });
-    let call = JavaRegex::new(r"[\w.]+\.getRequestURI\(\)").ok();
     name == "decode"
         && decoder
         && arguments
             .first()
-            .is_some_and(|a| call.as_ref().is_some_and(|c| c.is_whole_match(a)))
+            .is_some_and(|a| REQUEST_URI_CALL.is_whole_match(a))
 }

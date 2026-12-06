@@ -18,6 +18,7 @@ use super::types::TypeNames;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
@@ -28,6 +29,8 @@ const CREATED_AS: &str = "ward:created-as:";
 fn regex(source: &str) -> JavaRegex {
     JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
 }
+
+static IDENTIFIER: LazyLock<JavaRegex> = LazyLock::new(|| regex(r"[A-Za-z_$][\w$]*"));
 
 /// What the lowering has learned about the names of one body.
 #[derive(Default)]
@@ -119,7 +122,7 @@ impl JavaSites {
 
     fn is_bare_field(&self, node: &SyntaxNode) -> bool {
         let written = text(node);
-        regex(r"[A-Za-z_$][\w$]*").is_whole_match(&written)
+        IDENTIFIER.is_whole_match(&written)
             && self.field_names.contains(&written)
             && !self.state.borrow().shadowed.contains(&written)
     }
