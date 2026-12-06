@@ -756,3 +756,55 @@ fn the_architecture_file_reports_its_rule_name_and_reason_as_0_12_x_does() {
     assert!(report.contains("ward-architecture.toml: version: expected 1, got 2"), "{report}");
     assert_eq!(code, 1);
 }
+
+/// `tool` of the JDK found as the product finds it: `JAVA_HOME/bin`, else the `PATH`.
+fn jdk_tool(tool: &str) -> Option<PathBuf> {
+    let file = if cfg!(windows) { format!("{tool}.exe") } else { tool.to_owned() };
+    let home = std::env::var_os("JAVA_HOME").map(|home| PathBuf::from(home).join("bin").join(&file));
+    let on_path = std::env::var_os("PATH").and_then(|paths| std::env::split_paths(&paths).map(|dir| dir.join(&file)).find(|path| path.is_file()));
+    home.filter(|path| path.is_file()).or(on_path)
+}
+
+/// A Java project whose `Use` ignores `size()` of `lib.Names`, a class that only a jar holds, and
+/// that is the library class built with the JDK's `javac` and `jar`; `None` without those tools.
+fn java_project_over_a_library_jar(classpath: bool) -> Option<Project> {
+    let (javac, jar) = (jdk_tool("javac")?, jdk_tool("jar")?);
+    let project = Project::from("java-classpath");
+    let root = &project.0;
+    // Outside the project, so its sources are never read as project files.
+    let scratch = root.with_file_name(format!("{}-library", root.file_name().expect("name").to_string_lossy()));
+    let source = scratch.join("src/lib/Names.java");
+    fs::create_dir_all(source.parent().expect("parent")).expect("dirs");
+    fs::write(&source, "package lib;\npublic interface Names extends java.util.List<String> {}\n").expect("write");
+    let classes = scratch.join("classes");
+    fs::create_dir_all(&classes).expect("classes");
+    let compiled = Command::new(javac).arg("-d").arg(&classes).arg(&source).output().expect("javac");
+    assert!(compiled.status.success(), "{}", stderr(&compiled));
+    let packed = Command::new(jar).arg("cf").arg(root.join("lib.jar")).arg("-C").arg(&classes).arg(".").output().expect("jar");
+    assert!(packed.status.success(), "{}", stderr(&packed));
+    let _ = fs::remove_dir_all(&scratch);
+    if classpath {
+        let toml = root.join("ward.toml");
+        let text = fs::read_to_string(&toml).expect("ward.toml");
+        fs::write(&toml, text.replace("uses = \"ward\"\n", "uses = \"ward\"\njava-classpath = \"classpath.txt\"\n")).expect("write");
+        fs::write(root.join("classpath.txt"), "lib.jar\n").expect("write");
+    }
+    Some(project)
+}
+
+fn ignored_size_reports(project: &Project) -> bool {
+    let out = project.ward(&["check", "--gate", "ward", "--format", "json"]);
+    let report = stdout(&out);
+    assert!(!report.contains("\"status\":\"ERROR\"") && !report.contains("not run") &&!report.contains("execution error"), "{report}{}", stderr(&out));
+    report.contains("rv-return-value-ignored-no-side-effect")
+}
+
+#[test]
+fn a_java_classpath_jar_lets_a_type_rule_see_the_types_of_its_classes() {
+    let (Some(without), Some(with)) = (java_project_over_a_library_jar(false), java_project_over_a_library_jar(true)) else {
+        eprintln!("SKIPPED: no javac and jar in JAVA_HOME or on the PATH");
+        return;
+    };
+    assert!(!ignored_size_reports(&without), "without the jar the type of Names is unknown, so the rule must stay silent");
+    assert!(ignored_size_reports(&with), "with the jar Names is a List, so the ignored size() is reported");
+}

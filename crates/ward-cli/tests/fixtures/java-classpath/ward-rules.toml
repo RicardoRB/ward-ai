@@ -1,0 +1,5 @@
+version = 1
+
+[select]
+preset = "none"
+include = ["java.rv-return-value-ignored-no-side-effect"]

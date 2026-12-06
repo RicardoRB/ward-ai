@@ -1,0 +1,8 @@
+version = 2
+
+[checks.ward]
+uses = "ward"
+profiles = ["default"]
+
+[checks.ward.paths]
+match = ["src/**/*.java"]
