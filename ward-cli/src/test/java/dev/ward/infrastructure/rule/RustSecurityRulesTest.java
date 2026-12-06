@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Test;
 /** The bundled Rust taint rules, on the scenarios of story R9. */
 class RustSecurityRulesTest {
   private static final int UNSAFE_LINE = 6;
+  private static final int RUSTC_COMMAND_LINE = 6;
+  private static final int OUT_DIR_WRITE_LINE = 8;
+  private static final int CUSTOM_TOOL_COMMAND_LINE = 10;
   private static final String PROGRAM = """
       use std::process::Command;
 
@@ -80,5 +83,30 @@ class RustSecurityRulesTest {
                 fs::read_to_string(Path::new("/srv").join(safe)).unwrap();
             }
             """)).extracting(AnalysisFinding::line).containsExactly(UNSAFE_LINE);
+  }
+
+  @Test
+  @DisplayName("the variables Cargo sets for a build script are not input")
+  void cargoVariablesOfABuildScript() {
+    final String script = """
+        use std::path::PathBuf;
+        use std::process::Command;
+
+        fn main() {
+            let rustc = std::env::var_os("RUSTC").unwrap();
+            Command::new(rustc).arg("-vV").output().unwrap();
+            let out = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+            std::fs::write(out.join("version.rs"), "").unwrap();
+            let tool = std::env::var("CUSTOM_TOOL").unwrap();
+            Command::new(tool).output().unwrap();
+        }
+        """;
+
+    assertThat(RustSecurityRules.run("crates/app/build.rs", script))
+        .extracting(AnalysisFinding::line)
+        .containsExactly(CUSTOM_TOOL_COMMAND_LINE);
+    assertThat(RustSecurityRules.run("src/main.rs", script))
+        .extracting(AnalysisFinding::line)
+        .containsExactly(RUSTC_COMMAND_LINE, OUT_DIR_WRITE_LINE, CUSTOM_TOOL_COMMAND_LINE);
   }
 }

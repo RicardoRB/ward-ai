@@ -9,6 +9,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport, TypeFacts};
 use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine};
 use ward_analysis_engine::application::selection::RuleConfigFile;
+use ward_analysis_engine::domain::rule::architecture::ArchitectureRule;
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleDefinition};
 
 /// The source files of a project.
@@ -61,6 +62,31 @@ pub trait RuleConfigurationFiles {
     /// `file` (default `ward-rules.toml`) under `root`: none when the default file does not exist,
     /// and a file that only reports a problem when a configured one cannot be used.
     fn read(&self, root: &Path, file: Option<&str>) -> Option<RuleConfigFile>;
+
+    /// The general architecture rules of `file` (default `ward-architecture.toml`) under `root`:
+    /// none when the default file does not exist, and only problems when the file cannot be used.
+    fn architecture(&self, _root: &Path, _file: Option<&str>) -> Option<ArchitectureFile> {
+        None
+    }
+}
+
+/// The general architecture rules of a project, or the problems that keep them from running.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ArchitectureFile {
+    /// The project-relative name of the file.
+    pub name: String,
+    /// Its rules; empty when it has a problem.
+    pub rules: Vec<ArchitectureRule>,
+    /// What is wrong with it, each naming the file.
+    pub problems: Vec<String>,
+}
+
+impl ArchitectureFile {
+    /// A file that only reports `problem`.
+    #[must_use]
+    pub fn unusable(name: &str, problem: &str) -> Self {
+        Self { name: name.to_owned(), rules: Vec::new(), problems: vec![format!("{name}: {problem}")] }
+    }
 }
 
 /// What the `ward` gate reads from a project: its sources, its manifests and its rule configuration.

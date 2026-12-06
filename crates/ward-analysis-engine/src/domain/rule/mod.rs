@@ -1,5 +1,6 @@
 //! What a rule is: its definition, the options and presets that tune it, and what a run returns.
 
+pub mod architecture;
 mod capability;
 mod compiled;
 mod definition;

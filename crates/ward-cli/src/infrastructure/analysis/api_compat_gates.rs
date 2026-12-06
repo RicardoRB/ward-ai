@@ -1,5 +1,5 @@
-//! The native `api-compat` gate: Java, Kotlin and C# sources compared with the sources of the
-//! latest release.
+//! The native `api-compat` gate: Java, Kotlin, Rust and C# sources compared with the sources of
+//! the latest release.
 //! Every other native type goes to the gates behind this one.
 
 use super::core_gates::into_result;
@@ -15,8 +15,10 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
+use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_csharp::domain::api::CSharpApiSurfaceReader;
 use ward_lang_jvm::domain::api::{JavaApiSurfaceReader, JdkClasses, KotlinApiSurfaceReader};
+use ward_lang_rust::domain::api::RustApiSurfaceReader;
 use ward_native_gates::application::api_compat::ApiCompatGate;
 use ward_native_gates::domain::api_compat::ApiSurfaces;
 use ward_native_gates::infrastructure::api_compat::{FileSystemWorkingFiles, GitRevisionFiles};
@@ -64,8 +66,7 @@ impl QualityGate for ApiCompatQualityGate {
     }
 }
 
-/// Reads the API of Java, Kotlin and C# sources, each with its own reader; Rust files are not read
-/// yet.
+/// Reads the API of Java, Kotlin, Rust and C# sources, each with its own reader.
 struct BundledSurfaces {
     jdk: JdkClasses,
 }
@@ -81,6 +82,8 @@ impl ApiSurfaces for BundledSurfaces {
         let mut found = JavaApiSurfaceReader.read(&java, &JavaFrontend, &jdk)?;
         let kotlin = of_language(units, AnalysisLanguage::Kotlin);
         found.extend(KotlinApiSurfaceReader.read(&kotlin, &KotlinFrontend, &jdk)?);
+        let rust = of_language(units, AnalysisLanguage::Rust);
+        found.extend(RustApiSurfaceReader.read(&rust, &RustFrontend, &|_| false)?);
         let csharp = of_language(units, AnalysisLanguage::CSharp);
         found.extend(CSharpApiSurfaceReader.read(&csharp, &CSharpFrontend, &|_| false)?);
         found.sort_by(|a, b| a.name.cmp(&b.name));
@@ -146,6 +149,9 @@ mod tests {
         ];
         let names: Vec<String> = surfaces.read(Path::new("."), &units).expect("readable").into_iter().map(|t| t.name).collect();
         assert_eq!(names, ["N.A", "p.Z"]);
+        let rust = SourceUnit::new("core/src/lib.rs", AnalysisLanguage::Rust, "pub fn stop() {}").expect("unit");
+        let names: Vec<String> = surfaces.read(Path::new("."), &[rust]).expect("readable").into_iter().map(|t| t.name).collect();
+        assert_eq!(names, ["core.<top-level>"]);
         let broken = SourceUnit::new("B.cs", AnalysisLanguage::CSharp, "class B {").expect("unit");
         assert!(matches!(surfaces.read(Path::new("."), &[broken]), Err(ref found) if found.path == "B.cs"));
     }

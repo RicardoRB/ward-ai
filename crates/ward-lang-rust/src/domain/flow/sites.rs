@@ -1,6 +1,7 @@
 //! The call sites of a lowered node: a call of a path and a method call, with the receiver type
 //! the source states, for the taint analysis.
 use super::accesses::{Lowered, contains};
+use super::build_scripts::reads_cargo_variable;
 use crate::domain::trees::{child, children, find, is_token, name, text};
 use std::collections::HashMap;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, SyntaxNode};
@@ -20,6 +21,8 @@ const MIN_PARTS: usize = 3;
 pub(super) struct RustFlowSites {
     pub(super) types: HashMap<String, String>,
     pub(super) lowered: Lowered,
+    /// Whether the body is in a build script, where the variables Cargo sets are not input.
+    pub(super) build_script: bool,
 }
 
 impl FlowSites for RustFlowSites {
@@ -49,6 +52,9 @@ impl RustFlowSites {
             return Vec::new();
         }
         if is_token(&parts[1], "'('") {
+            if self.build_script && reads_cargo_variable(node) {
+                return Vec::new();
+            }
             return vec![function_call(node, parts)];
         }
         let method = parts.len() > MIN_PARTS

@@ -3,6 +3,7 @@
 
 mod accesses;
 mod body;
+mod build_scripts;
 mod sites;
 
 use super::scopes::scopes_of;
@@ -57,6 +58,7 @@ impl ControlFlowLowering for RustControlFlow {
             scopes: &scopes,
             write_ends: Rc::new(write_ends(tree)),
             never: never_functions(tree),
+            build_script: build_scripts::is_build_script(unit.path()),
             result: ControlFlowResult {
                 graphs: Vec::new(),
                 failures: Vec::new(),
@@ -81,6 +83,7 @@ struct Collector<'a> {
     scopes: &'a UnitScopes,
     write_ends: Rc<HashMap<usize, usize>>,
     never: HashSet<String>,
+    build_script: bool,
     result: ControlFlowResult,
 }
 
@@ -131,6 +134,7 @@ impl Collector<'_> {
         let sites = RustFlowSites {
             types: locals(params, body),
             lowered: Rc::clone(&lowered),
+            build_script: self.build_script,
         };
         let lowering = BodyLowering {
             flow: ControlFlowBuilder::with(Box::new(accesses), Box::new(sites)),

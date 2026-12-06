@@ -1,6 +1,6 @@
 //! Reads the rule configuration file (`ward-rules.toml`) of a project.
 
-use crate::application::analysis::RuleConfigurationFiles;
+use crate::application::analysis::{ArchitectureFile, RuleConfigurationFiles};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -22,5 +22,9 @@ impl RuleConfigurationFiles for FileSystemRuleConfigurations {
             }
             Err(_) => Some(RuleConfigFile::unusable(name, "the file could not be read")),
         }
+    }
+
+    fn architecture(&self, root: &Path, file: Option<&str>) -> Option<ArchitectureFile> {
+        super::architecture_file::read(root, file)
     }
 }

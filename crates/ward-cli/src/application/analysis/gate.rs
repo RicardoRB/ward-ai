@@ -1,7 +1,7 @@
 //! The `ward` gate: chooses the rules of the check, runs them over the project's source units and
 //! reports the findings.
 
-use super::ports::{ProjectManifests, RuleConfigurationFiles, RuleToolkit, SourceUnits};
+use super::ports::{ArchitectureFile, ProjectManifests, RuleConfigurationFiles, RuleToolkit, SourceUnits};
 use crate::domain::config::WardError;
 use super::results;
 use crate::domain::config::AnalysisSettings;
@@ -12,10 +12,11 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 use ward_analysis_api::application::sha256;
-use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit, finding_order};
+use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, AnalysisSeverity, SourceUnit, finding_order};
 use ward_analysis_api::domain::port::{DependencySupport, TypeFacts};
-use ward_analysis_engine::application::rule::{FrontendSupport, RuleEngine};
+use ward_analysis_engine::application::rule::{architecture, FrontendSupport, RuleEngine, CYCLES, INDEPENDENCE, LAYERS};
 use ward_analysis_engine::application::selection::RuleSet;
+use ward_analysis_engine::domain::rule::architecture::{self as general, ArchitectureRule, ConstraintKind};
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleRunResult};
 
 /// The findings of the `ward` rules of one check; with `focus` only those in the edited files.
@@ -85,7 +86,7 @@ impl AnalysisGate {
     /// whole project (project rules, unused definitions and import cycles from the summaries,
     /// duplicate code). The cache key of a unit holds the project's digest and what the unit
     /// follows into other files.
-    fn analyse(&self, root: &Path, units: &[SourceUnit], project: &ProjectFiles, rules: &[RuleDefinition], set: &RuleSet) -> RuleRunResult {
+    fn analyse(&self, root: &Path, units: &[SourceUnit], project: &ProjectFiles, rules: &[RuleDefinition], set: &RuleSet, architecture: &ArchitectureFile) -> RuleRunResult {
         let toolkit = &self.toolkit;
         let names: BTreeSet<String> = toolkit.frontends.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
         // Each language's analyses also know the classes and names the other files declare.
@@ -100,13 +101,35 @@ impl AnalysisGate {
         let run = cached.result;
         let mut findings = run.findings().to_vec();
         findings.extend(engine.run_project_with_files(units, &frontends, rules, project));
-        findings.extend(engine.run_symbols(units, &frontends, &dependencies, rules, &files));
+        // The architecture rules read only the dependency edges, so only the symbols pass gets them.
+        let symbols: Vec<RuleDefinition> = rules.iter().cloned().chain(self.architecture_rules()).chain(general_rules(architecture)).collect();
+        let (symbol_findings, architecture_errors) = engine.run_symbols_checked(units, &frontends, &dependencies, &symbols, &files);
+        findings.extend(symbol_findings);
         findings.extend(engine.run_duplicates(units, &frontends, rules));
         let mut findings = RuleEngine::without_declared(findings, units, &frontends);
         findings.sort_by(finding_order);
         findings.dedup();
         let kept = self.focused(excluded(findings, set));
-        RuleRunResult::new(kept, run.execution_errors().to_vec(), run.not_run().to_vec())
+        let errors = run.execution_errors().iter().cloned().chain(architecture_errors).collect();
+        RuleRunResult::new(kept, errors, run.not_run().to_vec())
+    }
+
+    /// The rules of the check's `layers`, `cycles` and `independence` tables, as 0.12.x builds them.
+    fn architecture_rules(&self) -> Vec<RuleDefinition> {
+        let settings = &self.settings;
+        let rule = |id: &str, body: String| RuleDefinition::new(id, ENGINE_LANGUAGES, RuleCapability::Scopes, AnalysisSeverity::Error, body);
+        let mut rules = Vec::new();
+        if !settings.layers.is_empty() {
+            log::debug!("event=architecture-boundaries count={}", settings.layers.len());
+            rules.push(rule(LAYERS, architecture::layers_body(&settings.layers)));
+        }
+        if !settings.cycle_roots.is_empty() {
+            rules.push(rule(CYCLES, settings.cycle_roots.join(",")));
+        }
+        if !settings.independence.is_empty() {
+            rules.push(rule(INDEPENDENCE, architecture::tables_body(&settings.independence)));
+        }
+        rules.into_iter().filter_map(Result::ok).collect()
     }
 
     /// The manifest files the project checks read; none without a manifest reader.
@@ -137,19 +160,38 @@ impl QualityGate for AnalysisGate {
         if !self.settings.unsupported.is_empty() {
             return unavailable(&self.name, &self.settings.unsupported);
         }
+        let architecture = self.configurations.architecture(&project.root, self.settings.architecture_file.as_deref()).unwrap_or_default();
         let set = match self.rule_set(&project.root) {
-            Ok(set) => set,
-            Err(problems) => return results::configuration_error(&self.name, &problems),
+            Ok(set) if architecture.problems.is_empty() => set,
+            chosen => {
+                let problems: Vec<String> = chosen.err().unwrap_or_default().into_iter().chain(architecture.problems).collect();
+                return results::configuration_error(&self.name, &problems);
+            }
         };
         let rules: Vec<RuleDefinition> = set.rules().iter().filter(|rule| rule.capability() != RuleCapability::Text && self.in_scope(rule)).cloned().collect();
         log::debug!("event=ward-gate rules={}", rules.len());
         let read = self.sources.read(&project.root, &self.toolkit.languages());
         let files = read.and_then(|units| Ok((units, self.project_files(&project.root)?)));
         match files {
-            Ok((units, manifests)) => results::result(&self.name, &self.analyse(&project.root, &units, &manifests, &rules, &set), &rules),
+            Ok((units, manifests)) => results::result(&self.name, &self.analyse(&project.root, &units, &manifests, &rules, &set, &architecture), &rules),
             Err(error) => GateResult { summary: Some(error.0.clone()), stderr: error.0, ..GateResult::new(&self.name, GateStatus::ExecutionError) },
         }
     }
+}
+
+/// One rule per family of the architecture file's rules (dependencies, naming, location), as
+/// 0.12.x's `ArchitectureRun.definitions` builds them.
+fn general_rules(architecture: &ArchitectureFile) -> Vec<RuleDefinition> {
+    if !architecture.rules.is_empty() {
+        log::debug!("event=architecture-rules file={} rules={}", architecture.name, architecture.rules.len());
+    }
+    [general::DEPENDENCIES, general::NAMING, general::LOCATION]
+        .into_iter()
+        .filter_map(|id| {
+            let own: Vec<ArchitectureRule> = architecture.rules.iter().filter(|rule| ConstraintKind::rule_id(rule.kind) == id).cloned().collect();
+            (!own.is_empty()).then(|| RuleDefinition::new(id, ENGINE_LANGUAGES, RuleCapability::Scopes, AnalysisSeverity::Error, general::encode(&own)).ok())?
+        })
+        .collect()
 }
 
 /// The engine version joined with the project digest of each language, so a result is not reused
@@ -170,6 +212,8 @@ fn project_version(engine: &str, frontends: &[FrontendSupport]) -> String {
         .collect();
     if digest.iter().all(String::is_empty) { engine.to_owned() } else { format!("{engine}+{}", sha256(&digest.join("|"))) }
 }
+
+const ENGINE_LANGUAGES: [AnalysisLanguage; 8] = [AnalysisLanguage::Java, AnalysisLanguage::Python, AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript, AnalysisLanguage::Swift, AnalysisLanguage::CSharp, AnalysisLanguage::Kotlin, AnalysisLanguage::Rust];
 
 fn excluded(findings: Vec<AnalysisFinding>, set: &RuleSet) -> Vec<AnalysisFinding> {
     if set.exclude_paths().is_empty() {
@@ -330,6 +374,7 @@ mod tests {
             rules: rules.iter().map(|r| (*r).to_owned()).collect(),
             rules_file: None,
             unsupported: unsupported.iter().map(|r| (*r).to_owned()).collect(),
+            ..AnalysisSettings::default()
         }
     }
 
