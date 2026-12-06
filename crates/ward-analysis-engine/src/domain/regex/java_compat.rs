@@ -6,6 +6,8 @@
 //! Rust). `\Q..\E` and `\Z` are Java-only. The translation walks the pattern token by token, so
 //! escapes, character classes and groups are never touched by accident.
 
+use super::properties;
+
 /// Java's `$` without `(?m)`: the end of the input, or just before a final line terminator.
 const END: &str = r"(?=(?:\r\n|[\n\r\x{85}\x{2028}\x{2029}])?\z)";
 /// Java's `.` without `(?s)`.
@@ -116,6 +118,7 @@ fn escape(chars: &[char], at: usize, in_class: bool, out: &mut String) -> usize 
         'H' => class_escape(HORIZONTAL, true, in_class, out),
         'v' => class_escape(VERTICAL, false, in_class, out),
         'V' => class_escape(VERTICAL, true, in_class, out),
+        'p' | 'P' => property(chars, at, in_class, out),
         'R' if !in_class => {
             out.push_str(LINE_BREAK);
             2
@@ -135,6 +138,24 @@ fn escape(chars: &[char], at: usize, in_class: bool, out: &mut String) -> usize 
         _ => {
             out.push('\\');
             out.push(c);
+            2
+        }
+    }
+}
+
+/// `\p{javaXxx}` and `\p{InBlock}` (and the `\P` forms) as class members; any other property is copied.
+fn property(chars: &[char], at: usize, in_class: bool, out: &mut String) -> usize {
+    let negated = chars[at + 1] == 'P';
+    let named = (chars.get(at + 2) == Some(&'{')).then(|| chars[at + 3..].iter().position(|c| *c == '}')).flatten();
+    let members = named.and_then(|length| properties::members(&chars[at + 3..at + 3 + length].iter().collect::<String>()).map(|m| (m, length)));
+    match members {
+        Some((members, length)) => {
+            class_escape(&members, negated, in_class, out);
+            length + 4
+        }
+        None => {
+            out.push('\\');
+            out.push(chars[at + 1]);
             2
         }
     }
@@ -224,6 +245,16 @@ mod tests {
             .unwrap()
             .is_match(text)
             .unwrap()
+    }
+
+    #[test]
+    fn java_properties_and_blocks_translate_inside_and_outside_a_class() {
+        assert!(found(r"get(\p{javaUpperCase}\w*)", "getName"));
+        assert!(!found(r"^get(\p{javaUpperCase}\w*)", "getname"));
+        assert!(found(r"\p{InCombiningDiacriticalMarks}+", "e\u{301}"));
+        assert!(found(r"[a\p{InBasicLatin}]", "z"));
+        assert!(found(r"\P{InBasicLatin}", "\u{301}"));
+        assert!(!found(r"\P{InBasicLatin}", "z"));
     }
 
     #[test]
