@@ -692,6 +692,7 @@ dependencies = [
  "log",
  "regex",
  "serde_json",
+ "sha2",
  "toml",
  "ureq",
  "ward-analysis-api",
