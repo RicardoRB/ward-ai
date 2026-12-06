@@ -77,7 +77,7 @@ fn walk(root: &Path, directory: &Path, languages: &[AnalysisLanguage], ignored: 
             if !skips_directory(&name) && !ignored.contains(&format!("{relative}/")) {
                 walk(root, &path, languages, ignored, units)?;
             }
-        } else if let Some(language) = language_at(&name, &relative).filter(|language| languages.contains(language) && !minified(&name)) {
+        } else if let Some(language) = language_at(&name, &relative).filter(|language| languages.contains(language) && !minified(&name) && !jvm_resource(*language, &relative)) {
             add(&path, &relative, language, ignored, units);
         }
     }
@@ -96,6 +96,13 @@ fn add(path: &Path, relative: &str, language: AnalysisLanguage, ignored: &BTreeS
         },
         Err(_) => log::debug!("event=source-skipped reason=unreadable"),
     }
+}
+
+/// Java or Kotlin under `src/<set>/resources` is data for the build, not a source file.
+fn jvm_resource(language: AnalysisLanguage, relative: &str) -> bool {
+    let folders: Vec<&str> = relative.split('/').collect();
+    matches!(language, AnalysisLanguage::Java | AnalysisLanguage::Kotlin)
+        && folders.windows(3).any(|window| window[0] == "src" && window[2] == "resources")
 }
 
 /// A minified script (`.min.js`, `.min.mjs`, `.min.cjs`) is a vendored library or build output,
@@ -156,6 +163,10 @@ mod tests {
         }
         assert_eq!(language_at("pom.xml", "pom.xml"), None);
         assert_eq!(language_at("a.xml", "res/raw/a.xml"), None);
+        assert!(jvm_resource(AnalysisLanguage::Java, "src/test/resources/x/A.java"));
+        assert!(jvm_resource(AnalysisLanguage::Kotlin, "m/src/main/resources/A.kt"));
+        assert!(!jvm_resource(AnalysisLanguage::Java, "src/test/java/A.java"));
+        assert!(!jvm_resource(AnalysisLanguage::Python, "src/test/resources/a.py"));
         assert!(minified("vendor.min.mjs") && !minified("min.js"));
     }
 
