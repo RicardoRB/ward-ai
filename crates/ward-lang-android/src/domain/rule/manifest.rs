@@ -118,12 +118,12 @@ pub struct AllowBackupCheck;
 const BACKUP_MESSAGE: &str = "The application data can be backed up: set android:allowBackup=\"false\" or limit it with android:dataExtractionRules.";
 
 impl AllowBackupCheck {
-    fn finding(application: &SyntaxNode) -> Option<&SyntaxNode> {
-        if let Some(allow) = attribute(application, ANDROID, "allowBackup") {
+    fn finding(manifest_app: &SyntaxNode) -> Option<&SyntaxNode> {
+        if let Some(allow) = attribute(manifest_app, ANDROID, "allowBackup") {
             return (value(allow) == "true").then_some(allow);
         }
-        let limited = attribute(application, ANDROID, "fullBackupContent").is_some() || attribute(application, ANDROID, "dataExtractionRules").is_some();
-        (!limited).then_some(application)
+        let limited = attribute(manifest_app, ANDROID, "fullBackupContent").is_some() || attribute(manifest_app, ANDROID, "dataExtractionRules").is_some();
+        (!limited).then_some(manifest_app)
     }
 }
 
