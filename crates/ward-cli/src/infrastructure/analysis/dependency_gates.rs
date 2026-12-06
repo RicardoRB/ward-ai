@@ -20,7 +20,7 @@ use ward_native_gates::infrastructure::dependency::repository_root;
 use ward_native_gates::domain::project::{BuildTool as NativeTool, Project as NativeProject};
 use ward_native_gates::domain::vulnerability::severity::AdvisorySeverity;
 use ward_native_gates::infrastructure::bootstrap::license_service;
-use ward_native_gates::infrastructure::build_policy::{FileSystemBuildFiles, GradleBuildReader, MavenBuildReader, NodeBuildReader, PythonBuildReader};
+use ward_native_gates::infrastructure::build_policy::{CargoBuildReader, DotnetBuildReader, FileSystemBuildFiles, GradleBuildReader, MavenBuildReader, NodeBuildReader, PythonBuildReader};
 use ward_native_gates::infrastructure::dependency::ToolchainDependencies;
 use ward_native_gates::infrastructure::process::ProcessRunner;
 use ward_native_gates::infrastructure::vulnerability::clock::SystemClock;
@@ -125,7 +125,7 @@ impl DependencyGate {
             return into_result(GateOutcome::of_findings(name, "0 rule(s)", vec![no_rule_selected(name)]));
         }
         let readers: Vec<Box<dyn ward_native_gates::domain::build_policy::BuildModelReader>> =
-            vec![Box::new(MavenBuildReader), Box::new(GradleBuildReader), Box::new(NodeBuildReader), Box::new(PythonBuildReader)];
+            vec![Box::new(MavenBuildReader), Box::new(GradleBuildReader), Box::new(NodeBuildReader), Box::new(PythonBuildReader), Box::new(CargoBuildReader), Box::new(DotnetBuildReader)];
         let files = FileSystemBuildFiles::new(readers);
         let inventory = self.inventory();
         into_result(BuildPolicyGate { name: name.clone(), files: &files, inventory: &inventory }.execute(project, &settings))

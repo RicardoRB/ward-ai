@@ -192,3 +192,15 @@ fn a_file_that_is_not_utf_8_is_a_failure() {
     assert!(run.stderr.starts_with("failed latin.py: Could not read ") && run.stderr.ends_with("latin.py as UTF-8.\n"), "{}", run.stderr);
     assert_eq!(run.code, 2);
 }
+
+#[test]
+fn a_script_that_cannot_be_parsed_is_refused_like_a_python_file() {
+    let project = Project::new();
+    fs::write(project.0.join("broken.ts"), "export const value: number = ;\n").expect("ts");
+    fs::write(project.0.join("broken.js"), "function run( {\n  return 1;\n}\n").expect("js");
+    let run = project.ward(&["--check", "broken.ts", "broken.js"]);
+    assert_eq!(run.code, 2, "{}{}", run.stdout, run.stderr);
+    // The line of a JavaScript error is tree-sitter's, one before ANTLR's here; the reason is the same.
+    assert!(run.stderr.contains("refused broken.ts:1: input has a syntax error\n"), "{}", run.stderr);
+    assert!(run.stderr.starts_with("refused broken.js:"), "{}", run.stderr);
+}

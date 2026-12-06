@@ -90,6 +90,7 @@ pub fn run_process() -> i32 {
         Box::new(FilePathExistence),
     )
     .with_run_mode(mode)
+    .with_members(Rc::new(FileSystemProjectDiscovery))
     .with_preflight(Box::new(OpenApiPreflight::new(Rc::new(GitRevisionFiles::new(executor.clone())))));
     let quality_loop = QualityLoop::new(Box::new(ProcessAgentRunners), Box::new(GitWorkingTree::new(executor.clone())));
     let prompts = PromptGuard::new(Box::new(FileSystemProjectInspection), Box::new(TomlConfigurationReader), Box::new(FilePathExistence), Box::new(NativePromptScans::new(executor.clone(), Rc::clone(&configurations))));

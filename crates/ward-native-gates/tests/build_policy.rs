@@ -12,7 +12,7 @@ use ward_native_gates::application::build_policy::{BuildPolicyGate, BuildPolicyS
 use ward_native_gates::domain::build_policy::{BuildModelReader, BuildRule};
 use ward_native_gates::domain::dependency::{DependencyInventory, DependencySource, InventoryError};
 use ward_native_gates::domain::project::{BuildTool, Project};
-use ward_native_gates::infrastructure::build_policy::{FileSystemBuildFiles, GradleBuildReader, MavenBuildReader, NodeBuildReader, PythonBuildReader};
+use ward_native_gates::infrastructure::build_policy::{CargoBuildReader, DotnetBuildReader, FileSystemBuildFiles, GradleBuildReader, MavenBuildReader, NodeBuildReader, PythonBuildReader};
 
 struct NoInventory;
 
@@ -87,6 +87,16 @@ fn node_fixtures_report_their_expected_lines() {
 #[test]
 fn python_fixtures_report_their_expected_lines() {
     run_tool("python", || vec![Box::new(PythonBuildReader)], BuildTool::Maven);
+}
+
+#[test]
+fn cargo_fixtures_report_their_expected_lines() {
+    run_tool("cargo", || vec![Box::new(CargoBuildReader)], BuildTool::Maven);
+}
+
+#[test]
+fn dotnet_fixtures_report_their_expected_lines() {
+    run_tool("dotnet", || vec![Box::new(DotnetBuildReader)], BuildTool::Maven);
 }
 
 #[test]

@@ -9,7 +9,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io;
 use std::path::Path;
+use regex::Regex;
 use std::rc::Rc;
+use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 
 pub struct FileSystemSourceUnits {
@@ -75,7 +77,7 @@ fn walk(root: &Path, directory: &Path, languages: &[AnalysisLanguage], ignored: 
             if !skips_directory(&name) && !ignored.contains(&format!("{relative}/")) {
                 walk(root, &path, languages, ignored, units)?;
             }
-        } else if let Some(language) = language_of(&name).filter(|language| languages.contains(language) && !minified(&name)) {
+        } else if let Some(language) = language_at(&name, &relative).filter(|language| languages.contains(language) && !minified(&name) && !jvm_resource(*language, &relative)) {
             add(&path, &relative, language, ignored, units);
         }
     }
@@ -96,10 +98,29 @@ fn add(path: &Path, relative: &str, language: AnalysisLanguage, ignored: &BTreeS
     }
 }
 
+/// Java or Kotlin under `src/<set>/resources` is data for the build, not a source file.
+fn jvm_resource(language: AnalysisLanguage, relative: &str) -> bool {
+    let folders: Vec<&str> = relative.split('/').collect();
+    matches!(language, AnalysisLanguage::Java | AnalysisLanguage::Kotlin)
+        && folders.windows(3).any(|window| window[0] == "src" && window[2] == "resources")
+}
+
 /// A minified script (`.min.js`, `.min.mjs`, `.min.cjs`) is a vendored library or build output,
 /// never code the project edits.
 fn minified(name: &str) -> bool {
     [".min.js", ".min.mjs", ".min.cjs"].iter().any(|suffix| name.ends_with(suffix))
+}
+
+/// The manifest, and the XML files of the resource folders whose rules read them.
+static ANDROID_FILE: LazyLock<Option<Regex>> =
+    LazyLock::new(|| Regex::new(r"(^|/)(AndroidManifest\.xml|res/(layout|menu|xml|values|drawable|navigation|color)(-[^/]+)?/[^/]+\.xml)$").ok());
+
+/// The language of a file by its name, and by its path for Android XML.
+fn language_at(file_name: &str, path: &str) -> Option<AnalysisLanguage> {
+    if ANDROID_FILE.as_ref().is_some_and(|pattern| pattern.is_match(path)) {
+        return Some(AnalysisLanguage::Android);
+    }
+    language_of(file_name)
 }
 
 /// Python, Java, Kotlin, Swift, C#, Rust, TypeScript and JavaScript have a frontend in the Rust
@@ -137,6 +158,15 @@ mod tests {
         assert_eq!(language_of("a.tsx"), Some(AnalysisLanguage::TypeScript));
         assert_eq!(language_of("a.cjs"), Some(AnalysisLanguage::JavaScript));
         assert_eq!(language_of("a.md"), None);
+        for path in ["AndroidManifest.xml", "app/src/main/AndroidManifest.xml", "app/res/layout-land/main.xml", "res/values/strings.xml"] {
+            assert_eq!(language_at("x.xml", path), Some(AnalysisLanguage::Android), "{path}");
+        }
+        assert_eq!(language_at("pom.xml", "pom.xml"), None);
+        assert_eq!(language_at("a.xml", "res/raw/a.xml"), None);
+        assert!(jvm_resource(AnalysisLanguage::Java, "src/test/resources/x/A.java"));
+        assert!(jvm_resource(AnalysisLanguage::Kotlin, "m/src/main/resources/A.kt"));
+        assert!(!jvm_resource(AnalysisLanguage::Java, "src/test/java/A.java"));
+        assert!(!jvm_resource(AnalysisLanguage::Python, "src/test/resources/a.py"));
         assert!(minified("vendor.min.mjs") && !minified("min.js"));
     }
 

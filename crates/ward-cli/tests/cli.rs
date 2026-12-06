@@ -819,3 +819,25 @@ fn a_java_classpath_jar_lets_a_type_rule_see_the_types_of_its_classes() {
     assert!(!ignored_size_reports(&without), "without the jar the type of Names is unknown, so the rule must stay silent");
     assert!(ignored_size_reports(&with), "with the jar Names is a List, so the ignored size() is reported");
 }
+
+#[test]
+fn a_turborepo_member_without_a_ward_toml_stops_the_check_like_the_jar() {
+    let dir = std::env::temp_dir().join(format!("ward-cli-turbo-{}", std::process::id()));
+    fs::create_dir_all(dir.join("apps/api/src/main/java")).expect("dirs");
+    fs::write(dir.join("apps/api/pom.xml"), "<project/>").expect("pom");
+    fs::write(dir.join("apps/api/src/main/java/A.java"), "class A {}\n").expect("source");
+    fs::write(dir.join("package.json"), r#"{"name":"r","private":true,"workspaces":["apps/*"]}"#).expect("package");
+    fs::write(dir.join("turbo.json"), r#"{"tasks":{"build":{}}}"#).expect("turbo");
+    fs::write(dir.join("apps/api/package.json"), r#"{"name":"api","scripts":{"quality:test":"true"}}"#).expect("member");
+    let gate = "[checks.secrets]\nenabled = true\nuses = \"secrets\"\nprofiles = [\"default\"]\n";
+    fs::write(dir.join("ward.toml"), format!("version = 2\n{gate}")).expect("root config");
+    let run = || Command::new(env!("CARGO_BIN_EXE_ward")).args(["check", "--format", "json"]).current_dir(&dir).output().expect("run");
+    let missing = run();
+    assert!(stdout(&missing).contains("\"status\":\"ERROR\""), "{}", stdout(&missing));
+    assert!(stdout(&missing).contains("apps/api/ward.toml"));
+    fs::write(dir.join("apps/api/ward.toml"), format!("version = 2\n{gate}")).expect("member config");
+    let both = stdout(&run());
+    assert!(both.contains("\"apps/api: secrets\""), "{both}");
+    assert!(both.contains("rule(s), 0 finding(s)"), "{both}");
+    let _ = fs::remove_dir_all(dir);
+}
