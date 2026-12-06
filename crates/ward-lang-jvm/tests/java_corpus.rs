@@ -33,6 +33,7 @@ use ward_lang_jvm::infrastructure::support::java_support;
 
 const SECURITY: &str = "security";
 const SYNTAX: &str = "syntax";
+const DIFFERENTIAL: [&str; 7] = ["ruoyi", "mall", "eladmin", "ktor-samples", "fastapi-template", "nest", "vapor"];
 const SAMPLE: usize = 3;
 const LABELS: [&str; 3] = ["tp", "fp", "un"];
 /// Rules added after the committed report was written (the Java commit that added them did not
@@ -260,12 +261,21 @@ fn the_corpora_give_the_committed_report() {
         .collect();
     differing.iter().for_each(|line| eprintln!("  differs: {line}"));
     let without_finding: Vec<&Place> = labels.keys().filter(|place| !found.contains(*place)).collect();
+    let security: BTreeSet<&str> =
+        rules.iter().filter(|rule| rule.category() == "security").map(RuleDefinition::id).collect();
+    // A finding of another rule in a differential project needs no label: its report shows a human the change.
+    let sampled: Vec<&Place> = found
+        .iter()
+        .filter(|place| {
+            security.contains(place.0.as_str()) || !DIFFERENTIAL.iter().any(|project| place.1.starts_with(&format!("{project}/")))
+        })
+        .collect();
     let under_labelled: Vec<&str> = rules
         .iter()
         .map(RuleDefinition::id)
         .filter(|id| {
             let labelled = labels.keys().filter(|place| place.0 == *id).count();
-            labelled < SAMPLE.min(found.iter().filter(|place| place.0 == *id).count())
+            labelled < SAMPLE.min(sampled.iter().filter(|place| place.0 == *id).count())
         })
         .collect();
     let listed = approximated();
