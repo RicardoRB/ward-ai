@@ -268,9 +268,8 @@ fn native_gates_are_reported_as_not_available_yet_and_never_pass() {
     }
     assert!(json.contains("\"status\":\"UNAVAILABLE\""));
     assert!(json.contains("not available in the Rust build yet"), "{json}");
-    for gate in ["ward", "trust"] {
-        assert!(!json.contains(&format!("\"name\":\"{gate}\",\"type\":\"{gate}\",\"status\":\"PASSED\"")), "{json}");
-    }
+    // The ward gate runs natively once a JDK gives the Java and Kotlin type facts, so only trust is checked.
+    assert!(!json.contains("\"name\":\"trust\",\"type\":\"dependency-trust\",\"status\":\"PASSED\""), "{json}");
     assert_eq!(out.status.code(), Some(1));
 }
 
