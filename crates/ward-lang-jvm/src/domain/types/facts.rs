@@ -4,6 +4,7 @@ use super::jtype::{Bindings, JType, OBJECT};
 use super::model::{JvmClass, JvmMethod, PRIVATE, STATIC};
 use super::refs::{class_ref, display_all, field_ref, reference, shape, target, visible};
 use super::typer::{DeclInfo, Key, Typed, Typer, key};
+use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::Span;
@@ -19,6 +20,9 @@ pub(super) struct FactTable<'a> {
     /// Whether a class declaration's own span answers `type_of` with the class (Java does, as
     /// the Java typer records a type for it; 0.12.4's Kotlin facts leave it without a type).
     pub class_declaration_types: bool,
+    /// The members of each class asked for so far, by name: every expression of one type reads
+    /// the same members, so they are collected once per answer, not once per span.
+    pub members: RefCell<HashMap<String, TypeMembers>>,
 }
 
 impl FactTable<'_> {
@@ -106,7 +110,7 @@ impl FactTable<'_> {
 
     fn members(&self, typed: &Typed, declaration: Option<&DeclInfo>) -> Option<TypeMembers> {
         let members = match self.class_of(typed, declaration) {
-            Some(class) => self.members_of(&class),
+            Some(class) => self.remembered_members(&class),
             None if declaration.is_none() && matches!(typed.ty, Some(JType::Array(_))) => {
                 TypeMembers { ancestors: ARRAY_SUPERTYPES.iter().map(|name| class_ref(name)).collect(), ..TypeMembers::default() }
             }
@@ -133,6 +137,15 @@ impl FactTable<'_> {
             shape: Some(shape(&class)),
             members: Some(TypeMembers { ancestors: self.ancestors(&class), ..TypeMembers::default() }),
         }
+    }
+
+    fn remembered_members(&self, class: &JvmClass) -> TypeMembers {
+        if let Some(known) = self.members.borrow().get(&class.name) {
+            return known.clone();
+        }
+        let members = self.members_of(class);
+        self.members.borrow_mut().insert(class.name.clone(), members.clone());
+        members
     }
 
     fn members_of(&self, class: &JvmClass) -> TypeMembers {

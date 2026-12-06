@@ -29,6 +29,7 @@ pub use kotlin::KotlinTypeFacts;
 use classes::Classes;
 use facts::FactTable;
 use model::JvmClass;
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -119,7 +120,7 @@ impl TypeFacts for JavaTypeFacts {
             return Arc::new(UnitTypeFacts::default());
         }
         let typer = self.typed(project, unit, tree);
-        Arc::new(FactTable { typer: &typer, class_declaration_types: true }.answer(spans, kinds))
+        Arc::new(FactTable { typer: &typer, class_declaration_types: true, members: RefCell::default() }.answer(spans, kinds))
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {

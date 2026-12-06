@@ -16,6 +16,7 @@ use super::classes::{Classes, JvmLibrary};
 use super::facts::FactTable;
 use super::model::JvmClass;
 use super::typer::Typer;
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -87,7 +88,7 @@ impl TypeFacts for KotlinTypeFacts {
         }
         let typer = self.typed(project, unit, tree);
         log::debug!("event=native-type-facts language=kotlin spans={}", spans.len());
-        Arc::new(FactTable { typer: &typer, class_declaration_types: false }.answer(spans, kinds))
+        Arc::new(FactTable { typer: &typer, class_declaration_types: false, members: RefCell::default() }.answer(spans, kinds))
     }
 
     fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
