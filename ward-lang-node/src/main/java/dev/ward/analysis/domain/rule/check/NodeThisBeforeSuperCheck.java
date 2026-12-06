@@ -34,9 +34,6 @@ public final class NodeThisBeforeSuperCheck implements RuleCheck {
   private static final String CONSTRUCTOR_DECLARATION = "constructorDeclaration";
   private static final String METHOD = "methodDefinition";
   private static final String CONSTRUCTOR_NAME = "constructor";
-  private static final String THIS = "this";
-  private static final String SUPER = "super";
-  private static final String ARGUMENTS = "arguments";
   private static final Set<String> NESTED_SCOPES =
       Set.of(
           "functionDeclaration",
@@ -159,36 +156,12 @@ public final class NodeThisBeforeSuperCheck implements RuleCheck {
       final boolean startCalled,
       final Set<SyntaxNode> early
   ) {
+    final ThisTokenScan scan = new ThisTokenScan(NESTED_SCOPES, early);
     boolean called = startCalled;
     for (final SyntaxNode node : block.nodes()) {
-      if (!called) {
-        thisTokens(node, early);
-      }
-      if (!SuperCalls.in(List.of(node)).isEmpty()) {
-        called = true;
-      }
+      called = scan.scan(node, called);
     }
     return called;
-  }
-
-  /** The {@code this} and {@code super} tokens below a node, not counting nested scopes. */
-  private static void thisTokens(final SyntaxNode node, final Set<SyntaxNode> out) {
-    if (NESTED_SCOPES.contains(node.kind())) {
-      return;
-    }
-    if (node.children().isEmpty()) {
-      final String text = LeafText.of(node);
-      if (THIS.equals(text) || SUPER.equals(text)) {
-        out.add(node);
-      }
-      return;
-    }
-    final boolean call = node.children().stream().anyMatch(c -> ARGUMENTS.equals(c.kind()));
-    for (final SyntaxNode child : node.children()) {
-      if (!(call && SUPER.equals(LeafText.of(child)))) {
-        thisTokens(child, out);
-      }
-    }
   }
 
   private static String firstLeafText(final SyntaxNode node) {

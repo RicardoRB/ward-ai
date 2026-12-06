@@ -28,15 +28,20 @@ impl DependencyAdapters for NodeDependencyAdapters {
         if files.is_empty() {
             return Vec::new();
         }
-        let packages = packages(root);
-        let tsconfigs = tsconfigs(root, &files, &packages);
-        let resolver = Arc::new(NodeResolver::new(NodeProjectLayout { files, tsconfigs, packages }));
+        let resolver = Arc::new(NodeResolver::new(layout(root, files)));
         let summarizer = Arc::new(NodeFileSummarizer);
         [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript]
             .into_iter()
             .map(|language| DependencySupport { language, summarizer: summarizer.clone(), resolver: resolver.clone() })
             .collect()
     }
+}
+
+/// The layout of the project at `root` made of `files`, as 0.12.x's `NodeLayouts.read` reads it.
+pub(super) fn layout(root: &Path, files: BTreeSet<String>) -> NodeProjectLayout {
+    let packages = packages(root);
+    let tsconfigs = tsconfigs(root, &files, &packages);
+    NodeProjectLayout { files, tsconfigs, packages }
 }
 
 fn packages(root: &Path) -> Vec<NodePackage> {

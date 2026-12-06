@@ -17,3 +17,12 @@ export function crossFunction(req: any) {
 function read(req: any) {
   return req.query.url;
 }
+
+// The global fetch, reached through a global object, still requests the address.
+export function viaGlobalThis(req: any) {
+  return globalThis.fetch(req.query.url);
+}
+
+export function viaSelf(req: any) {
+  return self.fetch(req.query.url);
+}

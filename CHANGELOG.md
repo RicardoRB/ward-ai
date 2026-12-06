@@ -8,6 +8,11 @@ still change behavior. Breaking changes are called out under **Changed**.
 
 ## [Unreleased]
 
+### Fixed
+
+- `knip-unlisted`, `knip-files`, `knip-unresolved` and the enum and namespace member checks read the `paths` and `baseUrl` of `tsconfig.json`, with relative `extends` and comments, so an import through an alias such as `@/lib/b` is no unlisted package and its file is reached; an alias that matches no file is reported by `knip-unresolved` (#1035).
+- `knip-files` and `knip-exports` treat a source file that a `package.json` script or a `ward.toml` command names, also as `--config=<file>` or from a workspace through `../`, as an entry point, and `.dependency-cruiser.{js,cjs,mjs}` when dependency-cruiser is a dependency or a command runs it (#1036).
+
 ## [0.12.4] - 2026-12-03
 
 The `ward` gate finishes on a 2,000-file iOS project, `ward check` runs from the directory you give with `-C` and from a repository that has `ward.toml` but no root manifest, and a file that cannot be read, scanned or resolved is reported as a warning or as not scanned instead of ending a gate with `EXECUTION_ERROR`; plus the false positives, missed findings and parser gaps found by running Ward on more real projects (#931), a `dependency-trust` check for every ecosystem, and fewer security findings that are not weaknesses. Two behavior changes to know: the cache key of the analysis now includes the build time, so a rebuilt Ward never reuses the results of another build, and `self.quote_name` is trusted as an SQL quote only in a class whose base class name ends in `SchemaEditor`.

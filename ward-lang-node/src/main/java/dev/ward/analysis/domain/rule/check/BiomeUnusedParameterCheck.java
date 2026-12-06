@@ -15,9 +15,11 @@ import dev.ward.analysis.domain.scope.UnitScopes;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
- * Reports each function or arrow parameter that nothing reads, except the parameters of an overload
+ * Reports each function or arrow parameter that nothing reads and that no later parameter reads
+ * either (after-used, so {@code (key, value) => value} is accepted), except the parameters of an overload
  * signature, which have no body to read them. A name that starts with {@code _} is
  * left alone. A destructured parameter is reported only when {@code ignoreRestSiblings} is false,
  * since the rule cannot yet tell which destructured names sit next to a rest element. shortcut:
@@ -63,8 +65,7 @@ public final class BiomeUnusedParameterCheck implements RuleCheck {
     final UnitScopes scopes = view.scopes();
     return scopes.scopes().stream()
         .filter(scope -> FUNCTIONS.contains(scope.kind()) && !scope.open())
-        .flatMap(scope -> scope.bindings().stream())
-        .filter(binding -> unused(binding, scopes))
+        .flatMap(scope -> reported(scope.bindings(), scopes))
         .map(
             binding ->
                 CheckSupport.at(
@@ -76,12 +77,35 @@ public final class BiomeUnusedParameterCheck implements RuleCheck {
         .toList();
   }
 
+  /** After-used: a plain parameter followed by a used parameter is left alone. */
+  private Stream<Binding> reported(final List<Binding> bindings, final UnitScopes scopes) {
+    final List<Binding> parameters =
+        bindings.stream().filter(binding -> binding.kind() == BindingKind.PARAMETER).toList();
+    final int lastUsed =
+        parameters.stream()
+            .filter(binding -> read(binding, scopes))
+            .mapToInt(binding -> binding.declaration().startOffset())
+            .max()
+            .orElse(-1);
+    return parameters.stream()
+        .filter(binding -> unused(binding, scopes))
+        .filter(
+            binding ->
+                binding.has(BindingFlag.DESTRUCTURED)
+                    || binding.declaration().startOffset() > lastUsed
+        );
+  }
+
+  private boolean read(final Binding binding, final UnitScopes scopes) {
+    return scopes.usesOf(binding).stream().anyMatch(use -> use.access() != ReferenceAccess.WRITE);
+  }
+
   private boolean unused(final Binding binding, final UnitScopes scopes) {
     return binding.kind() == BindingKind.PARAMETER
         && !binding.has(BindingFlag.TYPE_ONLY)
         && !binding.has(BindingFlag.PARAMETER_PROPERTY)
         && !binding.name().startsWith(IGNORED_PREFIX)
         && !(ignoreRestSiblings && binding.has(BindingFlag.DESTRUCTURED))
-        && scopes.usesOf(binding).stream().noneMatch(use -> use.access() != ReferenceAccess.WRITE);
+        && !read(binding, scopes);
   }
 }

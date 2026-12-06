@@ -51,6 +51,7 @@ use super::file_cache::FileAnalysisCaches;
 use super::csharp_dependencies::CSharpDependencyAdapters;
 use super::jvm_dependencies::JvmDependencyAdapters;
 use super::node_dependencies::NodeDependencyAdapters;
+use super::node_types::NodeTypeFactsAdapters;
 use super::python_dependencies::PythonDependencyAdapters;
 use super::rust_dependencies::RustDependencyAdapters;
 use super::swift::{LAYOUT_FILES, SwiftDependencyAdapters, layout_of};
@@ -185,6 +186,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
             Box::new(RustDependencyAdapters),
             Box::new(NodeDependencyAdapters),
         ],
+        type_facts: vec![Box::new(NodeTypeFactsAdapters)],
         caches: Box::new(FileAnalysisCaches),
         version: env!("CARGO_PKG_VERSION").to_owned(),
     }

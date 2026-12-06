@@ -21,6 +21,7 @@ final class NodeScopeFunctions {
           "getAccessor",
           "setAccessor"
       );
+  private static final String DECLARE = "declare";
   private static final String SINGLE = "singleExpression";
   private static final String IDENTIFIER = "identifier";
 
@@ -59,6 +60,7 @@ final class NodeScopeFunctions {
         || DECLARATIONS.contains(node.kind()) && !walk.expressionFunction;
     walk.expressionFunction = "anonymousFunction".equals(node.kind());
     if (signature) {
+      declareAmbient(node);
       walk.builder.open(ScopeKind.FUNCTION, node.span());
       walk.signature = true;
       walk.generic(node);
@@ -68,6 +70,24 @@ final class NodeScopeFunctions {
       walk.generic(node);
     }
     walk.expressionFunction = false;
+  }
+
+  /** An ambient function has no body, so its name is declared at its signature, once. */
+  private void declareAmbient(final SyntaxNode node) {
+    final List<SyntaxNode> parts = NodeFlowSyntax.parts(node);
+    final SyntaxNode name = NodeFlowSyntax.firstOf(parts, IDENTIFIER);
+    if (DECLARATIONS.contains(node.kind())
+        && name != null
+        && (walk.ambient > 0 || isDeclared(parts))
+        && !walk.builder.declares(walk.builder.current(), NodeFlowSyntax.text(name))) {
+      declareFunctionName(name);
+    }
+  }
+
+  /** Whether the {@code declare} keyword is among {@code parts}. */
+  static boolean isDeclared(final List<SyntaxNode> parts) {
+    return parts.stream()
+        .anyMatch(part -> part.children().isEmpty() && DECLARE.equals(NodeFlowSyntax.text(part)));
   }
 
   /** A method kind, or a class member with a call signature: {@code on(a: string): number;}. */

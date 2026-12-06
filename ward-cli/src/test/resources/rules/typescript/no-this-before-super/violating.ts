@@ -10,3 +10,8 @@ class C extends D {
     super();
   }
 }
+class F extends G {
+  constructor(a: number) {
+    this.x = 1, super(a);
+  }
+}

@@ -1,0 +1,21 @@
+program 1:1-2:1
+  HashBangLine 1:1-1:19
+  sourceElements 2:1-2:25
+    sourceElement 2:1-2:25
+      'export' 2:1-2:6
+      statement 2:8-2:25
+        variableStatement 2:8-2:25
+          varModifier 2:8-2:12
+            'const' 2:8-2:12
+          variableDeclarationList 2:14-2:24
+            variableDeclaration 2:14-2:24
+              identifierOrKeyWord 2:14-2:19
+                identifier 2:14-2:19
+                  Identifier 2:14-2:19
+              '=' 2:21-2:21
+              singleExpression 2:23-2:24
+                literal 2:23-2:24
+                  numericLiteral 2:23-2:24
+                    DecimalLiteral 2:23-2:24
+          ';' 2:25-2:25
+  EOF 3:1-3:1

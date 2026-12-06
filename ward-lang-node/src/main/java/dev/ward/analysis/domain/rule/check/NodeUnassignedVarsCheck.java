@@ -30,6 +30,9 @@ public final class NodeUnassignedVarsCheck implements RuleCheck {
   private static final String VAR_MODIFIER = "varModifier";
   private static final String DECLARATION = "variableDeclaration";
   private static final String CONST = "const";
+  private static final String NAMESPACE = "namespaceDeclaration";
+  private static final String DECLARE = "declare";
+  private static final String DECLARATION_FILE = ".d.ts";
   private static final String EQUALS = "=";
   private static final String IDENTIFIER_LEAF = "Identifier";
   private static final String ASSIGNABLE = "assignable";
@@ -61,7 +64,9 @@ public final class NodeUnassignedVarsCheck implements RuleCheck {
   ) {
     final UnitScopes scopes = view.scopes();
     final Map<Integer, Span> declarators = new HashMap<>();
-    collectDeclarators(root, declarators);
+    if (!unit.path().endsWith(DECLARATION_FILE)) {
+      collectDeclarators(root, declarators);
+    }
     final List<RuleMatch> matches = new ArrayList<>();
     for (final Span identifier : declarators.values()) {
       findBinding(scopes, identifier.startOffset())
@@ -75,6 +80,9 @@ public final class NodeUnassignedVarsCheck implements RuleCheck {
   }
 
   private static void collectDeclarators(final SyntaxNode node, final Map<Integer, Span> out) {
+    if (isAmbient(node)) {
+      return;
+    }
     if ((VARIABLE_LIST.equals(node.kind()) || VARIABLE_STATEMENT.equals(node.kind()))
         && isVariableNode(node)) {
       for (final SyntaxNode declaration : declarations(node)) {
@@ -82,6 +90,13 @@ public final class NodeUnassignedVarsCheck implements RuleCheck {
       }
     }
     node.children().forEach(child -> collectDeclarators(child, out));
+  }
+
+  /** A {@code declare} variable, module or global block holds names that are never assigned here. */
+  private static boolean isAmbient(final SyntaxNode node) {
+    return (VARIABLE_STATEMENT.equals(node.kind()) || NAMESPACE.equals(node.kind()))
+        && node.children().stream()
+            .anyMatch(child -> child.children().isEmpty() && DECLARE.equals(LeafText.of(child)));
   }
 
   /** The declarations of a list, or of a statement's lists; the modifier may sit on either. */

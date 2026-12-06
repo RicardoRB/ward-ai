@@ -18,4 +18,12 @@ public final class NodeModuleResolver {
   public Optional<String> resolve(final String from, final String specifier) {
     return specifiers.resolve(from, new NodeReference("static", specifier));
   }
+
+  /**
+   * Tells whether {@code specifier}, written in {@code from}, matches a {@code paths} alias of the
+   * nearest TypeScript config, whether or not a file exists behind it.
+   */
+  public boolean declaresAlias(final String from, final String specifier) {
+    return specifiers.declaresAlias(from, specifier);
+  }
 }

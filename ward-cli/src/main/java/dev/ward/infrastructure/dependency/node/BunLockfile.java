@@ -15,11 +15,11 @@ import java.util.Set;
 
 /**
  * Reads the text {@code bun.lock} (JSON with comments and trailing commas, {@code lockfileVersion}
- * 0 and 1). A package is {@code "key": ["name@version", registry, {dependencies}, integrity]}; a
+ * 0, 1 and 2). A package is {@code "key": ["name@version", registry, {dependencies}, integrity]}; a
  * key that holds the requiring package's key before the name is a nested copy.
  */
 final class BunLockfile {
-  private static final Set<Integer> VERSIONS = Set.of(0, 1);
+  private static final Set<Integer> VERSIONS = Set.of(0, 1, 2);
   private static final List<String> EDGES =
       List.of("dependencies", "optionalDependencies", "peerDependencies");
   private static final List<String> NON_RELEASE =

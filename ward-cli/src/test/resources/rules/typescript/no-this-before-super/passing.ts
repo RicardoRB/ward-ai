@@ -9,3 +9,9 @@ class E {
     this.y = 1;
   }
 }
+class F extends G {
+  x: number;
+  constructor(a: number) {
+    super(a), this.x = 1;
+  }
+}

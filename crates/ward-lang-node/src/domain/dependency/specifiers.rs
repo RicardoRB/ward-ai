@@ -38,6 +38,20 @@ pub fn resolve(layout: &NodeProjectLayout, from: &str, kind: &str, specifier: &s
     via_tsconfig(layout, from, specifier).or_else(|| via_package(layout, kind == REQUIRE, specifier))
 }
 
+/// Whether the nearest config of `from` has a `paths` pattern that matches `specifier`, whether or
+/// not a file exists behind it. A pattern that is only wildcards matches every package, so it is no
+/// alias.
+#[must_use]
+pub fn declares_alias(layout: &NodeProjectLayout, from: &str, specifier: &str) -> bool {
+    nearest(layout, parent(from)).is_some_and(|config| {
+        config
+            .paths
+            .iter()
+            .filter(|(pattern, _)| !pattern.replace(WILDCARD, "").is_empty())
+            .any(|(pattern, _)| capture(pattern, specifier).is_some())
+    })
+}
+
 fn is_relative(specifier: &str) -> bool {
     specifier.starts_with("./") || specifier.starts_with("../") || specifier == "." || specifier == ".."
 }

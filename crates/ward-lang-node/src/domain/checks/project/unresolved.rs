@@ -1,10 +1,10 @@
-//! Reports a relative import, re-export or require that names no file of the project, as knip
-//! reports an unresolved import. A file counts when it exists, whatever its language, so an import
+//! Reports a relative or `paths`-alias import, re-export or require that names no file of the
+//! project, as knip reports an unresolved import. A file counts when it exists, whatever its language, so an import
 //! of a `.vue` file or a stylesheet resolves. A specifier through a hidden folder or build output
 //! (`node_modules`, `dist`, ...) is not checked, since those files are not analysed.
 //!
-//! shortcut: resolves relative specifiers against the project's files and the module resolver's
-//! extension and index rules, without tsconfig paths or package exports; upgrade by passing the
+//! shortcut: resolves specifiers against the project's files and the module resolver's extension
+//! and index rules, without package exports or `baseUrl`-only imports; upgrade by passing the full
 //! project layout to the check.
 
 use super::reported;
@@ -45,11 +45,11 @@ impl ProjectCheck for UnresolvedImportCheck {
     ) -> Vec<ProjectMatch> {
         let mut known: BTreeSet<String> = trees.keys().cloned().collect();
         known.extend(files.existing_paths().into_iter().map(str::to_owned));
-        let resolver = ModuleResolver::new(known);
+        let resolver = ModuleResolver::of_project(known, files);
         let mut found = Vec::new();
         for (path, tree) in trees {
             for module in scan(tree).specifiers {
-                if is_checked(&module.specifier)
+                if is_checked(&resolver, path, &module.specifier)
                     && resolver.resolve(path, &module.specifier).is_none()
                 {
                     found.push(reported(
@@ -65,9 +65,11 @@ impl ProjectCheck for UnresolvedImportCheck {
     }
 }
 
-/// A relative specifier whose every folder is known: not hidden, and not build output.
-fn is_checked(specifier: &str) -> bool {
-    specifier.starts_with(RELATIVE) && !specifier.split('/').any(is_unknown)
+/// A relative specifier, or one that a tsconfig `paths` alias claims, whose every folder is known:
+/// not hidden, and not build output.
+fn is_checked(resolver: &ModuleResolver, path: &str, specifier: &str) -> bool {
+    (specifier.starts_with(RELATIVE) || resolver.declares_alias(path, specifier))
+        && !specifier.split('/').any(is_unknown)
 }
 
 fn is_unknown(segment: &str) -> bool {

@@ -517,8 +517,11 @@ impl B<'_, '_> {
                 statement(e)
             }
             "type_alias_declaration" => {
-                // `declare type`: no grammar rule takes it; keep the alias.
-                statement(self.type_alias(inner, None))
+                let mut alias = self.type_alias(inner, None);
+                if let J::R(_, children) = &mut alias {
+                    children.insert(0, self.lit(declare));
+                }
+                statement(alias)
             }
             _ => statement(self.lit(declare)),
         }

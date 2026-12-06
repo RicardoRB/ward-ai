@@ -23,6 +23,17 @@ use ward_analysis_api::domain::scope::{
     BUILTIN_ID, BindingFlag, BindingKind, ClassScopes, ImportOrigin, ScopeBuilder, UnitScopes,
 };
 
+/// The imported names of `tree` as `(local, member, module)`, as 0.12.x `NodeImportBindings` gives
+/// them.
+#[must_use]
+pub fn import_bindings(tree: &SyntaxNode) -> Vec<(String, String, String)> {
+    ImportScan::of(tree)
+        .bindings
+        .into_iter()
+        .map(|binding| (crate::domain::syntax::text(binding.local), binding.member, binding.specifier))
+        .collect()
+}
+
 /// The scopes of TypeScript and JavaScript files, over the globals of their environments.
 #[derive(Clone)]
 pub struct NodeScopes {
