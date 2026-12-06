@@ -25,6 +25,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      # The Java and Kotlin type tests read the JDK's class files (members, annotations), and the
+      # goldens match Temurin 25.0.5, so every job that runs tests uses the same JDK on every OS.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25.0.5'
       - name: Toolchain from rust-toolchain.toml
         run: rustup show active-toolchain || rustup toolchain install
       - uses: actions/cache@v4
@@ -42,6 +48,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      # The Java and Kotlin type tests read the JDK's class files (members, annotations), and the
+      # goldens match Temurin 25.0.5, so every job that runs tests uses the same JDK on every OS.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25.0.5'
       - name: Toolchains (branch coverage needs nightly)
         run: |
           rustup show active-toolchain || rustup toolchain install
@@ -75,6 +87,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # The Java and Kotlin type tests read the JDK's class files (members, annotations), and the
+      # goldens match Temurin 25.0.5, so every job that runs tests uses the same JDK on every OS.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25.0.5'
       - run: rustup show active-toolchain || rustup toolchain install
       - run: cargo install --locked cargo-mutants@27.1.0
       - name: Diff of this change
