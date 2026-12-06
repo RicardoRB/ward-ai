@@ -108,12 +108,13 @@ final class SpectralParitySmokeTest {
       throws IOException, InterruptedException {
     final String id = row.counterparts().get("spectral").getFirst();
     final String ruleId = binary ? row.idFor(AnalysisLanguage.OPENAPI) : "";
+    final WardSide ward = new WardSide(directory, ruleId);
     final List<String> lines = new ArrayList<>();
     try (Stream<Path> files = Files.list(directory)) {
       for (final Path file : files.sorted().toList()) {
         final String name = file.getFileName().toString();
         if (name.startsWith("violating") || name.startsWith("passing")) {
-          final String kind = kind(install, id, new WardSide(directory, ruleId), file);
+          final String kind = kind(install, id, ward, file);
           if (!kind.isEmpty()) {
             lines.add(row.name() + "\t" + name + "\t" + kind);
           }
