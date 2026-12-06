@@ -6,6 +6,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNo
 use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
 use ward_analysis_api::domain::types::{CallTarget, FactKind, Nullness, TypeRef, UnitTypeFacts};
 use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmLibrary};
 use ward_lang_jvm::infrastructure::types::JdkImage;
 
@@ -38,7 +39,7 @@ impl Probe {
             let other = SourceUnit::new(&path, AnalysisLanguage::Java, *source).expect("unit");
             trees.insert(path, JavaFrontend.parse(&other).tree);
         }
-        Self { text: text.to_owned(), unit, facts: JavaTypeFacts::of(library, trees) }
+        Self { text: text.to_owned(), unit, facts: JavaTypeFacts::new(library, Arc::new(KotlinFrontend)).of(trees, &BTreeMap::new()) }
     }
 
     /// The span of the last occurrence of `token`.

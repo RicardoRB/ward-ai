@@ -8,7 +8,6 @@ use ward_analysis_api::domain::types::ConstantValue;
 
 const MAGIC: u32 = 0xCAFE_BABE;
 const INTERFACE: u16 = 0x0200;
-const SYNTHETIC: u16 = 0x1000;
 const ANNOTATION: u16 = 0x2000;
 const ENUM: u16 = 0x4000;
 
@@ -144,7 +143,7 @@ pub(super) fn read(bytes: &[u8]) -> Option<JvmClass> {
     let mut class = JvmClass {
         kind: kind_of(access, superclass.as_ref()),
         access,
-        superclass: superclass.filter(|_| access & INTERFACE == 0),
+        superclass,
         interfaces,
         type_params: Vec::new(),
         fields,
@@ -196,9 +195,7 @@ fn members<T>(
         let name = pool.utf8(reader.u2()?)?.to_owned();
         let descriptor = pool.utf8(reader.u2()?)?.to_owned();
         let attributes = attributes(reader, pool)?;
-        if access & SYNTHETIC == 0 && name != "<clinit>" {
-            found.extend(read_one(pool, access, &name, &descriptor, &attributes));
-        }
+        found.extend(read_one(pool, access, &name, &descriptor, &attributes));
     }
     Some(found)
 }
@@ -253,7 +250,7 @@ fn apply(class: &mut JvmClass, attributes: &Attributes<'_>, pool: &Pool) {
     if let Some(written) = signature_of(pool, attributes) {
         let mut signature = Signature::new(&written);
         class.type_params = signature.type_params();
-        class.superclass = signature.ty().filter(|_| class.access & INTERFACE == 0);
+        class.superclass = signature.ty().filter(|_| class.superclass.is_some());
         class.interfaces = std::iter::from_fn(|| signature.ty()).collect();
     }
     class.annotations = annotations_of(pool, attribute(attributes, "RuntimeVisibleAnnotations"), &mut class.annotation_values);

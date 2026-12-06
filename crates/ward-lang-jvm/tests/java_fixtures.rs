@@ -20,6 +20,7 @@ use ward_analysis_engine::domain::rule::{
     OptionValue, RuleCapability, RuleDefinition, apply_options,
 };
 use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_frontend::infrastructure::kotlin::KotlinFrontend;
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_jvm::domain::flow::JavaControlFlow;
 use ward_lang_jvm::domain::types::JavaTypeFacts;
@@ -175,7 +176,7 @@ fn native_facts(unit: &SourceUnit) -> Arc<dyn TypeFacts> {
     let tree = JavaFrontend.parse(unit).tree;
     let library = Arc::new(JdkImage::from_environment().expect("a JDK to read classes from"));
     let trees = BTreeMap::from([(unit.path().to_owned(), tree)]);
-    Arc::new(JavaTypeFacts::of(library, trees))
+    Arc::new(JavaTypeFacts::new(library, Arc::new(KotlinFrontend)).of(trees, &BTreeMap::new()))
 }
 
 fn positions(
