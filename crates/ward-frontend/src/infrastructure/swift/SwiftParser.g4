@@ -433,6 +433,7 @@ generic_parameter
     | type_name ':' type_identifier
     | type_name ':' '~' type_identifier
     | type_name ':' protocol_composition_type
+    | type_name ':' 'Any'
     ;
 
 generic_where_clause

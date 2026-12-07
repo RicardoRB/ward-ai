@@ -156,3 +156,13 @@ fn an_existential_type_may_be_parenthesized_in_an_expression() {
     );
     rejected("let t = (any Named.self\n");
 }
+
+#[test]
+fn a_generic_parameter_may_be_constrained_to_any() {
+    let text = "protocol Item { associatedtype Value }\nfinal class Source {\n  public final func prepend<\n    Cell: Item,\n    Value: Any\n  >\n  (value: Value, cellClass _: Cell.Type, section: Int) -> Int\n    where\n    Cell.Value == Value {\n    return section\n  }\n}\n";
+    assert_eq!(
+        shapes(text, "generic_parameter"),
+        [vec!["type_name", "':'", "type_identifier"], vec!["type_name", "':'", "'Any'"]]
+    );
+    rejected("func prepend<Cell: Item(x: Int) {}\n");
+}
