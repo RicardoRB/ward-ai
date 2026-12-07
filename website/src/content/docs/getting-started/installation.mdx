@@ -3,9 +3,17 @@ title: Installation
 description: Install the Ward native binary or build it from source.
 ---
 
-Ward supports Java/Maven, Java/Kotlin Gradle, TypeScript, and JavaScript projects. The native binary
-needs no JVM or Node.js runtime for Ward itself; the executable jar requires JDK 25. Node projects need
-Node 22 or 24 and their package manager (npm, pnpm, Yarn, or Bun) on `PATH` for the gates to run.
+Ward is one native executable, `ward` (`ward.exe` on Windows). It needs no JVM, Node.js, or Python
+runtime of its own. The gates of your project still run your project's tools: a Java or Kotlin
+project needs its JDK and Maven or Gradle (or their wrappers), and a Node project needs Node 22 or 24
+and its package manager (npm, pnpm, Yarn, or Bun) on `PATH`. See
+[supported projects](/#supported-projects) for every language.
+
+For Java and Kotlin, Ward's type-aware rules read the JDK class library from the `lib/modules` image
+of an installed JDK: the one `JAVA_HOME` names, else the `java` on `PATH`, else the one
+`/usr/libexec/java_home` reports on macOS. Ward only reads that file; it never starts `java` or
+`javac`. Without a JDK, those rules are not run; see
+[native type resolution](/commands/doctor/#native-type-resolution).
 
 ## Installation video
 
@@ -30,9 +38,8 @@ verifies its SHA-256 checksum, and installs it as `ward` in `~/.local/bin`. The 
 archives and can't be installed with the script. If that directory is not on your
 `PATH`, the script prints the line to add to your shell profile. It supports Linux x86_64 and
 aarch64, macOS (Apple Silicon and Intel), and Git Bash on Windows, where it installs `ward.exe` and
-needs `unzip`. Linux aarch64 and macOS Intel binaries exist from `v0.13.0`; on an older release, or
-an Intel Mac that must stay on one, [build the JAR from source](#build-from-source) and run it on
-JDK 25.
+needs `unzip`. Linux aarch64 and macOS Intel binaries exist from `v0.13.0`. The Linux binaries are
+statically linked, so they also run on distributions without glibc, such as Alpine.
 
 When it finishes, the script prints the command that installs the Ward
 [agent skills](/integrations/agent-skills/). It only prints the command and does not run it:
@@ -110,23 +117,19 @@ in a directory on your `PATH`.
 
 ## Build from source
 
-Requires JDK 25. Maven is provided by the repository wrapper.
+Ward is a Rust workspace. Install [rustup](https://rustup.rs); it reads `rust-toolchain.toml` and
+installs the pinned Rust release on the first build. A C compiler is also needed, because the
+parsers include C code (on macOS, the Xcode Command Line Tools).
 
 ```bash
 git clone https://github.com/RicardoRB/ward-ai.git
 cd ward-ai
-./mvnw package
-java -jar ward-cli/target/ward.jar --version
+cargo build --release -p ward-cli
+target/release/ward --version
 ```
 
-To build the native binary `ward-cli/target/ward`, use GraalVM 25.5:
+The binary is `target/release/ward` (`target\release\ward.exe` on Windows). Copy it to a
+directory on your `PATH`.
 
-```bash
-./mvnw -Pnative -DskipTests native:compile
-```
-
-Picocli's annotation processor generates the native reflection metadata during compilation. New CLI
-commands and options are included from their annotations; no manual command metadata entry is needed.
-
-Agent integrations invoke `ward` by name, so the binary (or a wrapper script that runs the jar)
-must be on `PATH`. See [quick start](/getting-started/quick-start/) to run your first check.
+Agent integrations and Git hooks invoke `ward` by name, so the binary must be on `PATH`. See
+[quick start](/getting-started/quick-start/) to run your first check.

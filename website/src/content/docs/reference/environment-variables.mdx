@@ -1,37 +1,27 @@
 ---
 title: Environment variables
-description: Environment variables that change Ward's behavior, including the update check.
+description: Environment variables that change Ward's behavior, including the release check of doctor.
 ---
 
 | Variable | Effect |
 |---|---|
-| `WARD_NO_UPDATE_CHECK` | Any non-empty value turns the update check off, including the `ward` finding in `doctor`. |
-| `CI` | Any non-empty value turns off the automatic update check. `doctor` still checks. |
-| `XDG_CACHE_HOME` | Base directory for the update-check cache. Defaults to `~/.cache`. |
+| `WARD_JOBS` | Default for `ward check --jobs`: a number of threads, or `auto`. The option wins. See [Parallel analysis](/commands/check/#parallel-analysis). |
+| `WARD_NO_UPDATE_CHECK` | Any non-empty value turns off the release lookup of the `ward` finding in `doctor`. |
+| `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` | Proxy for Ward's own HTTPS requests. `NO_PROXY` lists the hosts that bypass it. Lower-case names are read too. |
 
-## Update check
+## Release check
 
-After an interactive command finishes, Ward may print one line to stderr when a newer release
-exists:
+`ward doctor` compares the running version with the latest GitHub release and reports the result as
+its `ward` finding. When a newer release exists, the finding is a warning that shows how to update:
 
 ```text
-ward: v0.11.4 is available (you have v0.11.2). Update: curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh | sh
+[WARNING] ward          v0.13.1 is available (you have v0.13.0). Update: curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh | sh
 ```
 
 On Windows the line shows
-`irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex` instead. Ward never updates itself.
+`irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex` instead. Ward never
+updates itself, and no other command looks up the latest release.
 
-The check runs at most once every 24 hours. Its result is stored in
-`$XDG_CACHE_HOME/ward/update-check` (by default `~/.cache/ward/update-check`), never in the
-project. The check is skipped when:
-
-- the command is `ward hook` (agent integrations),
-- `--format` is `json` or `sarif`,
-- `--help` or `--version` is used,
-- input or output is not an interactive terminal,
-- `CI` or `WARD_NO_UPDATE_CHECK` is set,
-- the running version is a development build.
-
-The lookup gives up after two seconds. When it fails or you are offline, nothing is printed and the
-exit code is unchanged; `--verbose` shows why. Proxies are honored only through the JVM's
-`https.proxyHost` and `https.proxyPort` settings.
+The lookup is skipped for a development build and when `WARD_NO_UPDATE_CHECK` is set. It gives up
+after two seconds; when it fails or you are offline, the finding is a warning that the latest release
+could not be determined, and the exit code is unchanged.
