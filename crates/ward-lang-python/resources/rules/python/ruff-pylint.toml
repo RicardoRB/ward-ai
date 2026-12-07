@@ -397,7 +397,7 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["import_as_name", "dotted_as_name"]
+kinds = ["dotted_as_name"]
 text = "^([A-Za-z_]\\w*)as\\1$"
 message = "import alias repeats the imported name"
 '''
