@@ -215,6 +215,18 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:cargo/derive_arbitrary@1.5.0",
+      "name": "derive_arbitrary",
+      "version": "1.5.0",
+      "purl": "pkg:cargo/derive_arbitrary@1.5.0",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:cargo/digest@0.10.7",
       "name": "digest",
       "version": "0.10.7",
@@ -473,6 +485,18 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:cargo/proc-macro2@1.0.107",
+      "name": "proc-macro2",
+      "version": "1.0.107",
+      "purl": "pkg:cargo/proc-macro2@1.0.107",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:cargo/quick-xml@0.42.0",
       "name": "quick-xml",
       "version": "0.42.0",
@@ -482,6 +506,18 @@
           "license": {
             "id": "MIT"
           }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/quote@1.0.47",
+      "name": "quote",
+      "version": "1.0.47",
+      "purl": "pkg:cargo/quote@1.0.47",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
         }
       ]
     },
@@ -609,6 +645,18 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:cargo/serde_derive@1.0.229",
+      "name": "serde_derive",
+      "version": "1.0.229",
+      "purl": "pkg:cargo/serde_derive@1.0.229",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:cargo/serde_json@1.0.154",
       "name": "serde_json",
       "version": "1.0.154",
@@ -692,6 +740,18 @@
           "license": {
             "id": "BSD-3-Clause"
           }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/syn@3.0.10",
+      "name": "syn",
+      "version": "3.0.10",
+      "purl": "pkg:cargo/syn@3.0.10",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
         }
       ]
     },
@@ -864,6 +924,18 @@
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/unicode-ident@1.0.27",
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "purl": "pkg:cargo/unicode-ident@1.0.27",
+      "licenses": [
+        {
+          "expression": "(MIT OR Apache-2.0) AND Unicode-3.0"
         }
       ]
     },
@@ -1833,6 +1905,10 @@
       "dependsOn": []
     },
     {
+      "ref": "pkg:cargo/derive_arbitrary@1.5.0",
+      "dependsOn": []
+    },
+    {
       "ref": "pkg:cargo/digest@0.10.7",
       "dependsOn": []
     },
@@ -1917,7 +1993,15 @@
       "dependsOn": []
     },
     {
+      "ref": "pkg:cargo/proc-macro2@1.0.107",
+      "dependsOn": []
+    },
+    {
       "ref": "pkg:cargo/quick-xml@0.42.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/quote@1.0.47",
       "dependsOn": []
     },
     {
@@ -1961,6 +2045,10 @@
       "dependsOn": []
     },
     {
+      "ref": "pkg:cargo/serde_derive@1.0.229",
+      "dependsOn": []
+    },
+    {
       "ref": "pkg:cargo/serde_json@1.0.154",
       "dependsOn": []
     },
@@ -1986,6 +2074,10 @@
     },
     {
       "ref": "pkg:cargo/subtle@2.6.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/syn@3.0.10",
       "dependsOn": []
     },
     {
@@ -2038,6 +2130,10 @@
     },
     {
       "ref": "pkg:cargo/typenum@1.20.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/unicode-ident@1.0.27",
       "dependsOn": []
     },
     {

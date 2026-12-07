@@ -1,4 +1,7 @@
-Lists of 130 third-party dependencies.
+Lists of 136 third-party dependencies.
+
+(MIT OR Apache-2.0) AND Unicode-3.0
+    unicode-ident:1.0.27 [cargo]
 
 0BSD OR MIT OR Apache-2.0
     adler2:2.0.1 [cargo]
@@ -107,6 +110,7 @@ MIT OR Apache-2.0
     crc32fast:1.5.6 [cargo]
     crossbeam-utils:0.8.23 [cargo]
     crypto-common:0.1.7 [cargo]
+    derive_arbitrary:1.5.0 [cargo]
     digest:0.10.7 [cargo]
     errno:0.3.15 [cargo]
     find-msvc-tools:0.1.17 [cargo]
@@ -120,17 +124,21 @@ MIT OR Apache-2.0
     log:0.4.35 [cargo]
     once_cell:1.21.4 [cargo]
     percent-encoding:2.3.2 [cargo]
+    proc-macro2:1.0.107 [cargo]
+    quote:1.0.47 [cargo]
     regex-automata:0.4.19 [cargo]
     regex-syntax:0.8.12 [cargo]
     regex:1.13.2 [cargo]
     rustls-pki-types:1.16.0 [cargo]
     serde:1.0.229 [cargo]
     serde_core:1.0.229 [cargo]
+    serde_derive:1.0.229 [cargo]
     serde_json:1.0.154 [cargo]
     serde_spanned:1.1.3 [cargo]
     sha2:0.10.9 [cargo]
     shlex:2.0.1 [cargo]
     streaming-iterator:0.1.9 [cargo]
+    syn:3.0.10 [cargo]
     toml:0.9.12+spec-1.1.0 [cargo]
     toml_datetime:0.7.5+spec-1.1.0 [cargo]
     toml_parser:1.1.7+spec-1.1.0 [cargo]
@@ -1218,6 +1226,12 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+================================================================
+Unicode-3.0
+================================================================
+
+The text of Unicode-3.0 is not bundled with Ward.
 
 ================================================================
 Unlicense

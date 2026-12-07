@@ -28,7 +28,7 @@ impl ToolchainDependencies {
             BuildTool::Gradle => Box::new(GradleDependencySource::new(Rc::clone(&self.runner), self.offline)),
             BuildTool::Npm | BuildTool::Pnpm | BuildTool::Yarn | BuildTool::Bun => Box::new(NodeDependencySource),
             BuildTool::Uv | BuildTool::Poetry | BuildTool::Pip => Box::new(PythonDependencySource),
-            BuildTool::Cargo => Box::new(CargoDependencySource::default()),
+            BuildTool::Cargo => Box::new(CargoDependencySource),
             BuildTool::SwiftPm | BuildTool::Xcode => Box::new(SwiftDependencySource),
             BuildTool::Dotnet => Box::new(DotnetDependencySource),
         }
@@ -42,7 +42,7 @@ impl DependencySource for ToolchainDependencies {
             return Ok(own);
         }
         // A repository that holds Rust crates next to another build tool ships them too.
-        let rust = CargoDependencySource::default().read(&Project { build_tool: BuildTool::Cargo, ..project.clone() })?;
+        let rust = CargoDependencySource.read(&Project { build_tool: BuildTool::Cargo, ..project.clone() })?;
         Ok(DependencyInventory::new(own.modules.into_iter().chain(rust.modules).collect()))
     }
 }

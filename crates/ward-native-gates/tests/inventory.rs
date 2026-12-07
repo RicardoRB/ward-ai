@@ -92,7 +92,7 @@ fn node_fixtures_of_every_package_manager_equal_expected() {
 fn cargo_fixtures_equal_expected() {
     for name in ["cargo", "cargo-workspace"] {
         let project = Project::new(fixtures().join(name), BuildTool::Cargo, false);
-        assert_eq!(render(&CargoDependencySource::with_cargo_home(std::path::PathBuf::from("/nonexistent-ward-cargo-home")).read(&project).expect("inventory")), expected(name), "{name}");
+        assert_eq!(render(&CargoDependencySource.read(&project).expect("inventory")), expected(name), "{name}");
     }
 }
 

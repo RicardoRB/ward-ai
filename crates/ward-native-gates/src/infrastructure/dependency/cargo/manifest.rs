@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use toml::{Table, Value};
 
 pub const MANIFEST: &str = "Cargo.toml";
-const TABLES: [(&str, DependencyScope); 3] = [("dependencies", DependencyScope::Runtime), ("build-dependencies", DependencyScope::Development), ("dev-dependencies", DependencyScope::Test)];
+const TABLES: [(&str, DependencyScope); 3] = [("dependencies", DependencyScope::Runtime), ("build-dependencies", DependencyScope::Runtime), ("dev-dependencies", DependencyScope::Test)];
 
 #[derive(Debug, Clone)]
 pub struct CargoManifest {
@@ -97,7 +97,7 @@ mod tests {
         let manifest = CargoManifest::read(&dir, &dir).unwrap();
         let _ = fs::remove_dir_all(&dir);
         let declared: Vec<String> = manifest.declared.iter().map(|(name, scope)| format!("{name}:{}", scope.name())).collect();
-        assert_eq!(declared, ["serde-json:runtime", "real-name:runtime", "cc:development", "tempfile:test", "libc:runtime"]);
+        assert_eq!(declared, ["serde-json:runtime", "real-name:runtime", "cc:runtime", "tempfile:test", "libc:runtime"]);
     }
 
     #[test]
