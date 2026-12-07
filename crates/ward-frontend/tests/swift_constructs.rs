@@ -117,3 +117,11 @@ fn an_implicit_member_may_be_named_by_a_keyword() {
     assert!(members.contains(&vec!["'.'".to_string(), "'let'".to_string()]), "{members:?}");
     rejected("let x = t == .keyword(.)\n");
 }
+
+#[test]
+fn a_key_path_may_start_with_a_labeled_subscript() {
+    let text = "struct Dict { subscript(id id: Int) -> Int? { nil } }\nfunc scope<R, V>(_ r: R, _ p: KeyPath<R, V>) {}\nfunc h(d: Dict) { scope(d, \\.[id: 1]) }\n";
+    assert_eq!(shapes(text, "key_path_component"), [["'.'", "key_path_postfix"]]);
+    assert_eq!(shapes(text, "key_path_postfix"), [["'['", "function_call_argument_list", "']'"]]);
+    rejected("let p = \\.[id: 1\n");
+}

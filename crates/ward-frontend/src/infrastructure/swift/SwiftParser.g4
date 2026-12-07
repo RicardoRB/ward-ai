@@ -1510,11 +1510,13 @@ key_path_literal
 // \.self, \.first?.name and \.items[0]
 key_path_component
     : '.' (declaration_identifier | 'self' | Pure_decimal_digits | Decimal_literal) key_path_postfix*
+    | '.' key_path_postfix+ // `\.[id: 1]`
     ;
 
 key_path_postfix
     : {SwiftSupport.isPostfixOp(_input)}? ('?' | '!')
     | {SwiftLookahead.isOnSameLine(_input)}? '[' expression_list ','? ']'
+    | {SwiftLookahead.isOnSameLine(_input)}? '[' function_call_argument_list ','? ']'
     ;
 
 // GRAMMAR OF A POSTFIX EXPRESSION (inlined many rules from spec to avoid indirect left-recursion)
