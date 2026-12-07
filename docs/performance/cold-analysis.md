@@ -1,5 +1,8 @@
 # Cold analysis cost on this repository
 
+> Historical note: this page describes Ward 0.12.x, the Java implementation built with Maven.
+> Since 0.13.0 Ward is one native Rust binary, built and tested with Cargo (see CONTRIBUTING.md).
+
 Numbers for #569: what a cold run of Ward's own checks costs on this repository, where the time
 goes, and what the fixes of the OpenSpec change `speed-up-cold-analysis` gained. Measured on
 2026-11-15.

@@ -18,6 +18,10 @@ description: Ward process exit status meanings.
 | `doctor` | No `ERROR` findings | — | At least one `ERROR` finding |
 | `loop` | `PASSED` | Any other terminal state | Invalid usage |
 | `hook claude-code` | Gates passed; always for `Stop` events | — | Gates failed or could not run (reported to the agent on stderr) |
+| `format` | Formatted or already formatted | With `--check`: a file needs formatting | A file was refused, or Ward could not run |
+| `rules` | Listed, shown, or written | — | Unknown rule id or filter, or invalid configuration |
+| `vulnerabilities update` | Databases current | — | A download failed, or no project |
+| `sbom`, `licenses` | Written | — | Could not run, for example an unusable dependency inventory |
 
 For scripts, combine the exit status with `check --format json` to inspect individual results.
 JSON mode keeps stdout machine-readable; diagnostics are written to stderr.

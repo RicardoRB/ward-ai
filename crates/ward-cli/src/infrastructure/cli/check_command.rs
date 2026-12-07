@@ -59,7 +59,9 @@ pub fn run(argv: &[String], env: &Environment, services: &Services, out: &mut dy
     if parsed.verbose {
         log(err, "event=command-start command=ward");
     }
+    let skip = super::update_notice::skip_reason(&parsed.action);
     let code = dispatch(parsed.action, env, services, out, err);
+    super::update_notice::print(skip, &services.doctor.notice, err);
     if parsed.verbose {
         log(err, &format!("event=command-complete status=completed exit={code}"));
     }

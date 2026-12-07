@@ -88,9 +88,9 @@ jobs:
           set -euo pipefail
           archive="ward-${{ matrix.platform }}.tar.gz"
           mkdir package
-          cp "target/${{ matrix.target }}/release/ward" LICENSE NOTICE package/
+          cp "target/${{ matrix.target }}/release/ward" LICENSE NOTICE compliance/THIRD-PARTY-LICENSES package/
           chmod +x package/ward
-          COPYFILE_DISABLE=1 tar -C package -czf "$archive" ward LICENSE NOTICE
+          COPYFILE_DISABLE=1 tar -C package -czf "$archive" ward LICENSE NOTICE THIRD-PARTY-LICENSES
           shasum -a 256 "$archive" > "$archive.sha256"
 
       - name: Pack Windows release asset
@@ -99,7 +99,7 @@ jobs:
         run: |
           $archive = "ward-${{ matrix.platform }}.zip"
           New-Item -ItemType Directory package | Out-Null
-          Copy-Item "target/${{ matrix.target }}/release/ward.exe", LICENSE, NOTICE package
+          Copy-Item "target/${{ matrix.target }}/release/ward.exe", LICENSE, NOTICE, compliance/THIRD-PARTY-LICENSES package
           Compress-Archive -Path "package/*" -DestinationPath $archive
           $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
           "$hash  $archive" | Out-File "$archive.sha256" -Encoding ascii

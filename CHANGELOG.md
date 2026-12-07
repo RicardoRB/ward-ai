@@ -6,7 +6,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Ward is in alpha, so minor versions may
 still change behavior. Breaking changes are called out under **Changed**.
 
-## [Unreleased]
+## [0.13.0] - Unreleased
+
+Ward is now a single native Rust binary. It needs no JVM to run, starts at once, and is built and
+released from the Cargo workspace; the Java implementation, the jar and the GraalVM native image are
+gone (#1060). The rules, presets, configuration files and command line stay the same, and the rule
+fixtures give the same findings as 0.12.4.
+
+### Changed
+
+- **Ward is one native executable per platform**, downloaded from the release archives. Running it
+  no longer needs Java 25 or `java -jar`. Ward still configures and checks Java, Kotlin, Maven and
+  Gradle projects as before.
+- **`--jobs` defaults to `auto`.** The `ward` check analyzes files on one thread per
+  processor unless `--jobs` or `WARD_JOBS` says otherwise, and the checks of a run now run one after
+  another. In 0.12.x the default was 1, and `--jobs` also ran several checks at once.
+- **Multi-module projects are analysed in full.** 0.12.x looked up classes and `package-info.java`
+  only under `<root>/src/{main,test}/java`, so the types of other modules were unknown to the rules
+  that need them. 0.13.0 resolves them in every module, so it may report real findings in a
+  multi-module build that 0.12.x missed.
+- The update check after interactive commands works as in 0.12.x (at most one lookup a day, cached
+  in `~/.cache/ward/update-check`, off with `WARD_NO_UPDATE_CHECK`, in CI and without a terminal),
+  and `ward check --offline` now turns it off too.
+- Proxies are read from `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and `NO_PROXY` instead of the JVM's
+  `https.proxyHost` settings.
+- The rule pairs that contradict each other are listed in
+  `crates/ward-analysis-engine/resources/rule-conflicts.txt`. A `ward-rules.toml` that selects both
+  rules of a pair, such as `java.array-trailing-comma` and `java.no-array-trailing-comma`, is still
+  rejected with a message that names the pair and says why no code passes both (#711).
 
 ### Fixed
 

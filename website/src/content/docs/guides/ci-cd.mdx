@@ -48,8 +48,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Use the runtime required by your project. This is not required by
-      # the Ward native binary itself.
+      # Use the runtime required by your project. The Ward binary itself
+      # needs no runtime.
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -382,8 +382,8 @@ code findings:
 | Every run downloads the vulnerability databases again | The cache is saved only when the job succeeds, and a gate failed | Restore and save `.ward/cache/vulnerabilities` in separate steps and run the save step on failure (`if: always()`) |
 | A gate reports `UNAVAILABLE` | Its tool is not installed on the runner | Install the tool in an earlier step; Ward never installs tools |
 
-Install Ward with the verified installer rather than building it from source in CI: the native
-binary needs no JDK and starts faster.
+Install Ward with the verified installer rather than building it from source in CI: the release
+binary needs no Rust toolchain and installs in seconds.
 
 ## Missing tools and JDK mismatch
 
