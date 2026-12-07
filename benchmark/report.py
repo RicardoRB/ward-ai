@@ -1,0 +1,206 @@
+"""Writes benchmark/rust-vs-0.12.md from the results of rust-vs-0.12.sh (stdout).
+
+usage: report.py <results-dir> <sources-dir>
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+RESULTS = Path(sys.argv[1])
+SRC = Path(sys.argv[2])
+TOOLS = ["native", "jar", "rust"]
+LABEL = {"native": "0.12 native", "jar": "0.12 jar", "rust": "Rust"}
+MEASURES = [
+  ("gate-cold", "`ward check --gate ward`, cold"),
+  ("gate-cached", "`ward check --gate ward`, cached"),
+  ("format", "`ward format --check`"),
+  ("pre-commit", "`ward check --profile pre-commit`"),
+]
+
+def machine():
+  info = {}
+  for line in (RESULTS / "machine.txt").read_text().splitlines():
+    key, _, value = line.partition("=")
+    info[key] = value
+  return info
+
+def timing(path):
+  if not path.exists():
+    return None
+  result = json.loads(path.read_text())["results"][0]
+  if "summary" in result:  # hyperfine 1.21 and later
+    w = result["summary"]["time_wall_clock"]
+    return {k: w[k] for k in ("median", "min", "max", "stddev")} | {"times": [0] * w["count"]}
+  return result
+
+def peak_mb(path):
+  if not path.exists():
+    return None
+  text = path.read_text()
+  mac = re.search(r"(\d+)\s+maximum resident set size", text)
+  if mac:
+    return int(mac.group(1)) / 1048576
+  linux = re.search(r"Maximum resident set size \(kbytes\): (\d+)", text)
+  return int(linux.group(1)) / 1024 if linux else None
+
+def load(workload):
+  values = []
+  for f in (RESULTS / workload).glob("*.load"):
+    values.append(float(f.read_text().split()[1]))
+  return (min(values), max(values)) if values else None
+
+def seconds(r):
+  return f"{r['median']:.3f} s ({r['min']:.3f}–{r['max']:.3f}, σ {r['stddev']:.3f}, n={len(r['times'])})"
+
+def ratio(a, b):
+  return f"{a / b:.2f}" if a is not None and b else "n/a"
+
+def workload_table(w):
+  rows = [
+    "| measurement | " + " | ".join(LABEL[t] for t in TOOLS) + " | Rust/native | Rust/jar |",
+    "|---|---|---|---|---|---|",
+  ]
+  for key, title in MEASURES:
+    times = {t: timing(RESULTS / w / f"{t}-{key}.json") for t in TOOLS}
+    mems = {t: peak_mb(RESULTS / w / f"{t}-{key}.mem") for t in TOOLS}
+    if not any(times.values()):
+      continue
+    med = {t: (times[t]["median"] if times[t] else None) for t in TOOLS}
+    rows.append(
+      f"| {title}, wall time | " + " | ".join(
+        seconds(times[t]) if times[t] else "n/a" for t in TOOLS
+      ) + f" | {ratio(med['rust'], med['native'])} | {ratio(med['rust'], med['jar'])} |"
+    )
+    rows.append(
+      f"| {title}, peak memory | " + " | ".join(
+        f"{mems[t]:.0f} MB" if mems[t] is not None else "n/a" for t in TOOLS
+      ) + f" | {ratio(mems['rust'], mems['native'])} | {ratio(mems['rust'], mems['jar'])} |"
+    )
+  return "\n".join(rows)
+
+def normalized(path, root):
+  """The findings JSON with the run time zeroed and the project root replaced."""
+  if not path.exists():
+    return None
+  text = path.read_text().replace(str(root), "<root>")
+
+  def walk(v):
+    if isinstance(v, dict):
+      return {k: (0 if k == "durationMs" else walk(x)) for k, x in v.items()}
+    if isinstance(v, list):
+      return [walk(x) for x in v]
+    return v
+
+  return walk(json.loads(text))
+
+def differences(a, b, where="$", limit=8):
+  if type (a) is not type (b):
+    return [f"{where}: {a!r} != {b!r}"]
+  found = []
+  if isinstance(a, dict):
+    for k in sorted(set(a) | set(b)):
+      if k not in a or k not in b:
+        found.append(f"{where}.{k}: only in {'second' if k in b else 'first'}")
+      else:
+        found += differences(a[k], b[k], f"{where}.{k}", limit)
+  elif isinstance(a, list):
+    if len(a) != len(b):
+      found.append(f"{where}: {len(a)} items != {len(b)} items")
+    for i, (x, y) in enumerate(zip(a, b)):
+      found += differences(x, y, f"{where}[{i}]", limit)
+  elif a != b:
+    found.append(f"{where}: {str(a)[:80]!r} != {str(b)[:80]!r}")
+  return found[:limit]
+
+def count_findings(v):
+  if isinstance(v, dict):
+    return (1 if "rule" in v else 0) + sum(count_findings(x) for x in v.values())
+  if isinstance(v, list):
+    return sum(count_findings(x) for x in v)
+  return 0
+
+def compare(w):
+  """(agree, lines): do native and jar report what Rust reports on workload w?"""
+  docs = {
+    t: normalized(RESULTS / w / f"{t}-findings.json", SRC.parent / "proj" / w / t) for t in TOOLS
+  }
+  lines, agree = [], True
+  if any(d is None for d in docs.values()):
+    return False, [
+      "a program wrote no findings file: " + ", ".join(t for t, d in docs.items() if d is None)
+    ]
+  lines.append("findings: " + ", ".join(f"{LABEL[t]} {count_findings(docs[t])}" for t in TOOLS))
+  for t in ("native", "jar"):
+    diff = differences(docs[t], docs["rust"])
+    if diff:
+      agree = False
+      lines.append(f"{LABEL[t]} against Rust, first differences:")
+      lines += [f"  {d}" for d in diff]
+  return agree, lines
+
+def main():
+  m = machine()
+  out = []
+  out.append("# Rust `ward` against 0.12.x (#1078)\n")
+  out.append(
+    "Generated by `benchmark/rust-vs-0.12.sh` (report: `benchmark/report.py`). " "Ratios are Rust divided by the old program: below 1 means Rust is faster or smaller.\n"
+  )
+  out.append("## Machine and versions\n")
+  out.append(f"- Date: {m['date']}")
+  out.append(f"- OS: {m['os']}; CPU: {m['cpu']}; {m['cores']} cores; {m['memory_gb']} GB")
+  out.append(
+    f"- Load average at report time: {m['load_now']} (the load at the start of each measurement is in the table of its workload)"
+  )
+  out.append(
+    f"- 0.12 native image: `{m['native_version']}` (GraalVM, release binary), {int(m['size_native']) / 1048576:.1f} MB"
+  )
+  out.append(
+    f"- 0.12 jar: `{m['jar_version']}`, built from the release tag, run as `java -jar ward.jar` with no JVM flags, {int(m['size_jar']) / 1048576:.1f} MB; {m['java']}"
+  )
+  out.append(
+    f"- Rust: `{m['rust_version']}` at commit {m['rust_commit']}, `cargo build --release` (fat LTO, one codegen unit, stripped), {int(m['size_rust']) / 1048576:.1f} MB; {m['rustc']}"
+  )
+  out.append(
+    f"- {m['hyperfine']}; {m['runs']} timed runs and {m['warmup']} warm-up run per measurement; cell = median (min–max, σ, n = timed runs; a measurement whose first run took more than 30 s is timed 3 times). Peak memory is the maximum resident set size of one run.\n"
+  )
+  out.append("## Startup (`ward --version`, 30 runs, 3 warm-up)\n")
+  out.append("| " + " | ".join(LABEL[t] for t in TOOLS) + " | Rust/native | Rust/jar |")
+  out.append("|---|---|---|---|---|")
+  v = {t: timing(RESULTS / f"version-{t}.json") for t in TOOLS}
+  if all(v.values()):
+    ms = lambda r: f"{r['median'] * 1000:.1f} ms ({r['min'] * 1000:.1f}–{r['max'] * 1000:.1f})"
+    out.append(
+      "| " + " | ".join(
+        ms(v[t]) for t in TOOLS
+      ) + f" | {ratio(v['rust']['median'], v['native']['median'])} | {ratio(v['rust']['median'], v['jar']['median'])} |"
+    )
+  out.append("\n## Workloads\n")
+  out.append(
+    "All three programs ran the same `ward.toml` with the gates `format`, `ward`, `secrets` and `build-policy` " "(profile `pre-commit`: the first three) and the same `ward-rules.toml` (preset `standard`), on a private copy of each project. `ward` gate = `ward check --gate ward`; cold = " "`.ward/cache` removed before each run; cached = the cache filled by a run before the timed ones.\n"
+  )
+  left_out = []
+  for w in m["workloads"].split():
+    if not (RESULTS / w).is_dir():
+      left_out.append((w, ["no results"]))
+      continue
+    agree, lines = compare(w)
+    if not agree:
+      left_out.append((w, lines))
+      continue
+    out.append(f"### {w}\n")
+    out.append("Same findings from the three programs (" + lines[0] + ").\n")
+    lo = load(w)
+    if lo:
+      out.append(f"Load average at the start of the measurements: {lo[0]:.2f}–{lo[1]:.2f}.\n")
+    out.append(workload_table(w) + "\n")
+  if left_out:
+    out.append("### Left out of the speed comparison\n")
+    out.append(
+      "The programs report different findings on these workloads (or a run produced none), so they have no speed table:\n"
+    )
+    for w, lines in left_out:
+      out.append(f"- **{w}**\n\n```\n" + "\n".join(lines) + "\n```\n")
+  print("\n".join(out))
+
+main()
