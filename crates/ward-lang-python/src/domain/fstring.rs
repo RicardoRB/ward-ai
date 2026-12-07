@@ -154,7 +154,8 @@ fn identifiers(token: &[char], from: usize, to: usize, uses: &mut Vec<Use>) {
         let keep = !is_quoted(text, begin)
             && !(begin > 0 && text[begin - 1] == '.')
             && !KEYWORDS.contains(&name.as_str())
-            && !bound.contains(&name);
+            && !bound.contains(&name)
+            && !is_keyword_argument(text, begin, at);
         if keep {
             uses.push(Use {
                 name,
@@ -163,6 +164,16 @@ fn identifiers(token: &[char], from: usize, to: usize, uses: &mut Vec<Use>) {
             });
         }
     }
+}
+
+/// A name in a call's argument list that is followed by a single `=`, as in `f(maxsize=42)`.
+fn is_keyword_argument(text: &[char], begin: usize, end: usize) -> bool {
+    let before = text[..begin].iter().rev().find(|c| !c.is_whitespace());
+    let mut after = text[end..].iter().filter(|c| !c.is_whitespace());
+    let single_equals = after.next() == Some(&'=') && after.next() != Some(&'=');
+    let open = text[..begin].iter().filter(|c| matches!(c, '(')).count();
+    let closed = text[..begin].iter().filter(|c| matches!(c, ')')).count();
+    single_equals && matches!(before, Some('(' | ',')) && open > closed
 }
 
 const fn is_start(current: char) -> bool {

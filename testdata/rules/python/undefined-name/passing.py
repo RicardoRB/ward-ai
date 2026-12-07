@@ -38,3 +38,11 @@ def shape(point):
             return extra
         case Box(item=value):
             return value
+
+
+def short(value, maxsize=10):
+    return str(value)[:maxsize]
+
+
+def show(value):
+    return f"[{short(value, maxsize=42)}]"
