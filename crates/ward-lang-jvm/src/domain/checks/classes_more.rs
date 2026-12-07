@@ -1,9 +1,11 @@
 //! Java checks on test classes, regex literals, boxed locks and static assignments.
 use super::jnodes::{field_names, kid, members_of, name, simple_name};
 use super::members;
-use super::support::{FindBoxed, Hit, all_descendants};
+use super::support::{FindBoxed, Hit, TypedFind, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::types::FactKind;
+use ward_analysis_engine::domain::rule::FactNeed;
 use ward_analysis_engine::domain::check::{text, visits};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
@@ -81,19 +83,36 @@ fn unescape(quoted: &str) -> String {
     out
 }
 
-/// A call whose first argument is a string literal that is not a valid regular expression.
-pub fn invalid_regex_literal() -> FindBoxed {
+/// What `invalid-regex-literal` reads.
+#[must_use]
+pub fn invalid_regex_need() -> FactNeed {
+    FactNeed::of(&["expression"], &[FactKind::Call])
+}
+
+const REGEX_OWNERS: [&str; 2] = ["java.lang.String", "java.util.regex.Pattern"];
+
+/// A call of a `String` or `Pattern` method that takes a regular expression, whose first argument
+/// is a string literal that is not a valid one. A call of any other method of that name, or on a
+/// receiver whose type is unknown, is not judged.
+pub fn invalid_regex_literal() -> TypedFind {
     let call = pattern(
         "^(compile|matches|split|replaceAll|replaceFirst)\\((\"(?:[^\"\\\\]|\\\\.)*+\")\\s*+[,)]",
     );
-    Box::new(move |root, _| {
-        visits(root, &|k| k == "methodCall")
+    Box::new(move |root, types| {
+        visits(root, &|k| k == "expression")
             .into_iter()
-            .filter(|v| {
-                call.captures(&text(v.node))
+            .filter_map(|v| kid(v.node, "methodCall").map(|method| (v.node, method)))
+            .filter(|(expression, method)| {
+                types.call_target(&expression.span).is_some_and(|target| {
+                    target
+                        .declaring_type
+                        .as_ref()
+                        .is_some_and(|owner| REGEX_OWNERS.contains(&owner.name.as_str()))
+                }) && call
+                    .captures(&text(method))
                     .is_some_and(|found| JavaRegex::new(&unescape(found.text(2))).is_err())
             })
-            .map(|v| Hit::at(v.node.span))
+            .map(|(_, method)| method.span)
             .collect()
     })
 }

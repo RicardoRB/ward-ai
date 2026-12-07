@@ -946,7 +946,7 @@ message = "the result of this call is ignored; the receiver is immutable, so the
 [[rules]]
 id = "ward:java/re-bad-syntax-for-regular-expression"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]

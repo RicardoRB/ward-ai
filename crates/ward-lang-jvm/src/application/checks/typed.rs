@@ -5,6 +5,7 @@ use crate::domain::checks::call_facts;
 use crate::domain::checks::call_match::{CallContext, Criteria, finder, need};
 use crate::domain::checks::class_rules;
 use crate::domain::checks::classes;
+use crate::domain::checks::classes_more;
 use crate::domain::checks::declared;
 use crate::domain::checks::descendant_count::{CountedKinds, DescendantCountCheck};
 use crate::domain::checks::identity::{
@@ -72,6 +73,13 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
             .chain([
                 ("call-match".to_owned(), CheckFactory::new(call_match)),
                 ("call-facts".to_owned(), CheckFactory::new(call_facts)),
+                (
+                    "invalid-regex-literal".to_owned(),
+                    simple(
+                        classes_more::invalid_regex_need,
+                        classes_more::invalid_regex_literal,
+                    ),
+                ),
                 (
                     "synchronized-on-type".to_owned(),
                     identity(synchronized_need, synchronized_on_type),
