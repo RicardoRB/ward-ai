@@ -66,8 +66,14 @@ impl JavaTypeFacts {
     /// files `kotlin_trees`, over the library.
     #[must_use]
     pub fn of(&self, trees: BTreeMap<String, SyntaxNode>, kotlin_trees: &BTreeMap<String, SyntaxNode>) -> Self {
+        self.of_roots(trees, kotlin_trees, &|_| true)
+    }
+
+    /// As [`Self::of`], where only the files `in_roots` accepts are looked up by class name.
+    #[must_use]
+    pub fn of_roots(&self, trees: BTreeMap<String, SyntaxNode>, kotlin_trees: &BTreeMap<String, SyntaxNode>, in_roots: &dyn Fn(&str) -> bool) -> Self {
         let packages = package_scopes(&trees);
-        let classes = project_classes(&self.library, &trees, kotlin_trees, &packages);
+        let classes = project_classes(&self.library, &trees, kotlin_trees, (&packages, in_roots));
         let project = Some(Project { classes, trees, packages });
         Self { library: Arc::clone(&self.library), kotlin: Arc::clone(&self.kotlin), project, typed: Mutex::new(HashMap::new()) }
     }
@@ -93,6 +99,15 @@ impl JavaTypeFacts {
     }
 }
 
+/// The default source roots of the project root: 0.12.x looked classes up by name only there, so
+/// the sources of another module are not seen. shortcut: a `sourceDirectory` of the root build file
+/// is not read; read it when a single-module project sets one.
+const DEFAULT_ROOTS: [&str; 4] = ["src/main/java/", "src/test/java/", "src/main/kotlin/", "src/test/kotlin/"];
+
+fn in_default_roots(path: &str) -> bool {
+    DEFAULT_ROOTS.iter().any(|root| path.starts_with(root))
+}
+
 /// The annotations of the `package-info` units, by package name.
 fn package_scopes(trees: &BTreeMap<String, SyntaxNode>) -> HashMap<String, Vec<String>> {
     trees
@@ -108,8 +123,15 @@ fn package_scopes(trees: &BTreeMap<String, SyntaxNode>) -> HashMap<String, Vec<S
 /// Java `package-info` units. When two files declare one name, the class of the file 0.12.x's
 /// `ProjectJvmSources` would have read wins: `<root>/<package>/<TopLevel>.java`, then the `.kt`
 /// in the same root, roots in path order; then the first other file by path.
-fn project_classes(library: &Arc<dyn JvmLibrary>, java: &BTreeMap<String, SyntaxNode>, kotlin: &BTreeMap<String, SyntaxNode>, packages: &HashMap<String, Vec<String>>) -> Classes {
-    let names: HashSet<String> = java.values().flat_map(source::declared_names).chain(kotlin.values().flat_map(kotlin::declared_names)).collect();
+fn project_classes(
+    library: &Arc<dyn JvmLibrary>,
+    java: &BTreeMap<String, SyntaxNode>,
+    kotlin: &BTreeMap<String, SyntaxNode>,
+    (packages, in_roots): (&HashMap<String, Vec<String>>, &dyn Fn(&str) -> bool),
+) -> Classes {
+    let java: BTreeMap<&String, &SyntaxNode> = java.iter().filter(|(path, _)| in_roots(path)).collect();
+    let kotlin: BTreeMap<&String, &SyntaxNode> = kotlin.iter().filter(|(path, _)| in_roots(path)).collect();
+    let names: HashSet<String> = java.values().copied().flat_map(source::declared_names).chain(kotlin.values().copied().flat_map(kotlin::declared_names)).collect();
     let exists = |name: &str| names.contains(name) || library.exists(name);
     let mut found: HashMap<String, (SourceRank, Arc<JvmClass>)> = HashMap::new();
     let mut add = |path: &str, name: String, class: Arc<JvmClass>| {
@@ -164,7 +186,7 @@ impl TypeFacts for JavaTypeFacts {
             project.units.iter().filter(|unit| unit.language() == language).map(|unit| (unit.path().to_owned(), frontend.parse(unit).tree)).collect()
         };
         let kotlin_trees = parsed(AnalysisLanguage::Kotlin, &self.kotlin);
-        Some(Arc::new(self.of(parsed(AnalysisLanguage::Java, &project.frontend), &kotlin_trees)))
+        Some(Arc::new(self.of_roots(parsed(AnalysisLanguage::Java, &project.frontend), &kotlin_trees, &in_default_roots)))
     }
 
     fn project_digest(&self) -> String {
