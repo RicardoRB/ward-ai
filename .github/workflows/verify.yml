@@ -103,8 +103,8 @@ jobs:
           restore-keys: |
             ward-analysis-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'ward.toml', 'ward-rules.toml', '.editorconfig') }}-
 
-      # --output keeps the text report on stdout for the job log. WARD_JOBS=auto runs the checks that
-      # may overlap at once and analyzes files in parallel, one thread per processor.
+      # --output keeps the text report on stdout for the job log. WARD_JOBS=auto analyzes the files of
+      # the ward checks on one thread per processor; the checks themselves run one after another.
       - name: Run quality gates
         env:
           WARD_JOBS: auto
