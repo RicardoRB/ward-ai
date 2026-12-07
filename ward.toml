@@ -10,18 +10,6 @@ profiles = ["default", "pre-commit", "pre-push", "ci"]
 match = ["**/*.{java,kt,kts,ts,tsx,js,jsx,mjs,cjs,py,swift,rs}"]
 full = [".editorconfig", "ward.toml"]
 
-# Ward's own rules replace the Checkstyle, PMD and SpotBugs gates (#347). ward-rules.toml lists the
-# rules that mirror testdata/repository-rules/checkstyle.xml, testdata/repository-rules/pmd-ruleset.xml and the standard SpotBugs rows;
-# RepositoryWardRulesTest fails when one is missing.
-[checks.ward]
-enabled = true
-uses = "ward"
-profiles = ["default", "pre-commit", "pre-push", "ci"]
-
-[checks.ward.paths]
-match = ["**/*.java"]
-full = ["ward-rules.toml", "ward.toml"]
-
 [checks.secrets]
 enabled = true
 uses = "secrets"
@@ -50,7 +38,9 @@ profiles = ["pre-push", "ci"]
 enabled = true
 uses = "command"
 profiles = ["default", "pre-commit", "pre-push", "ci"]
-# crates/ward.toml selects the strict `ward:rust/*` rules (crates/ward-rules.toml) for the crates only.
+# Ward's own rules for this repository's code: crates/ward.toml selects the strict `ward:rust/*` rules
+# (crates/ward-rules.toml) for the workspace crates only, since testdata/ holds rule fixtures that
+# violate rules on purpose.
 command = ["ward", "check", "-C", "crates"]
 
 [checks.ward-rust.paths]
