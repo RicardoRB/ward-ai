@@ -219,7 +219,7 @@ fn discover<T>(host: &dyn Host, open: impl Fn(&Path) -> Option<T>) -> Option<T> 
     let variable = host.var("JAVA_HOME").filter(|home| !home.is_empty()).map(PathBuf::from).into_iter().map(|home| ("JAVA_HOME", home));
     let path = host.var("PATH").unwrap_or_default();
     let on_path: Vec<PathBuf> = std::env::split_paths(&path)
-        .filter_map(|directory| host.real_path(&directory.join("java")))
+        .filter_map(|directory| host.real_path(&directory.join(format!("java{}", std::env::consts::EXE_SUFFIX))))
         .filter_map(|java| Some(java.parent()?.parent()?.to_path_buf()))
         .collect();
     let tool = std::iter::once_with(|| host.macos_java_home()).flatten().map(|home| ("java_home", home));
@@ -282,7 +282,9 @@ mod tests {
 
     #[test]
     fn an_unusable_java_home_falls_to_the_java_on_the_path_through_its_links() {
-        let host = Fake::new(&[("JAVA_HOME", "/gone"), ("PATH", "/shim:/bin")], &[("/bin/java", "/jdk-b/bin/java")], Some("/jdk-c"));
+        let path = if cfg!(windows) { "/shim;/bin" } else { "/shim:/bin" };
+        let java = format!("/bin/java{}", std::env::consts::EXE_SUFFIX);
+        let host = Fake::new(&[("JAVA_HOME", "/gone"), ("PATH", path)], &[(&java, "/jdk-b/bin/java")], Some("/jdk-c"));
         assert_eq!(discover(&host, only(&["/jdk-b", "/jdk-c"])), Some(PathBuf::from("/jdk-b")));
         assert!(!host.asked.get());
     }

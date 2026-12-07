@@ -15,7 +15,8 @@ use ward_native_gates::domain::api_compat::{
 };
 use ward_native_gates::domain::gate::{GateOutcome, Status};
 
-const ROOT: &str = "/project";
+// An absolute path on every platform: Windows needs a drive.
+const ROOT: &str = if cfg!(windows) { r"C:\project" } else { "/project" };
 const CLIENT_PATH: &str = "src/main/java/p/Client.java";
 const BASE: &str = "commit-v1.0.0";
 const CLIENT: &str =

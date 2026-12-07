@@ -147,7 +147,9 @@ fn paths_that_match_no_file_or_leave_the_project_are_errors() {
         assert_eq!((run.stdout.as_str(), run.stderr.as_str(), run.code), ("", message, 2), "{path}");
     }
     let outside = project.ward(&["../x.py"]);
-    assert!(outside.stderr.starts_with("ward format: ") && outside.stderr.ends_with("/../x.py is outside the project.\n"), "{}", outside.stderr);
+    // The project folder and the named path are joined with the platform separator.
+    let named = ["/../x.py is outside the project.\n", "\\../x.py is outside the project.\n"];
+    assert!(outside.stderr.starts_with("ward format: ") && named.iter().any(|end| outside.stderr.ends_with(end)), "{}", outside.stderr);
     assert_eq!(outside.code, 2);
 }
 

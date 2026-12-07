@@ -18,7 +18,7 @@ pub fn sources(folder: &Path, language: AnalysisLanguage, frontend: &dyn Languag
         if path.is_dir() {
             sources(&path, language, frontend, trees);
         } else if path.extension().is_some_and(|ext| ext == extension) {
-            let name = path.to_string_lossy().into_owned();
+            let name = path.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/");
             let unit = SourceUnit::new(&name, language, fs::read_to_string(&path).expect("source")).expect("unit");
             trees.insert(name, frontend.parse(&unit).tree);
         }

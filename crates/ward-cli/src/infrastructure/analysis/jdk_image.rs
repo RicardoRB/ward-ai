@@ -28,7 +28,7 @@ pub fn jdk_home(java_home: Option<String>, path: Option<String>) -> Option<PathB
     from_environment.or_else(|| {
         let path = path?;
         std::env::split_paths(&path)
-            .filter_map(|dir| dir.join("java").canonicalize().ok())
+            .filter_map(|dir| dir.join(format!("java{}", std::env::consts::EXE_SUFFIX)).canonicalize().ok())
             .filter_map(|java| Some(java.parent()?.parent()?.to_path_buf()))
             .find(|home| image(home).is_file())
     })
