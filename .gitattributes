@@ -1,3 +1,6 @@
+# Fixtures, goldens and dumps are compared byte for byte, so every text file checks out with LF on
+# Windows too, as committed; files that must keep CRLF say -text below.
+* text=auto eol=lf
 # Help texts and the jar's goldens are compared byte for byte, so a Windows checkout must keep LF.
 crates/ward-cli/src/infrastructure/cli/help/*.txt text eol=lf
 crates/ward-cli/tests/golden/** text eol=lf
