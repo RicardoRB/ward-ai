@@ -64,5 +64,20 @@
         }
       ]
     }
+  },
+  "36:11": {
+    "type": {
+      "name": "java.util.concurrent.ExecutorService"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.util.concurrent.Executor"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
   }
 }

@@ -31,4 +31,14 @@ class Sample {
     String text = "a";
     text.length();
   }
+
+  void shutDown() throws Exception {
+    final java.util.concurrent.ExecutorService executor =
+        java.util.concurrent.Executors.newFixedThreadPool(2);
+    try {
+      executor.submit(() -> 1).get();
+    } finally {
+      executor.shutdownNow();
+    }
+  }
 }

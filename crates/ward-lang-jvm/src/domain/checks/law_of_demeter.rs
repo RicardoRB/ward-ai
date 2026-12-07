@@ -1,6 +1,7 @@
 //! A call on a value that another call returned, as PMD's law of Demeter does with its default
 //! trust radius of 1: `value.get().use()` reaches one call too far through a value of a type
-//! outside the class. The value must have a known type, so an unknown one reports nothing. A call
+//! outside the class. The value and the call's result must have a known type, so an unknown one
+//! reports nothing: whether the result is one the rule trusts (`Optional`, a stream) depends on it. A call
 //! is trusted, and not reported, when it returns the type of its receiver (a builder), when the
 //! receiver's type or the type the call returns is in `java.` or `javax.`, when the receiver is a
 //! record, when the call is a getter without arguments, or when the receiver's type matches a
@@ -46,6 +47,7 @@ fn report(visit: &Visit<'_>, types: &UnitTypeFacts, trusted: &[JavaRegex]) -> Op
         parts.len() >= CHAIN_PARTS && first.kind == EXPRESSION && is_dot(&parts[1])
     })?;
     if !is_untrusted_call(inner, &enclosing_class_name(visit), types)
+        || result_type(inner, types).is_none()
         || is_trusted(inner, types, trusted)
     {
         return None;
@@ -84,15 +86,7 @@ fn is_trusted(inner: &SyntaxNode, types: &UnitTypeFacts, trusted: &[JavaRegex]) 
         .type_of(&value.span)
         .map(|found| found.name.clone())
         .unwrap_or_default();
-    let result = types
-        .type_of(&inner.span)
-        .or_else(|| {
-            types
-                .call_target(&inner.span)
-                .and_then(|target| target.return_type.as_ref())
-        })
-        .map(|found| found.name.clone())
-        .unwrap_or_default();
+    let result = result_type(inner, types).unwrap_or_default();
     kind == result
         || PLATFORM_PREFIXES
             .iter()
@@ -102,6 +96,18 @@ fn is_trusted(inner: &SyntaxNode, types: &UnitTypeFacts, trusted: &[JavaRegex]) 
             .is_some_and(|shape| shape.kind == TypeKind::Record)
             || (is_getter(&name(&inner.children[2])) && call_arguments(inner).is_empty())
             || trusted.iter().any(|pattern| pattern.is_whole_match(&kind))
+}
+
+/// The name of the type a call returns, when it is known.
+fn result_type(inner: &SyntaxNode, types: &UnitTypeFacts) -> Option<String> {
+    types
+        .type_of(&inner.span)
+        .or_else(|| {
+            types
+                .call_target(&inner.span)
+                .and_then(|target| target.return_type.as_ref())
+        })
+        .map(|found| found.name.clone())
 }
 
 /// `get` or `is` followed by an upper-case letter.

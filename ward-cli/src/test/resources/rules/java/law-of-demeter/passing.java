@@ -27,3 +27,11 @@ class Result {
 record Point(int x) {
   Result scale() { return null; }
 }
+class Remote {
+  Result pull(final com.example.unknown.Session session) { return null; }
+}
+class Reader {
+  void read(Remote remote) {
+    remote.pull(null).use();
+  }
+}

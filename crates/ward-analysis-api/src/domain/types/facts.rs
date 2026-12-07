@@ -92,6 +92,8 @@ pub struct CallTarget {
 pub struct TypeMembers {
     /// The methods the type declares.
     pub methods: Vec<CallTarget>,
+    /// How many declared methods are left out of `methods` because a type they name is unknown.
+    pub unresolved_methods: usize,
     /// The fields the type declares.
     pub fields: Vec<FieldRef>,
     /// The supertypes, all the way up.

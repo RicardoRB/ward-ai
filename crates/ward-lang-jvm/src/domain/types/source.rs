@@ -64,6 +64,10 @@ fn collect_names(entry: &Entry<'_>, prefix: &str, names: &mut Vec<String>) {
     names.push(binary);
 }
 
+/// The declaration kinds of a method or constructor, whose member has no method when a type it
+/// names is unknown.
+const DECLARED_METHODS: [&str; 3] = ["methodDeclaration", "constructorDeclaration", "interfaceCommonBodyDeclaration"];
+
 /// Reads the unit `tree`; `exists` tells what classes the rest of the world has.
 pub(super) fn read_unit<'a>(tree: &'a SyntaxNode, exists: Exists<'_>) -> UnitModel<'a> {
     let imports = Imports::of(tree);
@@ -102,6 +106,7 @@ fn read_class<'a>(entry: &Entry<'a>, prefix: &str, outer: &TypeScope, exists: Ex
         type_params: params,
         fields: members.iter().flat_map(|member| member.fields.clone()).collect(),
         methods: reader.methods(&members, kind == Kind::Class),
+        unresolved_methods: members.iter().filter(|member| member.method.is_none() && DECLARED_METHODS.contains(&member.node.kind.as_str())).count(),
         annotations: modifiers::annotations(&entry.modifiers, &scope, exists),
         annotation_values: modifiers::annotation_values(&entry.modifiers, &scope, exists),
         member_classes: nested.iter().map(|inner| inner.class.name.clone()).collect(),
