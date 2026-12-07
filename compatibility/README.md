@@ -1,10 +1,9 @@
 # Harness compatibility verification
 
 Opt-in tooling that checks Ward's ten agent integrations against the harnesses they target.
-It is separate from the Java build: `./mvnw -q test` needs no Bun, harness runtime, network access
-or model credentials. The only part that runs in the Java build is
-`CompatibilityManifestInventoryTest`, which fails when a registered adapter has no entry in
-[`manifest.json`](manifest.json).
+It is separate from the Rust build: `cargo test` needs no Bun, harness runtime, network access
+or model credentials. `test/manifest.test.ts` fails when an adapter registered in
+`crates/ward-cli/src/domain/agent.rs` has no entry in [`manifest.json`](manifest.json).
 
 ## Evidence levels
 
