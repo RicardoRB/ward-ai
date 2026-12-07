@@ -163,3 +163,44 @@ fn nested_generic_types_parse_in_linear_time() {
     assert!(tree_of(&text).is_ok());
     assert!(started.elapsed().as_secs() < 5);
 }
+
+#[test]
+fn an_annotated_function_type_parses_where_a_type_may_stand() {
+    let header = "annotation class Marker\n";
+    let cases = [
+        "fun render(content: @Marker () -> Unit) { content() }\n",
+        "fun render(content: (@Marker () -> Unit)?) {}\n",
+        "val content: @Marker () -> Unit = {}\n",
+        "fun make(): @Marker (Int) -> Unit = {}\n",
+        "val make = fun(): @Marker () -> Unit = {}\n",
+    ];
+    for case in cases {
+        let tree = tree_of(&format!("{header}{case}")).unwrap_or_else(|e| panic!("{case}: {e}"));
+        assert!(tree.contains("functionType"), "{case}: {tree}");
+    }
+}
+
+#[test]
+fn an_annotation_with_arguments_before_a_declaration_keeps_them() {
+    let tree = tree_of("annotation class Marker(val v: Int)\n@Marker (1) fun f() {}\n").unwrap();
+    assert!(tree.contains("valueArguments"), "{tree}");
+}
+
+#[test]
+fn a_syntax_error_next_to_an_annotated_function_type_is_still_reported() {
+    let parsed = KotlinFrontend.parse(&unit("fun render(content: @Marker () -> Unit, {) {}\n"));
+    assert_eq!(parsed.diagnostics.len(), 1);
+}
+
+#[test]
+fn an_annotation_array_argument_takes_a_trailing_comma() {
+    let text = "annotation class Tags(val v: Array<String>)\n@Tags(\n  [\n    \"a\",\n    \"b\",\n  ],\n)\nfun f() {}\n";
+    let tree = tree_of(text).unwrap();
+    assert!(tree.contains("collectionLiteral"), "{tree}");
+}
+
+#[test]
+fn a_lone_comma_in_an_array_literal_is_a_syntax_error() {
+    let parsed = KotlinFrontend.parse(&unit("@Tags([,]) fun f() {}\n"));
+    assert_eq!(parsed.diagnostics.len(), 1);
+}

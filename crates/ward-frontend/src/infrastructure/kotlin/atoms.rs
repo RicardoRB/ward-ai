@@ -204,10 +204,14 @@ impl P {
     fn collection_literal(&mut self) -> Option<J> {
         self.rule("collectionLiteral", |p, c| {
             p.need(c, T::Lsquare)?;
-            p.opt(c, |p, c| p.then(c, Self::expression));
-            p.star(c, |p, c| {
-                p.need(c, T::Comma)?;
-                p.then(c, Self::expression)
+            p.opt(c, |p, c| {
+                p.then(c, Self::expression)?;
+                p.star(c, |p, c| {
+                    p.need(c, T::Comma)?;
+                    p.then(c, Self::expression)
+                });
+                p.eat(c, T::Comma);
+                Some(())
             });
             p.need(c, T::Rsquare)
         })
