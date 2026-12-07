@@ -14,9 +14,9 @@ Run all enabled quality gates from ward.toml.
                              repeated or comma-separated. Cannot be combined
                              with --profile.
   -h, --help               Show this help message and exit.
-      --jobs=<n>           Work on up to n threads at once (checks, and the
-                             files the ward check analyzes), or 'auto' for one
-                             per processor (default: $WARD_JOBS, or 1).
+      --jobs=<n>           Analyze the files of the ward check on up to n
+                             threads at once, or 'auto' for one per processor
+                             (default: $WARD_JOBS, or auto).
       --learn-after=<n>    Learn recurring failures after n occurrences.
       --max-findings=<n>   List at most n findings per gate; 0 lists all
                              (default: max-findings of ward.toml, or 50).

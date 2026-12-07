@@ -103,7 +103,8 @@ pub fn run_process() -> i32 {
     cli::run(&args, &environment, &services, &mut std::io::stdout(), &mut std::io::stderr())
 }
 
-/// The threads of `--jobs` (or `$WARD_JOBS`) for `ward check`, all cores for `auto`; one otherwise.
+/// The threads of `--jobs` (or `$WARD_JOBS`) for `ward check`, all cores for `auto`, its default;
+/// one for every other command.
 fn work_limit(args: &[String], environment: &Environment) -> WorkLimit {
     let jobs = match cli::parse(args, environment.jobs.as_deref()).action {
         cli::Action::Check(check) => check.jobs,

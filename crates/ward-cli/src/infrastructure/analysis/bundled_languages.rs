@@ -60,7 +60,7 @@ use super::rust_dependencies::RustDependencyAdapters;
 use super::swift::{LAYOUT_FILES, SwiftDependencyAdapters, layout_of};
 use ward_lang_swift::domain::types::SwiftTypeFacts;
 use super::rule_catalog;
-use super::rule_files_bundled::{ANDROID_RULE_FILES, CSHARP_RULE_FILES, JVM_RULE_FILES, NODE_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, RUST_RULE_FILES, SWIFT_RULE_FILES};
+use super::rule_files_bundled::{ANDROID_RULE_FILES, CSHARP_RULE_FILES, JVM_RULE_FILES, NODE_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, RUST_RULE_FILES, SECRET_RULE_FILES, SWIFT_RULE_FILES};
 
 const JAVA_MODIFIERS: &str = include_str!("../../../../../ward-lang-jvm/src/main/resources/rules/modifiers/java.toml");
 const KOTLIN_MODIFIERS: &str = include_str!("../../../../../ward-lang-jvm/src/main/resources/rules/modifiers/kotlin.toml");
@@ -137,10 +137,12 @@ fn modifiers(errors: &mut Vec<String>) -> BundledModifiers {
 }
 
 fn rule_files() -> Vec<(&'static str, &'static str)> {
-    PYTHON_RULE_FILES.iter().chain(OPENAPI_RULE_FILES).chain(JVM_RULE_FILES).chain(SWIFT_RULE_FILES).chain(CSHARP_RULE_FILES).chain(RUST_RULE_FILES).chain(NODE_RULE_FILES).chain(ANDROID_RULE_FILES).copied().collect()
+    PYTHON_RULE_FILES.iter().chain(OPENAPI_RULE_FILES).chain(JVM_RULE_FILES).chain(SWIFT_RULE_FILES).chain(CSHARP_RULE_FILES).chain(RUST_RULE_FILES).chain(NODE_RULE_FILES).chain(ANDROID_RULE_FILES).chain(SECRET_RULE_FILES).copied().collect()
 }
 
-/// The engine with every bundled frontend and rule. A rule whose check is not ported yet stays in
+/// The engine with every bundled frontend and rule. The secret rules are in the catalog so that
+/// `ward-rules.toml` may tune them, as in 0.12.x; the `ward` gate leaves them to the `secrets` gate.
+/// A rule whose check is not ported yet stays in
 /// the catalog: choosing it ends in an execution error that names it, not in a silent pass.
 pub fn bundled_toolkit() -> RuleToolkit {
     let (catalog, mut catalog_errors) = rule_catalog::load(&rule_files());
@@ -224,10 +226,20 @@ mod tests {
     }
 
     #[test]
+    fn a_rules_file_may_tune_a_secret_rule_that_the_ward_gate_does_not_run() {
+        use ward_analysis_engine::application::selection::{RuleConfigFile, RuleSet};
+        let toolkit = bundled_toolkit();
+        let text = "version = 1\n[select]\npreset = \"standard\"\n[rules.secrets.generic-api-key]\nexclude-paths = [\"docs/**\"]\n";
+        let set = RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", text), &toolkit.catalog, 0, &[]);
+        assert!(set.problems().is_empty(), "{:?}", set.problems());
+        assert!(set.rules().iter().any(|rule| rule.id() == "ward:secrets/generic-api-key"));
+    }
+
+    #[test]
     fn every_rule_language_has_a_frontend() {
         let toolkit = bundled_toolkit();
         let languages = toolkit.languages();
-        let missing: Vec<&str> = toolkit.catalog.iter().filter(|rule| !rule.languages().iter().any(|l| languages.contains(l))).map(RuleDefinition::id).collect();
+        let missing: Vec<&str> = toolkit.catalog.iter().filter(|rule| rule.capability() != RuleCapability::Text && !rule.languages().iter().any(|l| languages.contains(l))).map(RuleDefinition::id).collect();
         assert!(missing.is_empty(), "{missing:?}");
     }
 }
