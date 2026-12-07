@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Ward is in alpha, so minor versions may
 still change behavior. Breaking changes are called out under **Changed**.
 
-## [0.13.0] - Unreleased
+## [0.13.0] - 2026-12-07
 
 Ward is now a single native Rust binary. It needs no JVM to run, starts at once, and is built and
 released from the Cargo workspace; the Java implementation, the jar and the GraalVM native image are

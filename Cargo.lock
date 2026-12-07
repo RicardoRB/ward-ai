@@ -697,14 +697,14 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "ward-analysis-api"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "sha2",
 ]
 
 [[package]]
 name = "ward-analysis-engine"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "fancy-regex",
  "log",
@@ -715,14 +715,14 @@ dependencies = [
 
 [[package]]
 name = "ward-architecture"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "toml",
 ]
 
 [[package]]
 name = "ward-cli"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "log",
  "regex",
@@ -747,7 +747,7 @@ dependencies = [
 
 [[package]]
 name = "ward-frontend"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "tree-sitter",
  "tree-sitter-c-sharp",
@@ -762,7 +762,7 @@ dependencies = [
 
 [[package]]
 name = "ward-lang-android"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "regex",
  "ward-analysis-api",
@@ -771,7 +771,7 @@ dependencies = [
 
 [[package]]
 name = "ward-lang-csharp"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "toml",
  "ward-analysis-api",
@@ -782,7 +782,7 @@ dependencies = [
 
 [[package]]
 name = "ward-lang-jvm"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "log",
  "toml",
@@ -795,7 +795,7 @@ dependencies = [
 
 [[package]]
 name = "ward-lang-node"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "toml",
  "ward-analysis-api",
@@ -805,7 +805,7 @@ dependencies = [
 
 [[package]]
 name = "ward-lang-openapi"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "toml",
  "ward-analysis-api",
@@ -814,7 +814,7 @@ dependencies = [
 
 [[package]]
 name = "ward-lang-python"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "regex",
  "toml",
@@ -825,7 +825,7 @@ dependencies = [
 
 [[package]]
 name = "ward-lang-rust"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "regex",
  "toml",
@@ -837,7 +837,7 @@ dependencies = [
 
 [[package]]
 name = "ward-lang-swift"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "regex",
  "toml",
@@ -848,7 +848,7 @@ dependencies = [
 
 [[package]]
 name = "ward-native-gates"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "flate2",
  "log",
@@ -865,14 +865,14 @@ dependencies = [
 
 [[package]]
 name = "ward-parity"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "ward-regex-parity"
-version = "0.13.0-SNAPSHOT"
+version = "0.13.0"
 dependencies = [
  "fancy-regex",
  "serde",
