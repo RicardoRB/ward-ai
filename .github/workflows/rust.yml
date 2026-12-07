@@ -3,10 +3,10 @@ name: Rust
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml", "testdata/corpus/**"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".gitattributes", ".github/workflows/rust.yml", "testdata/corpus/**"]
   push:
     branches: [main, "0.*"]
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml", "testdata/corpus/**"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".gitattributes", ".github/workflows/rust.yml", "testdata/corpus/**"]
 
 permissions:
   contents: read
