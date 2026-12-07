@@ -1178,7 +1178,20 @@ attribute_argument_clause
     ;
 
 attributes
-    : attribute+
+    : (attribute | conditional_attributes)+
+    ;
+
+// `#if DEBUG @available(...) #else @available(...) #endif` before a declaration
+conditional_attributes
+    : if_directive compilation_condition attributes conditional_attributes_elseif* conditional_attributes_else? endif_directive
+    ;
+
+conditional_attributes_elseif
+    : elseif_directive compilation_condition attributes?
+    ;
+
+conditional_attributes_else
+    : else_directive attributes?
     ;
 
 balanced_tokens

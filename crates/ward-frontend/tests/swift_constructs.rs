@@ -56,3 +56,20 @@ fn read_and_modify_accessors_yield_their_value() {
     assert_eq!(shapes(text, "getter_setter_block"), [["'{'", "accessor_clause", "accessor_clause", "'}'"]]);
     rejected("struct B {\n  var b: W {\n    _read { yield self. }\n  }\n}\n");
 }
+
+#[test]
+fn attributes_may_sit_in_a_conditional_compilation_block() {
+    let text = "struct W {\n  #if DEBUG\n    @available(*, deprecated, renamed: \"other\")\n  #else\n    @available(*, deprecated, renamed: \"another\")\n  #endif\n  func old() {}\n}\n";
+    assert_eq!(
+        shapes(text, "conditional_attributes"),
+        [[
+            "if_directive",
+            "compilation_condition",
+            "attributes",
+            "conditional_attributes_else",
+            "endif_directive"
+        ]]
+    );
+    assert_eq!(shapes(text, "function_head"), [["attributes", "'func'"]]);
+    rejected("struct W {\n  #if DEBUG\n    @available(*, deprecated)\n  #endif\n}\n");
+}
