@@ -117,6 +117,14 @@ fn conditional_mark(s: &Stream, p: usize) -> bool {
     after >= s.all.len() || !operator_character(s.get(after))
 }
 
+/// A `.` that no operator character follows: punctuation, not the head of an operator like `...`.
+fn lone_dot(s: &Stream, p: usize) -> bool {
+    let after = s.index(p) + 1;
+    is_kind(s.lt(p, 1), "'.'")
+        && (after >= s.all.len()
+            || !(is_kind(s.get(after), "'.'") || operator_character(s.get(after))))
+}
+
 fn plain_try(s: &Stream, p: usize) -> bool {
     let after = s.index(p) + 1;
     after >= s.all.len() || !matches!(s.get(after).kind.as_str(), "'!'" | "'?'")
@@ -338,6 +346,7 @@ pub(crate) fn predicate(text: &str, s: &Stream, p: usize) -> Option<bool> {
         "SwiftLookahead.isAttached(_input)" => attached(s, p),
         "SwiftLookahead.isConditionalMark(_input)" => conditional_mark(s, p),
         "SwiftLookahead.isPlainTry(_input)" => plain_try(s, p),
+        "!SwiftLookahead.isLoneDot(_input)" => !lone_dot(s, p),
         "SwiftPatternLookahead.isExpressionPattern(_input)" => expression_pattern(s, p),
         "SwiftPatternLookahead.isLabeledSubscript(_input)" => labeled_subscript(s, p),
         "SwiftContextualKeywords.isContextualTypeKeyword(_input)" => matches!(

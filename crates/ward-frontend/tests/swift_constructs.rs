@@ -109,3 +109,11 @@ fn a_trailing_closure_may_have_a_keyword_label() {
     );
     rejected("func g() {\n  run { } catch:\n}\n");
 }
+
+#[test]
+fn an_implicit_member_may_be_named_by_a_keyword() {
+    let text = "enum Token {\n  case keyword(Kw)\n}\nenum Kw { case `let`, `var` }\nfunc isLet(_ t: Token) -> Bool {\n  return t == .keyword(.let)\n}\n";
+    let members = shapes(text, "implicit_member_expression");
+    assert!(members.contains(&vec!["'.'".to_string(), "'let'".to_string()]), "{members:?}");
+    rejected("let x = t == .keyword(.)\n");
+}

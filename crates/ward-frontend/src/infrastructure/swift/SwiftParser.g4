@@ -1459,6 +1459,7 @@ capture_specifier
 
 implicit_member_expression
     : '.' label_identifier
+    | '.' ('let' | 'var' | 'inout') // `.keyword(.let)`
     ; // let a: MyType = .default; static let `default` = MyType()
 
 // GRAMMAR OF A PARENTHESIZED EXPRESSION
@@ -1721,11 +1722,12 @@ function_call_argument_list
     : function_call_argument (',' function_call_argument)*
     ;
 
+// a lone `.` is reserved punctuation, never an operator argument: `.keyword(.)` does not parse
 function_call_argument
     : expression
     | label_identifier ':' expression
-    | operator_
-    | label_identifier ':' operator_
+    | {!SwiftLookahead.isLoneDot(_input)}? operator_
+    | label_identifier ':' {!SwiftLookahead.isLoneDot(_input)}? operator_
     ;
 
 trailing_closure
