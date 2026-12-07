@@ -15,7 +15,7 @@ use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, AnalysisSeverity, SourceUnit, finding_order};
 use ward_analysis_api::domain::port::DependencySupport;
 use ward_analysis_engine::application::rule::{architecture, FrontendSupport, RuleEngine, CYCLES, INDEPENDENCE, LAYERS};
-use ward_analysis_engine::application::selection::RuleSet;
+use ward_analysis_engine::application::selection::{bundled_conflicts, RuleSet};
 use ward_analysis_engine::domain::rule::architecture::{self as general, ArchitectureRule, ConstraintKind};
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleRunResult};
 
@@ -61,7 +61,7 @@ impl AnalysisGate {
         let catalog = &self.toolkit.catalog;
         let set = match self.configurations.read(root, self.settings.rules_file.as_deref()) {
             Some(file) if !self.settings.rules.is_empty() => return Err(vec![listed_with_file(&self.name, file.name())]),
-            Some(file) => RuleSet::resolve(&file, catalog, 0, &[]),
+            Some(file) => RuleSet::resolve(&file, catalog, 0, bundled_conflicts()),
             None => RuleSet::of(self.listed(catalog)?),
         };
         if set.problems().is_empty() { Ok(set) } else { Err(set.problems().to_vec()) }

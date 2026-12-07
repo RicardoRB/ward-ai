@@ -2,7 +2,7 @@
 //! selected, then it equals the Java selection.
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, AnalysisSeverity};
-use ward_analysis_engine::application::selection::{RuleConfigFile, RuleConflict, select};
+use ward_analysis_engine::application::selection::{RuleConfigFile, RuleConflict, parse_conflicts, select};
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RulePreset};
 
 fn rule(
@@ -163,4 +163,16 @@ fn the_shape_of_the_file_is_checked() {
             "ward-rules.toml: [select] languages: expected a list of strings, got \"java\"",
         ]
     );
+}
+
+#[test]
+fn conflict_lines_skip_comments_and_blank_lines() {
+    let pairs = parse_conflicts("# pairs\n\nward:java/a | ward:java/no-a | one wants it, the other not\n");
+    assert_eq!(pairs, [RuleConflict::new("ward:java/a", "ward:java/no-a", "one wants it, the other not")]);
+}
+
+#[test]
+#[should_panic(expected = "expected 'first | second | reason'")]
+fn a_conflict_line_without_a_reason_is_refused() {
+    let _ = parse_conflicts("ward:java/a | ward:java/no-a\n");
 }

@@ -4,20 +4,10 @@
 //! removed rule id is unknown like any other missing id.
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
-use ward_analysis_engine::application::selection::{RuleConfigFile, RuleSet};
+use ward_analysis_engine::application::selection::{RuleConfigFile, RuleConflict, RuleSet, bundled_conflicts, parse_conflicts};
 use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
 use ward_cli::infrastructure::analysis::bundled_catalog;
 
-/// The pairs that no code can pass both, as 0.12.x `RuleConflicts` listed them; every `X` / `no-X`
-/// pair of the catalog is added to them.
-const CONFLICTS: [(&str, &str); 3] = [
-    // One asks for the modifier the other calls redundant.
-    ("ward:java/interface-member-implied-modifier", "ward:java/redundant-modifier"),
-    // One requires the trailing comma, the other forbids it.
-    ("ward:java/array-trailing-comma", "ward:java/no-array-trailing-comma"),
-    // One requires an explicit super() call, the other forbids it.
-    ("ward:java/call-super-in-constructor", "ward:java/avoid-no-argument-super-constructor-call"),
-];
 const PLATFORM_FREE: [AnalysisLanguage; 2] = [AnalysisLanguage::Java, AnalysisLanguage::Kotlin];
 
 fn shipped() -> Vec<RuleDefinition> {
@@ -30,7 +20,8 @@ fn shipped() -> Vec<RuleDefinition> {
 fn no_preset_enables_two_contradictory_rules() {
     let catalog = shipped();
     let rules: BTreeMap<&str, &RuleDefinition> = catalog.iter().map(|rule| (rule.id(), rule)).collect();
-    let mut pairs: Vec<(String, String)> = CONFLICTS.iter().map(|(a, b)| ((*a).to_owned(), (*b).to_owned())).collect();
+    // The committed pairs of resources/rule-conflicts.txt, plus every `X` / `no-X` pair of the catalog.
+    let mut pairs: Vec<(String, String)> = bundled_conflicts().iter().map(|pair| (pair.first.clone(), pair.second.clone())).collect();
     for id in rules.keys().filter(|id| id.contains("/no-")) {
         let positive = id.replacen("/no-", "/", 1);
         if rules.contains_key(positive.as_str()) {
@@ -52,12 +43,23 @@ fn no_preset_enables_two_contradictory_rules() {
 #[test]
 fn the_committed_pairs_name_shipped_rules() {
     let catalog = shipped();
-    let missing: Vec<&str> = CONFLICTS
+    let missing: Vec<&str> = bundled_conflicts()
         .iter()
-        .flat_map(|(a, b)| [*a, *b])
+        .flat_map(|pair| [pair.first.as_str(), pair.second.as_str()])
         .filter(|id| !catalog.iter().any(|rule| rule.id() == *id))
         .collect();
     assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
+fn the_pairs_are_read_from_the_committed_file() {
+    let committed = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../ward-analysis-engine/resources/rule-conflicts.txt")).expect("rule-conflicts.txt");
+    assert_eq!(bundled_conflicts(), parse_conflicts(&committed).as_slice());
+    assert_eq!(bundled_conflicts().len(), 3);
+    assert_eq!(
+        bundled_conflicts()[1],
+        RuleConflict::new("ward:java/array-trailing-comma", "ward:java/no-array-trailing-comma", "one requires the trailing comma, the other forbids it")
+    );
 }
 
 /// A rule gated by an `android.` type or a Dagger Android injector never reports on code that has
@@ -85,7 +87,7 @@ fn a_platform_rule_of_a_platform_free_language_is_gated_by_android_types() {
 }
 
 fn resolve(text: &str, catalog: &[RuleDefinition]) -> RuleSet {
-    RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", text), catalog, 0, &[])
+    RuleSet::resolve(&RuleConfigFile::parse("ward-rules.toml", text), catalog, 0, bundled_conflicts())
 }
 
 #[test]

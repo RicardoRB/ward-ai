@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::AnalysisLanguage;
-use ward_analysis_engine::application::selection::{select, RuleConfigFile, RuleSet, Select};
+use ward_analysis_engine::application::selection::{bundled_conflicts, select, RuleConfigFile, RuleSet, Select};
 use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
 use ward_native_gates::domain::build_policy::BuildRule;
 
@@ -129,7 +129,7 @@ impl RulesService {
         if listed {
             return Some(Err(vec![super::analysis::listed_with_file(check, file.name())]));
         }
-        let set = RuleSet::resolve(&file, &self.catalog, 0, &[]);
+        let set = RuleSet::resolve(&file, &self.catalog, 0, bundled_conflicts());
         Some(if set.problems().is_empty() { Ok(set.rules().len()) } else { Err(set.problems().to_vec()) })
     }
 
@@ -204,7 +204,7 @@ impl RulesService {
 
     fn selected_ids(&self, configured: Option<&RuleConfigFile>) -> Result<BTreeSet<String>, WardError> {
         let table = configured.map_or_else(Select::default, |file| file.select().clone());
-        let selection = select(&table, &self.catalog, &[]);
+        let selection = select(&table, &self.catalog, bundled_conflicts());
         let mut problems: Vec<String> = configured.map(|file| file.problems().to_vec()).unwrap_or_default();
         problems.extend(selection.problems().iter().cloned());
         if problems.is_empty() { Ok(selection.ids().clone()) } else { Err(WardError(problems.join("\n"))) }
