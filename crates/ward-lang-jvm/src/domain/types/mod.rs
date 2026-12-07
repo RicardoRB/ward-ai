@@ -51,7 +51,7 @@ pub struct JavaTypeFacts {
 struct Project {
     classes: Classes,
     trees: BTreeMap<String, SyntaxNode>,
-    packages: HashMap<String, Vec<String>>,
+    packages: Packages,
 }
 
 impl JavaTypeFacts {
@@ -83,7 +83,7 @@ impl JavaTypeFacts {
         let exists = |name: &str| own.contains(name) || project.classes.exists(name);
         let model = source::read_unit(tree, &exists);
         let package = model.scope.package().to_owned();
-        let annotations = project.packages.get(&package).cloned().unwrap_or_default();
+        let annotations = package_of(&project.packages, unit.path(), &package);
         let local = model.declared().into_iter().map(|(name, class)| (name, Arc::new(source::with_package_scopes(&class, &annotations)))).collect();
         let mut typer = Typer::new(project.classes.with_local(local), model.scope.clone(), annotations);
         typer.run(&model);
@@ -93,14 +93,36 @@ impl JavaTypeFacts {
     }
 }
 
-/// The annotations of the `package-info` units, by package name.
-fn package_scopes(trees: &BTreeMap<String, SyntaxNode>) -> HashMap<String, Vec<String>> {
+/// The annotations of the `package-info` units, by source root and package name: javac compiles
+/// the `src/test/java` classes of a package with the `package-info` of that source set, not with
+/// the one of `src/main/java`.
+type Packages = HashMap<(String, String), Vec<String>>;
+
+fn package_scopes(trees: &BTreeMap<String, SyntaxNode>) -> Packages {
     trees
         .iter()
         .filter(|(path, _)| path.ends_with("package-info.java"))
-        .map(|(_, tree)| (scope::Imports::of(tree).package, source::package_annotations(tree)))
+        .map(|(path, tree)| {
+            let package = scope::Imports::of(tree).package;
+            ((source_root(path, &package), package), source::package_annotations(tree))
+        })
         .filter(|(_, annotations)| !annotations.is_empty())
         .collect()
+}
+
+/// The directory that holds the package directories of the file at `path`, such as
+/// `m/src/test/java`; the whole directory of the file when it does not follow the package layout.
+fn source_root(path: &str, package: &str) -> String {
+    let dir = path.rsplit_once('/').map_or("", |(dir, _)| dir);
+    let layout = package.replace('.', "/");
+    match dir.strip_suffix(layout.as_str()) {
+        Some(root) if root.is_empty() || root.ends_with('/') => root.trim_end_matches('/').to_owned(),
+        _ => dir.to_owned(),
+    }
+}
+
+fn package_of(packages: &Packages, path: &str, package: &str) -> Vec<String> {
+    packages.get(&(source_root(path, package), package.to_owned())).cloned().unwrap_or_default()
 }
 
 /// The classes of the project's Java files `java` and Kotlin files `kotlin`, which see each other
@@ -108,7 +130,7 @@ fn package_scopes(trees: &BTreeMap<String, SyntaxNode>) -> HashMap<String, Vec<S
 /// Java `package-info` units. When two files declare one name, the class of the file 0.12.x's
 /// `ProjectJvmSources` would have read wins: `<root>/<package>/<TopLevel>.java`, then the `.kt`
 /// in the same root, roots in path order; then the first other file by path.
-fn project_classes(library: &Arc<dyn JvmLibrary>, java: &BTreeMap<String, SyntaxNode>, kotlin: &BTreeMap<String, SyntaxNode>, packages: &HashMap<String, Vec<String>>) -> Classes {
+fn project_classes(library: &Arc<dyn JvmLibrary>, java: &BTreeMap<String, SyntaxNode>, kotlin: &BTreeMap<String, SyntaxNode>, packages: &Packages) -> Classes {
     let names: HashSet<String> = java.values().flat_map(source::declared_names).chain(kotlin.values().flat_map(kotlin::declared_names)).collect();
     let exists = |name: &str| names.contains(name) || library.exists(name);
     let mut found: HashMap<String, (SourceRank, Arc<JvmClass>)> = HashMap::new();
@@ -120,8 +142,8 @@ fn project_classes(library: &Arc<dyn JvmLibrary>, java: &BTreeMap<String, Syntax
     };
     for (path, tree) in java {
         for (name, class) in source::read_unit(tree, &exists).declared() {
-            let annotations = packages.get(class.package()).map(Vec::as_slice).unwrap_or_default();
-            add(path, name, Arc::new(source::with_package_scopes(&class, annotations)));
+            let annotations = package_of(packages, path, class.package());
+            add(path, name, Arc::new(source::with_package_scopes(&class, &annotations)));
         }
     }
     for (path, tree) in kotlin {
