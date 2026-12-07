@@ -146,3 +146,13 @@ fn a_case_pattern_may_bind_a_labeled_value() {
     assert_eq!(shapes(text, "tuple_pattern_element"), [["label_identifier", "':'", "pattern"]]);
     rejected("func f(_ a: A) {\n  switch a {\n  case .del(atOffsets: let):\n    break\n  }\n}\n");
 }
+
+#[test]
+fn an_existential_type_may_be_parenthesized_in_an_expression() {
+    let text = "protocol Named {}\nlet t = (any Named).self\n";
+    assert_eq!(
+        shapes(text, "parenthesized_expression"),
+        [["'('", "contextual_keyword", "type_", "')'"]]
+    );
+    rejected("let t = (any Named.self\n");
+}

@@ -1469,6 +1469,8 @@ parenthesized_expression
     : '(' expression ')'
     // a reference to an operator function, as in `= (+)`
     | '(' operator_ ')'
+    // an existential type, as in `(any Named).self`
+    | '(' contextual_keyword type_ ')'
     ;
 
 // GRAMMAR OF A TUPLE EXPRESSION
