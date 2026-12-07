@@ -45,8 +45,6 @@ impl EnvironmentInspection for SystemEnvironmentInspection {
         values.insert("gradleWrapperAvailable".to_owned(), flag(is_executable(&root.join("gradlew"))));
         values.insert("configurationPresent".to_owned(), flag(root.join("ward.toml").is_file()));
         values.insert("openCodeCommandPresent".to_owned(), flag(root.join(".opencode/commands/ward-check.md").is_file()));
-        // A development check: a native build lands in the module, or at the root of a Ward checkout.
-        values.insert("nativeExecutablePresent".to_owned(), flag(is_executable(Path::new("target/ward")) || is_executable(Path::new("ward-cli/target/ward"))));
         values.insert("androidSdkHome".to_owned(), flag(sdk_directory("ANDROID_HOME")));
         values.insert("androidSdkRoot".to_owned(), flag(sdk_directory("ANDROID_SDK_ROOT")));
         values.insert("androidGradlePluginVersion".to_owned(), android_plugin_version(root).unwrap_or_default());

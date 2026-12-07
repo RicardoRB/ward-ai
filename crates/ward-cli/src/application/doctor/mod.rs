@@ -1,6 +1,9 @@
 //! `ward doctor`: whether a project and its environment are ready for Ward.
 
+mod notice;
 mod toolchains;
+
+pub use notice::{UpdateHost, UpdateNotice};
 
 use crate::application::agent::AgentIntegration;
 use crate::application::rules::RulesService;
@@ -59,7 +62,6 @@ impl DoctorService {
         if let Some(folder) = self.environment.missing_hooks_path(&root) {
             findings.push(Finding::warning("git-hooks", &format!("Git runs no hook: core.hooksPath points to '{folder}', which does not exist. Create the folder, or run 'ward init --shared-hooks' to write the hooks there.")));
         }
-        findings.push(if facts.flag("nativeExecutablePresent") { Finding::ok("native", "Native executable present.") } else { Finding::warning("native", "Build with the native profile.") });
         if let Some(read) = &read {
             findings.extend(configuration_findings(read, &root, rules));
         }
@@ -147,13 +149,21 @@ impl UpdateCheck {
         let Some(running) = release(&self.running) else {
             return Finding::ok("ward", &format!("Development build {}.", self.running));
         };
-        let shown = |version: [u32; 3]| format!("{}.{}.{}", version[0], version[1], version[2]);
         match self.lookup.latest().as_deref().and_then(release) {
             None => Finding::warning("ward", &format!("Could not determine the latest release (you have v{}).", shown(running))),
-            Some(latest) if latest > running => Finding::warning("ward", &format!("v{} is available (you have v{}). {}", shown(latest), shown(running), if self.windows { INSTALL_WINDOWS } else { INSTALL })),
+            Some(latest) if latest > running => Finding::warning("ward", &outdated(latest, running, self.windows)),
             Some(_) => Finding::ok("ward", &format!("v{} is the latest release.", shown(running))),
         }
     }
+}
+
+fn shown(version: [u32; 3]) -> String {
+    format!("{}.{}.{}", version[0], version[1], version[2])
+}
+
+/// The line that names the newer release and how to install it.
+fn outdated(latest: [u32; 3], running: [u32; 3], windows: bool) -> String {
+    format!("v{} is available (you have v{}). {}", shown(latest), shown(running), if windows { INSTALL_WINDOWS } else { INSTALL })
 }
 
 /// A release version `x.y.z`, with an optional `v`; none for a development build.
