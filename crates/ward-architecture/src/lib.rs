@@ -6,6 +6,9 @@ use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+mod boundaries;
+pub use boundaries::{check_effects, check_toolchain_slices};
+
 /// Crates a Ward crate may depend on. A crate that is not listed is not constrained (the spike
 /// tool, the parity harness); every other `ward-*` crate name is.
 const ALLOWED: &[(&str, &[&str])] = &[

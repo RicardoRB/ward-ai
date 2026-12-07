@@ -49,7 +49,7 @@ pub fn members(root: &Path) -> Vec<std::path::PathBuf> {
     if !manifest(root).contains_key("workspace") {
         return Vec::new();
     }
-    let mut members: Vec<std::path::PathBuf> = super::jvm::directories_below(root, super::jvm::MAX_SEARCH_DEPTH).into_iter().filter(|dir| dir != root && is_member(root, dir)).collect();
+    let mut members: Vec<std::path::PathBuf> = super::walk::directories_below(root, super::walk::MAX_SEARCH_DEPTH).into_iter().filter(|dir| dir != root && is_member(root, dir)).collect();
     members.sort();
     members
 }

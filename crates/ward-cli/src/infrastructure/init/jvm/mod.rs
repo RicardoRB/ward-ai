@@ -576,3 +576,67 @@ mod tests {
         assert_eq!(gate_tools(BuildTool::Gradle, "mutation"), [PITEST_PLUGIN, PITEST_ENGINE]);
     }
 }
+
+/// Every JVM gate that needs a build-file entry has one for each build tool, every entry belongs
+/// to a defined gate, and every pinned tool has catalog rows (`PomToolsContractTest`).
+#[cfg(test)]
+mod tool_contract_tests {
+    use super::*;
+    use crate::application::init::jvm::JvmTools;
+    use crate::domain::gate_definitions;
+    use crate::domain::project::{Framework, Language};
+
+    /// Gates that run the build tool as it is, or run inside Ward, and need no build-file entry.
+    const NO_BUILD_FILE: [&str; 5] = ["tests", "compile", "command", "build-policy", "api-compat"];
+
+    fn build_file_gates(build_tool: BuildTool) -> Vec<String> {
+        let project = Project::new(PathBuf::from("/p"), Language::Java, build_tool, Framework::None);
+        let tools = JvmTools { project: &project, preset: Some(Preset::Strict), available: true, release_tag: true };
+        tools.gates().into_iter().map(|gate| gate.id).filter(|id| !NO_BUILD_FILE.contains(&id.as_str())).collect()
+    }
+
+    fn catalogued(build_tool: BuildTool, tool: &str) -> bool {
+        catalog(build_tool).iter().any(|row| row.tool == tool)
+    }
+
+    #[test]
+    fn every_jvm_gate_has_a_build_file_entry_for_each_build_tool() {
+        for gate in build_file_gates(BuildTool::Maven) {
+            assert!(MAVEN_TOOLS.iter().any(|(owner, _, _)| *owner == gate), "gate {gate} has no Maven build-file entry");
+            assert!(!gate_tools(BuildTool::Maven, &gate).is_empty(), "gate {gate} pins no Maven tool");
+        }
+        for gate in build_file_gates(BuildTool::Gradle) {
+            assert!(gradle::PLUGINS.iter().any(|(owner, _, _)| *owner == gate), "gate {gate} has no Gradle build-file entry");
+            assert!(!gate_tools(BuildTool::Gradle, &gate).is_empty(), "gate {gate} pins no Gradle tool");
+        }
+    }
+
+    #[test]
+    fn every_build_file_entry_belongs_to_a_defined_gate() {
+        let gates = MAVEN_TOOLS.iter().map(|(gate, _, _)| *gate).chain(gradle::PLUGINS.iter().map(|(gate, _, _)| *gate)).chain(gradle::BLOCKS.iter().map(|(gate, _, _, _)| *gate));
+        for gate in gates {
+            assert!(gate_definitions::is_supported(gate), "build-file entry for undefined gate {gate}");
+        }
+    }
+
+    #[test]
+    fn every_pinned_tool_has_catalog_rows() {
+        for (gate, artifact, declaration) in MAVEN_TOOLS {
+            assert!(catalogued(BuildTool::Maven, artifact), "gate {gate}: {artifact} has no Maven catalog row");
+            assert!(declaration.contains(&format!("<artifactId>{artifact}</artifactId>")), "gate {gate}: the declaration is not {artifact}");
+        }
+        for (gate, id, _) in gradle::PLUGINS {
+            assert!(catalogued(BuildTool::Gradle, id), "gate {gate}: {id} has no Gradle catalog row");
+        }
+        for (gate, _, tool, engine) in gradle::BLOCKS.into_iter().filter(|(_, _, _, engine)| !engine.is_empty()) {
+            assert!(catalogued(BuildTool::Gradle, engine), "gate {gate}: block {tool} pins {engine}, which has no Gradle catalog row");
+        }
+        for build_tool in [BuildTool::Maven, BuildTool::Gradle] {
+            for gate in build_file_gates(build_tool) {
+                for tool in gate_tools(build_tool, &gate) {
+                    assert!(catalogued(build_tool, tool), "gate {gate}: {tool} has no {} catalog row", build_tool.display_name());
+                }
+            }
+        }
+    }
+}

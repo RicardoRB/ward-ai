@@ -2,15 +2,12 @@
 //! a group id or build script names.
 
 use crate::domain::project::{Framework, Language};
+use super::walk::{MAX_SEARCH_DEPTH, skipped};
 use std::fs;
 use std::path::Path;
 
-/// How many directories below the repository root build files are looked for.
-pub const MAX_SEARCH_DEPTH: usize = 4;
 /// Modules sit up to this many directories below the project, plus `src/main/<language>`.
 const SOURCE_DEPTH: usize = MAX_SEARCH_DEPTH + 3;
-const SKIPPED: [&str; 8] = ["node_modules", "target", "build", "dist", "out", "Pods", "Carthage", "DerivedData"];
-const SKIPPED_BUNDLES: [&str; 3] = [".xcodeproj", ".xcworkspace", ".xcassets"];
 /// The group ids that mark a JVM framework; the first framework whose group matches wins.
 const GROUPS: [(Framework, &str); 7] = [
     (Framework::SpringBoot, "org.springframework.boot"),
@@ -21,39 +18,6 @@ const GROUPS: [(Framework, &str); 7] = [
     (Framework::Javalin, "io.javalin"),
     (Framework::Ktor, "io.ktor"),
 ];
-
-/// Whether a directory name is one that project scans skip.
-pub fn skipped(name: &str) -> bool {
-    name.starts_with('.') || SKIPPED.contains(&name) || SKIPPED_BUNDLES.iter().any(|bundle| name.ends_with(bundle))
-}
-
-/// The directories at most `depth` below `root`, `root` first, without the skipped ones and what
-/// is below them. Links are not followed.
-pub fn directories_below(root: &Path, depth: usize) -> Vec<std::path::PathBuf> {
-    let mut found = vec![root.to_path_buf()];
-    collect(root, depth, &mut found);
-    found
-}
-
-fn collect(dir: &Path, depth: usize, found: &mut Vec<std::path::PathBuf>) {
-    if depth == 0 {
-        return;
-    }
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    let mut children: Vec<_> = entries
-        .flatten()
-        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
-        .filter(|entry| !skipped(&entry.file_name().to_string_lossy()))
-        .map(|entry| entry.path())
-        .collect();
-    children.sort();
-    for child in children {
-        found.push(child.clone());
-        collect(&child, depth - 1, found);
-    }
-}
 
 /// The languages found in `src/main/java` and `src/main/kotlin` of the project and its modules,
 /// Java first; a project without sources counts as Java.

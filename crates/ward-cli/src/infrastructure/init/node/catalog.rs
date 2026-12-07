@@ -266,3 +266,86 @@ mod tests {
         assert_eq!(check(24, &manifest(&[("@angular/core", "^20.0.0")]), &[], &[]).findings[0].1, "@angular/core ^20.0.0 is outside the supported Angular majors 21, 22.");
     }
 }
+
+/// Every Node gate init offers has its pinned packages, packages that must match do, and declared
+/// packages are not added again (`NodePackageCatalogTest`, `NodeCheckerPackageCatalogTest`).
+#[cfg(test)]
+mod contract_tests {
+    use super::*;
+    use crate::application::init::node::{NodeTools, BUN_TEST, JEST, NG_TEST};
+    use crate::domain::project::{BuildTool, Framework, Language, Project};
+    use std::path::PathBuf;
+
+    /// Gates whose tool init does not add: the project's own runner or Angular's, Bun's built-in
+    /// runner, and the coverage check that reads their report.
+    const NO_PACKAGE: [&str; 4] = [JEST, BUN_TEST, "ngc", "coverage"];
+
+    fn manifest(entries: &[(&str, &str)]) -> PackageManifest {
+        PackageManifest { dependencies: entries.iter().map(|(name, version)| ((*name).to_owned(), (*version).to_owned())).collect(), ..PackageManifest::default() }
+    }
+
+    /// The gates init offers every Node variant: each language, package manager, framework and
+    /// test runner.
+    fn offered() -> Vec<String> {
+        let mut ids = Vec::new();
+        for language in [Language::TypeScript, Language::JavaScript] {
+            for build_tool in [BuildTool::Npm, BuildTool::Pnpm, BuildTool::Yarn, BuildTool::Bun] {
+                for framework in [Framework::None, Framework::Vue, Framework::Svelte, Framework::Astro, Framework::Angular, Framework::Next] {
+                    for test_gate in [crate::application::init::node::VITEST, JEST, BUN_TEST, NG_TEST] {
+                        let project = Project::new(PathBuf::from("/p"), language, build_tool, framework);
+                        let tools = NodeTools { project: &project, preset: None, available: true, test_gate, own_test_config: false, check_syncs_svelte_kit: false };
+                        ids.extend(tools.gates().into_iter().map(|gate| gate.id));
+                    }
+                }
+            }
+        }
+        ids.sort();
+        ids.dedup();
+        ids
+    }
+
+    #[test]
+    fn every_offered_node_gate_has_its_packages_in_the_catalog() {
+        let offered = offered();
+        assert!(offered.len() > NO_PACKAGE.len(), "{offered:?}");
+        for gate in &offered {
+            let packages = gate_packages(gate);
+            assert!(!packages.is_empty() || NO_PACKAGE.contains(&gate.as_str()), "gate {gate} has no packages and is not listed as needing none");
+            for name in packages.iter().copied().chain(stryker_runner(gate)) {
+                assert!(pin(name).is_some(), "package {name} of gate {gate} has no pin");
+            }
+        }
+    }
+
+    #[test]
+    fn vitest_matches_its_coverage_provider() {
+        assert_eq!(pin(COVERAGE_V8).map(|tool| tool.version), pin(VITEST).map(|tool| tool.version));
+        for (version, _) in VITEST_RELEASES {
+            let declared = manifest(&[(VITEST, version)]);
+            let added = missing(&[GateOption::native("ng-test", "")], &declared, None);
+            assert_eq!(added.iter().map(|tool| (tool.name.as_str(), tool.version.as_str())).collect::<Vec<_>>(), [(COVERAGE_V8, version)]);
+        }
+    }
+
+    #[test]
+    fn declared_packages_are_not_added_again() {
+        let declared = manifest(&[(VITEST, "^4.0.0"), (COVERAGE_V8, "^4.0.0"), (TYPESCRIPT, "~5.9.3")]);
+        assert_eq!(missing(&[GateOption::native("vitest", ""), GateOption::native("tsc", "")], &declared, None), []);
+        let stryker = missing(&[GateOption::native("stryker", "")], &declared, None);
+        assert_eq!(stryker.iter().map(|tool| tool.name.as_str()).collect::<Vec<_>>(), [STRYKER_CORE]);
+    }
+
+    #[test]
+    fn framework_checker_pins_are_inside_their_supported_ranges() {
+        for (name, range) in CHECKER_SUPPORTED {
+            let pinned = pin(name).unwrap_or_else(|| panic!("{name} has no pin"));
+            assert!(matches(range, &pinned.version), "{name} {} is outside {range}", pinned.version);
+        }
+    }
+
+    #[test]
+    fn framework_gates_add_their_checker_and_typescript_when_missing() {
+        let added = missing(&[GateOption::native("vue-tsc", "")], &manifest(&[("vue", "3.5.0")]), None);
+        assert_eq!(added.iter().map(|tool| tool.name.as_str()).collect::<Vec<_>>(), ["vue-tsc", TYPESCRIPT]);
+    }
+}

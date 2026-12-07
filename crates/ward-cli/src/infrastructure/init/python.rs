@@ -519,3 +519,58 @@ mod tests {
         assert!(parse("[x").unwrap_err().starts_with("pyproject.toml is not valid TOML: "));
     }
 }
+
+/// The pinned tools init adds for the Python gates, and which of them a project already has
+/// (`PythonPackageCatalogTest`).
+#[cfg(test)]
+mod package_contract_tests {
+    use super::*;
+    use crate::application::init::python::PythonTools;
+    use crate::domain::project::Language;
+
+    fn gates(ids: &[&str]) -> Vec<GateOption> {
+        ids.iter().map(|id| GateOption::native(id, "")).collect()
+    }
+
+    fn requirements(ids: &[&str], framework: Framework) -> Vec<String> {
+        missing(&gates(ids), framework).into_iter().map(|(name, version)| format!("{name}=={version}")).collect()
+    }
+
+    #[test]
+    fn pytest_needs_coverage_as_well() {
+        assert_eq!(requirements(&["pytest"], Framework::None), ["pytest==9.1.1", "coverage==7.16.2"]);
+    }
+
+    #[test]
+    fn every_standard_gate_has_an_exact_pin() {
+        assert_eq!(requirements(&["mypy", "pytest", "coverage"], Framework::None), ["mypy==2.4.0", "pytest==9.1.1", "coverage==7.16.2"]);
+    }
+
+    #[test]
+    fn every_offered_tool_gate_and_framework_extra_has_a_pin() {
+        for framework in [Framework::None, Framework::Django, Framework::FastApi, Framework::Flask] {
+            let project = Project::new(PathBuf::from("/p"), Language::Python, BuildTool::Uv, framework);
+            let offered = PythonTools { project: &project, preset: Some(Preset::Strict), available: true, user_mypy: false, user_coverage: false, pytest_settings: None }.gates();
+            for gate in offered.iter().filter(|gate| ["mypy", "pytest", "mutmut"].contains(&gate.id.as_str())) {
+                assert!(!missing(std::slice::from_ref(gate), framework).is_empty(), "gate {} of {} adds no pinned tool", gate.id, framework.display_name());
+            }
+        }
+        assert_eq!(requirements(&["pytest", "mypy"], Framework::Django), ["pytest==9.1.1", "coverage==7.16.2", "mypy==2.4.0", "pytest-django==4.14.0", "django-stubs==6.1.2"]);
+        assert_eq!(requirements(&["pytest"], Framework::FastApi), ["pytest==9.1.1", "coverage==7.16.2", "httpx==0.28.1"]);
+        assert_eq!(requirements(&["pytest"], Framework::Flask), ["pytest==9.1.1", "coverage==7.16.2", "pytest-flask==1.3.0"]);
+        assert_eq!(requirements(&["mutmut"], Framework::None), ["mutmut==3.8.0"]);
+    }
+
+    #[test]
+    fn declared_tools_are_not_added_again() {
+        let root = std::env::temp_dir().join(format!("ward-python-declared-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).expect("root");
+        fs::write(root.join(PYPROJECT), "[project]\nname = \"x\"\ndependencies = [\"mypy>=2\"]\n").expect("pyproject");
+        let project = Project::new(root.clone(), Language::Python, BuildTool::Uv, Framework::None);
+        let setup = PythonSetup::new(Rc::new(crate::infrastructure::process::ProcessCommandExecutor));
+        let edit = setup.edit(&project, &gates(&["mypy", "coverage"])).expect("edit");
+        fs::remove_dir_all(&root).expect("cleanup");
+        assert_eq!(edit.requirements, ["coverage==7.16.2"]);
+    }
+}

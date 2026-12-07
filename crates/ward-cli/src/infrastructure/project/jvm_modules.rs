@@ -2,7 +2,7 @@
 //! Maven module with Java sources, and each Gradle module that applies Kotlin or (with Java sources)
 //! Java; buildSrc and nested settings builds are left out.
 
-use super::{gradle, jvm, maven};
+use super::{gradle, jvm, maven, walk};
 use regex::Regex;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -36,7 +36,7 @@ pub fn applies_jvm(script: &str) -> bool {
 /// The Gradle modules below `root` whose own script applies Kotlin or (with Java sources) Java,
 /// sorted; init places the coverage and mutation gates in each.
 pub fn gradle_kotlin_modules(root: &Path) -> Vec<PathBuf> {
-    jvm::directories_below(root, jvm::MAX_SEARCH_DEPTH).into_iter().filter(|dir| dir != root && !gradle::nested(root, dir) && placed(dir)).collect()
+    walk::directories_below(root, walk::MAX_SEARCH_DEPTH).into_iter().filter(|dir| dir != root && !gradle::nested(root, dir) && placed(dir)).collect()
 }
 
 /// The Gradle modules below `root` whose own script applies the Android Gradle Plugin.
@@ -46,7 +46,7 @@ pub fn gradle_android_modules(root: &Path) -> Vec<PathBuf> {
 
 /// The Gradle modules with a script that init places nothing in, relative to `root`.
 pub fn gradle_skipped_modules(root: &Path) -> Vec<String> {
-    jvm::directories_below(root, jvm::MAX_SEARCH_DEPTH)
+    walk::directories_below(root, walk::MAX_SEARCH_DEPTH)
         .into_iter()
         .filter(|dir| dir != root && !gradle::nested(root, dir) && gradle::script_file(dir).is_some() && !placed(dir) && !gradle::applies_android(&gradle::script_text(dir)))
         .map(|dir| dir.strip_prefix(root).unwrap_or(&dir).display().to_string())
@@ -82,7 +82,7 @@ pub fn has_kotlin_sources(root: &Path) -> bool {
 pub fn jvm_modules(root: &Path) -> Vec<PathBuf> {
     let mut modules = vec![root.to_path_buf()];
     let maven = maven::modules(root).into_iter().filter(|dir| dir.join("pom.xml").is_file() && has_java_sources(dir));
-    let gradle = jvm::directories_below(root, jvm::MAX_SEARCH_DEPTH).into_iter().filter(|dir| dir != root && !gradle::nested(root, dir) && placed(dir));
+    let gradle = walk::directories_below(root, walk::MAX_SEARCH_DEPTH).into_iter().filter(|dir| dir != root && !gradle::nested(root, dir) && placed(dir));
     for module in maven.chain(gradle) {
         if !modules.contains(&module) {
             modules.push(module);

@@ -13,6 +13,7 @@ mod maven;
 mod node;
 mod python;
 mod swift;
+mod walk;
 
 pub use cargo::members as cargo_members;
 pub use cargo::package_name as cargo_package_name;

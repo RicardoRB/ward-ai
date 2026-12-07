@@ -142,3 +142,30 @@ mod tests {
         assert!(!token_matches("a.txt", "*.json"));
     }
 }
+
+/// Every gate type is inferable from a command or written only with `uses`, and every inference
+/// row names a gate type (`CommandTypeContractTest`).
+#[cfg(test)]
+mod contract_tests {
+    use super::*;
+    use crate::domain::gate_definitions;
+
+    /// Types that init writes with `uses`, because no command shape identifies them.
+    const USES_ONLY: [&str; 16] = ["ward", "secrets", "ward-format", "vulnerabilities", "dependency-trust", "crap", "build-policy", "ng-test", "api-compat", "license", "openapi-lint", "openapi-diff", "openapi-compat", "swift-coverage", "android-coverage", COMMAND];
+
+    #[test]
+    fn every_gate_type_is_inferable_or_uses_only() {
+        for id in gate_definitions::ids() {
+            let inferable = RULES.iter().any(|rule| rule.gate_type == id);
+            assert!(inferable || USES_ONLY.contains(&id), "gate type {id} is neither inferable from a command nor listed as uses-only");
+            assert!(!(inferable && USES_ONLY.contains(&id)), "gate type {id} is inferable and listed as uses-only");
+        }
+    }
+
+    #[test]
+    fn inference_rows_and_uses_only_types_name_only_gate_types() {
+        for gate_type in RULES.iter().map(|rule| rule.gate_type).chain(USES_ONLY) {
+            assert!(gate_definitions::is_supported(gate_type), "{gate_type} is not a gate type");
+        }
+    }
+}

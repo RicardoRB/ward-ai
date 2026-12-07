@@ -193,3 +193,18 @@ mod tests {
         assert_eq!(factory.create(&configuration, &focus)[0].name(), "run");
     }
 }
+
+/// Every type Ward runs itself, and so reports findings for, is a defined gate type
+/// (`FindingSourceContractTest`).
+#[cfg(test)]
+mod contract_tests {
+    use super::*;
+    use crate::domain::gate_definitions;
+
+    #[test]
+    fn every_native_scored_and_report_only_type_is_a_defined_gate() {
+        for gate_type in NATIVE_TYPES.iter().chain(&SCORED_TYPES).chain(&REPORT_ONLY_TYPES) {
+            assert!(gate_definitions::is_supported(gate_type), "native gate for undefined type {gate_type}");
+        }
+    }
+}

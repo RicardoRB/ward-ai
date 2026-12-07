@@ -5,7 +5,7 @@
 //! `WARD_RULES_REFERENCE_WRITE=1 cargo test -p ward-cli --lib rule_reference`.
 
 use super::rule_catalog::{bundled_catalog, load};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use toml::{Table, Value};
@@ -20,7 +20,7 @@ const ISSUES: &str = "https://github.com/RicardoRB/ward-ai/issues/";
 const EXAMPLE_FILES: [&str; 3] = ["rules-examples/java.toml", "rules-examples/python.toml", "rules-examples/scopes.toml"];
 
 /// The tool keys of the catalog with their display names, in the order the pages list them.
-const TOOLS: [(&str, &str); 28] = [
+pub(super) const TOOLS: [(&str, &str); 28] = [
     ("checkstyle", "Checkstyle"),
     ("pmd", "PMD"),
     ("spotbugs", "SpotBugs"),
@@ -56,42 +56,77 @@ const RESERVED: [&str; 10] = ["name", "category", "presets", "scope", "cwe", "so
 
 /// The status of a row in one language.
 #[derive(Clone, Debug, PartialEq, Eq)]
-enum Status {
+pub(super) enum Status {
     Implemented,
     Planned(String),
     NotApplicable,
 }
 
+/// The reason of a language that a row does not mention.
+pub(super) const UNLISTED_REASON: &str = "no rule of a tool in the roadmaps covers it in this language";
+
+/// A status as a catalog or status file writes it: the status text and the issue of a planned row.
+pub(super) type Entry = (String, String);
+
+/// The status lines of the status files of one catalog file, by row name and language.
+pub(super) type Statuses = BTreeMap<String, BTreeMap<AnalysisLanguage, Entry>>;
+
 /// One rule concept of the catalog.
 #[derive(Debug)]
-struct Row {
-    name: String,
-    category: String,
-    statuses: BTreeMap<AnalysisLanguage, Status>,
-    ids: BTreeMap<AnalysisLanguage, String>,
-    counterparts: BTreeMap<String, Vec<String>>,
-    page: String,
-    text: bool,
-    cwe: Vec<String>,
-    sources: Vec<String>,
+pub(super) struct Row {
+    pub(super) name: String,
+    pub(super) category: String,
+    pub(super) presets: BTreeSet<RulePreset>,
+    pub(super) statuses: BTreeMap<AnalysisLanguage, Status>,
+    pub(super) reasons: BTreeMap<AnalysisLanguage, String>,
+    pub(super) ids: BTreeMap<AnalysisLanguage, String>,
+    pub(super) counterparts: BTreeMap<String, Vec<String>>,
+    pub(super) page: String,
+    /// The status of a row of the text scope (`scope = "text"`), which has no language.
+    pub(super) text: Option<Status>,
+    pub(super) cwe: Vec<String>,
+    pub(super) sources: Vec<String>,
 }
 
 impl Row {
-    fn status(&self, language: AnalysisLanguage) -> &Status {
+    pub(super) fn status(&self, language: AnalysisLanguage) -> &Status {
         self.statuses.get(&language).unwrap_or(&Status::NotApplicable)
     }
 
-    fn id_for(&self, language: AnalysisLanguage) -> String {
+    pub(super) fn reason(&self, language: AnalysisLanguage) -> &str {
+        self.reasons.get(&language).map_or(UNLISTED_REASON, String::as_str)
+    }
+
+    pub(super) fn id_for(&self, language: AnalysisLanguage) -> String {
         self.ids.get(&language).cloned().unwrap_or_else(|| format!("ward:{}/{}", key(language), self.name))
     }
 
+    /// The id of the rule of a text row.
+    pub(super) fn text_id(&self) -> String {
+        format!("ward:secrets/{}", self.name)
+    }
+
+    /// The languages in which the row has `status`, in the order of the languages.
+    pub(super) fn languages(&self, status: fn(&Status) -> bool) -> Vec<AnalysisLanguage> {
+        all_languages().into_iter().filter(|language| status(self.status(*language))).collect()
+    }
+
+    /// The ids of the implemented rules of the row: one per language, or the text rule.
+    pub(super) fn implemented_ids(&self) -> Vec<String> {
+        let mut ids: Vec<String> = self.languages(|status| *status == Status::Implemented).into_iter().map(|language| self.id_for(language)).collect();
+        if self.text == Some(Status::Implemented) {
+            ids.push(self.text_id());
+        }
+        ids
+    }
+
     /// A breaking-change rule of the OpenAPI diff compares two documents and has no definition.
-    fn breaking(&self) -> bool {
+    pub(super) fn breaking(&self) -> bool {
         self.counterparts.contains_key("oasdiff")
     }
 }
 
-fn testdata() -> PathBuf {
+pub(super) fn testdata() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata")
 }
 
@@ -99,7 +134,7 @@ fn docs() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../website/src/content/docs")
 }
 
-fn read(path: &Path) -> String {
+pub(super) fn read(path: &Path) -> String {
     fs::read_to_string(path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
 }
 
@@ -107,120 +142,227 @@ fn table(text: &str, source: &str) -> Table {
     text.parse::<Table>().unwrap_or_else(|error| panic!("catalog file '{source}' is not valid TOML: {error}"))
 }
 
-fn language(name: &str, source: &str) -> AnalysisLanguage {
-    ward_analysis_engine::domain::language::by_key(name)
-        .unwrap_or_else(|| panic!("catalog file '{source}': '{name}' is not an engine language"))
+fn language(name: &str) -> Result<AnalysisLanguage, String> {
+    ward_analysis_engine::domain::language::by_key(name).ok_or_else(|| format!("'{name}' is not an engine language"))
 }
 
-fn strings(value: Option<&Value>, what: &str) -> Vec<String> {
-    value.map_or_else(Vec::new, |value| {
-        value
-            .as_array()
-            .unwrap_or_else(|| panic!("'{what}' must be a list of strings"))
-            .iter()
-            .map(|item| item.as_str().unwrap_or_else(|| panic!("'{what}' must be a list of strings")).to_owned())
-            .collect()
-    })
+/// A concept name: lower-case words joined by hyphens.
+fn is_name(text: &str) -> bool {
+    text.split('-').all(|word| !word.is_empty() && word.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()))
 }
 
-/// The status and issue of a status value: `"implemented"` or `{ status, issue }`.
-fn entry(value: &Value, issue: Option<&Value>, source: &str, name: &str) -> Status {
-    let (status, issue) = match value {
-        Value::String(status) => (status.as_str(), issue.and_then(Value::as_str).unwrap_or_default()),
-        Value::Table(entry) => (
-            entry.get("status").and_then(Value::as_str).unwrap_or_default(),
-            entry.get("issue").and_then(Value::as_str).unwrap_or_default(),
-        ),
-        _ => panic!("'{source}', row '{name}' must be a status text or {{ status, issue }}"),
+/// An issue reference: `#` and a number without a leading zero.
+fn is_issue(text: &str) -> bool {
+    text.strip_prefix('#').is_some_and(|number| !number.starts_with('0') && !number.is_empty() && number.chars().all(|c| c.is_ascii_digit()))
+}
+
+fn strings(value: Option<&Value>, what: &str) -> Result<Vec<String>, String> {
+    let message = || format!("'{what}' must be a list of strings");
+    value.map_or_else(
+        || Ok(Vec::new()),
+        |value| {
+            value
+                .as_array()
+                .ok_or_else(message)?
+                .iter()
+                .map(|item| item.as_str().filter(|text| !text.trim().is_empty()).map(str::to_owned).ok_or_else(message))
+                .collect()
+        },
+    )
+}
+
+/// The status and issue of a status-file value: `"implemented"` or `{ status, issue }`.
+fn entry(value: &Value, source: &str, name: &str) -> Entry {
+    let status = match value {
+        Value::String(status) => Some((status.clone(), String::new())),
+        Value::Table(entry) => entry
+            .get("status")
+            .and_then(Value::as_str)
+            .map(|status| (status.to_owned(), entry.get("issue").and_then(Value::as_str).unwrap_or_default().to_owned())),
+        _ => None,
     };
-    match status {
+    status.unwrap_or_else(|| panic!("catalog status file '{source}', row '{name}' must be a status text or {{ status, issue }}"))
+}
+
+/// The status of a language: a planned row names its issue, a not-applicable row gives its reason.
+fn language_status((status, issue): &Entry, reason: &str, what: &str) -> Result<Status, String> {
+    let status = match status.as_str() {
         "implemented" => Status::Implemented,
+        "planned" if is_issue(issue) => Status::Planned(issue.clone()),
+        "planned" => return Err("a planned rule must name its issue as #<number>".to_owned()),
         "not-applicable" => Status::NotApplicable,
-        "planned" if issue.starts_with('#') => Status::Planned(issue.to_owned()),
-        _ => panic!("'{source}', row '{name}' has an unknown status or a planned status without its issue"),
+        _ => return Err(format!("unknown status for {what}")),
+    };
+    if !matches!(status, Status::Planned(_)) && !issue.is_empty() {
+        return Err("only a planned rule names an issue".to_owned());
     }
+    if status == Status::NotApplicable && reason.trim().is_empty() {
+        return Err("a not-applicable rule must give a reason".to_owned());
+    }
+    if status != Status::NotApplicable && !reason.is_empty() {
+        return Err("only a not-applicable rule gives a reason".to_owned());
+    }
+    Ok(status)
+}
+
+/// The status lines of one status file by row name; empty when the file is absent.
+pub(super) fn status_file(path: &Path) -> BTreeMap<String, Entry> {
+    if !path.is_file() {
+        return BTreeMap::new();
+    }
+    let source = path.display().to_string();
+    table(&read(path), &source).iter().map(|(name, value)| (name.clone(), entry(value, &source, name))).collect()
 }
 
 /// The statuses of the rows of catalog file `stem`, read from `catalog/status/<language>/<stem>.toml`.
-fn status_files(stem: &str) -> BTreeMap<String, BTreeMap<AnalysisLanguage, Status>> {
-    let mut rows: BTreeMap<String, BTreeMap<AnalysisLanguage, Status>> = BTreeMap::new();
+pub(super) fn status_files(stem: &str) -> Statuses {
+    let mut rows: Statuses = BTreeMap::new();
     for language in all_languages() {
-        let path = testdata().join(format!("catalog/status/{}/{stem}.toml", key(language)));
-        if !path.is_file() {
-            continue;
-        }
-        let source = path.display().to_string();
-        for (name, value) in table(&read(&path), &source) {
-            let status = entry(&value, None, &source, &name);
-            rows.entry(name).or_default().insert(language, status);
+        for (name, entry) in status_file(&testdata().join(format!("catalog/status/{}/{stem}.toml", key(language)))) {
+            rows.entry(name).or_default().insert(language, entry);
         }
     }
     rows
 }
 
-/// The rows of one catalog file, with the statuses its status files give.
-fn parse(source: &str, text: &str, external: &BTreeMap<String, BTreeMap<AnalysisLanguage, Status>>) -> Vec<Row> {
-    let page = source.rsplit('/').next().unwrap_or(source).trim_end_matches(".toml").to_owned();
-    let rules = table(text, source).remove("rule").map_or_else(Vec::new, |rules| rules.as_array().cloned().unwrap_or_default());
-    rules
-        .iter()
-        .map(|rule| row(source, &page, rule.as_table().unwrap_or_else(|| panic!("'{source}': a rule must be a table")), external))
-        .collect()
+/// The rows of one catalog file that has no status files.
+pub(super) fn parse(source: &str, text: &str) -> Vec<Row> {
+    parse_with(source, text, &BTreeMap::new(), &BTreeMap::new())
 }
 
-fn row(source: &str, page: &str, rule: &Table, external: &BTreeMap<String, BTreeMap<AnalysisLanguage, Status>>) -> Row {
-    let name = rule.get("name").and_then(Value::as_str).unwrap_or_else(|| panic!("'{source}': a rule has no name")).to_owned();
-    let empty = Table::new();
-    let issues = rule.get("issues").and_then(Value::as_table).unwrap_or(&empty);
-    let mut statuses = BTreeMap::new();
-    for (lang, value) in rule.get("status").and_then(Value::as_table).unwrap_or(&empty) {
-        statuses.insert(language(lang, source), entry(value, issues.get(lang), source, &name));
-    }
-    for (lang, status) in external.get(&name).into_iter().flatten() {
-        assert!(statuses.insert(*lang, status.clone()).is_none(), "'{source}', rule '{name}': the status of {} is in the row and in a status file", key(*lang));
-    }
-    let ids = rule
-        .get("ids")
-        .and_then(Value::as_table)
-        .unwrap_or(&empty)
+/// The rows of one catalog file, with the statuses its language and text status files give.
+pub(super) fn parse_with(source: &str, text: &str, external: &Statuses, text_external: &BTreeMap<String, Entry>) -> Vec<Row> {
+    let page = source.rsplit('/').next().unwrap_or(source).trim_end_matches(".toml").to_owned();
+    let rules = table(text, source).remove("rule").map_or_else(Vec::new, |rules| rules.as_array().cloned().unwrap_or_default());
+    let rows: Vec<Row> = rules
         .iter()
-        .map(|(lang, id)| (language(lang, source), id.as_str().unwrap_or_default().to_owned()))
+        .map(|rule| {
+            let rule = rule.as_table().unwrap_or_else(|| panic!("catalog file '{source}': a rule must be a table"));
+            row(rule, &page, external, text_external).unwrap_or_else(|message| {
+                let name = rule.get("name").and_then(Value::as_str).unwrap_or_default();
+                panic!("catalog file '{source}', rule '{name}' cannot be used: {message}")
+            })
+        })
         .collect();
+    for name in external.keys().chain(text_external.keys()) {
+        assert!(rows.iter().any(|row| row.name == *name), "catalog file '{source}' has no row '{name}' but a status file names it");
+    }
+    rows
+}
+
+fn row(rule: &Table, page: &str, external: &Statuses, text_external: &BTreeMap<String, Entry>) -> Result<Row, String> {
+    let name = rule.get("name").and_then(Value::as_str).filter(|name| !name.trim().is_empty()).ok_or("'name' must be a non-blank string")?.to_owned();
+    if !is_name(&name) {
+        return Err(format!("rule name '{name}' must be lower-case words"));
+    }
+    let empty = Table::new();
+    let sub = |field: &str| rule.get(field).and_then(Value::as_table).unwrap_or(&empty);
+    let (status, issues, reasons) = (sub("status"), sub("issues"), sub("not-applicable"));
+    let mut entries: BTreeMap<AnalysisLanguage, Entry> = BTreeMap::new();
+    for (lang, value) in status {
+        let issue = issues.get(lang).and_then(Value::as_str).unwrap_or_default();
+        entries.insert(language(lang)?, (value.as_str().unwrap_or_default().to_owned(), issue.to_owned()));
+    }
+    for (lang, entry) in external.get(&name).into_iter().flatten() {
+        if entries.insert(*lang, entry.clone()).is_some() {
+            return Err(format!("the status of {} is in the row and in a status file", key(*lang)));
+        }
+    }
+    let mut statuses = BTreeMap::new();
+    let mut given = BTreeMap::new();
+    for (lang, entry) in &entries {
+        let reason = reasons.get(key(*lang)).and_then(Value::as_str).unwrap_or_default();
+        statuses.insert(*lang, language_status(entry, reason, key(*lang))?);
+        if !reason.is_empty() {
+            given.insert(*lang, reason.to_owned());
+        }
+    }
+    if let Some(lang) = issues.keys().find(|lang| !status.contains_key(*lang)) {
+        return Err(format!("'issues' names {lang} with no status"));
+    }
+    for lang in reasons.keys() {
+        if !entries.contains_key(&language(lang)?) {
+            return Err(format!("'not-applicable' names {lang} with no status"));
+        }
+    }
+    let mut ids = BTreeMap::new();
+    for (lang, id) in sub("ids") {
+        let language = language(lang)?;
+        let id = id.as_str().filter(|id| !id.trim().is_empty()).ok_or_else(|| format!("'ids.{lang}' must be a non-blank string"))?;
+        let prefix = format!("ward:{}/", key(language));
+        if !id.strip_prefix(&prefix).is_some_and(is_name) {
+            return Err(format!("rule '{name}' has id '{id}', which must be {prefix}<name>"));
+        }
+        ids.insert(language, id.to_owned());
+    }
     let mut counterparts = BTreeMap::new();
     for (field, value) in rule {
         if TOOLS.iter().any(|(tool, _)| tool == field) {
-            counterparts.insert(field.clone(), strings(Some(value), field));
-        } else {
-            assert!(RESERVED.contains(&field.as_str()), "'{source}', rule '{name}': unknown key '{field}'");
+            counterparts.insert(field.clone(), strings(Some(value), field)?);
+        } else if !RESERVED.contains(&field.as_str()) {
+            return Err(format!("unknown key '{field}'"));
         }
     }
-    Row {
+    let presets = strings(rule.get("presets"), "presets")?
+        .iter()
+        .map(|preset| RulePreset::by_key(preset).filter(|preset| *preset != RulePreset::None).ok_or_else(|| format!("'presets' value '{preset}' is not standard or strict")))
+        .collect::<Result<_, _>>()?;
+    let text = match rule.get("scope") {
+        None => None,
+        Some(scope) => {
+            let entry = text_external.get(&name).filter(|_| scope.as_str() == Some("text")).ok_or("'scope' must be \"text\" and the row needs a status")?;
+            Some(language_status(entry, "", "text")?)
+        }
+    };
+    Ok(Row {
         category: rule.get("category").and_then(Value::as_str).unwrap_or_default().to_owned(),
+        presets,
         statuses,
+        reasons: given,
         ids,
         counterparts,
         page: page.to_owned(),
-        text: rule.contains_key("scope"),
-        cwe: strings(rule.get("cwe"), "cwe"),
-        sources: strings(rule.get("sources"), "sources"),
+        text,
+        cwe: strings(rule.get("cwe"), "cwe")?,
+        sources: strings(rule.get("sources"), "sources")?,
         name,
+    })
+}
+
+/// Fails when two rows share a name or name the same upstream rule: a rule is mapped exactly once.
+pub(super) fn check_unique(rows: &[Row]) {
+    let mut owners: BTreeMap<String, String> = BTreeMap::new();
+    for row in rows {
+        let owner = format!("{} ({})", row.name, row.page);
+        let mut claims = vec![(format!("name/{}", row.name), format!("Rule name '{}'", row.name))];
+        for (tool, rules) in &row.counterparts {
+            claims.extend(rules.iter().map(|rule| (format!("{tool}/{rule}"), format!("The {tool} rule '{rule}'"))));
+        }
+        for (claim, subject) in claims {
+            if let Some(previous) = owners.insert(claim, owner.clone()) {
+                panic!("{subject} is in the catalog twice: in row {previous} and in row {owner}. Keep one row per rule.");
+            }
+        }
     }
 }
 
 /// Every row of the catalog files that `catalog/files.txt` lists, in that order.
-fn catalog() -> Vec<Row> {
-    read(&testdata().join("catalog/files.txt"))
+pub(super) fn catalog() -> Vec<Row> {
+    let rows: Vec<Row> = read(&testdata().join("catalog/files.txt"))
         .lines()
         .filter(|line| !line.trim().is_empty())
         .flat_map(|stem| {
             let source = format!("catalog/{stem}.toml");
-            parse(&source, &read(&testdata().join(&source)), &status_files(stem))
+            let text = status_file(&testdata().join(format!("catalog/status/text/{stem}.toml")));
+            parse_with(&source, &read(&testdata().join(&source)), &status_files(stem), &text)
         })
-        .collect()
+        .collect();
+    check_unique(&rows);
+    rows
 }
 
 /// The bundled rules and the documentation examples, which catalog rows may also describe.
-fn definitions() -> Vec<RuleDefinition> {
+pub(super) fn definitions() -> Vec<RuleDefinition> {
     let (mut rules, errors) = bundled_catalog();
     assert!(errors.is_empty(), "{errors:?}");
     let examples: Vec<(String, String)> = EXAMPLE_FILES.iter().map(|name| ((*name).to_owned(), read(&testdata().join(name)))).collect();
@@ -355,10 +497,10 @@ fn file_page(name: &str, rows: &[&Row], definitions: &[RuleDefinition]) -> Strin
 }
 
 /// Every page, keyed by its path under `website/src/content/docs`, in catalog order.
-fn pages(rows: &[Row], definitions: &[RuleDefinition]) -> Vec<(String, String)> {
+pub(super) fn pages(rows: &[Row], definitions: &[RuleDefinition]) -> Vec<(String, String)> {
     let mut names: Vec<String> = Vec::new();
     let mut by_page: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
-    for row in rows.iter().filter(|row| !row.text) {
+    for row in rows.iter().filter(|row| row.text.is_none()) {
         if !names.contains(&row.page) {
             names.push(row.page.clone());
         }
@@ -384,7 +526,7 @@ fn a_changed_catalog_changes_the_generated_pages() {
     let mut rows = catalog();
     let before = pages(&rows, &definitions);
     let added = "[[rule]]\nname = \"brand-new-rule\"\ncategory = \"sizes\"\nstatus = { java = \"planned\" }\nissues = { java = \"#284\" }\n";
-    rows.extend(parse("catalog/checkstyle-sizes.toml", added, &BTreeMap::new()));
+    rows.extend(parse("catalog/checkstyle-sizes.toml", added));
     let after = pages(&rows, &definitions);
     let sizes = after.iter().find(|(path, _)| path == "reference/rules/checkstyle-sizes.mdx").expect("page");
     assert!(sizes.1.contains("| `brand-new-rule` | sizes | [#284](https://github.com/RicardoRB/ward-ai/issues/284) |"));
