@@ -342,7 +342,7 @@ fn capture_pattern(case: &SyntaxNode) -> Option<&SyntaxNode> {
         .iter()
         .find(|c| text(c) != "case" && text(c) != ":" && c.kind != "block")?;
     let name = text(pattern);
-    (CAPTURE_NAME.is_whole_match(&name) && name != "_").then_some(pattern)
+    (CAPTURE_NAME.is_whole_match(&name) && !matches!(name.as_str(), "_" | "True" | "False" | "None")).then_some(pattern)
 }
 
 /// A capture pattern in a `match` case that is not the last one, which catches everything.

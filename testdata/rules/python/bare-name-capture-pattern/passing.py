@@ -9,3 +9,13 @@ match v:
         pass
     case y:
         pass
+def indent(option):
+    match option:
+        case None | False:
+            return 0
+        case True:
+            return -1
+        case int():
+            return max(option, 0)
+        case _:
+            return 1
