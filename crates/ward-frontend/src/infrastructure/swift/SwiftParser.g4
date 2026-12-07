@@ -1734,7 +1734,7 @@ trailing_closure
 
 // the closures after the first: `observe { ... } onStop: { ... }`
 labeled_trailing_closure
-    : (declaration_identifier | '_') ':' closure_expression
+    : (declaration_identifier | label_identifier | '_') ':' closure_expression
     ;
 
 // GRAMMAR OF AN EXPLICIT MEMBER EXPRESSION

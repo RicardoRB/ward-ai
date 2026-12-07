@@ -99,3 +99,13 @@ fn a_generic_typealias_may_have_a_where_clause() {
     assert_eq!(shape.last().map(String::as_str), Some("generic_where_clause"));
     rejected("typealias A<R> = Array<R>\nwhere\n}\n");
 }
+
+#[test]
+fn a_trailing_closure_may_have_a_keyword_label() {
+    let text = "func run(_ body: () async throws -> Void, catch handler: (Error, Int) async -> Void) {}\nfunc go() {\n  run {\n    throw CancellationError()\n  } catch: { _, send in\n    await send(1)\n  }\n}\n";
+    assert_eq!(
+        shapes(text, "labeled_trailing_closure"),
+        [["label_identifier", "':'", "closure_expression"]]
+    );
+    rejected("func g() {\n  run { } catch:\n}\n");
+}
