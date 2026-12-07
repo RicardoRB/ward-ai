@@ -383,3 +383,19 @@ mod tests {
         assert_eq!(error(&format!("{base}separator = 1")), "'checks.g.paths.separator' must be a string");
     }
 }
+
+/// The type lists the parser keys its rules on name only defined gate types.
+#[cfg(test)]
+mod contract_tests {
+    use super::*;
+
+    #[test]
+    fn every_type_list_of_the_parser_names_defined_gates() {
+        for gate_type in COMMAND_LESS.iter().chain(&OPENAPI_TYPES).chain(&MINIMUM_TYPES).chain(&REQUIRED_MINIMUM) {
+            assert!(gate_definitions::is_supported(gate_type), "the parser names undefined type {gate_type}");
+        }
+        for gate_type in REQUIRED_MINIMUM {
+            assert!(MINIMUM_TYPES.contains(&gate_type), "{gate_type} requires a minimum it cannot have");
+        }
+    }
+}

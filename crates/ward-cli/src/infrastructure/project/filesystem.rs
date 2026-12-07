@@ -2,7 +2,7 @@
 //! directory decides its project, a directory listed as a module belongs to the outermost build
 //! that lists it, and a `ward.toml` with no manifest is a sources-only project.
 
-use super::{cargo, dotnet, gradle, jvm, maven, node, python, swift};
+use super::{cargo, dotnet, gradle, maven, node, python, swift, walk};
 use crate::domain::paths;
 use crate::domain::project::{BuildTool, Framework, Language, Project, ProjectInspection};
 use std::collections::BTreeSet;
@@ -177,7 +177,7 @@ pub(super) fn projects_below(root: &Path) -> Vec<Project> {
 /// are no module of another candidate, by root and language name.
 pub(super) fn scan(root: &Path) -> (Vec<Project>, Vec<Project>) {
     let mut candidates: Vec<Project> = Vec::new();
-    for dir in jvm::directories_below(root, jvm::MAX_SEARCH_DEPTH) {
+    for dir in walk::directories_below(root, walk::MAX_SEARCH_DEPTH) {
         if let Some(project) = project_at(&dir) {
             let python_too = matches!(project.language, Language::TypeScript | Language::JavaScript) && python::has_marker(&dir);
             candidates.push(project);

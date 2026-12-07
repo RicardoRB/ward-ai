@@ -244,3 +244,44 @@ mod tests {
         assert_eq!(error("no \"x\""), "{\"status\":\"ERROR\",\"error\":\"no \\\"x\\\"\"}");
     }
 }
+
+/// The report against the committed contract fixtures of 0.12.x (`LearningJsonContractTest`).
+#[cfg(test)]
+mod learning_contract_tests {
+    use super::*;
+    use crate::domain::gate::{GateResult, GateStatus};
+    use crate::domain::learning::LearningPrompt;
+    use crate::domain::project::{BuildTool, Framework, Language, Project};
+    use std::path::{Path, PathBuf};
+    use std::time::Duration;
+
+    fn fixture(name: &str) -> String {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/fixtures/learning-contracts").join(name);
+        std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+    }
+
+    fn report() -> CheckReport {
+        let project = Project::new(PathBuf::from("/project"), Language::Java, BuildTool::Maven, Framework::SpringBoot);
+        let tests = GateResult { command: vec!["./mvnw".to_owned(), "test".to_owned()], duration: Duration::from_millis(3847), ..GateResult::new("tests", GateStatus::Passed) };
+        CheckReport::new(project, vec![tests])
+    }
+
+    #[test]
+    fn a_report_with_learning_matches_its_contract_fixture() {
+        let prompt = LearningPrompt { key: "pmd:UnusedLocalVariable".to_owned(), gate: "pmd".to_owned(), rule: "UnusedLocalVariable".to_owned(), occurrences: 2, summary: "Avoid unused local variables such as 'x'.".to_owned() };
+        let outcome = LearningOutcome { prompts: vec![prompt], ..LearningOutcome::default() };
+        assert_eq!(render(&report(), false, false, SeverityThreshold::Warning, Some((&outcome, 2))), fixture("report-with-learning.json").trim_end());
+    }
+
+    #[test]
+    fn a_report_without_learning_omits_the_learning_object_and_the_optional_fields() {
+        let json = render(&report(), false, false, SeverityThreshold::Warning, None);
+        assert_eq!(json, fixture("report-no-learning.json").trim_end());
+        assert!(!json.contains("learning") && !json.contains("errors") && !json.contains("warnings"));
+    }
+
+    #[test]
+    fn an_error_report_matches_its_contract_fixture() {
+        assert_eq!(error("bad config"), fixture("report-error.json").trim_end());
+    }
+}

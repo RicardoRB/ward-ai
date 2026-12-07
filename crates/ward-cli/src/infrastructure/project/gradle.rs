@@ -51,7 +51,7 @@ fn framework(dir: &Path) -> Framework {
 /// The modules below `root` whose own build script applies the Android Gradle Plugin; buildSrc and
 /// nested settings builds are left out.
 pub(super) fn android_modules(root: &Path) -> Vec<PathBuf> {
-    jvm::directories_below(root, jvm::MAX_SEARCH_DEPTH)
+    super::walk::directories_below(root, super::walk::MAX_SEARCH_DEPTH)
         .into_iter()
         .filter(|dir| dir != root && !nested(root, dir))
         .filter(|dir| android().is_match(&script_text(dir)))

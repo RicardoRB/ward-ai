@@ -4,7 +4,7 @@
 //! line, not as YAML.
 
 use super::globs;
-use super::jvm::MAX_SEARCH_DEPTH;
+use super::walk::MAX_SEARCH_DEPTH;
 use crate::domain::project::{BuildTool, Framework, Language, Project, TaskRunner};
 use serde_json::Value;
 use std::fs;
@@ -220,7 +220,7 @@ fn is_source(name: &str, at_root: bool) -> bool {
 }
 
 fn skipped_source_dir(root: &Path, dir: &Path, name: &str) -> bool {
-    super::jvm::skipped(name) || name == "coverage" || has_other_build_file(dir) || dir.join(PACKAGE_JSON).is_file() && !is_member(root, dir)
+    super::walk::skipped(name) || name == "coverage" || has_other_build_file(dir) || dir.join(PACKAGE_JSON).is_file() && !is_member(root, dir)
 }
 
 /// Every workspace member directory of `root`, sorted: a package the patterns list that no other

@@ -233,6 +233,9 @@ impl InitService {
             let export = if project.framework == Framework::FastApi { self.fastapi_export(project) } else { String::new() };
             return Err(format!("{id} checks a committed OpenAPI spec, so it is offered only when Git tracks openapi.yml, openapi.yaml, or openapi.json in src/main/resources or the project root.{export}"));
         }
+        if id == "api-compat" && !self.environment.has_release_tag(&project.root) {
+            return Err("api-compat compares sources with the latest release tag, so it is offered only when a tag such as v1.2.3 is reachable from HEAD. Fetch tags or create one.".to_owned());
+        }
         let gate = self.catalog(project, None)?.into_iter().find(|gate| gate.id == id).ok_or_else(|| format!("Unknown quality gate '{id}'. Supported gates: [{}]", gate_definitions::ids().join(", ")))?;
         match self.setup(project)?.omissions(project, &[id.to_owned()]).first() {
             Some(omission) => Err(format!("Quality gate '{id}' cannot run on this project's JDK: {}.", omission.reason)),

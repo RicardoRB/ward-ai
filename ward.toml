@@ -78,6 +78,11 @@ match = [
   "compliance/**",
   ".claude/**",
   ".opencode/**",
+  ".editorconfig",
+  "skills/**",
+  ".claude-plugin/**",
+  "website/public/schemas/**",
+  "website/src/content/docs/**",
 ]
 full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 
@@ -106,6 +111,11 @@ match = [
   "compliance/**",
   ".claude/**",
   ".opencode/**",
+  ".editorconfig",
+  "skills/**",
+  ".claude-plugin/**",
+  "website/public/schemas/**",
+  "website/src/content/docs/**",
 ]
 full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 
@@ -131,6 +141,11 @@ match = [
   "compliance/**",
   ".claude/**",
   ".opencode/**",
+  ".editorconfig",
+  "skills/**",
+  ".claude-plugin/**",
+  "website/public/schemas/**",
+  "website/src/content/docs/**",
 ]
 full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 
