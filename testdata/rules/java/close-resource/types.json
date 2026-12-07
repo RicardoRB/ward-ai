@@ -79,5 +79,95 @@
         }
       ]
     }
+  },
+  "47:7": {
+    "type": {
+      "name": "java.io.BufferedReader"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Reader"
+        },
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "54:5": {
+    "type": {
+      "name": "java.io.ByteArrayOutputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.OutputStream"
+        },
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "56:5": {
+    "type": {
+      "name": "java.io.ByteArrayInputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.InputStream"
+        },
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "58:5": {
+    "type": {
+      "name": "java.io.StringWriter"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Writer"
+        },
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "60:5": {
+    "type": {
+      "name": "java.io.StringReader"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Reader"
+        },
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
   }
 }

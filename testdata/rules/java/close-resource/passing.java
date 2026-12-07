@@ -41,4 +41,23 @@ class Sample {
       executor.shutdownNow();
     }
   }
+
+  String wrapsResource(String host) throws Exception {
+    try (java.net.Socket socket = new java.net.Socket(host, 80)) {
+      java.io.BufferedReader reader =
+          new java.io.BufferedReader(new java.io.InputStreamReader(socket.getInputStream()));
+      return reader.readLine();
+    }
+  }
+
+  int inMemory(byte[] data) throws Exception {
+    java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+    bytes.write(data);
+    java.io.ByteArrayInputStream in = new java.io.ByteArrayInputStream(data);
+    in.read();
+    java.io.StringWriter writer = new java.io.StringWriter();
+    writer.write("x");
+    java.io.StringReader reader = new java.io.StringReader("x");
+    return reader.read() + bytes.size() + writer.toString().length();
+  }
 }

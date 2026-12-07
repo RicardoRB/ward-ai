@@ -1028,6 +1028,7 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "close-resource"
+ignored = ["java.io.ByteArrayInputStream", "java.io.ByteArrayOutputStream", "java.io.CharArrayReader", "java.io.CharArrayWriter", "java.io.StringReader", "java.io.StringWriter"]
 message = "the resource {value} is never closed; use try-with-resources or close it in a finally block"
 '''
 
