@@ -1,14 +1,14 @@
 #!/bin/sh
 # Ward installer for Linux, macOS, and Git Bash on Windows (PowerShell users: install.ps1):
 # downloads a native release archive, verifies its SHA-256 checksum, and installs it as `ward`
-# together with its LICENSE and NOTICE.
+# together with its LICENSE, NOTICE and THIRD-PARTY-LICENSES.
 #
 #   curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh | sh
 #
 # Environment variables:
 #   WARD_VERSION      Release tag to install, e.g. v0.0.1 (default: latest)
 #   WARD_INSTALL_DIR  Target directory (default: $HOME/.local/bin)
-#   WARD_DOC_DIR      LICENSE and NOTICE directory
+#   WARD_DOC_DIR      LICENSE, NOTICE and THIRD-PARTY-LICENSES directory
 #                         (default: <install dir parent>/share/doc/ward)
 #   WARD_BASE_URL     Override the download base URL (mirrors, testing)
 set -eu
@@ -126,7 +126,9 @@ main() {
   chmod +x "$tmp/extract/$exe"
   mv "$tmp/extract/$exe" "$INSTALL_DIR/$exe"
 
-  if mkdir -p "$DOC_DIR" 2>/dev/null && cp "$tmp/extract/LICENSE" "$tmp/extract/NOTICE" "$DOC_DIR/"; then
+  # Archives before 0.13.0 have no THIRD-PARTY-LICENSES, so it is copied only when present.
+  if mkdir -p "$DOC_DIR" 2>/dev/null && cp "$tmp/extract/LICENSE" "$tmp/extract/NOTICE" "$DOC_DIR/" \
+    && { [ ! -f "$tmp/extract/THIRD-PARTY-LICENSES" ] || cp "$tmp/extract/THIRD-PARTY-LICENSES" "$DOC_DIR/"; }; then
     info "installed LICENSE and NOTICE to $DOC_DIR"
   else
     info "could not write LICENSE and NOTICE to $DOC_DIR; set WARD_DOC_DIR"

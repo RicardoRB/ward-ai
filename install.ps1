@@ -1,5 +1,6 @@
 # Ward installer for Windows: downloads the native release archive, verifies its SHA-256
-# checksum, installs ward.exe together with its LICENSE and NOTICE, and adds it to the user PATH.
+# checksum, installs ward.exe together with its LICENSE, NOTICE and THIRD-PARTY-LICENSES, and adds
+# it to the user PATH.
 #
 #   irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
 #
@@ -72,6 +73,9 @@
     try {
       New-Item -ItemType Directory -Force -Path $docDir | Out-Null
       Copy-Item -Force (Join-Path $extract 'LICENSE'), (Join-Path $extract 'NOTICE') $docDir
+      # Archives before 0.13.0 have no THIRD-PARTY-LICENSES, so it is copied only when present.
+      $thirdParty = Join-Path $extract 'THIRD-PARTY-LICENSES'
+      if (Test-Path $thirdParty -PathType Leaf) { Copy-Item -Force $thirdParty $docDir }
       Write-Info "installed LICENSE and NOTICE to $docDir"
     } catch {
       Write-Info "could not write LICENSE and NOTICE to $docDir; set WARD_DOC_DIR"
