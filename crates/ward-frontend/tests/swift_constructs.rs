@@ -1,0 +1,58 @@
+//! Swift 6 constructs the grammar of 0.12.4 did not read (#1095–#1106): each example parses into
+//! the rules that hold it, and a broken near variant still gives a syntax finding.
+
+mod common;
+
+use common::dump;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_frontend::infrastructure::swift::SwiftFrontend;
+
+fn parse(text: &str) -> (SyntaxNode, usize) {
+    let unit = SourceUnit::new("m.swift", AnalysisLanguage::Swift, text).unwrap();
+    let parsed = SwiftFrontend.parse(&unit);
+    (parsed.tree, parsed.diagnostics.len())
+}
+
+fn collect<'t>(node: &'t SyntaxNode, kind: &str, out: &mut Vec<&'t SyntaxNode>) {
+    if node.kind == kind {
+        out.push(node);
+    }
+    node.children.iter().for_each(|child| collect(child, kind, out));
+}
+
+fn child_kinds(node: &SyntaxNode) -> Vec<&str> {
+    node.children.iter().map(|child| child.kind.as_str()).filter(|kind| *kind != "comment").collect()
+}
+
+/// The child kinds of every `kind` node of the tree of `text`, which must parse.
+fn shapes(text: &str, kind: &str) -> Vec<Vec<String>> {
+    let (tree, findings) = parse(text);
+    let mut printed = String::new();
+    dump(&tree, 0, &mut printed);
+    assert_eq!(findings, 0, "syntax finding in:\n{text}");
+    let mut nodes = Vec::new();
+    collect(&tree, kind, &mut nodes);
+    assert!(!nodes.is_empty(), "no {kind} in:\n{printed}");
+    nodes.iter().map(|node| child_kinds(node).into_iter().map(String::from).collect()).collect()
+}
+
+fn texts(text: &str, kind: &str) -> Vec<String> {
+    let (tree, _) = parse(text);
+    let mut nodes = Vec::new();
+    collect(&tree, kind, &mut nodes);
+    nodes.iter().filter_map(|node| node.fields.get("text").cloned()).collect()
+}
+
+fn rejected(text: &str) {
+    assert_eq!(parse(text).1, 1, "no syntax finding in:\n{text}");
+}
+
+#[test]
+fn read_and_modify_accessors_yield_their_value() {
+    let text = "struct Box<W> {\n  var wrapped: W\n  var boxed: W {\n    _read { yield self.wrapped }\n    _modify { yield &self.wrapped }\n  }\n}\n";
+    assert_eq!(shapes(text, "coroutine_accessor_clause"), [["Identifier", "code_block"]; 2]);
+    assert_eq!(shapes(text, "yield_statement"), [["Identifier", "expression"]; 2]);
+    assert_eq!(shapes(text, "getter_setter_block"), [["'{'", "accessor_clause", "accessor_clause", "'}'"]]);
+    rejected("struct B {\n  var b: W {\n    _read { yield self. }\n  }\n}\n");
+}

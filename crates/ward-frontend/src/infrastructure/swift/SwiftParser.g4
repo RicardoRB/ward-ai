@@ -226,6 +226,7 @@ control_transfer_statement
     | fallthrough_statement
     | return_statement
     | throw_statement
+    | yield_statement
     ;
 
 // GRAMMAR OF A BREAK STATEMENT
@@ -255,6 +256,11 @@ return_statement
 // GRAMMAR OF A THROW STATEMENT
 throw_statement
     : 'throw' expression
+    ;
+
+// `yield value` and `yield &value` in a `_read` or `_modify` accessor
+yield_statement
+    : {_input.LT(1).getText().equals("yield")}? Identifier expression
     ;
 
 // GRAMMAR OF A DEFER STATEMENT
@@ -587,6 +593,19 @@ variable_name
 getter_setter_block
     : '{' getter_clause setter_clause? '}'
     | '{' setter_clause getter_clause '}'
+    | '{' accessor_clause+ '}'
+    ;
+
+// the accessors of a block that has a `_read` or `_modify` accessor
+accessor_clause
+    : getter_clause
+    | setter_clause
+    | coroutine_accessor_clause
+    ;
+
+coroutine_accessor_clause
+    : attributes? mutation_modifier? {_input.LT(1).getText().equals("_read")}? Identifier code_block
+    | attributes? mutation_modifier? {_input.LT(1).getText().equals("_modify")}? Identifier code_block
     ;
 
 getter_clause

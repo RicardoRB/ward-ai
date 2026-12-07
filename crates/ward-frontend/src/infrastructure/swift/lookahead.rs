@@ -353,12 +353,12 @@ pub(crate) fn predicate(text: &str, s: &Stream, p: usize) -> Option<bool> {
         "SwiftSupport.isOperator(_input,\"->\")" => operator(s, p, "->"),
         "SwiftSupport.isOperator(_input,\"...\")" => operator(s, p, "..."),
         "SwiftSupport.isOperator(_input,\"==\")" => operator(s, p, "=="),
-        "_input.LT(1).getText().equals(\"macro\")" => first() == "macro",
-        "_input.LT(1).getText().equals(\"nonisolated\")" => first() == "nonisolated",
-        "_input.LT(1).getText().equals(\"package\")" => first() == "package",
         "_input.get(_input.index()-1).getType()!=WS" => {
             s.previous(p).is_none_or(|t| !is_kind(t, "WS"))
         }
-        _ => return None,
+        _ => return text
+            .strip_prefix("_input.LT(1).getText().equals(\"")
+            .and_then(|rest| rest.strip_suffix("\")"))
+            .map(|word| first() == word),
     })
 }
