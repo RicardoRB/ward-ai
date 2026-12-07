@@ -9,7 +9,7 @@ use tree_sitter::Node;
 /// an `ERROR` that the last pattern follows.
 pub(super) fn case_patterns_gap(error: Node) -> bool {
     let parts = ch(error);
-    let alternates = parts.len() % 2 == 0
+    let alternates = parts.len().is_multiple_of(2)
         && parts
             .chunks(2)
             .all(|pair| pair[0].kind() == "pattern" && pair[1].kind() == ",");
