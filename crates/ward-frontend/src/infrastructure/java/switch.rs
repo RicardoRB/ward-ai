@@ -4,6 +4,35 @@ use super::builder::{B, ch};
 use super::node::{J, r};
 use tree_sitter::Node;
 
+/// True for the `ERROR` that tree-sitter-java 0.23.5 makes of `case A _, B _ ->` (Java 22): it
+/// allows one pattern per label, so it wraps every pattern but the last, each with its comma, in
+/// an `ERROR` that the last pattern follows.
+pub(super) fn case_patterns_gap(error: Node) -> bool {
+    let parts = ch(error);
+    let alternates = parts.len() % 2 == 0
+        && parts
+            .chunks(2)
+            .all(|pair| pair[0].kind() == "pattern" && pair[1].kind() == ",");
+    !parts.is_empty()
+        && alternates
+        && error.parent().is_some_and(|parent| parent.kind() == "switch_label")
+        && error.next_sibling().is_some_and(|next| next.kind() == "pattern")
+}
+
+/// The patterns of a `case` label with the commas between them, or `None` for a label without a
+/// pattern. `k` are the children of the `switch_label`.
+fn case_patterns<'t>(k: &[Node<'t>]) -> Option<Vec<Node<'t>>> {
+    match k.get(1) {
+        Some(&x) if x.kind() == "pattern" => Some(vec![x]),
+        Some(&x) if x.kind() == "ERROR" && case_patterns_gap(x) => {
+            let mut parts = ch(x);
+            parts.push(*k.get(2)?);
+            Some(parts)
+        }
+        _ => None,
+    }
+}
+
 impl B<'_, '_> {
     pub(super) fn switch_as_expression(&self, s: Node) -> bool {
         let body = s.child_by_field_name("body").unwrap();
@@ -28,6 +57,7 @@ impl B<'_, '_> {
                     let lk = ch(l);
                     lk.iter().any(|x| x.kind() == "guard")
                         || lk.iter().filter(|x| x.kind() == ",").count() > 0
+                        || case_patterns(&lk).is_some_and(|parts| parts.len() > 1)
                         || lk
                             .iter()
                             .any(|x| x.kind() == "pattern" && ch(*x)[0].kind() == "record_pattern")
@@ -142,8 +172,14 @@ impl B<'_, '_> {
         if k.len() == 1 {
             return c;
         }
-        if k[1].kind() == "pattern" {
-            c.push(r("casePattern", vec![self.pattern(ch(k[1])[0])]));
+        if let Some(parts) = case_patterns(&k) {
+            c.extend(parts.into_iter().map(|x| {
+                if x.kind() == "," {
+                    self.t(x)
+                } else {
+                    r("casePattern", vec![self.pattern(ch(x)[0])])
+                }
+            }));
         } else {
             let list = k[1..]
                 .iter()

@@ -102,8 +102,8 @@ fn collect(node: Node, leaves: &mut Vec<(usize, usize)>, comments: &mut Vec<(usi
 /// The first `ERROR` or `MISSING` node under `node` that is a real syntax error.
 ///
 /// tree-sitter-java 0.23.5 predates two newer constructs and reports an `ERROR` for each, which the
-/// shape pass reads: `super(x);` after other statements of a constructor (JEP 513) and
-/// `import module m;`.
+/// shape pass reads: `super(x);` after other statements of a constructor (JEP 513),
+/// `import module m;`, and several patterns in one `case` label (`case A _, B _ ->`, Java 22).
 fn first_error(node: Node) -> Option<Node> {
     if !node.has_error() {
         return None;
@@ -120,7 +120,7 @@ fn first_error(node: Node) -> Option<Node> {
 }
 
 fn known_gap(error: Node) -> bool {
-    constructor_call_gap(error) || module_import_gap(error)
+    constructor_call_gap(error) || module_import_gap(error) || super::switch::case_patterns_gap(error)
 }
 
 fn constructor_call_gap(error: Node) -> bool {
