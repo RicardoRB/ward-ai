@@ -193,7 +193,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^(?:[A-Za-z_]\\w*\\s*,\\s*)*([A-Za-z_]\\w*)\\s*,\\s*(?:[A-Za-z_]\\w*\\s*,\\s*)*\\1\\s*=(?!=)"
+text = "^(?:[A-Za-z_]\\w*\\s*,\\s*)*((?!_(?!\\w))[A-Za-z_]\\w*)\\s*,\\s*(?:[A-Za-z_]\\w*\\s*,\\s*)*\\1\\s*=(?!=)"
 message = "name is assigned twice in one assignment"
 '''
 
