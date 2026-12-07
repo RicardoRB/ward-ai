@@ -18,6 +18,10 @@ fixtures give the same findings as 0.12.4.
 - **Ward is one native executable per platform**, downloaded from the release archives. Running it
   no longer needs Java 25 or `java -jar`. Ward still configures and checks Java, Kotlin, Maven and
   Gradle projects as before.
+- **New platforms: macOS Intel and Linux aarch64.** The releases now publish
+  `ward-macos-x86_64.tar.gz` and `ward-linux-aarch64.tar.gz` next to the Linux x86_64, macOS
+  Apple Silicon and Windows x86_64 archives, and `install.sh` picks them on those machines. 0.12.x
+  had no macOS Intel binary, because GraalVM has no macOS x64 release.
 - **`--jobs` defaults to `auto`.** The `ward` check analyzes files on one thread per
   processor unless `--jobs` or `WARD_JOBS` says otherwise, and the checks of a run now run one after
   another. In 0.12.x the default was 1, and `--jobs` also ran several checks at once.
