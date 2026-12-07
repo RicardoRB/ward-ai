@@ -114,7 +114,7 @@ mod tests {
     fn workspace_members_are_the_folders_the_globs_select() {
         let text = "[workspace]\nmembers = [\"crates/*\"]\nexclude = [\"crates/old\"]\n";
         let dir = root(&[("Cargo.toml", text), ("crates/a/Cargo.toml", ""), ("crates/old/Cargo.toml", ""), ("crates/none/readme", "")]);
-        let found: Vec<String> = members(&dir).iter().map(|member| member.strip_prefix(&dir).unwrap().to_string_lossy().into_owned()).collect();
+        let found: Vec<String> = members(&dir).iter().map(|member| member.strip_prefix(&dir).unwrap().to_string_lossy().replace('\\', "/")).collect();
         let _ = fs::remove_dir_all(&dir);
         assert_eq!(found, ["crates/a"]);
         let plain = root(&[("Cargo.toml", "[package]\nname = \"x\"\n"), ("crates/a/Cargo.toml", "")]);

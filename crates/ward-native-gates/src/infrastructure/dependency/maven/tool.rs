@@ -137,7 +137,7 @@ mod tests {
         std::fs::write(root.join(".mvn/jvm.config"), "").unwrap();
         std::fs::write(root.join(".mvn/nested/extensions.xml"), "").unwrap();
         let found = build_files(&Project::new(root.clone(), BuildTool::Maven, false)).unwrap();
-        let mut relative: Vec<String> = found.iter().map(|path| path.strip_prefix(&root).unwrap().to_string_lossy().into_owned()).collect();
+        let mut relative: Vec<String> = found.iter().map(|path| path.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/")).collect();
         relative.sort();
         let _ = std::fs::remove_dir_all(&root);
         assert_eq!(relative, [".mvn/jvm.config", ".mvn/nested/extensions.xml", "pom.xml"]);

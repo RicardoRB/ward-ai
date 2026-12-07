@@ -41,7 +41,7 @@ mod tests {
 
     fn found(files: &[(&str, &str)]) -> Vec<String> {
         let root = workspace(files);
-        let names = members(&root).iter().map(|dir| dir.strip_prefix(&root).unwrap().to_string_lossy().into_owned()).collect();
+        let names = members(&root).iter().map(|dir| dir.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/")).collect();
         let _ = fs::remove_dir_all(&root);
         names
     }

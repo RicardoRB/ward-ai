@@ -192,9 +192,14 @@ mod tests {
 
     #[test]
     fn an_unwritable_project_folder_is_an_error() {
-        let missing = Project::new(PathBuf::from("/nonexistent-ward/project"), BuildTool::Gradle, false);
+        // A folder below a regular file cannot be created on any platform.
+        let file = std::env::temp_dir().join(format!("ward-gradle-tool-{}-file", std::process::id()));
+        fs::write(&file, "").unwrap();
+        let missing = Project::new(file.join("project"), BuildTool::Gradle, false);
         let (source, _) = source(Vec::new(), 0, false);
-        assert_eq!(source.read(&missing).unwrap_err().reason, "the Gradle listing cannot be written or read");
+        let reason = source.read(&missing).unwrap_err().reason;
+        let _ = fs::remove_file(&file);
+        assert_eq!(reason, "the Gradle listing cannot be written or read");
     }
 
     #[test]
@@ -210,7 +215,7 @@ mod tests {
         let names = ["build.gradle", "app/build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradle/libs.versions.toml", "gradle/wrapper/gradle-wrapper.properties", "gradle/notes.txt"];
         let project = project("buildfiles", &names.map(|name| (name, "")));
         let found = build_files(&project).unwrap();
-        let mut relative: Vec<String> = found.iter().map(|path| path.strip_prefix(&project.root).unwrap().to_string_lossy().into_owned()).collect();
+        let mut relative: Vec<String> = found.iter().map(|path| path.strip_prefix(&project.root).unwrap().to_string_lossy().replace('\\', "/")).collect();
         relative.sort();
         let _ = fs::remove_dir_all(&project.root);
         assert_eq!(relative, ["app/build.gradle.kts", "build.gradle", "gradle.properties", "gradle/libs.versions.toml", "gradle/wrapper/gradle-wrapper.properties", "settings.gradle.kts"]);

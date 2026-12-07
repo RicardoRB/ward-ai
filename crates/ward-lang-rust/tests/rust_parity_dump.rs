@@ -57,7 +57,7 @@ fn the_dumps_of_the_fixtures_keep_their_digests() {
             continue;
         }
         let relative = file.strip_prefix(&root).expect("inside the repository");
-        let name = relative.to_string_lossy().replace(['/', '.'], "_");
+        let name = relative.to_string_lossy().replace(['/', '\\', '.'], "_");
         let scope_dump = dump(&scopes.analyze(&unit, &parsed.tree));
         let graphs: String = RustControlFlow::default()
             .lower(&unit, &parsed.tree)

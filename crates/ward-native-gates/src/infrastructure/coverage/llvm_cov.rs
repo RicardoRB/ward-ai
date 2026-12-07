@@ -109,7 +109,8 @@ mod tests {
     #[test]
     fn production_files_are_summed_and_tests_builds_and_ward_files_left_out() {
         let root = scratch();
-        let shown = root.display();
+        // A Windows path goes into the JSON with its backslashes escaped.
+        let shown = root.display().to_string().replace('\\', "\\\\");
         let file = |name: &str, covered: u32, count: u32| format!("{{\"filename\":\"{name}\",\"summary\":{{\"lines\":{{\"count\":{count},\"covered\":{covered}}}}}}}");
         export(&root, &[file(&format!("{shown}/Sources/A.swift"), 3, 4), file(&format!("{shown}/Tests/ATests/T.swift"), 5, 5), file(&format!("{shown}/.build/checkouts/X.swift"), 5, 5), file("Sources/B.swift", 1, 2), file(&format!("{shown}/Sources/FooTests/H.swift"), 9, 9)].join(","));
         assert_eq!(read(&root, "log\nexport.json\n"), Ok(LineCoverage { covered: 4, executable: 6 }));

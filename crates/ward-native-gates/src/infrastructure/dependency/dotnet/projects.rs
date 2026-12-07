@@ -51,7 +51,7 @@ mod tests {
         fs::write(root.join("src/Lib/Lib.csproj"), "").unwrap();
         fs::write(root.join("src/Other/Other.csproj"), "").unwrap();
         fs::write(root.join("All.sln"), "Project(\"{X}\") = \"Lib\", \"src\\Lib\\Lib.CSPROJ\", \"{Y}\"\nProject = 'src/Gone/Gone.csproj'").unwrap();
-        let found: Vec<String> = project_files(&root).iter().map(|file| file.strip_prefix(&root).unwrap().to_string_lossy().into_owned()).collect();
+        let found: Vec<String> = project_files(&root).iter().map(|file| file.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/")).collect();
         let _ = fs::remove_dir_all(&root);
         assert_eq!(found, ["App.csproj", "src/Lib/Lib.csproj"]);
     }

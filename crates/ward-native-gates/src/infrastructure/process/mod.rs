@@ -1,5 +1,9 @@
 //! Runs a build tool as a child process, as an argument vector and never through a shell.
 
+mod launcher;
+
+pub use launcher::launcher;
+
 use crate::domain::process::{CommandOutput, CommandRunner};
 use std::io::Read;
 use std::path::Path;
@@ -13,7 +17,7 @@ pub struct ProcessRunner;
 impl CommandRunner for ProcessRunner {
     fn run(&self, arguments: &[String], directory: &Path, limit: Duration) -> CommandOutput {
         let Some((program, rest)) = arguments.split_first() else { return failure("no command") };
-        let spawned = Command::new(program).args(rest).current_dir(directory).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn();
+        let spawned = Command::new(launcher(Path::new(program))).args(rest).current_dir(directory).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn();
         match spawned {
             Ok(child) => wait(child, limit),
             Err(error) => failure(&error.to_string()),

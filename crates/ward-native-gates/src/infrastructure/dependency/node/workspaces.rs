@@ -71,7 +71,7 @@ mod tests {
             fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
             fs::write(root.join(name), content).unwrap();
         }
-        let names = members(&root).iter().map(|dir| dir.strip_prefix(&root).unwrap().to_string_lossy().into_owned()).collect();
+        let names = members(&root).iter().map(|dir| dir.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/")).collect();
         let _ = fs::remove_dir_all(&root);
         names
     }

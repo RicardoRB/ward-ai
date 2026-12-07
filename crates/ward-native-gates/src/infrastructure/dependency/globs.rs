@@ -51,7 +51,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("ward-dirs-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("a/b/c/d/e")).unwrap();
-        let mut names: Vec<String> = directories(&root).iter().map(|dir| dir.strip_prefix(&root).unwrap().to_string_lossy().into_owned()).collect();
+        let mut names: Vec<String> = directories(&root).iter().map(|dir| dir.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/")).collect();
         names.sort();
         let _ = std::fs::remove_dir_all(&root);
         assert_eq!(names, ["a", "a/b", "a/b/c", "a/b/c/d"]);

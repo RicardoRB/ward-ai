@@ -8,6 +8,7 @@ use std::process::{Child, Command, Stdio};
 use std::rc::Rc;
 use std::thread;
 use std::time::{Duration, Instant};
+use ward_native_gates::infrastructure::process::launcher;
 
 /// How often a running agent is checked against its deadline.
 const POLL: Duration = Duration::from_millis(20);
@@ -33,7 +34,7 @@ impl AgentRunner for ProcessAgent {
         let Some((executable, arguments)) = self.command.split_first() else {
             return AgentOutcome::Failed("Agent failed.".to_owned());
         };
-        let spawned = Command::new(executable)
+        let spawned = Command::new(launcher(Path::new(executable)))
             .args(arguments)
             .arg(task)
             .current_dir(&self.root)

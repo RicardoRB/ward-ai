@@ -69,7 +69,7 @@ mod tests {
             assert!(fs::create_dir_all(dir.join(folder)).is_ok());
         }
         assert!(fs::write(dir.join("a/b/cov.lcov"), "x").is_ok() && fs::write(dir.join("a/c.lcov"), "x").is_ok());
-        let names: Vec<String> = module_directories(&dir).iter().map(|path| path.strip_prefix(&dir).unwrap_or(path).to_string_lossy().into_owned()).collect();
+        let names: Vec<String> = module_directories(&dir).iter().map(|path| path.strip_prefix(&dir).unwrap_or(path).to_string_lossy().replace('\\', "/")).collect();
         assert_eq!(names, ["", "a", "a/b"]);
         assert_eq!(matching(&dir, "a/**/*.lcov").len(), 1);
         assert_eq!(matching(&dir, "**/*.lcov").len(), 2);

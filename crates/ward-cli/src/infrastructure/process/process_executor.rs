@@ -9,6 +9,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::thread;
 use std::time::Instant;
+use ward_native_gates::infrastructure::process::launcher;
 
 #[derive(Default)]
 pub struct ProcessCommandExecutor;
@@ -32,7 +33,7 @@ fn spawn(command: &[String], working_directory: &Path) -> std::io::Result<std::p
     let Some((executable, arguments)) = command.split_first() else {
         return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "empty command"));
     };
-    Command::new(resolve(executable, working_directory))
+    Command::new(launcher(&resolve(executable, working_directory)))
         .args(arguments)
         .current_dir(working_directory)
         .stdin(Stdio::null())

@@ -12,6 +12,8 @@ pub fn relativize(root: &Path, reported: &str) -> Option<String> {
         return None;
     }
     let value = reported.strip_prefix(FILE_SCHEME).unwrap_or(reported);
+    // `file:///C:/x` names the drive path `C:/x` on Windows.
+    let value = value.strip_prefix('/').filter(|rest| cfg!(windows) && rest.as_bytes().get(1) == Some(&b':')).unwrap_or(value);
     let path = normalized(Path::new(value));
     if !path.is_absolute() {
         return Some(path.to_string_lossy().replace('\\', "/"));
@@ -29,9 +31,11 @@ mod tests {
 
     #[test]
     fn a_path_under_the_root_is_relative_and_one_outside_is_kept() {
-        let root = Path::new("/work/app");
-        assert_eq!(relativize(root, "/work/app/Sources/A.swift").as_deref(), Some("Sources/A.swift"));
-        assert_eq!(relativize(root, "file:///work/app/./Sources/../B.swift").as_deref(), Some("B.swift"));
+        // An absolute root on every platform: Windows needs a drive.
+        let (root, drive) = if cfg!(windows) { (Path::new(r"C:\work\app"), "C:") } else { (Path::new("/work/app"), "") };
+        assert_eq!(relativize(root, &format!("{drive}/work/app/Sources/A.swift")).as_deref(), Some("Sources/A.swift"));
+        let uri = if cfg!(windows) { "file:///C:/work/app/./Sources/../B.swift" } else { "file:///work/app/./Sources/../B.swift" };
+        assert_eq!(relativize(root, uri).as_deref(), Some("B.swift"));
         assert_eq!(relativize(root, "Sources/A.swift").as_deref(), Some("Sources/A.swift"));
         assert_eq!(relativize(root, "/elsewhere/C.swift").as_deref(), Some("/elsewhere/C.swift"));
         assert_eq!(relativize(root, "  "), None);
