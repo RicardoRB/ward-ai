@@ -119,6 +119,49 @@ impl<'a> FieldAccesses<'a> {
             .collect()
     }
 
+    /// Adds the writes `x.name = v`, `x.name += v` and `x.name++` that code of `scope` outside
+    /// `class` makes to a field of `class`; the enclosing class and its other nested classes can
+    /// write the private fields of `class`. A write is matched by field name, as `other_instance`
+    /// does.
+    #[must_use]
+    pub fn with_outside_writes(mut self, scope: &'a SyntaxNode, class: &SyntaxNode) -> Self {
+        let names: BTreeSet<&str> = self.fields.iter().map(|f| f.name.as_str()).collect();
+        let outside = |n: &SyntaxNode| {
+            n.span.start_offset() < class.span.start_offset()
+                || n.span.end_offset() > class.span.end_offset()
+        };
+        let accesses: Vec<Access<'a>> = all_descendants(scope)
+            .into_iter()
+            .filter(|n| outside(n))
+            .filter_map(|n| {
+                if is_assignment(n) {
+                    Some((&n.children[0], write_use(&n.children[2])))
+                } else if is_step(n) {
+                    n.children
+                        .iter()
+                        .find(|c| c.kind == EXPRESSION)
+                        .map(|operand| (operand, Use::Write))
+                } else {
+                    None
+                }
+            })
+            .filter_map(|(target, usage)| {
+                let written = text(target);
+                let (qualifier, field) = written.rsplit_once('.')?;
+                (qualifier != "this" && names.contains(field))
+                    .then(|| access(field.to_owned(), target, usage, false))
+            })
+            .collect();
+        if !accesses.is_empty() {
+            self.members.push(MemberUse {
+                kind: MemberKind::Other,
+                name: String::new(),
+                accesses,
+            });
+        }
+        self
+    }
+
     /// Reads the fields and the accesses of `class`.
     pub fn of(class: &'a SyntaxNode) -> Self {
         let Some(body) = members::body(class) else {
