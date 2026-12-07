@@ -65,7 +65,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["or_test"]
-text = "isinstance\\((\\w+),[^)]*\\)orisinstance\\(\\1,"
+text = "(?<!not)isinstance\\((\\w+),[^)]*\\)orisinstance\\(\\1,"
 message = "merge isinstance checks on the same value into one call with a tuple of types"
 '''
 
