@@ -17,5 +17,12 @@ class Sample {
     ByteArrayInputStream in = new ByteArrayInputStream(data);
     in.read();
   }
-}
 
+  String wrapsResource(String host) throws Exception {
+    try (java.net.Socket socket = new java.net.Socket(host, 80)) {
+      java.io.BufferedReader reader =
+          new java.io.BufferedReader(new java.io.InputStreamReader(socket.getInputStream()));
+      return reader.readLine();
+    }
+  }
+}

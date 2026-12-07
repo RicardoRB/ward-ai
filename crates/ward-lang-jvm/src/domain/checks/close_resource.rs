@@ -4,7 +4,8 @@
 //! A variable is handed on when its name is used other than as the receiver of a call, for
 //! instance returned, passed or assigned; it is closed when `name.close()` appears after it in the
 //! same block. A try-with-resources resource is not a local variable declaration, so it is never
-//! reported. PMD also follows the flow into the `finally` block; this check does not.
+//! reported, nor is a variable whose value wraps one, as closing the resource closes it. PMD
+//! also follows the flow into the `finally` block; this check does not.
 use super::support::{Hit, TypedHitFind, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -124,14 +125,43 @@ fn never_closed(visit: &Visit<'_>, resources: &Resources) -> Vec<Hit> {
     } else {
         Vec::new()
     };
+    let outer = try_resources(visit);
     named(visit.node, |d| {
         let written = text(d);
-        !written.ends_with("=null") && written.contains('=') && made_here(d, resources)
+        !written.ends_with("=null")
+            && written.contains('=')
+            && made_here(d, resources)
+            && !wraps(d, &outer)
     })
     .into_iter()
     .filter(|(_, name)| !closed_or_handed_on(name, &rest))
     .map(|(d, name)| Hit::with(d.span, name))
     .collect()
+}
+
+/// The names of the try-with-resources resources of the try statements around the visit.
+fn try_resources(visit: &Visit<'_>) -> Vec<String> {
+    visit
+        .ancestors
+        .iter()
+        .flat_map(|a| a.children.iter())
+        .filter(|c| c.kind == "resourceSpecification")
+        .flat_map(all_descendants)
+        .filter(|n| n.kind == "resource")
+        .filter_map(|resource| {
+            let tokens: Vec<&str> = leaves(resource).into_iter().map(leaf_text).collect();
+            let at = tokens.iter().position(|t| *t == "=").unwrap_or(tokens.len());
+            at.checked_sub(1).map(|i| tokens[i].to_owned())
+        })
+        .collect()
+}
+
+/// Whether the value of the declarator uses a resource, which closes the wrapper with it.
+fn wraps(declarator: &SyntaxNode, resources: &[String]) -> bool {
+    let tokens: Vec<&str> = leaves(declarator).into_iter().map(leaf_text).collect();
+    let start = tokens.iter().position(|t| *t == "=").unwrap_or(tokens.len());
+    (start + 1..tokens.len())
+        .any(|i| tokens[i - 1] != DOT && resources.iter().any(|r| r == tokens[i]))
 }
 
 /// A resource whose only close is a statement of the same block after other calls.

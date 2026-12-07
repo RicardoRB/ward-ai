@@ -70,5 +70,23 @@
         }
       ]
     }
+  },
+  "23:7": {
+    "type": {
+      "name": "java.io.BufferedReader"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Reader"
+        },
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
   }
 }
