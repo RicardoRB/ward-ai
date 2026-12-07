@@ -156,8 +156,13 @@ fn try_ends(node: &SyntaxNode) -> bool {
     let handlers = children_of(node, "except_clause").len();
     let blocks = children_of(node, "block");
     let body_ends = blocks.first().is_some_and(|b| ends_in_return(b));
+    // The `else` block runs when the body completes, so it ends the try like the body does.
+    let else_ends = has_token(node, "else")
+        && blocks
+            .get(handlers + 1)
+            .is_some_and(|b| ends_in_return(b));
     let handler_blocks: Vec<&&SyntaxNode> = blocks.iter().skip(1).take(handlers).collect();
-    body_ends
+    (body_ends || else_ends)
         && handlers > 0
         && handler_blocks.len() == handlers
         && handler_blocks.iter().all(|b| ends_in_return(b))
