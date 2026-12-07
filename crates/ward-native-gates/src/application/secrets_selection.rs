@@ -4,7 +4,7 @@
 //! options, severity and `exclude-paths` of a table apply as for any rule.
 
 use crate::domain::secrets::SecretRule;
-use ward_analysis_engine::application::selection::{RuleConfigFile, RuleSet};
+use ward_analysis_engine::application::selection::{bundled_conflicts, RuleConfigFile, RuleSet};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::RuleDefinition;
 
@@ -26,7 +26,7 @@ pub fn select(file: Option<&RuleConfigFile>, catalog: &[RuleDefinition], to_rule
         return convert(catalog, Vec::new(), &to_rule);
     };
     let cut = file.restricted(|id| id.starts_with(ID_PREFIX), |name| name.starts_with(NAME_PREFIX));
-    let set = RuleSet::resolve(&cut, catalog, 0, &[]);
+    let set = RuleSet::resolve(&cut, catalog, 0, bundled_conflicts());
     if !set.problems().is_empty() {
         return Err(set.problems().to_vec());
     }

@@ -409,6 +409,17 @@ fn a_rule_whose_check_is_not_ported_is_an_execution_error_never_a_pass() {
 }
 
 #[test]
+fn a_rules_file_that_selects_both_rules_of_a_contradicting_pair_is_rejected() {
+    let project = Project::from("python");
+    let rules = "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"java.array-trailing-comma\", \"java.no-array-trailing-comma\"]\n";
+    fs::write(project.0.join("ward-rules.toml"), rules).expect("write");
+    let (report, code) = project.normalised(&["check", "--gate", "ward"]);
+    let expected = "\"ward:java/array-trailing-comma\" and \"ward:java/no-array-trailing-comma\" contradict each other (one requires the trailing comma, the other forbids it); exclude one of them";
+    assert!(report.contains(expected), "{report}");
+    assert_eq!(code, 1);
+}
+
+#[test]
 fn an_unknown_key_of_a_ward_check_is_a_configuration_error() {
     let project = Project::from("python");
     let toml = project.0.join("ward.toml");
