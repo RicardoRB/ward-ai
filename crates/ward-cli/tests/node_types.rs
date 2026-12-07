@@ -16,7 +16,7 @@ const PATH: &str = "src/app.ts";
 const USE: &str = "src/use.ts";
 
 fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-cli/src/test/resources/fixtures/native-types/typescript")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/fixtures/native-types/typescript")
 }
 
 fn project(name: &str) -> PathBuf {

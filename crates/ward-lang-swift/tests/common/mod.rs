@@ -15,6 +15,7 @@ use ward_frontend::infrastructure::swift::SwiftFrontend;
 use ward_lang_swift::domain::flow::SwiftControlFlow;
 use ward_lang_swift::domain::scopes::SwiftScopes;
 use ward_lang_swift::infrastructure::builtins::SwiftBuiltins;
+use ward_lang_swift::application::SWIFT_RULE_FILES;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -23,16 +24,12 @@ pub fn repository() -> PathBuf {
 }
 
 fn rule_files() -> Vec<PathBuf> {
-    let list = repository().join(
-        "ward-lang-swift/src/main/java/dev/ward/analysis/application/swift/SwiftRuleFiles.java",
-    );
-    let text = fs::read_to_string(list).expect("the rule file list");
-    text.lines()
-        .filter_map(|line| line.trim().strip_prefix('"'))
-        .filter_map(|line| line.split('"').next())
+    SWIFT_RULE_FILES
+        .iter()
+        .map(|(name, _)| *name)
         .map(|name| {
             repository()
-                .join("ward-lang-swift/src/main/resources")
+                .join("crates/ward-lang-swift/resources")
                 .join(name)
         })
         .collect()
@@ -58,7 +55,7 @@ impl ModifierTables for SwiftModifiers {
 }
 
 pub fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
-    let path = repository().join("ward-lang-swift/src/main/resources/rules/modifiers/swift.toml");
+    let path = repository().join("crates/ward-lang-swift/resources/rules/modifiers/swift.toml");
     let text = fs::read_to_string(&path).expect("the modifier table");
     let table = parse_modifier_table("swift.toml", &text).expect("modifier table");
     let matcher = DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(SwiftModifiers(table)));

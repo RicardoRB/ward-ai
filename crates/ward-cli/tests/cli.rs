@@ -612,7 +612,7 @@ fn vulnerabilities_without_a_subcommand_prints_its_usage_like_the_jar() {
 
 /// The violating and passing fixture of a C# rule, read where the Java build keeps it.
 fn csharp_fixture(rule: &str, file: &str) -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-cli/src/test/resources/rules/csharp").join(rule).join(file);
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/rules/csharp").join(rule).join(file);
     fs::read_to_string(path).expect("C# rule fixture")
 }
 

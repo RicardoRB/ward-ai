@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::port::BuiltinNames;
 
-const NAMES: &str = include_str!("../../../../ward-lang-swift/src/main/resources/dev/ward/analysis/lang/swift/builtins/swift.txt");
+const NAMES: &str = include_str!("../../../../crates/ward-lang-swift/resources/dev/ward/analysis/lang/swift/builtins/swift.txt");
 
 /// The builtins of the standard library, the same for every environment.
 #[derive(Clone, Copy, Debug, Default)]

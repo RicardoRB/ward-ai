@@ -19,7 +19,7 @@ ratios, not absolute values. Command: `./mvnw test jacoco:report` (the `tests` g
 ## Changes
 
 1. `PresetDuplicatesTest` runs its cases concurrently (`@Execution(CONCURRENT)`, enabled by
-   `ward-cli/src/test/resources/junit-platform.properties`, whose default stays `same_thread`),
+   `testdata/junit-platform.properties`, whose default stays `same_thread`),
    and `PresetDuplicates.pairs` runs the fixtures of a language in parallel, each with its own
    engine and runner. Java is the longest language, so a per-language split alone leaves Java
    (about 190 s under load) as the wall time.

@@ -5,7 +5,7 @@ use std::fs;
 
 #[test]
 fn a_flask_or_fastapi_corpus_is_pinned_and_reported() {
-    let benchmark = repository().join("ward-cli/src/test/resources/benchmark");
+    let benchmark = repository().join("testdata/benchmark");
     let report = fs::read_to_string(benchmark.join("flask-corpus-report.txt")).expect("report");
     assert!(report.contains("3.8.9"));
     assert!(report.contains("239fd7ccc433eac9787208225b449983aee2fd90922d7a8baa26579b739f72ba"));

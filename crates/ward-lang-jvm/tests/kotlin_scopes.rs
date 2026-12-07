@@ -68,7 +68,7 @@ fn a_lambda_without_parameters_declares_it_and_an_extension_is_open() {
 #[test]
 fn every_fixture_gives_the_kotlin_dump() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../ward-lang-jvm/src/test/resources/scopes/kotlin");
+        .join("../../testdata/lang-jvm/scopes/kotlin");
     let mut names: Vec<String> = fs::read_dir(&folder)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())

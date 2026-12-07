@@ -1,4 +1,4 @@
-//! Runs every lint rule over the fixtures in `ward-cli/src/test/resources/rules/openapi`: a
+//! Runs every lint rule over the fixtures in `testdata/rules/openapi`: a
 //! violating document reports the positions of `expected*.txt` and the messages of `messages*.txt`
 //! (one `line:column`, a tab and the message per finding, as `spectral lint` printed them), and a
 //! passing document reports nothing.
@@ -12,7 +12,7 @@ const ENTRY: &str = "api.yaml";
 const MIN_CASES: usize = 150;
 
 fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-cli/src/test/resources/rules/openapi")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/rules/openapi")
 }
 
 /// The findings of `rule` over the text, as the project check reports them: without repeats.

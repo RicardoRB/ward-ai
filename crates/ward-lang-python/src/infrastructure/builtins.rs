@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::port::BuiltinNames;
 
 const NAMES: &str = include_str!(
-    "../../../../ward-lang-python/src/main/resources/dev/ward/analysis/lang/python/builtins/python.txt"
+    "../../../../crates/ward-lang-python/resources/dev/ward/analysis/lang/python/builtins/python.txt"
 );
 
 /// The builtins of the interpreter, the same for every environment.

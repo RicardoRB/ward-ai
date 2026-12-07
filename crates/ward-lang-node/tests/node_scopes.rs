@@ -12,7 +12,7 @@ use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFr
 use ward_lang_node::domain::scopes::NodeScopes;
 
 fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-lang-node/src/test/resources/scopes")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/lang-node/scopes")
 }
 
 /// The dump of `source`, analysed as the Java fixture does: unit path `m`, no builtins.

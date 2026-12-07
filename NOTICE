@@ -345,9 +345,9 @@ https://github.com/gitleaks/gitleaks), MIT License:
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
 
-  The rules are in ward-cli/src/main/resources/rules/secrets/, generated from
+  The rules are in crates/ward-cli/resources/rules/secrets/, generated from
   the Gitleaks configuration by
-  ward-cli/src/test/resources/catalog/upstream/gitleaks-rules-generator.py.
+  testdata/catalog/upstream/gitleaks-rules-generator.py.
 
 ================================================================
 Rules, messages and data from other projects
@@ -362,7 +362,7 @@ Apache License, Version 2.0 (see LICENSE):
   * Spectral 6.17.1 (https://github.com/stoplightio/spectral). The OpenAPI lint
     rules in ward-lang-openapi follow the spectral:oas ruleset: they keep its
     rule ids and reproduce its messages. The files stoplight-2020-12*.json in
-    ward-lang-openapi/src/main/resources/openapi/schemas are copied from
+    crates/ward-lang-openapi/resources/openapi/schemas are copied from
     @stoplight/spectral-rulesets 1.23.1.
   * OpenAPI Specification schemas (https://github.com/OAI/OpenAPI-Specification),
     by the OpenAPI Initiative: oas-3.0.json and oas-3.1*.json in the same
@@ -393,7 +393,7 @@ copyright notice given for each project):
     reproduce its messages. The project publishes no copyright line.
   * Ajv 8.20.0 and ajv-draft-04 1.0.0 (https://github.com/ajv-validator/ajv).
     The files json-schema-2020-12*.json and json-schema-draft-04.json in
-    ward-lang-openapi/src/main/resources/openapi/schemas are the JSON Schema
+    crates/ward-lang-openapi/resources/openapi/schemas are the JSON Schema
     meta-schemas as these packages ship them, and Ward's schema messages
     follow the wording of Ajv.
 
@@ -405,7 +405,7 @@ copyright notice given for each project):
 
 Biome 2.5.15 (https://github.com/biomejs/biome), MIT License or Apache
 License, Version 2.0; Ward uses it under the MIT License. The ARIA data in
-ward-lang-node/src/main/resources/aria is generated from the ARIA metadata of
+crates/ward-lang-node/resources/aria is generated from the ARIA metadata of
 Biome, which derives from the W3C WAI-ARIA specifications:
 
   Copyright (c) 2023-present Biome Developers and Contributors.
@@ -431,7 +431,7 @@ Biome, which derives from the W3C WAI-ARIA specifications:
 
 SPDX License List 3.29.0 (https://spdx.org/licenses/), by the Linux
 Foundation and its contributors: the license identifiers, names and texts
-under ward-cli/src/main/resources/dev/ward/license.
+under crates/ward-cli/resources/dev/ward/license.
 
 Ward's style and bug rules for Java, Kotlin, JavaScript, TypeScript, Python
 and Swift follow the documented behaviour of Checkstyle, PMD, SpotBugs, Error
@@ -445,7 +445,7 @@ MITRE CWE
 ================================================================
 
 Ward's security rules, the rule reference and the pinned list
-ward-cli/src/test/resources/catalog/security/cwe-5.0.txt name weaknesses by
+testdata/catalog/security/cwe-5.0.txt name weaknesses by
 their Common Weakness Enumeration (CWE) ids and names.
 
 Copyright (c) 2006-2026, The MITRE Corporation. All rights reserved.

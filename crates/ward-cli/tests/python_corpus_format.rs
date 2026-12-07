@@ -5,7 +5,7 @@
 //! other languages, which this binary does not yet.
 //!
 //! Skipped unless `WARD_FORMAT_CORPUS` is set. The corpus is the Healthchecks archive that
-//! `ward-cli/src/test/resources/corpus/fetch-corpora.sh` unpacks into `target/corpus/out`, and the
+//! `testdata/corpus/fetch-corpora.sh` unpacks into `target/corpus/out`, and the
 //! reference is the `ward` on `PATH`, which must be a 0.12.x release.
 #![forbid(unsafe_code)]
 

@@ -537,7 +537,7 @@ pub fn run(repo: &Path) -> std::process::ExitCode {
                 rules += 1;
                 let id = r.get("id").unwrap().as_str().unwrap();
                 let name = id.split_once('/').unwrap().1;
-                let dir = repo.join(format!("ward-cli/src/test/resources/rules/{lang}/{name}"));
+                let dir = repo.join(format!("testdata/rules/{lang}/{name}"));
                 let rule = match Rule::parse(&body) {
                     Ok(rule) => rule,
                     Err(e) => {

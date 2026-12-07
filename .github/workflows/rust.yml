@@ -3,10 +3,10 @@ name: Rust
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml", "ward-cli/src/test/resources/corpus/**"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml", "testdata/corpus/**"]
   push:
     branches: [main, "0.*"]
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml", "ward-cli/src/test/resources/corpus/**"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".github/workflows/rust.yml", "testdata/corpus/**"]
 
 permissions:
   contents: read
@@ -175,11 +175,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: target/corpus/cache
-          key: corpus-archives-${{ hashFiles('ward-cli/src/test/resources/corpus/archives.txt') }}
+          key: corpus-archives-${{ hashFiles('testdata/corpus/archives.txt') }}
       - name: Fetch the pinned archives (sha-256 checked)
         run: >-
-          sh ward-cli/src/test/resources/corpus/fetch-corpora.sh
-          ward-cli/src/test/resources/corpus/archives.txt "$CORPUS/cache" "$CORPUS/out"
+          sh testdata/corpus/fetch-corpora.sh
+          testdata/corpus/archives.txt "$CORPUS/cache" "$CORPUS/out"
       - name: Java goldens (tree dumps, then scope and control-flow dumps)
         run: |
           ./mvnw -q -pl ward-frontend-antlr -am -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false \

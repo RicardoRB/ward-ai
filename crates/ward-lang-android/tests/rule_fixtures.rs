@@ -1,4 +1,4 @@
-//! Runs every Android rule over the fixtures in `ward-cli/src/test/resources/rules/android`: a
+//! Runs every Android rule over the fixtures in `testdata/rules/android`: a
 //! violating file reports the `line:column` of `expected*.txt`, a passing file reports nothing.
 //! `unused-resources` reads the whole project: the file under test stands at the path of
 //! `filename.txt`, next to the files of `project/`, whose Java and Kotlin are read as tokens.
@@ -14,7 +14,7 @@ use ward_lang_android::domain::rule::{
 use ward_lang_android::domain::xml::parse;
 
 fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-cli/src/test/resources/rules/android")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/rules/android")
 }
 
 fn check_of(rule: &str) -> Box<dyn RuleCheck> {

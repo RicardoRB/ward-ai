@@ -2,11 +2,11 @@
 //!
 //! Skipped unless `WARD_CORPUS_PYTHON` is set. The corpora sit in the fixed folder
 //! `target/corpus` of the repository: `out` holds the output of
-//! `ward-cli/src/test/resources/corpus/fetch-corpora.sh`, and `golden` the dumps that the Java
+//! `testdata/corpus/fetch-corpora.sh`, and `golden` the dumps that the Java
 //! `SpikeTreeDumpTest` wrote for the same sources, one `<corpus folder>/<path>.py.tree` file each:
 //!
 //! ```text
-//! sh ward-cli/src/test/resources/corpus/fetch-corpora.sh <manifest> target/corpus/cache target/corpus/out
+//! sh testdata/corpus/fetch-corpora.sh <manifest> target/corpus/cache target/corpus/out
 //! ./mvnw -pl ward-frontend-antlr -am -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false \
 //!   -Dtest=SpikeTreeDumpTest \
 //!   -Dward.spike.dump.in=target/corpus/out/python/healthchecks-5.0.3:target/corpus/out/flask/CTFd-3.8.9 \

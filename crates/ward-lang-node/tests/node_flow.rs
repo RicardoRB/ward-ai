@@ -1,5 +1,5 @@
 //! The control-flow dump of every TypeScript and JavaScript fixture under
-//! `ward-lang-node/src/test/resources/cfg/` equals its committed `.cfg` golden, which the Java
+//! `testdata/lang-node/cfg/` equals its committed `.cfg` golden, which the Java
 //! `NodeControlFlowGoldenTest` wrote.
 
 use std::fs;
@@ -10,7 +10,7 @@ use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFr
 use ward_lang_node::domain::flow::NodeControlFlow;
 
 fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-lang-node/src/test/resources/cfg")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/lang-node/cfg")
 }
 
 fn dump(name: &str, source: &str) -> String {

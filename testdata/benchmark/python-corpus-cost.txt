@@ -26,7 +26,7 @@ wall 64.8 s | user 91.8 s | 1-minute load average 4.29 (whole tree: 657 .py file
 and the same tokens, comments and layout aside (tokenize), before and after. A second run changes nothing.
 One file refused, not Python: static/js/tom-select.popular.min.js (a minified vendored script, "input has a syntax error").
 
-## ward format over the Python fixtures of this repository (1,182 files under ward-cli/src/test/resources)
+## ward format over the Python fixtures of this repository (1,182 files under testdata)
 Ward 0.9.1 refused rules/python/too-many-public-methods/violating.py ("formatting changed a token"). The cause: a
 source that ends with a blank line has one more line-break token than its formatted text, and the safety check
 compared them. Every Python file that ends with a blank line was refused. Fixed in PythonFormatSyntax; now 0 refused,

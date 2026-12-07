@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::port::BuiltinNames;
 
 const NAMES: &str = include_str!(
-    "../../../../ward-lang-csharp/src/main/resources/dev/ward/analysis/lang/csharp/builtins/csharp.txt"
+    "../../../../crates/ward-lang-csharp/resources/dev/ward/analysis/lang/csharp/builtins/csharp.txt"
 );
 
 /// The names C# code uses without a declaration, the same for every environment.

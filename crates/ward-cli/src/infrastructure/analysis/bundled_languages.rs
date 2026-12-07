@@ -62,12 +62,12 @@ use ward_lang_swift::domain::types::SwiftTypeFacts;
 use super::rule_catalog;
 use super::rule_files_bundled::{ANDROID_RULE_FILES, CSHARP_RULE_FILES, JVM_RULE_FILES, NODE_RULE_FILES, OPENAPI_RULE_FILES, PYTHON_RULE_FILES, RUST_RULE_FILES, SECRET_RULE_FILES, SWIFT_RULE_FILES};
 
-const JAVA_MODIFIERS: &str = include_str!("../../../../../ward-lang-jvm/src/main/resources/rules/modifiers/java.toml");
-const KOTLIN_MODIFIERS: &str = include_str!("../../../../../ward-lang-jvm/src/main/resources/rules/modifiers/kotlin.toml");
-const SWIFT_MODIFIERS: &str = include_str!("../../../../../ward-lang-swift/src/main/resources/rules/modifiers/swift.toml");
-const CSHARP_MODIFIERS: &str = include_str!("../../../../../ward-lang-csharp/src/main/resources/rules/modifiers/csharp.toml");
-const TYPESCRIPT_MODIFIERS: &str = include_str!("../../../../../ward-lang-node/src/main/resources/rules/modifiers/typescript.toml");
-const JAVASCRIPT_MODIFIERS: &str = include_str!("../../../../../ward-lang-node/src/main/resources/rules/modifiers/javascript.toml");
+const JAVA_MODIFIERS: &str = include_str!("../../../../../crates/ward-lang-jvm/resources/rules/modifiers/java.toml");
+const KOTLIN_MODIFIERS: &str = include_str!("../../../../../crates/ward-lang-jvm/resources/rules/modifiers/kotlin.toml");
+const SWIFT_MODIFIERS: &str = include_str!("../../../../../crates/ward-lang-swift/resources/rules/modifiers/swift.toml");
+const CSHARP_MODIFIERS: &str = include_str!("../../../../../crates/ward-lang-csharp/resources/rules/modifiers/csharp.toml");
+const TYPESCRIPT_MODIFIERS: &str = include_str!("../../../../../crates/ward-lang-node/resources/rules/modifiers/typescript.toml");
+const JAVASCRIPT_MODIFIERS: &str = include_str!("../../../../../crates/ward-lang-node/resources/rules/modifiers/javascript.toml");
 
 /// The templates that name the members of a Python project's objects, read as a source of used names.
 const PYTHON_TEMPLATES: [&str; 5] = ["*.html", "*.jinja", "*.jinja2", "*.j2", "*.txt"];

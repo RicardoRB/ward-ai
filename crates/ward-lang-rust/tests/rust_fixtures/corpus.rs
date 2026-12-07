@@ -135,7 +135,7 @@ fn manifests_below(folder: &Path, found: &mut Vec<PathBuf>) {
 
 /// The findings of each rule in the committed report of the Java run.
 fn reported() -> BTreeMap<String, usize> {
-    let report = repository().join("ward-cli/src/test/resources/benchmark/rust-corpus-report.txt");
+    let report = repository().join("testdata/benchmark/rust-corpus-report.txt");
     fs::read_to_string(report)
         .expect("report")
         .lines()

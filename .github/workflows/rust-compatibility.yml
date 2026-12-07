@@ -56,7 +56,7 @@ jobs:
         id: cells
         run: |
           set -eu
-          r=ward-cli/src/test/resources
+          r=testdata
           python=$(tail -n +2 $r/python-matrix/cells.csv | cut -d, -f1,4 | sort -u \
             | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {python: .[0], fixture: .[1]})')
           node=$(tail -n +2 $r/node-matrix/cells.csv | cut -d, -f1,2 | sort -u \
@@ -289,7 +289,7 @@ jobs:
           test
 
   # The binary's openapi-lint check on every implemented OpenAPI rule fixture must give the
-  # committed Spectral report (ward-cli/src/test/resources/parity/spectral-report.txt).
+  # committed Spectral report (testdata/parity/spectral-report.txt).
   spectral-parity:
     name: OpenAPI lint parity of the Rust binary with Spectral
     needs: package
@@ -332,7 +332,7 @@ jobs:
           test
 
   # The binary's openapi-diff check on every breaking-change fixture may differ from oasdiff only as
-  # ward-cli/src/test/resources/parity/oasdiff-approximations.txt lists.
+  # testdata/parity/oasdiff-approximations.txt lists.
   oasdiff-parity:
     name: OpenAPI breaking-change parity of the Rust binary with oasdiff
     needs: package

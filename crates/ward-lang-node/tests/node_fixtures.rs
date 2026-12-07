@@ -1,5 +1,5 @@
 //! Every implemented TypeScript and JavaScript rule runs on its `violating` and `passing` fixtures
-//! (the files under `ward-cli/src/test/resources/rules/{typescript,javascript}/<rule>/`) and
+//! (the files under `testdata/rules/{typescript,javascript}/<rule>/`) and
 //! reports exactly the positions of `expected.txt`. A rule whose check is not registered yet is
 //! counted as pending, not failed; the summary names the families, so a check that lands moves its
 //! rules from pending to passing. `WARD_FIXTURES_CHECK=a,b` limits the run to the rules of those
@@ -25,6 +25,7 @@ use ward_lang_node::application::checks::taint::node_spec_source;
 use ward_lang_node::domain::project::implicit::config_file_names;
 use ward_lang_node::infrastructure::matcher::NodeRuleMatcher;
 use ward_lang_node::infrastructure::support::{javascript_support, typescript_support};
+use ward_lang_node::application::NODE_RULE_FILES;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -36,16 +37,12 @@ fn repository() -> PathBuf {
 }
 
 fn rule_files() -> Vec<PathBuf> {
-    let list = repository()
-        .join("ward-lang-node/src/main/java/dev/ward/analysis/application/node/NodeRuleFiles.java");
-    let text = fs::read_to_string(list).expect("the rule file list");
-    text.lines()
-        .filter_map(|line| line.trim().strip_prefix('"'))
-        .filter_map(|line| line.split('"').next())
-        .filter(|name| name.ends_with(".toml") && !name.contains("modifiers"))
+    NODE_RULE_FILES
+        .iter()
+        .map(|(name, _)| *name)
         .map(|name| {
             repository()
-                .join("ward-lang-node/src/main/resources")
+                .join("crates/ward-lang-node/resources")
                 .join(name)
         })
         .collect()
@@ -79,7 +76,7 @@ fn check_of(rule: &RuleDefinition) -> String {
 fn fixtures_of(rule: &RuleDefinition) -> PathBuf {
     let name = rule.id().strip_prefix("ward:").expect("ward id");
     repository()
-        .join("ward-cli/src/test/resources/rules")
+        .join("testdata/rules")
         .join(name)
 }
 
@@ -100,7 +97,7 @@ impl ModifierTables for NodeModifiers {
 
 fn modifier_table(name: &str) -> ModifierTable {
     let path = repository()
-        .join("ward-lang-node/src/main/resources/rules/modifiers")
+        .join("crates/ward-lang-node/resources/rules/modifiers")
         .join(name);
     let text = fs::read_to_string(&path).expect("the modifier table");
     parse_modifier_table(name, &text).expect("modifier table")

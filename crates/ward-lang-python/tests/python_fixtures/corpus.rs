@@ -1,5 +1,5 @@
 //! The Python rules over the pinned corpora (Healthchecks and CTFd), compared with the committed
-//! per-rule counts of `ward-cli/src/test/resources/benchmark/*-corpus-report.txt`. Each test is
+//! per-rule counts of `testdata/benchmark/*-corpus-report.txt`. Each test is
 //! skipped unless `WARD_CORPUS_PYTHON` is set; the sources sit in the fixed folder
 //! `target/corpus/out` of the repository, like the other corpus tests. A rule whose check is not registered yet is listed as not run and left out
 //! of the comparison; every other rule must report the committed count.
@@ -163,7 +163,7 @@ fn verify(folder: &str, report: &str) {
     }
     let text = fs::read_to_string(
         repository()
-            .join("ward-cli/src/test/resources/benchmark")
+            .join("testdata/benchmark")
             .join(report),
     )
     .expect("report");

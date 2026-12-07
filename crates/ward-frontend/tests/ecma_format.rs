@@ -19,7 +19,7 @@ const COMMENT: &str = "comment";
 
 fn fixtures(language: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../ward-frontend-antlr/src/test/resources/format")
+        .join("../../testdata/frontend-antlr/format")
         .join(language)
 }
 

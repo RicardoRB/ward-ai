@@ -288,7 +288,7 @@ mod tests {
 
     #[test]
     fn the_measure_keys_are_the_ones_of_the_python_complexity_rule() {
-        let rules = include_str!("../../../../../ward-lang-python/src/main/resources/rules/python-structural.toml");
+        let rules = include_str!("../../../../../crates/ward-lang-python/resources/rules/python-structural.toml");
         let decisions = "decisions=if_stmt,while_stmt,for_stmt,except_clause,case_block,comp_for,comp_if,if_stmt>elif,and_test>and,or_test>or,test>if;";
         assert!(rules.contains("nested=funcdef,classdef,lambdef; ") && rules.contains(decisions));
         let all: Vec<&str> = DECISIONS.iter().chain(&TOKEN_DECISIONS).copied().collect();

@@ -1,5 +1,5 @@
 //! Every implemented C# rule runs on its `violating` and `passing` fixtures (the files under
-//! `ward-cli/src/test/resources/rules/csharp/<rule>/`) and reports exactly the positions of
+//! `testdata/rules/csharp/<rule>/`) and reports exactly the positions of
 //! `expected.txt`, as `RuleCatalogFixturesTest` checks them on the Java side.
 
 use std::fs;
@@ -17,6 +17,7 @@ use ward_analysis_engine::domain::rule::{OptionValue, RuleDefinition, apply_opti
 use ward_frontend::infrastructure::csharp::CSharpFrontend;
 use ward_lang_csharp::application::checks::csharp_providers;
 use ward_lang_csharp::infrastructure::support::csharp_support;
+use ward_lang_csharp::application::CSHARP_RULE_FILES;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -25,18 +26,13 @@ fn repository() -> PathBuf {
 }
 
 fn resources() -> PathBuf {
-    repository().join("ward-lang-csharp/src/main/resources")
+    repository().join("crates/ward-lang-csharp/resources")
 }
 
 fn rules() -> Vec<RuleDefinition> {
-    let list = repository().join(
-        "ward-lang-csharp/src/main/java/dev/ward/analysis/application/csharp/CSharpRuleFiles.java",
-    );
-    let text = fs::read_to_string(list).expect("the rule file list");
-    text.lines()
-        .filter_map(|line| line.trim().strip_prefix('"'))
-        .filter_map(|line| line.split('"').next())
-        .filter(|name| !name.contains("modifiers"))
+    CSHARP_RULE_FILES
+        .iter()
+        .map(|(name, _)| *name)
         .flat_map(|name| {
             let file = resources().join(name);
             let text = fs::read_to_string(&file).expect("rule file");
@@ -173,7 +169,7 @@ fn every_csharp_rule_matches_its_fixtures() {
     let mut ran = 0;
     for rule in rules() {
         let name = rule.id().strip_prefix("ward:").expect("ward id");
-        let directory = repository().join("ward-cli/src/test/resources/rules").join(name);
+        let directory = repository().join("testdata/rules").join(name);
         assert!(directory.is_dir(), "{} has no fixtures", rule.id());
         ran += 1;
         if let Some(why) = cases(&directory)
@@ -216,7 +212,7 @@ fn corpus_units(root: &Path) -> Vec<SourceUnit> {
 /// (distinct lines)
 /// and file counts of `benchmark/csharp-corpus-report.txt` (`CSharpCorpusSmokeTest`). Skipped
 /// unless `WARD_CORPUS_CSHARP` is set; the sources sit in `target/corpus/out/csharp` of the
-/// repository, filled by `ward-cli/src/test/resources/corpus/fetch-corpora.sh`:
+/// repository, filled by `testdata/corpus/fetch-corpora.sh`:
 ///
 /// ```text
 /// WARD_CORPUS_CSHARP=1 cargo test --release -p ward-lang-csharp --test csharp_fixtures corpora
@@ -227,7 +223,7 @@ fn the_corpora_give_the_committed_counts() {
         return;
     }
     let report = fs::read_to_string(
-        repository().join("ward-cli/src/test/resources/benchmark/csharp-corpus-report.txt"),
+        repository().join("testdata/benchmark/csharp-corpus-report.txt"),
     )
     .expect("report");
     let projects = [

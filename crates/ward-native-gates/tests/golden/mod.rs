@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use ward_native_gates::domain::dependency::{DependencyInventory, DependencyRelation, Ecosystem};
 
 pub fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-cli/src/test/resources/fixtures/dependency-inventory")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/fixtures/dependency-inventory")
 }
 
 fn ecosystem(value: Ecosystem) -> &'static str {

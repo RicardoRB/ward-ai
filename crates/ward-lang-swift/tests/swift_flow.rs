@@ -3,7 +3,7 @@
 //! `SwiftLoopFlowTest` read through the taint analysis.
 //!
 //! `golden/flow/syntax/<name>.flow` belongs to `ward-frontend/src/test/resources/swift` and
-//! `golden/flow/rules/<rule>/<case>.flow` to `ward-cli/src/test/resources/rules/swift`. Each holds
+//! `golden/flow/rules/<rule>/<case>.flow` to `testdata/rules/swift`. Each holds
 //! `== <body>` and the `ControlFlowDump` of every graph of `SwiftControlFlow`, the unit named
 //! `m.swift`, as a throwaway Java test wrote them over the same sources.
 use std::fs;
@@ -169,7 +169,7 @@ fn every_syntax_and_rule_fixture_gives_the_java_graphs() {
     let golden = manifest.join("tests/golden/flow");
     let sources = [
         (golden.join("syntax"), manifest.join("../ward-frontend/src/test/resources/swift")),
-        (golden.join("rules"), manifest.join("../../ward-cli/src/test/resources/rules/swift")),
+        (golden.join("rules"), manifest.join("../../testdata/rules/swift")),
     ];
     let (mut checked, mut graphs, mut different) = (0, 0, Vec::new());
     for (folder, root) in sources {

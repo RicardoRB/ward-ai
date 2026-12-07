@@ -38,7 +38,7 @@ const KOTLIN: Language = Language {
 
 fn fixtures(language: &Language) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../ward-cli/src/test/resources/api-compat")
+        .join("../../testdata/api-compat")
         .join(language.folder)
 }
 

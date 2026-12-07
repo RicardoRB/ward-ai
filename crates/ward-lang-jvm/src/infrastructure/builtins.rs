@@ -4,11 +4,11 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::port::BuiltinNames;
 
 const NAMES: &str = include_str!(
-    "../../../../ward-lang-jvm/src/main/resources/dev/ward/analysis/lang/jvm/builtins/kotlin.txt"
+    "../../../../crates/ward-lang-jvm/resources/dev/ward/analysis/lang/jvm/builtins/kotlin.txt"
 );
 
 const JAVA_NAMES: &str = include_str!(
-    "../../../../ward-lang-jvm/src/main/resources/dev/ward/analysis/lang/jvm/builtins/java.txt"
+    "../../../../crates/ward-lang-jvm/resources/dev/ward/analysis/lang/jvm/builtins/java.txt"
 );
 
 /// The names of a list, one per line, without blank lines and `#` comments.

@@ -94,7 +94,7 @@ fn dump(project: &Path) -> (String, BTreeMap<String, BTreeSet<String>>) {
 
 #[test]
 fn every_project_gives_the_facts_of_0_12_4() {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-lang-jvm/src/test/resources/types/java/projects");
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/lang-jvm/types/java/projects");
     let mut projects: Vec<_> = fs::read_dir(folder).expect("projects").filter_map(|entry| Some(entry.ok()?.path())).collect();
     projects.sort();
     let differing: Vec<String> = projects

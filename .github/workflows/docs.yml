@@ -5,12 +5,12 @@ on:
     branches: [main]
     paths:
       - 'website/**'
-      - 'ward-cli/src/test/resources/catalog/**'
+      - 'testdata/catalog/**'
       - '.github/workflows/docs.yml'
   pull_request:
     paths:
       - 'website/**'
-      - 'ward-cli/src/test/resources/catalog/**'
+      - 'testdata/catalog/**'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 

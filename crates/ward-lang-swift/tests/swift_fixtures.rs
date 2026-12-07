@@ -1,5 +1,5 @@
 //! Every implemented Swift rule runs on its `violating` and `passing` fixtures (the files under
-//! `ward-cli/src/test/resources/rules/swift/<rule>/`) and reports exactly the positions of
+//! `testdata/rules/swift/<rule>/`) and reports exactly the positions of
 //! `expected.txt`. A rule whose check is not registered yet is counted as pending, not failed; the
 //! summary names the families, so a check that lands moves its rules from pending to passing.
 //! `WARD_FIXTURES_CHECK=a,b` limits the run to the rules of those checks.
@@ -33,7 +33,7 @@ fn check_of(rule: &RuleDefinition) -> String {
 fn fixtures_of(rule: &RuleDefinition) -> PathBuf {
     let name = rule.id().strip_prefix("ward:").expect("ward id");
     repository()
-        .join("ward-cli/src/test/resources/rules")
+        .join("testdata/rules")
         .join(name)
 }
 

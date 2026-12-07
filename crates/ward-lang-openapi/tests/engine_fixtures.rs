@@ -1,5 +1,5 @@
 //! Every OpenAPI lint rule runs through the real rule engine, from its bundled rule file, on the
-//! fixtures under `ward-cli/src/test/resources/rules/openapi/<rule>/`: `violating*.yaml` reports
+//! fixtures under `testdata/rules/openapi/<rule>/`: `violating*.yaml` reports
 //! the positions of `expected*.txt` and the messages of `messages*.txt` (`line:column<TAB>message`),
 //! `passing*.yaml` reports nothing. The recorded files come from real Spectral runs and are never
 //! edited.
@@ -14,6 +14,7 @@ use ward_analysis_engine::application::rule::{
 };
 use ward_analysis_engine::domain::rule::RuleDefinition;
 use ward_lang_openapi::application::{OpenApiLanguageFrontend, openapi_providers};
+use ward_lang_openapi::application::OPENAPI_RULE_FILES;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -25,20 +26,11 @@ fn resources() -> PathBuf {
     Path::new(ROOT).join("resources")
 }
 
-/// The rule files, in the order of `OpenApiRuleFiles.java`.
+/// The bundled rule files.
 fn rules() -> Vec<RuleDefinition> {
-    let list = repository().join(
-        "ward-lang-openapi/src/main/java/dev/ward/analysis/application/openapi/OpenApiRuleFiles.java",
-    );
-    let text = fs::read_to_string(list).expect("the rule file list");
-    text.split('"')
-        .skip(1)
-        .step_by(2)
-        .filter(|name| name.ends_with(".toml"))
-        .flat_map(|name| {
-            let body = fs::read_to_string(resources().join(name)).expect("rule file");
-            RuleFile::read(name, &body).expect("valid rule file")
-        })
+    OPENAPI_RULE_FILES
+        .iter()
+        .flat_map(|(name, body)| RuleFile::read(name, body).expect("valid rule file"))
         .collect()
 }
 
@@ -135,7 +127,7 @@ fn every_openapi_rule_matches_its_fixtures() {
     let mut checked = 0;
     for rule in rules() {
         let name = rule.id().strip_prefix("ward:openapi/").expect("openapi id");
-        let directory = repository().join("ward-cli/src/test/resources/rules/openapi").join(name);
+        let directory = repository().join("testdata/rules/openapi").join(name);
         if !directory.is_dir() {
             continue;
         }
@@ -153,7 +145,7 @@ fn every_openapi_rule_matches_its_fixtures() {
 
 #[test]
 fn the_bundled_copies_equal_the_resources_of_the_java_module() {
-    let java = repository().join("ward-lang-openapi/src/main/resources");
+    let java = repository().join("crates/ward-lang-openapi/resources");
     for directory in ["openapi/schemas", "rules/openapi"] {
         for entry in fs::read_dir(resources().join(directory)).expect("directory") {
             let name = entry.expect("entry").file_name();

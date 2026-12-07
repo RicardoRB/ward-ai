@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::port::BuiltinNames;
 
 const NAMES: &str = include_str!(
-    "../../../../ward-lang-rust/src/main/resources/dev/ward/analysis/lang/rust/builtins/rust.txt"
+    "../../../../crates/ward-lang-rust/resources/dev/ward/analysis/lang/rust/builtins/rust.txt"
 );
 
 /// The prelude names, the same for every environment.

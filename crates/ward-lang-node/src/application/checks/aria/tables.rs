@@ -4,17 +4,17 @@ use std::sync::Arc;
 use ward_analysis_engine::application::rule::BodyError;
 
 const ROLES: &str =
-    include_str!("../../../../../../ward-lang-node/src/main/resources/aria/aria-roles.tsv");
+    include_str!("../../../../../../crates/ward-lang-node/resources/aria/aria-roles.tsv");
 const IMPLICIT: &str = include_str!(
-    "../../../../../../ward-lang-node/src/main/resources/aria/aria-implicit-roles.tsv"
+    "../../../../../../crates/ward-lang-node/resources/aria/aria-implicit-roles.tsv"
 );
 const ATTRIBUTES: &str =
-    include_str!("../../../../../../ward-lang-node/src/main/resources/aria/aria-attributes.tsv");
+    include_str!("../../../../../../crates/ward-lang-node/resources/aria/aria-attributes.tsv");
 const HANDLERS: &str = include_str!(
-    "../../../../../../ward-lang-node/src/main/resources/aria/aria-event-handlers.tsv"
+    "../../../../../../crates/ward-lang-node/resources/aria/aria-event-handlers.tsv"
 );
 const SEMANTIC: &str =
-    include_str!("../../../../../../ward-lang-node/src/main/resources/aria/aria-role-elements.tsv");
+    include_str!("../../../../../../crates/ward-lang-node/resources/aria/aria-role-elements.tsv");
 
 /// The ARIA role table, parsed from the bundled text.
 ///

@@ -5,8 +5,8 @@ Command (the output is committed; the fixtures hold fake secrets only):
 
     curl -fsSL https://raw.githubusercontent.com/gitleaks/gitleaks/v8.30.1/config/gitleaks.toml \
         -o /tmp/gitleaks.toml
-    python3 -I ward-cli/src/test/resources/catalog/upstream/gitleaks-fixtures-generator.py \
-        /tmp/gitleaks.toml ward-cli/src/test/resources/rules/secrets [seeds.txt]
+    python3 -I testdata/catalog/upstream/gitleaks-fixtures-generator.py \
+        /tmp/gitleaks.toml testdata/rules/secrets [seeds.txt]
 
 For each rule it samples a string from the rule's regex with a fixed seed, so a secret is a random
 draw from the characters the regex allows and never a real credential. A candidate must match the

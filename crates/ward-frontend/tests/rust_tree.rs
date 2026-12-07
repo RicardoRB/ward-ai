@@ -17,7 +17,7 @@ fn root() -> PathBuf {
 // The syntax fixtures of the Java module, read in place: a `.rs` copy under `crates` would be
 // analysed by the crates' own `ward` gate.
 fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-frontend-antlr/src/test/resources/syntax/rust")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/frontend-antlr/syntax/rust")
 }
 
 fn unit(text: &str) -> SourceUnit {

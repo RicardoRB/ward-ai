@@ -1,5 +1,5 @@
 //! Every implemented Java rule runs on its `violating` and `passing` fixtures (the files under
-//! `ward-cli/src/test/resources/rules/java/<rule>/`) and reports exactly the positions of
+//! `testdata/rules/java/<rule>/`) and reports exactly the positions of
 //! `expected.txt`. A rule whose check is not registered yet is counted as pending, not failed; the
 //! summary names the families, so a check that lands moves its rules from pending to passing.
 //! `WARD_FIXTURES_CHECK=a,b` limits the run to the rules of those checks.
@@ -25,6 +25,7 @@ use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_jvm::domain::flow::JavaControlFlow;
 use ward_lang_jvm::domain::types::JavaTypeFacts;
 use ward_lang_jvm::infrastructure::types::JdkImage;
+use ward_lang_jvm::application::JVM_RULE_FILES;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -33,16 +34,13 @@ fn repository() -> PathBuf {
 }
 
 fn rule_files() -> Vec<PathBuf> {
-    let list = repository()
-        .join("ward-lang-jvm/src/main/java/dev/ward/analysis/application/jvm/JvmRuleFiles.java");
-    let text = fs::read_to_string(list).expect("the rule file list");
-    text.lines()
-        .filter_map(|line| line.trim().strip_prefix('"'))
-        .filter_map(|line| line.split('"').next())
+    JVM_RULE_FILES
+        .iter()
+        .map(|(name, _)| *name)
         .filter(|name| !name.contains("/kotlin/") && !name.starts_with("rules/modifiers/"))
         .map(|name| {
             repository()
-                .join("ward-lang-jvm/src/main/resources")
+                .join("crates/ward-lang-jvm/resources")
                 .join(name)
         })
         .collect()
@@ -73,7 +71,7 @@ fn check_of(rule: &RuleDefinition) -> String {
 fn fixtures_of(rule: &RuleDefinition) -> PathBuf {
     let name = rule.id().strip_prefix("ward:").expect("ward id");
     repository()
-        .join("ward-cli/src/test/resources/rules")
+        .join("testdata/rules")
         .join(name)
 }
 
@@ -86,7 +84,7 @@ impl ModifierTables for JavaModifiers {
 }
 
 fn engine(registry: CheckRegistry) -> (RuleEngine, Vec<FrontendSupport>) {
-    let path = repository().join("ward-lang-jvm/src/main/resources/rules/modifiers/java.toml");
+    let path = repository().join("crates/ward-lang-jvm/resources/rules/modifiers/java.toml");
     let text = fs::read_to_string(&path).expect("the modifier table");
     let table = parse_modifier_table("java.toml", &text).expect("modifier table");
     let matcher = DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(JavaModifiers(table)));

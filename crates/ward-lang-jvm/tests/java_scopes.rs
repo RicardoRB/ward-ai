@@ -20,7 +20,7 @@ fn scopes_of(source: &str) -> String {
 #[test]
 fn every_fixture_gives_the_java_dump() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../ward-lang-jvm/src/test/resources/scopes/java");
+        .join("../../testdata/lang-jvm/scopes/java");
     let mut names: Vec<String> = fs::read_dir(&folder)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())

@@ -305,7 +305,7 @@ jobs:
         id: versions
         run: |
           set -eu
-          cells=$(tail -n +2 ward-cli/src/test/resources/node-matrix/cells.csv | cut -d, -f1,2 | sort -u \
+          cells=$(tail -n +2 testdata/node-matrix/cells.csv | cut -d, -f1,2 | sort -u \
             | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {node: .[0], fixture: .[1]})')
           echo "cells=$cells" >> "$GITHUB_OUTPUT"
           echo "Node cells: $cells"
@@ -387,7 +387,7 @@ jobs:
         id: versions
         run: |
           set -eu
-          cells=$(tail -n +2 ward-cli/src/test/resources/python-matrix/cells.csv | cut -d, -f1,4 | sort -u \
+          cells=$(tail -n +2 testdata/python-matrix/cells.csv | cut -d, -f1,4 | sort -u \
             | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {python: .[0], fixture: .[1]})')
           echo "cells=$cells" >> "$GITHUB_OUTPUT"
           echo "Python cells: $cells"
@@ -461,7 +461,7 @@ jobs:
         id: versions
         run: |
           set -eu
-          cells=$(tail -n +2 ward-cli/src/test/resources/csharp-matrix/cells.csv | cut -d, -f1,3 | sort -u \
+          cells=$(tail -n +2 testdata/csharp-matrix/cells.csv | cut -d, -f1,3 | sort -u \
             | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {dotnet: .[0], fixture: .[1]})')
           echo "cells=$cells" >> "$GITHUB_OUTPUT"
           echo "C# cells: $cells"
@@ -512,7 +512,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.nuget/packages
-          key: csharp-matrix-nuget-${{ matrix.cell.dotnet }}-${{ hashFiles('ward-cli/src/test/resources/fixtures/csharp-matrix/**/*.csproj', 'ward-cli/src/main/java/dev/ward/application/init/dotnet/DotnetTools.java') }}
+          key: csharp-matrix-nuget-${{ matrix.cell.dotnet }}-${{ hashFiles('testdata/fixtures/csharp-matrix/**/*.csproj', 'ward-cli/src/main/java/dev/ward/application/init/dotnet/DotnetTools.java') }}
           restore-keys: csharp-matrix-nuget-${{ matrix.cell.dotnet }}-
 
       - name: Build Ward
@@ -544,7 +544,7 @@ jobs:
         id: toolchains
         run: |
           set -eu
-          cells=$(tail -n +2 ward-cli/src/test/resources/rust-matrix/cells.csv | cut -d, -f1 | sort -u \
+          cells=$(tail -n +2 testdata/rust-matrix/cells.csv | cut -d, -f1 | sort -u \
             | jq -R -sc 'split("\n") | map(select(length > 0) | {toolchain: .})')
           echo "cells=$cells" >> "$GITHUB_OUTPUT"
           echo "Rust cells: $cells"
@@ -589,7 +589,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             ~/.cargo/bin
-          key: rust-matrix-${{ matrix.cell.toolchain }}-${{ hashFiles('ward-cli/src/test/resources/rust-matrix/cells.csv') }}
+          key: rust-matrix-${{ matrix.cell.toolchain }}-${{ hashFiles('testdata/rust-matrix/cells.csv') }}
 
       # The cell's toolchain, with the components its gates use. The cargo tools build with the
       # stable toolchain, since the minimum version cannot build them.
@@ -617,7 +617,7 @@ jobs:
 
   # Runs the real Checkstyle, PMD, SpotBugs, Error Prone and NullAway on the fixtures of
   # every implemented Java rule and compares them with the committed parity report
-  # (ward-cli/src/test/resources/parity/java-report.txt). Versions are pinned in resolve-tools.sh.
+  # (testdata/parity/java-report.txt). Versions are pinned in resolve-tools.sh.
   java-parity:
     name: Java parity with the real tools
     needs: maven-cache
@@ -652,11 +652,11 @@ jobs:
           path: |
             ~/.m2/repository
             ~/.m2/wrapper
-          key: java-parity-repo-${{ hashFiles('ward-cli/src/test/resources/parity/resolve-tools.sh', 'ward-cli/src/test/resources/build-policy/maven/**', 'ward-cli/src/test/resources/build-policy/maven-inventory/**', 'pom.xml') }}
+          key: java-parity-repo-${{ hashFiles('testdata/parity/resolve-tools.sh', 'testdata/build-policy/maven/**', 'testdata/build-policy/maven-inventory/**', 'pom.xml') }}
           restore-keys: java-parity-repo-
 
       - name: Resolve the tools
-        run: ward-cli/src/test/resources/parity/resolve-tools.sh "$RUNNER_TEMP/parity-tools"
+        run: testdata/parity/resolve-tools.sh "$RUNNER_TEMP/parity-tools"
 
       - name: Compare the Java rules with the tools
         run: >-
@@ -725,12 +725,12 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ${{ runner.temp }}/corpus-archives
-          key: corpus-archives-${{ hashFiles('ward-cli/src/test/resources/corpus/archives.txt') }}
+          key: corpus-archives-${{ hashFiles('testdata/corpus/archives.txt') }}
 
       - name: Download and check the corpus archives
         run: >-
-          sh ward-cli/src/test/resources/corpus/fetch-corpora.sh
-          ward-cli/src/test/resources/corpus/archives.txt
+          sh testdata/corpus/fetch-corpora.sh
+          testdata/corpus/archives.txt
           "$RUNNER_TEMP/corpus-archives" "$RUNNER_TEMP/corpus"
 
       - name: Run the corpus smoke tests
@@ -796,12 +796,12 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ${{ runner.temp }}/corpus-archives
-          key: corpus-archives-${{ hashFiles('ward-cli/src/test/resources/corpus/archives.txt') }}
+          key: corpus-archives-${{ hashFiles('testdata/corpus/archives.txt') }}
 
       - name: Download and check the corpus archives
         run: >-
-          sh ward-cli/src/test/resources/corpus/fetch-corpora.sh
-          ward-cli/src/test/resources/corpus/archives.txt
+          sh testdata/corpus/fetch-corpora.sh
+          testdata/corpus/archives.txt
           "$RUNNER_TEMP/corpus-archives" "$RUNNER_TEMP/corpus"
 
       - name: Run the differential report
@@ -810,7 +810,7 @@ jobs:
         run: |
           set -eu
           base=$(git merge-base "origin/${BASE_REF}" HEAD)
-          sh ward-cli/src/test/resources/corpus/diff-findings.sh \
+          sh testdata/corpus/diff-findings.sh \
             '${{ matrix.language }}' "$base" "$RUNNER_TEMP/corpus"
           # The step summary holds 1 MiB; the full report is also uploaded.
           head -c 900000 "target/corpus-diff/${{ matrix.language }}.md" >> "$GITHUB_STEP_SUMMARY"
@@ -822,7 +822,7 @@ jobs:
 
   # Runs the real oasdiff on the base and revision of every OpenAPI breaking-change fixture and
   # compares its error-level results with the native rules; every difference must be listed in
-  # ward-cli/src/test/resources/parity/oasdiff-approximations.txt.
+  # testdata/parity/oasdiff-approximations.txt.
   oasdiff-parity:
     name: OpenAPI breaking-change parity with oasdiff
     needs: maven-cache
@@ -864,7 +864,7 @@ jobs:
 
   # Compiles the baseline and revision of every api-compat fixture (javac and kotlinc), runs the real
   # japicmp on them and compares its incompatible changes with the native check; every difference
-  # must be listed in ward-cli/src/test/resources/parity/japicmp-report.txt.
+  # must be listed in testdata/parity/japicmp-report.txt.
   japicmp-parity:
     name: API compatibility parity with japicmp
     needs: maven-cache
@@ -939,7 +939,7 @@ jobs:
   # Runs the native vulnerabilities scan and the real Trivy (and pip-audit on the pip fixture) over the
   # dependency-inventory lockfiles with some versions replaced by vulnerable ones in a temporary copy,
   # and compares package, version and advisory id with the committed report
-  # (ward-cli/src/test/resources/parity/vulnerability-report.txt). The test downloads the OSV archives.
+  # (testdata/parity/vulnerability-report.txt). The test downloads the OSV archives.
   vulnerability-parity:
     name: Vulnerability parity with Trivy and pip-audit
     needs: maven-cache
@@ -1134,7 +1134,7 @@ jobs:
 
   # Runs the real Spectral and the OWASP ruleset on the violating and passing fixtures of every
   # implemented OpenAPI lint rule and compares them with the committed report
-  # (ward-cli/src/test/resources/parity/spectral-report.txt).
+  # (testdata/parity/spectral-report.txt).
   spectral-parity:
     name: OpenAPI lint parity with Spectral
     needs: maven-cache
@@ -1181,7 +1181,7 @@ jobs:
           test
 
   # Runs the real Gitleaks over the fixtures of every secret rule and compares it with the
-  # committed report (ward-cli/src/test/resources/parity/gitleaks-report.txt).
+  # committed report (testdata/parity/gitleaks-report.txt).
   gitleaks-parity:
     name: Secret rule parity with Gitleaks
     needs: maven-cache
@@ -1238,9 +1238,9 @@ jobs:
         id: versions
         run: |
           set -eu
-          cells=$(tail -n +2 ward-cli/src/test/resources/swift-matrix/cells.csv | cut -d, -f1,4 | sort -u \
+          cells=$(tail -n +2 testdata/swift-matrix/cells.csv | cut -d, -f1,4 | sort -u \
             | awk -F, 'NR == FNR { runner[$1] = $2; next } { print $1 "," $2 "," runner[$1] }' \
-                ward-cli/src/test/resources/swift-matrix/xcodes.csv - \
+                testdata/swift-matrix/xcodes.csv - \
             | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {xcode: .[0], fixture: .[1], runner: .[2]})')
           echo "cells=$cells" >> "$GITHUB_OUTPUT"
           echo "Swift cells: $cells"
@@ -1311,7 +1311,7 @@ jobs:
         id: versions
         run: |
           set -eu
-          cells=$(tail -n +2 ward-cli/src/test/resources/java-matrix/jdks.csv \
+          cells=$(tail -n +2 testdata/java-matrix/jdks.csv \
             | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {jdk: .[0], gradle: .[1]})')
           echo "cells=$cells" >> "$GITHUB_OUTPUT"
           echo "JDK cells: $cells"
@@ -1379,7 +1379,7 @@ jobs:
           path: |
             ~/.m2/repository
             ~/.m2/wrapper
-          key: java-matrix-repo-${{ matrix.cell.jdk }}-${{ hashFiles('ward-cli/src/main/java/dev/ward/domain/init/maven/ManagedPluginCatalog.java', 'ward-cli/src/main/java/dev/ward/domain/init/gradle/GradleToolCatalog.java', 'ward-cli/src/test/resources/java-matrix/**', 'ward-cli/src/test/resources/fixtures/java-matrix/**', 'pom.xml') }}
+          key: java-matrix-repo-${{ matrix.cell.jdk }}-${{ hashFiles('ward-cli/src/main/java/dev/ward/domain/init/maven/ManagedPluginCatalog.java', 'ward-cli/src/main/java/dev/ward/domain/init/gradle/GradleToolCatalog.java', 'testdata/java-matrix/**', 'testdata/fixtures/java-matrix/**', 'pom.xml') }}
           restore-keys: java-matrix-repo-${{ matrix.cell.jdk }}-
 
       - name: Build Ward

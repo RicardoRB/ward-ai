@@ -15,7 +15,7 @@ use std::process::ExitCode;
 const USAGE: &str = "usage: ward-parity <fixtures|corpora|json> [options]
   --candidate <cmd>     program under test, e.g. 'target/release/ward' (required)
   --reference <cmd>     the 0.12.x jar, e.g. 'java -jar ward-cli/target/ward.jar' (json; corpora: compare with it instead of the reports)
-  --resources <dir>     fixtures: ward-cli/src/test/resources
+  --resources <dir>     fixtures: testdata
   --filter <text>       fixtures: only rules containing text; corpora: only this corpus key
   --archives <dir>      corpora: output directory of corpus/fetch-corpora.sh
   --reports <dir>       corpora: the committed benchmark directory

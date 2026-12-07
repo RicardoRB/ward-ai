@@ -20,9 +20,9 @@ use ward_lang_rust::domain::scopes::RustScopes;
 use ward_lang_rust::infrastructure::builtins::RustBuiltins;
 
 const FOLDERS: [&str; 3] = [
-    "ward-frontend-antlr/src/test/resources/syntax/rust",
-    "ward-cli/src/test/resources/rules/rust",
-    "ward-frontend-antlr/src/test/resources/format/rust",
+    "testdata/frontend-antlr/syntax/rust",
+    "testdata/rules/rust",
+    "testdata/frontend-antlr/format/rust",
 ];
 
 fn sources(folder: &Path, found: &mut Vec<PathBuf>) {

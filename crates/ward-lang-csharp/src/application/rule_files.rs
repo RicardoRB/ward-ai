@@ -1,0 +1,9 @@
+//! The bundled csharp rule files, sorted by resource name.
+
+/// The name and the text of each rule file.
+pub const CSHARP_RULE_FILES: &[(&str, &str)] = &[
+    ("rules/csharp/security-taint.toml", include_str!("../../resources/rules/csharp/security-taint.toml")),
+    ("rules/csharp/security.toml", include_str!("../../resources/rules/csharp/security.toml")),
+    ("rules/dotnet-style.toml", include_str!("../../resources/rules/dotnet-style.toml")),
+    ("rules/duplication-csharp.toml", include_str!("../../resources/rules/duplication-csharp.toml")),
+];

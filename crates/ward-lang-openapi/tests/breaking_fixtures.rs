@@ -1,5 +1,5 @@
 //! The fixtures of the breaking-change rules under
-//! `ward-cli/src/test/resources/breaking-rules/openapi/<check id>/`: `base.yaml`, `revision.yaml`
+//! `testdata/breaking-rules/openapi/<check id>/`: `base.yaml`, `revision.yaml`
 //! (the violating pair), `passing.yaml` (a compatible revision of the base), `expected.txt` (one
 //! `line:column` per finding of the rule in the revision) and `oasdiff.txt` (the error-level results
 //! of the real oasdiff run on the violating pair, as tab-separated check id, method and path).
@@ -13,7 +13,7 @@ const PREFIX: &str = "ward:openapi/";
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../ward-cli/src/test/resources/breaking-rules/openapi")
+        .join("../../testdata/breaking-rules/openapi")
 }
 
 fn names() -> Vec<String> {

@@ -1,7 +1,7 @@
 version = 2
 
 # `ward check -C crates` runs from the root ward.toml (check `ward-rust`): it analyses only the Rust
-# crates, because the Java-era Rust test inputs under ward-cli/src/test/resources include a file that
+# crates, because the Java-era Rust test inputs under testdata include a file that
 # does not parse on purpose.
 [checks.ward]
 enabled = true

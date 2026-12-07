@@ -7,10 +7,10 @@ use ward_analysis_engine::application::rule::{SpecSource, TaintCheckProvider};
 #[must_use]
 pub fn rust_taint_spec(path: &str) -> Option<String> {
     let text = match path {
-        "taint/rust/sources.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-lang-rust/src/main/resources/taint/rust/sources.toml")),
-        "taint/rust/ward-command-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-lang-rust/src/main/resources/taint/rust/ward-command-injection.toml")),
-        "taint/rust/ward-path-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-lang-rust/src/main/resources/taint/rust/ward-path-injection.toml")),
-        "taint/rust/ward-sql-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-lang-rust/src/main/resources/taint/rust/ward-sql-injection.toml")),
+        "taint/rust/sources.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/sources.toml")),
+        "taint/rust/ward-command-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-command-injection.toml")),
+        "taint/rust/ward-path-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-path-injection.toml")),
+        "taint/rust/ward-sql-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-rust/resources/taint/rust/ward-sql-injection.toml")),
         _ => return None,
     };
     Some(text.to_owned())

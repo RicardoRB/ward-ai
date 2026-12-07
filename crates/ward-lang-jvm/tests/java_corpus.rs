@@ -1,6 +1,6 @@
 //! The Java rules of the `strict` preset and every Java security rule over the six pinned corpora
 //! (Commons Lang, PetClinic, Spring Data Examples, RuoYi, mall and eladmin), compared with the
-//! committed per-rule counts of `ward-cli/src/test/resources/benchmark/java-corpus-report.txt`, as
+//! committed per-rule counts of `testdata/benchmark/java-corpus-report.txt`, as
 //! `JavaCorpusSmokeTest` runs them: one run over every file, no type facts (the rules that need
 //! them are listed as not run), each finding counted once per line. The report holds the totals of
 //! all six projects, so the test runs all six; it compares every line but the `#` header.
@@ -30,6 +30,7 @@ use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_jvm::infrastructure::support::java_support;
+use ward_lang_jvm::application::JVM_RULE_FILES;
 
 const SECURITY: &str = "security";
 const SYNTAX: &str = "syntax";
@@ -39,7 +40,7 @@ const LABELS: [&str; 3] = ["tp", "fp", "un"];
 /// Rules added after the committed report was written (the Java commit that added them did not
 /// regenerate it): the report does not list them, so the test leaves them out of the comparison.
 const NOT_IN_REPORT: [&str; 1] = ["ward:java/inverted-length-guard"];
-const BENCHMARK: &str = "ward-cli/src/test/resources/benchmark";
+const BENCHMARK: &str = "testdata/benchmark";
 /// The report name of each project and the folder its archive extracts to, in report order.
 const CORPORA: [(&str, &str); 6] = [
     ("commons-lang", "commons-lang-rel-commons-lang-3.22.0"),
@@ -55,14 +56,11 @@ fn repository() -> PathBuf {
 }
 
 fn rule_files() -> Vec<PathBuf> {
-    let list = repository()
-        .join("ward-lang-jvm/src/main/java/dev/ward/analysis/application/jvm/JvmRuleFiles.java");
-    let text = fs::read_to_string(list).expect("the rule file list");
-    text.lines()
-        .filter_map(|line| line.trim().strip_prefix('"'))
-        .filter_map(|line| line.split('"').next())
+    JVM_RULE_FILES
+        .iter()
+        .map(|(name, _)| *name)
         .filter(|name| !name.contains("/kotlin/") && !name.starts_with("rules/modifiers/"))
-        .map(|name| repository().join("ward-lang-jvm/src/main/resources").join(name))
+        .map(|name| repository().join("crates/ward-lang-jvm/resources").join(name))
         .collect()
 }
 
@@ -92,7 +90,7 @@ impl ModifierTables for JavaModifiers {
 
 /// An engine over the Java frontend and its control flow, without type facts.
 fn engine() -> (RuleEngine, Vec<FrontendSupport>) {
-    let path = repository().join("ward-lang-jvm/src/main/resources/rules/modifiers/java.toml");
+    let path = repository().join("crates/ward-lang-jvm/resources/rules/modifiers/java.toml");
     let text = fs::read_to_string(&path).expect("the modifier table");
     let table = parse_modifier_table("java.toml", &text).expect("modifier table");
     let registry = CheckRegistry::new(java_providers()).expect("registry");

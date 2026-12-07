@@ -10,10 +10,10 @@ name: Parity
 on:
   push:
     branches: ['0.13.0']
-    paths: ['crates/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/parity.yml', 'ward-cli/src/test/resources/**']
+    paths: ['crates/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/parity.yml', 'testdata/**']
   pull_request:
     branches: ['0.13.0']
-    paths: ['crates/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/parity.yml', 'ward-cli/src/test/resources/**']
+    paths: ['crates/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/parity.yml', 'testdata/**']
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,7 @@ permissions:
 env:
   MAVEN_ARGS: -ntp -Daether.connector.http.retryHandler.count=10
   PARITY: target/release/ward-parity
-  RESOURCES: ward-cli/src/test/resources
+  RESOURCES: testdata
   CANDIDATE: target/release/ward
 
 jobs:

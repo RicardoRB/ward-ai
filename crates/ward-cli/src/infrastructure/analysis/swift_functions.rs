@@ -65,7 +65,7 @@ mod tests {
 
     #[test]
     fn the_measure_keys_are_the_ones_of_the_swift_complexity_rule() {
-        let rules = include_str!("../../../../../ward-lang-swift/src/main/resources/rules/swift-structural.toml");
+        let rules = include_str!("../../../../../crates/ward-lang-swift/resources/rules/swift-structural.toml");
         let keys = format!("node={}; max=10; name=function_name|initializer_head; nested={}; decisions={}", FUNCTIONS.join(","), NESTED.join(","), DECISIONS.join(","));
         assert!(rules.contains(&keys), "{keys}");
     }

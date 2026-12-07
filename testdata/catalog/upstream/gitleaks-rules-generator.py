@@ -5,8 +5,8 @@ Command (the output is committed; Ward never reads a Gitleaks file at run time):
 
     curl -fsSL https://raw.githubusercontent.com/gitleaks/gitleaks/v8.30.1/config/gitleaks.toml \
         -o /tmp/gitleaks.toml
-    python3 -I ward-cli/src/test/resources/catalog/upstream/gitleaks-rules-generator.py \
-        /tmp/gitleaks.toml ward-cli/src/main/resources/rules/secrets
+    python3 -I testdata/catalog/upstream/gitleaks-rules-generator.py \
+        /tmp/gitleaks.toml crates/ward-cli/resources/rules/secrets
 
 It writes secrets.toml (one rule per Gitleaks rule) and secrets-allowlist.toml (the global
 allowlist). The rule data is from Gitleaks, MIT licence, Copyright (c) 2019 Zachary Rice; see NOTICE.

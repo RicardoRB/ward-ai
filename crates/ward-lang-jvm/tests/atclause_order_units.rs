@@ -11,7 +11,7 @@ use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_jvm::infrastructure::support::java_support;
 
 fn found(source: &str) -> Vec<String> {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-lang-jvm/src/main/resources/rules/java/javadoc.toml");
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/ward-lang-jvm/resources/rules/java/javadoc.toml");
     let rules = RuleFile::read("javadoc.toml", &fs::read_to_string(file).expect("rules")).expect("rule file");
     let rule = rules.into_iter().find(|rule| rule.id() == "ward:java/atclause-order").expect("rule");
     let registry = CheckRegistry::new(java_providers()).expect("registry");
