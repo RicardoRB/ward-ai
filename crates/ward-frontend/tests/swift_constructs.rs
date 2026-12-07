@@ -125,3 +125,17 @@ fn a_key_path_may_start_with_a_labeled_subscript() {
     assert_eq!(shapes(text, "key_path_postfix"), [["'['", "function_call_argument_list", "']'"]]);
     rejected("let p = \\.[id: 1\n");
 }
+
+#[test]
+fn an_associated_value_may_have_a_default() {
+    let text = "enum Dest {\n  case feature(Int = 3)\n  case other(String = \"x\", flag: Bool = false)\n}\n";
+    assert_eq!(
+        shapes(text, "tuple_type_element"),
+        [
+            vec!["type_", "default_argument_clause"],
+            vec!["type_", "default_argument_clause"],
+            vec!["element_name", "type_annotation", "default_argument_clause"],
+        ]
+    );
+    rejected("enum D {\n  case feature(Int = )\n}\n");
+}

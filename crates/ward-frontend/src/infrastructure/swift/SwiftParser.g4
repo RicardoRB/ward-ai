@@ -1821,7 +1821,7 @@ tuple_type_element_list
 tuple_type_element
     : element_name element_name type_annotation default_argument_clause?
     | element_name type_annotation default_argument_clause?
-    | type_
+    | type_ default_argument_clause? // `case feature(Int = 3)`
     ;
 
 element_name
