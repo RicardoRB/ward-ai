@@ -650,13 +650,14 @@ message = "interrupted() is static; call Thread.interrupted()"
 [[rules]]
 id = "ward:java/sti-interrupted-on-unknownthread"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
+check = "call-facts"
+declaring-types = ["java.lang.Thread"]
+names = ["interrupted"]
 text = '^(?!Thread\.interrupted\(\)$)(?!Thread\.currentThread)[\w.()\[\]]+\.interrupted\(\)$'
 message = "interrupted() is static and tests the current thread, not this one; call isInterrupted()"
 '''
