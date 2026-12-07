@@ -159,6 +159,7 @@ impl FactTable<'_> {
         }
         TypeMembers {
             methods: class.methods.iter().filter_map(|method| target(class, method)).collect(),
+            unresolved_methods: class.unresolved_methods,
             fields: class.fields.iter().map(field_ref).collect(),
             ancestors: names.iter().map(|name| class_ref(name)).collect(),
             annotations: display_all(&class.annotations),

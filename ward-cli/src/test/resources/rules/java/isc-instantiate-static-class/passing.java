@@ -29,3 +29,12 @@ class Fields {
   int count;
   static int helper() { return 1; }
 }
+class Wiring {
+  static int helper() { return 1; }
+  Object client(final com.example.unknown.Settings settings) { return settings; }
+}
+class UseWiring {
+  Object make() {
+    return new Wiring().client(null);
+  }
+}

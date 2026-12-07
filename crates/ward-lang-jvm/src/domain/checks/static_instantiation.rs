@@ -48,7 +48,8 @@ fn only_static(members: &TypeMembers) -> bool {
         .iter()
         .filter(|method| !method.name.starts_with('<'))
         .collect();
-    !methods.is_empty()
+    members.unresolved_methods == 0
+        && !methods.is_empty()
         && methods.iter().all(|method| method.is_static)
         && members.fields.iter().all(|field| field.is_static)
         && members.inherited_fields.iter().all(|field| field.is_static)

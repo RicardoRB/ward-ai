@@ -87,6 +87,8 @@ pub(super) struct JvmClass {
     pub type_params: Vec<TypeParam>,
     pub fields: Vec<JvmField>,
     pub methods: Vec<JvmMethod>,
+    /// The methods declared in source whose parameter or return type did not resolve.
+    pub unresolved_methods: usize,
     pub annotations: Vec<String>,
     pub annotation_values: AnnotationValues,
     pub member_classes: Vec<String>,

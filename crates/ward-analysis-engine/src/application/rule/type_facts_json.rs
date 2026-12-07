@@ -127,6 +127,7 @@ fn members(value: &Value) -> Parsed<TypeMembers> {
     let members = object(value)?;
     Ok(TypeMembers {
         methods: many(members.get("methods"), call)?,
+        unresolved_methods: 0,
         fields: many(members.get("fields"), field)?,
         ancestors: many(members.get("ancestors"), type_ref)?,
         annotations: strings(members.get("annotations"))?,
