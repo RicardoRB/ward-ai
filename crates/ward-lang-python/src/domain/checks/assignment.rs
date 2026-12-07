@@ -115,6 +115,7 @@ fn reads(
     block: &BasicBlock,
     start: &State,
     locals: &HashSet<&str>,
+    outer: &HashSet<&str>,
     loop_targets: &HashSet<Span>,
     problem: Problem,
 ) -> Vec<Hit> {
@@ -123,6 +124,7 @@ fn reads(
     for access in &block.accesses {
         if access.kind == AccessKind::Read
             && locals.contains(access.name.as_str())
+            && !outer.contains(access.name.as_str())
             && state.problem_of(&access.name) == Some(problem)
         {
             found.push(Hit::with(access.span, access.name.clone()));
@@ -162,15 +164,42 @@ fn unsafe_targets(root: &SyntaxNode) -> HashSet<Span> {
     spans
 }
 
+fn contains(outer: &Span, inner: &Span) -> bool {
+    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
+}
+
+/// For a class body, the names its enclosing bodies bind: a read that is not bound yet in the
+/// class resolves to them, so `Name = Name` re-exports an outer name instead of failing.
+fn enclosing_names<'g>(
+    graph: &ControlFlowGraph,
+    graphs: &'g [ControlFlowGraph],
+    classes: &[Span],
+) -> HashSet<&'g str> {
+    let is_class = classes.iter().any(|c| contains(c, &graph.span()) && contains(&graph.span(), c));
+    if !is_class {
+        return HashSet::new();
+    }
+    graphs
+        .iter()
+        .filter(|g| g.span() != graph.span() && contains(&g.span(), &graph.span()))
+        .flat_map(local_names)
+        .collect()
+}
+
 fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
     let loop_targets = unsafe_targets(root);
+    let classes: Vec<Span> = visits(root, &|kind| kind == "classdef")
+        .iter()
+        .map(|visit| visit.node.span)
+        .collect();
     let mut found = Vec::new();
     for graph in &flow.graphs {
         let locals = local_names(graph);
+        let outer = enclosing_names(graph, &flow.graphs, &classes);
         let entry = solve(graph, &loop_targets);
         for block in graph.blocks() {
             if let Some(start) = &entry[block.id] {
-                found.extend(reads(block, start, &locals, &loop_targets, problem));
+                found.extend(reads(block, start, &locals, &outer, &loop_targets, problem));
             }
         }
     }
