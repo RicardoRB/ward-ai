@@ -103,6 +103,22 @@ pub trait ReleaseLookup {
     fn latest(&self) -> Option<String>;
 }
 
+/// The last automatic update lookup: when it ran, in seconds since the Unix epoch, and the latest
+/// release it found, as `x.y.z`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CachedCheck {
+    pub checked_at: u64,
+    pub latest: String,
+}
+
+/// Remembers the last automatic update lookup for the current user.
+pub trait UpdateCheckCache {
+    /// The last lookup; none when none is stored or it cannot be read.
+    fn read(&self) -> Option<CachedCheck>;
+    /// Stores `check`; a failure to store it is ignored.
+    fn write(&self, check: &CachedCheck);
+}
+
 pub const MINIMUM_JDK: u32 = 8;
 pub const MAXIMUM_JDK: u32 = 25;
 const MINIMUM_NODE: u32 = 22;

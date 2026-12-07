@@ -19,6 +19,7 @@ mod loop_command;
 mod rules_command;
 mod sarif;
 mod text;
+mod update_notice;
 mod vulnerabilities_command;
 
 pub use args::{parse, Action, CheckArgs, DocumentArgs, Format, FormatArgs, Parsed, Topic};

@@ -3,7 +3,7 @@
 use super::check_command::{Environment, Services};
 use super::emit;
 use super::integrate_command::directory;
-use crate::application::doctor::{DoctorService, UpdateCheck};
+use crate::application::doctor::{DoctorService, UpdateCheck, UpdateNotice};
 use crate::domain::doctor::Status;
 use std::io::Write;
 use std::path::Path;
@@ -15,6 +15,8 @@ const ERROR: i32 = 2;
 pub struct DoctorServices {
     pub service: DoctorService,
     pub updates: UpdateCheck,
+    /// The automatic notice that ends an interactive command.
+    pub notice: UpdateNotice,
 }
 
 pub fn run(option: Option<&Path>, env: &Environment, services: &Services, out: &mut dyn Write) -> i32 {
