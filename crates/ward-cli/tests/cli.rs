@@ -90,7 +90,10 @@ fn root_forms(root: &Path) -> Vec<String> {
     let canonical = fs::canonicalize(root)
         .map(|path| path.to_string_lossy().trim_start_matches(r"\\?\").to_owned())
         .unwrap_or_else(|_| given.clone());
-    if canonical == given { vec![given] } else { vec![canonical, given] }
+    // The longer form first: replacing `C:\x` inside `\\?\C:\x` would leave the prefix behind.
+    let mut forms = if canonical == given { vec![given] } else { vec![canonical, given] };
+    forms.sort_by_key(|form| std::cmp::Reverse(form.len()));
+    forms
 }
 
 /// A golden file with the version of the jar that wrote it replaced by this binary's version.
@@ -845,7 +848,8 @@ fn a_turborepo_member_without_a_ward_toml_stops_the_check_like_the_jar() {
     let run = || Command::new(env!("CARGO_BIN_EXE_ward")).args(["check", "--format", "json"]).current_dir(&dir).output().expect("run");
     let missing = run();
     assert!(stdout(&missing).contains("\"status\":\"ERROR\""), "{}", stdout(&missing));
-    assert!(stdout(&missing).contains("apps/api/ward.toml"));
+    // The message names the member's file with the platform separator, doubled in JSON on Windows.
+    assert!(["apps/api/ward.toml", r"apps\\api\\ward.toml"].iter().any(|path| stdout(&missing).contains(path)), "{}", stdout(&missing));
     fs::write(dir.join("apps/api/ward.toml"), format!("version = 2\n{gate}")).expect("member config");
     let both = stdout(&run());
     assert!(both.contains("\"apps/api: secrets\""), "{both}");
