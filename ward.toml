@@ -245,7 +245,10 @@ enabled = true
 uses = "license"
 profiles = ["pre-push", "ci"]
 # Allowlist: the shipped set is compile and runtime scope, the dependencies the shaded JAR contains.
-allow = ["Apache-2.0", "MIT", "BSD-3-Clause", "EPL-2.0", "LGPL-2.1-or-later"]
+# Rust crates compiled into the binary need three more, approved by the owner (#1081):
+# Unicode-3.0 for unicode-ident: build-time crates count as runtime, as in 0.12.x.
+# ISC for ring, rustls-webpki and untrusted; Zlib for foldhash; CDLA-Permissive-2.0 for webpki-roots.
+allow = ["Apache-2.0", "MIT", "BSD-3-Clause", "EPL-2.0", "LGPL-2.1-or-later", "ISC", "Zlib", "CDLA-Permissive-2.0", "Unicode-3.0"]
 scopes = ["runtime"]
 
 # Regenerate the release compliance files natively and fail when the committed ones are stale.

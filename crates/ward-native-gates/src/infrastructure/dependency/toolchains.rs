@@ -37,7 +37,13 @@ impl ToolchainDependencies {
 
 impl DependencySource for ToolchainDependencies {
     fn read(&self, project: &Project) -> Result<DependencyInventory, InventoryError> {
-        self.source(project.build_tool).read(project)
+        let own = self.source(project.build_tool).read(project)?;
+        if project.build_tool == BuildTool::Cargo || !project.root.join("Cargo.lock").is_file() {
+            return Ok(own);
+        }
+        // A repository that holds Rust crates next to another build tool ships them too.
+        let rust = CargoDependencySource.read(&Project { build_tool: BuildTool::Cargo, ..project.clone() })?;
+        Ok(DependencyInventory::new(own.modules.into_iter().chain(rust.modules).collect()))
     }
 }
 
@@ -65,5 +71,18 @@ mod tests {
             let runs_a_tool = matches!(tool, BuildTool::Maven | BuildTool::Gradle);
             assert_eq!(dependencies.read(&project).is_err(), runs_a_tool, "{tool:?}");
         }
+    }
+
+    #[test]
+    fn rust_crates_next_to_another_build_tool_are_in_the_inventory() {
+        let root = std::env::temp_dir().join(format!("ward-withcargo-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("requirements.txt"), "").unwrap();
+        std::fs::write(root.join("Cargo.toml"), "[package]\nname = \"x\"\n[dependencies]\nitoa = \"1\"\n").unwrap();
+        std::fs::write(root.join("Cargo.lock"), "[[package]]\nname = \"itoa\"\nversion = \"1.0.0\"\nsource = \"registry+x\"\n").unwrap();
+        let inventory = ToolchainDependencies::new(Rc::new(Nothing), true).read(&Project::new(root.clone(), BuildTool::Pip, false));
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(inventory.unwrap().distinct().iter().map(|id| id.name.clone()).collect::<Vec<_>>(), ["itoa"]);
     }
 }
