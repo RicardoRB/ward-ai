@@ -366,3 +366,28 @@ pub fn bare_capture_pattern(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     }
     found
 }
+
+/// A call whose own arguments put a `*args` unpacking after a keyword argument.
+#[must_use]
+pub fn star_after_keyword(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    of_kinds(root, &["arglist"])
+        .into_iter()
+        .filter(|visit| {
+            let mut keyword_seen = false;
+            visit
+                .node
+                .children
+                .iter()
+                .filter(|c| c.kind == "argument")
+                .any(|argument| {
+                    let first = argument.children.first().map(text);
+                    let keyword = argument.children.get(1).is_some_and(|c| text(c) == "=");
+                    let star = first.as_deref() == Some("*") && argument.children.len() == 2;
+                    let reported = star && keyword_seen;
+                    keyword_seen |= keyword;
+                    reported
+                })
+        })
+        .map(|visit| Hit::at(visit.node.span))
+        .collect()
+}
