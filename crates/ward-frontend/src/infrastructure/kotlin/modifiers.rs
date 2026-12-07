@@ -255,10 +255,18 @@ impl P {
             p.opt(c, |p, c| {
                 p.nls(c);
                 let arguments = p.value_arguments();
-                p.sub(c, arguments)
+                p.sub(c, arguments)?;
+                // `@A () -> Unit`: the parentheses open an annotated function type, the parse
+                // ANTLR's prediction picks because no arguments can be followed by an arrow.
+                (!p.before_arrow()).then_some(())
             });
             Some(())
         })
+    }
+
+    /// Whether the next token after any new lines is `->`.
+    fn before_arrow(&self) -> bool {
+        (0..).map(|k| self.la(k)).find(|t| *t != T::Nl) == Some(T::Arrow)
     }
 
     fn annotation_list(&mut self) -> Option<J> {
