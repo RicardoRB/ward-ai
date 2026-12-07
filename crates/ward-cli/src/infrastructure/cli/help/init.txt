@@ -29,7 +29,9 @@ Create ward.toml with an interactive setup wizard.
                           Accepted for compatibility; init installs no gate
                             executable, so it has no effect.
       --integration=<integrations>[,<integrations>...]
-                          Agent integration(s): none, opencode, or claude-code.
+                          Agent integration(s): none, opencode, claude-code,
+                            codex, cursor, copilot, gemini, windsurf, cline,
+                            factory-droid, amp, or junie.
                             Repeat or comma-separate.
       --overwrite         Overwrite an existing ward.toml without prompting.
       --preset=<preset>   Quality preset: standard, strict or agent.
