@@ -73,3 +73,10 @@ fn attributes_may_sit_in_a_conditional_compilation_block() {
     assert_eq!(shapes(text, "function_head"), [["attributes", "'func'"]]);
     rejected("struct W {\n  #if DEBUG\n    @available(*, deprecated)\n  #endif\n}\n");
 }
+
+#[test]
+fn a_protocol_may_be_marked_rethrows() {
+    let text = "@rethrows\nprivate protocol Mechanism {\n  func fail() throws\n}\n";
+    assert_eq!(shapes(text, "attribute_name"), [["'rethrows'"]]);
+    rejected("@\nprivate protocol M {}\n");
+}

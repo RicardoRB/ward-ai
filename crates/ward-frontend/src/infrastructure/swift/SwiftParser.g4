@@ -1171,6 +1171,7 @@ attribute
 // `@SwiftUI.Environment`: an attribute may name the module that declares it
 attribute_name
     : declaration_identifier ('.' declaration_identifier)*
+    | 'rethrows' // `@rethrows protocol`
     ;
 
 attribute_argument_clause
