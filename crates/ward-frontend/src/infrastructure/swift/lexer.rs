@@ -419,7 +419,8 @@ impl Lexer<'_> {
         let rest = |at: usize| self.count_while(at, identifier_character);
         match self.at(i) {
             Some(c) if identifier_head(c) => 1 + rest(i + 1),
-            Some('`') if self.at(i + 1).is_some_and(identifier_head) => {
+            // `` `$` `` names the `$` prefix in a macro role: `names: prefixed(`$`)`
+            Some('`') if self.at(i + 1).is_some_and(|c| identifier_head(c) || c == '$') => {
                 let len = 2 + rest(i + 2);
                 if self.at(i + len) == Some('`') {
                     len + 1
@@ -694,8 +695,10 @@ fn identifier_head(c: char) -> bool {
         )
 }
 
+/// Swift accepts `$` after the first character of a name, as macros write `_$id`.
 fn identifier_character(c: char) -> bool {
     c.is_ascii_digit()
+        || c == '$'
         || matches!(
             u32::from(c),
             0x300..=0x36F | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE20..=0xFE2F

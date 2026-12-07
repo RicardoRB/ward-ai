@@ -80,3 +80,14 @@ fn a_protocol_may_be_marked_rethrows() {
     assert_eq!(shapes(text, "attribute_name"), [["'rethrows'"]]);
     rejected("@\nprivate protocol M {}\n");
 }
+
+#[test]
+fn a_name_may_contain_a_dollar_sign() {
+    let text = "struct Reg {\n  var _$id: Int = 0\n  mutating func _$willModify() { self._$id += 1 }\n}\n";
+    assert_eq!(shapes(text, "function_name"), [["declaration_identifier"]]);
+    assert_eq!(texts(text, "Identifier"), ["Reg", "_$id", "Int", "_$willModify", "_$id"]);
+    let macro_text = "@attached(peer, names: prefixed(`$`))\npublic macro Marker() = #externalMacro(module: \"Macros\", type: \"MarkerMacro\")\n";
+    assert_eq!(shapes(macro_text, "macro_declaration").len(), 1);
+    assert!(texts(macro_text, "Identifier").contains(&"`$`".to_string()));
+    rejected("var a = `b\n");
+}
