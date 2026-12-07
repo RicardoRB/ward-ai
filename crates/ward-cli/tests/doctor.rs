@@ -53,7 +53,10 @@ fn an_unconfigured_project_asks_for_init() {
     repository.write("pyproject.toml", "[project]\nname = \"x\"\n");
     let (text, code) = repository.doctor();
     assert_eq!(code, Some(2));
-    assert!(text.starts_with(&format!("[OK] project       {}\n", repository.0.display())));
+    // Windows canonical paths carry the `\\?\` prefix that the binary does not print.
+    let root = repository.0.display().to_string();
+    let root = root.trim_start_matches(r"\\?\");
+    assert!(text.replace(r"\\?\", "").starts_with(&format!("[OK] project       {root}\n")), "{text}");
     for line in ["[WARNING] venv          No .venv in the project root; create one with 'python3 -m venv .venv'.\n", "[ERROR] configuration Run 'ward init'.\n", "[WARNING] integration   No supported agent integration configured.\n"] {
         assert!(text.contains(line), "{line} in {text}");
     }

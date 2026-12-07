@@ -40,7 +40,8 @@ jobs:
             target
           key: rust-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
+      # --no-fail-fast reports every failing test binary of a platform in one run.
+      - run: cargo test --workspace --locked --no-fail-fast
 
   coverage:
     name: coverage (lines 85, branches 75)
