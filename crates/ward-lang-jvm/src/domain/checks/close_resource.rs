@@ -16,6 +16,8 @@ const TYPE_TYPE: &str = "typeType";
 const BLOCK_STATEMENT: &str = "blockStatement";
 const BLOCK: &str = "block";
 const DOT: &str = ".";
+/// The calls that release a resource: an executor is released by `shutdown`, not `close`.
+const CLOSING_CALLS: [&str; 3] = ["close", "shutdown", "shutdownNow"];
 
 /// What makes a local variable a resource, and which leaks are reported.
 pub struct Resources {
@@ -155,7 +157,7 @@ fn closed_or_handed_on(name: &str, tokens: &[String]) -> bool {
             return false;
         }
         let receiver = tokens.get(index + 1).is_some_and(|t| t == DOT);
-        !receiver || tokens.get(index + 2).is_some_and(|t| t == "close")
+        !receiver || tokens.get(index + 2).is_some_and(|t| CLOSING_CALLS.contains(&t.as_str()))
     })
 }
 
