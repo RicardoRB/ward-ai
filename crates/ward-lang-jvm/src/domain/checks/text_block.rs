@@ -11,11 +11,11 @@ const CLOSING: &str = "the closing quotes must be on their own line";
 /// The finder of the `text-block-google-style-formatting` check; `{value}` says what is wrong.
 pub fn text_block_format() -> FindBoxed {
     Box::new(|root, unit| {
-        let lines: Vec<&str> = unit.text().split('\n').collect();
+        let units: Vec<u16> = unit.text().encode_utf16().collect();
         let mut hits = Vec::new();
         for visit in visits(root, &|kind| kind == "TEXT_BLOCK") {
             let span = visit.node.span;
-            if !starts_line(&lines, &span) {
+            if !starts_line(&units, &span) {
                 hits.push(Hit::with(span, OPENING));
             }
             if let Some(closing) = closing(span, &text(visit.node)) {
@@ -27,12 +27,19 @@ pub fn text_block_format() -> FindBoxed {
 }
 
 /// Whether only blanks precede the block on its line; unknown text counts as yes.
-fn starts_line(lines: &[&str], span: &Span) -> bool {
-    lines.get(span.start_line() - 1).is_none_or(|line| {
-        line.chars()
-            .take(span.start_column() - 1)
-            .all(char::is_whitespace)
-    })
+///
+/// 0.12.x counted the span offset in code points but indexed the UTF-16 text with it, so a
+/// supplementary character (an emoji) earlier in the file moved the line it looked at. The same
+/// indexing is kept so that the two versions agree on every file.
+fn starts_line(units: &[u16], span: &Span) -> bool {
+    let offset = span.start_offset();
+    if units.is_empty() || offset > units.len() {
+        return true;
+    }
+    let line_start = units[..offset].iter().rposition(|u| *u == u16::from(b'\n')).map_or(0, |at| at + 1);
+    units[line_start..offset]
+        .iter()
+        .all(|u| char::from_u32(u32::from(*u)).is_some_and(char::is_whitespace))
 }
 
 /// The span of the closing quotes when other text shares their line.
