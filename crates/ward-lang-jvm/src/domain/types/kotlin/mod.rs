@@ -47,13 +47,7 @@ impl KotlinTypeFacts {
     /// files `java_trees`, over the library.
     #[must_use]
     pub fn of(&self, trees: BTreeMap<String, SyntaxNode>, java_trees: &BTreeMap<String, SyntaxNode>) -> Self {
-        self.of_roots(trees, java_trees, &|_| true)
-    }
-
-    /// As [`Self::of`], where only the files `in_roots` accepts are looked up by class name.
-    #[must_use]
-    pub fn of_roots(&self, trees: BTreeMap<String, SyntaxNode>, java_trees: &BTreeMap<String, SyntaxNode>, in_roots: &dyn Fn(&str) -> bool) -> Self {
-        let classes = super::project_classes(&self.library, java_trees, &trees, (&super::package_scopes(java_trees), in_roots));
+        let classes = super::project_classes(&self.library, java_trees, &trees, &super::package_scopes(java_trees));
         Self { library: Arc::clone(&self.library), java: Arc::clone(&self.java), project: Some(Project { classes, trees }), typed: Mutex::new(HashMap::new()) }
     }
 
@@ -104,6 +98,6 @@ impl TypeFacts for KotlinTypeFacts {
             project.units.iter().filter(|unit| unit.language() == language).map(|unit| (unit.path().to_owned(), frontend.parse(unit).tree)).collect()
         };
         let java_trees = parsed(AnalysisLanguage::Java, &self.java);
-        Some(Arc::new(self.of_roots(parsed(AnalysisLanguage::Kotlin, &project.frontend), &java_trees, &super::in_default_roots)))
+        Some(Arc::new(self.of(parsed(AnalysisLanguage::Kotlin, &project.frontend), &java_trees)))
     }
 }
