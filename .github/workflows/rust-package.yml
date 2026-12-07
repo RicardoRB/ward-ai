@@ -2,8 +2,8 @@ name: Rust package
 
 # Builds the Rust `ward` for the five release targets and packs it under the artifact names of
 # 0.12.x (`ward-<os>-<arch>.tar.gz|zip` plus `.sha256`). It publishes nothing: the callers
-# (release.yml and rust-install.yml) download the `rust-ward-*` artifacts. They are named apart from
-# the GraalVM `ward-*` artifacts because release.yml publishes everything that matches `ward-*`.
+# (release.yml and rust-install.yml) download the `rust-ward-*` artifacts. release.yml publishes the archives
+# inside them.
 #
 # Toolchain choice: macOS and Windows build natively on their runners (macos-15 cross-compiles the
 # x86_64 binary with the same clang; Windows uses MSVC with a static CRT). The two Linux musl
