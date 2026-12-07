@@ -115,7 +115,7 @@ fn assert_fixture_run(fixture: &str, args: &[&str], golden_file: &str, exit: i32
 }
 
 #[test]
-fn help_texts_equal_the_jar() {
+fn help_texts_equal_the_jar_except_the_jobs_default() {
     let project = Project::from("commands");
     for (args, file) in [
         (vec!["--help"], "help-root.txt"),

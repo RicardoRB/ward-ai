@@ -881,7 +881,7 @@ fn split(values: Vec<&str>) -> Vec<String> {
 }
 
 fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, String> {
-    let jobs_text = found.last("--jobs").or(jobs_default).unwrap_or("1");
+    let jobs_text = found.last("--jobs").or(jobs_default).unwrap_or("auto");
     let jobs = parse_jobs(jobs_text)
         .map_err(|cause| format!("Invalid value for option '--jobs': cannot convert '{jobs_text}' to int ({cause})"))?;
     Ok(CheckArgs {
@@ -1027,7 +1027,7 @@ mod tests {
         assert!(args.fail_fast && args.offline);
         assert_eq!((args.learn_after, args.max_findings, args.jobs), (Some(3), Some(0), 0));
         let plain = check("check");
-        assert_eq!((plain.format, plain.severity, plain.jobs), (Format::Text, SeverityThreshold::Warning, 1));
+        assert_eq!((plain.format, plain.severity, plain.jobs), (Format::Text, SeverityThreshold::Warning, 0), "auto by default");
         assert_eq!(parse(&words("check"), Some("4")).action, Action::Check(CheckArgs { jobs: 4, ..plain }));
     }
 
