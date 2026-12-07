@@ -139,3 +139,10 @@ fn an_associated_value_may_have_a_default() {
     );
     rejected("enum D {\n  case feature(Int = )\n}\n");
 }
+
+#[test]
+fn a_case_pattern_may_bind_a_labeled_value() {
+    let text = "enum Act { case del(atOffsets: [Int]) }\nfunc f(_ a: Act) {\n  switch a {\n  case .del(atOffsets: let indices):\n    _ = indices\n  }\n}\n";
+    assert_eq!(shapes(text, "tuple_pattern_element"), [["label_identifier", "':'", "pattern"]]);
+    rejected("func f(_ a: A) {\n  switch a {\n  case .del(atOffsets: let):\n    break\n  }\n}\n");
+}

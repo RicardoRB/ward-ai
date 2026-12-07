@@ -1136,6 +1136,7 @@ tuple_pattern_element_list
 
 tuple_pattern_element
     : pattern
+    | label_identifier ':' pattern // `case .del(atOffsets: let ids)`
     ;
 
 // GRAMMAR OF AN ENUMERATION CASE PATTERN
