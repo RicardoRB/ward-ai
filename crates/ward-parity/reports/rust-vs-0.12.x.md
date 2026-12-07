@@ -17,7 +17,7 @@
 
 ## 1. Fixtures
 
-Command: `ward-parity fixtures --candidate target/release/ward --resources ward-cli/src/test/resources --jobs 4`
+Command: `ward-parity fixtures --candidate target/release/ward --resources testdata --jobs 4`
 
 Output: `fixtures: 6250 analysed, 63 rule(s) with a mismatch, 255 rule(s) skipped`
 (253 skipped because they need `types.json`, which the CLI cannot receive; 2 because they need a real Maven run).
@@ -82,7 +82,7 @@ Fetched with `fetch-corpora.sh` into the scratch area. Every hash was checked.
 
 ### Harness output as is
 
-`ward-parity corpora --candidate target/release/ward --archives <corpus> --reports ward-cli/src/test/resources/benchmark`
+`ward-parity corpora --candidate target/release/ward --archives <corpus> --reports testdata/benchmark`
 
 | Corpus | Harness result |
 |---|---|

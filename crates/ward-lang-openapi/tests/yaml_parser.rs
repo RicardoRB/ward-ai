@@ -325,7 +325,7 @@ fn the_frontend_reports_a_diagnostic_as_a_finding() {
 
 fn fixtures() -> Vec<PathBuf> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../ward-cli/src/test/resources/rules/openapi");
+        .join("../../testdata/rules/openapi");
     let mut files = Vec::new();
     for rule in fs::read_dir(root).unwrap() {
         for file in fs::read_dir(rule.unwrap().path()).unwrap() {

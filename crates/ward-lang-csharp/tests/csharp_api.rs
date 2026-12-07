@@ -101,7 +101,7 @@ fn the_reader_reads_csharp() {
 }
 
 fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-cli/src/test/resources/api-compat/csharp")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/api-compat/csharp")
 }
 
 fn side(dir: &Path) -> Vec<ApiType> {

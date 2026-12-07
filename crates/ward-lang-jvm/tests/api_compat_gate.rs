@@ -306,7 +306,7 @@ fn tree(directory: &Path) -> BTreeMap<String, String> {
 
 fn modules(build: &str, revision: &str) -> GateOutcome {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../ward-cli/src/test/resources/api-compat-modules")
+        .join("../../testdata/api-compat-modules")
         .join(build);
     let mut fixture = Fixture::new();
     fixture.repository.files = tree(&root.join("baseline"));

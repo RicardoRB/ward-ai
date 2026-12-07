@@ -84,7 +84,7 @@ fn golden_unit(
 ) -> (SourceUnit, SyntaxNode) {
     let source = fs::read_to_string(
         root()
-            .join("ward-frontend-antlr/src/test/resources/syntax")
+            .join("testdata/frontend-antlr/syntax")
             .join(folder)
             .join(name),
     )

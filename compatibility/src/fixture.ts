@@ -14,10 +14,7 @@ import { REPO_ROOT } from "./manifest";
 import { run, SYSTEM_PATH, type RunResult } from "./process";
 
 /** The trusted offline Maven fixture whose stub mvnw is the only command gates execute. */
-export const TRUSTED_FIXTURE = join(
-  REPO_ROOT,
-  "ward-cli/src/test/resources/fixtures/maven-project"
-);
+export const TRUSTED_FIXTURE = join(REPO_ROOT, "testdata/fixtures/maven-project");
 
 export interface WardLauncher {
   argv: string[];

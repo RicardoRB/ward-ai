@@ -17,7 +17,7 @@ use ward_lang_jvm::domain::flow::JavaControlFlow;
 
 fn rule(file: &str, id: &str) -> RuleDefinition {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../ward-lang-jvm/src/main/resources/rules/java")
+        .join("../../crates/ward-lang-jvm/resources/rules/java")
         .join(file);
     let text = fs::read_to_string(&path).expect("rule file");
     RuleFile::read(&path.display().to_string(), &text)

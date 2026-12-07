@@ -13,7 +13,7 @@ use ward_lang_jvm::domain::checks::close_resource::{self, Resources};
 use ward_lang_jvm::domain::checks::support::TypedHitCheck;
 
 fn fixture(rule: &str, file: &str) -> Option<String> {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-cli/src/test/resources/rules/java");
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../testdata/rules/java");
     fs::read_to_string(format!("{dir}/{rule}/{file}")).ok()
 }
 
@@ -70,7 +70,7 @@ fn the_jvm_provider_is_named_and_every_family_registers_checks() {
 #[test]
 fn every_taint_specification_of_the_java_rules_resolves() {
     let source = java_spec_source();
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-lang-jvm/src/main/resources/taint/java");
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-jvm/resources/taint/java");
     let mut checked = 0;
     for entry in fs::read_dir(dir).expect("taint directory") {
         let name = entry.expect("entry").file_name();

@@ -46,10 +46,7 @@ export interface Manifest {
 export const REPO_ROOT = join(import.meta.dir, "..", "..");
 export const MANIFEST_PATH = join(REPO_ROOT, "compatibility", "manifest.json");
 
-const SUPPORTED_AGENTS = join(
-  REPO_ROOT,
-  "ward-cli/src/main/java/dev/ward/domain/agent/SupportedAgents.java",
-);
+const SUPPORTED_AGENTS = join(REPO_ROOT, "crates/ward-cli/src/domain/agent.rs");
 
 // Exact release identities: semantic versions (optionally with a pre-release or build suffix) or
 // date-stamped builds. Ranges, wildcards and dist-tags are floating and never accepted.
@@ -59,10 +56,12 @@ export function loadManifest(path = MANIFEST_PATH): Manifest {
   return JSON.parse(readFileSync(path, "utf8")) as Manifest;
 }
 
-/** Reads the registered harness IDs from Ward's canonical adapter registry. */
+/** Reads the registered harness IDs from Ward's canonical adapter registry, the `AGENTS` table. */
 export function registeredHarnessIds(
   source = readFileSync(SUPPORTED_AGENTS, "utf8")
-): string[] { return [...source.matchAll(/new Definition\("([^"]+)"/g)].map((match) => match[1]); }
+): string[] { const table = source.split("pub const AGENTS")[1]?.split("];")[0] ?? ""; return [
+  ...table.matchAll(/\("([^"]+)", "[^"]*"\)/g)
+].map((match) => match[1]); }
 
 export function isExactVersion(version: unknown): boolean {
   return typeof version === "string" && EXACT_VERSION.test(version);

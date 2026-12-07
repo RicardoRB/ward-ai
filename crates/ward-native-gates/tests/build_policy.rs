@@ -1,4 +1,4 @@
-//! Every fixture folder of `ward-cli/src/test/resources/build-policy/<tool>/<rule>/`: the
+//! Every fixture folder of `testdata/build-policy/<tool>/<rule>/`: the
 //! `violating` folder reports the lines of `expected.txt` (as `file:line`), the `passing` one
 //! reports nothing. `options.txt` has `key=value` lines. These are the folders 0.12.x runs.
 

@@ -50,7 +50,7 @@ pub fn facts_of(rule: &str, source: &str) -> UnitTypeFacts {
 
 pub fn fixture(rule: &str, file: &str) -> Option<String> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../ward-cli/src/test/resources/rules/java")
+        .join("../../testdata/rules/java")
         .join(rule);
     fs::read_to_string(dir.join(file)).ok()
 }

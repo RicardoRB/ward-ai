@@ -1,43 +1,29 @@
 name: Verify
 
-# Shared by pull requests and releases. JVM tests cannot see native-image-only failures (for
-# example, classes defined at run time), so alongside the JVM quality gates, each runner runs the
-# terminal tests inside a native test image, builds the native executable, and drives its raw-key
-# init wizard through a pseudo-terminal (POSIX) or smoke-runs it (Windows). The native checks and
-# the compatibility matrices start with the quality gates instead of after them, which roughly halves
-# the run; a failing gate no longer stops them.
+# Shared by pull requests, main and releases. The Ward ci profile of this repository runs with the
+# `ward` built from these sources, and every runner builds the release binary and smoke-runs it; on
+# main and pull requests into main the agent-harness suites run against it too. Clippy, the tests,
+# coverage and mutation testing on every OS live in rust.yml.
 on:
   workflow_call:
     inputs:
       native-runners:
-        description: JSON array of runners for the native checks.
+        description: JSON array of runners that build and smoke-run the release binary.
         type: string
-        default: '["ubuntu-24.04", "macos-15", "windows-latest"]'
+        default: '["ubuntu-24.04", "macos-15", "windows-2025"]'
       harness-compatibility:
-        description: Also run the deterministic agent-harness suites against the native executable.
+        description: Also run the deterministic agent-harness suites against the release binary.
         type: boolean
         default: false
-      compatibility-matrices:
-        description: Run the Node, Python, Swift and Java compatibility matrices. Pull requests into main run them; other pull requests skip them.
-        type: boolean
-        default: true
 
 permissions:
   contents: read
 
 env:
-  # Maven 3.9 reads MAVEN_ARGS; -ntp keeps artifact downloads out of the job logs. The resolver
-  # retries a download that Maven Central rejects with 429 or 503; ten attempts instead of three
-  # outlast a short rate limit.
-  MAVEN_ARGS: -ntp -Daether.connector.http.retryHandler.count=10
-  GITLEAKS_VERSION: 8.30.1
-  # Only the vulnerability-parity job installs Trivy; no gate runs it.
-  TRIVY_VERSION: 0.76.0
-  JAPICMP_VERSION: 0.23.1
+  CARGO_TERM_COLOR: always
 
 jobs:
-  # Pull requests that change only website, openspec or Markdown files skip the native checks and
-  # the compatibility matrices.
+  # Pull requests that change only website, openspec or Markdown files skip the binary checks.
   changes:
     name: Code changes
     runs-on: ubuntu-24.04
@@ -48,7 +34,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Decide whether the native checks run
+      - name: Decide whether the binary checks run
         id: filter
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -64,76 +50,6 @@ jobs:
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
-  # Fills the shared Maven repository once per POM change, before the jobs that read it start.
-  # Each of those jobs used to save it when it found no entry, so the first job to finish decided
-  # its content: a job that never packages saved it without the jar plugin, and dozens of matrix
-  # jobs then downloaded the missing plugins at once, which Maven Central limits (429). Failed
-  # downloads leave *.lastUpdated markers that stop Maven from retrying, so they are never saved.
-  maven-cache:
-    name: Maven cache (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, macos-15]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Look up the Maven repository
-        id: lookup
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          lookup-only: true
-
-      - name: Set up JDK 25
-        if: steps.lookup.outputs.cache-hit != 'true'
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # The restore key starts from the last repository, so only what the POMs changed is downloaded.
-      - name: Restore the previous Maven repository
-        if: steps.lookup.outputs.cache-hit != 'true'
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          # The second prefix reads the repository of the jobs that saved it before this one existed.
-          restore-keys: |
-            maven-shared-${{ runner.os }}-
-            maven-${{ runner.os }}-
-
-      # One test runs, so Surefire's JUnit provider and the JaCoCo agent are resolved with the
-      # build plugins that package needs.
-      - name: Resolve the build and test plugins
-        if: steps.lookup.outputs.cache-hit != 'true'
-        run: |
-          set -eu
-          drop_markers() {
-            if [ -d ~/.m2/repository ]; then
-              find ~/.m2/repository -name '*.lastUpdated' -delete
-            fi
-          }
-          drop_markers
-          ./mvnw -B package -Dtest=NativeGcOptionsTest -Dsurefire.failIfNoSpecifiedTests=false
-          drop_markers
-
-      - name: Save the Maven repository
-        if: steps.lookup.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-
   quality:
     name: Ward ci profile
     runs-on: ubuntu-24.04
@@ -145,99 +61,47 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
+      # The Java and Kotlin type tests read the JDK's class files (members, annotations), and the
+      # goldens match Temurin 25.0.5.
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '25.0.5'
 
-      # Its own key: the shorter matrix jobs finish first and would save setup-java's shared key
-      # without the gate plugins (JaCoCo, PIT, ...). Saved separately so a failing gate keeps it.
-      - name: Restore Maven cache
-        id: maven-cache
-        uses: actions/cache/restore@v5
+      - name: Toolchains (branch coverage needs nightly)
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup toolchain install nightly --profile minimal --component llvm-tools-preview
+
+      - uses: actions/cache@v4
         with:
           path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-quality-${{ hashFiles('pom.xml', 'ward-*/pom.xml') }}
-          restore-keys: maven-quality-
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin
+            target
+          key: rust-quality-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
 
-      # The native compile gate needs native-image, which only GraalVM ships. Its JAVA_HOME
-      # replaces the Temurin one for the rest of this job; the Maven cache above still applies.
-      - name: Set up GraalVM 25
-        uses: graalvm/setup-graalvm@v1
-        with:
-          version: '25.5'
-          distribution: graalvm-community
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install cargo-llvm-cov and cargo-mutants
+        run: cargo install --locked cargo-llvm-cov cargo-mutants@27.1.0
 
-      # The Kotlin reference test compiles the mixed fixture with the pinned kotlinc release. The
-      # archive is checked against its SHA-256 before it is unpacked.
-      - name: Install Kotlin compiler
-        env:
-          KOTLIN_VERSION: 2.2.21
-          KOTLIN_SHA256: a623871f1cd9c938946948b70ef9170879f0758043885bbd30c32f024e511714
+      # The gates of ward.toml call `ward` themselves (ward-rust, sbom, licenses-notice).
+      - name: Build Ward from these sources
         run: |
-          set -eu
-          kotlin_dir="$RUNNER_TEMP/kotlin"
-          mkdir -p "$kotlin_dir"
-          curl -sSfL --retry 5 --retry-all-errors -o "$kotlin_dir/kotlin-compiler.zip" \
-            "https://github.com/JetBrains/kotlin/releases/download/v${KOTLIN_VERSION}/kotlin-compiler-${KOTLIN_VERSION}.zip"
-          echo "${KOTLIN_SHA256}  $kotlin_dir/kotlin-compiler.zip" | sha256sum -c -
-          unzip -q "$kotlin_dir/kotlin-compiler.zip" -d "$kotlin_dir"
-          echo "WARD_KOTLINC=$kotlin_dir/kotlinc/bin/kotlinc" >> "$GITHUB_ENV"
-
-      - name: Run the Kotlin resolution reference test
-        run: >-
-          ./mvnw -B -q -pl ward-cli -am
-          -Dtest=KotlinResolutionReferenceTest
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dward.kotlinc.binary="$WARD_KOTLINC"
-          test
-
-      - name: Install Ward
-        env:
-          WARD_INSTALL_DIR: ${{ runner.temp }}/ward/bin
-        run: |
-          ./install.sh
-          echo "$WARD_INSTALL_DIR" >> "$GITHUB_PATH"
+          cargo build --release --locked -p ward-cli
+          echo "$PWD/target/release" >> "$GITHUB_PATH"
 
       # Ward keeps its analysis and format results in .ward, keyed by file content, so a restored
-      # folder only saves work: a changed file is analyzed again. The key starts with the installed
-      # Ward version and the rule configuration, because a result is only valid for those. Each run
-      # saves under its own commit and restores the newest one of the same version and configuration.
-      - name: Read the installed Ward version
-        id: ward-version
-        env:
-          WARD_INSTALL_DIR: ${{ runner.temp }}/ward/bin
-        run: echo "version=$("$WARD_INSTALL_DIR/ward" --version | awk '{print $NF}')" >> "$GITHUB_OUTPUT"
-
+      # folder only saves work: a changed file is analyzed again. The key starts with the rule
+      # configuration, because a result is only valid for it. Each run saves under its own commit and
+      # restores the newest one of the same configuration.
       - name: Restore the Ward analysis cache
         uses: actions/cache/restore@v5
         with:
           path: .ward
-          key: ward-analysis-${{ runner.os }}-${{ steps.ward-version.outputs.version }}-${{ hashFiles('ward.toml', 'ward-rules.toml', '.editorconfig') }}-${{ github.sha }}
+          key: ward-analysis-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'ward.toml', 'ward-rules.toml', '.editorconfig') }}-${{ github.sha }}
           restore-keys: |
-            ward-analysis-${{ runner.os }}-${{ steps.ward-version.outputs.version }}-${{ hashFiles('ward.toml', 'ward-rules.toml', '.editorconfig') }}-
-
-      # Pull requests mutate only the domain and application classes they change, or whose test
-      # changed; releases mutate everything. The pom.xml profile reads PIT_TARGET_CLASSES.
-      - name: Limit mutation testing to changed classes
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          set -eu
-          # Renames at 100% similarity are moved files, not edits, so they are skipped. A path
-          # filter would stop Git from pairing a moved file with its old path, so none is used.
-          targets=$(git diff --name-status -M "origin/${BASE_REF}...HEAD" \
-            | awk -F'\t' '$1 ~ /^(A|M)/ || ($1 ~ /^R/ && $1 != "R100") {print $NF}' \
-            | grep -E '^(ward-cli/src/(main|test)/java/dev/ward/(domain|application)|ward-analysis-api/src/(main|test)/java/dev/ward/analysis/domain|ward-analysis-engine/src/(main|test)/java/dev/ward/analysis/(domain|application)|ward-lang-node/src/(main|test)/java/dev/ward/analysis/domain)/.*\.java$' \
-            | sed -E -e 's#^(ward-cli|ward-analysis-api|ward-analysis-engine|ward-lang-node)/src/(main|test)/java/##' -e 's#(Test)?\.java$#*#' -e 's#/#.#g' \
-            | sort -u | paste -sd, - || true)
-          echo "Mutation targets: ${targets:-none}"
-          echo "PIT_TARGET_CLASSES=${targets:-none.changed}" >> "$GITHUB_ENV"
+            ward-analysis-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'ward.toml', 'ward-rules.toml', '.editorconfig') }}-
 
       # --output keeps the text report on stdout for the job log. WARD_JOBS=auto runs the checks that
       # may overlap at once and analyzes files in parallel, one thread per processor.
@@ -263,20 +127,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: .ward
-          key: ward-analysis-${{ runner.os }}-${{ steps.ward-version.outputs.version }}-${{ hashFiles('ward.toml', 'ward-rules.toml', '.editorconfig') }}-${{ github.sha }}
-
-      - name: Generate coverage report
-        if: always()
-        run: ./mvnw -B -q jacoco:report
-
-      - name: Save Maven cache
-        if: always() && steps.maven-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-quality-${{ hashFiles('pom.xml', 'ward-*/pom.xml') }}
+          key: ward-analysis-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'ward.toml', 'ward-rules.toml', '.editorconfig') }}-${{ github.sha }}
 
       - name: Upload reports
         if: always()
@@ -284,1119 +135,13 @@ jobs:
         with:
           name: quality-reports
           path: |
-            ward-cli/target/site/jacoco/
-            ward-cli/target/pit-reports/
+            .ward/reports/
+            mutants.out/
             target/ward.sarif
           if-no-files-found: ignore
 
-  # Reads the Node and fixture pairs from the matrix data and skips
-  # the matrix for pull requests that change only website, openspec or Markdown files.
-  node-matrix-versions:
-    name: Node matrix versions
-    needs: changes
-    if: inputs.compatibility-matrices && needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-24.04
-    outputs:
-      cells: ${{ steps.versions.outputs.cells }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Read Node versions
-        id: versions
-        run: |
-          set -eu
-          cells=$(tail -n +2 ward-cli/src/test/resources/node-matrix/cells.csv | cut -d, -f1,2 | sort -u \
-            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {node: .[0], fixture: .[1]})')
-          echo "cells=$cells" >> "$GITHUB_OUTPUT"
-          echo "Node cells: $cells"
-
-  # One job per Node version and fixture. Each runs only the rows with that Node value and fixture.
-  node-matrix:
-    name: Node ${{ matrix.cell.node }} ${{ matrix.cell.fixture }} compatibility matrix
-    needs: [node-matrix-versions, maven-cache]
-    if: inputs.compatibility-matrices
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        cell: ${{ fromJSON(needs.node-matrix-versions.outputs.cells) }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: ${{ matrix.cell.node }}
-
-      # Node 22 bundles npm 10.9, which crashes installing vitest 4.1.11 (npm/cli#9787); npm 11.6+
-      # installs it. Only the Vue and Svelte cells need it, so the other fixtures keep their bundled npm.
-      - name: Upgrade npm for Vitest 4.1.11
-        if: matrix.cell.fixture == 'vue' || matrix.cell.fixture == 'svelte'
-        run: npm install -g npm@11.21.1
-
-      # Keyed on the catalog so a pinned version change refetches the packages.
-      - name: Restore npm cache
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: npm-${{ matrix.cell.fixture }}-${{ hashFiles('ward-cli/src/main/java/dev/ward/infrastructure/init/node/NodePackageCatalog.java') }}
-
-      - name: Build Ward
-        run: ./mvnw -B -q package -DskipTests
-
-      - name: Run ${{ matrix.cell.fixture }} cells for Node ${{ matrix.cell.node }}
-        run: >-
-          ./mvnw -B
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=NodeCompatibilityMatrixTest
-          -Dward.node.matrix=${{ matrix.cell.node }}
-          -Dward.node.matrix.fixture=${{ matrix.cell.fixture }}
-          -Dward.node.matrix.jar=target/ward.jar
-          test
-
-  # Reads the Python and fixture pairs from the matrix data and
-  # skips the matrix for pull requests that change only website, openspec or Markdown files.
-  python-matrix-versions:
-    name: Python matrix versions
-    needs: changes
-    if: inputs.compatibility-matrices && needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-24.04
-    outputs:
-      cells: ${{ steps.versions.outputs.cells }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Read Python versions
-        id: versions
-        run: |
-          set -eu
-          cells=$(tail -n +2 ward-cli/src/test/resources/python-matrix/cells.csv | cut -d, -f1,4 | sort -u \
-            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {python: .[0], fixture: .[1]})')
-          echo "cells=$cells" >> "$GITHUB_OUTPUT"
-          echo "Python cells: $cells"
-
-  # One job per Python version and fixture. Each runs only the rows with that version and fixture.
-  python-matrix:
-    name: Python ${{ matrix.cell.python }} ${{ matrix.cell.fixture }} compatibility matrix
-    needs: [python-matrix-versions, maven-cache]
-    if: inputs.compatibility-matrices
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        cell: ${{ fromJSON(needs.python-matrix-versions.outputs.cells) }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      # The runner's interpreter is the cell's version, so uv and Poetry pick it up on the PATH.
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: ${{ matrix.cell.python }}
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v7
-
-      - name: Install Poetry
-        run: pipx install poetry
-
-      - name: Build Ward
-        run: ./mvnw -B -q package -DskipTests
-
-      - name: Run ${{ matrix.cell.fixture }} cells for Python ${{ matrix.cell.python }}
-        run: >-
-          ./mvnw -B
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=PythonCompatibilityMatrixTest
-          -Dward.python.matrix=${{ matrix.cell.python }}
-          -Dward.python.matrix.fixture=${{ matrix.cell.fixture }}
-          -Dward.python.matrix.jar=target/ward.jar
-          test
-
-  csharp-matrix-versions:
-    name: C# matrix versions
-    needs: changes
-    if: inputs.compatibility-matrices && needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-24.04
-    outputs:
-      cells: ${{ steps.versions.outputs.cells }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Read the .NET SDK versions
-        id: versions
-        run: |
-          set -eu
-          cells=$(tail -n +2 ward-cli/src/test/resources/csharp-matrix/cells.csv | cut -d, -f1,3 | sort -u \
-            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {dotnet: .[0], fixture: .[1]})')
-          echo "cells=$cells" >> "$GITHUB_OUTPUT"
-          echo "C# cells: $cells"
-
-  # One job per .NET SDK major and fixture. Each runs only the rows with that SDK and fixture.
-  csharp-matrix:
-    name: .NET ${{ matrix.cell.dotnet }} ${{ matrix.cell.fixture }} compatibility matrix
-    needs: [csharp-matrix-versions, maven-cache]
-    if: inputs.compatibility-matrices
-    runs-on: ubuntu-24.04
-    # A cell normally takes a few minutes; a restore stuck on NuGet fails here instead of holding
-    # the runner for hours.
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        cell: ${{ fromJSON(needs.csharp-matrix-versions.outputs.cells) }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      - name: Set up .NET SDK ${{ matrix.cell.dotnet }}
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: ${{ matrix.cell.dotnet }}.0.x
-
-      # The fixture's packages (xunit, Coverlet) and the Stryker.NET tool that init pins come from
-      # NuGet; without this cache every cell restores them from nuget.org. Keyed on the fixture
-      # projects and the tool catalog so a pinned version change starts from the last cache of the
-      # same SDK.
-      - name: Cache the NuGet packages
-        uses: actions/cache@v5
-        with:
-          path: ~/.nuget/packages
-          key: csharp-matrix-nuget-${{ matrix.cell.dotnet }}-${{ hashFiles('ward-cli/src/test/resources/fixtures/csharp-matrix/**/*.csproj', 'ward-cli/src/main/java/dev/ward/application/init/dotnet/DotnetTools.java') }}
-          restore-keys: csharp-matrix-nuget-${{ matrix.cell.dotnet }}-
-
-      - name: Build Ward
-        run: ./mvnw -B -q package -DskipTests
-
-      - name: Run ${{ matrix.cell.fixture }} cells for .NET ${{ matrix.cell.dotnet }}
-        run: >-
-          ./mvnw -B
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=CSharpCompatibilityMatrixTest
-          -Dward.csharp.matrix=${{ matrix.cell.dotnet }}
-          -Dward.csharp.matrix.fixture=${{ matrix.cell.fixture }}
-          -Dward.csharp.matrix.jar=target/ward.jar
-          test
-
-  # Reads the Rust toolchains of the matrix data (the stable toolchain and the minimum supported
-  # version) and skips the matrix for pull requests that change only website, openspec or Markdown files.
-  rust-matrix-versions:
-    name: Rust matrix toolchains
-    needs: changes
-    if: inputs.compatibility-matrices && needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-24.04
-    outputs:
-      cells: ${{ steps.toolchains.outputs.cells }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Read Rust toolchains
-        id: toolchains
-        run: |
-          set -eu
-          cells=$(tail -n +2 ward-cli/src/test/resources/rust-matrix/cells.csv | cut -d, -f1 | sort -u \
-            | jq -R -sc 'split("\n") | map(select(length > 0) | {toolchain: .})')
-          echo "cells=$cells" >> "$GITHUB_OUTPUT"
-          echo "Rust cells: $cells"
-
-  # One job per Rust toolchain. Each runs only the rows with that toolchain, through the real CLI.
-  # The cargo registry and the installed cargo tools have a cache of their own per toolchain, and a
-  # stuck download or build stops the job after 45 minutes.
-  rust-matrix:
-    name: Rust ${{ matrix.cell.toolchain }} compatibility matrix
-    needs: [rust-matrix-versions, maven-cache]
-    if: inputs.compatibility-matrices
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        cell: ${{ fromJSON(needs.rust-matrix-versions.outputs.cells) }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      - name: Restore the cargo registry and tools
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin
-          key: rust-matrix-${{ matrix.cell.toolchain }}-${{ hashFiles('ward-cli/src/test/resources/rust-matrix/cells.csv') }}
-
-      # The cell's toolchain, with the components its gates use. The cargo tools build with the
-      # stable toolchain, since the minimum version cannot build them.
-      - name: Install the Rust toolchains and cargo tools
-        run: |
-          set -eu
-          rustup toolchain install stable --profile minimal
-          rustup toolchain install "${{ matrix.cell.toolchain }}" --profile minimal \
-            --component clippy --component rustfmt --component llvm-tools-preview
-          for tool in cargo-llvm-cov cargo-mutants; do
-            command -v "$tool" >/dev/null || cargo +stable install --locked "$tool"
-          done
-
-      - name: Build Ward
-        run: ./mvnw -B -q package -DskipTests
-
-      - name: Run the cells for Rust ${{ matrix.cell.toolchain }}
-        run: >-
-          ./mvnw -B
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=RustCompatibilityMatrixTest
-          -Dward.rust.matrix=${{ matrix.cell.toolchain }}
-          -Dward.rust.matrix.jar=target/ward.jar
-          test
-
-  # Runs the real Checkstyle, PMD, SpotBugs, Error Prone and NullAway on the fixtures of
-  # every implemented Java rule and compares them with the committed parity report
-  # (ward-cli/src/test/resources/parity/java-report.txt). Versions are pinned in resolve-tools.sh.
-  java-parity:
-    name: Java parity with the real tools
-    needs: maven-cache
-    if: inputs.compatibility-matrices
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      # Keeps the pinned tools and the Enforcer plugins on top of the shared repository, which does
-      # not hold them; without it every run downloads them from Maven Central, which answers a busy
-      # run with 429.
-      - name: Cache the parity tools
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: java-parity-repo-${{ hashFiles('ward-cli/src/test/resources/parity/resolve-tools.sh', 'ward-cli/src/test/resources/build-policy/maven/**', 'ward-cli/src/test/resources/build-policy/maven-inventory/**', 'pom.xml') }}
-          restore-keys: java-parity-repo-
-
-      - name: Resolve the tools
-        run: ward-cli/src/test/resources/parity/resolve-tools.sh "$RUNNER_TEMP/parity-tools"
-
-      - name: Compare the Java rules with the tools
-        run: >-
-          ./mvnw -B
-          -pl ward-cli -am
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=JavaParitySmokeTest
-          -Dward.parity.tools="$RUNNER_TEMP/parity-tools"
-          test
-
-      - name: Compare the build policy rules with Maven Enforcer
-        run: >-
-          ./mvnw -B
-          -pl ward-cli -am
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=EnforcerParitySmokeTest
-          -Dward.parity.enforcer=true
-          test
-
-  # Runs every corpus smoke test (Java, Kotlin, C#, Rust, Swift, Python, Flask, got, Juice Shop and the differential NetBox, NestJS and Vapor) over its
-  # pinned archive and compares the per-rule counts with the committed reports, so a rule change that
-  # brings back a skipped file or a false positive fails here. corpus/fetch-corpora.sh checks every
-  # archive against its sha-256 before unpacking it; the archives are cached by that manifest and
-  # never committed, installed or run. The tests check the hash again through their own properties.
-  # One job per group of corpora: a single JVM over every corpus ran out of memory and lost the
-  # runner once the Java corpus measured the strict preset.
-  corpus:
-    name: Corpus smoke tests (${{ matrix.group.name }})
-    if: inputs.compatibility-matrices && needs.changes.outputs.code == 'true'
-    needs: [changes, maven-cache]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        group:
-          - name: java
-            tests: JavaCorpusSmokeTest
-          - name: kotlin, csharp, rust
-            tests: KotlinCorpusSmokeTest,CSharpCorpusSmokeTest,RustCorpusSmokeTest
-          - name: swift
-            tests: SwiftCorpusSmokeTest,SwiftDiffCorpusSmokeTest
-          - name: python, typescript
-            tests: PythonCorpusSmokeTest,PythonDiffCorpusSmokeTest,FlaskCorpusSmokeTest,GotBenchmarkSmokeTest,NodeDiffCorpusSmokeTest,JuiceShopBenchmarkSmokeTest
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      - name: Restore the corpus archives
-        uses: actions/cache@v5
-        with:
-          path: ${{ runner.temp }}/corpus-archives
-          key: corpus-archives-${{ hashFiles('ward-cli/src/test/resources/corpus/archives.txt') }}
-
-      - name: Download and check the corpus archives
-        run: >-
-          sh ward-cli/src/test/resources/corpus/fetch-corpora.sh
-          ward-cli/src/test/resources/corpus/archives.txt
-          "$RUNNER_TEMP/corpus-archives" "$RUNNER_TEMP/corpus"
-
-      - name: Run the corpus smoke tests
-        run: |
-          set -eu
-          corpus="$RUNNER_TEMP/corpus"
-          ./mvnw -B -pl ward-cli -am \
-            -Djacoco.skip=true \
-            -Dsurefire.failIfNoSpecifiedTests=false \
-            -Dtest='${{ matrix.group.tests }}' \
-            -Dward.corpus.java="$corpus/java" -Dward.corpus.java.archives="$corpus/archives/java" \
-            -Dward.corpus.kotlin="$corpus/kotlin" -Dward.corpus.kotlin.archives="$corpus/archives/kotlin" \
-            -Dward.corpus.csharp="$corpus/csharp" -Dward.corpus.csharp.archives="$corpus/archives/csharp" \
-            -Dward.corpus.rust="$corpus/rust" -Dward.corpus.rust.archives="$corpus/archives/rust" \
-            -Dward.corpus.swift="$corpus/swift" -Dward.corpus.swift.archives="$corpus/archives/swift" \
-            -Dward.corpus.swiftdiff="$corpus/swift" -Dward.corpus.pythondiff="$corpus/python" \
-            -Dward.corpus.nodediff="$corpus/node" \
-            -Dward.benchmark.python-corpus="$corpus/python/healthchecks-5.0.3" \
-            -Dward.benchmark.python-corpus.archive="$corpus/archives/python/healthchecks.tar.gz" \
-            -Dward.benchmark.flask-corpus="$corpus/flask/CTFd-3.8.9" \
-            -Dward.benchmark.flask-corpus.archive="$corpus/archives/flask/ctfd.tar.gz" \
-            -Dward.benchmark.got="$corpus/got/got-16.2.0" \
-            -Dward.benchmark.got.archive="$corpus/archives/got/got.tar.gz" \
-            -Dward.benchmark.juice-shop="$corpus/juice/juice-shop-20.4.0" \
-            -Dward.benchmark.juice-shop.archive="$corpus/archives/juice/juice-shop.tar.gz" \
-            test
-
-  # The differential report of #760: for a pull request into a release branch, runs the strict preset
-  # and every security rule of one language over the pinned projects at the merge base and at the
-  # merge commit, and writes the findings the change adds and removes, with the line of code, to the
-  # job summary. It never fails on a difference: a human reviews it (docs/adr/0001-false-positive-policy.md).
-  corpus-diff:
-    name: Differential findings (${{ matrix.language }})
-    if: github.event_name == 'pull_request' && github.base_ref != 'main' && needs.changes.outputs.code == 'true'
-    needs: [changes, maven-cache]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [java, kotlin, csharp, rust, python, node, swift]
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      - name: Restore the corpus archives
-        uses: actions/cache@v5
-        with:
-          path: ${{ runner.temp }}/corpus-archives
-          key: corpus-archives-${{ hashFiles('ward-cli/src/test/resources/corpus/archives.txt') }}
-
-      - name: Download and check the corpus archives
-        run: >-
-          sh ward-cli/src/test/resources/corpus/fetch-corpora.sh
-          ward-cli/src/test/resources/corpus/archives.txt
-          "$RUNNER_TEMP/corpus-archives" "$RUNNER_TEMP/corpus"
-
-      - name: Run the differential report
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          set -eu
-          base=$(git merge-base "origin/${BASE_REF}" HEAD)
-          sh ward-cli/src/test/resources/corpus/diff-findings.sh \
-            '${{ matrix.language }}' "$base" "$RUNNER_TEMP/corpus"
-          # The step summary holds 1 MiB; the full report is also uploaded.
-          head -c 900000 "target/corpus-diff/${{ matrix.language }}.md" >> "$GITHUB_STEP_SUMMARY"
-
-      - uses: actions/upload-artifact@v6
-        with:
-          name: corpus-diff-${{ matrix.language }}
-          path: target/corpus-diff/*.md
-
-  # Runs the real oasdiff on the base and revision of every OpenAPI breaking-change fixture and
-  # compares its error-level results with the native rules; every difference must be listed in
-  # ward-cli/src/test/resources/parity/oasdiff-approximations.txt.
-  oasdiff-parity:
-    name: OpenAPI breaking-change parity with oasdiff
-    needs: maven-cache
-    if: inputs.compatibility-matrices
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      - name: Install oasdiff
-        run: |
-          curl -sSfL "https://github.com/oasdiff/oasdiff/releases/download/v1.37.0/oasdiff_1.37.0_linux_amd64.tar.gz" \
-            | tar -xz -C "$RUNNER_TEMP" oasdiff
-
-      - name: Compare the breaking-change rules with oasdiff
-        run: >-
-          ./mvnw -B
-          -pl ward-cli -am
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=OasdiffParitySmokeTest
-          -Dward.parity.oasdiff="$RUNNER_TEMP/oasdiff"
-          test
-
-  # Compiles the baseline and revision of every api-compat fixture (javac and kotlinc), runs the real
-  # japicmp on them and compares its incompatible changes with the native check; every difference
-  # must be listed in ward-cli/src/test/resources/parity/japicmp-report.txt.
-  japicmp-parity:
-    name: API compatibility parity with japicmp
-    needs: maven-cache
-    if: inputs.compatibility-matrices
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      # A cached jar avoids Maven Central, which answers a busy run with 429.
-      - name: Cache japicmp
-        id: japicmp-cache
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/japicmp
-          key: japicmp-${{ env.JAPICMP_VERSION }}
-
-      # The jar is checked against the SHA-1 that Maven Central publishes beside it.
-      - name: Install japicmp
-        if: steps.japicmp-cache.outputs.cache-hit != 'true'
-        run: |
-          set -eu
-          base="https://repo1.maven.org/maven2/com/github/siom79/japicmp/japicmp/$JAPICMP_VERSION"
-          jar="japicmp-$JAPICMP_VERSION-jar-with-dependencies.jar"
-          mkdir -p ~/.cache/japicmp
-          curl -sSfL --retry 8 --retry-all-errors --retry-delay 15 -o ~/.cache/japicmp/japicmp.jar "$base/$jar"
-          echo "$(curl -sSfL --retry 8 --retry-all-errors --retry-delay 15 "$base/$jar.sha1" | cut -d' ' -f1)  $HOME/.cache/japicmp/japicmp.jar" | sha1sum -c -
-
-      - name: Place japicmp
-        run: cp ~/.cache/japicmp/japicmp.jar "$RUNNER_TEMP/japicmp.jar"
-
-      - name: Install Kotlin compiler
-        env:
-          KOTLIN_VERSION: 2.2.21
-          KOTLIN_SHA256: a623871f1cd9c938946948b70ef9170879f0758043885bbd30c32f024e511714
-        run: |
-          set -eu
-          kotlin_dir="$RUNNER_TEMP/kotlin"
-          mkdir -p "$kotlin_dir"
-          curl -sSfL --retry 5 --retry-all-errors -o "$kotlin_dir/kotlin-compiler.zip" \
-            "https://github.com/JetBrains/kotlin/releases/download/v${KOTLIN_VERSION}/kotlin-compiler-${KOTLIN_VERSION}.zip"
-          echo "${KOTLIN_SHA256}  $kotlin_dir/kotlin-compiler.zip" | sha256sum -c -
-          unzip -q "$kotlin_dir/kotlin-compiler.zip" -d "$kotlin_dir"
-          echo "WARD_KOTLINC=$kotlin_dir/kotlinc/bin/kotlinc" >> "$GITHUB_ENV"
-
-      - name: Compare the api-compat check with japicmp
-        run: >-
-          ./mvnw -B
-          -pl ward-cli -am
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=ApiCompatJapicmpParitySmokeTest
-          -Dward.parity.japicmp="$RUNNER_TEMP/japicmp.jar"
-          -Dward.kotlinc.binary="$WARD_KOTLINC"
-          test
-
-  # Runs the native vulnerabilities scan and the real Trivy (and pip-audit on the pip fixture) over the
-  # dependency-inventory lockfiles with some versions replaced by vulnerable ones in a temporary copy,
-  # and compares package, version and advisory id with the committed report
-  # (ward-cli/src/test/resources/parity/vulnerability-report.txt). The test downloads the OSV archives.
-  vulnerability-parity:
-    name: Vulnerability parity with Trivy and pip-audit
-    needs: maven-cache
-    if: inputs.compatibility-matrices
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      - name: Install Trivy
-        run: |
-          set -eu
-          # Not "$RUNNER_TEMP/trivy": the binary is unpacked to that path.
-          trivy_dir="$RUNNER_TEMP/trivy-download"
-          trivy_asset="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
-          trivy_base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
-          mkdir -p "$trivy_dir"
-          curl -sSfL --retry 5 --retry-all-errors -o "$trivy_dir/$trivy_asset" "$trivy_base/$trivy_asset"
-          curl -sSfL --retry 5 --retry-all-errors -o "$trivy_dir/checksums.txt" "$trivy_base/trivy_${TRIVY_VERSION}_checksums.txt"
-          (cd "$trivy_dir" && grep " $trivy_asset\$" checksums.txt | sha256sum -c -)
-          tar -xzf "$trivy_dir/$trivy_asset" -C "$RUNNER_TEMP" trivy
-
-      - name: Install pip-audit
-        run: |
-          python3 -m venv "$RUNNER_TEMP/pip-audit"
-          "$RUNNER_TEMP/pip-audit/bin/pip" install pip-audit==2.9.0
-
-      - name: Compare the vulnerabilities scan with Trivy and pip-audit
-        run: >-
-          ./mvnw -B
-          -pl ward-cli -am
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=VulnerabilityParitySmokeTest
-          -Dward.parity.trivy="$RUNNER_TEMP/trivy"
-          -Dward.parity.pip-audit="$RUNNER_TEMP/pip-audit/bin/pip-audit"
-          test
-
-  # Compares the declared licenses Ward reads for a Gradle project with the committed listing of the
-  # Gradle license report plugin; Gradle first fills its module cache with the POMs.
-  license-gradle-parity:
-    name: License parity with the Gradle license report plugin
-    needs: maven-cache
-    if: inputs.compatibility-matrices
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: '9.9.0'
-          # A restored Gradle home has the resolved metadata but not the parent POM files,
-          # which Ward reads for an inherited license; the test needs a cold module cache.
-          cache-disabled: true
-
-      - name: Compare the declared licenses with the plugin's listing
-        run: >-
-          ./mvnw -B
-          -pl ward-cli -am
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=PomLicenseGradleParitySmokeTest
-          -Dward.license.parity.gradle="$(command -v gradle)"
-          test
-
-  # Compares the Maven, PEP 440 and semver orders of domain/vulnerability with ComparableVersion
-  # (the maven-artifact jar of the Maven wrapper), packaging and the npm semver package.
-  version-order-parity:
-    name: Version order parity with Maven, packaging and semver
-    needs: maven-cache
-    if: inputs.compatibility-matrices
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      - name: Install the reference implementations
-        run: |
-          set -eu
-          ./mvnw -B -q -v
-          python3 -m venv "$RUNNER_TEMP/packaging"
-          "$RUNNER_TEMP/packaging/bin/pip" install packaging==25.0
-          mkdir -p "$RUNNER_TEMP/semver"
-          npm install --prefix "$RUNNER_TEMP/semver" semver@7.6.3
-          echo "MAVEN_ARTIFACT=$(ls "$HOME"/.m2/wrapper/dists/apache-maven-*/*/lib/maven-artifact-*.jar | head -1)" >> "$GITHUB_ENV"
-
-      - name: Compare the version orders
-        run: >-
-          ./mvnw -B
-          -pl ward-cli -am
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=VersionOrderParityTest
-          -Dward.parity.maven-artifact="$MAVEN_ARTIFACT"
-          -Dward.parity.python="$RUNNER_TEMP/packaging/bin/python"
-          -Dward.parity.semver="$RUNNER_TEMP/semver"
-          test
-
-  # Validates the generated SBOMs against the CycloneDX 1.6 JSON schema with cyclonedx-core-java.
-  sbom-schema:
-    name: SBOM schema validation
-    needs: maven-cache
-    if: inputs.compatibility-matrices
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      - name: Resolve cyclonedx-core-java
-        run: |
-          set -eu
-          mkdir -p "$RUNNER_TEMP/cyclonedx"
-          cat > "$RUNNER_TEMP/cyclonedx/pom.xml" <<'POM'
-          <project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion>
-            <groupId>x</groupId><artifactId>x</artifactId><version>1</version>
-            <dependencies><dependency><groupId>org.cyclonedx</groupId><artifactId>cyclonedx-core-java</artifactId><version>11.0.1</version></dependency></dependencies>
-          </project>
-          POM
-          ./mvnw -B -q -f "$RUNNER_TEMP/cyclonedx/pom.xml" dependency:build-classpath -Dmdep.outputFile="$RUNNER_TEMP/cyclonedx/classpath.txt"
-
-      - name: Validate the SBOMs
-        run: >-
-          ./mvnw -B
-          -pl ward-cli -am
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=SbomSchemaSmokeTest
-          -Dward.sbom.schema="$(cat "$RUNNER_TEMP/cyclonedx/classpath.txt")"
-          test
-
-  # Runs the real Spectral and the OWASP ruleset on the violating and passing fixtures of every
-  # implemented OpenAPI lint rule and compares them with the committed report
-  # (ward-cli/src/test/resources/parity/spectral-report.txt).
-  spectral-parity:
-    name: OpenAPI lint parity with Spectral
-    needs: maven-cache
-    if: inputs.compatibility-matrices
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      - name: Set up Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: '22'
-
-      - name: Install Spectral
-        run: >-
-          npm install --prefix "$RUNNER_TEMP/spectral"
-          @stoplight/spectral-cli@6.17.1
-          @stoplight/spectral-owasp-ruleset@2.0.1
-
-      - name: Compare the lint rules with Spectral
-        run: >-
-          ./mvnw -B
-          -pl ward-cli -am
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=SpectralParitySmokeTest
-          -Dward.spectral.dir="$RUNNER_TEMP/spectral"
-          test
-
-  # Runs the real Gitleaks over the fixtures of every secret rule and compares it with the
-  # committed report (ward-cli/src/test/resources/parity/gitleaks-report.txt).
-  gitleaks-parity:
-    name: Secret rule parity with Gitleaks
-    needs: maven-cache
-    if: inputs.compatibility-matrices
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      - name: Install Gitleaks
-        run: |
-          curl -sSfL --retry 5 --retry-all-errors "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
-            | tar -xz -C "$RUNNER_TEMP" gitleaks
-
-      - name: Compare the secret rules with Gitleaks
-        run: >-
-          ./mvnw -B
-          -pl ward-cli -am
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=GitleaksParitySmokeTest
-          -Dward.parity.gitleaks="$RUNNER_TEMP/gitleaks"
-          test
-
-  # Reads the Xcode and fixture pairs and their runners from the
-  # matrix data and skips the matrix for pull requests that change only website, openspec or Markdown
-  # files.
-  swift-matrix-versions:
-    name: Swift matrix versions
-    needs: changes
-    if: inputs.compatibility-matrices && needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-24.04
-    outputs:
-      cells: ${{ steps.versions.outputs.cells }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Read Xcode versions
-        id: versions
-        run: |
-          set -eu
-          cells=$(tail -n +2 ward-cli/src/test/resources/swift-matrix/cells.csv | cut -d, -f1,4 | sort -u \
-            | awk -F, 'NR == FNR { runner[$1] = $2; next } { print $1 "," $2 "," runner[$1] }' \
-                ward-cli/src/test/resources/swift-matrix/xcodes.csv - \
-            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {xcode: .[0], fixture: .[1], runner: .[2]})')
-          echo "cells=$cells" >> "$GITHUB_OUTPUT"
-          echo "Swift cells: $cells"
-
-  # One job per Xcode and fixture, on the macOS runner that xcodes.csv names for that Xcode.
-  swift-matrix:
-    name: Xcode ${{ matrix.cell.xcode }} ${{ matrix.cell.fixture }} compatibility matrix
-    needs: [swift-matrix-versions, maven-cache]
-    if: inputs.compatibility-matrices
-    runs-on: ${{ matrix.cell.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        cell: ${{ fromJSON(needs.swift-matrix-versions.outputs.cells) }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      # Keyed on the tool catalog so a pinned version change refetches the packages.
-      - name: Restore SwiftPM cache
-        uses: actions/cache@v5
-        with:
-          path: ~/Library/Caches/org.swift.swiftpm
-          key: swiftpm-${{ matrix.cell.xcode }}-${{ matrix.cell.fixture }}-${{ hashFiles('ward-cli/src/main/java/dev/ward/infrastructure/init/swift/SwiftToolCatalog.java') }}
-
-      - name: Build Ward
-        run: ./mvnw -B -q package -DskipTests
-
-      - name: Run ${{ matrix.cell.fixture }} cells for Xcode ${{ matrix.cell.xcode }}
-        run: >-
-          ./mvnw -B
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=SwiftCompatibilityMatrixTest
-          -Dward.swift.matrix=${{ matrix.cell.xcode }}
-          -Dward.swift.matrix.fixture=${{ matrix.cell.fixture }}
-          -Dward.swift.matrix.jar=target/ward.jar
-          test
-
-  # Reads the JDK and Gradle versions from the matrix data and
-  # skips the matrix for pull requests that change only website, openspec or Markdown files.
-  java-matrix-versions:
-    name: Java matrix versions
-    needs: changes
-    if: inputs.compatibility-matrices && needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-24.04
-    outputs:
-      cells: ${{ steps.versions.outputs.cells }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Read JDK versions
-        id: versions
-        run: |
-          set -eu
-          cells=$(tail -n +2 ward-cli/src/test/resources/java-matrix/jdks.csv \
-            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {jdk: .[0], gradle: .[1]})')
-          echo "cells=$cells" >> "$GITHUB_OUTPUT"
-          echo "JDK cells: $cells"
-
-  # One job per JDK. Ward runs on JDK 25; Maven, Gradle and every gate run on the cell's JDK.
-  java-matrix:
-    name: JDK ${{ matrix.cell.jdk }} compatibility matrix
-    needs: [java-matrix-versions, maven-cache]
-    if: inputs.compatibility-matrices
-    runs-on: ubuntu-24.04
-    # A cell normally takes a few minutes; a resolution stuck on Maven Central fails here instead of
-    # holding the runner for hours.
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        cell: ${{ fromJSON(needs.java-matrix-versions.outputs.cells) }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up JDK ${{ matrix.cell.jdk }}
-        id: cell-jdk
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: ${{ matrix.cell.jdk }}
-
-      # Set up last, so JDK 25 is the default that builds and runs Ward.
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # Filled by the maven-cache job; read only here, so a job that resolves fewer plugins never
-      # saves an incomplete repository under the shared key.
-      - name: Restore the Maven repository
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-shared-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-shared-${{ runner.os }}-
-
-      - name: Set up Gradle ${{ matrix.cell.gradle }}
-        uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: ${{ matrix.cell.gradle }}
-          # The plugins resolve the tools they run (PIT, JaCoCo) into ~/.gradle when the task runs.
-          # setup-gradle saves that cache only on the default branch, so a release branch downloaded
-          # them from Maven Central in every cell and a busy run failed the task (429).
-          cache-read-only: false
-
-      # setup-gradle caches ~/.gradle. This cache keeps what the fixture builds resolve on top of the
-      # shared repository: the plugins the gates run (JaCoCo, PIT, the dependency plugin of
-      # build-policy) and the Maven distribution the fixture wrapper fetches, which the shared cache
-      # does not hold. Without it every cell downloads them from Maven Central, which limits a busy
-      # run (429) until a cell times out. A cache whose key exists is never saved again, so the key
-      # also covers the fixtures and seeded violations (new dependencies to resolve) and the root
-      # POM (a new Ward version may resolve more); a change starts from the last cache of the JDK.
-      - name: Cache the fixture plugins and the Maven Wrapper
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: java-matrix-repo-${{ matrix.cell.jdk }}-${{ hashFiles('ward-cli/src/main/java/dev/ward/domain/init/maven/ManagedPluginCatalog.java', 'ward-cli/src/main/java/dev/ward/domain/init/gradle/GradleToolCatalog.java', 'ward-cli/src/test/resources/java-matrix/**', 'ward-cli/src/test/resources/fixtures/java-matrix/**', 'pom.xml') }}
-          restore-keys: java-matrix-repo-${{ matrix.cell.jdk }}-
-
-      - name: Build Ward
-        run: ./mvnw -B -q package -DskipTests
-
-      - name: Run matrix cells for JDK ${{ matrix.cell.jdk }}
-        run: >-
-          ./mvnw -B
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=JavaCompatibilityMatrixTest
-          -Dward.java.matrix=${{ matrix.cell.jdk }}
-          -Dward.java.matrix.jar=target/ward.jar
-          -Dward.java.matrix.home=${{ steps.cell-jdk.outputs.path }}
-          test
-
-  native:
-    name: Native checks (${{ matrix.os }})
+  binary:
+    name: Release binary (${{ matrix.os }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
     strategy:
@@ -1404,66 +149,33 @@ jobs:
       matrix:
         os: ${{ fromJSON(inputs.native-runners) }}
     runs-on: ${{ matrix.os }}
-    # PowerShell splits -Dname.with.dots=value arguments; Git Bash runs the mvnw script on Windows.
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up GraalVM 25.5
-        uses: graalvm/setup-graalvm@v1
-        with:
-          version: '25.5'
-          distribution: graalvm-community
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
 
-      # Its own key: only these jobs resolve the native profile's plugins, and they run on Windows,
-      # which the maven-cache job does not fill. The key changes with the POMs. The restore key lets a run with new POMs start from the last
-      # cache instead of downloading everything at once, which Maven Central limits (429). The wrapper
-      # folder holds the Maven distribution, which every job would download too.
-      - name: Cache the Maven repository
-        uses: actions/cache@v5
+      - uses: actions/cache@v4
         with:
           path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-native-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: |
-            maven-native-${{ runner.os }}-
-            maven-shared-${{ runner.os }}-
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-release-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
 
-      # native:test resolves its prefix per module, so ward-cli takes the analysis modules from the
-      # local repository instead of the reactor. ward-cli depends on the ANTLR frontend and the Java,
-      # TypeScript, JavaScript and Python rules, so those are installed too.
-      - name: Install the analysis modules for the native build
-        run: ./mvnw -B -q -DskipTests install -pl ward-analysis-api,ward-analysis-engine,ward-frontend-antlr,ward-lang-jvm,ward-lang-node,ward-lang-python,ward-lang-swift,ward-lang-rust,ward-lang-csharp,ward-lang-openapi,ward-lang-android -am
+      - name: Build the release binary
+        run: cargo build --release --locked -p ward-cli
 
-      - name: Run terminal tests in a native test image
-        run: >-
-          ./mvnw -B -Pnative -pl ward-cli
-          -Dtest='dev/ward/infrastructure/terminal/*Test,dev/ward/infrastructure/terminal/**/*Test'
-          -Dsurefire.failIfNoSpecifiedTests=false
-          test native:test
-
-      - name: Build native executable
-        run: ./mvnw -B -q -Pnative -pl ward-cli -DskipTests package native:compile
-
-      - name: Drive init through a pseudo-terminal and run the ward gate
-        if: runner.os != 'Windows'
-        run: >-
-          ./mvnw -B
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -Dtest=NativeInitTerminalSmokeTest,NativeWardGateSmokeTest,NativeFormatSmokeTest,NativeApiCompatSmokeTest
-          -Dward.native.binary=target/ward
-          test
-
-      - name: Smoke-run the Windows executable
-        if: runner.os == 'Windows'
+      - name: Smoke-run the binary
         run: |
           set -euo pipefail
-          ward-cli/target/ward.exe --version
-          ward-cli/target/ward.exe --help > /dev/null
+          ward=target/release/ward
+          if [ "$RUNNER_OS" = Windows ]; then ward=target/release/ward.exe; fi
+          "$ward" --version
+          "$ward" --help > /dev/null
 
       - name: Set up Bun
         if: inputs.harness-compatibility && runner.os != 'Windows'
@@ -1471,6 +183,6 @@ jobs:
         with:
           bun-version: 1.3.11
 
-      - name: Verify agent integrations against the native executable
+      - name: Verify agent integrations against the release binary
         if: inputs.harness-compatibility && runner.os != 'Windows'
-        run: compatibility/run-deterministic.sh ward-cli/target/ward
+        run: compatibility/run-deterministic.sh target/release/ward

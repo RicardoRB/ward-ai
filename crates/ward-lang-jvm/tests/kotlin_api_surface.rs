@@ -82,7 +82,7 @@ fn dump(types: &[ApiType]) -> String {
 #[test]
 fn the_kotlin_surface_equals_the_one_of_0_12_4() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../ward-lang-jvm/src/test/resources/api-surface/kotlin");
+        .join("../../testdata/lang-jvm/api-surface/kotlin");
     let mut names: Vec<String> = fs::read_dir(&folder)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())

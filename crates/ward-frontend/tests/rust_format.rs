@@ -67,16 +67,16 @@ fn sorted(dir: &Path) -> Vec<String> {
 /// (group, name, source): the inputs read in place, so no `.rs` copy sits under `crates`.
 fn sources() -> Vec<(&'static str, String, String)> {
     let mut found = Vec::new();
-    let format = repository().join("ward-frontend-antlr/src/test/resources/format/rust");
+    let format = repository().join("testdata/frontend-antlr/format/rust");
     for dir in sorted(&format) {
         let text = fs::read_to_string(format.join(&dir).join("input.rs")).unwrap();
         found.push(("format", format!("{dir}.rs"), text));
     }
-    let syntax = repository().join("ward-frontend-antlr/src/test/resources/syntax/rust");
+    let syntax = repository().join("testdata/frontend-antlr/syntax/rust");
     for name in sorted(&syntax) {
         found.push(("syntax", name.clone(), fs::read_to_string(syntax.join(&name)).unwrap()));
     }
-    let rules = repository().join("ward-cli/src/test/resources/rules/rust");
+    let rules = repository().join("testdata/rules/rust");
     for rule in sorted(&rules) {
         for name in sorted(&rules.join(&rule)).into_iter().filter(|n| n.ends_with(".rs")) {
             let text = fs::read_to_string(rules.join(&rule).join(&name)).unwrap();

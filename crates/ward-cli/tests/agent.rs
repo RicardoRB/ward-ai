@@ -142,7 +142,7 @@ fn hooks_block_a_secret_in_a_prompt_and_let_a_clean_one_through() {
     let repository = Repository::new(".");
     fs::write(repository.0.join("ward.toml"), "version = 2\n\n[checks.secrets]\nuses = \"secrets\"\n\n[checks.secrets.prompts]\nenabled = true\n").expect("ward.toml");
     // The fake token of the secret rule's fixture, read at run time so no secret is in this file.
-    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-cli/src/test/resources/rules/secrets/github-pat/violating.txt");
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/rules/secrets/github-pat/violating.txt");
     let token = fs::read_to_string(fixture).expect("fixture").trim().to_owned();
     let prompt = |event: &str, text: &str| format!("{{\"hook_event_name\":\"{event}\",\"prompt\":\"{text}\"}}");
     let claude = repository.ward(&["hook", "claude-code", "--event-stdin"], &prompt("UserPromptSubmit", &token));

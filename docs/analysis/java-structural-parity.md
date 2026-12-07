@@ -1,7 +1,7 @@
 # Java structural rules: parity with Checkstyle and PMD
 
 This report compares the thirteen `ward:java/*` rules with the Checkstyle and PMD checks they
-mirror. Each tool ran on the same fixtures in `ward-cli/src/test/resources/analysis/java/`, using the
+mirror. Each tool ran on the same fixtures in `testdata/analysis/java/`, using the
 repository's configuration: `config/checkstyle.xml` (strict) for Checkstyle 10.20.2 through
 `maven-checkstyle-plugin` 3.6.0, and `config/pmd-ruleset.xml` for PMD 7.17.0 through
 `maven-pmd-plugin` 3.28.0. Ward ran through the `DeclarativeRuleMatcher` on the same files.

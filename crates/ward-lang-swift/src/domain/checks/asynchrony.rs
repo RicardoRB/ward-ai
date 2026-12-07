@@ -8,7 +8,7 @@ use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::ProjectCheck;
 use ward_analysis_engine::domain::rule::ProjectMatch;
 
-const SDK: &str = include_str!("../../../../../ward-lang-swift/src/main/resources/dev/ward/analysis/lang/swift/sdk/async-requirements.txt");
+const SDK: &str = include_str!("../../../../../crates/ward-lang-swift/resources/dev/ward/analysis/lang/swift/sdk/async-requirements.txt");
 const TYPES: [&str; 6] = [
     "class_declaration",
     "struct_declaration",

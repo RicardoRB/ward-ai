@@ -8,19 +8,19 @@ fn bundled(path: &str) -> Option<String> {
     let text = match path {
         "taint/kotlin/sanitizers.toml" => include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../ward-lang-jvm/src/main/resources/taint/kotlin/sanitizers.toml"
+            "/../../crates/ward-lang-jvm/resources/taint/kotlin/sanitizers.toml"
         )),
         "taint/kotlin/sources.toml" => include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../ward-lang-jvm/src/main/resources/taint/kotlin/sources.toml"
+            "/../../crates/ward-lang-jvm/resources/taint/kotlin/sources.toml"
         )),
         "taint/kotlin/ward-ktor-client.toml" => include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../ward-lang-jvm/src/main/resources/taint/kotlin/ward-ktor-client.toml"
+            "/../../crates/ward-lang-jvm/resources/taint/kotlin/ward-ktor-client.toml"
         )),
         "taint/kotlin/ward-ktor-redirect.toml" => include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../ward-lang-jvm/src/main/resources/taint/kotlin/ward-ktor-redirect.toml"
+            "/../../crates/ward-lang-jvm/resources/taint/kotlin/ward-ktor-redirect.toml"
         )),
         _ => return None,
     };

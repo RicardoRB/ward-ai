@@ -1,24 +1,24 @@
 # The pinned project set of the JSON check: name | directory (relative to this file) | broken file.
 # A broken file marks the syntax-error scenario: exactly one finding names it, and its line, column and message are not compared.
-# Fixtures of ward-cli/src/test/resources/fixtures, one or more per supported language.
-maven-project | ../../ward-cli/src/test/resources/fixtures/maven-project |
-java-matrix-sources | ../../ward-cli/src/test/resources/fixtures/java-matrix/sources |
-java-matrix-maven | ../../ward-cli/src/test/resources/fixtures/java-matrix/maven |
-kotlin-gradle-modules | ../../ward-cli/src/test/resources/fixtures/gradle-kotlin-modules |
-kotlin-basic | ../../ward-cli/src/test/resources/fixtures/java-matrix/kotlin-basic |
-typescript-project | ../../ward-cli/src/test/resources/fixtures/typescript-project |
-javascript-esm | ../../ward-cli/src/test/resources/fixtures/javascript-esm-project |
-javascript-commonjs | ../../ward-cli/src/test/resources/fixtures/javascript-commonjs-project |
-node-architecture | ../../ward-cli/src/test/resources/fixtures/node-architecture |
-python-uv | ../../ward-cli/src/test/resources/fixtures/python-uv |
-python-pip | ../../ward-cli/src/test/resources/fixtures/python-pip |
-python-poetry | ../../ward-cli/src/test/resources/fixtures/python-poetry |
-swift-package | ../../ward-cli/src/test/resources/fixtures/swift-package |
-swift-architecture | ../../ward-cli/src/test/resources/fixtures/swift-architecture |
-rust-basic | ../../ward-cli/src/test/resources/fixtures/rust-matrix/basic |
-csharp-basic | ../../ward-cli/src/test/resources/fixtures/csharp-matrix/basic |
-android-project | ../../ward-cli/src/test/resources/fixtures/android-project |
-turborepo-multi-language | ../../ward-cli/src/test/resources/fixtures/turborepo-multi-language |
+# Fixtures of testdata/fixtures, one or more per supported language.
+maven-project | ../../testdata/fixtures/maven-project |
+java-matrix-sources | ../../testdata/fixtures/java-matrix/sources |
+java-matrix-maven | ../../testdata/fixtures/java-matrix/maven |
+kotlin-gradle-modules | ../../testdata/fixtures/gradle-kotlin-modules |
+kotlin-basic | ../../testdata/fixtures/java-matrix/kotlin-basic |
+typescript-project | ../../testdata/fixtures/typescript-project |
+javascript-esm | ../../testdata/fixtures/javascript-esm-project |
+javascript-commonjs | ../../testdata/fixtures/javascript-commonjs-project |
+node-architecture | ../../testdata/fixtures/node-architecture |
+python-uv | ../../testdata/fixtures/python-uv |
+python-pip | ../../testdata/fixtures/python-pip |
+python-poetry | ../../testdata/fixtures/python-poetry |
+swift-package | ../../testdata/fixtures/swift-package |
+swift-architecture | ../../testdata/fixtures/swift-architecture |
+rust-basic | ../../testdata/fixtures/rust-matrix/basic |
+csharp-basic | ../../testdata/fixtures/csharp-matrix/basic |
+android-project | ../../testdata/fixtures/android-project |
+turborepo-multi-language | ../../testdata/fixtures/turborepo-multi-language |
 # One broken file per supported language.
 broken-java | broken/java | Broken.java
 broken-kotlin | broken/kotlin | Broken.kt

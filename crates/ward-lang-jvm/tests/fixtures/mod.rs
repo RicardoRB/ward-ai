@@ -1,5 +1,5 @@
 //! The fixture run shared by the JVM languages: every implemented rule runs on its `violating` and
-//! `passing` fixtures (the files under `ward-cli/src/test/resources/rules/<language>/<rule>/`) and
+//! `passing` fixtures (the files under `testdata/rules/<language>/<rule>/`) and
 //! reports exactly the positions of `expected.txt`. A rule whose check is not registered yet is
 //! counted as pending, not failed; the summary names the families, so a check that lands moves its
 //! rules from pending to passing. `WARD_FIXTURES_CHECK=a,b` limits the run to the rules of those
@@ -20,6 +20,7 @@ use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::rule::{
     OptionValue, RuleCapability, RuleDefinition, apply_options,
 };
+use ward_lang_jvm::application::JVM_RULE_FILES;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -35,7 +36,7 @@ pub struct Language {
     pub language: AnalysisLanguage,
     /// The fixture extension, without the dot.
     pub extension: &'static str,
-    /// The modifier table under `ward-lang-jvm/src/main/resources/rules/modifiers/`.
+    /// The modifier table under `crates/ward-lang-jvm/resources/rules/modifiers/`.
     pub modifiers: &'static str,
     pub frontend: Arc<dyn LanguageFrontend>,
     /// Whether an entry of `JvmRuleFiles` holds rules of this language.
@@ -50,16 +51,13 @@ pub struct Language {
 }
 
 fn rule_files(language: &Language) -> Vec<PathBuf> {
-    let list = repository()
-        .join("ward-lang-jvm/src/main/java/dev/ward/analysis/application/jvm/JvmRuleFiles.java");
-    let text = fs::read_to_string(list).expect("the rule file list");
-    text.lines()
-        .filter_map(|line| line.trim().strip_prefix('"'))
-        .filter_map(|line| line.split('"').next())
+    JVM_RULE_FILES
+        .iter()
+        .map(|(name, _)| *name)
         .filter(|name| (language.files)(name))
         .map(|name| {
             repository()
-                .join("ward-lang-jvm/src/main/resources")
+                .join("crates/ward-lang-jvm/resources")
                 .join(name)
         })
         .collect()
@@ -90,7 +88,7 @@ fn check_of(rule: &RuleDefinition) -> String {
 fn fixtures_of(rule: &RuleDefinition) -> PathBuf {
     let name = rule.id().strip_prefix("ward:").expect("ward id");
     repository()
-        .join("ward-cli/src/test/resources/rules")
+        .join("testdata/rules")
         .join(name)
 }
 
@@ -113,7 +111,7 @@ impl ModifierTables for Modifiers {
 
 fn engine(language: &Language, registry: CheckRegistry) -> Engine {
     let path = repository()
-        .join("ward-lang-jvm/src/main/resources/rules/modifiers")
+        .join("crates/ward-lang-jvm/resources/rules/modifiers")
         .join(language.modifiers);
     let text = fs::read_to_string(&path).expect("the modifier table");
     let table = parse_modifier_table(language.modifiers, &text).expect("modifier table");

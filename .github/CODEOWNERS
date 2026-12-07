@@ -4,8 +4,9 @@
 /.opencode/plugins/    @RicardoRB
 # Build and gate definitions run commands on every check and build.
 /ward.toml             @RicardoRB
-/pom.xml               @RicardoRB
-/ward-cli/pom.xml      @RicardoRB
+/crates/ward.toml      @RicardoRB
+/Cargo.toml            @RicardoRB
+/crates/*/Cargo.toml   @RicardoRB
 /config/              @RicardoRB
 # CI workflows and actions can read repository secrets.
 /.github/workflows/    @RicardoRB

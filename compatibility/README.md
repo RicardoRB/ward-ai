@@ -1,10 +1,9 @@
 # Harness compatibility verification
 
 Opt-in tooling that checks Ward's ten agent integrations against the harnesses they target.
-It is separate from the Java build: `./mvnw -q test` needs no Bun, harness runtime, network access
-or model credentials. The only part that runs in the Java build is
-`CompatibilityManifestInventoryTest`, which fails when a registered adapter has no entry in
-[`manifest.json`](manifest.json).
+It is separate from the Rust build: `cargo test` needs no Bun, harness runtime, network access
+or model credentials. `test/manifest.test.ts` fails when an adapter registered in
+`crates/ward-cli/src/domain/agent.rs` has no entry in [`manifest.json`](manifest.json).
 
 ## Evidence levels
 
@@ -93,7 +92,7 @@ never as ready.
 Windsurf runs Cascade hooks only inside the editor, so its live check is done by a person and recorded
 as `witnessed-live` evidence, never as an automated pass. With Windsurf 1.126.0 signed in:
 
-1. Build Ward and put it on `PATH`, then copy `ward-cli/src/test/resources/fixtures/maven-project` to a new
+1. Build Ward and put it on `PATH`, then copy `testdata/fixtures/maven-project` to a new
    directory and run `ward init` and `ward integrate windsurf` in it, then open the directory in Windsurf.
 2. Create a file named `FAIL` in the directory, then ask Cascade to create `src/Smoke.java`. Expected:
    the file is written and the Cascade UI shows Ward's quality findings for the hook. The agent
@@ -103,7 +102,7 @@ Record the Windsurf version, the Ward revision and each step's outcome.
 
 ## Fixtures and isolation
 
-`createFixture` copies the trusted offline Maven fixture (`ward-cli/src/test/resources/fixtures/maven-project`,
+`createFixture` copies the trusted offline Maven fixture (`testdata/fixtures/maven-project`,
 whose stub `mvnw` is the only command its gate runs) into a fresh temporary directory, then runs
 the real `ward init` and `ward integrate <harness>`. HOME, XDG directories, `CODEX_HOME`,
 `CLAUDE_CONFIG_DIR`, `COPILOT_HOME` and `TMPDIR` all point inside that directory, and `PATH`

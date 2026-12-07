@@ -1,7 +1,7 @@
 //! The scope dump of every Swift scope fixture, syntax fixture and rule fixture equals the golden
 //! the Java `SwiftScopeGoldenTest` wrote for it (`-Dward.scopes.update=true` over copies of the
 //! sources). `golden/scopes/syntax/<name>.scopes` belongs to `ward-frontend/src/test/resources/swift`
-//! and `golden/scopes/rules/<rule>/<case>.scopes` to `ward-cli/src/test/resources/rules/swift`.
+//! and `golden/scopes/rules/<rule>/<case>.scopes` to `testdata/rules/swift`.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -54,7 +54,7 @@ fn every_syntax_and_rule_fixture_gives_the_java_dump() {
     let golden = manifest.join("tests/golden/scopes");
     let sources = [
         (golden.join("syntax"), manifest.join("../ward-frontend/src/test/resources/swift")),
-        (golden.join("rules"), manifest.join("../../ward-cli/src/test/resources/rules/swift")),
+        (golden.join("rules"), manifest.join("../../testdata/rules/swift")),
     ];
     let mut checked = 0;
     let mut different = Vec::new();

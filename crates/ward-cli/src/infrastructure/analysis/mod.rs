@@ -25,6 +25,8 @@ mod python_dependencies;
 mod rust_dependencies;
 mod rule_catalog;
 mod rule_files_bundled;
+#[cfg(test)]
+mod rule_reference;
 mod rule_selection_file;
 mod architecture_file;
 mod rule_files;

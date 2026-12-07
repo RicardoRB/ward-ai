@@ -16,6 +16,7 @@ use ward_lang_python::domain::flow::PythonControlFlow;
 use ward_lang_python::domain::scopes::PythonScopes;
 use ward_lang_python::domain::summary::PythonFileSummarizer;
 use ward_lang_python::infrastructure::builtins::PythonBuiltins;
+use ward_lang_python::application::PYTHON_RULE_FILES;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -24,16 +25,12 @@ pub fn repository() -> PathBuf {
 }
 
 pub fn rule_files() -> Vec<PathBuf> {
-    let list = repository().join(
-        "ward-lang-python/src/main/java/dev/ward/analysis/application/python/PythonRuleFiles.java",
-    );
-    let text = fs::read_to_string(list).expect("the rule file list");
-    text.lines()
-        .filter_map(|line| line.trim().strip_prefix('"'))
-        .filter_map(|line| line.split('"').next())
+    PYTHON_RULE_FILES
+        .iter()
+        .map(|(name, _)| *name)
         .map(|name| {
             repository()
-                .join("ward-lang-python/src/main/resources")
+                .join("crates/ward-lang-python/resources")
                 .join(name)
         })
         .collect()

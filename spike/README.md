@@ -14,7 +14,7 @@ One week, Python and Java. Go if all three hold, otherwise rule kinds get rewrit
 - `spike/ward-spike-trees` writes the same format from tree-sitter (`dump`) and compares two dumps (`diff`).
 
 ```bash
-S=$PWD/ward-frontend-antlr/src/test/resources/syntax
+S=$PWD/testdata/frontend-antlr/syntax
 ./mvnw -q -pl ward-frontend-antlr -am -Djacoco.skip=true -Dsurefire.failIfNoSpecifiedTests=false -Dtest=SpikeTreeDumpTest "-Dward.spike.dump.in=$S/python:$S/java" "-Dward.spike.dump.out=$PWD/spike/golden" test
 cargo build --release --manifest-path spike/ward-spike-trees/Cargo.toml
 spike/ward-spike-trees/target/release/ward-spike-trees dump spike/ours $S/python $S/java
@@ -22,7 +22,7 @@ spike/ward-spike-trees/target/release/ward-spike-trees diff spike/golden spike/o
 ```
 
 For the corpora, pass the extracted Healthchecks, CTFd, Commons Lang and PetClinic folders as extra
-`dump.in` folders (see `ward-cli/src/test/resources/corpus/archives.txt` and `fetch-corpora.sh`).
+`dump.in` folders (see `testdata/corpus/archives.txt` and `fetch-corpora.sh`).
 
 ## Baseline (2026-12-03, community grammars, no aliasing)
 

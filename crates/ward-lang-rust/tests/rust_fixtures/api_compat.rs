@@ -10,7 +10,7 @@ use ward_lang_rust::domain::api::RustApiSurfaceReader;
 use ward_native_gates::domain::api_compat::compare;
 
 fn fixtures() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-cli/src/test/resources/api-compat/rust")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/api-compat/rust")
 }
 
 fn files(dir: &Path, found: &mut Vec<PathBuf>) {

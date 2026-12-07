@@ -9,6 +9,7 @@ use ward_analysis_engine::application::rule::{
 use ward_analysis_engine::domain::rule::RuleDefinition;
 use ward_frontend::infrastructure::rust::RustFrontend;
 use ward_lang_rust::infrastructure::support::rust_support;
+use ward_lang_rust::application::RUST_RULE_FILES;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -17,13 +18,10 @@ pub fn repository() -> PathBuf {
 }
 
 pub fn rule_files() -> Vec<PathBuf> {
-    let list = repository()
-        .join("ward-lang-rust/src/main/java/dev/ward/analysis/application/rust/RustRuleFiles.java");
-    let text = fs::read_to_string(list).expect("the rule file list");
-    text.lines()
-        .filter_map(|line| line.trim().strip_prefix('"'))
-        .filter_map(|line| line.split('"').next())
-        .map(|name| repository().join("ward-lang-rust/src/main/resources").join(name))
+    RUST_RULE_FILES
+        .iter()
+        .map(|(name, _)| *name)
+        .map(|name| repository().join("crates/ward-lang-rust/resources").join(name))
         .collect()
 }
 

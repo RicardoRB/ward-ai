@@ -4,7 +4,7 @@
 //! per rule, file and line, as `CorpusLabels.places` does.
 //!
 //! Skipped unless `WARD_CORPUS_GOT` or `WARD_CORPUS_JUICE_SHOP` is set. The corpora are the archives
-//! that `ward-cli/src/test/resources/corpus/fetch-corpora.sh` unpacks into `target/corpus/out`.
+//! that `testdata/corpus/fetch-corpora.sh` unpacks into `target/corpus/out`.
 //! `WARD_CORPUS_RULES=a,b` limits a run to those rules, and `WARD_CORPUS_DUMP` prints each place.
 #![forbid(unsafe_code)]
 
@@ -103,7 +103,7 @@ fn rules() -> Vec<RuleDefinition> {
 
 /// The `rule | findings N` lines of a committed report, rules without findings or not run left out.
 fn reported(name: &str, rules: &[RuleDefinition]) -> BTreeMap<String, usize> {
-    let text = fs::read_to_string(repository().join("ward-cli/src/test/resources/benchmark").join(name)).expect("report");
+    let text = fs::read_to_string(repository().join("testdata/benchmark").join(name)).expect("report");
     let ids: BTreeSet<&str> = rules.iter().map(RuleDefinition::id).collect();
     text.lines()
         .filter_map(|line| {
@@ -163,7 +163,7 @@ fn juice_shop_gives_the_committed_counts() {
         .collect();
     let mut found = counts(&repository().join("target/corpus/out/juice-shop/juice-shop-20.4.0"), &rules);
     let not_analysed = found.remove("syntax").unwrap_or(0);
-    let header = fs::read_to_string(repository().join("ward-cli/src/test/resources/benchmark/juice-shop-report.txt")).expect("report");
+    let header = fs::read_to_string(repository().join("testdata/benchmark/juice-shop-report.txt")).expect("report");
     assert!(header.contains(&format!("not analysed (syntax errors) {not_analysed}\n")), "{not_analysed} files not analysed");
     assert_same(&found, &reported("juice-shop-report.txt", &rules));
 }

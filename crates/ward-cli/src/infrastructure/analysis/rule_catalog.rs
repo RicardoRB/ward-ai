@@ -49,33 +49,44 @@ mod tests {
     use super::*;
     use std::path::Path;
 
-    fn java_list(path: &str) -> Vec<String> {
-        let text = std::fs::read_to_string(Path::new("../..").join(path)).expect("list");
+    /// The `.toml` files under `rules/` of a crate's resources, sorted, without the modifier tables
+    /// and the secret allowlist, which are not rule files.
+    fn rule_files_of(resources: &str) -> Vec<String> {
+        let root = Path::new("../..").join(resources);
         let mut names = Vec::new();
-        for part in text.split('"').skip(1).step_by(2) {
-            if part.ends_with(".toml") {
-                names.push(part.to_owned());
+        let mut folders = vec![root.join("rules")];
+        while let Some(folder) = folders.pop() {
+            for entry in std::fs::read_dir(&folder).expect("rule folder") {
+                let path = entry.expect("entry").path();
+                if path.is_dir() {
+                    folders.push(path);
+                } else if path.extension().is_some_and(|extension| extension == "toml") {
+                    let name = path.strip_prefix(&root).expect("inside").to_string_lossy().replace('\\', "/");
+                    names.push(name);
+                }
             }
         }
+        names.retain(|name| !name.starts_with("rules/modifiers/") && name != "rules/secrets/secrets-allowlist.toml");
+        names.sort();
         names
     }
 
     #[test]
-    fn every_list_is_the_one_of_its_java_module() {
+    fn every_list_holds_the_rule_files_of_its_folder() {
         let modules = [
-            ("ward-lang-jvm/src/main/java/dev/ward/analysis/application/jvm/JvmRuleFiles.java", JVM_RULE_FILES),
-            ("ward-lang-node/src/main/java/dev/ward/analysis/application/node/NodeRuleFiles.java", NODE_RULE_FILES),
-            ("ward-lang-python/src/main/java/dev/ward/analysis/application/python/PythonRuleFiles.java", PYTHON_RULE_FILES),
-            ("ward-lang-swift/src/main/java/dev/ward/analysis/application/swift/SwiftRuleFiles.java", SWIFT_RULE_FILES),
-            ("ward-lang-rust/src/main/java/dev/ward/analysis/application/rust/RustRuleFiles.java", RUST_RULE_FILES),
-            ("ward-lang-csharp/src/main/java/dev/ward/analysis/application/csharp/CSharpRuleFiles.java", CSHARP_RULE_FILES),
-            ("ward-lang-openapi/src/main/java/dev/ward/analysis/application/openapi/OpenApiRuleFiles.java", OPENAPI_RULE_FILES),
-            ("ward-lang-android/src/main/java/dev/ward/analysis/application/android/AndroidRuleFiles.java", ANDROID_RULE_FILES),
-            ("ward-cli/src/main/java/dev/ward/infrastructure/rule/SecretRuleFiles.java", SECRET_RULE_FILES),
+            ("crates/ward-lang-jvm/resources", JVM_RULE_FILES),
+            ("crates/ward-lang-node/resources", NODE_RULE_FILES),
+            ("crates/ward-lang-python/resources", PYTHON_RULE_FILES),
+            ("crates/ward-lang-swift/resources", SWIFT_RULE_FILES),
+            ("crates/ward-lang-rust/resources", RUST_RULE_FILES),
+            ("crates/ward-lang-csharp/resources", CSHARP_RULE_FILES),
+            ("crates/ward-lang-openapi/resources", OPENAPI_RULE_FILES),
+            ("crates/ward-lang-android/resources", ANDROID_RULE_FILES),
+            ("crates/ward-cli/resources", SECRET_RULE_FILES),
         ];
-        for (path, embedded) in modules {
+        for (folder, embedded) in modules {
             let names: Vec<&str> = embedded.iter().map(|(name, _)| *name).collect();
-            assert_eq!(names, java_list(path), "{path}");
+            assert_eq!(names, rule_files_of(folder), "{folder}");
         }
     }
 

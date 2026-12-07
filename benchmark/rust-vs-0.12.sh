@@ -35,7 +35,7 @@ SLOW_SECONDS=${SLOW_SECONDS:-30}
 SLOW_RUNS=${SLOW_RUNS:-3}
 # The corpus manifest and fetch script are read from the release tag, like the jar, so the script keeps
 # working after #1059 deletes the Java code and its test resources from the branch.
-CORPUS_DIR=ward-cli/src/test/resources/corpus
+CORPUS_DIR=testdata/corpus
 CORPUS_WORKLOADS="spring-petclinic spring-petclinic-kotlin sample-food-truck okio got alamofire healthchecks ctfd newtonsoft-json ripgrep commons-lang juice-shop"
 ALL_WORKLOADS="$CORPUS_WORKLOADS ward-repo"
 WORKLOADS=${WORKLOADS:-$ALL_WORKLOADS}
@@ -98,7 +98,7 @@ prepare_corpora() {
   # This repository: tracked files of HEAD without the test fixtures (thousands of deliberately
   # odd files; the jar needs over half an hour for them) and the website.
   rm -rf "$WORK/src/ward-repo" && mkdir -p "$WORK/src/ward-repo"
-  (cd "$ROOT" && git ls-files -z -- . ':!ward-cli/src/test/resources' ':!website' | tar --null -T - -cf -) | tar -C "$WORK/src/ward-repo" -xf -
+  (cd "$ROOT" && git ls-files -z -- . ':!testdata' ':!website' | tar --null -T - -cf -) | tar -C "$WORK/src/ward-repo" -xf -
 }
 
 write_ward_files() {

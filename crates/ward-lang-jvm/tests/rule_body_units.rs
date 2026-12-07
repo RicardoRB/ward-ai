@@ -13,7 +13,7 @@ use ward_frontend::infrastructure::java::JavaFrontend;
 /// `id` in the rule file `file`.
 fn forbidden_lines(file: &str, id: &str, source: &str) -> Vec<usize> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../ward-lang-jvm/src/main/resources/rules/java")
+        .join("../../crates/ward-lang-jvm/resources/rules/java")
         .join(file);
     let text = fs::read_to_string(&path).expect("rule file");
     let rule = RuleFile::read(file, &text)

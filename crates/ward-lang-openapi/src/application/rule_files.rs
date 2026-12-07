@@ -1,4 +1,4 @@
-//! The bundled OpenAPI rule files, in the order of `OpenApiRuleFiles.java`.
+//! The bundled OpenAPI rule files, sorted by resource name.
 
 /// The name and the text of each rule file.
 pub const OPENAPI_RULE_FILES: &[(&str, &str)] = &[

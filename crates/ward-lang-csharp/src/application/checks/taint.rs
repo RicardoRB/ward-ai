@@ -5,10 +5,10 @@ use ward_analysis_engine::application::rule::{SpecSource, TaintCheckProvider};
 
 fn bundled(path: &str) -> Option<String> {
     let text = match path {
-        "taint/csharp/sources.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-lang-csharp/src/main/resources/taint/csharp/sources.toml")),
-        "taint/csharp/ward-command-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-lang-csharp/src/main/resources/taint/csharp/ward-command-injection.toml")),
-        "taint/csharp/ward-path-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-lang-csharp/src/main/resources/taint/csharp/ward-path-injection.toml")),
-        "taint/csharp/ward-sql-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ward-lang-csharp/src/main/resources/taint/csharp/ward-sql-injection.toml")),
+        "taint/csharp/sources.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/sources.toml")),
+        "taint/csharp/ward-command-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/ward-command-injection.toml")),
+        "taint/csharp/ward-path-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/ward-path-injection.toml")),
+        "taint/csharp/ward-sql-injection.toml" => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/ward-lang-csharp/resources/taint/csharp/ward-sql-injection.toml")),
         _ => return None,
     };
     Some(text.to_owned())

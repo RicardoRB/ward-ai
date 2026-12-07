@@ -21,7 +21,7 @@ use ward_lang_jvm::infrastructure::types::JdkImage;
 const UNIT: &str = "src/App.kt";
 
 fn folder() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-lang-jvm/src/test/resources/types/kotlin")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/lang-jvm/types/kotlin")
 }
 
 /// The facts of the Kotlin file `file`, which sees the classes of the Java files `java`.

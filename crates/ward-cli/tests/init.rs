@@ -465,7 +465,7 @@ fn a_failed_npm_install_restores_package_json() {
 }
 
 fn fixture_dir(name: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ward-cli/src/test/resources/fixtures").join(name)
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/fixtures").join(name)
 }
 
 /// A copy of the 0.12.x fixture `name`.

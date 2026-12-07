@@ -9,25 +9,25 @@ const ENVIRONMENTS: [(&str, &str); 4] = [
     (
         "es2024",
         include_str!(
-            "../../../../ward-lang-node/src/main/resources/dev/ward/analysis/lang/node/builtins/es2024.txt"
+            "../../../../crates/ward-lang-node/resources/dev/ward/analysis/lang/node/builtins/es2024.txt"
         ),
     ),
     (
         "browser",
         include_str!(
-            "../../../../ward-lang-node/src/main/resources/dev/ward/analysis/lang/node/builtins/browser.txt"
+            "../../../../crates/ward-lang-node/resources/dev/ward/analysis/lang/node/builtins/browser.txt"
         ),
     ),
     (
         "node",
         include_str!(
-            "../../../../ward-lang-node/src/main/resources/dev/ward/analysis/lang/node/builtins/node.txt"
+            "../../../../crates/ward-lang-node/resources/dev/ward/analysis/lang/node/builtins/node.txt"
         ),
     ),
     (
         "typescript",
         include_str!(
-            "../../../../ward-lang-node/src/main/resources/dev/ward/analysis/lang/node/builtins/typescript.txt"
+            "../../../../crates/ward-lang-node/resources/dev/ward/analysis/lang/node/builtins/typescript.txt"
         ),
     ),
 ];
