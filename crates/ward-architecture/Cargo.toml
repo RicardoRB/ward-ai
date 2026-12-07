@@ -8,4 +8,4 @@ publish = false
 description = "Layer test of the Cargo workspace: replaces ArchUnit for infrastructure -> application -> domain."
 
 [dependencies]
-toml = "0.9"
+toml = "1"

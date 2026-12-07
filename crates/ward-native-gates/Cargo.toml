@@ -18,7 +18,7 @@ regex = "1"
 log = "0.4"
 # Lockfiles and manifests of the Node, Rust and .NET ecosystems are JSON.
 serde_json = { version = "1", features = ["preserve_order"] }
-toml = { version = "0.9", features = ["preserve_order"] }
+toml = { version = "1", features = ["preserve_order"] }
 flate2 = "1.1.11"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 sha2 = "0.10"
