@@ -649,7 +649,7 @@ didSet_clause
 // GRAMMAR OF A TYPE ALIAS DECLARATION
 
 typealias_declaration
-    : attributes? access_level_modifier? 'typealias' typealias_name generic_parameter_clause? typealias_assignment
+    : attributes? access_level_modifier? 'typealias' typealias_name generic_parameter_clause? typealias_assignment generic_where_clause?
     ;
 
 typealias_name

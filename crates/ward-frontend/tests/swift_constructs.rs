@@ -91,3 +91,11 @@ fn a_name_may_contain_a_dollar_sign() {
     assert!(texts(macro_text, "Identifier").contains(&"`$`".to_string()));
     rejected("var a = `b\n");
 }
+
+#[test]
+fn a_generic_typealias_may_have_a_where_clause() {
+    let text = "public typealias ActionOf<R: Sequence> = Array<R.Element>\nwhere R.Element: Hashable\n";
+    let shape = &shapes(text, "typealias_declaration")[0];
+    assert_eq!(shape.last().map(String::as_str), Some("generic_where_clause"));
+    rejected("typealias A<R> = Array<R>\nwhere\n}\n");
+}
