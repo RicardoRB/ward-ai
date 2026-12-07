@@ -25,16 +25,15 @@ fixtures give the same findings as 0.12.4.
   only under `<root>/src/{main,test}/java`, so the types of other modules were unknown to the rules
   that need them. 0.13.0 resolves them in every module, so it may report real findings in a
   multi-module build that 0.12.x missed.
-- Ward no longer checks for a newer release after interactive commands. Only `ward doctor` looks up
-  the latest release, and `WARD_NO_UPDATE_CHECK` turns that lookup off.
+- The update check after interactive commands works as in 0.12.x (at most one lookup a day, cached
+  in `~/.cache/ward/update-check`, off with `WARD_NO_UPDATE_CHECK`, in CI and without a terminal),
+  and `ward check --offline` now turns it off too.
 - Proxies are read from `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and `NO_PROXY` instead of the JVM's
   `https.proxyHost` settings.
 - The rule pairs that contradict each other are listed in
   `crates/ward-analysis-engine/resources/rule-conflicts.txt`. A `ward-rules.toml` that selects both
   rules of a pair, such as `java.array-trailing-comma` and `java.no-array-trailing-comma`, is still
   rejected with a message that names the pair and says why no code passes both (#711).
-
-## [Unreleased]
 
 ### Fixed
 
