@@ -164,7 +164,7 @@ scopes = ["runtime"]
 enabled = true
 uses = "command"
 profiles = ["pre-push", "ci"]
-command = ["ward", "sbom", "--scopes", "runtime", "-o", "target/compliance/sbom.json"]
+command = ["ward", "sbom", "--name", "ward", "--scopes", "runtime", "-o", "target/compliance/sbom.json"]
 
 [checks.licenses-notice]
 enabled = true
