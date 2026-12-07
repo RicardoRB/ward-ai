@@ -158,7 +158,7 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^[^=]*\*[\w.]+[^=]*,[^=]*\*[\w.]+[^=]*=(?!=)'
+text = '^(?![\w.]+\()[^=]*\*[\w.]+[^=]*,[^=]*\*[\w.]+[^=]*=(?!=)'
 message = "more than one starred expression in an assignment target"
 '''
 
