@@ -5,7 +5,7 @@ use crate::application::gates::{GateFactory, GatePreflight, SkippedQualityGate, 
 use crate::application::run_mode::RunMode;
 use crate::application::runner::{self, CheckProgress};
 use crate::application::selection;
-use crate::domain::config::{ConfigurationReader, GateConfiguration, WardConfiguration, WardError, EDIT_PROFILE};
+use crate::domain::config::{ConfigurationReader, GateConfiguration, WardConfiguration, WardError, EDIT_PROFILE, FILE_NAME};
 use crate::domain::gate::{CheckReport, GateResult, GateScope, QualityGate};
 use crate::domain::partial::{GatePlan, PartialCheckPlan, PathExistence, Scope};
 use crate::domain::paths;
@@ -79,7 +79,7 @@ impl CheckService {
             return Ok(Some(options.clone()));
         }
         let project = self.detect(directory)?;
-        let defined = self.reader.read(&project.root)?;
+        let defined = self.reader.read(&project.root.join(FILE_NAME))?;
         let own: Vec<String> = options.gates.iter().filter(|gate| defined.checks.iter().any(|check| &check.name == *gate)).cloned().collect();
         Ok((!own.is_empty()).then(|| CheckRunOptions { gates: own, ..options.clone() }))
     }
@@ -310,7 +310,9 @@ mod tests {
     struct Fixed(WardConfiguration);
 
     impl ConfigurationReader for Fixed {
-        fn read(&self, _: &Path) -> Result<WardConfiguration, WardError> {
+        fn read(&self, file: &Path) -> Result<WardConfiguration, WardError> {
+            // The real reader takes the file, not its directory.
+            assert!(file.ends_with(FILE_NAME), "read a configuration from {}", file.display());
             Ok(self.0.clone())
         }
     }
@@ -393,6 +395,36 @@ mod tests {
 
     fn options(profiles: &[&str]) -> CheckRunOptions {
         CheckRunOptions { profiles: profiles.iter().map(|p| (*p).to_owned()).collect(), ..CheckRunOptions::default() }
+    }
+
+    struct Turbo;
+
+    impl ProjectInspection for Turbo {
+        fn detect(&self, start: &Path) -> Option<Project> {
+            let member = Project::new(start.to_path_buf(), Language::Python, BuildTool::Pip, Framework::None);
+            Some(if start == Path::new("/p") { Project { task_runner: TaskRunner::Turbo, ..member } } else { member })
+        }
+    }
+
+    struct OneMember;
+
+    impl ProjectDiscovery for OneMember {
+        fn nested(&self, _: &Path) -> Vec<Project> {
+            Vec::new()
+        }
+        fn own_language_members(&self, root: &Path) -> Vec<Project> {
+            vec![Project::new(root.join("api"), Language::Python, BuildTool::Pip, Framework::None)]
+        }
+    }
+
+    #[test]
+    fn a_named_gate_runs_in_a_turborepo_member_that_defines_it() {
+        let setup = setup(None, vec![check("a", "command", &["default"], None)]);
+        let service = CheckService { inspection: Box::new(Turbo), ..setup.service }.with_members(Rc::new(OneMember));
+        let named = CheckRunOptions { gates: vec!["a".to_owned()], ..options(&[]) };
+        let report = service.check(Path::new("/p"), &named, &mut NoProgress).unwrap();
+        assert!(report.passed());
+        assert_eq!(setup.commands.borrow().len(), 2);
     }
 
     #[test]
