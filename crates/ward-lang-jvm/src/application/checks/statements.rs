@@ -554,6 +554,15 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         }),
     ));
     all.push((
+        "scheduled-pool-without-core-threads".to_owned(),
+        CheckFactory::new(|body: &RuleBody| {
+            built(
+                body,
+                classes_more::scheduled_pool_without_core_threads(body.integer("java-release")?),
+            )
+        }),
+    ));
+    all.push((
         "accessor-class-generation".to_owned(),
         CheckFactory::new(|body: &RuleBody| {
             built(

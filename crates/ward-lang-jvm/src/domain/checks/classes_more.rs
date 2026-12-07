@@ -117,6 +117,26 @@ pub fn invalid_regex_literal() -> TypedFind {
     })
 }
 
+/// The first release whose `ScheduledThreadPoolExecutor` starts a worker for a task when it has
+/// no core thread.
+const ON_DEMAND_WORKERS: usize = 9;
+
+/// `new ScheduledThreadPoolExecutor(0...)` in a project known to run on a release before 9, where
+/// the pool never starts a worker and so never runs a task.
+pub fn scheduled_pool_without_core_threads(release: usize) -> FindBoxed {
+    let creation = pattern(r"^new\s*(java\.util\.concurrent\.)?ScheduledThreadPoolExecutor\(\s*0\s*[,)]");
+    Box::new(move |root, _| {
+        if release == 0 || release >= ON_DEMAND_WORKERS {
+            return Vec::new();
+        }
+        visits(root, &|k| k == "expression")
+            .into_iter()
+            .filter(|v| creation.is_match(&text(v.node)))
+            .map(|v| Hit::at(v.node.span))
+            .collect()
+    })
+}
+
 fn boxed_fields(class: &SyntaxNode) -> BTreeSet<String> {
     let boxed = pattern(
         "^new(?:java\\.lang\\.)?(?:Integer|Long|Short|Byte|Character|Float|Double|Boolean)\\(",

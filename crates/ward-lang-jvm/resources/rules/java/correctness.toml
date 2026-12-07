@@ -170,11 +170,11 @@ capability = "SYNTAX"
 severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
+options.java-release = { type = "integer", min = 0 }
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-text = '^new\s*(java\.util\.concurrent\.)?ScheduledThreadPoolExecutor\(\s*0\s*[,)]'
-message = "ScheduledThreadPoolExecutor with zero core threads never runs a task"
+check = "scheduled-pool-without-core-threads"
+java-release = 0
+message = "before Java 9, a ScheduledThreadPoolExecutor with zero core threads never runs a task"
 '''
 
 [[rules]]
