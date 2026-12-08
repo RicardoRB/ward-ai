@@ -106,3 +106,10 @@ class Constants {
 class Other {
   static final String FMT = "%s %s";
 }
+
+class Formatted {
+  String ask() {
+    return "What authors wrote the books %s and %s in the library?".formatted("The Hobbit",
+        "The Lion, the Witch and the Wardrobe");
+  }
+}

@@ -190,8 +190,18 @@ pub fn format_string(declaring: BTreeSet<String>, names: BTreeSet<String>) -> Ty
                 if !declaring.contains(&owner.name) || !names.contains(&target.name) {
                     return None;
                 }
-                let arguments = call_arguments(call);
-                let format = format_of(&arguments, types, &fields)?;
+                let mut arguments = call_arguments(call);
+                let format = if target.name == "formatted" {
+                    // `format.formatted(args)`: the receiver is the format, every argument a value.
+                    let receiver = call.children.first().filter(|c| c.kind == EXPRESSION)?;
+                    arguments.insert(0, receiver);
+                    Format {
+                        index: 0,
+                        text: value_of(receiver, types, &fields)?,
+                    }
+                } else {
+                    format_of(&arguments, types, &fields)?
+                };
                 let values: Vec<Option<TypeRef>> = arguments[format.index + 1..]
                     .iter()
                     .map(|v| types.type_of(&v.span).cloned())

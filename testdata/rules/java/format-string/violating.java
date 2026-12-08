@@ -71,3 +71,9 @@ class Constants {
 class Other {
   static final String FMT = "%s %s";
 }
+
+class FormattedWrong {
+  String ask() {
+    return "%s and %s".formatted("a");
+  }
+}
