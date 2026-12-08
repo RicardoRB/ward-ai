@@ -116,10 +116,6 @@ const GRAMMAR_GAPS: &[(&str, &str)] = &[
         "typescript/import-equals-forms.ts",
         "`export import x = require(...)`",
     ),
-    (
-        "typescript/type-arguments-on-values.ts",
-        "`import(\"m\").Shape<string>` as a type",
-    ),
     ("typescript/variance.ts", "`in out T` type parameters"),
 ];
 
@@ -181,6 +177,32 @@ fn typeof_import_is_a_type_argument_of_a_call() {
     assert_eq!(TypeScriptFrontend.parse(&unit).diagnostics.len(), 1);
     let named = SourceUnit::new("m.ts", AnalysisLanguage::TypeScript, "const typeofimport = 1;\nconst x = typeofimport;\n").unwrap();
     assert!(TypeScriptFrontend.parse(&named).diagnostics.is_empty());
+}
+
+#[test]
+fn an_import_type_may_take_type_arguments() {
+    let sources = [
+        "let a: import('./m').Shape<string>;\n",
+        "type B = import(\"@scope/m-1\").Ns.Shape<string, number>;\n",
+        "let c: Array<import('./m').Shape<string>>;\n",
+        "let d: import ( './m' ).Shape<string>[];\n",
+        "export function e(x: import('./m').Shape<{ k: string }>): void {}\n",
+    ];
+    for name in ["m.ts", "m.tsx"] {
+        for source in sources {
+            let dump = tree(name, source).unwrap_or_else(|e| panic!("{name}: {e} in\n{source}"));
+            assert!(dump.contains("importType"), "{name}: no importType in\n{source}");
+            assert!(dump.contains("StringLiteral"), "{name}: no string in\n{source}");
+            assert!(dump.contains("typeGeneric"), "{name}: no type arguments in\n{source}");
+        }
+    }
+    let broken = SourceUnit::new("m.ts", AnalysisLanguage::TypeScript, "let a: import('./m').Shape<string;\n").unwrap();
+    assert_eq!(TypeScriptFrontend.parse(&broken).diagnostics.len(), 1);
+    // A dynamic import in an expression keeps its tree when the fallback parse hides an import type.
+    let first_line = |dump: &str| dump.lines().filter(|l| l.contains(" 1:")).skip(2).map(str::to_owned).collect::<Vec<_>>();
+    let alone = tree("m.ts", "import('./m').then((m) => m.x);\n").unwrap();
+    let beside = tree("m.ts", "import('./m').then((m) => m.x);\nlet n: import('./m').Shape<string>;\n").unwrap();
+    assert_eq!(first_line(&beside), first_line(&alone));
 }
 
 #[test]

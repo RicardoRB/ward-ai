@@ -48,7 +48,7 @@ impl TypeScriptFrontend {
         if plain.is_ok() {
             return plain;
         }
-        let mut masked = separate_call_from_block(&mask_type_query_import(&mask_export_type_star(text)));
+        let mut masked = separate_call_from_block(&mask_generic_import_type(&mask_type_query_import(&mask_export_type_star(text))));
         if jsx {
             masked = flow::repair_jsx_ampersands(&masked);
         }
@@ -135,6 +135,50 @@ fn mask_type_query_import(text: &str) -> String {
         }
     }
     out
+}
+
+/// Returns the text with each `import("m")` that a dotted name and `<` follow overwritten by `_`
+/// bytes: tree-sitter-typescript 0.23 reads `import("m").Shape` as a type but fails on the type
+/// arguments after it, while it reads `_______.Shape<string>` as a generic type. The builder reads
+/// `import`, the parentheses and the string from the original text (see `masked_import_type`).
+fn mask_generic_import_type(text: &str) -> String {
+    let mut out = text.as_bytes().to_vec();
+    for (at, _) in text.match_indices("import") {
+        let word_before = text[..at].chars().last().is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == '$' || c == '.'));
+        if let Some(end) = word_before.then(|| import_call_end(text, at)).flatten() {
+            if generic_name_follows(&text[end..]) {
+                out[at..end].fill(b'_');
+            }
+        }
+    }
+    String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
+}
+
+/// The end of `import ( "m" )` at `at`: a string with no escape or line break, spaces allowed.
+fn import_call_end(text: &str, at: usize) -> Option<usize> {
+    let after_word = &text[at + "import".len()..];
+    let open = after_word.trim_start_matches(' ').strip_prefix('(')?;
+    let string = open.trim_start_matches(' ');
+    let quote = string.chars().next().filter(|c| *c == '\'' || *c == '"')?;
+    let body = &string[1..];
+    let close = body.find(|c: char| c == quote || c == '\\' || c == '\n')?;
+    let rest = body[close..].strip_prefix(quote)?.trim_start_matches(' ').strip_prefix(')')?;
+    Some(text.len() - rest.len())
+}
+
+/// Whether `rest` starts with one or more `.name` and then `<`.
+fn generic_name_follows(rest: &str) -> bool {
+    let mut rest = rest;
+    let mut names = 0;
+    while let Some(after_dot) = rest.strip_prefix('.') {
+        let name = after_dot.find(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$')).unwrap_or(after_dot.len());
+        if name == 0 {
+            return false;
+        }
+        names += 1;
+        rest = &after_dot[name..];
+    }
+    names > 0 && rest.trim_start_matches(' ').starts_with('<')
 }
 
 impl JavaScriptFrontend {
