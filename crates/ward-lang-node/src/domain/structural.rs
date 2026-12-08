@@ -199,10 +199,14 @@ fn first_identifier(node: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 /// `root` without the error nodes the parser inserts where the source is broken.
+/// Each node is copied once, without its children, so the copy costs the size of the tree.
 fn without_errors(node: &SyntaxNode) -> SyntaxNode {
-    let mut copy = node.clone();
-    copy.children = node.children.iter().filter(|child| child.kind != ERROR).map(without_errors).collect();
-    copy
+    SyntaxNode {
+        kind: node.kind.clone(),
+        span: node.span,
+        fields: node.fields.clone(),
+        children: node.children.iter().filter(|child| child.kind != ERROR).map(without_errors).collect(),
+    }
 }
 
 fn is_function(node: &SyntaxNode) -> bool {
