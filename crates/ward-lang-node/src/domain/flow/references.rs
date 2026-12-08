@@ -4,7 +4,7 @@
 
 use super::accesses::Accesses;
 use super::declarations::literal_of;
-use super::syntax::{has_token, is_assignment, is_keyword, names_in, simple_target};
+use super::syntax::{body, has_token, is_assignment, is_keyword, names_in, simple_target};
 use crate::domain::syntax::{parts, text};
 use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{AccessKind, SyntaxNode, VariableAccess};
@@ -38,7 +38,8 @@ impl Accesses {
         }
     }
 
-    /// A property reads the variable it names when it is shorthand; a keyed one reads its value.
+    /// A property reads the variable it names when it is shorthand; a keyed one reads its value; a
+    /// method, getter or setter captures the outer variables it names.
     pub(super) fn property_assignment(
         &mut self,
         node: &SyntaxNode,
@@ -47,7 +48,8 @@ impl Accesses {
         let inner = parts(node);
         if has_token(&inner, ":") {
             self.walk(inner[inner.len() - 1], found);
-        } else if inner.len() == 1 && METHODS.contains(&inner[0].kind.as_str()) {
+        } else if inner.len() == 1 && METHODS.contains(&inner[0].kind.as_str()) || body(node).is_some() {
+            // The JavaScript grammar puts a method's body right under its property.
             self.captures(node, found);
         } else {
             self.walk_children(node, found);
