@@ -6,7 +6,7 @@ description: Run configured quality gates.
 `ward check` runs the quality gates configured in `ward.toml` and reports the result.
 
 ```sh
-ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info] [--output <path>] [--profile <name>[,...]] [--gate <name>[,...]] [--path <path>] [--fail-fast] [--offline] [--jobs <n>|auto] [--learn-after <n>] [--max-findings <n>]
+ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info] [--output <path>] [--profile <name>[,...]] [--gate <name>[,...]] [--path <path>] [--fail-fast] [--offline] [--jobs <n>|auto] [--learn-after <n>] [--max-findings <n>] [--timings] [--trace-file <path>]
 ```
 
 ## Options
@@ -25,6 +25,8 @@ ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info]
 | `--max-findings <n>` | List at most `n` findings per gate, in every format; `0` lists all. A negative value is a usage error. Overrides `max-findings` in [ward.toml](/configuration/ward-toml/#listed-findings). The full count stays in the summary. | `50` |
 | `--learn-after <n>` | Record recurring rule findings after `n` occurrences. Must be at least `1`. See [Learning](#learning). | off |
 | `--offline` | Make no network request. The [`vulnerabilities`](/configuration/vulnerabilities/) check then reads its stored databases, and ends with an execution error that names `ward vulnerabilities update` when one is missing, stale or corrupt. Other gates are not affected. The [`dependency-trust`](/configuration/dependency-trust/) check asks no registry and is reported as not verified. The [update check](/reference/environment-variables/#update-check) is skipped too. | off |
+| `--timings` | At the end, print on stderr the time per phase of the `ward` check, its slowest rules and its slowest files. See [Where the time goes](#where-the-time-goes). | off |
+| `--trace-file <path>` | Write a trace of the `ward` check to `<path>`, relative to the current directory. See [Where the time goes](#where-the-time-goes). | off |
 | `--verbose` | Print diagnostics to stderr. See [Verbose diagnostics](#verbose-diagnostics). | off |
 
 An invalid option value is a usage error and produces no partial report.
@@ -97,6 +99,53 @@ whether or not stderr is a terminal and without `--verbose`:
 
 The warning comes while the rule still runs, as soon as another file is done, so a run that seems
 stuck names where it is. It holds no source text.
+
+### Where the time goes
+
+`--timings` ends stderr with a table of where the `ward` check spent its time:
+
+```text
+ward: timings
+   seconds  phase
+      0.00  type facts
+      0.08  discovery
+      0.86  project index
+      1.39  taint preparation
+     26.09  rules
+      0.48    parse (summed over threads)
+      0.10  project rules
+      0.00  report
+  files: 1156 analysed, 0 from the cache, on 4 threads
+   seconds  files  slowest rules
+      6.40   1046  ward:java/command-injection
+      2.15   1046  ward:java/path-injection
+   seconds  slowest files
+      1.37  src/main/java/shop/Orders.java
+      0.79  src/main/java/shop/Payments.java (cached)
+```
+
+A phase is wall time: `discovery` lists and reads the source files, `type facts` reads the
+project's classes, `project index` builds what each language knows of the other files,
+`taint preparation` reads the graphs of the files that taint rules follow calls into, `rules` runs
+the rules on every file over `--jobs` threads, `project rules` runs the rules over the whole project
+(unused code, cycles, duplicates) and `report` writes the report. `parse` is the parse time of the
+files summed over the threads, and a rule's time is summed over the files it ran on. A file read
+from the `.ward` cache counts as `from the cache` and is marked `(cached)`, so a cold run and a
+cached one can be compared. When several `ward` checks run, their phases add up.
+
+`--trace-file <path>` writes the same run as a trace in the Chrome trace event format, which
+[ui.perfetto.dev](https://ui.perfetto.dev) and `chrome://tracing` open: one span per phase, per
+file and per rule on a file, on the thread that ran it, so the trace shows how the work spreads over
+`--jobs`. A file span names the path and whether the file came from the cache (`"cached": true`); the parse and rule spans of a file lie inside it. Ward exits with
+`2` when it cannot write the file.
+
+```console
+ward check --gate ward --timings --trace-file ward-trace.json
+```
+
+Both options leave stdout alone (with `--format json` it stays pure JSON) and hold paths, rule ids
+and times only: no source text, configuration, environment or process output. Without them Ward
+records nothing.
 
 The findings of the `ward` check, their order, the report and its `.ward` cache are the same for
 every `--jobs` value, and a cache written with one value is read with any other. Only the
@@ -315,6 +364,6 @@ lists the CI steps that prevent these failures.
 |---|---|
 | `0` | All selected gates passed. |
 | `1` | At least one gate failed. |
-| `2` | Ward could not run, for example because of invalid usage, invalid configuration, or an unwritable `--output` file. |
+| `2` | Ward could not run, for example because of invalid usage, invalid configuration, an unwritable `--output` file, or a `--trace-file` that cannot be written. |
 
 See [exit codes](/reference/exit-codes/) for every command.

@@ -31,6 +31,11 @@ pub(super) fn analyze_unit(
     {
         let Some(compiled) = &rule.rule else { continue };
         let id = compiled.definition().id();
+        if !tree.is_parsed() {
+            time(file_work, unit.path(), FilePhase::Parse, "parse", || {
+                tree.get(unit, frontend, &mut collector);
+            });
+        }
         time(file_work, unit.path(), FilePhase::Analysis, id, || {
             if let Some(root) = tree.get(unit, frontend, &mut collector) {
                 let wants = matches!(

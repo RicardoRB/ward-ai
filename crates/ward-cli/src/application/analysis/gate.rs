@@ -91,22 +91,28 @@ impl AnalysisGate {
         let (architecture, typed) = extras;
         let toolkit = &self.toolkit;
         let names: BTreeSet<String> = toolkit.frontends.iter().flat_map(|support| support.manifests().iter().cloned()).collect();
-        // Each language's analyses also know the classes and names the other files declare.
-        let files = self.sources.manifests(root, &names);
-        let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| with_types(support, typed).for_units(units, &files)).collect();
-        let dependencies: Vec<DependencySupport> = toolkit.dependencies.iter().flat_map(|adapters| adapters.for_project(root, units)).collect();
+        let (files, frontends, dependencies) = toolkit.engine.phase("project index", || {
+            // Each language's analyses also know the classes and names the other files declare.
+            let files = self.sources.manifests(root, &names);
+            let frontends: Vec<FrontendSupport> = toolkit.frontends.iter().map(|support| with_types(support, typed).for_units(units, &files)).collect();
+            let dependencies: Vec<DependencySupport> = toolkit.dependencies.iter().flat_map(|adapters| adapters.for_project(root, units)).collect();
+            (files, frontends, dependencies)
+        });
         let engine = toolkit.engine.clone().with_dependencies(dependencies.clone());
         let cache = toolkit.caches.open(root);
         let cached = engine.run_cached(units, &frontends, rules, cache.as_ref(), &project_version(&toolkit.version, &frontends));
         log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
         let run = cached.result;
-        let mut findings = run.findings().to_vec();
-        findings.extend(engine.run_project_with_files(units, &frontends, rules, project));
-        // The architecture rules read only the dependency edges, so only the symbols pass gets them.
-        let symbols: Vec<RuleDefinition> = rules.iter().cloned().chain(self.architecture_rules()).chain(general_rules(architecture)).collect();
-        let (symbol_findings, architecture_errors) = engine.run_symbols_checked(units, &frontends, &dependencies, &symbols, &files);
-        findings.extend(symbol_findings);
-        findings.extend(engine.run_duplicates(units, &frontends, rules));
+        let (findings, architecture_errors) = engine.phase("project rules", || {
+            let mut findings = run.findings().to_vec();
+            findings.extend(engine.run_project_with_files(units, &frontends, rules, project));
+            // The architecture rules read only the dependency edges, so only the symbols pass gets them.
+            let symbols: Vec<RuleDefinition> = rules.iter().cloned().chain(self.architecture_rules()).chain(general_rules(architecture)).collect();
+            let (symbol_findings, architecture_errors) = engine.run_symbols_checked(units, &frontends, &dependencies, &symbols, &files);
+            findings.extend(symbol_findings);
+            findings.extend(engine.run_duplicates(units, &frontends, rules));
+            (findings, architecture_errors)
+        });
         let mut findings = RuleEngine::without_declared(findings, units, &frontends);
         findings.sort_by(finding_order);
         findings.dedup();
@@ -184,12 +190,14 @@ impl QualityGate for AnalysisGate {
         };
         let rules: Vec<RuleDefinition> = set.rules().iter().filter(|rule| rule.capability() != RuleCapability::Text && self.in_scope(rule)).cloned().collect();
         log::debug!("event=ward-gate rules={}", rules.len());
-        let typed = match self.type_facts(&project.root) {
+        let typed = match self.toolkit.engine.phase("type facts", || self.type_facts(&project.root)) {
             Ok(typed) => typed,
             Err(problem) => return results::configuration_error(&self.name, &[problem]),
         };
-        let read = self.sources.read(&project.root, &self.toolkit.languages());
-        let files = read.and_then(|units| Ok((units, self.project_files(&project.root)?)));
+        let files = self.toolkit.engine.phase("discovery", || {
+            let read = self.sources.read(&project.root, &self.toolkit.languages());
+            read.and_then(|units| Ok((units, self.project_files(&project.root)?)))
+        });
         match files {
             Ok((units, manifests)) => results::result(&self.name, &self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed)), &rules),
             Err(error) => GateResult { summary: Some(error.0.clone()), stderr: error.0, ..GateResult::new(&self.name, GateStatus::ExecutionError) },

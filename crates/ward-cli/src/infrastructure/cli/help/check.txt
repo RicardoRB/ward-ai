@@ -1,7 +1,8 @@
-Usage: ward check [-hV] [--fail-fast] [--offline] [--verbose] [-C=<dir>]
-                  [--format=<format>] [--jobs=<n>] [--learn-after=<n>]
-                  [--max-findings=<n>] [--output=<path>]
-                  [--severity=<severity>] [--gate=<name>[,<name>...]]...
+Usage: ward check [-hV] [--fail-fast] [--offline] [--timings] [--verbose]
+                  [-C=<dir>] [--format=<format>] [--jobs=<n>]
+                  [--learn-after=<n>] [--max-findings=<n>] [--output=<path>]
+                  [--severity=<severity>] [--trace-file=<path>]
+                  [--gate=<name>[,<name>...]]...
                   [--path=<path>]... [--profile=<profiles>[,<profiles>...]]...
 Run all enabled quality gates from ward.toml.
   -C, --directory=<dir>    Run as if started in <dir> (default: current
@@ -31,6 +32,11 @@ Run all enabled quality gates from ward.toml.
       --severity=<severity>
                            Minimum finding severity: error, warning, info
                              (default: warning).
+      --timings            Print on stderr, at the end, the time per phase of
+                             the ward check, its slowest rules and files.
+      --trace-file=<path>  Write a trace of the ward check (Chrome trace
+                             event format, opens in ui.perfetto.dev) to
+                             this file.
   -V, --version            Print version information and exit.
       --verbose            Enable diagnostic logs on stderr.
 

@@ -1,7 +1,7 @@
 //! Wires the object graph of the process, explicitly: Rust has no runtime container and the
 //! 0.12.x Dagger component is explicit too.
 
-use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemManifests, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, WatchedFiles, bundled_catalog, bundled_toolkit};
+use super::analysis::{ApiCompatNativeGates, CoreNativeGates, CoverageNativeGates, DependencyNativeGates, EngineNativeGates, FileRuleSelection, FileSystemManifests, FileSystemRuleConfigurations, FileSystemSourceUnits, Locations, NativeDocuments, NativePromptScans, NativeVulnerabilityDatabases, UnavailableNativeGates, RecordedWork, RunTimings, WatchedFiles, bundled_catalog, bundled_toolkit};
 use super::cli::{self, AgentServices, DoctorServices, Environment, Services};
 use super::config::TomlConfigurationReader;
 use super::openapi::{GitRevisionFiles, OpenApiNativeGates};
@@ -36,7 +36,7 @@ use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 use std::rc::Rc;
 use std::sync::Arc;
-use ward_analysis_api::domain::port::WorkLimit;
+use ward_analysis_api::domain::port::{FileWork, WorkLimit};
 use ward_analysis_engine::domain::format::{FormatterEntry, FormatterRegistry};
 use ward_frontend::infrastructure::format::csharp::{CSharpFormatSyntax, CSharpFormatter};
 use ward_frontend::infrastructure::format::java::{JavaFormatSyntax, JavaFormatter};
@@ -77,11 +77,14 @@ pub fn run_process() -> i32 {
     let documents = NativeDocuments::new(locations.clone(), env!("CARGO_PKG_VERSION"));
     let dependencies = DependencyNativeGates::new(Rc::clone(&configurations), Rc::clone(&mode), Rc::new(FileSystemProjectDiscovery), locations, env!("CARGO_PKG_VERSION"), Box::new(UnavailableNativeGates));
     let rules = RulesService::new(bundled_catalog().0, Rc::clone(&configurations), Box::new(FileRuleSelection));
+    let watched: Arc<dyn FileWork> = Arc::new(WatchedFiles::new(std::io::stderr().is_terminal()));
+    let timings = run_timings(&args, &environment, &watched);
+    let timing: Arc<dyn FileWork> = timings.as_ref().map_or_else(|| Arc::clone(&watched), |(work, _)| Arc::clone(work) as Arc<dyn FileWork>);
     let mut toolkit = bundled_toolkit();
     toolkit.engine = toolkit
         .engine
         .with_work_limit(Arc::new(work_limit(&args, &environment)))
-        .with_file_work(Arc::new(WatchedFiles::new(std::io::stderr().is_terminal())));
+        .with_file_work(Arc::clone(&timing));
     let toolkit = Rc::new(toolkit);
     let core = CoreNativeGates::new(executor.clone(), Rc::clone(&configurations), Box::new(dependencies));
     let api_compat = ApiCompatNativeGates::new(Box::new(core));
@@ -103,10 +106,22 @@ pub fn run_process() -> i32 {
     let agents = agent_services(&executor);
     let doctor = doctor_services(&executor);
     let init = init_service(&executor);
-    let services = Services { agents, doctor, init, terminal: Box::new(PosixRawTerminal), check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned() };
+    let services = Services { agents, doctor, init, terminal: Box::new(PosixRawTerminal), check, prompts, documents: Box::new(documents), vulnerabilities: Box::new(NativeVulnerabilityDatabases::new(env!("CARGO_PKG_VERSION"))), quality_loop, rules, format, sink: Box::new(FileReportSink), version: env!("CARGO_PKG_VERSION").to_owned(), timing };
     cli::logging::install();
     // Unlocked streams: a worker thread that logs would wait forever on a lock held for the whole run.
-    cli::run(&args, &environment, &services, &mut std::io::stdout(), &mut std::io::stderr())
+    let code = cli::run(&args, &environment, &services, &mut std::io::stdout(), &mut std::io::stderr());
+    timings.map_or(code, |(_, timings)| timings.finish(code, &mut std::io::stderr()))
+}
+
+/// The recorder of `ward check --timings` and `--trace-file`, in front of `watched`; none without
+/// either option, so a plain run pays nothing for them.
+fn run_timings(args: &[String], environment: &Environment, watched: &Arc<dyn FileWork>) -> Option<(Arc<RecordedWork>, RunTimings)> {
+    let cli::Action::Check(check) = cli::parse(args, environment.jobs.as_deref()).action else { return None };
+    if !check.timings && check.trace_file.is_none() {
+        return None;
+    }
+    let work = Arc::new(RecordedWork::new(Arc::clone(watched)));
+    Some((Arc::clone(&work), RunTimings::new(work, check.timings, check.trace_file)))
 }
 
 /// The threads of `--jobs` (or `$WARD_JOBS`) for `ward check`, all cores for `auto`, its default;

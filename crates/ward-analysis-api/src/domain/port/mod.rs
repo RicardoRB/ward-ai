@@ -11,5 +11,5 @@ pub use analysis::{
     ProjectContext, ScopeAnalysis, SuppressionDeclared, TypeFacts, TypeResolver,
 };
 pub use failure::AnalysisFailed;
-pub use work::{FileWork, FilePhase, UntimedFileWork, time};
+pub use work::{FileWork, FilePhase, UntimedFileWork, phase, time};
 pub use work_limit::WorkLimit;

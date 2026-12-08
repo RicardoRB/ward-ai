@@ -38,6 +38,7 @@ mod swift;
 mod swift_functions;
 mod unavailable;
 mod vulnerability_databases;
+mod timings;
 mod xcode_test_gate;
 
 pub use api_compat_gates::ApiCompatNativeGates;
@@ -50,6 +51,7 @@ pub use engine_gates::EngineNativeGates;
 pub use manifests::FileSystemManifests;
 pub use file_cache::FileAnalysisCaches;
 pub use file_watch::WatchedFiles;
+pub use timings::{RecordedWork, RunTimings};
 pub use node_dependencies::NodeDependencyAdapters;
 pub use jvm_types::JvmTypeFactsAdapters;
 pub use node_types::NodeTypeFactsAdapters;

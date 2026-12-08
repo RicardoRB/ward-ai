@@ -1,5 +1,7 @@
 //! Times the work of a file, when the caller wants it timed.
 
+use std::time::Instant;
+
 /// The phase of the work on a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FilePhase {
@@ -22,8 +24,20 @@ pub trait FileWork: Send + Sync {
     /// A run over `files` files starts.
     fn begin(&self, _files: usize) {}
 
-    /// The work on the file at `path` is done, read from the cache or analysed.
-    fn done(&self, _path: &str) {}
+    /// The work on the file at `path`, started at `started` on this thread, is done: read from the
+    /// cache when `cached`, else analysed.
+    fn done(&self, _path: &str, _started: Instant, _cached: bool) {}
+
+    /// The phase `name` of the run, started at `started` on this thread, is done.
+    fn phase(&self, _name: &str, _started: Instant) {}
+}
+
+/// Runs `work` as the phase `name` of the run, telling `file_work` when it is done.
+pub fn phase<T>(file_work: &dyn FileWork, name: &str, work: impl FnOnce() -> T) -> T {
+    let started = Instant::now();
+    let value = work();
+    file_work.phase(name, started);
+    value
 }
 
 /// Runs `work` through `file_work` and returns what it returns, or none when `file_work` did not

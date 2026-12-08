@@ -95,7 +95,7 @@ impl FileWork for WatchedFiles {
         state.shown = None;
     }
 
-    fn done(&self, _path: &str) {
+    fn done(&self, _path: &str, _started: Instant, _cached: bool) {
         let mut state = self.state();
         state.done += 1;
         self.name_slow(&mut state, None);
@@ -128,8 +128,8 @@ mod tests {
         watched.run("A.java", FilePhase::Analysis, "ward:java/quick", &mut || {});
         watched.run("B.java", FilePhase::Analysis, "ward:java/slow", &mut || std::thread::sleep(Duration::from_millis(30)));
         watched.run("B.java", FilePhase::Analysis, "ward:java/slow", &mut || std::thread::sleep(Duration::from_millis(30)));
-        watched.done("A.java");
-        watched.done("B.java");
+        watched.done("A.java", Instant::now(), false);
+        watched.done("B.java", Instant::now(), false);
         let state = watched.state();
         assert_eq!(state.named, BTreeSet::from([("B.java".to_owned(), "ward:java/slow".to_owned())]));
         assert_eq!((state.done, state.total), (2, 2));
@@ -143,7 +143,7 @@ mod tests {
         std::thread::scope(|scope| {
             scope.spawn(|| watched.run("Long.java", FilePhase::Parse, "", &mut || std::thread::sleep(Duration::from_millis(200))));
             std::thread::sleep(Duration::from_millis(50));
-            watched.done("Short.java");
+            watched.done("Short.java", Instant::now(), true);
             assert!(watched.state().named.contains(&("Long.java".to_owned(), "parse".to_owned())));
         });
     }

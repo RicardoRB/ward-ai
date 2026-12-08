@@ -8,9 +8,10 @@ use super::unit_run::analyze_unit;
 use crate::domain::rule::{ProjectFiles, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::time::Instant;
 use ward_analysis_api::domain::ir::{AnalysisFinding, SourceUnit};
 use ward_analysis_api::domain::port::{
-    AnalysisCache, DependencySupport, FileWork, UntimedFileWork, WorkLimit,
+    AnalysisCache, DependencySupport, FileWork, UntimedFileWork, WorkLimit, phase,
 };
 
 /// Runs rules only where the frontend of their language provides the capability. A unit or rule
@@ -64,6 +65,11 @@ impl RuleEngine {
         self
     }
 
+    /// Runs `work` as the phase `name` of the run, timed like the files when the caller wants it.
+    pub fn phase<T>(&self, name: &str, work: impl FnOnce() -> T) -> T {
+        phase(self.file_work.as_ref(), name, work)
+    }
+
     /// The limit of the threads that analyse units.
     #[must_use]
     pub fn limit(&self) -> &WorkLimit {
@@ -85,10 +91,13 @@ impl RuleEngine {
         let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
         let related = self.related(units, frontends, rules);
         self.file_work.begin(units.len());
-        let runs = self.limit.map(units, |unit| {
-            let run = analyze_unit(unit, &support, &prepared, self.file_work.as_ref(), &related);
-            self.file_work.done(unit.path());
-            run
+        let runs = phase(self.file_work.as_ref(), "rules", || {
+            self.limit.map(units, |unit| {
+                let started = Instant::now();
+                let run = analyze_unit(unit, &support, &prepared, self.file_work.as_ref(), &related);
+                self.file_work.done(unit.path(), started, false);
+                run
+            })
         });
         runs.into_iter().for_each(|run| collector.add_all(run));
         let result = collector.result();
@@ -141,7 +150,8 @@ impl RuleEngine {
         // analysed again.
         let related = self.related(units, frontends, rules);
         self.file_work.begin(units.len());
-        let outcomes = self.limit.map(units, |unit| {
+        let outcomes = phase(self.file_work.as_ref(), "rules", || self.limit.map(units, |unit| {
+            let started = Instant::now();
             let analyse = || {
                 analyze_unit(
                     unit,
@@ -153,9 +163,9 @@ impl RuleEngine {
             };
             let key = cache::unit_key(version, &rules_key, unit, related.digest_of(unit.path()));
             let outcome = cache::through(cache, &key, analyse);
-            self.file_work.done(unit.path());
+            self.file_work.done(unit.path(), started, outcome.1);
             outcome
-        });
+        }));
         let cached = outcomes.iter().filter(|(_, hit)| *hit).count();
         let analyzed = outcomes.len() - cached;
         log::debug!("event=cache-run analyzed={analyzed} cached={cached}");
@@ -180,7 +190,9 @@ impl RuleEngine {
             .iter()
             .any(|rule| rule.capability() == crate::domain::rule::RuleCapability::Taint);
         if taint {
-            Related::build(units, frontends, &self.dependencies)
+            phase(self.file_work.as_ref(), "taint preparation", || {
+                Related::build(units, frontends, &self.dependencies)
+            })
         } else {
             Related::default()
         }

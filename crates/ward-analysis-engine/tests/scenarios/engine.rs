@@ -376,14 +376,18 @@ fn a_finding_that_the_other_files_declare_acceptable_is_dropped() {
     assert_eq!(kept, result.findings());
 }
 
-/// Counts the rules it times, the files it is told are done and the files of the run.
+/// Counts the rules it times, the files it is told are done, the files of the run and the files
+/// parsed, and keeps the names of the phases.
 #[derive(Default)]
-struct Timer(AtomicUsize, AtomicUsize, AtomicUsize);
+struct Timer(AtomicUsize, AtomicUsize, AtomicUsize, AtomicUsize, std::sync::Mutex<Vec<String>>);
 
 impl FileWork for Timer {
     fn run(&self, _path: &str, phase: FilePhase, _label: &str, work: &mut dyn FnMut()) {
-        assert_eq!(phase, FilePhase::Analysis);
-        self.0.fetch_add(1, Ordering::SeqCst);
+        if phase == FilePhase::Analysis {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        } else {
+            self.3.fetch_add(1, Ordering::SeqCst);
+        }
         work();
     }
 
@@ -391,8 +395,12 @@ impl FileWork for Timer {
         self.2.store(files, Ordering::SeqCst);
     }
 
-    fn done(&self, _path: &str) {
+    fn done(&self, _path: &str, _started: std::time::Instant, _cached: bool) {
         self.1.fetch_add(1, Ordering::SeqCst);
+    }
+
+    fn phase(&self, name: &str, _started: std::time::Instant) {
+        self.4.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(name.to_owned());
     }
 }
 
@@ -419,6 +427,8 @@ fn many_threads_give_the_serial_result_and_every_rule_on_every_file_is_timed() {
     assert_eq!(result.findings().len(), 48);
     assert_eq!(timer.0.load(Ordering::SeqCst), 48);
     assert_eq!((timer.1.load(Ordering::SeqCst), timer.2.load(Ordering::SeqCst)), (24, 24), "every file is done once");
+    assert_eq!(timer.3.load(Ordering::SeqCst), 24, "every file is parsed once, timed apart from its rules");
+    assert_eq!(*timer.4.lock().unwrap_or_else(std::sync::PoisonError::into_inner), ["rules"]);
 }
 
 #[test]

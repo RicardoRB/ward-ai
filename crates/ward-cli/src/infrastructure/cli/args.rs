@@ -89,6 +89,10 @@ pub struct CheckArgs {
     pub offline: bool,
     pub output: Option<PathBuf>,
     pub max_findings: Option<i32>,
+    /// `--timings`: the time per phase, rule and file on stderr at the end.
+    pub timings: bool,
+    /// `--trace-file`: where to write the trace of the run.
+    pub trace_file: Option<PathBuf>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -243,12 +247,13 @@ const VERBOSE: &str = "--verbose";
 
 static ROOT_OPTIONS: [Opt; 3] = [flag(HELP, Some('h')), flag(VERSION, Some('V')), flag(VERBOSE, None)];
 
-static CHECK_OPTIONS: [Opt; 14] = [
+static CHECK_OPTIONS: [Opt; 16] = [
     flag(HELP, Some('h')),
     flag(VERSION, Some('V')),
     flag(VERBOSE, None),
     flag("--fail-fast", None),
     flag("--offline", None),
+    flag("--timings", None),
     one("--directory", Some('C'), "<dir>", Convert::Text),
     one("--format", None, "<format>", Convert::Format),
     one("--severity", None, "<severity>", Convert::Severity),
@@ -256,6 +261,7 @@ static CHECK_OPTIONS: [Opt; 14] = [
     one("--learn-after", None, "<n>", Convert::LearnAfter),
     one("--max-findings", None, "<n>", Convert::MaxFindings),
     one("--output", None, "<path>", Convert::Text),
+    one("--trace-file", None, "<path>", Convert::Text),
     many("--gate", "<name>"),
     many("--path", "<path>"),
 ];
@@ -897,6 +903,8 @@ fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, St
         offline: found.has("--offline"),
         output: found.last("--output").map(PathBuf::from),
         max_findings: found.last("--max-findings").and_then(|v| parse_max_findings(v).ok()),
+        timings: found.has("--timings"),
+        trace_file: found.last("--trace-file").map(PathBuf::from),
     })
 }
 
@@ -1028,7 +1036,10 @@ mod tests {
         assert_eq!((args.learn_after, args.max_findings, args.jobs), (Some(3), Some(0), 0));
         let plain = check("check");
         assert_eq!((plain.format, plain.severity, plain.jobs), (Format::Text, SeverityThreshold::Warning, 0), "auto by default");
-        assert_eq!(parse(&words("check"), Some("4")).action, Action::Check(CheckArgs { jobs: 4, ..plain }));
+        assert_eq!(parse(&words("check"), Some("4")).action, Action::Check(CheckArgs { jobs: 4, ..plain.clone() }));
+        let timed = check("check --timings --trace-file run.json");
+        assert_eq!((timed.timings, timed.trace_file), (true, Some(PathBuf::from("run.json"))));
+        assert_eq!((plain.timings, plain.trace_file), (false, None));
     }
 
     #[test]

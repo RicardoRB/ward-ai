@@ -7,7 +7,7 @@ use ward_analysis_api::application::{CachedScopes, CachedTypeFacts, LastScopes, 
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{
     AnalysisFailed, FilePhase, FileWork, LanguageFrontend, NoScopes, ParseResult, ProjectContext,
-    ScopeAnalysis, TypeFacts, UntimedFileWork, WorkLimit, time,
+    ScopeAnalysis, TypeFacts, UntimedFileWork, WorkLimit, phase, time,
 };
 use ward_analysis_api::domain::scope::UnitScopes;
 use ward_analysis_api::domain::types::{FactKind, SpanFacts, TypeRef, UnitTypeFacts};
@@ -189,6 +189,10 @@ impl FileWork for Recording {
         self.0.lock().unwrap().push(format!("{path} {phase:?} {label}"));
         work();
     }
+
+    fn phase(&self, name: &str, _started: std::time::Instant) {
+        self.0.lock().unwrap().push(format!("phase {name}"));
+    }
 }
 
 struct Skipping;
@@ -204,6 +208,9 @@ fn timed_work_returns_its_value_through_the_file_work() {
     assert_eq!(recording.0.lock().unwrap().as_slice(), ["a.py Parse parse"]);
     assert_eq!(time(&UntimedFileWork, "a", FilePhase::Analysis, "x", || "v"), Some("v"));
     assert_eq!(time(&Skipping, "a", FilePhase::Analysis, "x", || 1), None);
+    assert_eq!(phase(&recording, "discovery", || 5), 5);
+    assert_eq!(recording.0.lock().unwrap().last().map(String::as_str), Some("phase discovery"));
+    assert_eq!(phase(&Skipping, "rules", || 6), 6, "a phase runs whatever the file work does");
     let mut waited = false;
     UntimedFileWork.waiting(&mut || waited = true);
     assert!(waited);

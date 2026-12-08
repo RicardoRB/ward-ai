@@ -12,6 +12,11 @@ pub(super) struct UnitTree {
 }
 
 impl UnitTree {
+    /// Whether the unit was parsed already, well or not.
+    pub(super) fn is_parsed(&self) -> bool {
+        self.parsed.is_some()
+    }
+
     pub(super) fn get(
         &mut self,
         unit: &SourceUnit,

@@ -18,6 +18,8 @@ use crate::domain::learning::LearningOutcome;
 use crate::domain::paths;
 use std::io::Write;
 use std::rc::Rc;
+use std::sync::Arc;
+use ward_analysis_api::domain::port::{FileWork, phase};
 use std::path::{Path, PathBuf};
 
 const OK: i32 = 0;
@@ -36,6 +38,8 @@ pub struct Services {
     pub format: Rc<FormatService>,
     pub sink: Box<dyn ReportSink>,
     pub version: String,
+    /// Times the phases of a run, such as the report, when `--timings` or `--trace-file` asks.
+    pub timing: Arc<dyn FileWork>,
     /// `ward integrate` and `ward hook`.
     pub agents: AgentServices,
     /// `ward doctor`.
@@ -157,7 +161,7 @@ fn run_check(check: &CheckArgs, env: &Environment, services: &Services, out: &mu
         execute(check, env, &services.check, &mut NoProgress)
     };
     match result {
-        Ok(report) => finish(check, &report, shows_text, services, out, err),
+        Ok(report) => phase(services.timing.as_ref(), "report", || finish(check, &report, shows_text, services, out, err)),
         Err(error) => {
             if check.format == Format::Json && check.output.is_none() {
                 emit(out, &format!("{}\n", json::error(&error.0)));
