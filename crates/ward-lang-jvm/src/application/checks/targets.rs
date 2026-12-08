@@ -110,6 +110,7 @@ fn ignored_result(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         results::ignored_result(
             body.optional_strings("types")?,
             body.optional_strings("return-types")?,
+            body.optional_strings("handled-by")?,
         ),
     ))))
 }

@@ -309,5 +309,6 @@ presets = ["strict"]
 body = '''
 check = "ignored-result"
 return-types = ["java.util.concurrent.Future", "java.util.concurrent.RunnableFuture", "java.util.concurrent.ScheduledFuture", "java.util.concurrent.RunnableScheduledFuture", "java.util.concurrent.CompletableFuture", "java.util.concurrent.FutureTask", "java.util.concurrent.ForkJoinTask", "com.google.common.util.concurrent.ListenableFuture", "com.google.common.util.concurrent.SettableFuture"]
+handled-by = ["whenComplete", "whenCompleteAsync", "exceptionally", "exceptionallyAsync", "exceptionallyCompose", "exceptionallyComposeAsync", "handle", "handleAsync"]
 message = "the future returned here is dropped, so a failure in the task is never seen; check it or assign it to a variable named unused"
 '''

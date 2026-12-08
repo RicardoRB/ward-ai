@@ -7,3 +7,17 @@ final class Futures {
     CompletableFuture.runAsync(task);
   }
 }
+
+final class Dropped {
+  java.util.concurrent.CompletableFuture<String> save(String s) {
+    return java.util.concurrent.CompletableFuture.completedFuture(s);
+  }
+
+  void trulyIgnored(String s) {
+    save(s);
+  }
+
+  void chained(String s) {
+    save(s).thenApply(r -> r);
+  }
+}
