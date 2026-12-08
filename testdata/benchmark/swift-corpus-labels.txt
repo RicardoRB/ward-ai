@@ -12,6 +12,7 @@ ward:swift/annotation-location | sample-food-truck/App/Store/SocialFeedPlusSetti
 ward:swift/annotation-location | alamofire/Source/Core/Session.swift:572 | tp | an attribute with arguments, or several attributes, stands on the line of the declaration
 ward:swift/annotation-location | alamofire/Tests/ConcurrencyTests.swift:538 | tp | an attribute with arguments, or several attributes, stands on the line of the declaration
 ward:swift/closure-parameter-position | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:85 | tp | the closure parameters start on the line after the opening brace
+ward:swift/comment-spacing | sample-food-truck/App/Orders/OrdersTable.swift:115 | tp | no space after the slashes
 ward:swift/comment-spacing | sample-food-truck/App/Orders/OrdersTable.swift:119 | tp | no space after the slashes
 ward:swift/complexity | alamofire/Source/Core/Request.swift:1179 | tp | a long function with many guard, if and loop branches; the count was not recomputed by hand
 ward:swift/complexity | alamofire/Source/Features/URLEncodedFormEncoder.swift:581 | tp | a long function with many guard, if and loop branches; the count was not recomputed by hand
@@ -169,9 +170,9 @@ ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/D
 ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/Store/StoreSubscriptionController.swift:103 | tp | if let groupID = groupID
 ward:swift/sorted-first-last | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:182 | tp | sorted(by:) followed by first
 ward:swift/unavailable-function | alamofire/Source/Core/Request.swift:700 | tp | a function whose body is only fatalError and that is not marked unavailable
-ward:swift/unneeded-throws-rethrows | alamofire/Source/Core/DataStreamRequest.swift:562 | un | the throws may be the signature of a protocol requirement
 ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1479 | tp | a test function that is async throws and contains no try
-ward:swift/unneeded-throws-rethrows | sample-food-truck/App/Donut/ShowTopDonutsIntent.swift:19 | un | the throws matches the signature of the protocol requirement perform
+ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1495 | tp | a test function that is async throws and contains no try
+ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1515 | tp | a test function that is async throws and contains no try
 ward:swift/untyped-error-in-catch | sample-food-truck/App/Orders/OrderDetailView.swift:107 | tp | catch let error without a cast
 ward:swift/discouraged-none-name | alamofire/Tests/BaseTestCase.swift:32 | tp | an enum case declared with the name none
 ward:swift/private-swiftui-state | sample-food-truck/App/Navigation/DetailColumn.swift:22 | tp | a @State property that is not private

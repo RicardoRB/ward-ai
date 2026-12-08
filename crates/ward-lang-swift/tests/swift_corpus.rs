@@ -160,6 +160,10 @@ fn the_corpora_give_the_committed_report() {
         .chain(&project)
         .map(|f| (f.rule_id().to_owned(), format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0))))
         .collect();
+    // `WARD_CORPUS_RULE=<id>` prints the places of one rule, to label them.
+    if let Ok(wanted) = std::env::var("WARD_CORPUS_RULE") {
+        found.iter().filter(|place| place.0 == wanted).for_each(|place| eprintln!("FINDING {} | {}", place.0, place.1));
+    }
     let failed: Vec<String> =
         result.execution_errors().iter().filter_map(|error| error.path.clone()).collect::<BTreeSet<_>>().into_iter().collect();
     let labels = labels();

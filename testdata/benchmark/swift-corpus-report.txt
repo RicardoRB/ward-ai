@@ -7,7 +7,7 @@
 # Regenerate: ./mvnw -pl ward-cli -am -Dtest=SwiftCorpusSmokeTest -Dward.corpus.swift=<dir> -Djacoco.skip=true -Dward.benchmark.write=true -Dsurefire.failIfNoSpecifiedTests=false test
 alamofire | files 101 | not analysed 0
 sample-food-truck | files 82 | not analysed 0
-rules 192 | not run (need type facts) 1 | findings 17531
+rules 192 | not run (need type facts) 1 | findings 17510
 ward:swift/abbreviation-as-word-in-name | findings 453 | labelled 3 | tp 3 | fp 0 | un 0
 ward:swift/annotation-location | findings 51 | labelled 3 | tp 3 | fp 0 | un 0
 ward:swift/anonymous-argument-in-multiline-closure | findings 126 | labelled 3 | tp 3 | fp 0 | un 0
@@ -21,7 +21,7 @@ ward:swift/catch-parameter-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:swift/class-delegate-protocol | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:swift/class-type-parameter-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:swift/closure-parameter-position | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:swift/comment-spacing | findings 12 | labelled 3 | tp 3 | fp 0 | un 0
+ward:swift/comment-spacing | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
 ward:swift/compiler-protocol-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:swift/complexity | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
 ward:swift/computed-accessors-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -174,7 +174,7 @@ ward:swift/unavailable-function | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:swift/unneeded-break-in-switch | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:swift/unneeded-override | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:swift/unneeded-synthesized-initializer | findings 4 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/unneeded-throws-rethrows | findings 17 | labelled 3 | tp 1 | fp 0 | un 2
+ward:swift/unneeded-throws-rethrows | findings 6 | labelled 3 | tp 3 | fp 0 | un 0
 ward:swift/untyped-error-in-catch | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:swift/unused-closure-parameter | findings 5 | labelled 3 | tp 3 | fp 0 | un 0
 ward:swift/unused-control-flow-label | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
