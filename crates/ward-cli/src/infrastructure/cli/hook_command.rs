@@ -115,7 +115,7 @@ fn claude_stop(event: &ClaudeEvent, directory: &Path, services: &Services, out: 
         log::info!("event=claude-stop-skipped reason=project-unchanged");
         return OK;
     }
-    let response = match services.check.check(directory, &CheckRunOptions::default(), &mut NoProgress) {
+    let response = match services.check.check(directory, &turn_options(services, directory), &mut NoProgress) {
         Err(error) => json!({ "systemMessage": failure(&error) }),
         Ok(report) if report.passed() => return OK,
         Ok(report) if event.stop_hook_active => {
@@ -129,6 +129,12 @@ fn claude_stop(event: &ClaudeEvent, directory: &Path, services: &Services, out: 
     };
     emit(out, &format!("{response}\n"));
     OK
+}
+
+/// A turn-end check names the files the turn changed, so an edited file that looks minified is
+/// analysed all the same.
+fn turn_options(services: &Services, project: &Path) -> CheckRunOptions {
+    CheckRunOptions { named: services.agents.scope.turn_files(project), ..CheckRunOptions::default() }
 }
 
 fn failure(error: &WardError) -> String {
@@ -188,7 +194,7 @@ fn payload(agents: &AgentServices) -> String {
 fn turn_end(protocol: &dyn NativeHookProtocol, event: &NativeHookInput, directory: &Path, services: &Services, out: &mut dyn Write, err: &mut dyn Write) -> Result<i32, String> {
     let mut findings = Vec::new();
     for project in services.agents.scope.turn_end_projects(directory) {
-        let report = services.check.check(&project, &CheckRunOptions::default(), &mut NoProgress).map_err(|error| error.to_string())?;
+        let report = services.check.check(&project, &turn_options(services, &project), &mut NoProgress).map_err(|error| error.to_string())?;
         collect(&mut findings, directory, &project, &report);
     }
     let Some(findings) = joined(&findings) else { return Ok(OK) };

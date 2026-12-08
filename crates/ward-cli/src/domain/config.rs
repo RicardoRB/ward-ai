@@ -67,6 +67,9 @@ pub struct AnalysisSettings {
     pub cycle_roots: Vec<String>,
     /// `[[independence]]`: per table, the modules that must not depend on each other.
     pub independence: Vec<Vec<String>>,
+    /// Not a key: the project-relative files this run names (`--path`, or edited by an agent),
+    /// which the gate analyses even when they look minified.
+    pub named: Vec<String>,
 }
 
 /// The `report`, `minimum-branches` and `max` keys of a `coverage` or `crap` check.

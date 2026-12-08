@@ -2,7 +2,7 @@
 //! findings.
 
 use crate::domain::finding::{Finding, FindingSeverity, FindingStep, GateFindings, GateSection};
-use crate::domain::gate::{GateResult, GateStatus};
+use crate::domain::gate::{GateResult, GateStatus, SkippedFile};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity};
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleExecutionError, RuleNotRun, RuleRunResult};
@@ -35,6 +35,15 @@ pub fn result(name: &str, run: &RuleRunResult, rules: &[RuleDefinition]) -> Gate
         sections: sections(run.findings(), rules),
         ..GateResult::new(name, status(run, errors))
     }
+}
+
+/// `result` with the files the gate left out, counted in its summary.
+pub fn with_skipped(result: GateResult, skipped: Vec<SkippedFile>) -> GateResult {
+    if skipped.is_empty() {
+        return result;
+    }
+    let summary = result.summary.map(|summary| format!("{summary}, {} minified file(s) skipped", skipped.len()));
+    GateResult { summary, skipped_files: skipped, ..result }
 }
 
 /// Unanalysed code is never a pass: errors, then rules that cannot run, then the findings.
@@ -152,6 +161,15 @@ fn severity(severity: AnalysisSeverity) -> FindingSeverity {
 mod tests {
     use super::*;
     use ward_analysis_api::domain::ir::{AnalysisLanguage, Confidence, FindingDetail, FlowStep, Span};
+
+    #[test]
+    fn skipped_files_are_kept_and_counted_in_the_summary() {
+        let passed = GateResult { summary: Some("2 rule(s), 0 finding(s)".to_owned()), ..GateResult::new("ward", GateStatus::Passed) };
+        let skipped = vec![SkippedFile { path: "a.min.js".to_owned(), reason: "minified" }];
+        let result = with_skipped(passed.clone(), skipped.clone());
+        assert_eq!((result.summary.as_deref(), result.skipped_files), (Some("2 rule(s), 0 finding(s), 1 minified file(s) skipped"), skipped));
+        assert_eq!(with_skipped(passed.clone(), Vec::new()), passed);
+    }
 
     fn finding(rule: &str, severity: AnalysisSeverity, file: &str, line: usize) -> AnalysisFinding {
         let detail = FindingDetail { rule_id: rule.to_owned(), severity, message: "msg".to_owned() };

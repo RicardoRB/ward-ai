@@ -178,6 +178,7 @@ fn execute(check: &CheckArgs, env: &Environment, service: &CheckService, progres
         gates: check.gates.iter().map(|g| g.trim().to_owned()).collect(),
         max_findings: check.max_findings.and_then(|max| usize::try_from(max).ok()),
         offline: check.offline,
+        named: Vec::new(),
     };
     let start = check.directory.clone().unwrap_or_else(|| env.directory.clone());
     if check.paths.is_empty() {

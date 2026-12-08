@@ -5,7 +5,8 @@ use super::ports::{ArchitectureFile, LanguageTypeFacts, ProjectManifests, RuleCo
 use crate::domain::config::WardError;
 use super::results;
 use crate::domain::config::AnalysisSettings;
-use crate::domain::gate::{GateResult, GateStatus, QualityGate};
+use crate::domain::gate::{GateResult, GateStatus, QualityGate, SkippedFile};
+use crate::domain::minified;
 use crate::domain::project::Project;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -159,6 +160,23 @@ impl AnalysisGate {
 
     /// Keeps the findings in the edited files. Execution errors and rules that did not run stay, so
     /// unanalysed code is never a pass, even outside the edited files.
+    /// The units without the minified scripts, which are left out before parsing; a script that
+    /// `--path` names, or that an agent edited, is analysed all the same.
+    fn without_minified(&self, units: Vec<SourceUnit>) -> (Vec<SourceUnit>, Vec<SkippedFile>) {
+        let (skipped, kept): (Vec<SourceUnit>, Vec<SourceUnit>) = units.into_iter().partition(|unit| self.minified(unit));
+        if !skipped.is_empty() {
+            log::info!("event=source-skipped reason={} files={}", minified::MINIFIED, skipped.len());
+        }
+        (kept, skipped.iter().map(|unit| SkippedFile { path: unit.path().to_owned(), reason: minified::MINIFIED }).collect())
+    }
+
+    fn minified(&self, unit: &SourceUnit) -> bool {
+        let script = matches!(unit.language(), AnalysisLanguage::JavaScript | AnalysisLanguage::TypeScript);
+        let name = unit.path().rsplit('/').next().unwrap_or_default();
+        let named = self.focus.iter().chain(&self.settings.named).any(|path| path == unit.path());
+        script && !named && (minified::minified_name(name) || minified::minified_text(unit.text()))
+    }
+
     fn focused(&self, findings: Vec<AnalysisFinding>) -> Vec<AnalysisFinding> {
         if self.focus.is_empty() {
             return findings;
@@ -199,7 +217,10 @@ impl QualityGate for AnalysisGate {
             read.and_then(|units| Ok((units, self.project_files(&project.root)?)))
         });
         match files {
-            Ok((units, manifests)) => results::result(&self.name, &self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed)), &rules),
+            Ok((units, manifests)) => {
+                let (units, skipped) = self.without_minified(units);
+                results::with_skipped(results::result(&self.name, &self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed)), &rules), skipped)
+            }
             Err(error) => GateResult { summary: Some(error.0.clone()), stderr: error.0, ..GateResult::new(&self.name, GateStatus::ExecutionError) },
         }
     }
@@ -463,6 +484,41 @@ mod tests {
         let kept = focused.focused(vec![finding("a.py"), finding("b.py")]);
         assert_eq!(kept.len(), 1);
         assert_eq!(kept[0].file(), Some("a.py"));
+    }
+
+    fn skipped_of(focus: &[&str], units: &[(&str, AnalysisLanguage, String)]) -> (Vec<String>, Vec<SkippedFile>) {
+        let files = (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+        let focus: Vec<String> = focus.iter().map(|path| (*path).to_owned()).collect();
+        let gate = AnalysisGate::new("ward", settings(&[], &[]), &focus, toolkit(&[]), files);
+        let units = units.iter().map(|(path, language, text)| SourceUnit::new(*path, *language, text.as_str()).expect("unit")).collect();
+        let (kept, skipped) = gate.without_minified(units);
+        (kept.iter().map(|unit| unit.path().to_owned()).collect(), skipped)
+    }
+
+    fn bundle() -> String {
+        (0..300).map(|i| format!("var a{i}=function(e,t){{return this.x(e,t)}};")).collect()
+    }
+
+    #[test]
+    fn minified_scripts_are_left_out_by_name_or_by_their_long_code_lines_and_listed() {
+        let script = "export function add(a, b) {\n  return a + b;\n}\n".to_owned();
+        let data = format!("export const PIXELS = \"{}\";\nexport function size() {{\n  return PIXELS.length;\n}}\n", "QUJD".repeat(4_000));
+        let units = [
+            ("lib/vendor.min.js", AnalysisLanguage::JavaScript, script.clone()),
+            ("dist/app.js", AnalysisLanguage::JavaScript, bundle()),
+            ("src/pixels.ts", AnalysisLanguage::TypeScript, data),
+            ("src/add.ts", AnalysisLanguage::TypeScript, script),
+            ("tool.py", AnalysisLanguage::Python, bundle()),
+        ];
+        let (kept, skipped) = skipped_of(&[], &units);
+        assert_eq!(kept, ["src/pixels.ts", "src/add.ts", "tool.py"]);
+        assert_eq!(skipped, [SkippedFile { path: "lib/vendor.min.js".to_owned(), reason: "minified" }, SkippedFile { path: "dist/app.js".to_owned(), reason: "minified" }]);
+    }
+
+    #[test]
+    fn a_minified_script_that_path_names_is_analysed() {
+        let (kept, skipped) = skipped_of(&["dist/app.js"], &[("dist/app.js", AnalysisLanguage::JavaScript, bundle())]);
+        assert_eq!((kept, skipped), (vec!["dist/app.js".to_owned()], Vec::new()));
     }
 
     fn manifest_gate(manifests: Rc<Manifests>) -> GateResult {

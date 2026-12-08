@@ -11,6 +11,7 @@ pub mod gate;
 pub mod gate_definitions;
 pub mod init;
 pub mod learning;
+pub mod minified;
 pub mod partial;
 pub mod paths;
 pub mod process;

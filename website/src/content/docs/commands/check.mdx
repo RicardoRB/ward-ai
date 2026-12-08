@@ -60,6 +60,35 @@ ward check --gate ward --path src/Foo.java
   `ward.toml`. A member that does not define it is skipped.
 - The JSON, SARIF and text reports have the same shape as for a profile run.
 
+### Minified scripts
+
+The `ward` gate leaves minified JavaScript and TypeScript files out before it parses them: a bundle
+or a vendored library is build output that nobody edits, and parsing it costs a lot of memory. A
+script is minified when either holds:
+
+- Its name ends in `.min.js`, `.min.mjs` or `.min.cjs`.
+- Most of it is long lines of code: the lines of 1,000 characters or more hold at least half of the
+  file, and they contain at least 3 code words (`function`, `return`, `=>`, `var`, `let`, `const`,
+  `this.`) per 1,000 characters. A hand-written file with one long string, data URL or table of
+  numbers has almost no code words in its long lines, so it is still analysed.
+
+Each file left out is listed: the gate summary counts them (`2 minified file(s) skipped`), the text
+report ends with a `not analysed` block that names each file and its reason and shows the command
+that brings one back, and the JSON report lists them in `skippedFiles`. The coverage gate's CRAP
+scores leave the same files out.
+
+Only minified files that nobody named or edited are left out. A file is always analysed, even when
+it looks minified, when:
+
+- `--path` names it: `ward check --gate ward --path public/app.js` is an explicit request for that
+  file.
+- An agent edited it. The [`ward hook`](/commands/hook/) runs treat the file of each edit event, and
+  at the end of the turn every file the turn changed (as `git status` lists it), as named, so a dense
+  one-line file is no way past the gate.
+
+There is no setting that brings such files back in every run: rename the file so it no longer ends
+in `.min.js`, or keep it in its readable form.
+
 ### Parallel analysis
 
 The checks run one after another, in the order of `ward.toml`. The `ward` check analyzes its files

@@ -69,6 +69,15 @@ pub struct GateResult {
     pub warnings: Option<u32>,
     pub findings: GateFindings,
     pub sections: Vec<GateSection>,
+    /// The files the gate left out without analysing them, such as minified scripts.
+    pub skipped_files: Vec<SkippedFile>,
+}
+
+/// A file a gate left out, with the reason the reports give.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SkippedFile {
+    pub path: String,
+    pub reason: &'static str,
 }
 
 impl GateResult {
@@ -90,6 +99,7 @@ impl GateResult {
             warnings: None,
             findings: GateFindings::default(),
             sections: Vec::new(),
+            skipped_files: Vec::new(),
         }
     }
 

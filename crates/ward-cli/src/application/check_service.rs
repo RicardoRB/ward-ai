@@ -23,6 +23,21 @@ pub struct CheckRunOptions {
     pub max_findings: Option<usize>,
     /// `--offline`: no network request.
     pub offline: bool,
+    /// The files an agent edited: analysed even when they look minified, as `--path` names them.
+    pub named: Vec<PathBuf>,
+}
+
+/// `selected` with `files` named in every check, relative to `root`.
+fn naming(selected: WardConfiguration, root: &Path, files: &[PathBuf]) -> WardConfiguration {
+    if files.is_empty() {
+        return selected;
+    }
+    let named: Vec<String> = files.iter().map(|file| paths::reported(root, &paths::normalize(file))).collect();
+    let checks = selected.checks.into_iter().map(|mut check| {
+        check.analysis.named.extend(named.iter().cloned());
+        check
+    });
+    WardConfiguration { checks: checks.collect(), ..selected }
 }
 
 /// Caps the findings each gate lists; 0 lists all.
@@ -128,6 +143,7 @@ impl CheckService {
         let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &options.profiles, &options.gates)? else {
             return Ok(CheckReport::new(project.clone(), Vec::new()));
         };
+        let selected = naming(selected, &project.root, &options.named);
         self.verify(project, selected.checks.iter())?;
         let gates = self.factory.create(&selected, &[]);
         let results = runner::run(project, &gates, options.fail_fast, progress);
@@ -181,6 +197,8 @@ impl CheckService {
         } else {
             PartialCheckPlan::create(&project.root, &selected.checks, paths, self.existence.as_ref())
         };
+        let named: Vec<PathBuf> = paths.iter().chain(&options.named).cloned().collect();
+        let selected = naming(selected, &project.root, &named);
         self.verify(&project, selected.checks.iter().filter(|check| !skipped(check, &plan)))?;
         let gates = self.partial_gates(&selected, &plan);
         let results = runner::run(&project, &gates, options.fail_fast, progress);

@@ -84,6 +84,10 @@ fn check(result: &GateResult, threshold: SeverityThreshold) -> Value {
     map.insert("findingsTotal".to_owned(), json!(visible.total));
     map.insert("findingsHidden".to_owned(), json!(visible.hidden));
     map.insert("findingsTruncated".to_owned(), json!(visible.truncated));
+    if !result.skipped_files.is_empty() {
+        let skipped: Vec<Value> = result.skipped_files.iter().map(|file| json!({ "file": file.path, "reason": file.reason })).collect();
+        map.insert("skippedFiles".to_owned(), Value::Array(skipped));
+    }
     if let Some(scope) = result.scope {
         map.insert("scope".to_owned(), json!(scope.label()));
     }
@@ -162,6 +166,14 @@ mod tests {
              \"summary\":\"PASSED\",\"findings\":[],\"findingsTotal\":0,\"findingsHidden\":0,\"findingsTruncated\":false}],\
              \"policies\":[{\"name\":\"all-gates-pass\",\"passed\":true,\"message\":\"Policy passed.\"}]}"
         );
+    }
+
+    #[test]
+    fn the_files_a_gate_skipped_are_listed_with_their_reason() {
+        let skipped = vec![crate::domain::gate::SkippedFile { path: "dist/app.min.js".to_owned(), reason: "minified" }];
+        let passed = GateResult { skipped_files: skipped, ..GateResult::new("ward", GateStatus::Passed) };
+        let json = render(&report(vec![passed]), false, false, SeverityThreshold::Warning, None);
+        assert!(json.contains("\"findingsTruncated\":false,\"skippedFiles\":[{\"file\":\"dist/app.min.js\",\"reason\":\"minified\"}]}"), "{json}");
     }
 
     #[test]
