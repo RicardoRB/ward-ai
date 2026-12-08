@@ -12,12 +12,12 @@ mod statements;
 mod types;
 mod walk;
 
-pub use globals::{comment_globals, test_globals};
+pub use globals::{comment_globals, flow_declarations, test_globals};
 use imports::ImportScan;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use walk::Walk;
-use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::{BuiltinNames, ScopeAnalysis};
 use ward_analysis_api::domain::scope::{
     BUILTIN_ID, BindingFlag, BindingKind, ClassScopes, ImportOrigin, ScopeBuilder, UnitScopes,
@@ -53,6 +53,9 @@ impl ScopeAnalysis for NodeScopes {
         let mut builder = ScopeBuilder::new(tree.span, ClassScopes::Visible);
         let mut globals = comment_globals(unit.text());
         globals.extend(test_globals(unit.path()));
+        if unit.language() == AnalysisLanguage::JavaScript {
+            globals.extend(flow_declarations(unit.text()));
+        }
         for name in &globals {
             builder.declare_in(
                 BUILTIN_ID,

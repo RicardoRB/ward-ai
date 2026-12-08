@@ -1,5 +1,6 @@
 //! The names a file declares without a declaration the walk can see: those of a `/* global */`
-//! comment, and the globals of the test frameworks in a test file.
+//! comment, those of a Flow `declare` statement, and the globals of the test frameworks in a test
+//! file.
 
 use std::collections::BTreeSet;
 
@@ -151,6 +152,35 @@ fn is_identifier(name: &str) -> bool {
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
 }
 
+/// The kinds of a Flow `declare` statement that name a value.
+const DECLARED_VALUES: [&str; 5] = ["var", "let", "const", "function", "class"];
+
+/// The names the Flow `declare var|let|const|function|class name` statements of `text` declare,
+/// `declare export` and `declare export default` included: the type stripper blanks the statements,
+/// so the tree does not show them. A statement counts when `declare` starts its line.
+#[must_use]
+pub fn flow_declarations(text: &str) -> BTreeSet<String> {
+    text.lines().filter_map(|line| declared_name(line.trim_start())).collect()
+}
+
+fn declared_name(line: &str) -> Option<String> {
+    let mut words = line
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '$'))
+        .filter(|word| !word.is_empty());
+    if words.next()? != "declare" {
+        return None;
+    }
+    let mut kind = words.next()?;
+    if kind == "export" {
+        kind = words.next()?;
+        if kind == "default" {
+            kind = words.next()?;
+        }
+    }
+    let name = words.next()?;
+    (DECLARED_VALUES.contains(&kind) && is_identifier(name)).then(|| name.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -163,6 +193,18 @@ mod tests {
             ["a", "b", "e"].map(str::to_owned)
         );
         assert!(comment_globals("/* globalist a */").is_empty());
+    }
+
+    #[test]
+    fn a_flow_declare_statement_declares_its_value_name() {
+        let text = "declare function helper(x: number): number;\n  declare var __FLAG__: boolean;\n\
+                    declare class Foo { m(): void }\ndeclare export function later(): void;\n\
+                    declare module.exports: { r: number };\ndeclare type T = number;\n\
+                    const declared = declare(x);\n";
+        assert_eq!(
+            flow_declarations(text).into_iter().collect::<Vec<_>>(),
+            ["Foo", "__FLAG__", "helper", "later"].map(str::to_owned)
+        );
     }
 
     #[test]
