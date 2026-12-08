@@ -166,3 +166,12 @@ fn a_generic_parameter_may_be_constrained_to_any() {
     );
     rejected("func prepend<Cell: Item(x: Int) {}\n");
 }
+
+#[test]
+fn a_subscript_label_may_start_with_an_underscore() {
+    let text = "struct Store2 {\n  subscript(_case path: Int) -> Int? { nil }\n  func get(path: Int) -> Int? {\n    return self[_case: path]\n  }\n}\n";
+    assert_eq!(texts(text, "Identifier").iter().filter(|t| *t == "_case").count(), 2);
+    assert_eq!(shapes(text, "function_call_argument"), [["label_identifier", "':'", "expression"]]);
+    rejected("struct S {\n  func get(path: Int) -> Int? {\n    return self[_case: path\n  }\n}\n");
+}
+
