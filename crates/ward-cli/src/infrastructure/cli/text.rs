@@ -86,7 +86,14 @@ pub fn summary(report: &CheckReport, threshold: SeverityThreshold, learning: Opt
     for result in report.results.iter().filter(|r| !matches!(r.status, GateStatus::Passed | GateStatus::Skipped)) {
         text.push_str(&failure(result, threshold));
     }
+    report.results.iter().filter(|r| !r.skipped_files.is_empty()).for_each(|result| text.push_str(&skipped(result)));
     text
+}
+
+/// The files a gate left out, one per line with its reason.
+fn skipped(result: &GateResult) -> String {
+    let lines: Vec<String> = result.skipped_files.iter().map(|file| format!("• {} ({})\n", file.path, file.reason)).collect();
+    format!("\n{}: not analysed\n{}", gate_definitions::display_name(&result.name), lines.concat())
 }
 
 fn tally(report: &CheckReport) -> String {
@@ -169,6 +176,14 @@ mod tests {
         assert_eq!(gate_line(&GateResult::new("off", GateStatus::Skipped)), "– off");
         assert_eq!(gate_line(&GateResult::new("x", GateStatus::Unavailable)), "✗ x — unavailable");
         assert_eq!(gate_line(&GateResult::new("x", GateStatus::ExecutionError)), "✗ x — error");
+    }
+
+    #[test]
+    fn the_summary_lists_the_files_a_gate_did_not_analyse() {
+        let skipped = vec![crate::domain::gate::SkippedFile { path: "dist/app.min.js".to_owned(), reason: "minified" }];
+        let passed = GateResult { skipped_files: skipped, ..GateResult::new("ward", GateStatus::Passed) };
+        let text = summary(&report(vec![passed]), SeverityThreshold::Warning, None);
+        assert!(text.ends_with(": not analysed\n• dist/app.min.js (minified)\n"), "{text}");
     }
 
     fn finding(severity: FindingSeverity, file: Option<&str>, line: Option<u32>, column: Option<u32>) -> Finding {

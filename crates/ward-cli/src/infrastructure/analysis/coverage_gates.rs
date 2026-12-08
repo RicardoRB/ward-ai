@@ -6,6 +6,7 @@ use crate::application::command_gate::CommandQualityGate;
 use crate::application::gates::NativeGates;
 use crate::domain::config::GateConfiguration;
 use crate::domain::gate::{GateResult, GateStatus, QualityGate};
+use crate::domain::minified;
 use crate::domain::process::CommandExecutor;
 use crate::domain::project::{BuildTool, Project};
 use crate::infrastructure::analysis::core_gates::into_result;
@@ -70,8 +71,14 @@ impl SourceListing for ProjectSources {
     fn sources(&self, root: &Path) -> Vec<SourceFile> {
         let languages = [AnalysisLanguage::Python, AnalysisLanguage::Java, AnalysisLanguage::Kotlin, AnalysisLanguage::Swift, AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript];
         let units = self.units.read(root, &languages).unwrap_or_default();
-        units.iter().map(|unit| SourceFile { path: unit.path().to_owned(), text: unit.text().to_owned() }).collect()
+        units.iter().filter(|unit| !minified_script(unit)).map(|unit| SourceFile { path: unit.path().to_owned(), text: unit.text().to_owned() }).collect()
     }
+}
+
+/// A minified script is build output, as the `ward` gate treats it.
+fn minified_script(unit: &SourceUnit) -> bool {
+    let name = unit.path().rsplit('/').next().unwrap_or_default();
+    matches!(unit.language(), AnalysisLanguage::JavaScript | AnalysisLanguage::TypeScript) && (minified::minified_name(name) || minified::minified_text(unit.text()))
 }
 
 impl FunctionMeasures for ProjectSources {
