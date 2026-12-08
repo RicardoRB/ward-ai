@@ -1,5 +1,5 @@
 //! Classes used against the protocol they claim: context managers, iterators, enums, metaclasses.
-use super::class_index::{Info, class_assignments, classes, enclosing_class};
+use super::class_index::{Info, classes, enclosing_class, enum_member_names};
 use super::helpers::of_kinds;
 use super::shapes::class_name_of;
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
@@ -62,7 +62,7 @@ fn enum_extensions(root: &SyntaxNode, known: &Classes<'_>) -> Vec<Hit> {
     let assigners: BTreeSet<&str> = known
         .keys()
         .map(String::as_str)
-        .filter(|name| !class_assignments(root, name).is_empty())
+        .filter(|name| !enum_member_names(root, name).is_empty())
         .collect();
     of_kinds(root, &["classdef"])
         .into_iter()

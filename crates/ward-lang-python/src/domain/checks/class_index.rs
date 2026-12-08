@@ -75,6 +75,26 @@ pub fn class_assignments(root: &SyntaxNode, name: &str) -> BTreeSet<String> {
         .collect()
 }
 
+static ENUM_MEMBER: Pattern = Pattern::new(|| {
+    java_pattern("^([A-Za-z_]\\w*)(?::[^=]*)?=(?!=)(?!(?:enum\\.)?nonmember\\()")
+});
+
+/// The names the enum class `name` defines as members: its assignments, except `nonmember(...)`
+/// values and the sunder and dunder names (`_ignore_`, `__doc__`), which are not members.
+#[must_use]
+pub fn enum_member_names(root: &SyntaxNode, name: &str) -> BTreeSet<String> {
+    of_kinds(root, &["expr_stmt", "annassign"])
+        .into_iter()
+        .filter(|visit| super::shapes::nearest_scope_class(&visit.ancestors) == name)
+        .filter_map(|visit| {
+            ENUM_MEMBER
+                .captures(&text(visit.node))
+                .map(|found| found.text(1).to_owned())
+        })
+        .filter(|member| !(member.starts_with('_') && member.ends_with('_')))
+        .collect()
+}
+
 /// The name of the closest class around a node with these ancestors, or empty.
 #[must_use]
 pub fn enclosing_class(ancestors: &[&SyntaxNode]) -> String {
