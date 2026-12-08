@@ -77,4 +77,16 @@ class Sample {
     java.io.InputStream inputStream = socket.getInputStream();
     return inputStream.read();
   }
+
+  private final java.util.List<AutoCloseable> closeables = new java.util.ArrayList<>();
+
+  <T extends AutoCloseable> T track(T value) {
+    closeables.add(value);
+    return value;
+  }
+
+  void registered(java.util.function.Supplier<java.io.InputStream> in) throws Exception {
+    java.io.InputStream stream = track(in.get());
+    stream.read();
+  }
 }

@@ -229,5 +229,50 @@
         }
       ]
     }
+  },
+  "89:5": {
+    "type": {
+      "name": "java.io.InputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "15:5": {
+    "type": {
+      "name": "java.io.InputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "24:5": {
+    "type": {
+      "name": "java.io.InputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
   }
 }

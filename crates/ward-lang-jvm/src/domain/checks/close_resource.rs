@@ -136,6 +136,7 @@ fn never_closed(visit: &Visit<'_>, resources: &Resources) -> Vec<Hit> {
             && made_here(d, resources)
             && !wraps(d, &outer)
             && !borrowed(d)
+            && !registered(d, &visit.ancestors)
     })
     .into_iter()
     .filter(|(_, name)| !closed_or_handed_on(name, &rest))
@@ -173,6 +174,46 @@ fn borrowed(declarator: &SyntaxNode) -> bool {
     let tokens: Vec<&str> = leaves(declarator).into_iter().map(leaf_text).collect();
     let start = tokens.iter().position(|t| *t == "=").map_or(tokens.len(), |i| i + 1);
     matches!(&tokens[start..], [_, ".", accessor, "(", ")"] if STREAM_ACCESSORS.contains(accessor))
+}
+
+/// Whether the value is a call of a method of the same class that hands its parameter on, stores
+/// it or passes it to another call, and returns it: that method's owner then owns the resource.
+fn registered(declarator: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+    let tokens: Vec<&str> = leaves(declarator).into_iter().map(leaf_text).collect();
+    let start = tokens.iter().position(|t| *t == "=").map_or(tokens.len(), |i| i + 1);
+    let call = match &tokens[start..] {
+        ["this", ".", name, "(", ..] | [name, "(", ..] => *name,
+        _ => return false,
+    };
+    ancestors
+        .iter()
+        .filter(|a| a.kind == "classBody")
+        .flat_map(|body| visits(body, &|kind| kind == "methodDeclaration"))
+        .map(|visit| visit.node)
+        .filter(|method| method.children.iter().any(|c| c.kind == "identifier" && text(c) == call))
+        .any(hands_parameter_on)
+}
+
+/// Whether the method returns a parameter that it also stores or passes on.
+fn hands_parameter_on(method: &SyntaxNode) -> bool {
+    let parameters: Vec<String> = visits(method, &|kind| matches!(kind, "formalParameter" | "lastFormalParameter"))
+        .into_iter()
+        .filter_map(|v| leaves(v.node).last().map(|l| leaf_text(l).to_owned()))
+        .collect();
+    let Some(body) = method.children.iter().find(|c| c.kind == "methodBody") else {
+        return false;
+    };
+    let tokens: Vec<&str> = leaves(body).into_iter().map(leaf_text).collect();
+    parameters.iter().any(|name| {
+        let returned = tokens.windows(2).any(|w| w[0] == "return" && w[1] == name);
+        let passed = tokens.iter().enumerate().any(|(i, t)| {
+            *t == name
+                && i > 0
+                && matches!(tokens[i - 1], "(" | "," | "=")
+                && tokens.get(i + 1).is_some_and(|n| matches!(*n, ")" | "," | ";"))
+        });
+        returned && passed
+    })
 }
 
 /// A resource whose only close is a statement of the same block after other calls.
