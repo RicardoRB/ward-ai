@@ -114,3 +114,16 @@ fn a_jsx_attribute_value_may_end_in_an_ampersand() {
     assert_eq!(texts("m.tsx", text, "JsxStringLiteral").len(), 6);
     rejected("m.js", "export const A = () => <img data-attr=\"& />;\n");
 }
+
+#[test]
+fn jsx_text_may_hold_a_raw_closing_angle_or_brace_in_javascript() {
+    let text = "export const A = () => <p>a -> b</p>;\n\
+                export const B = () => <p>{x} } y</p>;\n\
+                export const C = () => <p>> and }</p>;\n";
+    assert_eq!(texts("m.js", text, "JsxText"), ["a -> b", " } y", "> and }"]);
+    assert_eq!(texts("m.jsx", text, "JsxText"), ["a -> b", " } y", "> and }"]);
+    rejected("m.tsx", "export const A = () => <p>a -> b</p>;\n");
+    rejected("m.tsx", "export const B = () => <p>a } b</p>;\n");
+    rejected("m.js", "export const A = () => <p>a -> b</p;\n");
+    rejected("m.js", "export const A = () => <p>a -> b;\n");
+}

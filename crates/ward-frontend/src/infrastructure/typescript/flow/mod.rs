@@ -87,6 +87,7 @@ pub(super) fn repair_for_tree_sitter(text: &str) -> String {
         }
     }
     hide_bare_ampersands(&chars, &mut out);
+    hide_raw_closers(&chars, &mut out);
     hooks_as_functions(&chars, &mut out);
     break_after_modifiers(&chars, &mut out);
     out.into_iter().collect()
@@ -157,6 +158,23 @@ fn hide_bare_ampersands(chars: &[char], out: &mut [char]) {
         }
         for at in raw.start..raw.stop {
             if chars[at] == '&' && !character_reference(&chars[at + 1..raw.stop]) {
+                out[at] = 'x';
+            }
+        }
+    }
+}
+
+/// Overwrites by an `x` each raw `>` and `}` in JSX text: tree-sitter rejects them, while Babel
+/// and the ANTLR JSX lexer (`~[{<]+`) keep them in the text (`<p>a -> b</p>`). Only JavaScript is
+/// repaired this way; TSX keeps them as syntax errors, as tsc does. The builder reads JSX text from
+/// the original text.
+fn hide_raw_closers(chars: &[char], out: &mut [char]) {
+    for raw in lexer::lex(chars, false) {
+        if raw.kind != kind::Kind::JsxText {
+            continue;
+        }
+        for at in raw.start..raw.stop {
+            if matches!(chars[at], '>' | '}') {
                 out[at] = 'x';
             }
         }
