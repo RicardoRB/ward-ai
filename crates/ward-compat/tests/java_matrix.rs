@@ -13,6 +13,10 @@ use ward_compat::project::Project;
 use ward_compat::scenario;
 use ward_compat::{edits, gates, testdata, tree};
 
+const LAYERS: &str = "ward:architecture/layers";
+/// The controller that imports a repository directly, which the layered style forbids.
+const LAYER_VIOLATION: &str = "src/main/java/demo/controller/DirectController.java";
+
 fn fixtures() -> PathBuf {
     testdata().join("fixtures/java-matrix")
 }
@@ -73,9 +77,13 @@ fn run_cell(row: &Row, home: &Path) {
     let ran: BTreeSet<&str> = clean.names().into_iter().collect();
     assert_eq!(ran, configured.iter().map(String::as_str).collect::<BTreeSet<_>>(), "checked gates");
     scenario::assert_clean(&clean);
+    assert!(!clean.raw.contains(LAYERS), "engine layer findings, clean\n{}", clean.raw);
 
     seed(&project, build_tool, fixture);
     let (_, seeded) = project.check();
+    if fixture.is_empty() {
+        assert!(seeded.raw.contains(LAYERS) && seeded.raw.contains(LAYER_VIOLATION), "{LAYERS} on {LAYER_VIOLATION}\n{}", seeded.raw);
+    }
     let expected: Vec<String> = gates::java_seeded_gates(&configured, fixture).into_iter().collect();
     scenario::assert_caught(&seeded, &expected, &["FAILED"]);
 
