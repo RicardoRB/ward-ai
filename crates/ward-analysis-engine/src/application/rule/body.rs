@@ -51,6 +51,18 @@ impl RuleBody {
             .map_err(|_| RuleConfigurationError::new("the rule body is not valid TOML"))
     }
 
+    /// Removes `key` and tells whether it was set to `true`; a body that is not boolean keeps it.
+    pub fn take_flag(&mut self, key: &str) -> bool {
+        match self.table.get(key) {
+            Some(Value::Boolean(value)) => {
+                let value = *value;
+                self.table.remove(key);
+                value
+            }
+            _ => false,
+        }
+    }
+
     /// The keys the body sets.
     pub fn keys(&self) -> impl Iterator<Item = &str> {
         self.table.keys().map(String::as_str)

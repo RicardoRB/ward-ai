@@ -246,6 +246,7 @@ capability = "SYNTAX"
 severity = "warning"
 category = "correctness"
 body = '''
+skip-generated = true
 check = "identifier-pattern"
 kinds = ["identifier_pattern", "variable_declaration", "function_declaration", "enum_case_name", "local_parameter_name", "closure_parameter_name", "closure_parameter_clause_identifier_list"]
 not-inside = ["enum_case_pattern"]
