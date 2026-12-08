@@ -11,31 +11,37 @@ use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 /// The search does not enter a nested node of the parents' kinds, whose items belong to another
 /// parent. A child that holds a node of one of the accessor kinds (a getter or a setter) does not
 /// repeat an earlier child of the same key that holds a node of another accessor kind: the two
-/// define one property.
+/// define one property. The searches for the key and the accessors do not enter the `opaque` kinds
+/// either: an object's key is never inside one of its values.
 pub struct DuplicateCheck {
     filter: NodeFilter,
     items: BTreeSet<String>,
     key: Option<String>,
     accessors: BTreeSet<String>,
     message: String,
+    /// The parents' kinds and the `opaque` kinds, which the searches below an item do not enter.
+    skip: BTreeSet<String>,
 }
 
 impl DuplicateCheck {
-    /// A check over the children of `filter`'s nodes; `{value}` in `message` is the key.
+    /// A check over the children of `filter`'s nodes; `{value}` in `message` is the key. The key
+    /// and accessor searches do not enter the `opaque` kinds.
     #[must_use]
     pub fn new(
         filter: NodeFilter,
         items: BTreeSet<String>,
         key: Option<String>,
-        accessors: BTreeSet<String>,
+        (accessors, opaque): (BTreeSet<String>, BTreeSet<String>),
         message: String,
     ) -> Self {
+        let skip = filter.kinds().iter().cloned().chain(opaque).collect();
         Self {
             filter,
             items,
             key,
             accessors,
             message,
+            skip,
         }
     }
 
@@ -43,7 +49,7 @@ impl DuplicateCheck {
     fn role(&self, child: &SyntaxNode) -> String {
         self.accessors
             .iter()
-            .find(|kind| first_descendant(child, kind, self.filter.kinds()).is_some())
+            .find(|kind| first_descendant(child, kind, &self.skip).is_some())
             .cloned()
             .unwrap_or_default()
     }
@@ -51,7 +57,7 @@ impl DuplicateCheck {
     fn key_of(&self, child: &SyntaxNode) -> Option<String> {
         match &self.key {
             None => Some(text(child)),
-            Some(kind) => first_descendant(child, kind, self.filter.kinds()).map(text),
+            Some(kind) => first_descendant(child, kind, &self.skip).map(text),
         }
     }
 

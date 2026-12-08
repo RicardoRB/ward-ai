@@ -97,16 +97,6 @@ fn compare(folder: &str) -> Vec<String> {
 /// fails the test until it leaves this list.
 const GRAMMAR_GAPS: &[(&str, &str)] = &[
     (
-        "flow/hook-declarations.js",
-        "`hook useX(...) {}`: the Flow stripper keeps it, as the Java one does, for the \
-         `hookDeclaration` alternative of `JavaScriptParser.g4`, which tree-sitter lacks",
-    ),
-    (
-        "flow-unmarked/new-shapes.js",
-        "`hook useCache<...>(...) {}` (line 4), kept by the stripper for the ANTLR \
-         `hookDeclaration` alternative, which tree-sitter lacks",
-    ),
-    (
         "javascript/import-attributes.js",
         "`export { x } from \"m\" with { ... }`",
     ),

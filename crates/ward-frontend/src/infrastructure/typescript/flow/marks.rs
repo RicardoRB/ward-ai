@@ -15,6 +15,7 @@ impl Stripper<'_> {
             return at + 1;
         }
         let word = self.t.word(previous) || self.t.is(previous, Kind::CloseBracket);
+        let receiver = self.state.top_kind() == FrameKind::Params && self.receiver(previous);
         let frame = self.state.top();
         if frame.ternaries > 0 {
             frame.ternaries -= 1;
@@ -22,7 +23,28 @@ impl Stripper<'_> {
         }
         let typed = matches!(frame.kind, FrameKind::Params | FrameKind::Paren)
             || frame.kind == FrameKind::Class && word;
-        if typed { self.annotation(at) } else { at + 1 }
+        if receiver {
+            self.receiver_annotation(previous, at)
+        } else if typed {
+            self.annotation(at)
+        } else {
+            at + 1
+        }
+    }
+
+    /// `this` as the first parameter: Flow's annotation of the receiver, not a parameter.
+    fn receiver(&self, previous: isize) -> bool {
+        self.t.is(previous, Kind::This) && self.t.is(self.blanker.previous(previous), Kind::OpenParen)
+    }
+
+    /// Blanks `this: T` and the comma after it, so the parameters that follow stay as written.
+    fn receiver_annotation(&mut self, this: isize, colon: isize) -> isize {
+        let end = self.types.of(colon + 1, false);
+        if end <= 0 {
+            return colon + 1;
+        }
+        let through = if self.t.is(end, Kind::Comma) { end + 1 } else { end };
+        self.blanker.blank_through(self.t, this, through)
     }
 
     pub(super) fn question(&mut self, at: isize) -> isize {

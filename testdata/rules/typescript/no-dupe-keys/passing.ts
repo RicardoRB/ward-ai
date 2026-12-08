@@ -25,3 +25,5 @@ const reversed = {
     return stored.length;
   },
 };
+const usedNames = ["a"];
+export const twoSpreads = { ...usedNames.map(n => n), ...usedNames.map(n => n) };

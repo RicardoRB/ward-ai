@@ -357,6 +357,8 @@ kinds = ["objectLiteral"]
 items = ["propertyAssignment"]
 key = "propertyName"
 accessors = ["getter", "setter"]
+# the parameter of `n => n` in a value is a `propertyName` too, never a key of the object
+opaque = ["singleExpression"]
 message = "duplicate key '{value}'"
 '''
 
@@ -373,6 +375,8 @@ kinds = ["objectLiteral"]
 items = ["propertyAssignment"]
 key = "propertyName"
 accessors = ["getter", "setter"]
+# the parameter of `n => n` in a value is a `propertyName` too, never a key of the object
+opaque = ["singleExpression"]
 message = "duplicate key '{value}'"
 '''
 
@@ -878,6 +882,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "unreachable-code"
 message = "unreachable code"
+# `var x;` and function declarations are hoisted: they are not dead code after a `return`
+hoisted = '^(var( (=\S+|[^=\s]\S*))*|(async )?function( .*)?)$'
 '''
 
 [[rules]]
@@ -890,6 +896,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "unreachable-code"
 message = "unreachable code"
+# `var x;` and function declarations are hoisted: they are not dead code after a `return`
+hoisted = '^(var( (=\S+|[^=\s]\S*))*|(async )?function( .*)?)$'
 '''
 
 [[rules]]

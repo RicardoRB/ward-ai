@@ -380,7 +380,9 @@ impl RuleCheck for ElseAfterJumpCheck {
 }
 
 /// Reports a call, an index access or a tagged template whose second part starts on a later line
-/// than the first ends, which reads as two statements.
+/// than the first ends, which reads as two statements. Only whitespace may stand between the two in
+/// the source: Flow type arguments (`f<{\n a: T,\n}>(x)`), which the tree leaves out,
+/// keep the call together.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct UnexpectedMultilineCheck;
 
@@ -389,32 +391,38 @@ const BRACKET_MESSAGE: &str = "unexpected newline between object and [ of proper
 const TEMPLATE_MESSAGE: &str = "unexpected newline between template tag and template literal";
 const BRACKET_CHILDREN: usize = 4;
 
-fn starts_later(before: &SyntaxNode, token: &SyntaxNode) -> bool {
+/// Whether `token` starts on a later line than `before` ends, with only whitespace between them in
+/// `source`, the text as UTF-16 units (a comment between them is a node of its own, so the shape
+/// does not match).
+fn starts_later(source: &[u16], before: &SyntaxNode, token: &SyntaxNode) -> bool {
     token.span.start_line() > before.span.end_line()
+        && source
+            .get(before.span.end_offset()..token.span.start_offset())
+            .is_none_or(|gap| String::from_utf16_lossy(gap).trim().is_empty())
 }
 
 impl UnexpectedMultilineCheck {
-    fn collect(node: &SyntaxNode, matches: &mut Vec<RuleMatch>) {
+    fn collect(source: &[u16], node: &SyntaxNode, matches: &mut Vec<RuleMatch>) {
         if node.kind == "singleExpression" {
-            matches.extend(Self::check(node));
+            matches.extend(Self::check(source, node));
         }
         for child in &node.children {
-            Self::collect(child, matches);
+            Self::collect(source, child, matches);
         }
     }
 
-    fn check(node: &SyntaxNode) -> Option<RuleMatch> {
+    fn check(source: &[u16], node: &SyntaxNode) -> Option<RuleMatch> {
         let children = &node.children;
         if children.len() == 2 && children[1].kind == "arguments" {
             let open = children[1].children.first()?;
-            starts_later(&children[0], open)
+            starts_later(source, &children[0], open)
                 .then(|| RuleMatch::at(open.span, CALL_MESSAGE.to_owned()))
         } else if children.len() == 2 && children[1].kind == "templateStringLiteral" {
-            starts_later(&children[0], &children[1])
+            starts_later(source, &children[0], &children[1])
                 .then(|| RuleMatch::at(children[1].span, TEMPLATE_MESSAGE.to_owned()))
         } else if children.len() == BRACKET_CHILDREN
             && text(&children[1]) == "["
-            && starts_later(&children[0], &children[1])
+            && starts_later(source, &children[0], &children[1])
         {
             Some(RuleMatch::at(children[1].span, BRACKET_MESSAGE.to_owned()))
         } else {
@@ -424,9 +432,10 @@ impl UnexpectedMultilineCheck {
 }
 
 impl RuleCheck for UnexpectedMultilineCheck {
-    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        let source: Vec<u16> = unit.text().encode_utf16().collect();
         let mut matches = Vec::new();
-        Self::collect(root, &mut matches);
+        Self::collect(&source, root, &mut matches);
         matches
     }
 }
