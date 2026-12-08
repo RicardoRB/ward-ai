@@ -17,6 +17,7 @@ fn loop_lines(body: &str) -> Vec<usize> {
             graphs: JavaControlFlow.lower(&unit, &tree).graphs,
             related: std::sync::Arc::default(),
             files: std::sync::Arc::default(),
+            taint: std::sync::Arc::default(),
         }),
     };
     let check = NonTerminatingLoopCheck::new("trapped".to_owned());

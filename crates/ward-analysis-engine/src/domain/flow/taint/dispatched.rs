@@ -19,22 +19,18 @@ const SUPER_MARK: &str = "#ward:super:";
 const ARITY: &str = "ward:arity:";
 
 /// The methods the graphs declare, as `owner#name/arity`, and the subtypes of each type.
-struct Known {
+#[derive(Debug)]
+pub(super) struct Known {
     methods: BTreeSet<String>,
     subtypes: BTreeMap<String, BTreeSet<String>>,
 }
 
 /// `graphs` with each call through a receiver of a known class named by that class.
-pub(super) fn apply(
-    graphs: &[ControlFlowGraph],
-    related: &[ControlFlowGraph],
-    spec: &TaintSpec,
-) -> Vec<ControlFlowGraph> {
-    let known = known(graphs, related);
-    graphs.iter().map(|graph| dispatched(graph, &known, spec)).collect()
+pub(super) fn apply(graphs: &[ControlFlowGraph], known: &Known, spec: &TaintSpec) -> Vec<ControlFlowGraph> {
+    graphs.iter().map(|graph| dispatched(graph, known, spec)).collect()
 }
 
-fn known(graphs: &[ControlFlowGraph], related: &[ControlFlowGraph]) -> Known {
+pub(super) fn known(graphs: &[ControlFlowGraph], related: &[ControlFlowGraph]) -> Known {
     let mut methods = BTreeSet::new();
     let mut subtypes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for graph in graphs.iter().chain(related) {
@@ -198,7 +194,7 @@ mod tests {
     fn qualifier_after(site: FlowSite, others: &[ControlFlowGraph]) -> String {
         let mut all = vec![graph("Caller#run(0)", vec![site])];
         all.extend_from_slice(others);
-        let renamed = apply(&all, &[], &TaintSpec::default());
+        let renamed = apply(&all, &known(&all, &[]), &TaintSpec::default());
         renamed[0].blocks()[0].sites[0].qualifier.clone()
     }
 

@@ -134,7 +134,7 @@ fn write_holds(
 ) -> bool {
     let block = &context.graph.blocks()[definition.block];
     let written = access(context.graph, definition);
-    for statement in &block.nodes {
+    for statement in block.nodes.iter() {
         if contains(statement.span, written.span) {
             return assigned(statement, &written.name, written.span)
                 .is_some_and(|value| value_holds(context, visiting, definition, &value, depth));

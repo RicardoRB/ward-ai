@@ -56,7 +56,7 @@ impl<'t> FactBuilder<'t> {
         if none && annotations.is_empty() {
             return None;
         }
-        Some(SpanFacts { ty, shape, call, annotations, scopes, overrides, thrown: Vec::new(), constant: constant_value, members })
+        Some(SpanFacts { ty, shape, call, annotations, scopes, overrides, thrown: Vec::new(), constant: constant_value, members: members.map(std::sync::Arc::new) })
     }
 
     fn expression(&self, node: &'t SyntaxNode) -> Option<TsType> {

@@ -107,7 +107,7 @@ fn span_facts(fact: &Map<String, Value>) -> Parsed<SpanFacts> {
         overrides: many(fact.get("overrides"), call)?,
         thrown: many(fact.get("thrown"), type_ref)?,
         constant: fact.get("constant").map(constant).transpose()?,
-        members: optional(fact, "members", members)?,
+        members: optional(fact, "members", members)?.map(std::sync::Arc::new),
     })
 }
 

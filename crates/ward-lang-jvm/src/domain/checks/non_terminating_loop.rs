@@ -175,7 +175,7 @@ fn calls_in(graph: &ControlFlowGraph, group: &BTreeSet<usize>) -> bool {
     group
         .iter()
         .filter_map(|block| graph.blocks().get(*block))
-        .flat_map(|block| &block.nodes)
+        .flat_map(|block| block.nodes.iter())
         .any(|node| {
             CALLS.contains(&node.kind.as_str())
                 || all_descendants(node)

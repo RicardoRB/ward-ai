@@ -30,7 +30,7 @@ pub(super) fn compact(
         if let Some(number) = *renumbered {
             blocks.push(BasicBlock {
                 id: number,
-                nodes: nodes[id].clone(),
+                nodes: nodes[id].as_slice().into(),
                 successors: renumber(&edges[id], &new_id),
                 accesses: accesses[id].clone(),
                 sites: sites[id].clone(),

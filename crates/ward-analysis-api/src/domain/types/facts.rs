@@ -148,6 +148,6 @@ pub struct SpanFacts {
     pub thrown: Vec<TypeRef>,
     /// The constant value.
     pub constant: Option<ConstantValue>,
-    /// The members of the type.
-    pub members: Option<TypeMembers>,
+    /// The members of the type, shared by every span of that type.
+    pub members: Option<std::sync::Arc<TypeMembers>>,
 }

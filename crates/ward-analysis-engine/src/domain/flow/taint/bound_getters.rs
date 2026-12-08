@@ -41,6 +41,15 @@ pub(super) fn types_of(
     found
 }
 
+/// `spec` with the getter sources of the types bound in `graphs` and `related`; a specification
+/// with no binding entry reads none of them, so the graphs are not scanned for it.
+pub(super) fn extended(spec: &TaintSpec, graphs: &[ControlFlowGraph], related: &[ControlFlowGraph]) -> TaintSpec {
+    if !spec.sources.iter().any(is_binding) {
+        return spec.clone();
+    }
+    extend(spec, &types_of(graphs, related))
+}
+
 /// The specification with the getter sources of the bound types added after its own sources.
 pub(super) fn extend(spec: &TaintSpec, bound: &BTreeMap<String, BTreeSet<String>>) -> TaintSpec {
     let mut sources = spec.sources.clone();

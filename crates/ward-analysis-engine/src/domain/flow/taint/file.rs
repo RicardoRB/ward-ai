@@ -1,6 +1,7 @@
 //! Taint analysis of one file: the findings of every body of the file for one specification.
 
 use super::local::LocalMethod;
+use super::shared::FileShared;
 use super::member_lookups::Lookups;
 use super::spec::TaintSpec;
 use super::summary::summarized;
@@ -44,21 +45,55 @@ pub fn run(
     related: &[ControlFlowGraph],
     spec: &TaintSpec,
 ) -> Vec<TaintFinding> {
-    findings(graphs, related, spec, true)
+    run_shared(graphs, related, &FileShared::default(), spec)
+}
+
+/// Like `run`, for one file whose rules share `shared`.
+#[must_use]
+pub fn run_shared(
+    graphs: &[ControlFlowGraph],
+    related: &[ControlFlowGraph],
+    shared: &FileShared,
+    spec: &TaintSpec,
+) -> Vec<TaintFinding> {
+    findings(graphs, related, shared, spec, true)
 }
 
 /// The findings of the bodies of `graphs` without the checks that a membership vouches for, as
 /// `member_collections` runs them over the whole project.
 pub(super) fn run_without_members(graphs: &[ControlFlowGraph], spec: &TaintSpec) -> Vec<TaintFinding> {
-    findings(graphs, &[], spec, false)
+    findings(graphs, &[], &FileShared::default(), spec, false)
 }
 
-fn findings(graphs: &[ControlFlowGraph], related: &[ControlFlowGraph], spec: &TaintSpec, members: bool) -> Vec<TaintFinding> {
-    let (own, effective) = prepare_with(graphs, related, spec, members);
+fn findings(
+    graphs: &[ControlFlowGraph],
+    related: &[ControlFlowGraph],
+    shared: &FileShared,
+    spec: &TaintSpec,
+    members: bool,
+) -> Vec<TaintFinding> {
+    if !may_find(graphs, related, shared, spec) {
+        return Vec::new();
+    }
+    let (own, effective) = prepare_with(graphs, related, shared, spec, members);
     let fields = fields::of(&own, &effective);
     own.iter()
         .flat_map(|graph| analysis::run(graph, &fields::spec_for(graph, &effective, &fields)))
         .collect()
+}
+
+/// Whether the specification can report anything for the file. A finding ends at a sink, and a
+/// sink is an entry of the specification or a call of a method that reaches one of its entries,
+/// so a specification none of whose sinks is named anywhere in the file and the files around it
+/// reports nothing, whatever it takes as sources.
+fn may_find(
+    graphs: &[ControlFlowGraph],
+    related: &[ControlFlowGraph],
+    shared: &FileShared,
+    spec: &TaintSpec,
+) -> bool {
+    let index = shared.sites(graphs, related);
+    spec.sinks.iter().any(|entry| entry.may_occur_in(index))
 }
 
 /// The graphs of the file with their unfollowed calls marked, and the specification they run with.
@@ -67,22 +102,24 @@ pub(super) fn prepare(
     related: &[ControlFlowGraph],
     declared: &TaintSpec,
 ) -> (Vec<ControlFlowGraph>, TaintSpec) {
-    prepare_with(graphs, related, declared, true)
+    prepare_with(graphs, related, &FileShared::default(), declared, true)
 }
 
 /// Like `prepare`; `members` writes the keys that a membership or a listing vouches for clean.
 fn prepare_with(
     graphs: &[ControlFlowGraph],
     related: &[ControlFlowGraph],
+    shared: &FileShared,
     declared: &TaintSpec,
     members: bool,
 ) -> (Vec<ControlFlowGraph>, TaintSpec) {
-    let spec = &bound_getters::extend(declared, &bound_getters::types_of(graphs, related));
-    let graphs = &dispatched::apply(graphs, related, spec);
+    let spec = &bound_getters::extended(declared, graphs, related);
+    let reach = shared.reach(graphs, related);
+    let graphs = &dispatched::apply(graphs, shared.known(graphs, related), spec);
     let called = call_keys(graphs);
     let mut methods = LocalMethod::index(graphs);
     methods.retain(|key, _| called.contains(key));
-    methods.extend(reachable(related, &called, graphs));
+    methods.extend(reach.iter().map(|(key, method)| (key.clone(), method.clone())));
     let unfollowed = Unfollowed::of(graphs, related, &methods, spec);
     let checked = methods.clone();
     let lookups = Lookups::over(&checked, graphs, related, spec);
@@ -112,7 +149,7 @@ fn prepare_with(
 
 /// The methods of the related files that the file calls, directly or through each other, keyed
 /// `owner#name/arity`. A name that two related files declare with one owner is left out.
-fn reachable(
+pub(super) fn reachable(
     related: &[ControlFlowGraph],
     called: &BTreeSet<String>,
     own: &[ControlFlowGraph],
@@ -151,7 +188,7 @@ fn reachable(
 }
 
 /// The `name/arity` of every call of the graphs.
-fn call_keys(graphs: &[ControlFlowGraph]) -> BTreeSet<String> {
+pub(super) fn call_keys(graphs: &[ControlFlowGraph]) -> BTreeSet<String> {
     graphs
         .iter()
         .flat_map(|graph| graph.blocks().iter())

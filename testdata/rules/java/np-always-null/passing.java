@@ -77,4 +77,29 @@ final class Required {
     java.util.Objects.requireNonNull(refused);
     return refused.getMessage().length();
   }
+
+  // A loop that a null test ends, whose body assigns the tested variable in a catch, inside a try
+  // with a finally: its facts used to change on every pass, so solving it never ended.
+  int untilRefused(java.util.function.Supplier<Object> builder) {
+    java.util.List<Object> held = new java.util.ArrayList<>();
+    try {
+      Exception refused = null;
+      long waited = 0;
+      for (int i = 0; i < 10 && refused == null; i++) {
+        long start = System.nanoTime();
+        try {
+          held.add(builder.get());
+        } catch (RuntimeException e) {
+          refused = e;
+          waited = System.nanoTime() - start;
+        }
+      }
+      note(refused);
+      return refused.getMessage().length() + (int) waited;
+    } finally {
+      held.clear();
+    }
+  }
+
+  void note(Object value) {}
 }

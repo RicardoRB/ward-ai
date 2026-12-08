@@ -51,7 +51,7 @@ pub(super) fn returned(graph: &ControlFlowGraph, spec: &TaintSpec) -> Option<Tai
     };
     let mut best: Option<Taint> = None;
     for block in graph.blocks() {
-        for node in &block.nodes {
+        for node in block.nodes.iter() {
             let Some(value) = returns::value(node) else {
                 continue;
             };

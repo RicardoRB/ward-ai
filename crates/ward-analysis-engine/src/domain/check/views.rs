@@ -50,6 +50,8 @@ pub struct FlowView {
     /// The files the unit depends on that parsed, with their trees, in path order; empty when
     /// `related` is.
     pub files: std::sync::Arc<Vec<Arc<RelatedFile>>>,
+    /// What the taint rules of this unit compute from its graphs alone, built once for all of them.
+    pub taint: std::sync::Arc<crate::domain::flow::taint::FileShared>,
 }
 
 /// A file a unit depends on, with its syntax tree.

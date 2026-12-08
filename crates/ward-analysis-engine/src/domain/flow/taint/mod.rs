@@ -16,6 +16,7 @@ mod origins;
 mod returns;
 mod sanitized;
 mod seeds;
+mod shared;
 mod spans;
 mod spec;
 mod stores;
@@ -27,5 +28,6 @@ mod validating;
 
 pub use entry::TaintEntry;
 pub use member_lookups::may_vouch;
-pub use file::{TaintFinding, run};
+pub use file::{TaintFinding, run, run_shared};
+pub use shared::FileShared;
 pub use spec::TaintSpec;
