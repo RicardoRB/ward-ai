@@ -6201,6 +6201,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "java-release": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
