@@ -383,9 +383,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["atom_expr"]
-text = "(?<!super\\(\\))\\.__(?:abs|add|and|bool|contains|delitem|eq|float|floordiv|ge|getitem|gt|iadd|iand|ifloordiv|ilshift|imatmul|imod|imul|int|invert|ior|ipow|irshift|isub|itruediv|ixor|le|len|lshift|lt|matmul|mod|mul|ne|neg|or|pos|pow|rshift|setitem|str|sub|truediv|xor)__\\("
+check = "dunder-call"
 message = "dunder method is called directly; use the operator or builtin instead"
 '''
 

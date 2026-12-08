@@ -4,8 +4,40 @@ use super::support::Hit;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{leaves, text};
 
+const DUNDERS: [&str; 45] = [
+    "abs", "add", "and", "bool", "contains", "delitem", "eq", "float", "floordiv", "ge", "getitem",
+    "gt", "iadd", "iand", "ifloordiv", "ilshift", "imatmul", "imod", "imul", "int", "invert",
+    "ior", "ipow", "irshift", "isub", "itruediv", "ixor", "le", "len", "lshift", "lt", "matmul",
+    "mod", "mul", "ne", "neg", "or", "pos", "pow", "rshift", "setitem", "str", "sub", "truediv",
+    "xor",
+];
+
 fn tokens(node: &SyntaxNode) -> Vec<String> {
     leaves(node).into_iter().map(text).collect()
+}
+
+/// A call such as `value.__add__(other)`, which the operator or builtin replaces; a call through
+/// `super()` is the only way to reach the parent's method and is not reported.
+#[must_use]
+pub fn dunder_call(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    of_kinds(root, &["atom_expr"])
+        .into_iter()
+        .filter(|visit| {
+            let words = tokens(visit.node);
+            words.windows(3).enumerate().any(|(at, window)| {
+                let [dot, name, open] = window else {
+                    return false;
+                };
+                let method = name
+                    .strip_prefix("__")
+                    .and_then(|n| n.strip_suffix("__"))
+                    .is_some_and(|n| DUNDERS.contains(&n));
+                let through_super = at >= 3 && words[at - 3..at] == ["super", "(", ")"];
+                dot == "." && method && open == "(" && !through_super
+            })
+        })
+        .map(|visit| Hit::at(visit.node.span))
+        .collect()
 }
 
 /// A `subprocess.run(...)` whose own arguments name no `check`; `**options` may carry it.
