@@ -98,6 +98,11 @@ pub fn parse(text: &str) -> Result<Map<String, Value>, String> {
     let mut parser = Parser { lines: text.lines().collect(), position: 0 };
     let mut root = Map::new();
     parser.skip_blank();
+    // pnpm 10 may open the lockfile with the YAML document marker.
+    if parser.lines.get(parser.position).is_some_and(|line| line.trim_end() == "---") {
+        parser.position += 1;
+        parser.skip_blank();
+    }
     while parser.position < parser.lines.len() {
         if indent(parser.lines[parser.position])? != 0 {
             return Err(parser.unplaced());
@@ -367,6 +372,14 @@ mod tests {
         assert_eq!(plain("'open"), "'open");
         assert_eq!(plain("v # c"), "v");
         assert_eq!(unquote("\"a\\\\b\""), "a\\b");
+    }
+
+    #[test]
+    fn a_leading_document_marker_is_read_as_without_it() {
+        let text = "lockfileVersion: '9.0'\n\npackages:\n  a@1:\n    resolution: {integrity: sha}\n";
+        assert_eq!(parsed(&format!("---\n{text}")), parsed(text));
+        assert_eq!(parse("---\nlockfileVersion: '9.0'\njust text\n").unwrap_err(), "line 3 has a shape the reader does not know");
+        assert_eq!(parse("a: 1\n---\n").unwrap_err(), "line 2 has a shape the reader does not know");
     }
 
     #[test]
