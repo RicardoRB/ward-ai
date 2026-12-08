@@ -398,7 +398,8 @@ fn call_of(source: &str) -> Option<Call> {
         split_on(args, ',')
     };
     let (mut positional, mut keywords) = (0, Vec::new());
-    for item in &items {
+    // A trailing comma leaves an empty last item, which is no argument.
+    for item in items.iter().filter(|item| !item.trim().is_empty()) {
         if item.starts_with('*') {
             return None;
         }

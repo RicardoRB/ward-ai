@@ -193,7 +193,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^(?:[A-Za-z_]\\w*\\s*,\\s*)*([A-Za-z_]\\w*)\\s*,\\s*(?:[A-Za-z_]\\w*\\s*,\\s*)*\\1\\s*=(?!=)"
+text = "^(?:[A-Za-z_]\\w*\\s*,\\s*)*((?!_(?!\\w))[A-Za-z_]\\w*)\\s*,\\s*(?:[A-Za-z_]\\w*\\s*,\\s*)*\\1\\s*=(?!=)"
 message = "name is assigned twice in one assignment"
 '''
 
@@ -384,7 +384,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "\\.__(?:abs|add|and|bool|contains|delitem|eq|float|floordiv|ge|getitem|gt|iadd|iand|ifloordiv|ilshift|imatmul|imod|imul|int|invert|ior|ipow|irshift|isub|itruediv|ixor|le|len|lshift|lt|matmul|mod|mul|ne|neg|or|pos|pow|rshift|setitem|str|sub|truediv|xor)__\\("
+text = "(?<!super\\(\\))\\.__(?:abs|add|and|bool|contains|delitem|eq|float|floordiv|ge|getitem|gt|iadd|iand|ifloordiv|ilshift|imatmul|imod|imul|int|invert|ior|ipow|irshift|isub|itruediv|ixor|le|len|lshift|lt|matmul|mod|mul|ne|neg|or|pos|pow|rshift|setitem|str|sub|truediv|xor)__\\("
 message = "dunder method is called directly; use the operator or builtin instead"
 '''
 
@@ -397,7 +397,7 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["import_as_name", "dotted_as_name"]
+kinds = ["dotted_as_name"]
 text = "^([A-Za-z_]\\w*)as\\1$"
 message = "import alias repeats the imported name"
 '''

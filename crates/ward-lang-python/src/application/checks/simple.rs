@@ -32,6 +32,7 @@ const CHECKS: &[(&str, Find)] = &[
     ("callable-comparison", c::callable_comparison),
     ("self-cls-assignment", c::self_cls_assignment),
     ("bare-capture-pattern", c::bare_capture_pattern),
+    ("star-after-keyword", c::star_after_keyword),
     ("useless-return", c::useless_return),
     ("named-expr-without-context", c::named_expr_without_context),
     ("argument-order", c::argument_order),

@@ -175,9 +175,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["arglist"]
-text = '\b\w+\s*=[^,]*,\s*\*[^*]'
+check = "star-after-keyword"
 message = "*args after a keyword argument; move the keyword argument last"
 '''
 

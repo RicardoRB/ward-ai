@@ -32,6 +32,26 @@ fn uses(name: &str, nodes: &[&SyntaxNode]) -> bool {
         .any(|token| token == name || formats(&token, name))
 }
 
+/// Whether `node` reads `name`, not counting a lambda that takes `name` as its own parameter.
+fn reads_name(node: &SyntaxNode, name: &str) -> bool {
+    if node.kind == "lambdef" {
+        let own = leaves(node)
+            .into_iter()
+            .map(text)
+            .skip(1)
+            .take_while(|token| token != ":")
+            .any(|token| token == name);
+        if own {
+            return false;
+        }
+    }
+    if node.children.is_empty() {
+        let token = text(node);
+        return token == name || formats(&token, name);
+    }
+    node.children.iter().any(|child| reads_name(child, name))
+}
+
 fn loop_body(lp: &SyntaxNode) -> Vec<&SyntaxNode> {
     lp.children
         .iter()
@@ -88,7 +108,7 @@ pub fn loop_variable(problem: &str) -> Option<FindBoxed> {
                 let name = single_name(target)?;
                 let reported = match problem.as_str() {
                     "unused" => !name.starts_with('_') && !uses(&name, &loop_body(visit.node)),
-                    "overrides-iterator" => uses(&name, &iterable(visit.node)),
+                    "overrides-iterator" => iterable(visit.node).iter().any(|n| reads_name(n, &name)),
                     _ => imported.contains(&name),
                 };
                 reported.then(|| Hit::at(target.span))

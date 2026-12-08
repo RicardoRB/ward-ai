@@ -9,7 +9,6 @@ use ward_analysis_engine::domain::check::text;
 static BASES: Pattern =
     Pattern::new(|| java_pattern("^(?:async\\s*)?class\\s*\\w+\\s*\\(([^)]*)\\)"));
 static ASSIGNMENT: Pattern = Pattern::new(|| java_pattern("^([A-Za-z_]\\w*)(?::[^=]*)?=(?!=)"));
-static DEF_NAME: Pattern = Pattern::new(|| java_pattern("def\\s*(\\w+)\\s*\\("));
 
 /// What the text of a class declares.
 pub struct Info<'t> {
@@ -33,7 +32,7 @@ pub fn classes(root: &SyntaxNode) -> BTreeMap<String, Info<'_>> {
         if !name.is_empty() {
             found.entry(name).or_insert_with(|| Info {
                 bases: bases(&source),
-                members: members(&source),
+                members: members(visit.node),
                 text: source,
                 node: visit.node,
             });
@@ -53,11 +52,12 @@ fn bases(class_text: &str) -> Vec<String> {
     })
 }
 
-fn members(class_text: &str) -> BTreeSet<String> {
-    DEF_NAME
-        .captures_all(class_text)
+fn members(class_node: &SyntaxNode) -> BTreeSet<String> {
+    // Read from the syntax tree, so a `def` inside a string literal is not a member.
+    of_kinds(class_node, &["funcdef"])
         .iter()
-        .map(|def| def.text(1).to_owned())
+        .filter_map(|visit| visit.node.children.get(1))
+        .map(text)
         .collect()
 }
 
