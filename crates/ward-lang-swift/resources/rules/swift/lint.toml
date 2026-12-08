@@ -38,9 +38,10 @@ severity = "warning"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
+skip-generated = true
 check = "text-pattern"
 target = "comments"
-pattern = '^//[^\s/]'
+pattern = '^//(?![=\-*~#_/]+\s*$)[^\s/]'
 message = "prefer at least one space after the slashes of a comment"
 '''
 
@@ -125,7 +126,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "lines"
-pattern = '[\x{00AD}\x{200B}-\x{200F}\x{2060}\x{FEFF}]'
+pattern = '[\x{00AD}\x{200B}\x{200C}\x{200E}\x{200F}\x{2060}\x{FEFF}]|(?<![\x{1F000}-\x{1FAFF}\x{2190}-\x{2BFF}\x{FE0F}])\x{200D}|\x{200D}(?![\x{1F000}-\x{1FAFF}\x{2190}-\x{2BFF}])'
 message = "line contains an invisible character"
 '''
 
@@ -208,6 +209,7 @@ severity = "warning"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
+skip-generated = true
 check = "text-pattern"
 target = "lines"
 pattern = '\.\s{2,}\S'
@@ -322,7 +324,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
-text = '^(?!.*weak)[a-z]*var\w*[dD]elegate:'
+text = '^(?!.*weak)[a-z]*var\w*[dD]elegate:(?![^={]*\{\s*(?!didSet|willSet))'
 message = "delegates should be weak to avoid reference cycles"
 '''
 

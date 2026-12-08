@@ -3,7 +3,7 @@ use super::body::RuleBody;
 use super::generic::{FORBIDDEN_NODE, forbidden_node};
 use super::modifiers::{ModifierTables, NoModifierTables};
 use super::registry::{BuiltCheck, CheckRegistry};
-use crate::domain::check::{MetricCheck, ModifierTable, UnitViews};
+use crate::domain::check::{MetricCheck, ModifierTable, UnitViews, has_generated_header};
 use crate::domain::rule::{
     CompiledRule, FactNeed, ProjectFiles, ProjectMatch, RuleConfigurationError, RuleDefinition,
     RuleMatch, RuleMatcher,
@@ -13,6 +13,9 @@ use std::sync::Arc;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;
 use ward_analysis_api::domain::types::UnitTypeFacts;
+
+/// The body key that leaves out files whose leading comments declare them generated.
+const SKIP_GENERATED: &str = "skip-generated";
 
 /// Compiles rules whose body is `check = "<name>"` and that check's parameters. The body format is
 /// owned here, so the engine never reads it.
@@ -48,7 +51,8 @@ impl DeclarativeRuleMatcher {
     }
 
     fn declarative(&self, definition: &RuleDefinition) -> Result<BuiltCheck, RuleConfigurationError> {
-        let body = RuleBody::parse(definition.body())?;
+        let mut body = RuleBody::parse(definition.body())?;
+        body.take_flag(SKIP_GENERATED);
         let name = body.required("check").map_err(|e| e.for_check(""))?;
         if name == FORBIDDEN_NODE {
             let table = self.table_of(definition);
@@ -82,9 +86,12 @@ impl RuleMatcher for DeclarativeRuleMatcher {
         let check = self
             .build(definition)
             .map_err(|error| AnalysisFailed::new(error.to_string()))?;
+        let skip_generated = RuleBody::parse(definition.body())
+            .is_ok_and(|mut body| body.take_flag(SKIP_GENERATED));
         Ok(Box::new(CheckedRule {
             definition: definition.clone(),
             check,
+            skip_generated,
         }))
     }
 }
@@ -93,6 +100,14 @@ impl RuleMatcher for DeclarativeRuleMatcher {
 struct CheckedRule {
     definition: RuleDefinition,
     check: BuiltCheck,
+    skip_generated: bool,
+}
+
+impl CheckedRule {
+    /// Whether the rule leaves `unit` out because it declares itself generated.
+    fn skips(&self, unit: &SourceUnit) -> bool {
+        self.skip_generated && has_generated_header(unit.text())
+    }
 }
 
 impl CompiledRule for CheckedRule {
@@ -106,6 +121,7 @@ impl CompiledRule for CheckedRule {
         unit: &SourceUnit,
     ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
         Ok(match &self.check {
+            BuiltCheck::Unit(_) if self.skips(unit) => Vec::new(),
             BuiltCheck::Unit(check) => check.matches(root, unit),
             BuiltCheck::Project(_) => Vec::new(),
         })
@@ -125,6 +141,7 @@ impl CompiledRule for CheckedRule {
         types: &UnitTypeFacts,
     ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
         Ok(match &self.check {
+            BuiltCheck::Unit(_) if self.skips(unit) => Vec::new(),
             BuiltCheck::Unit(check) => check.matches_typed(root, unit, types),
             BuiltCheck::Project(_) => Vec::new(),
         })
@@ -137,6 +154,7 @@ impl CompiledRule for CheckedRule {
         views: &UnitViews,
     ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
         Ok(match &self.check {
+            BuiltCheck::Unit(_) if self.skips(unit) => Vec::new(),
             BuiltCheck::Unit(check) => check.matches_viewed(root, unit, views),
             BuiltCheck::Project(_) => Vec::new(),
         })

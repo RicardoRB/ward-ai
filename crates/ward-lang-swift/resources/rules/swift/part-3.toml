@@ -51,7 +51,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
 not-inside = ["code_block", "closure_expression"]
-text = '^(?!.*lazy)[^{]*=.*self\.'
+text = '^(?!.*lazy)[^{]*=(?:(?!\{\s*(?:didSet|willSet)\b).)*self\.'
 message = "self is used in a property initializer; make the property lazy"
 '''
 
@@ -66,7 +66,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
 not-inside = ["deinitializer_declaration"]
-text = '\.removeObserver\(self[,)]'
+text = '\.removeObserver\(self(?:\)|,\s*name:)'
 message = "an object should only remove itself as an observer in deinit"
 '''
 
@@ -80,6 +80,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["function_declaration"]
+not-modifiers = ["override"]
+ancestor-kinds = ["class_declaration", "struct_declaration", "enum_declaration", "actor_declaration", "extension_declaration"]
+not-ancestor-text = '^(?:(?!\bwhere\b)[^{<:]|<[^>]*>)*:'
 text = '^[^{]*(throws|rethrows)(?![A-Za-z0-9_])[^{]*\{(?!.*(try|throw))'
 message = "function is marked throws or rethrows but never throws"
 '''
