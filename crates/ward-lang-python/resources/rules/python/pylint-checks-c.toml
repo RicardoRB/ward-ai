@@ -308,8 +308,11 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "ancestor-check"
+mode = "outside"
 kinds = ["for_stmt"]
+allowed = ["async_funcdef", "async_stmt"]
+stop = ["funcdef"]
 text = '^for\s*(\w+)\s*in\s*[^:]+:\s*yield\s*\1\s*$'
 message = "yield each element of the loop with yield from"
 '''
