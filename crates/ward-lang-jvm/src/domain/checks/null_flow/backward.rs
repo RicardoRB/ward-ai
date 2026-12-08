@@ -101,20 +101,44 @@ impl Backward {
             .unwrap_or_else(Fact::top)
     }
 
-    fn out(&self, block: &BasicBlock) -> Fact {
-        block
+    fn out(&self, graph: &NullGraph<'_>, block: &BasicBlock) -> Fact {
+        let edges: Vec<(Fact, Option<Span>)> = block
             .successors
             .iter()
             .filter(|edge| edge.kind != FlowEdgeKind::Exception)
-            .map(|edge| self.in_fact(edge.target))
+            .map(|edge| {
+                (
+                    self.in_fact(edge.target),
+                    non_null_on(graph, block.id, edge.kind),
+                )
+            })
+            .collect();
+        let mut met = edges
+            .iter()
+            .map(|(fact, _)| fact.clone())
             .reduce(|met, next| meet(&met, &next))
-            .unwrap_or_else(|| ending(block))
+            .unwrap_or_else(|| ending(block));
+        // A null test sends a value that is null only along its other edge, so what this edge
+        // dereferences does not make a null value certain to be dereferenced: a guard that throws
+        // for null leaves nothing for a null value to dereference.
+        let guarded: BTreeSet<Span> = edges.iter().filter_map(|(_, variable)| *variable).collect();
+        for variable in guarded {
+            let null_side = edges
+                .iter()
+                .filter(|(_, tested)| *tested != Some(variable))
+                .map(|(fact, _)| fact.clone())
+                .reduce(|met, next| meet(&met, &next));
+            if null_side.is_some_and(|fact| fact.everything || !fact.has(variable)) {
+                met.sites.remove(&variable);
+            }
+        }
+        met
     }
 
     fn walk(&mut self, graph: &NullGraph<'_>, needs: &Needs<'_>, block: &BasicBlock) -> Fact {
         let events = graph.events_of(block.id);
         let mut facts = vec![Fact::default(); events.len() + 1];
-        facts[events.len()] = self.out(block);
+        facts[events.len()] = self.out(graph, block);
         for (index, event) in events.iter().enumerate().rev() {
             facts[index] = step(&facts[index + 1], event, block.id, needs);
         }
@@ -122,6 +146,17 @@ impl Backward {
         self.points.insert(block.id, facts);
         start
     }
+}
+
+/// The variable that the null test ending `block` shows not to be null along an edge of `kind`.
+fn non_null_on(graph: &NullGraph<'_>, block: usize, kind: FlowEdgeKind) -> Option<Span> {
+    let test = graph.tests.get(&block)?;
+    let holds = match kind {
+        FlowEdgeKind::True => test.on_true,
+        FlowEdgeKind::False => test.on_false,
+        _ => None,
+    } ?;
+    holds.is_non_null().then_some(test.variable)
 }
 
 /// What holds at the end of a block with no successor: nothing, or everything after a `throw`.

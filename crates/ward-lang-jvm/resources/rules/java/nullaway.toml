@@ -239,7 +239,7 @@ category = "null-safety"
 presets = ["standard", "strict"]
 body = '''
 check = "nullable-varargs-unsupported"
-message = "@Nullable cannot be placed before the dots of {value}"
+message = "a declaration @Nullable on the varargs parameter {value} marks neither the array nor its elements; use a type-use @Nullable"
 '''
 
 [[rules]]

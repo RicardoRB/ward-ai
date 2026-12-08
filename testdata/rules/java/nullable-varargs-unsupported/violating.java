@@ -1,7 +1,7 @@
-import org.jspecify.annotations.Nullable;
+import javax.annotation.Nullable;
 
 class Varargs {
-  void first(String @Nullable ... values) {}
+  void first(@Nullable String... values) {}
 
-  void second(int count, Object @Nullable ... rest) {}
+  void second(int count, @Nullable Object... rest) {}
 }

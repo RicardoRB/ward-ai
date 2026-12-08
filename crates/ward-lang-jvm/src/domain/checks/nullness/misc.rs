@@ -105,15 +105,48 @@ pub(super) fn annotation_location(unit: &Unit<'_>) -> Vec<Hit> {
     hits
 }
 
-/// A `@Nullable` written between the type of a variable-arity parameter and its dots.
+const DECLARATION_ONLY_PACKAGES: [&str; 4] = [
+    "javax.annotation",
+    "jakarta.annotation",
+    "org.springframework.lang",
+    "androidx.annotation",
+];
+
+/// Whether `@Nullable` of this file is a declaration annotation, from an import or a qualified
+/// name; it then marks the parameter, not the array or its elements.
+fn declaration_only(root: &SyntaxNode, note: &SyntaxNode) -> bool {
+    let from = |package: &str| DECLARATION_ONLY_PACKAGES.contains(&package);
+    let written = text(note);
+    if let Some(qualified) = written.trim_start_matches('@').strip_suffix(".Nullable") {
+        return from(qualified);
+    }
+    visits(root, &|kind| kind == "importDeclaration")
+        .iter()
+        .map(|visit| text(visit.node))
+        .any(|import| {
+            import
+                .strip_prefix("import")
+                .and_then(|rest| rest.strip_suffix(";"))
+                .and_then(|name| name.strip_suffix(".Nullable"))
+                .is_some_and(from)
+        })
+}
+
+/// A declaration `@Nullable` on a variable-arity parameter. It does not apply to the array or its
+/// elements; a type-use one, as in `String @Nullable ... values`, does and is accepted.
 pub(super) fn varargs(unit: &Unit<'_>) -> Vec<Hit> {
     let mut hits = Vec::new();
     for visit in visits(unit.root, &|kind| kind == "formalParameter") {
-        for child in &visit.node.children {
-            if child.kind == ANNOTATION && simple_name(child) == NULLABLE {
-                hits.push(hit(child, written(visit.node)));
-            }
+        let dotted = visit.node.children.iter().any(|c| text(c) == "...");
+        if !dotted {
+            continue;
         }
+        hits.extend(
+            syntax::annotations(visit.node)
+                .into_iter()
+                .filter(|note| simple_name(note) == NULLABLE && declaration_only(unit.root, note))
+                .map(|note| hit(note, written(visit.node))),
+        );
     }
     hits
 }
