@@ -13,3 +13,6 @@ export const box = {
     stored = next;
   },
 };
+const used = ["a"];
+const twoSpreads = { ...used.map(n => n), ...used.map(n => n) };
+const plainSpreads = { ...used, ...stored };
