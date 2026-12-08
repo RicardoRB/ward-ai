@@ -18,7 +18,7 @@ use ward_analysis_engine::domain::rule::ProjectFiles;
 pub const TSCONFIG_VARIANTS: &str = "tsconfig.*.json";
 
 /// Config file names and the package each configures; knip's plugin of that tool reads them.
-const CONFIG_PACKAGES: [(&str, &str); 42] = [
+const CONFIG_PACKAGES: [(&str, &str); 46] = [
     // knip vitest plugin
     ("vitest.config.ts", "vitest"),
     ("vitest.config.mts", "vitest"),
@@ -68,6 +68,11 @@ const CONFIG_PACKAGES: [(&str, &str); 42] = [
     ("tailwind.config.js", "tailwindcss"),
     ("tailwind.config.ts", "tailwindcss"),
     ("tailwind.config.mjs", "tailwindcss"),
+    // knip dependency-cruiser plugin
+    (".dependency-cruiser.js", "dependency-cruiser"),
+    (".dependency-cruiser.cjs", "dependency-cruiser"),
+    (".dependency-cruiser.mjs", "dependency-cruiser"),
+    (".dependency-cruiser.json", "dependency-cruiser"),
     // knip typescript, angular and Ward's own gates: read below, configure no package by name
     (TSCONFIG, ""),
     (ANGULAR_CONFIG, ""),
