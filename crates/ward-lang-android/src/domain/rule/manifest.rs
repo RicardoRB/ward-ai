@@ -110,17 +110,24 @@ impl RuleCheck for NetworkConfigCleartextCheck {
     }
 }
 
-/// Finds an `application` that lets the system back up all its data: `android:allowBackup="true"`,
-/// or no `allowBackup` with neither `fullBackupContent` nor `dataExtractionRules` to say what is
-/// saved.
+/// Finds an `application` that lets the system back up all its data: `android:allowBackup="true"`
+/// in any manifest, or no `allowBackup` with neither `fullBackupContent` nor `dataExtractionRules`
+/// to say what is saved. The missing attribute is only read in the manifest that decides it: the
+/// main source set (not `src/prod` or `src/debug`, which overlay it) of a manifest that declares a
+/// launcher activity, because a library manifest has none. shortcut: an application whose launcher
+/// comes from another manifest is not told apart from a library; upgrade by reading the module's
+/// build file once the check sees more than one file.
 pub struct AllowBackupCheck;
 
 const BACKUP_MESSAGE: &str = "The application data can be backed up: set android:allowBackup=\"false\" or limit it with android:dataExtractionRules.";
 
 impl AllowBackupCheck {
-    fn finding(manifest_app: &SyntaxNode) -> Option<&SyntaxNode> {
+    fn finding(manifest_app: &SyntaxNode, decides: bool) -> Option<&SyntaxNode> {
         if let Some(allow) = attribute(manifest_app, ANDROID, "allowBackup") {
             return (value(allow) == "true").then_some(allow);
+        }
+        if !decides {
+            return None;
         }
         let limited = attribute(manifest_app, ANDROID, "fullBackupContent").is_some() || attribute(manifest_app, ANDROID, "dataExtractionRules").is_some();
         (!limited).then_some(manifest_app)
@@ -128,12 +135,26 @@ impl AllowBackupCheck {
 }
 
 impl RuleCheck for AllowBackupCheck {
-    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        let decides = in_main_source_set(unit.path()) && declares_launcher(root);
         elements(root)
             .into_iter()
             .filter(|element| name(element) == APPLICATION)
-            .filter_map(Self::finding)
+            .filter_map(|element| Self::finding(element, decides))
             .map(|found| RuleMatch::at(found.span, BACKUP_MESSAGE))
             .collect()
     }
+}
+
+/// Whether the manifest is not an overlay: its path has no `src/<source set>/` other than `main`.
+fn in_main_source_set(path: &str) -> bool {
+    let parts: Vec<&str> = path.split(['/', '\\']).collect();
+    parts.windows(2).find(|pair| pair[0] == "src").is_none_or(|pair| pair[1] == "main")
+}
+
+/// Whether an intent filter of the manifest has the launcher category.
+fn declares_launcher(root: &SyntaxNode) -> bool {
+    elements(root).into_iter().filter(|element| name(element) == "category").any(|category| {
+        attribute(category, ANDROID, "name").is_some_and(|found| value(found) == "android.intent.category.LAUNCHER")
+    })
 }
