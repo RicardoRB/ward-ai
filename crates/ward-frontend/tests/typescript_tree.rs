@@ -118,7 +118,7 @@ const GRAMMAR_GAPS: &[(&str, &str)] = &[
     ),
     (
         "typescript/type-arguments-on-values.ts",
-        "`f<typeof import(\"m\")>()`",
+        "`import(\"m\").Shape<string>` as a type",
     ),
     ("typescript/variance.ts", "`in out T` type parameters"),
 ];
@@ -159,6 +159,28 @@ fn every_typescript_syntax_fixture_gives_the_java_tree() {
             "{name} now matches ({gap}): remove it from GRAMMAR_GAPS"
         );
     }
+}
+
+#[test]
+fn typeof_import_is_a_type_argument_of_a_call() {
+    let sources = [
+        "export async function f(orig: <T>() => Promise<T>) {\n  return { ...(await orig<typeof import(\"./b\")>()) };\n}\n",
+        "export async function f(orig: <T>() => Promise<T>) {\n  return { ...(await orig<\n    typeof import(\"./b\")\n  >()) };\n}\n",
+        "export const v = orig<typeof import(\"./b\").name>();\n",
+        "export const w = orig<typeof   import (\"./b\").a.b>();\n",
+    ];
+    for name in ["m.ts", "m.tsx"] {
+        for source in sources {
+            let dump = tree(name, source).unwrap_or_else(|e| panic!("{name}: {e} in\n{source}"));
+            assert!(dump.contains("importType"), "{name}: no importType in\n{source}");
+            assert!(dump.contains("'import'"), "{name}: no import token in\n{source}");
+            assert!(dump.contains("typeArguments"), "{name}: no type arguments in\n{source}");
+        }
+    }
+    let unit = SourceUnit::new("m.ts", AnalysisLanguage::TypeScript, "orig<typeof import(\"./b\">();\n").unwrap();
+    assert_eq!(TypeScriptFrontend.parse(&unit).diagnostics.len(), 1);
+    let named = SourceUnit::new("m.ts", AnalysisLanguage::TypeScript, "const typeofimport = 1;\nconst x = typeofimport;\n").unwrap();
+    assert!(TypeScriptFrontend.parse(&named).diagnostics.is_empty());
 }
 
 #[test]

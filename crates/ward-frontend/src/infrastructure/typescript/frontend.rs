@@ -48,7 +48,7 @@ impl TypeScriptFrontend {
         if plain.is_ok() {
             return plain;
         }
-        let mut masked = separate_call_from_block(&mask_export_type_star(text));
+        let mut masked = separate_call_from_block(&mask_type_query_import(&mask_export_type_star(text)));
         if jsx {
             masked = flow::repair_jsx_ampersands(&masked);
         }
@@ -110,6 +110,28 @@ fn mask_export_type_star(text: &str) -> String {
         });
         if word_before && before.len() < at && after.starts_with('*') {
             out.replace_range(at..at + 4, "    ");
+        }
+    }
+    out
+}
+
+/// What tree-sitter reads in place of the `import` of `typeof import(`: a name of the same length.
+const IMPORT_AS_NAME: &str = "_mport";
+
+/// Returns the text with the `import` of each `typeof import(` overwritten by a name: as a type
+/// argument of a call (`f<typeof import("m")>()`) tree-sitter-typescript 0.23 reads `<` as a
+/// comparison and fails, while it reads `typeof name("m")` as a type query. The builder reads
+/// `import` from the original text (see `import_type_parts`), so the tree is the ANTLR `importType`.
+fn mask_type_query_import(text: &str) -> String {
+    let mut out = text.to_owned();
+    for (at, _) in text.match_indices("import") {
+        let before = text[..at].trim_end();
+        let after = text[at + IMPORT_AS_NAME.len()..].trim_start();
+        let typeof_before = before.strip_suffix("typeof").is_some_and(|rest| {
+            rest.chars().last().is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == '$'))
+        });
+        if typeof_before && before.len() < at && after.starts_with('(') {
+            out.replace_range(at..at + IMPORT_AS_NAME.len(), IMPORT_AS_NAME);
         }
     }
     out
