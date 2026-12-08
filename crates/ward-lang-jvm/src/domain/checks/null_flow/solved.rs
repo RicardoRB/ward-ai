@@ -6,8 +6,9 @@ use super::events::{self, NullEvent, Test};
 use super::scope::{Method, NullScope};
 use super::states::{self, Nullity, State};
 use super::syntax::{NON_NULL, after_dot};
+use std::cell::RefCell;
 use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::{AccessKind, ControlFlowGraph, VariableAccess};
+use ward_analysis_api::domain::ir::{AccessKind, ControlFlowGraph, Span, VariableAccess};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// A control-flow graph with the nullness events of each block and the test that ends each
@@ -80,6 +81,7 @@ impl<'a> NullSolved<'a> {
             scope,
             type_name: &type_name,
             method,
+            arguments: RefCell::default(),
         };
         let backward = Backward::solve(&graph, &needs);
         let normal = states::entries(&graph, false, &initial);
@@ -101,6 +103,7 @@ impl<'a> NullSolved<'a> {
             scope,
             type_name: &self.type_name,
             method: self.method,
+            arguments: RefCell::default(),
         }
     }
 }
@@ -137,12 +140,25 @@ pub(super) struct Needs<'a> {
     scope: &'a NullScope,
     type_name: &'a str,
     method: Option<Method>,
+    /// Why each argument of each call needs a value, asked once: the fixpoint asks again for every
+    /// pass over the body.
+    arguments: RefCell<BTreeMap<(Span, usize), Option<Use>>>,
 }
 
 impl Needs<'_> {
     /// Why argument `index` of `call` needs a value, if it does.
     pub(super) fn argument(&self, call: &NullEvent<'_>, index: usize) -> Option<Use> {
-        let target = self.types.call_target(&call.node?.span)?;
+        let at = call.node?.span;
+        if let Some(known) = self.arguments.borrow().get(&(at, index)) {
+            return *known;
+        }
+        let found = self.argument_at(at, index);
+        self.arguments.borrow_mut().insert((at, index), found);
+        found
+    }
+
+    fn argument_at(&self, at: Span, index: usize) -> Option<Use> {
+        let target = self.types.call_target(&at)?;
         let annotations = target.parameter_annotations.get(index)?;
         annotations
             .iter()

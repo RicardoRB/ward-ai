@@ -6,7 +6,7 @@
 use super::events::{Kind, NullEvent};
 use super::solved::{Needs, NullGraph};
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::{BasicBlock, FlowEdgeKind, Span};
+use ward_analysis_api::domain::ir::{BasicBlock, FlowEdge, FlowEdgeKind, Span};
 use ward_analysis_engine::domain::check::text;
 
 /// Why a place needs a value that is not null.
@@ -58,6 +58,8 @@ impl Fact {
 
 /// The solved backward data-flow of one body.
 pub(super) struct Backward {
+    /// Whether every normal path from a block ends in a `throw`, by block.
+    throwing: Vec<bool>,
     entries: BTreeMap<usize, Fact>,
     points: BTreeMap<usize, Vec<Fact>>,
 }
@@ -66,6 +68,7 @@ impl Backward {
     /// Solves the data-flow of `graph`, whose required uses `needs` tells.
     pub(super) fn solve(graph: &NullGraph<'_>, needs: &Needs<'_>) -> Self {
         let mut solved = Self {
+            throwing: throwing_blocks(graph),
             entries: BTreeMap::new(),
             points: BTreeMap::new(),
         };
@@ -74,7 +77,7 @@ impl Backward {
         while changed {
             changed = false;
             for block in blocks.iter().rev() {
-                let start = solved.walk(graph, needs, block);
+                let start = solved.start(graph, needs, block);
                 if solved.entries.get(&block.id) != Some(&start) {
                     solved.entries.insert(block.id, start);
                     changed = true;
@@ -102,37 +105,43 @@ impl Backward {
     }
 
     fn out(&self, graph: &NullGraph<'_>, block: &BasicBlock) -> Fact {
-        let edges: Vec<(Fact, Option<Span>)> = block
+        let edges: Vec<(&FlowEdge, Option<Span>)> = block
             .successors
             .iter()
             .filter(|edge| edge.kind != FlowEdgeKind::Exception)
-            .map(|edge| {
-                (
-                    self.in_fact(edge.target),
-                    non_null_on(graph, block.id, edge.kind),
-                )
-            })
+            .map(|edge| (edge, non_null_on(graph, block.id, edge.kind)))
             .collect();
         let mut met = edges
             .iter()
-            .map(|(fact, _)| fact.clone())
+            .map(|(edge, _)| self.in_fact(edge.target))
             .reduce(|met, next| meet(&met, &next))
             .unwrap_or_else(|| ending(block));
         // A null test sends a value that is null only along its other edge, so what this edge
         // dereferences does not make a null value certain to be dereferenced: a guard that throws
-        // for null leaves nothing for a null value to dereference.
+        // for null leaves nothing for a null value to dereference. Whether the other edges throw
+        // is a property of the graph, not of the facts solved so far, so the facts only shrink
+        // from pass to pass and the solution settles.
         let guarded: BTreeSet<Span> = edges.iter().filter_map(|(_, variable)| *variable).collect();
         for variable in guarded {
-            let null_side = edges
+            let mut null_side = edges
                 .iter()
                 .filter(|(_, tested)| *tested != Some(variable))
-                .map(|(fact, _)| fact.clone())
-                .reduce(|met, next| meet(&met, &next));
-            if null_side.is_some_and(|fact| fact.everything || !fact.has(variable)) {
+                .map(|(edge, _)| edge.target)
+                .peekable();
+            if null_side.peek().is_some() && null_side.all(|target| self.throwing[target]) {
                 met.sites.remove(&variable);
             }
         }
         met
+    }
+
+    /// The fact at the start of `block`, without keeping the facts between its events.
+    fn start(&self, graph: &NullGraph<'_>, needs: &Needs<'_>, block: &BasicBlock) -> Fact {
+        let mut fact = self.out(graph, block);
+        for event in graph.events_of(block.id).iter().rev() {
+            apply(&mut fact, event, block.id, needs);
+        }
+        fact
     }
 
     fn walk(&mut self, graph: &NullGraph<'_>, needs: &Needs<'_>, block: &BasicBlock) -> Fact {
@@ -140,12 +149,34 @@ impl Backward {
         let mut facts = vec![Fact::default(); events.len() + 1];
         facts[events.len()] = self.out(graph, block);
         for (index, event) in events.iter().enumerate().rev() {
-            facts[index] = step(&facts[index + 1], event, block.id, needs);
+            let mut fact = facts[index + 1].clone();
+            apply(&mut fact, event, block.id, needs);
+            facts[index] = fact;
         }
         let start = facts[0].clone();
         self.points.insert(block.id, facts);
         start
     }
+}
+
+/// Whether every normal path from each block ends in a `throw`, or goes round a loop for ever: the
+/// blocks that no value can leave. It starts true everywhere and only turns false, so it settles.
+fn throwing_blocks(graph: &NullGraph<'_>) -> Vec<bool> {
+    let blocks = graph.graph.blocks();
+    let mut throwing = vec![true; blocks.len()];
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for block in blocks.iter().rev() {
+            let mut normal = block.successors.iter().filter(|edge| edge.kind != FlowEdgeKind::Exception).peekable();
+            let now = if normal.peek().is_none() { ending(block).everything } else { normal.all(|edge| throwing[edge.target]) };
+            if throwing[block.id] != now {
+                throwing[block.id] = now;
+                changed = true;
+            }
+        }
+    }
+    throwing
 }
 
 /// The variable that the null test ending `block` shows not to be null along an edge of `kind`.
@@ -198,29 +229,25 @@ fn meet(left: &Fact, right: &Fact) -> Fact {
     }
 }
 
-fn step(after: &Fact, event: &NullEvent<'_>, block: usize, needs: &Needs<'_>) -> Fact {
-    if after.everything {
-        return after.clone();
+fn apply(fact: &mut Fact, event: &NullEvent<'_>, block: usize, needs: &Needs<'_>) {
+    if fact.everything {
+        return;
     }
-    let mut sites = after.sites.clone();
+    let sites = &mut fact.sites;
     match event.kind {
         Kind::Deref => {
             if let (Some(variable), Some(node)) = (event.variable, event.node) {
                 sites.insert(variable, site(node.span, Use::Plain, block));
             }
         }
-        Kind::Call => arguments(&mut sites, event, block, needs),
-        Kind::Return | Kind::Store => required(&mut sites, event, block, needs),
+        Kind::Call => arguments(sites, event, block, needs),
+        Kind::Return | Kind::Store => required(sites, event, block, needs),
         Kind::Write | Kind::Kill => {
             if let Some(variable) = event.variable {
                 sites.remove(&variable);
             }
         }
         Kind::Compare | Kind::Equality => {}
-    }
-    Fact {
-        everything: false,
-        sites,
     }
 }
 
