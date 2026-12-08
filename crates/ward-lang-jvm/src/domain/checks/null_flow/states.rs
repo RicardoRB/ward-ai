@@ -22,7 +22,7 @@ pub(super) enum Nullity {
 
 impl Nullity {
     /// Whether the value is known not to be null.
-    const fn is_non_null(self) -> bool {
+    pub(super) const fn is_non_null(self) -> bool {
         matches!(self, Self::NonNull | Self::Derefed)
     }
 }
