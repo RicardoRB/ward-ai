@@ -6,3 +6,21 @@ class Sample implements java.util.Iterator<String> {
     throw new java.util.NoSuchElementException();
   }
 }
+
+class Facade<A, B> implements java.util.Iterator<B> {
+  private final java.util.Iterator<A> inner;
+  private final java.util.function.Function<A, B> convert;
+
+  Facade(java.util.Iterator<A> inner, java.util.function.Function<A, B> convert) {
+    this.inner = inner;
+    this.convert = convert;
+  }
+
+  public boolean hasNext() {
+    return inner.hasNext();
+  }
+
+  public B next() {
+    return convert.apply(inner.next());
+  }
+}

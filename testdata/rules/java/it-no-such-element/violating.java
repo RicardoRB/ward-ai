@@ -6,3 +6,15 @@ class Sample implements java.util.Iterator<String> {
     return null;
   }
 }
+
+class Bad implements java.util.Iterator<String> {
+  private int i;
+
+  public boolean hasNext() {
+    return i < 3;
+  }
+
+  public String next() {
+    return "v" + i++;
+  }
+}

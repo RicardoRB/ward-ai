@@ -28,3 +28,17 @@ class Fits {
     log("x");
   }
 }
+
+class Child extends Parent {
+  void loop(int n) {
+    loop(n);
+  }
+
+  int step(int n) {
+    return step(n + 1);
+  }
+}
+
+class Parent {
+  void remove(byte[] raw) {}
+}

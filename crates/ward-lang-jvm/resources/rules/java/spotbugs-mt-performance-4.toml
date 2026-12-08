@@ -140,7 +140,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?!.*NoSuchElementException)class[^{]*implements[^{]*Iterator<[^{]*\{.*next\(\)'
+text = '^(?!.*(?:NoSuchElementException|\w\.next\(\)))class[^{]*implements[^{]*Iterator<[^{]*\{.*next\(\)'
 message = "Iterator whose next never throws NoSuchElementException"
 '''
 

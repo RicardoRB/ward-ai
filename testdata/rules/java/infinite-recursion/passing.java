@@ -71,3 +71,13 @@ class Base {
 
   void flag(boolean on) {}
 }
+
+class Store extends Parent {
+  void remove(String key) {
+    remove(key.getBytes());
+  }
+}
+
+class Parent {
+  void remove(byte[] raw) {}
+}

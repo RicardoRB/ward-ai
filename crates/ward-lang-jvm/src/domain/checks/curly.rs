@@ -258,6 +258,20 @@ fn has_overload(ancestors: &[&SyntaxNode], method: &SyntaxNode, name: &str, coun
     })
 }
 
+/// Whether the class around the method extends another class, whose overloads the call may select.
+fn extends_class(ancestors: &[&SyntaxNode]) -> bool {
+    ancestors
+        .iter()
+        .rfind(|a| a.kind == "classDeclaration")
+        .is_some_and(|class| kid(class, "typeType").is_some())
+}
+
+/// Whether an argument is a call, `new` or cast, whose type the text does not tell: it may select
+/// an overload that the superclass declares.
+fn typed_by_call(argument: &str) -> bool {
+    argument.contains('(')
+}
+
 fn reaches_itself(
     ancestors: &[&SyntaxNode],
     method: &SyntaxNode,
@@ -270,6 +284,7 @@ fn reaches_itself(
     arguments.len() == parameters.len()
         && (arguments == parameters
             || !(has_overload(ancestors, method, name, parameters.len())
+                || (extends_class(ancestors) && arguments.iter().any(|a| typed_by_call(a)))
                 || arguments
                 .iter()
                 .zip(&types)
