@@ -37,3 +37,5 @@ toml = { version = "1", features = ["preserve_order"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 # The latest-release check of `ward doctor` reads the redirect of one HEAD request.
 ureq = "3"
+# The allocator of the binary: analysis allocates many small graphs and strings on every worker.
+mimalloc = { version = "0.1", default-features = false }

@@ -1,4 +1,4 @@
-Lists of 97 third-party dependencies.
+Lists of 99 third-party dependencies.
 
 (MIT OR Apache-2.0) AND Unicode-3.0
     unicode-ident:1.0.27 [cargo]
@@ -41,6 +41,8 @@ MIT
     bytes:1.12.2 [cargo]
     fancy-regex:0.16.2 [cargo]
     generic-array:0.14.7 [cargo]
+    libmimalloc-sys:0.1.49 [cargo]
+    mimalloc:0.1.52 [cargo]
     quick-xml:0.42.0 [cargo]
     simd-adler32:0.3.10 [cargo]
     tree-sitter-c-sharp:0.24.0 [cargo]

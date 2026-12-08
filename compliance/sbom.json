@@ -413,6 +413,20 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:cargo/libmimalloc-sys@0.1.49",
+      "name": "libmimalloc-sys",
+      "version": "0.1.49",
+      "purl": "pkg:cargo/libmimalloc-sys@0.1.49",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:cargo/linux-raw-sys@0.12.1",
       "name": "linux-raw-sys",
       "version": "0.12.1",
@@ -444,6 +458,20 @@
       "licenses": [
         {
           "expression": "Unlicense OR MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/mimalloc@0.1.52",
+      "name": "mimalloc",
+      "version": "0.1.52",
+      "purl": "pkg:cargo/mimalloc@0.1.52",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
         }
       ]
     },
@@ -1236,6 +1264,7 @@
       "dependsOn": [
         "pkg:cargo/fancy-regex@0.16.2",
         "pkg:cargo/log@0.4.35",
+        "pkg:cargo/mimalloc@0.1.52",
         "pkg:cargo/quick-xml@0.42.0",
         "pkg:cargo/regex@1.13.2",
         "pkg:cargo/rustix@1.1.6",
@@ -1382,6 +1411,10 @@
       "dependsOn": []
     },
     {
+      "ref": "pkg:cargo/libmimalloc-sys@0.1.49",
+      "dependsOn": []
+    },
+    {
       "ref": "pkg:cargo/linux-raw-sys@0.12.1",
       "dependsOn": []
     },
@@ -1391,6 +1424,10 @@
     },
     {
       "ref": "pkg:cargo/memchr@2.8.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/mimalloc@0.1.52",
       "dependsOn": []
     },
     {
