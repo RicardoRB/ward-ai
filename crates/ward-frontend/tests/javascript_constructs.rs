@@ -127,3 +127,36 @@ fn jsx_text_may_hold_a_raw_closing_angle_or_brace_in_javascript() {
     rejected("m.js", "export const A = () => <p>a -> b</p;\n");
     rejected("m.js", "export const A = () => <p>a -> b;\n");
 }
+
+#[test]
+fn jsx_strings_and_text_with_several_bare_ampersands_parse() {
+    let rows = [
+        "<div className=\"a?q=80&w=2070&auto=format&fit=crop\" />",
+        "<div className=\"x&w=2&auto=format&fit=crop\" />",
+        "<div className=\"&&&\" />",
+        "<p>a&b&c&d</p>",
+        "<div className=\"w=2070&auto=format&fit=crop\" />",
+        "<div className=\"a&b&c&d\" />",
+        "<div className=\"x&auto=format&fit=crop\" />",
+        "<div className={`bg-[url('https://x.test/p?q=80&w=2070&auto=format&fit=crop')]`} />",
+    ];
+    for row in rows {
+        for name in ["m.tsx", "m.jsx"] {
+            assert_eq!(parse(name, &format!("{row}\n")).1, 0, "syntax finding in {name}: {row}");
+            assert_eq!(parse(name, &format!("export const A = () => {row};\n")).1, 0, "syntax finding in {name}: {row}");
+        }
+    }
+    assert_eq!(texts("m.tsx", "<p>a&b&c&d</p>\n", "JsxText"), ["a&b&c&d"]);
+    assert_eq!(texts("m.jsx", "<div className=\"&&&\" />\n", "JsxStringLiteral"), ["\"&&&\""]);
+}
+
+#[test]
+fn jsx_character_references_stay_one_reference_beside_bare_ampersands() {
+    let text = "<p title=\"&amp;&#38;&#x26;&w=1\">&amp;&#38;&#x26;&w=1</p>\n";
+    for name in ["m.tsx", "m.jsx"] {
+        assert_eq!(texts(name, text, "JsxText"), ["&amp;&#38;&#x26;&w=1"]);
+        assert_eq!(texts(name, text, "JsxStringLiteral"), ["\"&amp;&#38;&#x26;&w=1\""]);
+        rejected(name, "export const A = () => <p className=\"a&w=1&b=2\">a&b&c\n");
+        rejected(name, "export const A = () => <div className=\"x&w=2&fit=crop\" ;\n");
+    }
+}

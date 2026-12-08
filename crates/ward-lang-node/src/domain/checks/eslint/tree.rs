@@ -57,7 +57,13 @@ pub(super) fn child_of<'t>(node: &'t SyntaxNode, kind: &str) -> Option<&'t Synta
 
 /// Whether the tree holds an import or export declaration.
 pub(super) fn is_module(node: &SyntaxNode) -> bool {
-    MODULE_STATEMENTS.contains(&node.kind.as_str()) || node.children.iter().any(is_module)
+    MODULE_STATEMENTS.contains(&node.kind.as_str()) || exported_element(node) || node.children.iter().any(is_module)
+}
+
+/// A TypeScript `export` declaration: the grammar puts `'export'` before the statement of its
+/// source element, with no `exportStatement` around them.
+fn exported_element(node: &SyntaxNode) -> bool {
+    node.kind == "sourceElement" && node.children.first().is_some_and(|first| first.kind == "'export'")
 }
 
 /// Whether a source element is a directive: one string expression at the start of a body.
