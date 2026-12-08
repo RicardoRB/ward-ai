@@ -11,6 +11,7 @@ use super::spec::TaintSpec;
 use super::carried::Taint;
 use super::origins;
 use crate::domain::flow::ReachingDefinitions;
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep, Span};
 
@@ -22,15 +23,25 @@ const ARGUMENT: &str = " argument ";
 
 /// One finding per sink argument that receives a tainted value in `graph`, in block order.
 pub(super) fn run(graph: &ControlFlowGraph, spec: &TaintSpec) -> Vec<TaintFinding> {
+    run_reusing(graph, spec, &OnceCell::new())
+}
+
+/// Like `run`, reading the reaching definitions from `reaching`, which holds or is filled with
+/// those of a graph with the blocks, edges and accesses of `graph` (its sites may differ).
+pub(super) fn run_reusing(
+    graph: &ControlFlowGraph,
+    spec: &TaintSpec,
+    reaching: &OnceCell<ReachingDefinitions>,
+) -> Vec<TaintFinding> {
     if !has_source(graph, spec) || !has_sink(graph, spec) {
         return Vec::new();
     }
-    let reaching = ReachingDefinitions::of(graph);
-    let origins = origins::of(graph, &reaching, spec);
+    let reaching = reaching.get_or_init(|| ReachingDefinitions::of(graph));
+    let origins = origins::of(graph, reaching, spec);
     let mut found = Vec::new();
     for block in graph.blocks() {
         for site in &block.sites {
-            found.extend(sink_findings(graph, block, site, spec, &reaching, &origins));
+            found.extend(sink_findings(graph, block, site, spec, reaching, &origins));
         }
     }
     found
@@ -38,14 +49,19 @@ pub(super) fn run(graph: &ControlFlowGraph, spec: &TaintSpec) -> Vec<TaintFindin
 
 /// The taint that a return statement of `graph` gives back: the first returned value that a source
 /// reaches, or the first one whose flow is proven when another one is assumed.
-pub(super) fn returned(graph: &ControlFlowGraph, spec: &TaintSpec) -> Option<Taint> {
+/// `reaching` is read as `run_reusing` reads it.
+pub(super) fn returned_reusing(
+    graph: &ControlFlowGraph,
+    spec: &TaintSpec,
+    reaching: &OnceCell<ReachingDefinitions>,
+) -> Option<Taint> {
     if !has_source(graph, spec) {
         return None;
     }
-    let reaching = ReachingDefinitions::of(graph);
-    let origins = origins::of(graph, &reaching, spec);
+    let reaching = reaching.get_or_init(|| ReachingDefinitions::of(graph));
+    let origins = origins::of(graph, reaching, spec);
     let flow = Flow {
-        reaching: &reaching,
+        reaching,
         origins: &origins,
         spec,
     };
@@ -55,7 +71,7 @@ pub(super) fn returned(graph: &ControlFlowGraph, spec: &TaintSpec) -> Option<Tai
             let Some(value) = returns::value(node) else {
                 continue;
             };
-            let taint = taint_of(block, value, &reaching, &origins, spec)
+            let taint = taint_of(block, value, reaching, &origins, spec)
                 .or_else(|| returns::split_taint(graph, block, value, &flow));
             if let Some(taint) = taint {
                 let next = match best.take() {
