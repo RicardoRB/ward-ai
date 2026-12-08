@@ -3,7 +3,7 @@
 
 use super::local::{LocalMethod, Signature};
 use super::spans::contains;
-use super::spec::TaintSpec;
+use super::spec::{Entries, TaintSpec};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span};
 
@@ -120,14 +120,9 @@ impl<'a> Unfollowed<'a> {
     }
 
     fn matched(&self, site: &FlowSite) -> bool {
-        [
-            &self.spec.sources,
-            &self.spec.sinks,
-            &self.spec.sanitizers,
-            &self.spec.propagators,
-        ]
-        .iter()
-        .any(|entries| entries.iter().any(|entry| entry.matches(site)))
+        [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators]
+            .into_iter()
+            .any(|entries| self.spec.first(entries, site).is_some())
     }
 
     fn is_project_type(&self, type_: &str) -> bool {

@@ -1,7 +1,7 @@
 //! The arguments that a sanitizer cleans, and the parts of a value that a split value covers.
 
 use super::spans::contains;
-use super::spec::TaintSpec;
+use super::spec::{Entries, TaintSpec};
 use ward_analysis_api::domain::ir::{BasicBlock, FlowSiteKind, Span};
 
 /// The name of the site that marks a value split over several blocks.
@@ -28,7 +28,7 @@ pub(super) fn arguments(block: &BasicBlock, spec: &TaintSpec) -> Vec<Span> {
                     | FlowSiteKind::Validated
             )
         })
-        .filter(|site| spec.sanitizers.iter().any(|entry| entry.matches(site)))
+        .filter(|site| spec.first(Entries::Sanitizers, site).is_some())
         .flat_map(|site| site.arguments.iter().copied())
         .collect()
 }

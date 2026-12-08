@@ -90,6 +90,12 @@ impl TaintEntry {
         }
     }
 
+    /// Whether the entry matches only sites of its kind with its name.
+    pub(super) fn matches_by_name(&self) -> bool {
+        !matches!(self.kind, FlowSiteKind::StringBuild | FlowSiteKind::Literal | FlowSiteKind::Parameter)
+            && !self.name.ends_with(ANY_PREFIX)
+    }
+
     /// Whether some site named in `index` may match the entry, judged by kind and name alone; an
     /// entry that never fails this test for a site that it matches, so a false answer proves that
     /// the entry matches no site of the file.

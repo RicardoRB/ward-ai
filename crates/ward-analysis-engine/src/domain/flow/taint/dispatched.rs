@@ -10,7 +10,7 @@
 //! validator it names and its `ward:arity:` annotation.
 
 use super::local::LocalMethod;
-use super::spec::TaintSpec;
+use super::spec::{Entries, TaintSpec};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSite, FlowSiteKind};
 
@@ -153,11 +153,7 @@ fn only_implementor(site: &FlowSite, known: &Known, key: &str) -> Option<String>
 }
 
 fn matched(site: &FlowSite, spec: &TaintSpec) -> bool {
-    spec.sources
-        .iter()
-        .chain(&spec.sinks)
-        .chain(&spec.sanitizers)
-        .any(|entry| entry.matches(site))
+    [Entries::Sources, Entries::Sinks, Entries::Sanitizers].into_iter().any(|entries| spec.first(entries, site).is_some())
 }
 
 #[cfg(test)]

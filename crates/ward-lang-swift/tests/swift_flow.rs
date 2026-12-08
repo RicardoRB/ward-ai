@@ -21,12 +21,12 @@ fn entry(kind: FlowSiteKind, name: &str, receiver: Option<&str>, arguments: Vec<
 }
 
 fn spec() -> TaintSpec {
-    TaintSpec {
-        sources: vec![entry(FlowSiteKind::Call, "src", None, vec![]), entry(FlowSiteKind::MemberRead, "tainted", None, vec![])],
-        sinks: vec![entry(FlowSiteKind::Call, "sink", None, vec![0]), entry(FlowSiteKind::MemberWrite, "arguments", Some("Process"), vec![0])],
-        sanitizers: vec![entry(FlowSiteKind::Call, "clean", None, vec![]), entry(FlowSiteKind::MemberRead, "safe", None, vec![])],
-        propagators: Vec::new(),
-    }
+    TaintSpec::new(
+        vec![entry(FlowSiteKind::Call, "src", None, vec![]), entry(FlowSiteKind::MemberRead, "tainted", None, vec![])],
+        vec![entry(FlowSiteKind::Call, "sink", None, vec![0]), entry(FlowSiteKind::MemberWrite, "arguments", Some("Process"), vec![0])],
+        vec![entry(FlowSiteKind::Call, "clean", None, vec![]), entry(FlowSiteKind::MemberRead, "safe", None, vec![])],
+        Vec::new(),
+    )
 }
 
 fn graphs(source: &str) -> Vec<ControlFlowGraph> {

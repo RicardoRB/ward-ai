@@ -86,12 +86,7 @@ pub fn spec() -> TaintSpec {
     let entry = |name: &str, arguments: Vec<usize>| {
         TaintEntry::new(FlowSiteKind::Call, name, None, None, arguments)
     };
-    TaintSpec {
-        sources: vec![entry("src", vec![])],
-        sinks: vec![entry("sink", vec![0])],
-        sanitizers: vec![entry("scrub", vec![])],
-        propagators: Vec::new(),
-    }
+    TaintSpec::new(vec![entry("src", vec![])], vec![entry("sink", vec![0])], vec![entry("scrub", vec![])], Vec::new())
 }
 
 pub const DIRECT: &str = "x = src()\nsink(x)\n";

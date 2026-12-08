@@ -2,7 +2,7 @@
 
 use super::analysis::{Origins, taint_of};
 use super::spans::{contains, node_containing};
-use super::spec::TaintSpec;
+use super::spec::{Entries, TaintSpec};
 use super::carried::Taint;
 use crate::domain::flow::{AccessSite, ReachingDefinitions};
 use ward_analysis_api::domain::ir::{
@@ -57,9 +57,7 @@ fn stored(site: &FlowSite, spec: &TaintSpec) -> Vec<Span> {
     match site.kind {
         FlowSiteKind::MemberWrite => site.arguments.clone(),
         FlowSiteKind::Call => spec
-            .propagators
-            .iter()
-            .filter(|entry| entry.matches(site))
+            .matching(Entries::Propagators, site)
             .flat_map(|entry| entry.arguments.iter().copied())
             .filter(|index| *index < site.arguments.len())
             .map(|index| site.arguments[index])

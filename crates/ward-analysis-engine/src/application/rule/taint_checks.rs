@@ -98,17 +98,12 @@ pub fn parse_spec(file: &str, text: &str) -> Result<TaintSpec, RuleConfiguration
             "taint specification {file} has an unknown table '{table}'"
         )));
     }
-    Ok(TaintSpec {
-        sources: entries(file, &toml, "sources", &["call", "member", "parameter", "literal"])?,
-        sinks: entries(file, &toml, "sinks", &["call", "member-write", "string"])?,
-        sanitizers: entries(
-            file,
-            &toml,
-            "sanitizers",
-            &["call", "member", "query-part", "validated"],
-        )?,
-        propagators: entries(file, &toml, "propagators", &["call"])?,
-    })
+    Ok(TaintSpec::new(
+        entries(file, &toml, "sources", &["call", "member", "parameter", "literal"])?,
+        entries(file, &toml, "sinks", &["call", "member-write", "string"])?,
+        entries(file, &toml, "sanitizers", &["call", "member", "query-part", "validated"])?,
+        entries(file, &toml, "propagators", &["call"])?,
+    ))
 }
 
 fn entries(

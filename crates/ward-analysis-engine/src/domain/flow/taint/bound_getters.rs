@@ -61,10 +61,7 @@ pub(super) fn extend(spec: &TaintSpec, bound: &BTreeMap<String, BTreeSet<String>
     if sources.len() == spec.sources.len() {
         return spec.clone();
     }
-    TaintSpec {
-        sources,
-        ..spec.clone()
-    }
+    TaintSpec::new(sources, spec.sinks.clone(), spec.sanitizers.clone(), spec.propagators.clone())
 }
 
 fn is_binding(entry: &TaintEntry) -> bool {

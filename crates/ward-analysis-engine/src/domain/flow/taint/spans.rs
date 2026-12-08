@@ -1,7 +1,7 @@
 //! Where a span sits among the nodes and sites of a graph, and the entries that match a site.
 
 use super::entry::TaintEntry;
-use super::spec::TaintSpec;
+use super::spec::{Entries, TaintSpec};
 use ward_analysis_api::domain::ir::{
     BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span, SyntaxNode,
 };
@@ -18,12 +18,12 @@ pub(super) fn node_containing(block: &BasicBlock, span: Span) -> Option<&SyntaxN
 
 /// The first source entry that matches `site`.
 pub(super) fn source_of<'a>(site: &FlowSite, spec: &'a TaintSpec) -> Option<&'a TaintEntry> {
-    spec.sources.iter().find(|entry| entry.matches(site))
+    spec.first(Entries::Sources, site)
 }
 
 /// The first sink entry that matches `site`.
 pub(super) fn sink_of<'a>(site: &FlowSite, spec: &'a TaintSpec) -> Option<&'a TaintEntry> {
-    spec.sinks.iter().find(|entry| entry.matches(site))
+    spec.first(Entries::Sinks, site)
 }
 
 fn any_site(graph: &ControlFlowGraph, test: impl Fn(&FlowSite) -> bool) -> bool {

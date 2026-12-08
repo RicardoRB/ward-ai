@@ -132,11 +132,12 @@ mod tests {
     }
 
     fn spec(source: &str, sink: &str) -> TaintSpec {
-        TaintSpec {
-            sources: vec![TaintEntry::new(FlowSiteKind::Call, source, None, None, Vec::new())],
-            sinks: vec![TaintEntry::new(FlowSiteKind::Call, sink, None, None, vec![0])],
-            ..TaintSpec::default()
-        }
+        TaintSpec::new(
+            vec![TaintEntry::new(FlowSiteKind::Call, source, None, None, Vec::new())],
+            vec![TaintEntry::new(FlowSiteKind::Call, sink, None, None, vec![0])],
+            Vec::new(),
+            Vec::new(),
+        )
     }
 
     #[test]

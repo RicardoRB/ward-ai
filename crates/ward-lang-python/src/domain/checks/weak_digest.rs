@@ -50,10 +50,7 @@ fn source(name: &str) -> TaintEntry {
 }
 
 fn spec() -> TaintSpec {
-    TaintSpec {
-        sources: vec![source("md5"), source("sha1")],
-        ..TaintSpec::default()
-    }
+    TaintSpec::new(vec![source("md5"), source("sha1")], Vec::new(), Vec::new(), Vec::new())
 }
 
 impl RuleCheck for WeakDigestCheck {

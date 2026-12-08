@@ -94,12 +94,7 @@ fn keys_of_program(names: &BTreeSet<String>, universe: &[ControlFlowGraph], spec
         .iter()
         .map(|name| TaintEntry::new(FlowSiteKind::Call, SET, None, Some(name.clone()), vec![0]))
         .collect();
-    let checked = TaintSpec {
-        sources: spec.sources.clone(),
-        sinks: writes,
-        sanitizers: spec.sanitizers.clone(),
-        propagators: spec.propagators.clone(),
-    };
+    let checked = TaintSpec::new(spec.sources.clone(), writes, spec.sanitizers.clone(), spec.propagators.clone());
     file::run_without_members(universe, &checked).is_empty()
 }
 

@@ -9,7 +9,7 @@ use super::entry::TaintEntry;
 use super::file::prepare;
 use super::origins;
 use super::spans::{has_source, source_of};
-use super::spec::TaintSpec;
+use super::spec::{Entries, TaintSpec};
 use crate::domain::flow::ReachingDefinitions;
 use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, Span};
 
@@ -95,7 +95,7 @@ fn origins_of(
         .map(|site| Origin {
             graph: index,
             site: site.clone(),
-            derived: !spec.sources.iter().any(|entry| entry.matches(site)),
+            derived: spec.first(Entries::Sources, site).is_none(),
         })
         .collect()
 }
@@ -154,7 +154,7 @@ fn neutral(graph: &ControlFlowGraph, spec: &TaintSpec, span: Span) -> ControlFlo
 }
 
 fn neutral_site(site: &FlowSite, spec: &TaintSpec, span: Span) -> FlowSite {
-    let other = site.span != span && spec.sources.iter().any(|entry| entry.matches(site));
+    let other = site.span != span && spec.first(Entries::Sources, site).is_some();
     if !other {
         return site.clone();
     }
