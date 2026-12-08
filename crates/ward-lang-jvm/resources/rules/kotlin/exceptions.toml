@@ -168,6 +168,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["catchBlock"]
+previous-of = "catchBlock"
+not-previous-text = '^catch\s*\(\s*(\w+)\s*:\s*(?:[\w.]+\.)?CancellationException\s*\)\s*\{[\s\S]*\bthrow\s*\1\b'
 text = '^catch\s*\(\s*\w+\s*:\s*(?:java\.lang\.)?(?:Error|Exception|RuntimeException|Throwable|IndexOutOfBoundsException|ArrayIndexOutOfBoundsException|NullPointerException|IllegalMonitorStateException)\s*\)'
 message = "catches a generic exception type; catch a more specific exception"
 '''

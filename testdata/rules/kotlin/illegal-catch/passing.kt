@@ -11,3 +11,11 @@ fun load(path: String) {
         log(e)
     }
 }
+
+suspend fun <T> runCatchingSuspend(block: suspend () -> T): Result<T> = try {
+    Result.success(block())
+} catch (cancellation: CancellationException) {
+    throw cancellation
+} catch (exception: Exception) {
+    Result.failure(exception)
+}
