@@ -182,3 +182,16 @@ fn a_macro_may_have_a_where_clause_after_its_expansion() {
     assert_eq!(shape.last().map(String::as_str), Some("generic_where_clause"));
     rejected("public macro M<R>(for: R.Type) =\n  #externalMacro(module: \"M\", type: \"M\") where\n");
 }
+
+#[test]
+fn an_initializer_may_be_async_without_throws() {
+    let text = "enum Outcome<S> {\n  case success(S)\n  case failure(any Error)\n\n  init(catching body: @Sendable () async throws -> S) async {\n    do {\n      self = .success(try await body())\n    } catch {\n      self = .failure(error)\n    }\n  }\n  init(fast: Int) async throws { self = .failure(CancellationError()) }\n}\n";
+    assert_eq!(
+        shapes(text, "initializer_declaration"),
+        [
+            vec!["initializer_head", "parameter_clause", "'async'", "initializer_body"],
+            vec!["initializer_head", "parameter_clause", "'async'", "throws_clause", "initializer_body"],
+        ]
+    );
+    rejected("enum O {\n  case a\n  init(x: Int) async {\n    do {\n      self = .a\n  }\n}\n");
+}

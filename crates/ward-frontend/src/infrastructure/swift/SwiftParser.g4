@@ -904,8 +904,8 @@ protocol_associated_type_declaration
 // GRAMMAR OF AN INITIALIZER DECLARATION
 
 initializer_declaration
-    : initializer_head generic_parameter_clause? parameter_clause throws_clause? generic_where_clause? initializer_body
-    | initializer_head generic_parameter_clause? parameter_clause 'rethrows' generic_where_clause? initializer_body
+    : initializer_head generic_parameter_clause? parameter_clause 'async'? throws_clause? generic_where_clause? initializer_body
+    | initializer_head generic_parameter_clause? parameter_clause 'async'? 'rethrows' generic_where_clause? initializer_body
     ;
 
 initializer_head
