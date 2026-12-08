@@ -10,6 +10,8 @@ pub(super) const STATIC: u16 = 0x0008;
 pub(super) const FINAL: u16 = 0x0010;
 pub(super) const VARARGS: u16 = 0x0080;
 pub(super) const ABSTRACT: u16 = 0x0400;
+/// Not a JVM flag: the Kotlin function is `suspend`, so the JVM method takes a trailing `Continuation`.
+pub(super) const SUSPEND: u16 = 0x2000;
 pub(super) const CONSTRUCTOR: &str = "<init>";
 
 /// The element values of annotations by `<annotation>#<element>`: strings, class names, enum
@@ -65,6 +67,10 @@ pub(super) struct JvmMethod {
 impl JvmMethod {
     pub(super) fn is_static(&self) -> bool {
         self.access & STATIC != 0
+    }
+
+    pub(super) fn is_suspend(&self) -> bool {
+        self.access & SUSPEND != 0
     }
 
     pub(super) fn is_varargs(&self) -> bool {

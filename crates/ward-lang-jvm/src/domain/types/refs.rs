@@ -3,6 +3,8 @@ use super::jtype::{Bindings, JType, OBJECT};
 use super::model::{ABSTRACT, FINAL, JvmClass, JvmField, JvmMethod, Kind, PRIVATE, PROTECTED, PUBLIC, TypeParam};
 use ward_analysis_api::domain::types::{CallTarget, FieldRef, TypeKind, TypeRef, TypeShape};
 
+const CONTINUATION: &str = "kotlin.coroutines.Continuation";
+
 /// The display name of a class: nested classes are separated by dots.
 pub(super) fn display(binary: &str) -> String {
     binary.replace('$', ".")
@@ -56,7 +58,10 @@ fn first_bound(params: &[TypeParam]) -> impl Iterator<Item = (String, JType)> + 
 /// The target of a call to `method` declared by `owner`.
 pub(super) fn target(owner: &JvmClass, method: &JvmMethod) -> Option<CallTarget> {
     let bounds: Bindings = first_bound(&owner.type_params).chain(first_bound(&method.type_params)).collect();
-    let params: Option<Vec<TypeRef>> = method.params.iter().map(|param| erased(param, &bounds)).collect();
+    let mut params: Option<Vec<TypeRef>> = method.params.iter().map(|param| erased(param, &bounds)).collect();
+    if let Some(list) = params.as_mut().filter(|_| method.is_suspend()) {
+        list.push(plain(CONTINUATION));
+    }
     Some(CallTarget {
         declaring_type: Some(plain(&owner.name)),
         name: method.name.clone(),

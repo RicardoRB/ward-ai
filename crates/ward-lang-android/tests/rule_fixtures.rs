@@ -108,13 +108,20 @@ fn collect(directory: &Path, prefix: &str, trees: &mut BTreeMap<String, SyntaxNo
     }
 }
 
+/// The path of the unit under test: the first line of `path<suffix>.txt` next to the fixture, else a manifest.
+fn unit_path(directory: &Path, file: &Path) -> String {
+    let name = file.file_name().expect("name").to_string_lossy().into_owned();
+    let suffix = name.trim_start_matches("violating").trim_start_matches("passing").trim_end_matches(".xml");
+    fs::read_to_string(directory.join(format!("path{suffix}.txt"))).map_or_else(|_| "AndroidManifest.xml".to_owned(), |text| text.trim().to_owned())
+}
+
 fn found(rule: &str, directory: &Path, file: &Path) -> Vec<String> {
     let mut lines: Vec<String> = if rule == "unused-resources" {
         let name = fs::read_to_string(directory.join("filename.txt")).unwrap_or_default().trim().to_owned();
         let all = UnusedResourcesCheck.project(&project_trees(directory, file));
         all.into_iter().filter(|item| item.path == name).map(|item| position(item.span)).collect()
     } else {
-        let unit = SourceUnit::new("AndroidManifest.xml", AnalysisLanguage::Android, "").expect("unit");
+        let unit = SourceUnit::new(unit_path(directory, file), AnalysisLanguage::Android, "").expect("unit");
         let result = parse(&fs::read_to_string(file).unwrap_or_default());
         assert!(result.diagnostics.is_empty(), "{rule}: {:?}", result.diagnostics);
         check_of(rule).matches(&result.tree, &unit).into_iter().map(|item| position(item.span)).collect()

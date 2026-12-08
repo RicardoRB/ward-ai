@@ -11,7 +11,8 @@ const HARDCODED_MESSAGE: &str = "Hard-coded text: move it to a string resource a
 /// Finds user-visible text written into a layout, menu, navigation or preference file instead of a
 /// string resource: a non-empty literal in `android:text`, `hint`, `title`, `summary` or `label`.
 /// A value that starts with `@` or `?` refers to a resource or a theme attribute, and none is
-/// literal. Files that hold no layout text, such as the manifest and `values` files, are not read.
+/// literal, and so is a value without a letter (`30`, `00:00:00`, `·`): there is nothing to
+/// translate. Files that hold no layout text, such as the manifest and `values` files, are not read.
 pub struct HardcodedTextCheck;
 
 impl RuleCheck for HardcodedTextCheck {
@@ -30,7 +31,7 @@ impl RuleCheck for HardcodedTextCheck {
 }
 
 fn literal(text: &str) -> bool {
-    !text.trim().is_empty() && !text.starts_with('@') && !text.starts_with('?')
+    text.chars().any(char::is_alphabetic) && !text.starts_with('@') && !text.starts_with('?')
 }
 
 const VIEWS: [&str; 5] = [
