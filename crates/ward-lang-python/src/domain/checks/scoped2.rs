@@ -43,8 +43,9 @@ fn in_function(scopes: &UnitScopes, id: usize) -> bool {
 }
 
 /// A local read before the function assigns it.
-pub fn unbound_local(_root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
+pub fn unbound_local(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
     let scopes = view.scopes_in(&std::collections::BTreeSet::new());
+    let bound = branches_bound_by_condition(root);
     scopes
         .references()
         .iter()
@@ -54,8 +55,33 @@ pub fn unbound_local(_root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
                 && in_function(&scopes, reference.scope)
                 && assigned_locally(&scopes, reference.scope, &reference.name)
         })
+        .filter(|reference| {
+            !bound.iter().any(|(name, start, end)| {
+                *name == reference.name
+                    && *start <= reference.span.start_offset()
+                    && reference.span.start_offset() < *end
+            })
+        })
         .map(|reference| Hit::with(reference.span, reference.name.clone()))
         .collect()
+}
+
+/// For each `a if c else b`, the names `c` binds with `:=` and the source range of both
+/// branches: the condition runs first, so those names have a value there.
+fn branches_bound_by_condition(root: &SyntaxNode) -> Vec<(String, usize, usize)> {
+    let mut found = Vec::new();
+    for conditional in visits(root, &|kind| kind == "test") {
+        let [then, _, condition, _, otherwise] = conditional.node.children.as_slice() else {
+            continue;
+        };
+        for walrus in visits(condition, &|kind| kind == "namedexpr_test") {
+            let name = text(&walrus.node.children[0]);
+            for branch in [then, otherwise] {
+                found.push((name.clone(), branch.span.start_offset(), branch.span.end_offset()));
+            }
+        }
+    }
+    found
 }
 
 fn imports_exit(bindings: &[Binding]) -> bool {
