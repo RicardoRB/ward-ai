@@ -83,7 +83,7 @@ kinds = ["function_declaration"]
 not-modifiers = ["override"]
 ancestor-kinds = ["class_declaration", "struct_declaration", "enum_declaration", "actor_declaration", "extension_declaration"]
 not-ancestor-text = '^(?:(?!\bwhere\b)[^{<:]|<[^>]*>)*:'
-text = '^[^{]*(throws|rethrows)(?![A-Za-z0-9_])[^{]*\{(?!.*(try|throw))'
+text = '^[^{(]*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)[^{>]*(throws|rethrows)(?![A-Za-z0-9_])[^{]*\{(?!.*(try|throw))'
 message = "function is marked throws or rethrows but never throws"
 '''
 
