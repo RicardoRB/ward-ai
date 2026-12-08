@@ -697,7 +697,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '(?s)^(?!.*(?:@Test|@ParameterizedTest|@RepeatedTest|@TestFactory|@Nested|voidtest\w*\())class(?:(?!extends|implements|permits)\w)*?(?:Test|Tests|TestCase)(?:<[^{]*>)?(?:extends(?![\w.]*?(?:Test|Tests|TestCase)(?:<|implements|\{))[^{]*)?(?:implements[^{]*)?\{'
+text = '(?s)^(?!.*(?:@Test|@ArchTest|@ParameterizedTest|@RepeatedTest|@TestFactory|@Nested|voidtest\w*\())class(?:(?!extends|implements|permits)\w)*?(?:Test|Tests|TestCase)(?:<[^{]*>)?(?:extends(?![\w.]*?(?:Test|Tests|TestCase)(?:<|implements|\{))[^{]*)?(?:implements[^{]*)?\{'
 message = "class named as a test has no test methods"
 '''
 

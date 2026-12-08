@@ -16,3 +16,10 @@ class SlowParserTest extends ParserTest {
 class TypedParserTest extends base.GenericParserTests<String> implements Runnable {
   public void run() {}
 }
+
+class ClassNamesTest {
+  @interface ArchTest {}
+  interface Rule {}
+
+  @ArchTest Rule namesShouldBeAbstract = new Rule() {};
+}
