@@ -12,7 +12,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["raise_stmt"]
 # The leaf text has no whitespace between tokens (SyntaxWalk.text).
-text = '^raise[\w.]+\((?:\x27[^\x27]*[%{][^\x27]*\x27|\x22[^\x22]*[%{][^\x22]*\x22),'
+text = '^raise(?:builtins\.)?(?:Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|LookupError|AttributeError|ArithmeticError|AssertionError|NotImplementedError|StopIteration|ImportError|ModuleNotFoundError|NameError|OverflowError|ZeroDivisionError|RecursionError|FloatingPointError|EOFError|MemoryError|BufferError|ReferenceError|SystemError)\((?:\x27[^\x27]*[%{][^\x27]*\x27|\x22[^\x22]*[%{][^\x22]*\x22),'
 message = "exception arguments suggest string formatting was intended; format the message instead"
 '''
 
@@ -308,8 +308,11 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
+check = "ancestor-check"
+mode = "outside"
 kinds = ["for_stmt"]
+allowed = ["async_funcdef", "async_stmt"]
+stop = ["funcdef"]
 text = '^for\s*(\w+)\s*in\s*[^:]+:\s*yield\s*\1\s*$'
 message = "yield each element of the loop with yield from"
 '''

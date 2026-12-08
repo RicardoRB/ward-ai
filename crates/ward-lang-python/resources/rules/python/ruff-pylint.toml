@@ -248,6 +248,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
 text = "^super\\.\\w"
+not-scope-text = '(?<![\w.])super=(?!=)|(?<![\w.])for(?:\w+,)*super(?:,\w+)*in|(?<![\w.])as\w*super(?!\w)'
 message = "super is used without brackets; call super() to reach the parent"
 '''
 

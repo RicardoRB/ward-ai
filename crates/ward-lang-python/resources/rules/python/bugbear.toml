@@ -260,7 +260,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["dictorsetmaker>comp_for"]
-text = "^([\"'\\d]|True|False|None)[^:]*:"
+text = '^(?:"[^"]*"|\x27[^\x27]*\x27|\d[\w.]*|True|False|None):'
 message = "dict comprehension with a constant key repeats one key; use a literal value or a loop"
 '''
 
