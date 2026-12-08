@@ -179,3 +179,22 @@ jobs:
         env:
           WARD_CORPUS_PYTHON: '1'
         run: cargo test --locked -p ward-lang-python --test python_fixtures
+      - name: Java corpus
+        env:
+          WARD_CORPUS_JAVA: '1'
+        run: cargo test --locked --release -p ward-lang-jvm --test java_corpus
+      - name: Swift corpus
+        env:
+          WARD_CORPUS_SWIFT: '1'
+        run: cargo test --locked --release -p ward-lang-swift --test swift_corpus
+      - name: TypeScript and JavaScript corpora
+        env:
+          WARD_CORPUS_GOT: '1'
+          WARD_CORPUS_JUICE_SHOP: '1'
+        run: cargo test --locked --release -p ward-cli --test node_corpus
+      - name: C# corpus
+        env:
+          WARD_CORPUS_CSHARP: '1'
+        run: cargo test --locked --release -p ward-lang-csharp --test csharp_fixtures corpora
+      - name: Rust corpus
+        run: cargo test --locked --release -p ward-lang-rust --test rust_fixtures corpus

@@ -13,8 +13,6 @@ ward:swift/annotation-location | alamofire/Source/Core/Session.swift:572 | tp | 
 ward:swift/annotation-location | alamofire/Tests/ConcurrencyTests.swift:538 | tp | an attribute with arguments, or several attributes, stands on the line of the declaration
 ward:swift/closure-parameter-position | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:85 | tp | the closure parameters start on the line after the opening brace
 ward:swift/comment-spacing | sample-food-truck/App/Orders/OrdersTable.swift:119 | tp | no space after the slashes
-ward:swift/comment-spacing | alamofire/Source/Features/MultipartFormData.swift:229 | tp | no space after the slashes
-ward:swift/comment-spacing | alamofire/Source/Features/MultipartFormData.swift:201 | tp | no space after the slashes
 ward:swift/complexity | alamofire/Source/Core/Request.swift:1179 | tp | a long function with many guard, if and loop branches; the count was not recomputed by hand
 ward:swift/complexity | alamofire/Source/Features/URLEncodedFormEncoder.swift:581 | tp | a long function with many guard, if and loop branches; the count was not recomputed by hand
 ward:swift/custom-import-order | sample-food-truck/App/Store/StoreSupportView.swift:10 | tp | the import is not in alphabetical order after the one before it

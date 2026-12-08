@@ -14,7 +14,7 @@ spring-data-examples | files 6692 | not analysed 0
 ruoyi | files 283 | not analysed 0
 mall | files 526 | not analysed 0
 eladmin | files 277 | not analysed 0
-rules 1061 | not run (need type facts) 291 | findings 133515
+rules 1060 | not run (need type facts) 293 | findings 133513
 ward:java/aa-assertion-of-arguments | findings 9 | labelled 1 | tp 1 | fp 0 | un 0
 ward:java/abbreviation-as-word-in-name | findings 396 | labelled 3 | tp 3 | fp 0 | un 0
 ward:java/abstract-class-name | findings 97 | labelled 3 | tp 3 | fp 0 | un 0
@@ -64,7 +64,7 @@ ward:java/auto-value-builder-defaults-in-constructor | not run
 ward:java/auto-value-constructor-order-checker | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/avoid-accessibility-alteration | findings 29 | labelled 3 | tp 3 | fp 0 | un 0
 ward:java/avoid-array-loops | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:java/avoid-branching-statement-as-last-in-loop | findings 3 | labelled 1 | tp 1 | fp 0 | un 0
+ward:java/avoid-branching-statement-as-last-in-loop | findings 2 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/avoid-calendar-date-creation | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:java/avoid-calling-finalize | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/avoid-decimal-literals-in-big-decimal-constructor | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
@@ -481,7 +481,6 @@ ward:java/invalid-log-message-format | not run
 ward:java/invalid-pattern-syntax | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/invalid-time-zone-id | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/invalid-zone-id | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:java/inverted-length-guard | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/io-appending-to-object-output-stream | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/ip-parameter-is-dead-but-overwritten | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/is-instance-incompatible-type | not run
@@ -773,7 +772,7 @@ ward:java/rcn-redundant-comparison-of-null-and-nonnull-value | findings 1 | labe
 ward:java/rcn-redundant-comparison-two-null-values | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/rcn-redundant-nullcheck-of-null-value | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/rcn-redundant-nullcheck-would-have-been-a-npe | not run
-ward:java/re-bad-syntax-for-regular-expression | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:java/re-bad-syntax-for-regular-expression | not run
 ward:java/re-cant-use-file-separator-as-regular-expression | findings 1 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/re-possible-unintended-pattern | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/rec-catch-exception | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -900,7 +899,7 @@ ward:java/stcal-invoke-on-static-date-format-instance | not run
 ward:java/stcal-static-calendar-instance | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/stcal-static-simple-date-format-instance | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
 ward:java/sti-interrupted-on-currentthread | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:java/sti-interrupted-on-unknownthread | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:java/sti-interrupted-on-unknownthread | not run
 ward:java/stream-to-string | not run
 ward:java/string-buffer-instantiation-with-char | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/string-builder-init-with-char | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
@@ -1042,7 +1041,7 @@ ward:java/uuf-unused-public-or-protected-field | findings 0 | labelled 0 | tp 0 
 ward:java/uw-uncond-wait | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:java/uwf-field-not-initialized-in-constructor | findings 18 | labelled 3 | tp 2 | fp 0 | un 1
 ward:java/uwf-null-field | findings 3 | labelled 3 | tp 2 | fp 0 | un 1
-ward:java/uwf-unwritten-field | findings 7 | labelled 3 | tp 2 | fp 0 | un 1
+ward:java/uwf-unwritten-field | findings 6 | labelled 3 | tp 1 | fp 0 | un 2
 ward:java/uwf-unwritten-public-or-protected-field | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:java/va-format-string-uses-newline | findings 8 | labelled 3 | tp 3 | fp 0 | un 0
 ward:java/va-primitive-array-passed-to-object-vararg | not run

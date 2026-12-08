@@ -36,7 +36,6 @@ ward:java/atclause-order | commons-lang/src/main/java/org/apache/commons/lang3/b
 ward:java/avoid-accessibility-alteration | commons-lang/src/main/java/org/apache/commons/lang3/builder/AbstractReflection.java:157 | tp | setAccessible(true) on an AccessibleObject
 ward:java/avoid-accessibility-alteration | commons-lang/src/main/java/org/apache/commons/lang3/reflect/AccessibleObjects.java:46 | tp | setAccessible(true) on an AccessibleObject
 ward:java/avoid-accessibility-alteration | commons-lang/src/test/java/org/apache/commons/lang3/builder/AbstractReflectionSetAccessibleTest.java:55 | tp | setAccessible(true) on a Field
-ward:java/avoid-branching-statement-as-last-in-loop | commons-lang/src/test/java/org/apache/commons/lang3/text/StrBuilderClearTest.java:99 | tp | the labelled loop body ends in a return statement
 ward:java/avoid-calendar-date-creation | commons-lang/src/test/java/org/apache/commons/lang3/CharUtilsPerfRun.java:81 | tp | a Calendar instance is created only to read the current time
 ward:java/avoid-deeply-nested-if-stmts | commons-lang/src/main/java/org/apache/commons/lang3/RandomStringUtils.java:320 | tp | the if statement is nested three levels deep
 ward:java/avoid-deeply-nested-if-stmts | commons-lang/src/main/java/org/apache/commons/lang3/builder/ToStringStyle.java:2094 | tp | the if statement is nested three levels deep
@@ -550,7 +549,6 @@ ward:java/uwf-field-not-initialized-in-constructor | spring-petclinic/src/test/j
 ward:java/uwf-null-field | commons-lang/src/test/java/org/apache/commons/lang3/ArrayUtilsRemoveMultipleTest.java:33 | tp | a constant that is null on purpose; the third was not traced
 ward:java/uwf-null-field | commons-lang/src/test/java/org/apache/commons/lang3/ObjectUtilsTest.java:138 | tp | a constant that is null on purpose; the third was not traced
 ward:java/uwf-null-field | commons-lang/src/test/java/org/apache/commons/lang3/reflect/testbed/StaticContainer.java:38 | un | a constant that is null on purpose; the third was not traced
-ward:java/uwf-unwritten-field | commons-lang/src/test/java/org/apache/commons/lang3/builder/DiffBuilderTest.java:87 | tp | a field that nothing writes; a reflection fixture
 ward:java/uwf-unwritten-field | commons-lang/src/test/java/org/apache/commons/lang3/builder/EqualsBuilderTest.java:290 | tp | a field that nothing writes; a reflection fixture
 ward:java/variable-can-be-inlined | spring-petclinic/src/main/java/org/springframework/samples/petclinic/owner/PetController.java:70 | tp | the variable is returned at once
 ward:java/variable-declaration-usage-distance | commons-lang/src/main/java/org/apache/commons/lang3/StringUtils.java:2388 | un | the statements between the declaration and its use were not counted
@@ -745,6 +743,7 @@ ward:java/use-diamond-operator | spring-data-examples/web/querydsl/src/main/java
 ward:java/sing-singleton-has-nonprivate-constructor | commons-lang/src/main/java/org/apache/commons/lang3/time/CalendarUtils.java:36 | tp | the class exposes the shared INSTANCE field and has public constructors
 ward:java/np-unwritten-field | spring-data-examples/jpa/showcase/src/test-snippets/java/example/springdata/jpa/showcase/snippets/test/AccountRepositoryIntegrationTest.java:35 | un | field is injected by the test framework
 ward:java/uwf-unwritten-field | spring-data-examples/jpa/showcase/src/main/java/example/springdata/jpa/showcase/core/Customer.java:31 | un | the persistence provider writes the field of an entity by reflection
+ward:java/uwf-unwritten-field | spring-data-examples/jpa/showcase/src/main/java/example/springdata/jpa/showcase/core/Customer.java:32 | un | the persistence provider writes the field of an entity by reflection
 ward:java/unused-assignment | spring-data-examples/rest/starbucks/src/main/java/example/springdata/rest/stores/StoreInitializer.java:104 | tp | the initial null is overwritten by the first read of the loop before anything reads it
 ward:java/unused-local-variable | commons-lang/src/test/java/org/apache/commons/lang3/SerializationUtilsTest.java:201 | tp | the local is assigned and never read
 ward:java/unused-local-variable | commons-lang/src/test/java/org/apache/commons/lang3/StringUtilsAbbreviateTest.java:278 | tp | the only other mention of the local is in a comment

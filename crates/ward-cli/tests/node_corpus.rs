@@ -161,7 +161,7 @@ fn juice_shop_gives_the_committed_counts() {
             }
         })
         .collect();
-    let mut found = counts(&repository().join("target/corpus/out/juice-shop/juice-shop-20.4.0"), &rules);
+    let mut found = counts(&repository().join("target/corpus/out/juice/juice-shop-20.4.0"), &rules);
     let not_analysed = found.remove("syntax").unwrap_or(0);
     let header = fs::read_to_string(repository().join("testdata/benchmark/juice-shop-report.txt")).expect("report");
     assert!(header.contains(&format!("not analysed (syntax errors) {not_analysed}\n")), "{not_analysed} files not analysed");

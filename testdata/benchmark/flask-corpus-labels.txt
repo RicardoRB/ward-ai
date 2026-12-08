@@ -182,7 +182,6 @@ ward:python/simplify-boolean-return | CTFd/auth.py:328 | tp | an if that returns
 ward:python/simplify-boolean-return | CTFd/teams.py:273 | tp | an if that returns boolean literals
 ward:python/simplify-boolean-return | tests/helpers.py:138 | tp | an if that returns boolean literals
 ward:python/sql-string-formatting | CTFd/utils/exports/__init__.py:247 | un | the statement is built with an f-string from a value the code read from the database
-ward:python/string-dot-format-extra-positional-arguments | tests/helpers.py:278 | un | the format call passes keyword arguments for every field
 ward:python/subprocess-without-shell-equals-true | CTFd/utils/exports/__init__.py:522 | tp | a subprocess call; its arguments need a check
 ward:python/super-with-arguments | CTFd/__init__.py:79 | tp | super() written with arguments
 ward:python/super-with-arguments | CTFd/__init__.py:90 | tp | super() written with arguments
