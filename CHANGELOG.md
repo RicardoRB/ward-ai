@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Ward is in alpha, so minor versions may
 still change behavior. Breaking changes are called out under **Changed**.
 
-## [0.13.0] - 2026-12-07
+## [0.13.0] - 2026-12-08
 
 Ward is now a single native Rust binary. It needs no JVM to run, starts at once, and is built and
 released from the Cargo workspace; the Java implementation, the jar and the GraalVM native image are
@@ -41,6 +41,9 @@ fixtures give the same findings as 0.12.4.
 
 ### Fixed
 
+- **Fewer false positives and parser gaps, found by running 0.13.0 on public Java, Kotlin, Android, Python, Swift, TypeScript and JavaScript projects** (#1167). Over a hundred rules and parser cases, each with a fixture that keeps the fix: among them `close-resource` on in-memory streams, try-with-resources wrappers, borrowed and registered streams; null-flow after `if (x == null) throw` and `Objects.requireNonNull`; overload calls in `infinite-recursion`; Java POSIX regex classes; Kotlin annotated function types and trailing commas; the walrus in Python conditional expressions; Swift attributes, `throws` and `rethrows`; a raw `>` or `}` in JSX text in `.js` and `.jsx` files.
+- **The `ward` gate no longer hangs on a method whose null check sits in a loop after a `catch` inside `try`/`finally`** (#1184): the backward null-flow analysis now always converges. Taint preparation is shared per file and skipped for rules whose sinks the file never names, so a 1,050-file Java project takes 52 s and a medium one uses about 40 % less memory.
+- The analysis cache key includes the identity of the running binary again, as in 0.12.4, so a rebuilt binary of the same version never reads another build's results.
 - `ward:java/dereference-nullable` no longer reports a nullable field in a private helper when every call of the helper in the class is preceded by a check of that field: an early return or throw on null, `requireNonNull`, or an `if (field != null)` around the call, also inside a lambda (#948). This differs from NullAway, which reads each method alone. A helper that is not private, is overloaded or used as a method reference, has a call without the check, or whose caller assigns the field keeps the finding.
 - `knip-unlisted`, `knip-files`, `knip-unresolved` and the enum and namespace member checks read the `paths` and `baseUrl` of `tsconfig.json`, with relative `extends` and comments, so an import through an alias such as `@/lib/b` is no unlisted package and its file is reached; an alias that matches no file is reported by `knip-unresolved` (#1035).
 - `knip-files` and `knip-exports` treat a source file that a `package.json` script or a `ward.toml` command names, also as `--config=<file>` or from a workspace through `../`, as an entry point, and `.dependency-cruiser.{js,cjs,mjs}` when dependency-cruiser is a dependency or a command runs it (#1036).
