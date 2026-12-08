@@ -117,6 +117,14 @@ fn conditional_mark(s: &Stream, p: usize) -> bool {
     after >= s.all.len() || !operator_character(s.get(after))
 }
 
+/// A `.` that no operator character follows: punctuation, not the head of an operator like `...`.
+fn lone_dot(s: &Stream, p: usize) -> bool {
+    let after = s.index(p) + 1;
+    is_kind(s.lt(p, 1), "'.'")
+        && (after >= s.all.len()
+            || !(is_kind(s.get(after), "'.'") || operator_character(s.get(after))))
+}
+
 fn plain_try(s: &Stream, p: usize) -> bool {
     let after = s.index(p) + 1;
     after >= s.all.len() || !matches!(s.get(after).kind.as_str(), "'!'" | "'?'")
@@ -338,6 +346,7 @@ pub(crate) fn predicate(text: &str, s: &Stream, p: usize) -> Option<bool> {
         "SwiftLookahead.isAttached(_input)" => attached(s, p),
         "SwiftLookahead.isConditionalMark(_input)" => conditional_mark(s, p),
         "SwiftLookahead.isPlainTry(_input)" => plain_try(s, p),
+        "!SwiftLookahead.isLoneDot(_input)" => !lone_dot(s, p),
         "SwiftPatternLookahead.isExpressionPattern(_input)" => expression_pattern(s, p),
         "SwiftPatternLookahead.isLabeledSubscript(_input)" => labeled_subscript(s, p),
         "SwiftContextualKeywords.isContextualTypeKeyword(_input)" => matches!(
@@ -353,12 +362,12 @@ pub(crate) fn predicate(text: &str, s: &Stream, p: usize) -> Option<bool> {
         "SwiftSupport.isOperator(_input,\"->\")" => operator(s, p, "->"),
         "SwiftSupport.isOperator(_input,\"...\")" => operator(s, p, "..."),
         "SwiftSupport.isOperator(_input,\"==\")" => operator(s, p, "=="),
-        "_input.LT(1).getText().equals(\"macro\")" => first() == "macro",
-        "_input.LT(1).getText().equals(\"nonisolated\")" => first() == "nonisolated",
-        "_input.LT(1).getText().equals(\"package\")" => first() == "package",
         "_input.get(_input.index()-1).getType()!=WS" => {
             s.previous(p).is_none_or(|t| !is_kind(t, "WS"))
         }
-        _ => return None,
+        _ => return text
+            .strip_prefix("_input.LT(1).getText().equals(\"")
+            .and_then(|rest| rest.strip_suffix("\")"))
+            .map(|word| first() == word),
     })
 }

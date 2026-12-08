@@ -226,6 +226,7 @@ control_transfer_statement
     | fallthrough_statement
     | return_statement
     | throw_statement
+    | yield_statement
     ;
 
 // GRAMMAR OF A BREAK STATEMENT
@@ -255,6 +256,11 @@ return_statement
 // GRAMMAR OF A THROW STATEMENT
 throw_statement
     : 'throw' expression
+    ;
+
+// `yield value` and `yield &value` in a `_read` or `_modify` accessor
+yield_statement
+    : {_input.LT(1).getText().equals("yield")}? Identifier expression
     ;
 
 // GRAMMAR OF A DEFER STATEMENT
@@ -427,6 +433,7 @@ generic_parameter
     | type_name ':' type_identifier
     | type_name ':' '~' type_identifier
     | type_name ':' protocol_composition_type
+    | type_name ':' 'Any'
     ;
 
 generic_where_clause
@@ -587,6 +594,19 @@ variable_name
 getter_setter_block
     : '{' getter_clause setter_clause? '}'
     | '{' setter_clause getter_clause '}'
+    | '{' accessor_clause+ '}'
+    ;
+
+// the accessors of a block that has a `_read` or `_modify` accessor
+accessor_clause
+    : getter_clause
+    | setter_clause
+    | coroutine_accessor_clause
+    ;
+
+coroutine_accessor_clause
+    : attributes? mutation_modifier? {_input.LT(1).getText().equals("_read")}? Identifier code_block
+    | attributes? mutation_modifier? {_input.LT(1).getText().equals("_modify")}? Identifier code_block
     ;
 
 getter_clause
@@ -630,7 +650,7 @@ didSet_clause
 // GRAMMAR OF A TYPE ALIAS DECLARATION
 
 typealias_declaration
-    : attributes? access_level_modifier? 'typealias' typealias_name generic_parameter_clause? typealias_assignment
+    : attributes? access_level_modifier? 'typealias' typealias_name generic_parameter_clause? typealias_assignment generic_where_clause?
     ;
 
 typealias_name
@@ -1117,6 +1137,7 @@ tuple_pattern_element_list
 
 tuple_pattern_element
     : pattern
+    | label_identifier ':' pattern // `case .del(atOffsets: let ids)`
     ;
 
 // GRAMMAR OF AN ENUMERATION CASE PATTERN
@@ -1152,6 +1173,7 @@ attribute
 // `@SwiftUI.Environment`: an attribute may name the module that declares it
 attribute_name
     : declaration_identifier ('.' declaration_identifier)*
+    | 'rethrows' // `@rethrows protocol`
     ;
 
 attribute_argument_clause
@@ -1159,7 +1181,20 @@ attribute_argument_clause
     ;
 
 attributes
-    : attribute+
+    : (attribute | conditional_attributes)+
+    ;
+
+// `#if DEBUG @available(...) #else @available(...) #endif` before a declaration
+conditional_attributes
+    : if_directive compilation_condition attributes conditional_attributes_elseif* conditional_attributes_else? endif_directive
+    ;
+
+conditional_attributes_elseif
+    : elseif_directive compilation_condition attributes?
+    ;
+
+conditional_attributes_else
+    : else_directive attributes?
     ;
 
 balanced_tokens
@@ -1426,6 +1461,7 @@ capture_specifier
 
 implicit_member_expression
     : '.' label_identifier
+    | '.' ('let' | 'var' | 'inout') // `.keyword(.let)`
     ; // let a: MyType = .default; static let `default` = MyType()
 
 // GRAMMAR OF A PARENTHESIZED EXPRESSION
@@ -1434,6 +1470,8 @@ parenthesized_expression
     : '(' expression ')'
     // a reference to an operator function, as in `= (+)`
     | '(' operator_ ')'
+    // an existential type, as in `(any Named).self`
+    | '(' contextual_keyword type_ ')'
     ;
 
 // GRAMMAR OF A TUPLE EXPRESSION
@@ -1476,11 +1514,13 @@ key_path_literal
 // \.self, \.first?.name and \.items[0]
 key_path_component
     : '.' (declaration_identifier | 'self' | Pure_decimal_digits | Decimal_literal) key_path_postfix*
+    | '.' key_path_postfix+ // `\.[id: 1]`
     ;
 
 key_path_postfix
     : {SwiftSupport.isPostfixOp(_input)}? ('?' | '!')
     | {SwiftLookahead.isOnSameLine(_input)}? '[' expression_list ','? ']'
+    | {SwiftLookahead.isOnSameLine(_input)}? '[' function_call_argument_list ','? ']'
     ;
 
 // GRAMMAR OF A POSTFIX EXPRESSION (inlined many rules from spec to avoid indirect left-recursion)
@@ -1688,11 +1728,12 @@ function_call_argument_list
     : function_call_argument (',' function_call_argument)*
     ;
 
+// a lone `.` is reserved punctuation, never an operator argument: `.keyword(.)` does not parse
 function_call_argument
     : expression
     | label_identifier ':' expression
-    | operator_
-    | label_identifier ':' operator_
+    | {!SwiftLookahead.isLoneDot(_input)}? operator_
+    | label_identifier ':' {!SwiftLookahead.isLoneDot(_input)}? operator_
     ;
 
 trailing_closure
@@ -1701,7 +1742,7 @@ trailing_closure
 
 // the closures after the first: `observe { ... } onStop: { ... }`
 labeled_trailing_closure
-    : (declaration_identifier | '_') ':' closure_expression
+    : (declaration_identifier | label_identifier | '_') ':' closure_expression
     ;
 
 // GRAMMAR OF AN EXPLICIT MEMBER EXPRESSION
@@ -1784,7 +1825,7 @@ tuple_type_element_list
 tuple_type_element
     : element_name element_name type_annotation default_argument_clause?
     | element_name type_annotation default_argument_clause?
-    | type_
+    | type_ default_argument_clause? // `case feature(Int = 3)`
     ;
 
 element_name
