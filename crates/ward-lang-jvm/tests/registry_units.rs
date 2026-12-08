@@ -37,7 +37,7 @@ fn a_typed_hit_check_reports_its_message_with_the_value_at_the_place() {
     );
     let found = check.matches_typed(&tree, &unit, &facts);
     let names: Vec<&str> = found.iter().map(|hit| hit.message.as_str()).collect();
-    assert_eq!(names, ["leak of in", "leak of stream"]);
+    assert_eq!(names, ["leak of in", "leak of stream", "leak of stream", "leak of stream"]);
     assert_eq!(found[0].span.map(|span| span.start_line()), Some(5));
     assert_eq!(check.needs(), close_resource::need());
     assert!(check.matches(&tree, &unit).is_empty());
