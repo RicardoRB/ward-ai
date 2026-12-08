@@ -1,13 +1,13 @@
 //! Gives a rule that follows calls into other files the graphs of the files its unit depends on,
-//! directly or through others. Each file is parsed and lowered once per run; a file that does not
-//! parse has no graphs.
+//! directly or through others. Each file is parsed once per run, for its summary and its graphs;
+//! a file that does not parse has no graphs.
 //!
 //! Files are numbered in path order and a set of files is a bit set, so the closure of every file
 //! stays small even when most files reach most others.
 
 use super::frontend::FrontendSupport;
 use super::subtypes;
-use super::symbols::{edges, summaries};
+use super::symbols::edges;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 use ward_analysis_api::application::sha256;
@@ -42,7 +42,7 @@ impl Related {
         if dependencies.is_empty() {
             return Self::default();
         }
-        let summaries = summaries(units, frontends, dependencies);
+        let (summaries, mut graphs, mut trees) = parsed(units, frontends, dependencies);
         let found = edges(units, dependencies, &summaries);
         let names: Vec<String> = units
             .iter()
@@ -66,7 +66,6 @@ impl Related {
             .collect();
         let dependents = reach_of(&previous);
         let digests = digests_of(units, &names, &closure);
-        let (mut graphs, mut trees) = lowered(units, frontends);
         Self {
             graphs: names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect(),
             trees: names.iter().map(|name| trees.remove(name)).collect(),
@@ -266,27 +265,37 @@ fn closure_of(file: u32, reach: &[Bits], declared: &[Vec<u32>]) -> Bits {
     seen
 }
 
-/// The graphs and the tree of each unit that parses.
-type Lowered = (BTreeMap<String, Vec<ControlFlowGraph>>, BTreeMap<String, Arc<RelatedFile>>);
+/// The summary, the graphs and the tree of each unit that parses, from one parse of each.
+type Parsed = (
+    BTreeMap<String, FileSummary>,
+    BTreeMap<String, Vec<ControlFlowGraph>>,
+    BTreeMap<String, Arc<RelatedFile>>,
+);
 
-fn lowered(units: &[SourceUnit], frontends: &[FrontendSupport]) -> Lowered {
+fn parsed(units: &[SourceUnit], frontends: &[FrontendSupport], dependencies: &[DependencySupport]) -> Parsed {
+    let mut summaries = BTreeMap::new();
     let mut graphs = BTreeMap::new();
     let mut trees = BTreeMap::new();
     for unit in units {
         let Some(support) = frontends.iter().find(|f| f.language() == unit.language()) else {
             continue;
         };
-        let Some(lowering) = support.flow() else {
+        let summarizer = dependencies.iter().find(|d| d.language == unit.language()).map(|d| &d.summarizer);
+        let lowering = support.flow();
+        if summarizer.is_none() && lowering.is_none() {
             continue;
-        };
+        }
         let Some(parsed) = support.parse(unit) else {
             continue;
         };
-        if parsed.diagnostics.is_empty() {
-            graphs.insert(
-                unit.path().to_owned(),
-                lowering.lower(unit, &parsed.tree).graphs,
-            );
+        if !parsed.diagnostics.is_empty() {
+            continue;
+        }
+        if let Some(summarizer) = summarizer {
+            summaries.insert(unit.path().to_owned(), summarizer.summarize(unit, &parsed.tree));
+        }
+        if let Some(lowering) = lowering {
+            graphs.insert(unit.path().to_owned(), lowering.lower(unit, &parsed.tree).graphs);
             let file = RelatedFile {
                 unit: unit.clone(),
                 tree: parsed.tree,
@@ -294,7 +303,7 @@ fn lowered(units: &[SourceUnit], frontends: &[FrontendSupport]) -> Lowered {
             trees.insert(unit.path().to_owned(), Arc::new(file));
         }
     }
-    (graphs, trees)
+    (summaries, graphs, trees)
 }
 
 #[cfg(test)]
