@@ -340,7 +340,23 @@ impl<'a> Reader<'a> {
         let args = arguments(holder);
         args.iter().for_each(|arg| self.visit(arg));
         let values = self.operands.arguments(&args);
-        self.out.push(NullEvent::call(node, values, method));
+        self.out.push(NullEvent::call(node, values, method.clone()));
+        self.checked_not_null(&method, "", &args);
+    }
+
+    /// `Objects.requireNonNull(x...)` throws for null, so `x` is not null after it returns.
+    fn checked_not_null(&mut self, method: &str, receiver: &str, args: &[&'a SyntaxNode]) {
+        if method != "requireNonNull" || !matches!(receiver, "" | "Objects" | "java.util.Objects") {
+            return;
+        }
+        if let Some(variable) = args.first().and_then(|a| self.operands.variable_of(a)) {
+            let known = Operand {
+                variable: None,
+                is_null: false,
+                non_null: true,
+            };
+            self.out.push(NullEvent::write(variable, args[0], known));
+        }
     }
 
     fn member(&mut self, node: &'a SyntaxNode) {
@@ -363,6 +379,7 @@ impl<'a> Reader<'a> {
             .extend(self.operands.dereference(&parts[0], closing));
         let values = self.operands.arguments(&args);
         self.out.push(NullEvent::call(node, values, name.clone()));
+        self.checked_not_null(&name, &text(&parts[0]), &args);
         if name == "equals" && args.len() == 1 {
             let left = self.operands.argument(&parts[0]);
             let right = self.operands.argument(args[0]);
