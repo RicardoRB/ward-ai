@@ -4,7 +4,8 @@
 //! A variable is handed on when its name is used other than as the receiver of a call, for
 //! instance returned, passed or assigned; it is closed when `name.close()` appears after it in the
 //! same block. A try-with-resources resource is not a local variable declaration, so it is never
-//! reported, nor is a variable whose value wraps one, as closing the resource closes it. PMD
+//! reported, nor is a variable whose value wraps one, as closing the resource closes it, nor a
+//! stream lent by an accessor such as `request.getInputStream()`, which its owner closes. PMD
 //! also follows the flow into the `finally` block; this check does not.
 use super::support::{Hit, TypedHitFind, all_descendants};
 use std::collections::BTreeSet;
@@ -19,6 +20,8 @@ const BLOCK: &str = "block";
 const DOT: &str = ".";
 /// The calls that release a resource: an executor is released by `shutdown`, not `close`.
 const CLOSING_CALLS: [&str; 3] = ["close", "shutdown", "shutdownNow"];
+/// The accessors that lend a stream of their owner, such as a socket or a request, which closes it.
+const STREAM_ACCESSORS: [&str; 4] = ["getInputStream", "getOutputStream", "getReader", "getWriter"];
 
 /// What makes a local variable a resource, and which leaks are reported.
 pub struct Resources {
@@ -132,6 +135,7 @@ fn never_closed(visit: &Visit<'_>, resources: &Resources) -> Vec<Hit> {
             && written.contains('=')
             && made_here(d, resources)
             && !wraps(d, &outer)
+            && !borrowed(d)
     })
     .into_iter()
     .filter(|(_, name)| !closed_or_handed_on(name, &rest))
@@ -162,6 +166,13 @@ fn wraps(declarator: &SyntaxNode, resources: &[String]) -> bool {
     let start = tokens.iter().position(|t| *t == "=").unwrap_or(tokens.len());
     (start + 1..tokens.len())
         .any(|i| tokens[i - 1] != DOT && resources.iter().any(|r| r == tokens[i]))
+}
+
+/// Whether the value is `owner.getInputStream()` or another stream accessor of its owner.
+fn borrowed(declarator: &SyntaxNode) -> bool {
+    let tokens: Vec<&str> = leaves(declarator).into_iter().map(leaf_text).collect();
+    let start = tokens.iter().position(|t| *t == "=").map_or(tokens.len(), |i| i + 1);
+    matches!(&tokens[start..], [_, ".", accessor, "(", ")"] if STREAM_ACCESSORS.contains(accessor))
 }
 
 /// A resource whose only close is a statement of the same block after other calls.

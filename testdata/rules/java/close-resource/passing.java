@@ -72,4 +72,9 @@ class Sample {
     final java.util.stream.Stream<Integer> select = source.sorted();
     return select.map(String::valueOf);
   }
+
+  int body(java.net.Socket socket) throws Exception {
+    java.io.InputStream inputStream = socket.getInputStream();
+    return inputStream.read();
+  }
 }
