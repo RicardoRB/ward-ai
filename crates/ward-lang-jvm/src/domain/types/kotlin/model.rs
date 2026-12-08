@@ -3,7 +3,7 @@
 //! types. A member without a declared type is left out, so it is unknown.
 use super::names::{imports, written};
 use crate::domain::types::jtype::JType;
-use crate::domain::types::model::{ABSTRACT, CONSTRUCTOR, JvmClass, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, TypeParam};
+use crate::domain::types::model::{ABSTRACT, CONSTRUCTOR, JvmClass, JvmField, JvmMethod, Kind, PRIVATE, PUBLIC, SUSPEND, TypeParam};
 use crate::domain::types::scope::{Exists, TypeScope, qualified};
 use crate::domain::types::syntax::{child, children, find, has_token, text};
 use std::collections::HashMap;
@@ -210,5 +210,14 @@ fn function(member: &SyntaxNode, inner: &TypeScope, exists: Exists<'_>) -> Optio
         Some(declared) => written(declared, inner, exists),
         None => find(member, "functionBody").filter(|body| child(body, "block").is_some()).map(|_| JType::primitive("void")),
     } ?;
-    Some(method(&name, params, returns))
+    let mut found = method(&name, params, returns);
+    if child(member, "functionModifierList").is_some_and(is_suspend) {
+        found.access |= SUSPEND;
+    }
+    Some(found)
+}
+
+/// Whether the modifier list holds the `suspend` modifier.
+fn is_suspend(list: &SyntaxNode) -> bool {
+    (list.kind == "functionModifier" && text(list) == "suspend") || list.children.iter().any(is_suspend)
 }

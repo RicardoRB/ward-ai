@@ -49,6 +49,7 @@ pub use engine_gates::EngineNativeGates;
 pub use manifests::FileSystemManifests;
 pub use file_cache::FileAnalysisCaches;
 pub use node_dependencies::NodeDependencyAdapters;
+pub use jvm_types::JvmTypeFactsAdapters;
 pub use node_types::NodeTypeFactsAdapters;
 pub use python_dependencies::PythonDependencyAdapters;
 pub use rust_dependencies::RustDependencyAdapters;
