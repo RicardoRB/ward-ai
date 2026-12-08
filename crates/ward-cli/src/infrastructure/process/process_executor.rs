@@ -18,6 +18,7 @@ impl CommandExecutor for ProcessCommandExecutor {
     fn execute(&self, command: &[String], working_directory: &Path) -> CommandResult {
         let start = Instant::now();
         let executable = command.first().map_or("empty", String::as_str);
+        prepare_report_directory(command, working_directory);
         match spawn(command, working_directory) {
             Ok(mut child) => finish(&mut child, start),
             Err(error) => {
@@ -26,6 +27,28 @@ impl CommandExecutor for ProcessCommandExecutor {
                 CommandResult::could_not_start(executable, &start_failure(executable, working_directory, &error), start.elapsed())
             }
         }
+    }
+}
+
+/// The options that name a report file: trivy writes `--report-path`, cargo llvm-cov `--output-path`.
+const REPORT_PATH_OPTIONS: [&str; 2] = ["--report-path", "--output-path"];
+
+/// Creates the folder of the report the command names, as 0.12.x did, so a tool can write into a
+/// build folder that does not exist yet (`.ward/reports/`). A report outside the project root, or
+/// directly in it, is left alone.
+fn prepare_report_directory(command: &[String], working_directory: &Path) {
+    let Some(report) = REPORT_PATH_OPTIONS.iter().find_map(|option| command.iter().position(|a| a == option).and_then(|at| command.get(at + 1))) else {
+        return;
+    };
+    let root = crate::domain::paths::normalize(working_directory);
+    let Some(parent) = crate::domain::paths::normalize(&root.join(report)).parent().map(Path::to_path_buf) else { return };
+    if !parent.starts_with(&root) || parent == root || parent.is_dir() {
+        log::info!("event=report-directory-skipped gate-report={report}");
+        return;
+    }
+    match std::fs::create_dir_all(&parent) {
+        Ok(()) => log::info!("event=report-directory-created dir={}", parent.strip_prefix(&root).unwrap_or(&parent).display()),
+        Err(error) => log::warn!("event=report-directory-failed kind={:?}", error.kind()),
     }
 }
 
@@ -98,6 +121,23 @@ mod tests {
     fn run(command: &[&str]) -> CommandResult {
         let command: Vec<String> = command.iter().map(|part| (*part).to_owned()).collect();
         ProcessCommandExecutor.execute(&command, &std::env::temp_dir())
+    }
+
+    fn command(parts: &[&str]) -> Vec<String> {
+        parts.iter().map(|part| (*part).to_owned()).collect()
+    }
+
+    #[test]
+    fn the_folder_of_a_named_report_is_created_inside_the_project_only() {
+        let root = std::env::temp_dir().join(format!("ward-report-dir-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        prepare_report_directory(&command(&["cargo", "llvm-cov", "--output-path", ".ward/reports/coverage.lcov"]), &root);
+        assert!(root.join(".ward/reports").is_dir());
+        prepare_report_directory(&command(&["trivy", "--report-path", "../ward-report-outside/report.json"]), &root);
+        assert!(!root.parent().unwrap().join("ward-report-outside").exists());
+        prepare_report_directory(&command(&["tool", "--output-path", "flat.lcov"]), &root);
+        assert!(!root.join("flat.lcov").exists());
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
