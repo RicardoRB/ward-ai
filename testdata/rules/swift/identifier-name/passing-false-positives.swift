@@ -14,3 +14,15 @@ struct Holder: Equatable {
         return true
     }
 }
+protocol Bindy { associatedtype State }
+extension Bindy where State: Observed {
+    fileprivate static func set<Value: Equatable>(
+        _ key: Int,
+        flag: (@MainActor @Sendable () -> Bool)?
+    ) -> Self {
+        #if DEBUG
+            if let flag { _ = flag }
+        #endif
+        fatalError()
+    }
+}
