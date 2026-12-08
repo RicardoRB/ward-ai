@@ -64,3 +64,29 @@ fn a_flow_this_parameter_is_not_a_parameter() {
     assert!(!texts("m.js", text, "'this'").contains(&"this".to_string()));
     rejected("m.js", "function f(this, x) {}\n");
 }
+
+#[test]
+fn jsx_text_may_hold_a_long_decimal_character_reference() {
+    let text = "export const A = () => <span>&#128276;</span>;\n\
+                export const B = () => <span>&#1234567;</span>;\n";
+    assert_eq!(texts("m.js", text, "JsxText"), ["&#128276;", "&#1234567;"]);
+    assert_eq!(texts("m.jsx", text, "JsxText").len(), 2);
+    assert_eq!(texts("m.tsx", text, "JsxText"), ["&#128276;", "&#1234567;"]);
+    let others = "export const C = () => <span>&#12345; &#x1F514; &amp; &#; &#abc;</span>;\n";
+    assert_eq!(texts("m.js", others, "JsxText"), ["&#12345; &#x1F514; &amp; &#; &#abc;"]);
+    rejected("m.js", "export const A = () => <span>&#128276;</span;\n");
+}
+
+#[test]
+fn a_jsx_attribute_value_may_end_in_an_ampersand() {
+    let text = "export const A = () => <img data-attr=\"&\" />;\n\
+                export const B = () => <img data-attr='&' />;\n\
+                export const C = () => <img data-attr=\"x&\" />;\n\
+                export const D = () => <img a=\"&x\" b=\"a & b\" c=\"&amp;\" />;\n";
+    assert_eq!(
+        texts("m.js", text, "JsxStringLiteral"),
+        ["\"&\"", "'&'", "\"x&\"", "\"&x\"", "\"a & b\"", "\"&amp;\""]
+    );
+    assert_eq!(texts("m.tsx", text, "JsxStringLiteral").len(), 6);
+    rejected("m.js", "export const A = () => <img data-attr=\"& />;\n");
+}

@@ -86,8 +86,62 @@ pub(super) fn repair_for_tree_sitter(text: &str) -> String {
             out[raw.start..raw.stop].fill('x');
         }
     }
+    hide_bare_ampersands(&chars, &mut out);
     break_after_modifiers(&chars, &mut out);
     out.into_iter().collect()
+}
+
+/// Returns the text with each `&` of JSX text or of a JSX attribute string that starts no
+/// character reference tree-sitter reads overwritten by an `x` (see `hide_bare_ampersands`).
+pub(super) fn repair_jsx_ampersands(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = chars.clone();
+    hide_bare_ampersands(&chars, &mut out);
+    out.into_iter().collect()
+}
+
+/// Overwrites by an `x` each `&` in JSX text or in a JSX attribute string that does not start a
+/// reference tree-sitter reads (`&#` and at most five digits, `&#x` and at most six hex digits, or
+/// a name, then `;`): tree-sitter fails on `&#128276;` and on an attribute value that ends in `&`,
+/// while the ANTLR JSX lexer keeps every `&` in the text or the string. The builder reads JSX text
+/// and strings from the original text.
+fn hide_bare_ampersands(chars: &[char], out: &mut [char]) {
+    for raw in lexer::lex(chars, false) {
+        if !matches!(
+            raw.kind,
+            kind::Kind::JsxText | kind::Kind::JsxStringLiteral
+        ) {
+            continue;
+        }
+        for at in raw.start..raw.stop {
+            if chars[at] == '&' && !character_reference(&chars[at + 1..raw.stop]) {
+                out[at] = 'x';
+            }
+        }
+    }
+}
+
+/// Tells whether `after`, the characters after a `&`, starts with the rest of a character
+/// reference as tree-sitter-javascript's `html_character_reference` reads it.
+fn character_reference(after: &[char]) -> bool {
+    let run = |from: usize, test: fn(&char) -> bool| {
+        after.get(from..).map_or(0, |rest| rest.iter().take_while(|c| test(c)).count())
+    };
+    let ends_at = |at: usize| after.get(at) == Some(&';');
+    match after.first() {
+        Some('#') if matches!(after.get(1), Some('x' | 'X')) => {
+            let digits = run(2, char::is_ascii_hexdigit);
+            (1..=6).contains(&digits) && ends_at(2 + digits)
+        }
+        Some('#') => {
+            let digits = run(1, char::is_ascii_digit);
+            (1..=5).contains(&digits) && ends_at(1 + digits)
+        }
+        _ => {
+            let letters = run(0, char::is_ascii_alphabetic);
+            (1..=30).contains(&letters) && ends_at(letters)
+        }
+    }
 }
 
 /// The TypeScript modifiers that the ANTLR JavaScript grammar reads as a field of their own when a

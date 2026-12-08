@@ -48,7 +48,10 @@ impl TypeScriptFrontend {
         if plain.is_ok() {
             return plain;
         }
-        let masked = separate_call_from_block(&mask_export_type_star(text));
+        let mut masked = separate_call_from_block(&mask_export_type_star(text));
+        if jsx {
+            masked = flow::repair_jsx_ampersands(&masked);
+        }
         if masked == text {
             return plain;
         }
