@@ -262,8 +262,9 @@ pub fn overwritten_parameter() -> FindBoxed {
             .map(|v| v.node)
             .filter(|method| {
                 let body = kid(method, "methodBody").map(text).unwrap_or_default();
-                all_descendants(method)
+                kids(method, "formalParameters")
                     .into_iter()
+                    .flat_map(all_descendants)
                     .filter(|n| n.kind == "formalParameter")
                     .any(|parameter| {
                         let last = all_descendants(parameter)
