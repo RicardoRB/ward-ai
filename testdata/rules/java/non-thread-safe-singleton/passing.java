@@ -36,3 +36,27 @@ class PerRequest {
     }
   }
 }
+
+class SyncMethod {
+  private static SyncMethod instance;
+
+  static synchronized SyncMethod get() {
+    if (instance == null) {
+      instance = new SyncMethod();
+    }
+    return instance;
+  }
+}
+
+class SyncBlock {
+  private static SyncBlock instance;
+
+  static SyncBlock get() {
+    synchronized (SyncBlock.class) {
+      if (instance == null) {
+        instance = new SyncBlock();
+      }
+    }
+    return instance;
+  }
+}
