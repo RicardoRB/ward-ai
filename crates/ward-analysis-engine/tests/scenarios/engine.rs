@@ -376,14 +376,23 @@ fn a_finding_that_the_other_files_declare_acceptable_is_dropped() {
     assert_eq!(kept, result.findings());
 }
 
+/// Counts the rules it times, the files it is told are done and the files of the run.
 #[derive(Default)]
-struct Timer(AtomicUsize);
+struct Timer(AtomicUsize, AtomicUsize, AtomicUsize);
 
 impl FileWork for Timer {
     fn run(&self, _path: &str, phase: FilePhase, _label: &str, work: &mut dyn FnMut()) {
         assert_eq!(phase, FilePhase::Analysis);
         self.0.fetch_add(1, Ordering::SeqCst);
         work();
+    }
+
+    fn begin(&self, files: usize) {
+        self.2.store(files, Ordering::SeqCst);
+    }
+
+    fn done(&self, _path: &str) {
+        self.1.fetch_add(1, Ordering::SeqCst);
     }
 }
 
@@ -409,6 +418,7 @@ fn many_threads_give_the_serial_result_and_every_rule_on_every_file_is_timed() {
     assert_eq!(result, serial);
     assert_eq!(result.findings().len(), 48);
     assert_eq!(timer.0.load(Ordering::SeqCst), 48);
+    assert_eq!((timer.1.load(Ordering::SeqCst), timer.2.load(Ordering::SeqCst)), (24, 24), "every file is done once");
 }
 
 #[test]

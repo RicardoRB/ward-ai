@@ -18,6 +18,12 @@ pub trait FileWork: Send + Sync {
     fn waiting(&self, wait: &mut dyn FnMut()) {
         wait();
     }
+
+    /// A run over `files` files starts.
+    fn begin(&self, _files: usize) {}
+
+    /// The work on the file at `path` is done, read from the cache or analysed.
+    fn done(&self, _path: &str) {}
 }
 
 /// Runs `work` through `file_work` and returns what it returns, or none when `file_work` did not

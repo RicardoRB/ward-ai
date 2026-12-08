@@ -82,6 +82,22 @@ memory, set a lower number.
 Measured on that module on a 10-core machine, a cold `ward` check took 181 s with `auto` against
 508 s with `--jobs 1`.
 
+### Progress and slow files
+
+When stderr is a terminal, the `ward` check shows how many of its files are done
+(`ward: 1200 of 5164 files analysed`) and clears the line when it ends. A script that redirects
+stderr gets no progress line.
+
+When one rule takes more than 30 s on one file, Ward names the file and the rule on stderr, once,
+whether or not stderr is a terminal and without `--verbose`:
+
+```text
+[WARNING] ward_cli::infrastructure::analysis::file_watch: event=slow-file path=src/main/java/shop/Orders.java rule=ward:java/sql-injection seconds=31
+```
+
+The warning comes while the rule still runs, as soon as another file is done, so a run that seems
+stuck names where it is. It holds no source text.
+
 The findings of the `ward` check, their order, the report and its `.ward` cache are the same for
 every `--jobs` value, and a cache written with one value is read with any other. Only the
 durations differ.

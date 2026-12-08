@@ -84,8 +84,11 @@ impl RuleEngine {
         let mut collector = RuleRunCollector::default();
         let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
         let related = self.related(units, frontends, rules);
+        self.file_work.begin(units.len());
         let runs = self.limit.map(units, |unit| {
-            analyze_unit(unit, &support, &prepared, self.file_work.as_ref(), &related)
+            let run = analyze_unit(unit, &support, &prepared, self.file_work.as_ref(), &related);
+            self.file_work.done(unit.path());
+            run
         });
         runs.into_iter().for_each(|run| collector.add_all(run));
         let result = collector.result();
@@ -137,6 +140,7 @@ impl RuleEngine {
         // The key of a unit covers the files it follows calls into, so a changed dependency is
         // analysed again.
         let related = self.related(units, frontends, rules);
+        self.file_work.begin(units.len());
         let outcomes = self.limit.map(units, |unit| {
             let analyse = || {
                 analyze_unit(
@@ -148,7 +152,9 @@ impl RuleEngine {
                 )
             };
             let key = cache::unit_key(version, &rules_key, unit, related.digest_of(unit.path()));
-            cache::through(cache, &key, analyse)
+            let outcome = cache::through(cache, &key, analyse);
+            self.file_work.done(unit.path());
+            outcome
         });
         let cached = outcomes.iter().filter(|(_, hit)| *hit).count();
         let analyzed = outcomes.len() - cached;
