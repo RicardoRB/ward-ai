@@ -3,7 +3,7 @@ use super::collector::RuleRunCollector;
 use crate::domain::rule::{RuleDefinition, RuleExecutionError, RuleRunResult};
 use serde_json::{Value, json};
 use ward_analysis_api::application::sha256;
-use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, Confidence, FindingDetail, FlowStep, SourceUnit, Span};
 use ward_analysis_api::domain::port::AnalysisCache;
 
 /// A run and how many units were analysed or read from the cache.
@@ -42,7 +42,7 @@ pub(super) fn unit_key(version: &str, rules: &str, unit: &SourceUnit, related: &
     digest(&[version, rules, unit.path(), &language, &sha256(unit.text()), related])
 }
 
-/// The outcome for `key`: the cached one, else `analyse`, which is written when it can be read back.
+/// The outcome for `key`: the cached one, else `analyse`, which is written for the next run.
 /// The flag says whether the cache supplied it.
 pub(super) fn through(
     cache: &dyn AnalysisCache,
@@ -82,13 +82,6 @@ fn severity_of(key: &str) -> Option<AnalysisSeverity> {
 /// Text for a run, or none when a finding carries a flow that the entry cannot hold: that unit is
 /// analysed again next time.
 fn encode(run: &RuleRunCollector) -> Option<String> {
-    if run
-        .findings
-        .iter()
-        .any(|f| !f.path().is_empty() || !f.assumptions().is_empty())
-    {
-        return None;
-    }
     let findings: Vec<Value> = run.findings.iter().map(encode_finding).collect();
     let errors: Vec<Value> = run.errors.iter().map(encode_error).collect();
     Some(json!({ "findings": findings, "errors": errors }).to_string())
@@ -102,6 +95,18 @@ fn encode_finding(finding: &AnalysisFinding) -> Value {
         "file": finding.file(),
         "line": finding.line(),
         "column": finding.column(),
+        "path": finding.path().iter().map(encode_step).collect::<Vec<_>>(),
+        "confidence": finding.confidence().map(Confidence::key),
+        "assumptions": finding.assumptions(),
+    })
+}
+
+fn encode_step(step: &FlowStep) -> Value {
+    let span = &step.span;
+    json!({
+        "span": [span.start_line(), span.start_column(), span.end_line(), span.end_column(), span.start_offset(), span.end_offset()],
+        "message": step.message,
+        "file": step.file,
     })
 }
 
@@ -139,7 +144,25 @@ fn decode_finding(item: &Value) -> Option<AnalysisFinding> {
         message: text_of(item, "message")?,
     };
     let position = number_of(item, "line").zip(number_of(item, "column"));
-    AnalysisFinding::new(detail, text_of(item, "file"), position).ok()
+    let path = item.get("path")?.as_array()?.iter().map(decode_step).collect::<Option<Vec<_>>>()?;
+    let confidence = match item.get("confidence")? {
+        Value::Null => None,
+        key => Some(Confidence::by_key(key.as_str()?)?),
+    };
+    let assumptions = item.get("assumptions")?.as_array()?.iter().map(|text| text.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>()?;
+    AnalysisFinding::new(detail, text_of(item, "file"), position).ok().map(|finding| finding.with_flow(path, confidence, assumptions))
+}
+
+fn decode_step(item: &Value) -> Option<FlowStep> {
+    let at: Vec<usize> = item.get("span")?.as_array()?.iter().map(|n| n.as_u64().and_then(|n| usize::try_from(n).ok())).collect::<Option<_>>()?;
+    let [start_line, start_column, end_line, end_column, start_offset, end_offset] = at[..] else {
+        return None;
+    };
+    Some(FlowStep {
+        span: Span::new(start_line, start_column, end_line, end_column, start_offset, end_offset).ok()?,
+        message: text_of(item, "message")?,
+        file: text_of(item, "file"),
+    })
 }
 
 fn decode_error(item: &Value) -> Option<RuleExecutionError> {
@@ -181,6 +204,23 @@ mod tests {
         fn write(&self, key: &str, value: &str) {
             self.0.lock().expect("memory").insert(key.to_owned(), value.to_owned());
         }
+    }
+
+    #[test]
+    fn a_finding_with_a_flow_path_is_cached_and_read_back_whole() {
+        let span = Span::new(3, 5, 3, 12, 40, 47).expect("span");
+        let step = |message: &str, file: Option<&str>| FlowStep { span, message: message.to_owned(), file: file.map(str::to_owned) };
+        let detail = FindingDetail { rule_id: "ward:java/sql-injection".to_owned(), severity: AnalysisSeverity::Error, message: "tainted".to_owned() };
+        let finding = AnalysisFinding::new(detail, Some("A.java".to_owned()), Some((3, 5)))
+            .expect("finding")
+            .with_flow(vec![step("source", Some("B.java")), step("sink", None)], Some(Confidence::Possible), vec!["a guess".to_owned()]);
+        let mut run = RuleRunCollector::default();
+        run.findings.push(finding.clone());
+        let cache = Memory::default();
+        let (_, first) = through(&cache, "k", || run.clone());
+        let (again, second) = through(&cache, "k", RuleRunCollector::default);
+        assert_eq!((first, second), (false, true), "the second run reads the cache");
+        assert_eq!(again.findings, [finding]);
     }
 
     /// #994: per-file cache lines stay below the debug level of `--verbose`, at trace.

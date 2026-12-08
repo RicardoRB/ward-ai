@@ -114,3 +114,11 @@ fn a_name_two_imported_modules_declare_and_a_local_type_resolve_to_nothing() {
     assert_eq!(binding(&project, "App/Use.swift", "box"), None);
     assert_eq!(binding(&project, "App/Use.swift", "local"), None);
 }
+
+#[test]
+fn the_project_digest_is_the_same_for_the_same_files() {
+    let sources: Vec<(String, String)> = (0..40).map(|n| (format!("Core/T{n}.swift"), format!("class T{n} {{}}\nstruct S{n} {{}}\n"))).collect();
+    let borrowed: Vec<(&str, &str)> = sources.iter().map(|(path, text)| (path.as_str(), text.as_str())).collect();
+    let digests: BTreeSet<String> = (0..4).map(|_| project(&borrowed).facts.project_digest()).collect();
+    assert_eq!(digests.len(), 1, "the digest is part of every cache key, so it must not change between runs");
+}
