@@ -265,7 +265,7 @@ impl P {
     }
 
     /// Whether the next token after any new lines is `->`.
-    fn before_arrow(&self) -> bool {
+    pub(super) fn before_arrow(&self) -> bool {
         (0..).map(|k| self.la(k)).find(|t| *t != T::Nl) == Some(T::Arrow)
     }
 

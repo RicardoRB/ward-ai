@@ -41,6 +41,10 @@ impl P {
             p.opt(c, |p, c| {
                 p.nls(c);
                 p.need(c, T::Else)?;
+                // `else ->` is the next `when` entry, not this `if`'s else branch.
+                if p.before_arrow() {
+                    return None;
+                }
                 p.nls(c);
                 p.opt(c, |p, c| p.then(c, Self::control_structure_body));
                 Some(())

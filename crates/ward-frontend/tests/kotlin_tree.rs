@@ -204,3 +204,13 @@ fn a_lone_comma_in_an_array_literal_is_a_syntax_error() {
     let parsed = KotlinFrontend.parse(&unit("@Tags([,]) fun f() {}\n"));
     assert_eq!(parsed.diagnostics.len(), 1);
 }
+
+#[test]
+fn an_if_without_else_in_a_when_branch_leaves_else_to_the_when() {
+    let text = "fun f(h: String?, a: Boolean, s: MutableList<String>) {\n  when (h) {\n    null -> if (!a) return\n    else -> s.add(h)\n  }\n}\n";
+    let tree = tree_of(text).unwrap();
+    assert_eq!(tree.matches("whenEntry").count(), 2, "{tree}");
+    let inline = "fun g(x: Int?) = when (x) { null -> if (true) 1 else 2\n else -> 3 }\n";
+    let tree = tree_of(inline).unwrap();
+    assert_eq!(tree.matches("whenEntry").count(), 2, "{tree}");
+}
