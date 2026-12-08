@@ -3,6 +3,7 @@
 //! as `ArchitectureFeatureGraphTest` did in 0.12.x.
 
 use super::boundaries::{children, crates, depth_below, is_ident, stem};
+use super::uses::imports;
 use super::{code_of, relative, rust_files};
 use std::fs;
 use std::collections::{BTreeMap, BTreeSet};
@@ -61,10 +62,52 @@ fn group_heads(group: &str) -> Vec<String> {
     heads
 }
 
+/// The path of the module a file defines, from the crate root: `domain/a/b.rs` is `domain::a::b`.
+fn module_path(path: &str) -> Vec<String> {
+    let mut parts: Vec<String> = path.trim_end_matches(".rs").split('/').map(str::to_owned).collect();
+    if parts.last().is_some_and(|p| p == "mod") {
+        parts.pop();
+    }
+    parts
+}
+
+/// An import path made absolute from the crate root, or `None` when it leaves the crate.
+fn absolute(path: &[String], module: &[String]) -> Option<Vec<String>> {
+    let (first, rest) = path.split_first()?;
+    let mut base: Vec<String> = match first.as_str() {
+        "crate" => Vec::new(),
+        "self" => module.to_vec(),
+        "super" => module[..module.len().saturating_sub(1)].to_vec(),
+        _ => return None,
+    };
+    let mut rest = rest;
+    while first == "super" && rest.first().is_some_and(|s| s == "super") {
+        base.pop();
+        rest = &rest[1..];
+    }
+    base.extend(rest.iter().cloned());
+    Some(base)
+}
+
+/// The names that the `mod.rs` of a layer re-exports, with the feature that defines each.
+fn reexports(src: &Path, layer: &str, known: &BTreeSet<String>) -> BTreeMap<String, String> {
+    let text = fs::read_to_string(src.join(layer).join("mod.rs")).unwrap_or_default();
+    let code = text.lines().map(code_of).collect::<Vec<_>>().join(" ");
+    imports(&code)
+        .into_iter()
+        .filter_map(|import| {
+            let target = absolute(&import.path, &[layer.to_owned()]).or_else(|| Some([vec![layer.to_owned()], import.path.clone()].concat()))?;
+            let feature = target.get(usize::from(target.first().is_some_and(|f| f == layer)))?;
+            known.contains(feature).then(|| (import.name, feature.clone()))
+        })
+        .collect()
+}
+
 /// The edges `feature -> feature` of one layer, read from all code including the tests, as the
 /// 0.12.x test did.
 fn edges(src: &Path, layer: &str) -> Result<BTreeMap<String, BTreeSet<String>>, String> {
     let known = features(&src.join(layer));
+    let reexported = reexports(src, layer, &known);
     let folder = format!("src/{layer}");
     let mut edges: BTreeMap<String, BTreeSet<String>> = known.iter().map(|f| (f.clone(), BTreeSet::new())).collect();
     for path in rust_files(&src.join(layer)) {
@@ -77,8 +120,15 @@ fn edges(src: &Path, layer: &str) -> Result<BTreeMap<String, BTreeSet<String>>, 
         let text = fs::read_to_string(src.join(layer).join(path)).map_err(|e| format!("{file}: {e}"))?;
         let code = text.lines().map(code_of).collect::<Vec<_>>().join(" ");
         let up = "super::".repeat(depth_below(&folder, &file));
-        let named = named_after(&code, &format!("crate::{layer}::")).into_iter().chain(named_after(&code, &up));
-        for target in named.filter(|t| t != owner && known.contains(t)) {
+        let module = module_path(file.trim_start_matches("src/"));
+        let used = imports(&code).into_iter().filter_map(|import| {
+            let full = absolute(&import.path, &module)?;
+            let name = full.get(1)?;
+            (full.first().is_some_and(|l| l == layer)).then(|| reexported.get(name).cloned().unwrap_or_else(|| name.clone()))
+        });
+        let inline = named_after(&code, &format!("crate::{layer}::")).into_iter().chain(named_after(&code, &up));
+        let inline = inline.map(|name| reexported.get(&name).cloned().unwrap_or(name));
+        for target in used.chain(inline).filter(|t| t != owner && known.contains(t)) {
             edges.entry(owner.to_owned()).or_default().insert(target);
         }
     }

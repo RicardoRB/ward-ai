@@ -82,3 +82,14 @@ fn a_feature_cycle_is_rejected_and_names_the_layer_and_the_features() {
         ])
     );
 }
+
+#[test]
+fn cycles_through_groups_renames_and_layer_re_exports_are_found() {
+    assert_eq!(
+        check_feature_cycles(&fixture("feature-cycle-grouped")),
+        Ok(vec![
+            "ward-cli: domain features form a cycle: x, y".to_owned(),
+            "ward-cli: infrastructure features form a cycle: a, b".to_owned(),
+        ])
+    );
+}

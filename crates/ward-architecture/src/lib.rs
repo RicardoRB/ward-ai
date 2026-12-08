@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 mod boundaries;
 mod features;
+mod uses;
 pub use boundaries::{check_effects, check_toolchain_slices};
 pub use features::check_feature_cycles;
 
