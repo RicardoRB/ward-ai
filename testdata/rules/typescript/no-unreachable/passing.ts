@@ -17,3 +17,11 @@ export const caseIdentifiers = (h: number, a: number, b: number): number[] => {
   }
   return [a, a];
 };
+export function hoistedNames(): number {
+  return 1;
+  var t: number, r: Map<string, () => void>;
+}
+export function hoistedFunction(): number {
+  return 1;
+  function inner(): void {}
+}

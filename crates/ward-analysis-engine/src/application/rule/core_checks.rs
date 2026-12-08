@@ -94,6 +94,7 @@ fn unreachable_code(body: &RuleBody, _table: &ModifierTable) -> Result<BuiltChec
     Ok(unit(UnreachableCodeCheck::new(
         body.required("message")?,
         regex(body, "exempt")?,
+        regex(body, "hoisted")?,
     )))
 }
 
