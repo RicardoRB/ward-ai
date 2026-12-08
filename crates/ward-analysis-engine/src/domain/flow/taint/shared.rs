@@ -159,4 +159,15 @@ mod tests {
         assert!(run_shared(&own, &[], &shared, &spec("read", "launch")).is_empty());
         assert_eq!(shared.builds(), 1, "only the index of names");
     }
+
+    #[test]
+    fn a_rule_whose_source_is_named_nowhere_prepares_nothing() {
+        let own = [graph("Caller#run(0)", vec![call("read"), call("exec")])];
+        let related = [graph("Helper#fetch(0)", vec![call("load")])];
+        let shared = FileShared::default();
+        assert!(run_shared(&own, &related, &shared, &spec("receive", "exec")).is_empty());
+        assert_eq!(shared.builds(), 1, "only the index of names");
+        assert_eq!(run_shared(&own, &related, &shared, &spec("load", "exec")).len(), 0, "a source in a related file passes the gate");
+        assert_eq!(shared.builds(), 3);
+    }
 }

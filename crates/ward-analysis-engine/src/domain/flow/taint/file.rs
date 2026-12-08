@@ -85,7 +85,10 @@ fn findings(
 /// Whether the specification can report anything for the file. A finding ends at a sink, and a
 /// sink is an entry of the specification or a call of a method that reaches one of its entries,
 /// so a specification none of whose sinks is named anywhere in the file and the files around it
-/// reports nothing, whatever it takes as sources.
+/// reports nothing, whatever it takes as sources. Likewise a finding starts at a source, and every
+/// source the preparation adds (a method that returns one, a field one is stored in, a getter of a
+/// bound parameter) comes from a site that a source entry names, so a specification none of whose
+/// sources is named there reports nothing either.
 fn may_find(
     graphs: &[ControlFlowGraph],
     related: &[ControlFlowGraph],
@@ -94,6 +97,7 @@ fn may_find(
 ) -> bool {
     let index = shared.sites(graphs, related);
     spec.sinks.iter().any(|entry| entry.may_occur_in(index))
+        && spec.sources.iter().any(|entry| entry.may_occur_in(index))
 }
 
 /// The graphs of the file with their unfollowed calls marked, and the specification they run with.
