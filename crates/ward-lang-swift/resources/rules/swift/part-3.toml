@@ -66,7 +66,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
 not-inside = ["deinitializer_declaration"]
-text = '\.removeObserver\(self[,)]'
+text = '\.removeObserver\(self(?:\)|,\s*name:)'
 message = "an object should only remove itself as an observer in deinit"
 '''
 
