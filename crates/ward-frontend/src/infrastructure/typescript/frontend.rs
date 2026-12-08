@@ -145,10 +145,10 @@ fn mask_generic_import_type(text: &str) -> String {
     let mut out = text.as_bytes().to_vec();
     for (at, _) in text.match_indices("import") {
         let word_before = text[..at].chars().last().is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == '$' || c == '.'));
-        if let Some(end) = word_before.then(|| import_call_end(text, at)).flatten() {
-            if generic_name_follows(&text[end..]) {
-                out[at..end].fill(b'_');
-            }
+        if let Some(end) = word_before.then(|| import_call_end(text, at)).flatten()
+            && generic_name_follows(&text[end..])
+        {
+            out[at..end].fill(b'_');
         }
     }
     String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
@@ -161,7 +161,7 @@ fn import_call_end(text: &str, at: usize) -> Option<usize> {
     let string = open.trim_start_matches(' ');
     let quote = string.chars().next().filter(|c| *c == '\'' || *c == '"')?;
     let body = &string[1..];
-    let close = body.find(|c: char| c == quote || c == '\\' || c == '\n')?;
+    let close = body.find([quote, '\\', '\n'])?;
     let rest = body[close..].strip_prefix(quote)?.trim_start_matches(' ').strip_prefix(')')?;
     Some(text.len() - rest.len())
 }
