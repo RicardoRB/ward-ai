@@ -4,3 +4,11 @@ final class Sample {
     count++;
   }
 }
+
+final class Unlocked {
+  private volatile int version;
+
+  int increaseVersion() {
+    return ++version;
+  }
+}

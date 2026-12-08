@@ -4,3 +4,18 @@ final class Sample {
     count.incrementAndGet();
   }
 }
+
+final class Versioned {
+  private volatile int version;
+  private volatile int other;
+
+  synchronized int increaseVersion() {
+    return ++version;
+  }
+
+  void bump() {
+    synchronized (this) {
+      other++;
+    }
+  }
+}
