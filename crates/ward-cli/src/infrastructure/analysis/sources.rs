@@ -134,7 +134,7 @@ fn language_of(file_name: &str) -> Option<AnalysisLanguage> {
         "swift" => Some(AnalysisLanguage::Swift),
         "cs" => Some(AnalysisLanguage::CSharp),
         "rs" => Some(AnalysisLanguage::Rust),
-        "ts" | "tsx" => Some(AnalysisLanguage::TypeScript),
+        "ts" | "tsx" | "mts" | "cts" => Some(AnalysisLanguage::TypeScript),
         "js" | "jsx" | "mjs" | "cjs" => Some(AnalysisLanguage::JavaScript),
         _ => None,
     }
@@ -157,6 +157,8 @@ mod tests {
     fn scripts_map_to_their_language_and_minified_ones_are_left_out() {
         assert_eq!(language_of("a.tsx"), Some(AnalysisLanguage::TypeScript));
         assert_eq!(language_of("a.cjs"), Some(AnalysisLanguage::JavaScript));
+        assert_eq!(language_of("a.mts"), Some(AnalysisLanguage::TypeScript));
+        assert_eq!(language_of("a.cts"), Some(AnalysisLanguage::TypeScript));
         assert_eq!(language_of("a.md"), None);
         for path in ["AndroidManifest.xml", "app/src/main/AndroidManifest.xml", "app/res/layout-land/main.xml", "res/values/strings.xml"] {
             assert_eq!(language_at("x.xml", path), Some(AnalysisLanguage::Android), "{path}");
