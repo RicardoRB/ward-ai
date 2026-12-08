@@ -11,6 +11,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
 not-inside = ["functionValueParameter", "classParameter"]
+ancestor-kinds = ["functionDeclaration"]
+not-ancestor-text = '^(?:(?:@[\w.]+(?:\([^)]*\))?|\w+)\s+)*@(?:\w+\.)*Provides\b'
 text = '^Dispatchers\s*\.\s*(IO|Default|Unconfined)\b'
 message = "dispatcher is hard-coded; inject it so that tests can replace it"
 '''

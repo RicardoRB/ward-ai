@@ -8,3 +8,7 @@ class Loader(private val name: String, private val io: Any = Dispatchers.IO) {
         name
     }
 }
+
+object Plain {
+    fun providesIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+}
