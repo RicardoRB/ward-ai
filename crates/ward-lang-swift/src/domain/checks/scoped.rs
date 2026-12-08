@@ -133,7 +133,7 @@ impl RuleCheck for CaptureVariable {
         let lazy = lazy_offsets(root);
         descendants(root, "capture_list_item")
             .into_iter()
-            .filter(|item| !has_token(item, "="))
+            .filter(|item| !["=", "weak", "unowned"].iter().any(|token| has_token(item, token)))
             .filter_map(|item| leaves(item).last().copied())
             .filter(|name| token(name) != Some("self") && is_captured_variable(name, scopes, &lazy))
             .map(|name| RuleMatch::at(name.span, self.message.clone()))
