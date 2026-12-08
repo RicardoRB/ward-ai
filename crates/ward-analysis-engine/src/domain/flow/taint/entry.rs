@@ -90,6 +90,17 @@ impl TaintEntry {
         }
     }
 
+    /// Whether some site named in `index` may match the entry, judged by kind and name alone; an
+    /// entry that never fails this test for a site that it matches, so a false answer proves that
+    /// the entry matches no site of the file.
+    pub(super) fn may_occur_in(&self, index: &super::shared::SiteIndex) -> bool {
+        match self.kind {
+            FlowSiteKind::StringBuild | FlowSiteKind::Literal => true,
+            FlowSiteKind::Parameter => index.has_annotation(&self.name),
+            kind => index.has_name(kind, &self.name, self.name.strip_suffix(ANY_PREFIX)),
+        }
+    }
+
     fn pattern_found(&self, text: &str, fallback: bool) -> bool {
         self.pattern
             .as_ref()

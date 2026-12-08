@@ -150,7 +150,7 @@ fn call_block<'g>(
     keys: &mut HashSet<(Span, String)>,
 ) -> bool {
     let mut called = start_called;
-    for node in &block.nodes {
+    for node in block.nodes.iter() {
         for call in super_calls(node) {
             if called {
                 add_once(call, duplicates, keys);
@@ -251,7 +251,7 @@ fn run_block<'g>(
     keys: &mut HashSet<(Span, String)>,
 ) -> bool {
     let mut called = start_called;
-    for node in &block.nodes {
+    for node in block.nodes.iter() {
         called = scan(node, called, early, keys);
     }
     called

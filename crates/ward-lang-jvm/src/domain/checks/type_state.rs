@@ -52,7 +52,7 @@ impl<'t> TypeState<'t> {
                 continue;
             };
             let mut state = before.clone();
-            for node in &block.nodes {
+            for node in block.nodes.iter() {
                 visitor(node, block, &state);
                 self.apply(block, node, &mut state);
             }
@@ -67,7 +67,7 @@ impl<'t> TypeState<'t> {
                 continue;
             };
             let mut state = entry.get(&id).cloned().unwrap_or_default();
-            for node in &block.nodes {
+            for node in block.nodes.iter() {
                 self.apply(block, node, &mut state);
             }
             for edge in &block.successors {

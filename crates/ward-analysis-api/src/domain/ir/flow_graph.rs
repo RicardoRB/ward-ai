@@ -11,7 +11,7 @@ pub struct BasicBlock {
     /// The index of the block in its graph.
     pub id: usize,
     /// The nodes the block runs.
-    pub nodes: Vec<SyntaxNode>,
+    pub nodes: std::sync::Arc<[SyntaxNode]>,
     /// The edges that leave the block.
     pub successors: Vec<FlowEdge>,
     /// The variable accesses of the block.
@@ -23,10 +23,10 @@ pub struct BasicBlock {
 impl BasicBlock {
     /// A block with no accesses and no sites.
     #[must_use]
-    pub const fn plain(id: usize, nodes: Vec<SyntaxNode>, successors: Vec<FlowEdge>) -> Self {
+    pub fn plain(id: usize, nodes: Vec<SyntaxNode>, successors: Vec<FlowEdge>) -> Self {
         Self {
             id,
-            nodes,
+            nodes: nodes.into(),
             successors,
             accesses: Vec::new(),
             sites: Vec::new(),
@@ -37,9 +37,10 @@ impl BasicBlock {
 /// The blocks of one body, with its distinct entry and exit blocks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ControlFlowGraph {
-    body: String,
+    body: std::sync::Arc<str>,
     span: Span,
-    blocks: Vec<BasicBlock>,
+    // Shared: a graph is never changed, and the passes that rewrite one copy only what they change.
+    blocks: std::sync::Arc<[BasicBlock]>,
     entry: usize,
     exit: usize,
 }
@@ -62,9 +63,9 @@ impl ControlFlowGraph {
             ));
         }
         Ok(Self {
-            body: body.into(),
+            body: body.into().into(),
             span,
-            blocks,
+            blocks: blocks.into(),
             entry,
             exit,
         })

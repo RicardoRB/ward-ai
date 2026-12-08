@@ -22,7 +22,7 @@ pub(super) struct FactTable<'a> {
     pub class_declaration_types: bool,
     /// The members of each class asked for so far, by name: every expression of one type reads
     /// the same members, so they are collected once per answer, not once per span.
-    pub members: RefCell<HashMap<String, TypeMembers>>,
+    pub members: RefCell<HashMap<String, Arc<TypeMembers>>>,
 }
 
 impl FactTable<'_> {
@@ -108,11 +108,11 @@ impl FactTable<'_> {
         }
     }
 
-    fn members(&self, typed: &Typed, declaration: Option<&DeclInfo>) -> Option<TypeMembers> {
+    fn members(&self, typed: &Typed, declaration: Option<&DeclInfo>) -> Option<Arc<TypeMembers>> {
         let members = match self.class_of(typed, declaration) {
             Some(class) => self.remembered_members(&class),
             None if declaration.is_none() && matches!(typed.ty, Some(JType::Array(_))) => {
-                TypeMembers { ancestors: ARRAY_SUPERTYPES.iter().map(|name| class_ref(name)).collect(), ..TypeMembers::default() }
+                Arc::new(TypeMembers { ancestors: ARRAY_SUPERTYPES.iter().map(|name| class_ref(name)).collect(), ..TypeMembers::default() })
             }
             None => return None,
         };
@@ -122,7 +122,10 @@ impl FactTable<'_> {
             (Some(JType::Array(component)), None) => vec![component.as_ref().clone()],
             _ => Vec::new(),
         };
-        Some(TypeMembers { components: parts.iter().map(|part| self.component(part)).collect(), ..members })
+        if parts.is_empty() {
+            return Some(members);
+        }
+        Some(Arc::new(TypeMembers { components: parts.iter().map(|part| self.component(part)).collect(), ..TypeMembers::clone(&members) }))
     }
 
     fn component(&self, part: &JType) -> TypeComponent {
@@ -139,12 +142,12 @@ impl FactTable<'_> {
         }
     }
 
-    fn remembered_members(&self, class: &JvmClass) -> TypeMembers {
+    fn remembered_members(&self, class: &JvmClass) -> Arc<TypeMembers> {
         if let Some(known) = self.members.borrow().get(&class.name) {
-            return known.clone();
+            return Arc::clone(known);
         }
-        let members = self.members_of(class);
-        self.members.borrow_mut().insert(class.name.clone(), members.clone());
+        let members = Arc::new(self.members_of(class));
+        self.members.borrow_mut().insert(class.name.clone(), Arc::clone(&members));
         members
     }
 

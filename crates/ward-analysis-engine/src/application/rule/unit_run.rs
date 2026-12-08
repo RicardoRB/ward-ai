@@ -166,6 +166,7 @@ fn views_of(
                 related: related.of(unit.path(), &graphs),
                 graphs,
                 files: related.files_of(unit.path()),
+                taint: std::sync::Arc::default(),
             }
         }),
     }

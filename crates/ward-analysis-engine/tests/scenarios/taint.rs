@@ -63,7 +63,7 @@ fn graph(
 ) -> ControlFlowGraph {
     let entry = BasicBlock {
         id: 0,
-        nodes,
+        nodes: nodes.into(),
         successors: vec![FlowEdge {
             target: 1,
             kind: FlowEdgeKind::Normal,
@@ -73,7 +73,7 @@ fn graph(
     };
     let exit = BasicBlock {
         id: 1,
-        nodes: Vec::new(),
+        nodes: Vec::new().into(),
         successors: Vec::new(),
         accesses: Vec::new(),
         sites: Vec::new(),

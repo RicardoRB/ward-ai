@@ -161,7 +161,7 @@ impl SuperCallFlow {
 fn run(block: &BasicBlock, entry: u8) -> (bool, u8) {
     let mut violation = false;
     let mut state = entry;
-    for node in &block.nodes {
+    for node in block.nodes.iter() {
         let mut events = Vec::new();
         events_of(node, &mut events);
         for event in events {
