@@ -16,7 +16,8 @@ use super::guarded_calls;
 use super::local::LocalMethod;
 use super::member_collections;
 use super::spec::TaintSpec;
-use std::cell::RefCell;
+use std::borrow::Cow;
+use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, VariableAccess};
 
@@ -35,8 +36,10 @@ const LENGTH_CHECKED: &str = "<length-checked>";
 /// What decides, once per method, whether it proves a membership.
 pub(super) struct Lookups<'a> {
     methods: &'a BTreeMap<String, LocalMethod>,
-    /// Every graph of the file and of the files around it; empty when no body has a check.
-    universe: Vec<ControlFlowGraph>,
+    own: &'a [ControlFlowGraph],
+    related: &'a [ControlFlowGraph],
+    /// Every graph of the file and of the files around it, copied once a membership must be proved.
+    universe: OnceCell<Vec<ControlFlowGraph>>,
     spec: &'a TaintSpec,
     proved: RefCell<BTreeMap<String, bool>>,
     active: bool,
@@ -46,25 +49,24 @@ impl<'a> Lookups<'a> {
     /// The lookups of a file; inactive, so the identity, when no body has a check to vouch for.
     pub(super) fn over(
         methods: &'a BTreeMap<String, LocalMethod>,
-        own: &[ControlFlowGraph],
-        related: &[ControlFlowGraph],
+        own: &'a [ControlFlowGraph],
+        related: &'a [ControlFlowGraph],
         spec: &'a TaintSpec,
     ) -> Self {
         let active = own.iter().any(marked) || methods.values().any(|method| marked(&method.graph));
-        let universe = if active { own.iter().chain(related).cloned().collect() } else { Vec::new() };
-        Self { methods, universe, spec, proved: RefCell::new(BTreeMap::new()), active }
+        Self { methods, own, related, universe: OnceCell::new(), spec, proved: RefCell::new(BTreeMap::new()), active }
     }
 
     /// The graph with a clean write at the start of each block for each check a method vouches for.
-    pub(super) fn apply(&self, graph: &ControlFlowGraph) -> ControlFlowGraph {
+    pub(super) fn apply<'g>(&self, graph: &'g ControlFlowGraph) -> Cow<'g, ControlFlowGraph> {
         if !self.active {
-            return graph.clone();
+            return Cow::Borrowed(graph);
         }
         let blocks: Vec<BasicBlock> = graph.blocks().iter().map(|block| self.rewritten(graph, block)).collect();
         if blocks.as_slice() == graph.blocks() {
-            return graph.clone();
+            return Cow::Borrowed(graph);
         }
-        ControlFlowGraph::new(graph.body(), graph.span(), blocks, graph.entry(), graph.exit()).unwrap_or_else(|_| graph.clone())
+        ControlFlowGraph::new(graph.body(), graph.span(), blocks, graph.entry(), graph.exit()).map_or(Cow::Borrowed(graph), Cow::Owned)
     }
 
     fn rewritten(&self, graph: &ControlFlowGraph, block: &BasicBlock) -> BasicBlock {
@@ -92,7 +94,8 @@ impl<'a> Lookups<'a> {
         if let Some(&known) = self.proved.borrow().get(&key) {
             return known;
         }
-        let holds = member_collections::holds(method, self.methods, &self.universe, self.spec);
+        let universe = self.universe.get_or_init(|| self.own.iter().chain(self.related).cloned().collect());
+        let holds = member_collections::holds(method, self.methods, universe, self.spec);
         self.proved.borrow_mut().insert(key, holds);
         holds
     }

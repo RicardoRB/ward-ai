@@ -66,10 +66,10 @@ impl Related {
             .collect();
         let dependents = reach_of(&previous);
         let digests = digests_of(units, &names, &closure);
-        let (graphs, trees) = lowered(units, frontends);
+        let (mut graphs, mut trees) = lowered(units, frontends);
         Self {
-            graphs: names.iter().map(|name| graphs.get(name).cloned().unwrap_or_default()).collect(),
-            trees: names.iter().map(|name| trees.get(name).cloned()).collect(),
+            graphs: names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect(),
+            trees: names.iter().map(|name| trees.remove(name)).collect(),
             ids,
             names,
             closure,

@@ -125,24 +125,31 @@ fn prepare_with(
     methods.retain(|key, _| called.contains(key));
     methods.extend(reach.iter().map(|(key, method)| (key.clone(), method.clone())));
     let unfollowed = Unfollowed::of(graphs, related, &methods, spec);
-    let checked = methods.clone();
-    let lookups = Lookups::over(&checked, graphs, related, spec);
-    let typing = typed_calls::typing(&checked);
-    let checking = guarded_calls::checking(&checked);
-    let guards = |graph: &ControlFlowGraph| {
-        let typed = typed_calls::apply(&guarded_calls::apply(graph, &checking), &typing);
-        if members { lookups.apply(&typed) } else { typed }
+    let lookups = Lookups::over(&methods, graphs, related, spec);
+    let typing = typed_calls::typing(&methods);
+    let checking = guarded_calls::checking(&methods);
+    let marks = |graph: &ControlFlowGraph| {
+        let checked = guarded_calls::apply(graph, &checking);
+        let typed = typed_calls::apply(&checked, &typing);
+        if members { unfollowed.apply(&lookups.apply(&typed)) } else { unfollowed.apply(&typed) }
     };
-    let methods: BTreeMap<String, LocalMethod> = methods
-        .into_iter()
-        .map(|(key, method)| {
-            let marked = unfollowed.apply(&guards(&method.graph));
-            (key, method.with_graph(marked))
-        })
+    // Every rewrite reads the methods as they were, so the marked graphs are made first and
+    // swapped in afterwards, without a copy of the methods.
+    let marked: Vec<ControlFlowGraph> = methods
+        .values()
+        .map(|method| marks(&method.graph))
         .collect();
     let own: Vec<ControlFlowGraph> = graphs
         .iter()
-        .map(|graph| unfollowed.apply(&guards(graph)))
+        .map(&marks)
+        .collect();
+    let methods: BTreeMap<String, LocalMethod> = methods
+        .into_iter()
+        .zip(marked)
+        .map(|((key, mut method), graph)| {
+            method.graph = graph;
+            (key, method)
+        })
         .collect();
     if methods.is_empty() {
         return (own, spec.clone());

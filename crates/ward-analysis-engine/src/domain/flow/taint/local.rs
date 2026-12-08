@@ -202,14 +202,6 @@ impl LocalMethod {
             .collect()
     }
 
-    /// The same method with `graph` as its body.
-    pub(super) fn with_graph(&self, graph: ControlFlowGraph) -> Self {
-        Self {
-            graph,
-            ..self.clone()
-        }
-    }
-
     /// The type that a call of this method names as its receiver: the owner of an external method.
     pub(super) fn receiver(&self) -> Option<String> {
         self.external.then(|| self.owner.clone())

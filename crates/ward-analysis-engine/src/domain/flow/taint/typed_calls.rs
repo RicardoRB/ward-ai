@@ -7,6 +7,7 @@
 
 use super::guarded_calls;
 use super::local::LocalMethod;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span};
 
@@ -27,15 +28,15 @@ pub(super) fn typing(methods: &BTreeMap<String, LocalMethod>) -> Vec<Typing<'_>>
 
 /// The graph with the content type sites of a typing method after each call to it; the graph
 /// itself when no method types a parameter.
-pub(super) fn apply(graph: &ControlFlowGraph, typing: &[Typing<'_>]) -> ControlFlowGraph {
+pub(super) fn apply<'g>(graph: &'g ControlFlowGraph, typing: &[Typing<'_>]) -> Cow<'g, ControlFlowGraph> {
     if typing.is_empty() {
-        return graph.clone();
+        return Cow::Borrowed(graph);
     }
     let blocks: Vec<BasicBlock> = graph.blocks().iter().map(|block| apply_block(block, typing)).collect();
     if blocks.as_slice() == graph.blocks() {
-        return graph.clone();
+        return Cow::Borrowed(graph);
     }
-    ControlFlowGraph::new(graph.body(), graph.span(), blocks, graph.entry(), graph.exit()).unwrap_or_else(|_| graph.clone())
+    ControlFlowGraph::new(graph.body(), graph.span(), blocks, graph.entry(), graph.exit()).map_or(Cow::Borrowed(graph), Cow::Owned)
 }
 
 fn apply_block(block: &BasicBlock, typing: &[Typing<'_>]) -> BasicBlock {

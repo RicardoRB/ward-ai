@@ -8,6 +8,7 @@
 use super::entry::TaintEntry;
 use super::local::LocalMethod;
 use super::spans::contains;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, FlowEdgeKind, FlowSite, FlowSiteKind, Span,
@@ -58,15 +59,18 @@ pub(super) fn checking(methods: &BTreeMap<String, LocalMethod>) -> Vec<Checking<
 
 /// The graph with a clean write after each call to a method of `checking`; the graph itself when
 /// no method checks an argument.
-pub(super) fn apply(graph: &ControlFlowGraph, checking: &[Checking<'_>]) -> ControlFlowGraph {
+pub(super) fn apply<'g>(graph: &'g ControlFlowGraph, checking: &[Checking<'_>]) -> Cow<'g, ControlFlowGraph> {
     if checking.is_empty() {
-        return graph.clone();
+        return Cow::Borrowed(graph);
     }
     let blocks: Vec<BasicBlock> = graph
         .blocks()
         .iter()
         .map(|block| apply_block(block, checking))
         .collect();
+    if blocks.as_slice() == graph.blocks() {
+        return Cow::Borrowed(graph);
+    }
     ControlFlowGraph::new(
         graph.body(),
         graph.span(),
@@ -74,7 +78,7 @@ pub(super) fn apply(graph: &ControlFlowGraph, checking: &[Checking<'_>]) -> Cont
         graph.entry(),
         graph.exit(),
     )
-    .unwrap_or_else(|_| graph.clone())
+    .map_or(Cow::Borrowed(graph), Cow::Owned)
 }
 
 fn apply_block(block: &BasicBlock, checking: &[Checking]) -> BasicBlock {
