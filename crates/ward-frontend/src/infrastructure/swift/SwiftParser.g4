@@ -813,8 +813,9 @@ struct_member
 
 // GRAMMAR OF A MACRO DECLARATION
 
+// Swift writes the `where` clause after the expansion: `macro M<R>(for: R.Type) = #externalMacro(...) where R: P`
 macro_declaration
-    : attributes? access_level_modifier? contextual_macro declaration_identifier generic_parameter_clause? function_signature? generic_where_clause? ('=' expression)?
+    : attributes? access_level_modifier? contextual_macro declaration_identifier generic_parameter_clause? function_signature? generic_where_clause? ('=' expression generic_where_clause?)?
     ;
 
 contextual_macro

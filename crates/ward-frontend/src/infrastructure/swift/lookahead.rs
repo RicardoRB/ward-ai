@@ -60,6 +60,11 @@ fn first_is_letter(text: &str) -> bool {
     text.chars().next().is_some_and(char::is_alphabetic)
 }
 
+/// A subscript argument label: a name, which may start with `_` (`self[_case: path]`) but is not `_` alone.
+fn is_label(text: &str) -> bool {
+    first_is_letter(text) || (text.starts_with('_') && text.len() > 1)
+}
+
 const MODIFIERS: &[&str] = &[
     "final", "open", "lazy", "weak", "unowned", "dynamic", "optional", "override", "required",
     "convenience", "mutating", "nonmutating", "prefix", "postfix", "infix", "indirect",
@@ -272,7 +277,7 @@ fn labeled_subscript(s: &Stream, p: usize) -> bool {
         if depth == 1
             && separator
             && s.lt(p, ahead + 2).text == ":"
-            && first_is_letter(&s.lt(p, ahead + 1).text)
+            && is_label(&s.lt(p, ahead + 1).text)
         {
             return true;
         }
