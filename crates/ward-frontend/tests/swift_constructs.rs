@@ -175,3 +175,10 @@ fn a_subscript_label_may_start_with_an_underscore() {
     rejected("struct S {\n  func get(path: Int) -> Int? {\n    return self[_case: path\n  }\n}\n");
 }
 
+#[test]
+fn a_macro_may_have_a_where_clause_after_its_expansion() {
+    let text = "protocol ViewAction {}\nprotocol Reducer { associatedtype Action }\n@attached(extension)\npublic macro ViewAction<R: Reducer>(for: R.Type) =\n  #externalMacro(module: \"Macros\", type: \"ViewActionMacro\") where R.Action: ViewAction\n";
+    let shape = &shapes(text, "macro_declaration")[0];
+    assert_eq!(shape.last().map(String::as_str), Some("generic_where_clause"));
+    rejected("public macro M<R>(for: R.Type) =\n  #externalMacro(module: \"M\", type: \"M\") where\n");
+}
