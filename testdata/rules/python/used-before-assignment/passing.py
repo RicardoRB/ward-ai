@@ -20,3 +20,11 @@ class Interrupted(Exception):
 
 class Session:
     Interrupted = Interrupted
+
+
+def first(select):
+    return (
+        select_expr
+        if isinstance((select_expr := select[0]), tuple)
+        else [select_expr]
+    )

@@ -17,6 +17,12 @@ const OTHER_SCOPE: [&str; 7] = [
 ];
 const NOTHING: [&str; 3] = ["global_stmt", "nonlocal_stmt", "pass_stmt"];
 
+fn is_conditional(node: &SyntaxNode) -> bool {
+    node.children.len() == 5
+        && is_token(&node.children[1], "if")
+        && is_token(&node.children[3], "else")
+}
+
 /// Reads the names of expressions, leaving out the excluded ones.
 pub struct NameAccesses {
     excluded: HashSet<String>,
@@ -33,6 +39,12 @@ impl NameAccesses {
             "STRING" => self.string_reads(node, out),
             _ if is_comprehension(node) => self.comprehension(node, out),
             "namedexpr_test" => self.walrus(node, out),
+            "test" if is_conditional(node) => {
+                // `a if c else b` evaluates the condition first.
+                for at in [2, 0, 4] {
+                    self.reads(&node.children[at], out);
+                }
+            }
             "trailer" => self.trailer(node, out),
             "argument" => self.keyword_argument(node, out),
             kind if !OTHER_SCOPE.contains(&kind) && !NOTHING.contains(&kind) => {
