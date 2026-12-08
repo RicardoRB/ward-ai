@@ -746,6 +746,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ward-compat"
+version = "0.13.0"
+dependencies = [
+ "rustix",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
 name = "ward-frontend"
 version = "0.13.0"
 dependencies = [
