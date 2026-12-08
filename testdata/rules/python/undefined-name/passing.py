@@ -46,3 +46,11 @@ def short(value, maxsize=10):
 
 def show(value):
     return f"[{short(value, maxsize=42)}]"
+
+
+class Mapping:
+    def __init__(self, expected):
+        self.expected = expected
+
+    def __repr__(self):
+        return f"approx({ ({k: str(v) for k, v in self.expected.items()})!r})"

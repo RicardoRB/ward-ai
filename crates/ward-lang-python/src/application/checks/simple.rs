@@ -33,6 +33,8 @@ const CHECKS: &[(&str, Find)] = &[
     ("self-cls-assignment", c::self_cls_assignment),
     ("bare-capture-pattern", c::bare_capture_pattern),
     ("star-after-keyword", c::star_after_keyword),
+    ("dunder-call", c::dunder_call),
+    ("subprocess-run-check", c::subprocess_run_check),
     ("useless-return", c::useless_return),
     ("named-expr-without-context", c::named_expr_without_context),
     ("argument-order", c::argument_order),

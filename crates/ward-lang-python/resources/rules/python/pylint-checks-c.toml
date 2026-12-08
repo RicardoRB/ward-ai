@@ -129,9 +129,7 @@ severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["atom_expr"]
-text = '^subprocess\.run\((?!(?:(?:[^()\[\]]|\((?:[^()]|\([^()]*\))*\)|\[(?:[^\[\]]|\[[^\[\]]*\])*\])*,)?check=)'
+check = "subprocess-run-check"
 message = "subprocess.run without an explicit check argument"
 '''
 
