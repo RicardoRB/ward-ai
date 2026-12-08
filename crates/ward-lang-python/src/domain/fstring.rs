@@ -72,7 +72,7 @@ fn field(token: &[char], start: usize, uses: &mut Vec<Use>) -> usize {
             continue;
         }
         depth += depth_change(current);
-        if depth == 1 && expression_end == usize::MAX && is_spec_start(token, index) {
+        if depth == 1 && expression_end == usize::MAX && is_spec_start(token, start, index) {
             expression_end = index;
         }
         index += 1;
@@ -108,18 +108,16 @@ fn nested_fields(token: &[char], from: usize, to: usize, uses: &mut Vec<Use>) {
     }
 }
 
-fn is_spec_start(token: &[char], index: usize) -> bool {
+fn is_spec_start(token: &[char], start: usize, index: usize) -> bool {
     let current = token[index];
     let not_equal = current == '!' && token.get(index + 1) == Some(&'=');
-    (current == ':' || current == '!') && !not_equal && bracket_depth(token, index) == 0
+    (current == ':' || current == '!') && !not_equal && bracket_depth(token, start, index) == 0
 }
 
-fn bracket_depth(token: &[char], end: usize) -> i32 {
-    let field = token[..=end.min(token.len() - 1)]
-        .iter()
-        .rposition(|c| *c == OPEN);
+/// The open `(` and `[` between the start of the field and `end`.
+fn bracket_depth(token: &[char], start: usize, end: usize) -> i32 {
     let mut depth = 0;
-    for current in token.iter().take(end).skip(field.map_or(0, |at| at + 1)) {
+    for current in token.iter().take(end).skip(start) {
         depth += i32::from(matches!(current, '(' | '['));
         depth -= i32::from(matches!(current, ')' | ']'));
     }
