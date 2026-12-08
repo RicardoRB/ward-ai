@@ -370,3 +370,50 @@ fn a_long_chain_of_related_calls_is_followed_quickly() {
     assert!(run(&[caller], &related, &spec()).is_empty());
     assert!(started.elapsed().as_secs() < 5, "{:?}", started.elapsed());
 }
+
+/// A function of a related file that returns what `callee` returns, the call resolved to the
+/// module by its receiver type when `typed`.
+fn returning(body: &str, callee: &str, typed: bool) -> ControlFlowGraph {
+    let src = format!("return {callee}()\n");
+    let text = format!("{callee}()");
+    let mut site = call(callee, whole(&src, &text), vec![]);
+    if typed {
+        site.receiver_type = Some("lib".to_owned());
+    }
+    graph(
+        body,
+        &src,
+        vec![node(
+            "returnStatement",
+            whole(&src, &format!("return {text}")),
+            vec![token("return", at(&src, "return", "return")), token(&text, whole(&src, &text))],
+        )],
+        vec![],
+        vec![site],
+    )
+}
+
+/// A summary that changes in one round reaches the callers of its method in the next, also when
+/// the call is resolved by its receiver type, so a source three calls deep is still found.
+#[test]
+fn a_source_returned_three_typed_calls_deep_is_found_in_the_caller() {
+    let related = [
+        returning("lib#deep(0)", "src", false),
+        returning("lib#middle(0)", "deep", true),
+        returning("lib#top(0)", "middle", true),
+    ];
+    let src = "sink(top())\n";
+    let mut top = call("top", whole(src, "top()"), vec![]);
+    top.receiver_type = Some("lib".to_owned());
+    let caller = graph(
+        "app#caller(0)",
+        src,
+        vec![node("expr_stmt", whole(src, "sink(top())"), vec![])],
+        vec![],
+        vec![top, call("sink", whole(src, "sink(top())"), vec![whole(src, "top()")])],
+    );
+    let found = run(std::slice::from_ref(&caller), &related, &spec());
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].source, "top");
+    assert!(run(&[caller], &related[1..], &spec()).is_empty(), "no source without the deepest function");
+}
