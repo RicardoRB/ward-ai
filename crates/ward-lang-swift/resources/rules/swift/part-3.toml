@@ -51,7 +51,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
 not-inside = ["code_block", "closure_expression"]
-text = '^(?!.*lazy)[^{]*=.*self\.'
+text = '^(?!.*lazy)[^{]*=(?:(?!\{\s*(?:didSet|willSet)\b).)*self\.'
 message = "self is used in a property initializer; make the property lazy"
 '''
 
