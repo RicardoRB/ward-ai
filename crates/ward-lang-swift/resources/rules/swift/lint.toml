@@ -41,7 +41,7 @@ body = '''
 skip-generated = true
 check = "text-pattern"
 target = "comments"
-pattern = '^//[^\s/]'
+pattern = '^//(?![=\-*~#_/]+\s*$)[^\s/]'
 message = "prefer at least one space after the slashes of a comment"
 '''
 
