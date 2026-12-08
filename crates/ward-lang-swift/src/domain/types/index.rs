@@ -3,7 +3,7 @@
 use super::syntax::{self, Visit, enclosing_names, has_child, inherited_types, is_type_declaration, name_of, path_of};
 use crate::domain::checks::trees::{child, text_of};
 use crate::domain::dependency::{IMPLICIT_MODULE, SwiftProjectLayout};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_api::domain::types::{TypeKind, TypeRef, TypeShape};
 
@@ -32,7 +32,8 @@ pub(super) struct Index {
     layout: SwiftProjectLayout,
     files: BTreeMap<String, FileTypes>,
     decls: Vec<Decl>,
-    by_key: HashMap<String, Vec<usize>>,
+    // A map in key order: `project_digest` prints the index, so its text must not change from run to run.
+    by_key: BTreeMap<String, Vec<usize>>,
     supertypes: Vec<Vec<TypeRef>>,
 }
 
@@ -56,7 +57,7 @@ fn key(module: &str, qualified: &str) -> String {
 impl Index {
     /// The index of `trees` by path.
     pub(super) fn build(layout: SwiftProjectLayout, trees: &BTreeMap<String, SyntaxNode>) -> Self {
-        let mut index = Self { layout, files: BTreeMap::new(), decls: Vec::new(), by_key: HashMap::new(), supertypes: Vec::new() };
+        let mut index = Self { layout, files: BTreeMap::new(), decls: Vec::new(), by_key: BTreeMap::new(), supertypes: Vec::new() };
         let mut inherits = Vec::new();
         for (path, tree) in trees {
             let visits = syntax::visits(tree);

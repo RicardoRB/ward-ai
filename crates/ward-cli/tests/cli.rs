@@ -688,6 +688,20 @@ fn the_gate_reports_duplicates_unused_definitions_and_taint_that_crosses_files()
     assert!(!text.contains("files.py:"), "{text}");
 }
 
+/// The project has Swift type facts and a taint finding with a flow path: the second run of an
+/// unchanged project reads every file from the cache and reports the same.
+#[test]
+fn a_second_run_on_an_unchanged_project_analyses_no_file() {
+    let project = Project::from("swift-pipeline");
+    let first = project.ward(&["check", "--format", "json", "--timings"]);
+    let second = project.ward(&["check", "--format", "json", "--timings"]);
+    assert!(stdout(&first).contains("ward:swift/command-injection"), "{}", stdout(&first));
+    assert_eq!(normalise(&stdout(&second), &project.0), normalise(&stdout(&first), &project.0));
+    let files = |out: &Output| stderr(out).lines().find(|line| line.trim_start().starts_with("files:")).unwrap_or_default().to_owned();
+    assert!(files(&first).contains("from the cache") && !files(&first).contains(" 0 analysed"), "{}", files(&first));
+    assert!(files(&second).contains("files: 0 analysed"), "{}", stderr(&second));
+}
+
 #[test]
 fn the_gate_reports_swift_duplicates_taint_and_definitions_that_no_file_or_no_other_module_reads() {
     let out = Project::from("swift-pipeline").ward(&["check", "--format", "json"]);
