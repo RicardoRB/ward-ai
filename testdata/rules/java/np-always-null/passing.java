@@ -43,3 +43,38 @@ final class Guarded {
     return 0;
   }
 }
+
+final class Required {
+  int viaSupplier() {
+    Exception refused = null;
+    try {
+      java.util.Objects.hash(1);
+    } catch (RuntimeException e) {
+      refused = e;
+    }
+    java.util.Objects.requireNonNull(refused, () -> "never refused");
+    return refused.getMessage().length();
+  }
+
+  int viaMessage() {
+    Exception refused = null;
+    try {
+      java.util.Objects.hash(1);
+    } catch (RuntimeException e) {
+      refused = e;
+    }
+    java.util.Objects.requireNonNull(refused, "never refused");
+    return refused.getMessage().length();
+  }
+
+  int viaPlain() {
+    Exception refused = null;
+    try {
+      java.util.Objects.hash(1);
+    } catch (RuntimeException e) {
+      refused = e;
+    }
+    java.util.Objects.requireNonNull(refused);
+    return refused.getMessage().length();
+  }
+}

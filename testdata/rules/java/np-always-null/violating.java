@@ -13,3 +13,15 @@ final class Unassigned {
     return name.length();
   }
 }
+
+final class NotRequired {
+  int withoutCheck() {
+    Exception refused = null;
+    try {
+      java.util.Objects.hash(1);
+    } catch (RuntimeException e) {
+      refused = e;
+    }
+    return refused.getMessage().length();
+  }
+}

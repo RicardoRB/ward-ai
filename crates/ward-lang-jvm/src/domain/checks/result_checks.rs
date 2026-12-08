@@ -28,12 +28,18 @@ pub fn ignored_need() -> FactNeed {
 
 /// A call statement whose non-void result is dropped, when the method is declared by one of
 /// `declaring` (any when empty) and returns one of `returned` (any when empty).
-pub fn ignored_result(declaring: BTreeSet<String>, returned: BTreeSet<String>) -> TypedFind {
+///
+/// A call named in `handled_by` attaches a handler to the result, so the result may be dropped.
+pub fn ignored_result(
+    declaring: BTreeSet<String>,
+    returned: BTreeSet<String>,
+    handled_by: BTreeSet<String>,
+) -> TypedFind {
     Box::new(move |root, types| {
         visits(root, &|kind| kind == "statement")
             .iter()
             .filter(|visit| !yields(&visit.ancestors))
-            .filter(|visit| drops_result(visit.node, types, &declaring, &returned))
+            .filter(|visit| drops_result(visit.node, types, &declaring, &returned, &handled_by))
             .map(|visit| visit.node.span)
             .collect()
     })
@@ -44,12 +50,16 @@ fn drops_result(
     types: &UnitTypeFacts,
     declaring: &BTreeSet<String>,
     returned: &BTreeSet<String>,
+    handled_by: &BTreeSet<String>,
 ) -> bool {
     let [call, _] = statement.children.as_slice() else {
         return false;
     };
     call.kind == EXPRESSION
         && types.call_target(&call.span).is_some_and(|target| {
+            if handled_by.contains(&target.name) {
+                return false;
+            }
             let by_wanted = declaring.is_empty()
                 || target
                     .declaring_type
