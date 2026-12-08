@@ -149,16 +149,32 @@ impl B<'_, '_> {
 
     fn js_function_declaration(&self, n: Node) -> J {
         let mut children = Vec::new();
+        let mut hook = None;
         for c in ch(n) {
             match c.kind() {
+                "function" if self.src.text(c).starts_with("hook") => {
+                    hook = Some(c.start_byte());
+                    children.push(self.tk("Identifier", c.start_byte(), c.start_byte() + 4));
+                }
                 "async" | "function" | "*" => children.push(self.lit(c)),
                 "formal_parameters" => children.extend(self.formal_parameters(c)),
                 "statement_block" => children.push(self.js_function_body(c)),
-                _ if field(n, "name") == Some(c) => children.push(self.identifier(c)),
+                _ if field(n, "name") == Some(c) => children.push(match hook {
+                    Some(at) => self.hook_name(at + 4, c.end_byte()),
+                    None => self.identifier(c),
+                }),
                 _ => {}
             }
         }
         r("functionDeclaration", children)
+    }
+
+    /// The name of a Flow hook declaration, which tree-sitter read in part after the `function` a
+    /// repair wrote over `hook` (see `flow::hooks_as_functions`): the word that ends at `end`.
+    fn hook_name(&self, after_hook: usize, end: usize) -> J {
+        let gap = &self.src.text[after_hook..end];
+        let start = after_hook + (gap.len() - gap.trim_start().len());
+        r("identifier", vec![self.tk("Identifier", start, end)])
     }
 
     /// `'(' formalParameterList? ')'`.

@@ -87,8 +87,50 @@ pub(super) fn repair_for_tree_sitter(text: &str) -> String {
         }
     }
     hide_bare_ampersands(&chars, &mut out);
+    hooks_as_functions(&chars, &mut out);
     break_after_modifiers(&chars, &mut out);
     out.into_iter().collect()
+}
+
+/// What tree-sitter reads in place of the start of `hook useName(`.
+const HOOK_AS_FUNCTION: &str = "function ";
+
+/// Overwrites `hook useNa` of each Flow hook declaration with `function `, so tree-sitter reads a
+/// function declaration named by the rest of the name; the builder reads `hook` and the whole name
+/// from the original text (see `js_function_declaration`). The ANTLR grammar has a
+/// `hookDeclaration` alternative that tree-sitter lacks. A name too short to leave a character
+/// after `function ` stays a syntax error.
+fn hooks_as_functions(chars: &[char], out: &mut [char]) {
+    let tokens: Vec<lexer::Raw> = lexer::lex(chars, false)
+        .into_iter()
+        .filter(|raw| raw.default)
+        .collect();
+    let text = |raw: &lexer::Raw| chars[raw.start..raw.stop].iter().collect::<String>();
+    for (i, hook) in tokens.iter().enumerate() {
+        let (Some(name), Some(open)) = (tokens.get(i + 1), tokens.get(i + 2)) else {
+            continue;
+        };
+        let starts_statement = i.checked_sub(1).and_then(|p| tokens.get(p)).is_none_or(|before| {
+            before.line < hook.line
+                || matches!(
+                    before.kind,
+                    kind::Kind::SemiColon
+                        | kind::Kind::OpenBrace
+                        | kind::Kind::CloseBrace
+                        | kind::Kind::Export
+                        | kind::Kind::Default
+                )
+        });
+        let declaration = text(hook) == "hook"
+            && name.kind == kind::Kind::Identifier
+            && name.line == hook.line
+            && open.kind == kind::Kind::OpenParen;
+        if starts_statement && declaration && name.stop > hook.start + HOOK_AS_FUNCTION.len() {
+            for (slot, c) in out[hook.start..].iter_mut().zip(HOOK_AS_FUNCTION.chars()) {
+                *slot = c;
+            }
+        }
+    }
 }
 
 /// Returns the text with each `&` of JSX text or of a JSX attribute string that starts no

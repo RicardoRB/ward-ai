@@ -66,6 +66,30 @@ fn a_flow_this_parameter_is_not_a_parameter() {
 }
 
 #[test]
+fn a_flow_hook_declaration_is_a_function_named_after_hook() {
+    let text = "// @flow\nexport default hook useFoo(bar: number) { return bar; }\n\
+                export hook useItem(items) { return items; }\n\
+                hook useLocal(x: number) { return x; }\n";
+    let declarations = nodes("m.js", text, "functionDeclaration");
+    let heads: Vec<(Vec<&str>, Option<&String>)> = declarations
+        .iter()
+        .map(|d| (child_kinds(d)[..2].to_vec(), d.children[0].fields.get("text")))
+        .collect();
+    let hook = "hook".to_string();
+    let head = (vec!["Identifier", "identifier"], Some(&hook));
+    assert_eq!(heads, [head.clone(), head.clone(), head]);
+    let names: Vec<String> = declarations
+        .iter()
+        .filter_map(|d| d.children[1].children[0].fields.get("text").cloned())
+        .collect();
+    assert_eq!(names, ["useFoo", "useItem", "useLocal"]);
+    let ordinary = "// @flow\nconst hook = (x) => x;\nhook(1);\n";
+    assert!(nodes("m.js", ordinary, "functionDeclaration").is_empty());
+    assert!(texts("m.js", ordinary, "Identifier").iter().filter(|t| *t == "hook").count() == 2);
+    rejected("m.js", "// @flow\nhook 1;\n");
+}
+
+#[test]
 fn jsx_text_may_hold_a_long_decimal_character_reference() {
     let text = "export const A = () => <span>&#128276;</span>;\n\
                 export const B = () => <span>&#1234567;</span>;\n";
