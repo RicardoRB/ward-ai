@@ -55,3 +55,19 @@ class Passing {
     return first + rest.length;
   }
 }
+
+class Cleaner extends Base {
+  void cleanup(int attempts) {
+    cleanup("some_other_db");
+  }
+
+  void flag(String name) {
+    flag(true);
+  }
+}
+
+class Base {
+  void cleanup(String name) {}
+
+  void flag(boolean on) {}
+}

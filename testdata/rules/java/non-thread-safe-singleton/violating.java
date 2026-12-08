@@ -26,3 +26,14 @@ class Registry {
     return local;
   }
 }
+
+class InstanceLock {
+  private static InstanceLock instance;
+
+  synchronized InstanceLock get() {
+    if (instance == null) {
+      instance = new InstanceLock();
+    }
+    return instance;
+  }
+}

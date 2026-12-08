@@ -165,6 +165,41 @@ fn declared_parameters(method: &SyntaxNode) -> Vec<String> {
         .collect()
 }
 
+fn declared_types(method: &SyntaxNode) -> Vec<String> {
+    kids(method, "formalParameters")
+        .into_iter()
+        .flat_map(|list| visits(list, &|k| matches!(k, "formalParameter" | "lastFormalParameter")))
+        .map(|v| kid(v.node, "typeType").map(text).unwrap_or_default())
+        .collect()
+}
+
+const PRIMITIVES: [&str; 8] = [
+    "int", "long", "short", "byte", "char", "float", "double", "boolean",
+];
+
+/// Whether `argument`, written as a literal, can never be passed for a parameter of `ty`: the
+/// call then selects another overload, one that this class may inherit. Anything that is not a
+/// plain literal, or a type that is not plainly incompatible, is left undecided.
+fn literal_mismatch(argument: &str, ty: &str) -> bool {
+    let numeric = ["int", "long", "short", "byte", "float", "double", "Integer", "Long", "Double"];
+    let known = |t: &str| PRIMITIVES.contains(&t) || t == "String" || numeric.contains(&t);
+    if !known(ty) {
+        return false;
+    }
+    let text_literal = argument.starts_with('"') && argument.ends_with('"') && argument.len() >= 2;
+    let flag = argument == "true" || argument == "false";
+    let number = !argument.is_empty() && argument.chars().all(|c| c.is_ascii_digit());
+    if text_literal {
+        ty != "String"
+    } else if flag {
+        ty != "boolean"
+    } else if number {
+        ty == "String" || ty == "boolean"
+    } else {
+        false
+    }
+}
+
 fn call_arguments(statement: &str, name: &str) -> Vec<String> {
     let open = format!("{name} ( ");
     let Some(start) = statement.find(&open) else {
@@ -231,8 +266,14 @@ fn reaches_itself(
 ) -> bool {
     let parameters = declared_parameters(method);
     let arguments = call_arguments(statement, name);
+    let types = declared_types(method);
     arguments.len() == parameters.len()
-        && (arguments == parameters || !has_overload(ancestors, method, name, parameters.len()))
+        && (arguments == parameters
+            || !(has_overload(ancestors, method, name, parameters.len())
+                || arguments
+                .iter()
+                .zip(&types)
+                .any(|(argument, ty)| literal_mismatch(argument, ty))))
 }
 
 /// A method whose body starts by calling itself.

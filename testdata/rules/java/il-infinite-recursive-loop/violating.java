@@ -19,3 +19,9 @@ final class Check {
     return String.join(",", parts);
   }
 }
+
+class Fits {
+  void log(String line) {
+    log("x");
+  }
+}

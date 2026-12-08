@@ -170,11 +170,11 @@ capability = "SYNTAX"
 severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
+options.java-release = { type = "integer", min = 0 }
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-text = '^new\s*(java\.util\.concurrent\.)?ScheduledThreadPoolExecutor\(\s*0\s*[,)]'
-message = "ScheduledThreadPoolExecutor with zero core threads never runs a task"
+check = "scheduled-pool-without-core-threads"
+java-release = 0
+message = "before Java 9, a ScheduledThreadPoolExecutor with zero core threads never runs a task"
 '''
 
 [[rules]]
@@ -650,13 +650,14 @@ message = "interrupted() is static; call Thread.interrupted()"
 [[rules]]
 id = "ward:java/sti-interrupted-on-unknownthread"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
+check = "call-facts"
+declaring-types = ["java.lang.Thread"]
+names = ["interrupted"]
 text = '^(?!Thread\.interrupted\(\)$)(?!Thread\.currentThread)[\w.()\[\]]+\.interrupted\(\)$'
 message = "interrupted() is static and tests the current thread, not this one; call isInterrupted()"
 '''
@@ -945,7 +946,7 @@ message = "the result of this call is ignored; the receiver is immutable, so the
 [[rules]]
 id = "ward:java/re-bad-syntax-for-regular-expression"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "correctness"
 presets = ["standard", "strict"]

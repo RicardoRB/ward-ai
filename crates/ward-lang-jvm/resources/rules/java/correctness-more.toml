@@ -115,7 +115,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^switch\(.*?case[^:]*:(\w+)=[^;]*;case[^:]*:\1='
+text = '^switch\(.*?case[^:]*:(\w+)=(?!=)[^;]*;case[^:]*:\1=(?!=)'
 message = "the value stored here is overwritten by the next case, which this case falls through to"
 '''
 
@@ -129,7 +129,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^switch\(.*?case[^:]*:(\w+)=[^;]*;(?:case[^:]*|default):throw'
+text = '^switch\(.*?case[^:]*:(\w+)=(?!=)[^;]*;(?:case[^:]*|default):throw'
 message = "the value stored here is lost because this case falls through to a throw"
 '''
 

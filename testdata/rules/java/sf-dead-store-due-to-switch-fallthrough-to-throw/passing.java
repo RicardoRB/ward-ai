@@ -11,3 +11,14 @@ final class Check {
     return value;
   }
 }
+
+final class Steps {
+  boolean allowed(int from, int to) {
+    switch (to) {
+      case 1:
+        return from == 0;
+      default:
+        throw new IllegalStateException();
+    }
+  }
+}

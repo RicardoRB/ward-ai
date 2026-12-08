@@ -1,6 +1,7 @@
 //! Checks on statement counts, caught exceptions, qualifiers, EJB fields, casts and logging.
 use super::call_match::call_arguments;
 use super::jnodes::{annotation_simple_name, holder_modifiers, kid, kids, members_of, simple_name};
+use super::imports;
 use super::members;
 use super::support::{FindBoxed, Hit, TypedFind, all_descendants};
 use std::collections::BTreeSet;
@@ -193,16 +194,33 @@ const EJB_INTERFACES: [&str; 5] = [
     "EJBObject",
 ];
 
-fn is_ejb(class: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
+/// Whether the annotation `bare` (without `@` and arguments) names a dependency-injection
+/// annotation, written qualified or imported from an `inject` package.
+fn is_injection_annotation(root: &SyntaxNode, bare: &str) -> bool {
+    let in_inject = |package: &str| package.rsplit('.').next() == Some("inject");
+    match bare.rsplit_once('.') {
+        Some((package, _)) => in_inject(package),
+        None => imports::declarations(root).iter().any(|import| {
+            !import.is_static
+                && if import.star {
+                    in_inject(&import.name)
+                } else {
+                    import.name.rsplit('.').next() == Some(bare) && in_inject(import.parent())
+                }
+        }),
+    }
+}
+
+fn is_ejb(root: &SyntaxNode, class: &SyntaxNode, ancestors: &[&SyntaxNode]) -> bool {
     let annotated = ancestors
         .iter()
         .rev()
         .find(|a| a.kind == "classBodyDeclaration" || a.kind == "typeDeclaration")
         .is_some_and(|wrapper| {
             holder_modifiers(wrapper).iter().any(|a| {
-                let bare = a.split('(').next().unwrap_or(a);
-                EJB_ANNOTATIONS
-                    .contains(&format!("@{}", simple_name(&bare[1.min(bare.len())..])).as_str())
+                let bare = &a.split('(').next().unwrap_or(a)[1.min(a.len())..];
+                EJB_ANNOTATIONS.contains(&format!("@{}", simple_name(bare)).as_str())
+                    && !is_injection_annotation(root, bare)
             })
         });
     annotated
@@ -218,7 +236,7 @@ pub fn static_ejb_field() -> FindBoxed {
     Box::new(|root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == "classDeclaration") {
-            if !is_ejb(visit.node, &visit.ancestors) {
+            if !is_ejb(root, visit.node, &visit.ancestors) {
                 continue;
             }
             hits.extend(

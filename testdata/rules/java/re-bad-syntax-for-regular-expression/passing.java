@@ -10,3 +10,13 @@ final class Check {
     return Pattern.compile("\\d+");
   }
 }
+
+interface Encoder {
+  boolean matches(String raw, String encoded);
+}
+
+final class Passwords {
+  boolean check(Encoder encoder) {
+    return encoder.matches("?", "x");
+  }
+}

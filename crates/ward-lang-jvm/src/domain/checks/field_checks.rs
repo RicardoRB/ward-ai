@@ -37,6 +37,13 @@ impl Mode {
     }
 }
 
+const OUTER_TYPES: [&str; 4] = [
+    "classDeclaration",
+    "interfaceDeclaration",
+    "enumDeclaration",
+    "recordDeclaration",
+];
+
 fn eligible(field: &Field<'_>) -> bool {
     field.is_private && !field.annotated
 }
@@ -124,7 +131,8 @@ fn first_reads(accesses: &[Access<'_>], candidates: &BTreeSet<String>) -> Vec<Hi
     let mut seen = BTreeSet::new();
     let mut hits = Vec::new();
     for access in accesses {
-        if candidates.contains(&access.field)
+        if !access.deferred
+            && candidates.contains(&access.field)
             && seen.insert(access.field.clone())
             && access.usage == Use::Read
         {
@@ -179,7 +187,13 @@ pub fn field_access(mode: Mode) -> FindBoxed {
     Box::new(move |root, _| {
         let mut hits = Vec::new();
         for visit in visits(root, &|k| k == "classDeclaration") {
-            let accesses = FieldAccesses::of(visit.node);
+            let scope = visit
+                .ancestors
+                .iter()
+                .find(|a| OUTER_TYPES.contains(&a.kind.as_str()))
+                .copied()
+                .unwrap_or(visit.node);
+            let accesses = FieldAccesses::of(visit.node).with_outside_writes(scope, visit.node);
             // Lombok may write the fields, so a field that no code writes is not judged.
             if mode != Mode::LocalMasks && writes_fields(&lombok_annotations(&visit)) {
                 continue;

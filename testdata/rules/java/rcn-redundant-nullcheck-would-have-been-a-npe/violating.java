@@ -7,3 +7,20 @@ final class Check {
     return hash;
   }
 }
+
+final class Fetch {
+  interface Reply extends java.io.Closeable {
+    boolean ok();
+  }
+
+  boolean load(Reply reply) throws java.io.IOException {
+    boolean ready = reply.ok();
+    try {
+      return ready;
+    } finally {
+      if (reply != null) {
+        reply.close();
+      }
+    }
+  }
+}

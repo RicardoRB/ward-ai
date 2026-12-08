@@ -18,3 +18,28 @@ class Scan {
 
   void returnsOf(int value) {}
 }
+
+class Search {
+  static boolean contains(byte[] bytes, byte[] expected) {
+    outer:
+    for (int i = 0; i <= bytes.length - expected.length; i++) {
+      for (int j = 0; j < expected.length; j++) {
+        if (bytes[i + j] != expected[j]) {
+          continue outer;
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
+  static int skipOdd(int[] values) {
+    for (int value : values) {
+      if (value % 2 != 0) {
+        continue;
+      }
+      return value;
+    }
+    return -1;
+  }
+}

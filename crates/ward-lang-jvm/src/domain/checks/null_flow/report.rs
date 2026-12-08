@@ -60,7 +60,7 @@ impl<'a> NullReport<'a> {
         }
         let pattern = match event.kind {
             Kind::Deref => dereference(event, normal, any),
-            Kind::Compare => compared(event, normal),
+            Kind::Compare => compared(event, normal, any),
             Kind::Return => returned(body, event, normal),
             Kind::Store => self.stored(body, event, normal),
             _ => None,
@@ -154,9 +154,13 @@ fn dereference(event: &NullEvent<'_>, normal: Option<&State>, any: &State) -> Op
     (now == Some(Nullity::Parameter)).then_some(Pattern::ArgumentMightBeNull)
 }
 
-fn compared(event: &NullEvent<'_>, normal: Option<&State>) -> Option<Pattern> {
+/// A null check of a variable that an earlier dereference already proved not null. A check in a
+/// `finally` of a variable that may still be null when an exception skipped its assignment is
+/// needed, so the check is reported only when every path, thrown ones too, dereferenced it.
+fn compared(event: &NullEvent<'_>, normal: Option<&State>, any: &State) -> Option<Pattern> {
     let variable = event.variable?;
-    (normal.and_then(|normal| normal.get(&variable)) == Some(&Nullity::Derefed))
+    (normal.and_then(|normal| normal.get(&variable)) == Some(&Nullity::Derefed)
+        && any.get(&variable) == Some(&Nullity::Derefed))
         .then_some(Pattern::WouldHaveBeenNpe)
 }
 

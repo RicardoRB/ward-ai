@@ -89,6 +89,28 @@ fn declared_here(name: &str, ancestors: &[&SyntaxNode]) -> bool {
     declared.is_some_and(|ty| !ty.is_empty())
 }
 
+/// Whether the statement runs holding the lock of the class: it sits in a `static synchronized`
+/// method, or in a `synchronized (T.class)` block.
+fn holds_class_lock(ancestors: &[&SyntaxNode]) -> bool {
+    let block = regex("^\\w+(\\.\\w+)*\\.class$");
+    let in_block = ancestors.iter().any(|a| {
+        a.kind == "statement"
+            && a.children.first().is_some_and(|c| c.kind == "'synchronized'")
+            && a.children.get(2).is_some_and(|lock| block.is_match(&text(lock)))
+    });
+    in_block
+        || ancestors
+            .iter()
+            .rposition(|a| a.kind == "methodDeclaration")
+            .and_then(|at| ancestors[..at].iter().rev().find(|a| a.kind == "classBodyDeclaration"))
+            .is_some_and(|member| {
+                let modifiers = holder_modifiers(member);
+                ["static", "synchronized"]
+                    .iter()
+                    .all(|m| modifiers.iter().any(|x| x == m))
+            })
+}
+
 /// `if (x == null) x = new T(...)` on a static field.
 pub fn lazy_initialization() -> FindBoxed {
     Box::new(|root, _| {
@@ -96,7 +118,9 @@ pub fn lazy_initialization() -> FindBoxed {
             .into_iter()
             .filter_map(|visit| {
                 let name = lazy_name(visit.node)?;
-                (!declared_here(&name, &visit.ancestors) && static_field(&name, &visit.ancestors))
+                (!declared_here(&name, &visit.ancestors)
+                    && !holds_class_lock(&visit.ancestors)
+                    && static_field(&name, &visit.ancestors))
                     .then(|| Hit::at(visit.node.span))
             })
             .collect()

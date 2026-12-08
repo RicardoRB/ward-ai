@@ -41,7 +41,7 @@ use ward_analysis_engine::application::rule::{BodyError, CheckFactory, RuleBody}
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 pub(super) fn checks() -> Vec<(String, CheckFactory)> {
-    let table: [Plain; 82] = [
+    let table: [Plain; 81] = [
         (
             "implicit-functional-interface",
             design::implicit_functional_interface,
@@ -148,7 +148,6 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
         ("return-empty-collection", more2::return_empty_collection),
         ("premature-declaration", more2::premature_declaration),
         ("detached-test-case", classes_more::detached_test_case),
-        ("invalid-regex-literal", classes_more::invalid_regex_literal),
         ("unshared-boxed-lock", classes_more::unshared_boxed_lock),
         (
             "assignment-to-non-final-static",
@@ -551,6 +550,15 @@ pub(super) fn checks() -> Vec<(String, CheckFactory)> {
             built(
                 body,
                 accessors::accessor_method_generation(body.integer("java-release")?),
+            )
+        }),
+    ));
+    all.push((
+        "scheduled-pool-without-core-threads".to_owned(),
+        CheckFactory::new(|body: &RuleBody| {
+            built(
+                body,
+                classes_more::scheduled_pool_without_core_threads(body.integer("java-release")?),
             )
         }),
     ));

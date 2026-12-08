@@ -584,12 +584,25 @@ pub fn volatile_increment() -> FindBoxed {
         let update = pattern(&format!(
             "^(?:(?:this\\.)?(?:{alternatives})(?:\\+\\+|--|[-+*/]=)|(?:\\+\\+|--)(?:this\\.)?(?:{alternatives}))$"
         ));
-        all_descendants(root)
+        visits(root, &|k| k == EXPRESSION)
             .into_iter()
-            .filter(|n| n.kind == EXPRESSION && update.is_whole_match(&text(n)))
-            .map(|n| Hit::at(n.span))
+            .filter(|v| update.is_whole_match(&text(v.node)) && !under_lock(&v.ancestors))
+            .map(|v| Hit::at(v.node.span))
             .collect()
     })
+}
+
+/// Whether the code runs in a `synchronized` method or block, which makes the update atomic.
+fn under_lock(ancestors: &[&SyntaxNode]) -> bool {
+    let in_block = ancestors.iter().any(|a| {
+        a.kind == "statement" && a.children.first().is_some_and(|c| c.kind == "'synchronized'")
+    });
+    in_block
+        || ancestors
+            .iter()
+            .rposition(|a| a.kind == "methodDeclaration")
+            .and_then(|at| ancestors[..at].iter().rev().find(|a| a.kind == "classBodyDeclaration"))
+            .is_some_and(|member| holder_modifiers(member).iter().any(|m| m == "synchronized"))
 }
 
 const LOGICAL: [&str; 5] = ["'&&'", "'||'", "'&'", "'|'", "'^'"];
