@@ -16,7 +16,7 @@
   },
   "11:5": {
     "type": {
-      "name": "java.sql.Connection"
+      "name": "java.sql.ResultSet"
     },
     "members": {
       "ancestors": [
@@ -24,7 +24,37 @@
           "name": "java.lang.AutoCloseable"
         },
         {
-          "name": "java.sql.Connection"
+          "name": "java.sql.ResultSet"
+        }
+      ]
+    }
+  },
+  "17:7": {
+    "type": {
+      "name": "java.sql.ResultSet"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.AutoCloseable"
+        },
+        {
+          "name": "java.sql.ResultSet"
+        }
+      ]
+    }
+  },
+  "10:5": {
+    "type": {
+      "name": "java.sql.Statement"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.AutoCloseable"
+        },
+        {
+          "name": "java.sql.Statement"
         }
       ]
     }

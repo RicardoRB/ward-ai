@@ -169,5 +169,35 @@
         }
       ]
     }
+  },
+  "66:7": {
+    "type": {
+      "name": "java.sql.ResultSet"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.AutoCloseable"
+        },
+        {
+          "name": "java.sql.ResultSet"
+        }
+      ]
+    }
+  },
+  "72:11": {
+    "type": {
+      "name": "java.util.stream.Stream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.util.stream.BaseStream"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
   }
 }

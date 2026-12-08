@@ -60,4 +60,16 @@ class Sample {
     java.io.StringReader reader = new java.io.StringReader("x");
     return reader.read() + bytes.size() + writer.toString().length();
   }
+
+  boolean locked(java.sql.Connection conn) throws Exception {
+    try (java.sql.PreparedStatement st = conn.prepareStatement("select 1")) {
+      java.sql.ResultSet rs = st.executeQuery();
+      return rs.next();
+    }
+  }
+
+  java.util.stream.Stream<String> mapped(java.util.stream.Stream<Integer> source) {
+    final java.util.stream.Stream<Integer> select = source.sorted();
+    return select.map(String::valueOf);
+  }
 }
