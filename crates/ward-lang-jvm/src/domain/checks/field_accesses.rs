@@ -89,6 +89,8 @@ pub struct Access<'a> {
     pub usage: Use,
     /// Whether a member of the value is selected, as in `x.size()`.
     pub dereferenced: bool,
+    /// Whether the access sits in a lambda or an anonymous class, which runs later.
+    pub deferred: bool,
 }
 
 /// The accesses of one member, in source order; `name` is that of a method, else empty.
@@ -263,16 +265,45 @@ fn kind_of(declaration: &SyntaxNode) -> MemberKind {
     }
 }
 
-fn local_names(declaration: &SyntaxNode) -> BTreeSet<String> {
-    all_descendants(declaration)
-        .into_iter()
-        .filter(|n| n.kind == "variableDeclaratorId")
-        .map(text)
-        .collect()
+/// A node with a scope of its own: the names it declares hide fields only inside it.
+fn is_scope(node: &SyntaxNode) -> bool {
+    node.kind == "lambdaExpression" || node.kind == "classCreatorRest"
+}
+
+fn collect_names(node: &SyntaxNode, names: &mut BTreeSet<String>) {
+    for child in &node.children {
+        if child.kind == "variableDeclaratorId" {
+            names.insert(text(child));
+        } else if child.kind == "lambdaParameters" {
+            names.extend(
+                child
+                    .children
+                    .iter()
+                    .filter(|c| c.kind == "identifier")
+                    .map(text),
+            );
+            collect_names(child, names);
+        } else if !is_scope(child) {
+            collect_names(child, names);
+        }
+    }
+}
+
+/// The names `node` declares itself, without those of the lambdas and anonymous classes in it.
+fn local_names(node: &SyntaxNode) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    collect_names(node, &mut names);
+    names
 }
 
 /// The field that `written` names, as `x` or `this.x`.
 fn named(written: &str, names: &BTreeSet<String>, locals: &BTreeSet<String>) -> Option<String> {
+    // `Outer.this.x` names the field `x` of the enclosing instance, as `this.x` does.
+    if let Some((qualifier, name)) = written.split_once(".this.")
+        && !qualifier.contains('.')
+    {
+        return names.contains(name).then(|| name.to_owned());
+    }
     if let Some(name) = written.strip_prefix(THIS) {
         return names.contains(name).then(|| name.to_owned());
     }
@@ -304,6 +335,7 @@ fn access<'a>(field: String, node: &'a SyntaxNode, usage: Use, dereferenced: boo
         node,
         usage,
         dereferenced,
+        deferred: false,
     }
 }
 
@@ -314,7 +346,14 @@ fn walk<'a>(
     locals: &BTreeSet<String>,
     out: &mut Vec<Access<'a>>,
 ) {
-    if is_assignment(node) {
+    if is_scope(node) {
+        let inner: BTreeSet<String> = locals.union(&local_names(node)).cloned().collect();
+        let mut later = Vec::new();
+        for child in &node.children {
+            walk(child, Some(node), names, &inner, &mut later);
+        }
+        out.extend(later.into_iter().map(|a| Access { deferred: true, ..a }));
+    } else if is_assignment(node) {
         assignment(node, names, locals, out);
     } else if is_step(node) {
         step(node, names, locals, out);

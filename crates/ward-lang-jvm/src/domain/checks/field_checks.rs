@@ -131,7 +131,8 @@ fn first_reads(accesses: &[Access<'_>], candidates: &BTreeSet<String>) -> Vec<Hi
     let mut seen = BTreeSet::new();
     let mut hits = Vec::new();
     for access in accesses {
-        if candidates.contains(&access.field)
+        if !access.deferred
+            && candidates.contains(&access.field)
             && seen.insert(access.field.clone())
             && access.usage == Use::Read
         {
