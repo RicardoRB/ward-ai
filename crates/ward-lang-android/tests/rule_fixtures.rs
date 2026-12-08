@@ -121,7 +121,7 @@ fn found(rule: &str, directory: &Path, file: &Path) -> Vec<String> {
         let all = UnusedResourcesCheck.project(&project_trees(directory, file));
         all.into_iter().filter(|item| item.path == name).map(|item| position(item.span)).collect()
     } else {
-        let unit = SourceUnit::new(&unit_path(directory, file), AnalysisLanguage::Android, "").expect("unit");
+        let unit = SourceUnit::new(unit_path(directory, file), AnalysisLanguage::Android, "").expect("unit");
         let result = parse(&fs::read_to_string(file).unwrap_or_default());
         assert!(result.diagnostics.is_empty(), "{rule}: {:?}", result.diagnostics);
         check_of(rule).matches(&result.tree, &unit).into_iter().map(|item| position(item.span)).collect()
