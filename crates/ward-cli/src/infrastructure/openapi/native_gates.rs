@@ -120,7 +120,7 @@ mod tests {
         let result = lint(&project, "api.yaml", None);
         assert_eq!(result.status, GateStatus::Failed);
         assert!(result.sections.is_empty());
-        let visible = result.findings.visible(crate::domain::gate::SeverityThreshold::Info);
+        let visible = result.findings.visible(crate::domain::finding::SeverityThreshold::Info);
         assert!(visible.items.iter().all(|finding| finding.file.as_deref() == Some("api.yaml") && finding.line.is_some()));
         assert!(visible.items.iter().all(|finding| finding.rule_id.starts_with("ward:openapi/")));
     }
@@ -129,7 +129,7 @@ mod tests {
     fn a_clean_spec_passes() {
         let project = project("clean", &[("api.yaml", CLEAN)]);
         let result = lint(&project, "api.yaml", None);
-        let visible = result.findings.visible(crate::domain::gate::SeverityThreshold::Info);
+        let visible = result.findings.visible(crate::domain::finding::SeverityThreshold::Info);
         let listed: Vec<_> = visible.items.iter().map(|f| (f.rule_id.clone(), f.message.clone())).collect();
         assert_eq!(result.status, GateStatus::Passed, "{listed:?}");
     }
@@ -176,7 +176,7 @@ mod tests {
         let paths = "get:\n  responses:\n    '200':\n      description: ok\n";
         let project = project("ref", &[("api.yaml", &spec), ("paths.yaml", paths)]);
         let result = lint(&project, "api.yaml", None);
-        let visible = result.findings.visible(crate::domain::gate::SeverityThreshold::Info);
+        let visible = result.findings.visible(crate::domain::finding::SeverityThreshold::Info);
         assert!(visible.items.iter().any(|finding| finding.file.as_deref() == Some("paths.yaml")), "{:?}", result.summary);
     }
 

@@ -10,7 +10,7 @@ use super::reported;
 use crate::domain::project::imports::{ImportedName, imported_names};
 use crate::domain::project::members::{MemberUsage, declared_members, member_usage};
 use crate::domain::project::modules::scan;
-use crate::domain::project::paths::ModuleResolver;
+use crate::domain::dependency::ModuleResolver;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::ProjectCheck;

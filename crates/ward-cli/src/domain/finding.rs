@@ -1,8 +1,6 @@
 //! What a gate found: findings, their severities, the part of a gate they belong to, and how many
 //! of them a report lists.
 
-use crate::domain::gate::SeverityThreshold;
-
 /// Severity of one finding, aligned with the SARIF result levels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FindingSeverity {
@@ -115,6 +113,42 @@ pub struct GateSection {
     pub name: String,
     pub errors: u32,
     pub warnings: u32,
+}
+
+/// The minimum finding severity of a rendered report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SeverityThreshold {
+    Error,
+    Warning,
+    Info,
+}
+
+impl SeverityThreshold {
+    pub fn parse(value: &str) -> Result<SeverityThreshold, String> {
+        match value.to_lowercase().as_str() {
+            "error" => Ok(SeverityThreshold::Error),
+            "warning" => Ok(SeverityThreshold::Warning),
+            "info" => Ok(SeverityThreshold::Info),
+            _ => Err("expected error, warning or info".to_owned()),
+        }
+    }
+
+    /// Whether findings of `severity` are shown at this threshold.
+    pub fn includes(self, severity: FindingSeverity) -> bool {
+        match self {
+            SeverityThreshold::Error => severity == FindingSeverity::Error,
+            SeverityThreshold::Warning => severity != FindingSeverity::Note,
+            SeverityThreshold::Info => true,
+        }
+    }
+
+    pub fn id(self) -> &'static str {
+        match self {
+            SeverityThreshold::Error => "error",
+            SeverityThreshold::Warning => "warning",
+            SeverityThreshold::Info => "info",
+        }
+    }
 }
 
 #[cfg(test)]

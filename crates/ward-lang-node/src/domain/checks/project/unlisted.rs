@@ -13,7 +13,7 @@ use crate::domain::project::manifests::{
     SECTIONS, directory_of, is_package_manifest, names, nearest,
 };
 use crate::domain::project::modules::scan;
-use crate::domain::project::paths::ModuleResolver;
+use crate::domain::dependency::ModuleResolver;
 use crate::domain::project::usage::package_name;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;

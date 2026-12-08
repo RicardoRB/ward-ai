@@ -26,12 +26,12 @@ const SHARED_SLICES: &[(&str, &str)] = &[("gradle", "jvm"), ("maven", "jvm")];
 
 /// The production code of one file, named from its crate folder, without comments and string
 /// literals.
-struct Source {
-    file: String,
-    lines: Vec<String>,
+pub(crate) struct Source {
+    pub(crate) file: String,
+    pub(crate) lines: Vec<String>,
 }
 
-fn sources(src: &Path, folder: &Path) -> Result<Vec<Source>, String> {
+pub(crate) fn sources(src: &Path, folder: &Path) -> Result<Vec<Source>, String> {
     rust_files(folder)
         .into_iter()
         .map(|file| {
@@ -64,11 +64,11 @@ fn production(text: &str) -> Vec<&str> {
     kept
 }
 
-fn crates(root: &Path) -> Result<Vec<(String, PathBuf)>, String> {
+pub(crate) fn crates(root: &Path) -> Result<Vec<(String, PathBuf)>, String> {
     crate_dirs(root).into_iter().map(|dir| Ok((name(&manifest(&dir)?)?, dir.join("src")))).collect()
 }
 
-fn is_ident(c: char) -> bool {
+pub(crate) fn is_ident(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
 
@@ -96,7 +96,7 @@ fn effect(code: &str, open: &mut bool) -> Option<String> {
 
 /// The number of modules between `folder` and the module of `file`: `folder/x.rs` and
 /// `folder/x/mod.rs` are 1.
-fn depth_below(folder: &str, file: &str) -> usize {
+pub(crate) fn depth_below(folder: &str, file: &str) -> usize {
     let path = file.strip_prefix(folder).unwrap_or(file).trim_start_matches('/');
     let parts: Vec<&str> = path.trim_end_matches(".rs").split('/').collect();
     parts.len() - usize::from(parts.last() == Some(&"mod"))
@@ -137,13 +137,13 @@ pub fn check_effects(root: &Path) -> Result<Vec<String>, String> {
     Ok(found)
 }
 
-fn children(dir: &Path) -> Vec<PathBuf> {
+pub(crate) fn children(dir: &Path) -> Vec<PathBuf> {
     let mut paths: Vec<PathBuf> = fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect();
     paths.sort();
     paths
 }
 
-fn stem(path: &Path) -> String {
+pub(crate) fn stem(path: &Path) -> String {
     path.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
 }
 

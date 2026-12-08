@@ -1,6 +1,6 @@
 //! A rule ready to run, and the port that builds it.
 use super::{FactNeed, ProjectFiles, ProjectMatch, RuleDefinition, RuleMatch};
-use crate::domain::check::UnitViews;
+use crate::domain::views::UnitViews;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;

@@ -153,7 +153,7 @@ mod tests {
     use std::path::PathBuf;
     use ward_lang_openapi::domain::breaking::CivilDate;
     use crate::application::openapi::Clock;
-    use crate::domain::gate::SeverityThreshold;
+    use crate::domain::finding::SeverityThreshold;
     use crate::domain::project::{BuildTool, Framework, Language};
 
     const BASE: &str = "openapi: 3.0.0\ninfo: {title: t, version: '1'}\npaths:\n  /pets:\n    get:\n      responses:\n        '200': {description: ok}\n";

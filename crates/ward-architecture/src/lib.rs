@@ -7,7 +7,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 mod boundaries;
+mod features;
 pub use boundaries::{check_effects, check_toolchain_slices};
+pub use features::check_feature_cycles;
 
 /// Crates a Ward crate may depend on. A crate that is not listed is not constrained (the spike
 /// tool, the parity harness); every other `ward-*` crate name is.

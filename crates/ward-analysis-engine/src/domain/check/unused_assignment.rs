@@ -5,7 +5,7 @@
 //! A variable that a nested body captures is never reported.
 
 use super::rule_check::RuleCheck;
-use super::views::UnitViews;
+use crate::domain::views::UnitViews;
 use super::walk::visits;
 use crate::domain::flow::{AccessSite, ReachingDefinitions};
 use crate::domain::rule::RuleMatch;

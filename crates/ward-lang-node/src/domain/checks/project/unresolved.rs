@@ -9,7 +9,7 @@
 
 use super::reported;
 use crate::domain::project::modules::scan;
-use crate::domain::project::paths::ModuleResolver;
+use crate::domain::dependency::ModuleResolver;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::ProjectCheck;

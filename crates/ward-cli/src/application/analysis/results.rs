@@ -180,7 +180,7 @@ mod tests {
         assert_eq!(result.summary.as_deref(), Some("3 rule(s), 2 finding(s)"));
         let sections: Vec<(&str, u32, u32)> = result.sections.iter().map(|s| (s.name.as_str(), s.errors, s.warnings)).collect();
         assert_eq!(sections, [("naming", 1, 0), ("other", 0, 0), ("style", 0, 1)]);
-        assert_eq!(result.findings.visible(crate::domain::gate::SeverityThreshold::Info).items.len(), 2);
+        assert_eq!(result.findings.visible(crate::domain::finding::SeverityThreshold::Info).items.len(), 2);
     }
 
     #[test]

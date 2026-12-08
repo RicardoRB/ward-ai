@@ -200,7 +200,7 @@ mod tests {
         let scanning = GateConfiguration { secrets: crate::domain::config::SecretsSettings { scan_history: true, ..Default::default() }, ..check };
         let found = gates().create(&scanning, &[]).execute(&project(dir.clone()));
         assert_eq!(found.status, GateStatus::Failed);
-        let visible = found.findings.visible(crate::domain::gate::SeverityThreshold::Info);
+        let visible = found.findings.visible(crate::domain::finding::SeverityThreshold::Info);
         let finding = visible.items[0];
         assert!(finding.message.contains(" in commit "), "{}", finding.message);
         assert_eq!((finding.file.as_deref(), finding.line), (Some("leak.txt"), Some(1)));

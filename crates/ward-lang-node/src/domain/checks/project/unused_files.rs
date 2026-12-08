@@ -10,7 +10,7 @@ use crate::domain::project::entries::entry_paths;
 use crate::domain::project::frameworks::is_framework_workspace;
 use crate::domain::project::manifests::{Manifest, by_directory, nearest};
 use crate::domain::project::modules::scan;
-use crate::domain::project::paths::ModuleResolver;
+use crate::domain::dependency::ModuleResolver;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::domain::check::ProjectCheck;

@@ -2,7 +2,8 @@
 //! the output of every gate that did not pass.
 
 use crate::domain::finding::{Finding, GateSection};
-use crate::domain::gate::{CheckReport, GateResult, GateStatus, OutputVisibility, SeverityThreshold};
+use crate::domain::gate::{CheckReport, GateResult, GateStatus, OutputVisibility};
+use crate::domain::finding::SeverityThreshold;
 use crate::domain::learning::LearningOutcome;
 use crate::domain::gate_definitions;
 

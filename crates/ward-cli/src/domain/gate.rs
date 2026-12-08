@@ -1,6 +1,6 @@
 //! Gates and their results: what a check run reports.
 
-use crate::domain::finding::{FindingSeverity, GateFindings, GateSection, Visible};
+use crate::domain::finding::{GateFindings, GateSection, SeverityThreshold, Visible};
 use crate::domain::project::Project;
 use std::time::Duration;
 
@@ -177,42 +177,6 @@ impl CheckReport {
 
 fn total(counts: impl Iterator<Item = Option<u32>>) -> Option<u32> {
     counts.flatten().fold(None, |sum, count| Some(sum.unwrap_or(0) + count))
-}
-
-/// The minimum finding severity of a rendered report.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SeverityThreshold {
-    Error,
-    Warning,
-    Info,
-}
-
-impl SeverityThreshold {
-    pub fn parse(value: &str) -> Result<SeverityThreshold, String> {
-        match value.to_lowercase().as_str() {
-            "error" => Ok(SeverityThreshold::Error),
-            "warning" => Ok(SeverityThreshold::Warning),
-            "info" => Ok(SeverityThreshold::Info),
-            _ => Err("expected error, warning or info".to_owned()),
-        }
-    }
-
-    /// Whether findings of `severity` are shown at this threshold.
-    pub fn includes(self, severity: FindingSeverity) -> bool {
-        match self {
-            SeverityThreshold::Error => severity == FindingSeverity::Error,
-            SeverityThreshold::Warning => severity != FindingSeverity::Note,
-            SeverityThreshold::Info => true,
-        }
-    }
-
-    pub fn id(self) -> &'static str {
-        match self {
-            SeverityThreshold::Error => "error",
-            SeverityThreshold::Warning => "warning",
-            SeverityThreshold::Info => "info",
-        }
-    }
 }
 
 /// Which captured output a rendered gate shows.

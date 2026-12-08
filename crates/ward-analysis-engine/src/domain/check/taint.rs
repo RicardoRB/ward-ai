@@ -4,7 +4,7 @@
 //! confidence allows it; by default only proven flows are.
 
 use super::rule_check::RuleCheck;
-use super::views::UnitViews;
+use crate::domain::views::UnitViews;
 use super::walk::leaves;
 use crate::domain::flow::taint::{TaintSpec, run_shared};
 use crate::domain::rule::RuleMatch;

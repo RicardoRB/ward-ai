@@ -3,7 +3,7 @@
 //! comma-separated options, and the same messages for a wrong command line. Not copied: Picocli's
 //! "Did you mean" suggestions.
 
-use crate::domain::gate::SeverityThreshold;
+use crate::domain::finding::SeverityThreshold;
 use std::path::PathBuf;
 
 /// The commands of the 0.12.x CLI, in the order of its help.

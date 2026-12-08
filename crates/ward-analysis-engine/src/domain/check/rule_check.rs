@@ -1,5 +1,5 @@
 //! One check of a declarative rule.
-use super::views::UnitViews;
+use crate::domain::views::UnitViews;
 use crate::domain::rule::{FactNeed, ProjectFiles, ProjectMatch, RuleMatch};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};

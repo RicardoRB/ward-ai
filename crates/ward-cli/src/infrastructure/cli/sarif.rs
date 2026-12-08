@@ -2,7 +2,8 @@
 //! order and with the omitted empty fields of the 0.12.x report.
 
 use crate::domain::finding::{Finding, FindingStep};
-use crate::domain::gate::{CheckReport, GateResult, GateStatus, SeverityThreshold};
+use crate::domain::gate::{CheckReport, GateResult, GateStatus};
+use crate::domain::finding::SeverityThreshold;
 use serde_json::{json, Map, Value};
 
 const SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";

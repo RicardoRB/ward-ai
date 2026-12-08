@@ -269,7 +269,7 @@ mod tests {
     #[test]
     fn limited_caps_what_each_gate_lists_and_zero_lists_all() {
         use crate::domain::finding::{Finding, FindingSeverity, GateFindings};
-        use crate::domain::gate::SeverityThreshold;
+        use crate::domain::finding::SeverityThreshold;
         let finding = Finding {
             tool: "ward".to_owned(),
             rule_id: "r".to_owned(),

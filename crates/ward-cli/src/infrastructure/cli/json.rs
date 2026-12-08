@@ -2,7 +2,8 @@
 //! omitted empty fields of the 0.12.x report.
 
 use crate::domain::finding::{Finding, FindingStep};
-use crate::domain::gate::{CheckReport, GateResult, OutputVisibility, SeverityThreshold};
+use crate::domain::gate::{CheckReport, GateResult, OutputVisibility};
+use crate::domain::finding::SeverityThreshold;
 use crate::domain::learning::LearningOutcome;
 use serde_json::{json, Map, Value};
 

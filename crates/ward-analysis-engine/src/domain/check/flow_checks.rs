@@ -1,6 +1,6 @@
 //! The check that reads the control-flow graphs of a unit for code no path reaches.
 use super::rule_check::RuleCheck;
-use super::views::UnitViews;
+use crate::domain::views::UnitViews;
 use super::walk::{spaced_text, text};
 use crate::domain::regex::JavaRegex;
 use crate::domain::rule::RuleMatch;

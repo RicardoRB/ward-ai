@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use ward_architecture::{check_effects, check_toolchain_slices};
+use ward_architecture::{check_effects, check_feature_cycles, check_toolchain_slices};
 
 fn fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures").join(name)
@@ -58,4 +58,27 @@ fn toolchain_slices_reaching_each_other_are_rejected_except_the_shared_jvm_code(
 fn unreadable_manifests_are_errors_for_the_boundaries_too() {
     assert!(check_effects(&fixture("invalid-manifest")).is_err());
     assert!(check_toolchain_slices(&fixture("nameless-manifest")).is_err());
+    assert!(check_feature_cycles(&fixture("invalid-manifest")).is_err());
+}
+
+#[test]
+fn workspace_features_of_a_layer_form_no_cycle() {
+    assert_eq!(check_feature_cycles(&workspace_crates()), Ok(Vec::new()));
+}
+
+#[test]
+fn an_acyclic_feature_graph_passes() {
+    assert_eq!(check_feature_cycles(&fixture("feature-acyclic")), Ok(Vec::new()));
+    assert_eq!(check_feature_cycles(&fixture("clean")), Ok(Vec::new()));
+}
+
+#[test]
+fn a_feature_cycle_is_rejected_and_names_the_layer_and_the_features() {
+    assert_eq!(
+        check_feature_cycles(&fixture("feature-cycle")),
+        Ok(vec![
+            "ward-cli: domain features form a cycle: finding, gate".to_owned(),
+            "ward-cli: application features form a cycle: a, b".to_owned(),
+        ])
+    );
 }
