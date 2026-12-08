@@ -1,9 +1,10 @@
-//! The `\p{javaXxx}` character properties and the `\p{InBlock}` Unicode blocks of
-//! `java.util.regex`, as members of a character class for `fancy-regex`, which has neither.
+//! The `\p{javaXxx}` character properties, the POSIX classes and the `\p{InBlock}` Unicode blocks
+//! of `java.util.regex`, as members of a character class for `fancy-regex`, which has none of them
+//! with Java's meaning: Java's POSIX classes are US-ASCII only.
 //! The block table is partial: a block that is not listed stays as written and does not compile.
 
 /// `(name, members)` of the properties named after `java.lang.Character` methods.
-const PROPERTIES: [(&str, &str); 11] = [
+const PROPERTIES: [(&str, &str); 24] = [
     ("javalowercase", r"\p{Lowercase}"),
     ("javauppercase", r"\p{Uppercase}"),
     ("javaalphabetic", r"\p{Alphabetic}"),
@@ -15,10 +16,23 @@ const PROPERTIES: [(&str, &str); 11] = [
     ("javatitlecase", r"\p{Lt}"),
     ("javaideographic", r"\p{Ideographic}"),
     ("javaisocontrol", r"\x{0}-\x{1F}\x{7F}-\x{9F}"),
+    ("lower", "a-z"),
+    ("upper", "A-Z"),
+    ("ascii", r"\x{0}-\x{7F}"),
+    ("alpha", "a-zA-Z"),
+    ("digit", "0-9"),
+    ("alnum", "a-zA-Z0-9"),
+    ("punct", r"\x{21}-\x{2F}\x{3A}-\x{40}\x{5B}-\x{60}\x{7B}-\x{7E}"),
+    ("graph", r"\x{21}-\x{7E}"),
+    ("print", r"\x{20}-\x{7E}"),
+    ("blank", r"\x{20}\x{9}"),
+    ("cntrl", r"\x{0}-\x{1F}\x{7F}"),
+    ("xdigit", "0-9a-fA-F"),
+    ("space", r"\x{20}\x{9}-\x{D}"),
 ];
 
 /// `(name, first, last)` of the Unicode blocks, names compared without case, `-`, `_` and spaces.
-const BLOCKS: [(&str, u32, u32); 14] = [
+const BLOCKS: [(&str, u32, u32); 19] = [
     ("basiclatin", 0x0000, 0x007F),
     ("latin1supplement", 0x0080, 0x00FF),
     ("latinextendeda", 0x0100, 0x017F),
@@ -31,8 +45,13 @@ const BLOCKS: [(&str, u32, u32); 14] = [
     ("arabic", 0x0600, 0x06FF),
     ("hiragana", 0x3040, 0x309F),
     ("katakana", 0x30A0, 0x30FF),
+    ("generalpunctuation", 0x2000, 0x206F),
+    ("cjksymbolsandpunctuation", 0x3000, 0x303F),
+    ("cjkunifiedideographsextensiona", 0x3400, 0x4DBF),
     ("cjkunifiedideographs", 0x4E00, 0x9FFF),
     ("hangulsyllables", 0xAC00, 0xD7AF),
+    ("cjkcompatibilityideographs", 0xF900, 0xFAFF),
+    ("halfwidthandfullwidthforms", 0xFF00, 0xFFEF),
 ];
 
 /// The class members of the Java property or block `name`, none when it is not one of the table.
@@ -55,5 +74,9 @@ mod tests {
         assert_eq!(members("InLatin-1Supplement").as_deref(), Some(r"\x{80}-\x{FF}"));
         assert_eq!(members("InNoSuchBlock"), None);
         assert_eq!(members("Lu"), None);
+        assert_eq!(members("Alnum").as_deref(), Some("a-zA-Z0-9"));
+        assert_eq!(members("XDigit").as_deref(), Some("0-9a-fA-F"));
+        assert_eq!(members("InCJK_Compatibility_Ideographs").as_deref(), Some(r"\x{F900}-\x{FAFF}"));
+        assert_eq!(members("NotAClass"), None);
     }
 }
