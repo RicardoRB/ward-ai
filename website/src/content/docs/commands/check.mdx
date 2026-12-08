@@ -73,11 +73,21 @@ script is minified when either holds:
   numbers has almost no code words in its long lines, so it is still analysed.
 
 Each file left out is listed: the gate summary counts them (`2 minified file(s) skipped`), the text
-report ends with a `not analysed` block that names each file and its reason, and the JSON report
-lists them in `skippedFiles`. The coverage gate's CRAP scores leave the same files out.
+report ends with a `not analysed` block that names each file and its reason and shows the command
+that brings one back, and the JSON report lists them in `skippedFiles`. The coverage gate's CRAP
+scores leave the same files out.
 
-To analyse such a file anyway, name it in a [partial check](#partial-checks):
-`ward check --gate ward --path dist/app.js`. A file that `--path` names is never left out as minified.
+Only minified files that nobody named or edited are left out. A file is always analysed, even when
+it looks minified, when:
+
+- `--path` names it: `ward check --gate ward --path public/app.js` is an explicit request for that
+  file.
+- An agent edited it. The [`ward hook`](/commands/hook/) runs treat the file of each edit event, and
+  at the end of the turn every file the turn changed (as `git status` lists it), as named, so a dense
+  one-line file is no way past the gate.
+
+There is no setting that brings such files back in every run: rename the file so it no longer ends
+in `.min.js`, or keep it in its readable form.
 
 ### Parallel analysis
 

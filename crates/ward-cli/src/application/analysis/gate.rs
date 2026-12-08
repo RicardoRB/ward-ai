@@ -161,7 +161,7 @@ impl AnalysisGate {
     /// Keeps the findings in the edited files. Execution errors and rules that did not run stay, so
     /// unanalysed code is never a pass, even outside the edited files.
     /// The units without the minified scripts, which are left out before parsing; a script that
-    /// `--path` names is analysed all the same.
+    /// `--path` names, or that an agent edited, is analysed all the same.
     fn without_minified(&self, units: Vec<SourceUnit>) -> (Vec<SourceUnit>, Vec<SkippedFile>) {
         let (skipped, kept): (Vec<SourceUnit>, Vec<SourceUnit>) = units.into_iter().partition(|unit| self.minified(unit));
         if !skipped.is_empty() {
@@ -173,7 +173,8 @@ impl AnalysisGate {
     fn minified(&self, unit: &SourceUnit) -> bool {
         let script = matches!(unit.language(), AnalysisLanguage::JavaScript | AnalysisLanguage::TypeScript);
         let name = unit.path().rsplit('/').next().unwrap_or_default();
-        script && !self.focus.iter().any(|path| path == unit.path()) && (minified::minified_name(name) || minified::minified_text(unit.text()))
+        let named = self.focus.iter().chain(&self.settings.named).any(|path| path == unit.path());
+        script && !named && (minified::minified_name(name) || minified::minified_text(unit.text()))
     }
 
     fn focused(&self, findings: Vec<AnalysisFinding>) -> Vec<AnalysisFinding> {

@@ -166,3 +166,49 @@ fn hook_usage_errors_print_the_usage_of_the_jar() {
     let threshold = repository.ward(&["hook", "claude-code", "--learn-after", "0"], "");
     assert_eq!((threshold.status.code(), String::from_utf8_lossy(&threshold.stderr).into_owned()), (Some(2), "--learn-after must be at least 1\n".to_owned()));
 }
+
+/// A project whose `ward` check finds `debugger` statements, with one dense line of code that looks
+/// like a bundle and holds one.
+fn minified_looking_project() -> Repository {
+    let repository = Repository::new(".");
+    let checks = "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\", \"edit\"]\nrules = [\"ward:javascript/no-debugger\"]\n";
+    fs::write(repository.0.join("ward.toml"), checks).expect("ward.toml");
+    fs::write(repository.0.join("package.json"), "{\"name\":\"p\",\"version\":\"1.0.0\"}\n").expect("package.json");
+    let body: String = (0..300).map(|i| format!("var a{i}=function(e,t){{return this.x(e,t)}};")).collect();
+    fs::create_dir(repository.0.join("public")).expect("dist");
+    fs::write(repository.0.join("public/app.js"), format!("{body}function g(){{debugger;return 1}}\n")).expect("app.js");
+    repository
+}
+
+#[test]
+fn a_minified_looking_file_nobody_named_is_skipped_and_listed() {
+    let repository = minified_looking_project();
+    let out = repository.ward(&["check", "--format", "json"], "");
+    let json = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert!(json.contains("\"skippedFiles\":[{\"file\":\"public/app.js\",\"reason\":\"minified\"}]"), "{json}");
+    assert!(!json.contains("ward:javascript/no-debugger"), "{json}");
+}
+
+#[test]
+fn a_hook_event_that_edits_a_minified_looking_file_gets_it_analysed() {
+    let repository = minified_looking_project();
+    let event = "{\"hook_event_name\":\"PostToolUse\",\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"public/app.js\"}}";
+    let out = repository.ward(&["hook", "claude-code", "--event-stdin"], event);
+    let feedback = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert_eq!(out.status.code(), Some(2), "{feedback}");
+    // The finding is the debugger statement of the edited file, the only source of the project.
+    assert!(feedback.contains("ward: 1 rule(s), 1 finding(s)") && !feedback.contains("skipped"), "{feedback}");
+}
+
+#[test]
+fn the_turn_end_check_analyses_a_minified_looking_file_the_turn_changed() {
+    let repository = minified_looking_project();
+    fs::remove_dir(repository.0.join(".git")).expect("fake git dir");
+    let init = Command::new("git").args(["init", "-q"]).current_dir(&repository.0).status();
+    if !init.is_ok_and(|status| status.success()) {
+        return;
+    }
+    let out = repository.ward(&["hook", "claude-code", "--event-stdin"], "{\"hook_event_name\":\"Stop\"}");
+    let response = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert_eq!(response.trim(), "{\"decision\":\"block\",\"reason\":\"ward: 1 rule(s), 1 finding(s)\"}");
+}

@@ -93,7 +93,9 @@ pub fn summary(report: &CheckReport, threshold: SeverityThreshold, learning: Opt
 /// The files a gate left out, one per line with its reason.
 fn skipped(result: &GateResult) -> String {
     let lines: Vec<String> = result.skipped_files.iter().map(|file| format!("• {} ({})\n", file.path, file.reason)).collect();
-    format!("\n{}: not analysed\n{}", gate_definitions::display_name(&result.name), lines.concat())
+    let example = result.skipped_files.first().map_or("<file>", |file| file.path.as_str());
+    let route = format!("To analyse one, name it: ward check --gate {} --path {example}\n", result.name);
+    format!("\n{}: not analysed\n{}{route}", gate_definitions::display_name(&result.name), lines.concat())
 }
 
 fn tally(report: &CheckReport) -> String {
@@ -183,7 +185,7 @@ mod tests {
         let skipped = vec![crate::domain::gate::SkippedFile { path: "dist/app.min.js".to_owned(), reason: "minified" }];
         let passed = GateResult { skipped_files: skipped, ..GateResult::new("ward", GateStatus::Passed) };
         let text = summary(&report(vec![passed]), SeverityThreshold::Warning, None);
-        assert!(text.ends_with(": not analysed\n• dist/app.min.js (minified)\n"), "{text}");
+        assert!(text.ends_with(": not analysed\n• dist/app.min.js (minified)\nTo analyse one, name it: ward check --gate ward --path dist/app.min.js\n"), "{text}");
     }
 
     fn finding(severity: FindingSeverity, file: Option<&str>, line: Option<u32>, column: Option<u32>) -> Finding {

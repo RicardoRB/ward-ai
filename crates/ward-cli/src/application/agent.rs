@@ -135,6 +135,11 @@ pub trait Console {
 /// Whether a directory has changes Git reports.
 pub trait ProjectChanges {
     fn changed_below(&self, directory: &Path) -> bool;
+
+    /// The files changed or added below `directory`, relative to it.
+    fn changed_files(&self, _directory: &Path) -> Vec<PathBuf> {
+        Vec::new()
+    }
 }
 
 /// Decides which projects a hook checks. A nested project shares the agent session with the rest
@@ -159,6 +164,12 @@ impl HookScope {
         let changed = self.changes.changed_below(&project.root);
         log::info!("event=turn-end-scope nested=true changed={changed}");
         changed
+    }
+
+    /// The files the turn changed below `project`: a turn-end check names them, so an edited file
+    /// is analysed even when it looks minified.
+    pub fn turn_files(&self, project: &Path) -> Vec<PathBuf> {
+        self.changes.changed_files(project).into_iter().map(|file| project.join(file)).collect()
     }
 
     /// The directories whose turn-end check runs: `start` itself inside a project, otherwise every
