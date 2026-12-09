@@ -729,6 +729,7 @@ dependencies = [
  "serde_json",
  "toml",
  "ward-analysis-api",
+ "ward-analysis-engine",
 ]
 
 [[package]]

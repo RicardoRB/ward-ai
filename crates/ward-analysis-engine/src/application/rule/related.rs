@@ -158,6 +158,8 @@ impl Related {
             return (RelatedGraphs::default(), FileShared::default());
         };
         if let Some(found) = self.in_component(id, own) {
+            #[cfg(any(test, feature = "verify-shared"))]
+            found.1.verify(path, own, &found.0, &FileShared::default(), &RelatedGraphs::new(self.graphs_of(&self.closure[id as usize].ids())));
             return found;
         }
         let closure = self.closure[id as usize].ids();
@@ -492,5 +494,93 @@ mod tests {
         assert_eq!(related.closure_names("Base.java"), ["Sub.java"]);
         assert_eq!(related.closure_names("Dto.java"), ["Bound.java"]);
         assert_eq!(related.closure_names("Sub.java"), ["Base.java"]);
+    }
+
+    /// Lowers each file into one graph `<file>#run(0)`; a file whose text says `null` has a null
+    /// check that a membership may vouch for.
+    struct OneGraph;
+
+    impl ward_analysis_api::domain::port::ControlFlowLowering for OneGraph {
+        fn lower(&self, unit: &SourceUnit, _: &SyntaxNode) -> ward_analysis_api::domain::port::ControlFlowResult {
+            let name = unit.path().trim_end_matches(".java");
+            let mut site = ward_analysis_api::domain::ir::FlowSite {
+                kind: ward_analysis_api::domain::ir::FlowSiteKind::Call,
+                name: format!("call{name}"),
+                qualifier: String::new(),
+                receiver_type: None,
+                annotations: Vec::new(),
+                arguments: Vec::new(),
+                span: span(),
+            };
+            if unit.text().contains("null") {
+                site.name = "<null-checked>".to_owned();
+            }
+            let mut blocks = vec![
+                ward_analysis_api::domain::ir::BasicBlock::plain(0, Vec::new(), Vec::new()),
+                ward_analysis_api::domain::ir::BasicBlock::plain(1, Vec::new(), Vec::new()),
+            ];
+            blocks[0].sites = vec![site];
+            let graph = ControlFlowGraph::new(format!("{name}#run(0)"), span(), blocks, 0, 1).expect("graph");
+            ward_analysis_api::domain::port::ControlFlowResult { graphs: vec![graph], failures: Vec::new() }
+        }
+    }
+
+    fn lowered(files: &[(&str, &str)], edges: Vec<(&'static str, &'static str)>) -> Related {
+        let units: Vec<SourceUnit> =
+            files.iter().map(|(path, text)| SourceUnit::new(*path, AnalysisLanguage::Java, *text).expect("unit")).collect();
+        let frontend = Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>;
+        let support = vec![FrontendSupport::new(AnalysisLanguage::Java, frontend).with_flow(Arc::new(OneGraph))];
+        let dependencies = vec![DependencySupport {
+            language: AnalysisLanguage::Java,
+            summarizer: Arc::new(DeclaresItsFile),
+            resolver: Arc::new(Edges(edges)),
+        }];
+        Related::build(&units, &support, &dependencies)
+    }
+
+    fn own(related: &Related, path: &str) -> Vec<ControlFlowGraph> {
+        related.graphs[related.ids[path] as usize].clone()
+    }
+
+    #[test]
+    fn files_that_depend_on_each_other_read_one_component_and_the_graphs_they_would_read_alone() {
+        let related = lowered(&[("A.java", "class A {}"), ("B.java", "class B {}"), ("C.java", "class C {}")], vec![("A.java", "B.java"), ("B.java", "A.java"), ("C.java", "A.java")]);
+        for path in ["A.java", "B.java"] {
+            let (around, shared) = related.of(path, &own(&related, path));
+            assert!(shared.in_component(), "{path} shares the component of A and B");
+            let other = if path == "A.java" { "B.java" } else { "A.java" };
+            assert_eq!(around.iter().cloned().collect::<Vec<_>>(), own(&related, other));
+        }
+        let (_, alone) = related.of("C.java", &own(&related, "C.java"));
+        assert!(!alone.in_component(), "C reads A and B, but neither reads C");
+    }
+
+    #[test]
+    fn a_file_whose_graphs_differ_from_the_ones_read_for_it_reads_its_own_related_graphs() {
+        let related = lowered(&[("A.java", "class A {}"), ("B.java", "class B {}")], vec![("A.java", "B.java"), ("B.java", "A.java")]);
+        let (around, shared) = related.of("A.java", &own(&related, "B.java"));
+        assert!(!shared.in_component());
+        assert_eq!(around.iter().cloned().collect::<Vec<_>>(), own(&related, "B.java"));
+    }
+
+    #[test]
+    fn a_component_with_a_check_a_membership_may_vouch_for_is_not_shared() {
+        let related = lowered(
+            &[("A.java", "class A {}"), ("B.java", "class B { null }"), ("D.java", "class D {}")],
+            vec![("A.java", "B.java"), ("B.java", "A.java"), ("D.java", "B.java")],
+        );
+        let (around, shared) = related.of("A.java", &own(&related, "A.java"));
+        assert!(!shared.in_component(), "the proof reads graphs outside the component");
+        let read: Vec<ControlFlowGraph> = around.iter().cloned().collect();
+        assert!(read.contains(&own(&related, "B.java")[0]), "the closure of A");
+        assert!(read.contains(&own(&related, "D.java")[0]), "and D, which writes to what B checks");
+    }
+
+    #[test]
+    fn the_shared_layers_take_no_specification() {
+        for (file, text) in [("related.rs", include_str!("related.rs")), ("shared.rs", include_str!("../../domain/flow/taint/shared.rs"))] {
+            let production = text.split("#[cfg(test)]").next().unwrap_or_default();
+            assert!(!production.contains("TaintSpec"), "{file} must build its shared parts without a specification");
+        }
     }
 }

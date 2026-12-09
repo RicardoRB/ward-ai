@@ -39,6 +39,69 @@ impl ComponentShared {
     }
 }
 
+/// What the analysis reads about each reached method of a file that no specification changes,
+/// in the key order of the reached methods: the reached graphs are never renamed for a rule, so
+/// every rule reads the same graphs. The facts of a method are those of its graph before a rule
+/// marks it.
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct ReachFacts {
+    /// The content types each parameter is checked against.
+    pub(super) typed: Vec<BTreeMap<usize, BTreeSet<String>>>,
+    /// The parameters each method checks against an allow-list.
+    pub(super) checked: Vec<BTreeSet<usize>>,
+    /// The names each graph names in a site.
+    pub(super) named: Vec<BTreeSet<String>>,
+    /// How many sites each graph has; a marked graph with as many names the same names.
+    pub(super) sites: Vec<usize>,
+    /// The qualifiers of the reached methods, by `name/arity`.
+    pub(super) followed: BTreeMap<String, BTreeSet<String>>,
+}
+
+impl ReachFacts {
+    pub(super) fn of(reach: &BTreeMap<String, LocalMethod>) -> Self {
+        let mut facts = Self::default();
+        for method in reach.values() {
+            facts.typed.push(super::typed_calls::typed_parameters(method));
+            facts.checked.push(super::guarded_calls::checked_parameters(method));
+            facts.named.push(super::summary::named(&method.graph).into_iter().map(str::to_owned).collect());
+            facts.sites.push(site_count(&method.graph));
+            facts
+                .followed
+                .entry(LocalMethod::key_of(&method.name, method.arity))
+                .or_default()
+                .extend(method.qualifiers());
+        }
+        facts
+    }
+}
+
+/// The number of sites of a graph.
+pub(super) fn site_count(graph: &ControlFlowGraph) -> usize {
+    graph.blocks().iter().map(|block| block.sites.len()).sum()
+}
+
+/// The reached methods of a file with their facts, and, for each method that one rule reads in key
+/// order, its place among the reached methods: a key of a reached method always holds that method,
+/// since the reached methods replace the file's own methods of the same key.
+pub(super) struct Reused<'s> {
+    pub(super) facts: &'s ReachFacts,
+    pub(super) at: Vec<Option<usize>>,
+}
+
+impl<'s> Reused<'s> {
+    pub(super) fn new(reach: &BTreeMap<String, LocalMethod>, facts: &'s ReachFacts, methods: &BTreeMap<String, LocalMethod>) -> Self {
+        let mut reached = reach.keys().enumerate().peekable();
+        let at = methods
+            .keys()
+            .map(|key| {
+                while reached.next_if(|(_, next)| next.as_str() < key.as_str()).is_some() {}
+                reached.next_if(|(_, next)| *next == key).map(|(index, _)| index)
+            })
+            .collect();
+        Self { facts, at }
+    }
+}
+
 /// The parts that are sets over the graphs of a file and the graphs around it.
 #[derive(Debug, Default)]
 struct Parts {
@@ -57,6 +120,7 @@ pub struct FileShared {
     component: Option<Arc<ComponentShared>>,
     parts: Parts,
     reach: OnceLock<BTreeMap<String, LocalMethod>>,
+    facts: OnceLock<ReachFacts>,
     builds: AtomicUsize,
 }
 
@@ -124,6 +188,55 @@ impl FileShared {
                 }
             }
         })
+    }
+
+    /// What every rule reads about the reached methods that no specification changes.
+    pub(super) fn facts(&self, graphs: &[ControlFlowGraph], related: &RelatedGraphs) -> &ReachFacts {
+        let reach = self.reach(graphs, related);
+        self.built(&self.facts, || {
+            let facts = ReachFacts::of(reach);
+            log::debug!(
+                "event=taint-reach-facts methods={} names={}",
+                facts.named.len(),
+                facts.named.iter().map(BTreeSet::len).sum::<usize>()
+            );
+            facts
+        })
+    }
+
+    /// Whether the file reads the parts of a dependency component.
+    #[must_use]
+    pub fn in_component(&self) -> bool {
+        self.component.is_some()
+    }
+
+    /// Verify mode: panics, naming the part, when a part that these parts share differs from the
+    /// part `alone` builds for the same file from `alone_related`, the graphs read for it alone.
+    #[cfg(any(test, feature = "verify-shared"))]
+    pub fn verify(&self, path: &str, graphs: &[ControlFlowGraph], related: &RelatedGraphs, alone: &Self, alone_related: &RelatedGraphs) {
+        let differs = |part: &str| panic!("shared taint part `{part}` of {path} differs from the part built for the file alone");
+        if !related.iter().eq(alone_related.iter()) {
+            differs("related graphs");
+        }
+        if self.known(graphs, related) != alone.known(graphs, alone_related) {
+            differs("known methods");
+        }
+        if self.sites(graphs, related) != alone.sites(graphs, alone_related) {
+            differs("site names");
+        }
+        if self.bound(graphs, related) != alone.bound(graphs, alone_related) {
+            differs("bound types");
+        }
+        if self.declared(graphs, related) != alone.declared(graphs, alone_related) {
+            differs("declared methods");
+        }
+        let reached = |reach: &BTreeMap<String, LocalMethod>| reach.iter().map(|(key, method)| (key.clone(), method.graph.clone())).collect::<Vec<_>>();
+        if reached(self.reach(graphs, related)) != reached(alone.reach(graphs, alone_related)) {
+            differs("reached methods");
+        }
+        if self.facts(graphs, related) != alone.facts(graphs, alone_related) {
+            differs("reached method facts");
+        }
     }
 
     /// How many times a shared part was built for this file, or for its component by this file.
@@ -286,7 +399,7 @@ mod tests {
             let sink = if rule % 2 == 0 { "exec" } else { "query" };
             let _ = run_shared(&own, &related, &shared, None, &spec("read", sink));
         }
-        assert_eq!(shared.builds(), 4, "the sites, the known methods, the declared methods and the reached methods");
+        assert_eq!(shared.builds(), 5, "the sites, the known methods, the declared methods, the reached methods and their facts");
     }
 
     #[test]
@@ -305,7 +418,7 @@ mod tests {
         assert!(run_shared(&own, &related, &shared, None, &spec("receive", "exec")).is_empty());
         assert_eq!(shared.builds(), 1, "only the index of names");
         assert_eq!(run_shared(&own, &related, &shared, None, &spec("load", "exec")).len(), 0, "a source in a related file passes the gate");
-        assert_eq!(shared.builds(), 4);
+        assert_eq!(shared.builds(), 5);
     }
 
     fn parameter(annotation: &str, type_name: &str) -> FlowSite {

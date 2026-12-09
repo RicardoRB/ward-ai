@@ -7,6 +7,7 @@
 
 use super::entry::TaintEntry;
 use super::local::LocalMethod;
+use super::shared::Reused;
 use super::spans::contains;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -24,7 +25,7 @@ const PAST_END: usize = usize::MAX;
 /// A method with the argument positions it checks.
 pub(super) struct Checking<'a> {
     method: &'a LocalMethod,
-    parameters: BTreeSet<usize>,
+    parameters: Cow<'a, BTreeSet<usize>>,
 }
 
 /// Whether a call at `site` can be a call of `method`. A call of a function of another module names
@@ -45,13 +46,18 @@ pub(super) fn calls(method: &LocalMethod, site: &FlowSite) -> bool {
         })
 }
 
-/// The methods of `methods` that check an argument, read once for all the graphs of a file.
-pub(super) fn checking(methods: &BTreeMap<String, LocalMethod>) -> Vec<Checking<'_>> {
+/// The methods of `methods` that check an argument, read once for all the graphs of a file; a
+/// reached method's parameters are read from `reused`.
+pub(super) fn checking<'a>(methods: &'a BTreeMap<String, LocalMethod>, reused: Option<&'a Reused<'a>>) -> Vec<Checking<'a>> {
     methods
         .values()
-        .map(|method| Checking {
+        .enumerate()
+        .map(|(index, method)| Checking {
             method,
-            parameters: checked_parameters(method),
+            parameters: match reused.and_then(|reused| reused.at[index].map(|at| &reused.facts.checked[at])) {
+                Some(parameters) => Cow::Borrowed(parameters),
+                None => Cow::Owned(checked_parameters(method)),
+            },
         })
         .filter(|candidate| !candidate.parameters.is_empty())
         .collect()
@@ -94,7 +100,7 @@ fn apply_block(block: &BasicBlock, checking: &[Checking]) -> BasicBlock {
 
 fn clean_arguments(site: &FlowSite, checking: &[Checking], accesses: &mut Vec<VariableAccess>) {
     for candidate in checking.iter().filter(|c| calls(c.method, site)) {
-        for index in &candidate.parameters {
+        for index in candidate.parameters.iter() {
             if let Some(argument) = site.arguments.get(*index) {
                 clean_argument(site, *argument, accesses);
             }

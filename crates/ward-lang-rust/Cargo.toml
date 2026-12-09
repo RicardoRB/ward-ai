@@ -13,6 +13,8 @@ ward-analysis-engine = { path = "../ward-analysis-engine" }
 regex = "1"
 
 [dev-dependencies]
+# The tests check every shared taint part against the part built for the file alone (#1190).
+ward-analysis-engine = { path = "../ward-analysis-engine", features = ["verify-shared"] }
 toml = "1"
 ward-frontend = { path = "../ward-frontend" }
 ward-native-gates = { path = "../ward-native-gates" }
