@@ -75,7 +75,7 @@ impl ProjectSummaries {
 }
 
 /// A method of the project: its key (`owner#name/arity`, which no two related methods share, see
-/// `LocalMethod::index_external`), the name of its body and where the body is.
+/// `ExternalIndex`), the name of its body and where the body is.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct MethodId {
     key: String,

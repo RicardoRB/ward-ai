@@ -68,33 +68,6 @@ impl LocalMethod {
         }
     }
 
-    /// Indexes the graphs of other files by their external key `owner#name/arity`, with the
-    /// `name/arity` of each, leaving out the ambiguous ones and the methods with no owner. The
-    /// graphs are borrowed: a caller copies only the methods it reads.
-    pub(super) fn index_external(
-        graphs: &[ControlFlowGraph],
-    ) -> BTreeMap<String, (String, &ControlFlowGraph)> {
-        let mut found: BTreeMap<String, (String, &ControlFlowGraph)> = BTreeMap::new();
-        let mut ambiguous = BTreeSet::new();
-        for (signature, graph) in graphs
-            .iter()
-            .filter_map(|graph| Self::signature(graph).map(|signature| (signature, graph)))
-            .filter(|(signature, _)| !signature.owner.is_empty())
-        {
-            let name_key = signature.name_key();
-            match found.entry(format!("{}#{name_key}", signature.owner)) {
-                Entry::Occupied(taken) => {
-                    ambiguous.insert(taken.key().clone());
-                }
-                Entry::Vacant(free) => {
-                    free.insert((name_key, graph));
-                }
-            }
-        }
-        found.retain(|key, _| !ambiguous.contains(key));
-        found
-    }
-
     /// The method that `graph` is the body of, when its body name has the form.
     pub(super) fn parse(graph: &ControlFlowGraph) -> Option<Self> {
         let Signature { name, owner, arity } = Self::signature(graph)?;

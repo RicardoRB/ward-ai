@@ -16,14 +16,9 @@ const QUALIFIER: &str = "getters";
 const GETTERS: &str = "get*";
 
 /// The annotated parameter types of the graphs, by annotation, sorted.
-pub(super) fn types_of(
-    graphs: &[ControlFlowGraph],
-    related: &[ControlFlowGraph],
-) -> BTreeMap<String, BTreeSet<String>> {
+pub(super) fn types_of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> BTreeMap<String, BTreeSet<String>> {
     let mut found: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let sites = graphs
-        .iter()
-        .chain(related)
         .flat_map(|graph| graph.blocks().iter())
         .flat_map(|block| block.sites.iter())
         .filter(|site| site.kind == FlowSiteKind::Parameter);
@@ -41,13 +36,13 @@ pub(super) fn types_of(
     found
 }
 
-/// `spec` with the getter sources of the types bound in `graphs` and `related`; a specification
-/// with no binding entry reads none of them, so the graphs are not scanned for it.
-pub(super) fn extended(spec: &TaintSpec, graphs: &[ControlFlowGraph], related: &[ControlFlowGraph]) -> TaintSpec {
+/// `spec` with the getter sources of the types that `bound` gives; a specification with no binding
+/// entry reads none of them, so `bound` is not asked for them.
+pub(super) fn extended<'b>(spec: &TaintSpec, bound: impl FnOnce() -> &'b BTreeMap<String, BTreeSet<String>>) -> TaintSpec {
     if !spec.sources.iter().any(is_binding) {
         return spec.clone();
     }
-    extend(spec, &types_of(graphs, related))
+    extend(spec, bound())
 }
 
 /// The specification with the getter sources of the bound types added after its own sources.
