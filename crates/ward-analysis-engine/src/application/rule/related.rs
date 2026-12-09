@@ -11,7 +11,7 @@ use super::symbols::edges;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 use ward_analysis_api::application::sha256;
-use ward_analysis_api::domain::ir::{ControlFlowGraph, FileSummary, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSummary, SourceUnit};
 use ward_analysis_api::domain::port::DependencySupport;
 use crate::domain::check::RelatedFile;
 use crate::domain::flow::taint::may_vouch;
@@ -27,6 +27,8 @@ pub(super) struct Related {
     /// The files that depend, directly or through others, on each file.
     dependents: Vec<Bits>,
     graphs: Vec<Vec<ControlFlowGraph>>,
+    /// The language of each file that is a unit.
+    languages: Vec<Option<AnalysisLanguage>>,
     trees: Vec<Option<Arc<RelatedFile>>>,
     /// A digest of the text of each unit's closure, empty when it depends on no file.
     digests: BTreeMap<String, String>,
@@ -66,7 +68,9 @@ impl Related {
             .collect();
         let dependents = reach_of(&previous);
         let digests = digests_of(units, &names, &closure);
+        let language: BTreeMap<&str, AnalysisLanguage> = units.iter().map(|unit| (unit.path(), unit.language())).collect();
         Self {
+            languages: names.iter().map(|name| language.get(name.as_str()).copied()).collect(),
             graphs: names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect(),
             trees: names.iter().map(|name| trees.remove(name)).collect(),
             ids,
@@ -75,6 +79,21 @@ impl Related {
             dependents,
             digests,
         }
+    }
+
+    /// Whether no file has graphs.
+    pub(super) fn is_empty(&self) -> bool {
+        self.graphs.iter().all(Vec::is_empty)
+    }
+
+    /// The graphs of every file of `languages`, in path order.
+    pub(super) fn graphs_in(&self, languages: &[AnalysisLanguage]) -> Vec<ControlFlowGraph> {
+        self.graphs
+            .iter()
+            .zip(&self.languages)
+            .filter(|(_, language)| language.is_some_and(|language| languages.contains(&language)))
+            .flat_map(|(graphs, _)| graphs.iter().cloned())
+            .collect()
     }
 
     /// What the unit at `path` reads from other files, as a digest of their text: part of the key

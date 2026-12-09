@@ -10,7 +10,7 @@ use crate::domain::rule::{
 };
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
@@ -158,6 +158,12 @@ impl CompiledRule for CheckedRule {
             BuiltCheck::Unit(check) => check.matches_viewed(root, unit, views),
             BuiltCheck::Project(_) => Vec::new(),
         })
+    }
+
+    fn prepare_project(&self, graphs: &[ControlFlowGraph]) {
+        if let BuiltCheck::Unit(check) = &self.check {
+            check.prepare_project(graphs);
+        }
     }
 
     fn is_project(&self) -> bool {

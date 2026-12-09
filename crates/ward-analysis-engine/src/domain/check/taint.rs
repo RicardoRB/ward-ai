@@ -6,9 +6,10 @@
 use super::rule_check::RuleCheck;
 use crate::domain::views::UnitViews;
 use super::walk::leaves;
-use crate::domain::flow::taint::{TaintSpec, run_shared};
+use crate::domain::flow::taint::{ProjectSummaries, TaintSpec, run_shared};
+use std::sync::OnceLock;
 use crate::domain::rule::RuleMatch;
-use ward_analysis_api::domain::ir::{Confidence, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{Confidence, ControlFlowGraph, SourceUnit, SyntaxNode};
 
 const SOURCE: &str = "{source}";
 const SINK: &str = "{sink}";
@@ -24,6 +25,7 @@ pub struct TaintCheck {
     message: String,
     minimum: Confidence,
     server_only: bool,
+    project: OnceLock<ProjectSummaries>,
 }
 
 impl TaintCheck {
@@ -35,6 +37,7 @@ impl TaintCheck {
             message: message.into(),
             minimum,
             server_only: false,
+            project: OnceLock::new(),
         }
     }
 
@@ -62,6 +65,16 @@ fn is_browser_file(root: &SyntaxNode) -> bool {
 }
 
 impl RuleCheck for TaintCheck {
+    /// The summaries of the methods of the project, which every unit then reads instead of
+    /// computing them again.
+    fn prepare_project(&self, graphs: &[ControlFlowGraph]) {
+        self.project.get_or_init(|| {
+            let summaries = ProjectSummaries::of(graphs, &self.spec);
+            log::debug!("event=taint-project-summaries methods={}", summaries.len());
+            summaries
+        });
+    }
+
     /// Without the graphs of the unit nothing can be found.
     fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         Vec::new()
@@ -79,7 +92,7 @@ impl RuleCheck for TaintCheck {
         let Some(flow) = &views.flow else {
             return Vec::new();
         };
-        let mut found: Vec<RuleMatch> = run_shared(&flow.graphs, &flow.related, &flow.taint, &self.spec)
+        let mut found: Vec<RuleMatch> = run_shared(&flow.graphs, &flow.related, &flow.taint, self.project.get(), &self.spec)
             .into_iter()
             .filter(|finding| finding.confidence() <= self.minimum)
             .map(|finding| RuleMatch {

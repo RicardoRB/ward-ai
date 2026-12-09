@@ -147,7 +147,7 @@ mod tests {
         let shared = FileShared::default();
         for rule in 0..40 {
             let sink = if rule % 2 == 0 { "exec" } else { "query" };
-            let _ = run_shared(&own, &related, &shared, &spec("read", sink));
+            let _ = run_shared(&own, &related, &shared, None, &spec("read", sink));
         }
         assert_eq!(shared.builds(), 3, "the sites, the known methods and the reached methods");
     }
@@ -156,7 +156,7 @@ mod tests {
     fn a_rule_whose_sink_is_named_nowhere_prepares_nothing() {
         let own = [graph("Caller#run(0)", vec![call("read"), call("exec")])];
         let shared = FileShared::default();
-        assert!(run_shared(&own, &[], &shared, &spec("read", "launch")).is_empty());
+        assert!(run_shared(&own, &[], &shared, None, &spec("read", "launch")).is_empty());
         assert_eq!(shared.builds(), 1, "only the index of names");
     }
 
@@ -165,9 +165,9 @@ mod tests {
         let own = [graph("Caller#run(0)", vec![call("read"), call("exec")])];
         let related = [graph("Helper#fetch(0)", vec![call("load")])];
         let shared = FileShared::default();
-        assert!(run_shared(&own, &related, &shared, &spec("receive", "exec")).is_empty());
+        assert!(run_shared(&own, &related, &shared, None, &spec("receive", "exec")).is_empty());
         assert_eq!(shared.builds(), 1, "only the index of names");
-        assert_eq!(run_shared(&own, &related, &shared, &spec("load", "exec")).len(), 0, "a source in a related file passes the gate");
+        assert_eq!(run_shared(&own, &related, &shared, None, &spec("load", "exec")).len(), 0, "a source in a related file passes the gate");
         assert_eq!(shared.builds(), 3);
     }
 }
