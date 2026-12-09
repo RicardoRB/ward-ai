@@ -7,6 +7,7 @@
 
 use super::guarded_calls;
 use super::local::LocalMethod;
+use super::shared::Reused;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span};
@@ -14,14 +15,22 @@ use ward_analysis_api::domain::ir::{AccessKind, BasicBlock, ControlFlowGraph, Fl
 /// A method with the content type kinds it sets on each argument position.
 pub(super) struct Typing<'a> {
     method: &'a LocalMethod,
-    kinds: BTreeMap<usize, BTreeSet<String>>,
+    kinds: Cow<'a, BTreeMap<usize, BTreeSet<String>>>,
 }
 
-/// The methods of `methods` that set a content type on a parameter.
-pub(super) fn typing(methods: &BTreeMap<String, LocalMethod>) -> Vec<Typing<'_>> {
+/// The methods of `methods` that set a content type on a parameter; a reached method's kinds are
+/// read from `reused`.
+pub(super) fn typing<'a>(methods: &'a BTreeMap<String, LocalMethod>, reused: Option<&'a Reused<'a>>) -> Vec<Typing<'a>> {
     methods
         .values()
-        .map(|method| Typing { method, kinds: typed_parameters(method) })
+        .enumerate()
+        .map(|(index, method)| {
+            let kinds = match reused.and_then(|reused| reused.at[index].map(|at| &reused.facts.typed[at])) {
+                Some(kinds) => Cow::Borrowed(kinds),
+                None => Cow::Owned(typed_parameters(method)),
+            };
+            Typing { method, kinds }
+        })
         .filter(|candidate| !candidate.kinds.is_empty())
         .collect()
 }
@@ -53,7 +62,7 @@ fn apply_block(block: &BasicBlock, typing: &[Typing<'_>]) -> BasicBlock {
 
 fn typed(block: &BasicBlock, call: &FlowSite, candidate: &Typing<'_>) -> Vec<FlowSite> {
     let mut added = Vec::new();
-    for (index, kinds) in &candidate.kinds {
+    for (index, kinds) in candidate.kinds.iter() {
         let Some(name) = call.arguments.get(*index).and_then(|argument| variable(block, *argument)) else {
             continue;
         };
@@ -80,7 +89,7 @@ fn variable(block: &BasicBlock, argument: Span) -> Option<&str> {
 }
 
 /// The kinds that the method sets on each parameter on every path that returns.
-fn typed_parameters(method: &LocalMethod) -> BTreeMap<usize, BTreeSet<String>> {
+pub(super) fn typed_parameters(method: &LocalMethod) -> BTreeMap<usize, BTreeSet<String>> {
     let parameters = method.parameters();
     if parameters.len() != method.arity {
         return BTreeMap::new();

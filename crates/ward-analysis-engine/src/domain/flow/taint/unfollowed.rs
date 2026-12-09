@@ -1,6 +1,7 @@
 //! Calls that the analysis does not follow into: a call of a method the project declares whose
 //! body the analysis cannot read marks the flow through it as assumed.
 
+use super::shared::Reused;
 use super::local::{LocalMethod, Signature};
 use super::spans::contains;
 use super::spec::{Entries, TaintSpec};
@@ -55,21 +56,26 @@ impl Declared {
 pub(super) struct Unfollowed<'a> {
     declared: &'a Declared,
     followed: BTreeMap<String, BTreeSet<String>>,
+    reached: Option<&'a BTreeMap<String, BTreeSet<String>>>,
     spec: &'a TaintSpec,
 }
 
 impl<'a> Unfollowed<'a> {
     /// The marks for a file whose bodies and related bodies declare `declared`, whose read methods
     /// are `methods`.
-    pub(super) fn of(declared: &'a Declared, methods: &BTreeMap<String, LocalMethod>, spec: &'a TaintSpec) -> Self {
+    /// The qualifiers of the reached methods are read from `reused`.
+    pub(super) fn of(declared: &'a Declared, methods: &BTreeMap<String, LocalMethod>, spec: &'a TaintSpec, reused: Option<&'a Reused<'a>>) -> Self {
         let mut followed: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        for method in methods.values() {
+        for (index, method) in methods.values().enumerate() {
+            if reused.is_some_and(|reused| reused.at[index].is_some()) {
+                continue;
+            }
             followed
                 .entry(LocalMethod::key_of(&method.name, method.arity))
                 .or_default()
                 .extend(method.qualifiers());
         }
-        Self { declared, followed, spec }
+        Self { declared, followed, reached: reused.map(|reused| &reused.facts.followed), spec }
     }
 
     /// The graph with each unfollowed call marked.
@@ -115,10 +121,10 @@ impl<'a> Unfollowed<'a> {
                 .as_deref()
                 .is_none_or(|type_| self.is_project_type(type_))
                 && !self.matched(site)
-                && !self
-                .followed
-                .get(&key)
-                .is_some_and(|qualifiers| qualifiers.contains(&site.qualifier))
+                && ![Some(&self.followed), self.reached]
+                .into_iter()
+                .flatten()
+                .any(|followed| followed.get(&key).is_some_and(|qualifiers| qualifiers.contains(&site.qualifier)))
     }
 
     fn matched(&self, site: &FlowSite) -> bool {

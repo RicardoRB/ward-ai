@@ -6,6 +6,12 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
+[features]
+# Tests only (#1190): every part of the taint preparation that files or rules share is built again
+# for the file alone and compared, and a part that differs panics with its name. Never set for a
+# shipped binary; the crates that run taint fixtures and corpora turn it on for their tests.
+verify-shared = []
+
 [dependencies]
 ward-analysis-api = { path = "../ward-analysis-api" }
 # Java regex semantics (#1038): every rule pattern goes through `java_compat` before it compiles.
@@ -17,3 +23,6 @@ toml = { version = "1", features = ["preserve_order"] }
 serde_json = "1"
 # The decision points that the JUL logs of 0.12.x covered; the CLI installs the stderr logger.
 log = "0.4"
+
+[dev-dependencies]
+ward-analysis-engine = { path = ".", features = ["verify-shared"] }

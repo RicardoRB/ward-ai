@@ -9,6 +9,7 @@ use super::entry::TaintEntry;
 use super::local::{LocalMethod, MARK};
 use super::returns::returns_value;
 use super::spans::{has_sink, has_source, may_reach_sink};
+use super::shared::{Reused, site_count};
 use super::spec::TaintSpec;
 use super::validating::{self, Validated};
 use std::collections::HashMap;
@@ -38,7 +39,7 @@ pub(super) struct MethodSummary {
 /// a call in a related method that the file's own methods would answer is not followed into them.
 #[derive(Debug, Default)]
 pub struct ProjectSummaries {
-    found: HashMap<MethodId, Option<MethodSummary>>,
+    found: HashMap<String, (MethodBody, Option<MethodSummary>)>,
 }
 
 impl ProjectSummaries {
@@ -47,7 +48,7 @@ impl ProjectSummaries {
     pub fn of(graphs: &[ControlFlowGraph], spec: &TaintSpec) -> Self {
         let found = super::file::project_summaries(graphs, spec)
             .into_iter()
-            .map(|(key, (method, summary))| (MethodId::of(&key, &method), summary))
+            .map(|(key, (method, summary))| (key, (MethodBody::of(&method), summary)))
             .collect();
         Self { found }
     }
@@ -70,22 +71,26 @@ impl ProjectSummaries {
     }
 
     fn get(&self, key: &str, method: &LocalMethod) -> Option<&Option<MethodSummary>> {
-        self.found.get(&MethodId::of(key, method))
+        self.found.get(key).filter(|(body, _)| body.is(method)).map(|(_, summary)| summary)
     }
 }
 
-/// A method of the project: its key (`owner#name/arity`, which no two related methods share, see
-/// `ExternalIndex`), the name of its body and where the body is.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-struct MethodId {
-    key: String,
+/// Where the body of a method of the project is. Its key (`owner#name/arity`) names it, since no two
+/// related methods share one (see `ExternalIndex`), and a file's method of that key is the project's
+/// when its body is the same: same name and same place.
+#[derive(Debug)]
+struct MethodBody {
     body: String,
     span: ward_analysis_api::domain::ir::Span,
 }
 
-impl MethodId {
-    fn of(key: &str, method: &LocalMethod) -> Self {
-        Self { key: key.to_owned(), body: method.graph.body().to_owned(), span: method.graph.span() }
+impl MethodBody {
+    fn of(method: &LocalMethod) -> Self {
+        Self { body: method.graph.body().to_owned(), span: method.graph.span() }
+    }
+
+    fn is(&self, method: &LocalMethod) -> bool {
+        self.span == method.graph.span() && self.body == method.graph.body()
     }
 }
 
@@ -96,8 +101,9 @@ pub(super) fn summarized(
     methods: &BTreeMap<String, LocalMethod>,
     own: &[ControlFlowGraph],
     project: Option<&ProjectSummaries>,
+    reused: Option<&Reused<'_>>,
 ) -> TaintSpec {
-    derived(spec, methods, &summaries(spec, methods, own, project))
+    derived(spec, methods, &summaries(spec, methods, own, project, reused))
 }
 
 /// The summaries of `methods`, empty when no method can have one. With `project`, a method whose
@@ -107,6 +113,7 @@ pub(super) fn summaries(
     methods: &BTreeMap<String, LocalMethod>,
     own: &[ControlFlowGraph],
     project: Option<&ProjectSummaries>,
+    reused: Option<&Reused<'_>>,
 ) -> BTreeMap<String, MethodSummary> {
     let relevant = methods
         .values()
@@ -117,7 +124,7 @@ pub(super) fn summaries(
     if !relevant {
         return BTreeMap::new();
     }
-    computed(spec, methods, project)
+    computed(spec, methods, project, reused)
 }
 
 /// The summaries of `methods`, without the shortcut of `summaries` for a file whose methods touch
@@ -127,8 +134,9 @@ pub(super) fn computed(
     spec: &TaintSpec,
     methods: &BTreeMap<String, LocalMethod>,
     project: Option<&ProjectSummaries>,
+    reused: Option<&Reused<'_>>,
 ) -> BTreeMap<String, MethodSummary> {
-    let rounds = Rounds::of(methods);
+    let rounds = Rounds::of(methods, reused);
     let fixed = project.map_or_else(|| vec![None; methods.len()], |project| fixed(methods, project));
     let mut known = BTreeMap::new();
     let mut changed = None;
@@ -160,22 +168,46 @@ fn fixed(methods: &BTreeMap<String, LocalMethod>, project: &ProjectSummaries) ->
 struct Rounds<'m> {
     methods: &'m BTreeMap<String, LocalMethod>,
     reaching: Vec<OnceCell<ReachingDefinitions>>,
-    named: Vec<BTreeSet<&'m str>>,
+    named: Vec<Names<'m>>,
 }
 
 impl<'m> Rounds<'m> {
-    fn of(methods: &'m BTreeMap<String, LocalMethod>) -> Self {
-        Self {
-            methods,
-            reaching: methods.values().map(|_| OnceCell::new()).collect(),
-            named: methods.values().map(|method| named(&method.graph)).collect(),
+    /// A reached method whose marked graph has as many sites as its graph had names what it named
+    /// before, since a mark adds sites and renames none; its names are read from `reused`.
+    fn of(methods: &'m BTreeMap<String, LocalMethod>, reused: Option<&'m Reused<'_>>) -> Self {
+        let named = methods
+            .values()
+            .enumerate()
+            .map(|(index, method)| {
+                let before = reused.and_then(|reused| reused.at[index].map(|at| (reused.facts, at)));
+                match before {
+                    Some((facts, at)) if facts.sites[at] == site_count(&method.graph) => Names::Reached(&facts.named[at]),
+                    _ => Names::Own(named(&method.graph)),
+                }
+            })
+            .collect();
+        Self { methods, reaching: methods.values().map(|_| OnceCell::new()).collect(), named }
+    }
+}
+
+/// The names a graph names in a site, read from its own graph or from the facts of a reached method.
+enum Names<'m> {
+    Own(BTreeSet<&'m str>),
+    Reached(&'m BTreeSet<String>),
+}
+
+impl Names<'_> {
+    fn any_in(&self, names: &BTreeSet<String>) -> bool {
+        match self {
+            Self::Own(own) => own.iter().any(|name| names.contains(*name)),
+            Self::Reached(reached) => reached.iter().any(|name| names.contains(name)),
         }
     }
 }
 
 /// The names a summary entry of another method can match in a site of `graph`: the name of every
 /// site, and the method that a validated use names (`kind:method@index`).
-fn named(graph: &ControlFlowGraph) -> BTreeSet<&str> {
+pub(super) fn named(graph: &ControlFlowGraph) -> BTreeSet<&str> {
     let mut names = BTreeSet::new();
     for site in graph.blocks().iter().flat_map(|block| block.sites.iter()) {
         names.insert(site.name.as_str());
@@ -224,7 +256,7 @@ fn summarize(
             if let Some(summary) = &fixed[index] {
                 return summary.clone().map(|summary| (key.clone(), summary));
             }
-            let same = changed.is_some_and(|names| !rounds.named[index].iter().any(|name| names.contains(*name)));
+            let same = changed.is_some_and(|names| !rounds.named[index].any_in(names));
             if same {
                 return previous.get(key).map(|summary| (key.clone(), summary.clone()));
             }
@@ -364,4 +396,37 @@ fn derived(
         }
     }
     all
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::file::tests::file;
+    use super::super::shared::FileShared;
+    use super::super::typed_calls;
+    use super::*;
+
+    fn names(rounds: &Rounds<'_>) -> Vec<BTreeSet<String>> {
+        rounds
+            .named
+            .iter()
+            .map(|names| match names {
+                Names::Own(own) => own.iter().map(|name| (*name).to_owned()).collect(),
+                Names::Reached(reached) => (*reached).clone(),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_rounds_read_the_names_of_each_marked_graph_whether_or_not_they_reuse_them() {
+        let (own, related) = file();
+        let shared = FileShared::default();
+        let reach = shared.reach(&own, &related);
+        let mut methods = reach.clone();
+        let reused = Reused::new(reach, shared.facts(&own, &related), &methods);
+        let typing = typed_calls::typing(reach, Some(&reused));
+        let typed = typed_calls::apply(&methods["Shop#relay/1"].graph, &typing).into_owned();
+        assert_ne!(site_count(&typed), site_count(&methods["Shop#relay/1"].graph), "the mark adds a content type site");
+        methods.get_mut("Shop#relay/1").unwrap().graph = typed;
+        assert_eq!(names(&Rounds::of(&methods, Some(&reused))), names(&Rounds::of(&methods, None)));
+    }
 }

@@ -4,4 +4,5 @@ mod common;
 mod corpus;
 mod fixtures;
 mod overrides;
+mod rule_contract;
 mod scenarios;
