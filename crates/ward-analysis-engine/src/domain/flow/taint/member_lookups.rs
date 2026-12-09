@@ -16,6 +16,7 @@ use super::guarded_calls;
 use super::local::LocalMethod;
 use super::member_collections;
 use super::spec::TaintSpec;
+use crate::domain::flow::RelatedGraphs;
 use std::borrow::Cow;
 use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeMap;
@@ -37,7 +38,7 @@ const LENGTH_CHECKED: &str = "<length-checked>";
 pub(super) struct Lookups<'a> {
     methods: &'a BTreeMap<String, LocalMethod>,
     own: &'a [ControlFlowGraph],
-    related: &'a [ControlFlowGraph],
+    related: &'a RelatedGraphs,
     /// Every graph of the file and of the files around it, copied once a membership must be proved.
     universe: OnceCell<Vec<ControlFlowGraph>>,
     spec: &'a TaintSpec,
@@ -50,7 +51,7 @@ impl<'a> Lookups<'a> {
     pub(super) fn over(
         methods: &'a BTreeMap<String, LocalMethod>,
         own: &'a [ControlFlowGraph],
-        related: &'a [ControlFlowGraph],
+        related: &'a RelatedGraphs,
         spec: &'a TaintSpec,
     ) -> Self {
         let active = own.iter().any(marked) || methods.values().any(|method| marked(&method.graph));
@@ -94,7 +95,7 @@ impl<'a> Lookups<'a> {
         if let Some(&known) = self.proved.borrow().get(&key) {
             return known;
         }
-        let universe = self.universe.get_or_init(|| self.own.iter().chain(self.related).cloned().collect());
+        let universe = self.universe.get_or_init(|| self.own.iter().chain(self.related.iter()).cloned().collect());
         let holds = member_collections::holds(method, self.methods, universe, self.spec);
         self.proved.borrow_mut().insert(key, holds);
         holds

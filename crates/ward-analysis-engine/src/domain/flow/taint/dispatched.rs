@@ -19,7 +19,7 @@ const SUPER_MARK: &str = "#ward:super:";
 const ARITY: &str = "ward:arity:";
 
 /// The methods the graphs declare, as `owner#name/arity`, and the subtypes of each type.
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub(super) struct Known {
     methods: BTreeSet<String>,
     subtypes: BTreeMap<String, BTreeSet<String>>,
@@ -30,10 +30,11 @@ pub(super) fn apply(graphs: &[ControlFlowGraph], known: &Known, spec: &TaintSpec
     graphs.iter().map(|graph| dispatched(graph, known, spec)).collect()
 }
 
-pub(super) fn known(graphs: &[ControlFlowGraph], related: &[ControlFlowGraph]) -> Known {
+/// The methods and subtypes that `graphs` declare.
+pub(super) fn known<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> Known {
     let mut methods = BTreeSet::new();
     let mut subtypes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for graph in graphs.iter().chain(related) {
+    for graph in graphs {
         if let Some(method) = LocalMethod::signature(graph).filter(|method| !method.owner.is_empty()) {
             methods.insert(format!("{}#{}", method.owner, method.name_key()));
         }
@@ -190,7 +191,7 @@ mod tests {
     fn qualifier_after(site: FlowSite, others: &[ControlFlowGraph]) -> String {
         let mut all = vec![graph("Caller#run(0)", vec![site])];
         all.extend_from_slice(others);
-        let renamed = apply(&all, &known(&all, &[]), &TaintSpec::default());
+        let renamed = apply(&all, &known(all.iter()), &TaintSpec::default());
         renamed[0].blocks()[0].sites[0].qualifier.clone()
     }
 

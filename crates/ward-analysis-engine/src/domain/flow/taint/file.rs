@@ -1,14 +1,16 @@
 //! Taint analysis of one file: the findings of every body of the file for one specification.
 
 use super::local::LocalMethod;
-use super::shared::FileShared;
+use super::shared::{ExternalIndex, FileShared};
 use super::member_lookups::Lookups;
 use super::spec::TaintSpec;
 use super::summary::{ProjectSummaries, summarized};
-use super::unfollowed::Unfollowed;
+use super::unfollowed::{Declared, Unfollowed};
 use super::{analysis, fields};
 use super::{bound_getters, dispatched, guarded_calls, typed_calls};
+use crate::domain::flow::RelatedGraphs;
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 use ward_analysis_api::domain::ir::{
     Confidence, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep,
 };
@@ -45,7 +47,7 @@ pub fn run(
     related: &[ControlFlowGraph],
     spec: &TaintSpec,
 ) -> Vec<TaintFinding> {
-    findings(graphs, related, &FileShared::default(), None, spec, true)
+    findings(graphs, &RelatedGraphs::new(related.to_vec()), &FileShared::default(), None, spec, true)
 }
 
 /// Like `run`, for one file whose rules share `shared`. With `project`, the methods of related
@@ -59,18 +61,31 @@ pub fn run_shared(
     project: Option<&ProjectSummaries>,
     spec: &TaintSpec,
 ) -> Vec<TaintFinding> {
+    findings(graphs, &RelatedGraphs::new(related.to_vec()), shared, project, spec, true)
+}
+
+/// Like `run_shared`, for the graphs around a file as the engine gives them, shared with the other
+/// files of its dependency component.
+#[must_use]
+pub fn run_viewed(
+    graphs: &[ControlFlowGraph],
+    related: &RelatedGraphs,
+    shared: &FileShared,
+    project: Option<&ProjectSummaries>,
+    spec: &TaintSpec,
+) -> Vec<TaintFinding> {
     findings(graphs, related, shared, project, spec, true)
 }
 
 /// The findings of the bodies of `graphs` without the checks that a membership vouches for, as
 /// `member_collections` runs them over the whole project.
 pub(super) fn run_without_members(graphs: &[ControlFlowGraph], spec: &TaintSpec) -> Vec<TaintFinding> {
-    findings(graphs, &[], &FileShared::default(), None, spec, false)
+    findings(graphs, &RelatedGraphs::default(), &FileShared::default(), None, spec, false)
 }
 
 fn findings(
     graphs: &[ControlFlowGraph],
-    related: &[ControlFlowGraph],
+    related: &RelatedGraphs,
     shared: &FileShared,
     project: Option<&ProjectSummaries>,
     spec: &TaintSpec,
@@ -95,7 +110,7 @@ fn findings(
 /// sources is named there reports nothing either.
 fn may_find(
     graphs: &[ControlFlowGraph],
-    related: &[ControlFlowGraph],
+    related: &RelatedGraphs,
     shared: &FileShared,
     spec: &TaintSpec,
 ) -> bool {
@@ -110,19 +125,19 @@ pub(super) fn prepare(
     related: &[ControlFlowGraph],
     declared: &TaintSpec,
 ) -> (Vec<ControlFlowGraph>, TaintSpec) {
-    prepare_with(graphs, related, &FileShared::default(), None, declared, true)
+    prepare_with(graphs, &RelatedGraphs::new(related.to_vec()), &FileShared::default(), None, declared, true)
 }
 
 /// Like `prepare`; `members` writes the keys that a membership or a listing vouches for clean.
 fn prepare_with(
     graphs: &[ControlFlowGraph],
-    related: &[ControlFlowGraph],
+    related: &RelatedGraphs,
     shared: &FileShared,
     project: Option<&ProjectSummaries>,
     declared: &TaintSpec,
     members: bool,
 ) -> (Vec<ControlFlowGraph>, TaintSpec) {
-    let spec = &bound_getters::extended(declared, graphs, related);
+    let spec = &bound_getters::extended(declared, || shared.bound(graphs, related));
     let reach = shared.reach(graphs, related);
     let graphs = &dispatched::apply(graphs, shared.known(graphs, related), spec);
     let called = call_keys(graphs);
@@ -131,7 +146,7 @@ fn prepare_with(
     methods.extend(reach.iter().map(|(key, method)| (key.clone(), method.clone())));
     // the methods whose summary the project gives are read, never analysed, so not marked
     let analysed = |key: &str, method: &LocalMethod| project.is_none_or(|project| !project.knows(key, method));
-    let (own, methods) = marked(graphs, related, methods, spec, members, analysed);
+    let (own, methods) = marked(graphs, related, shared.declared(graphs, related), methods, spec, members, analysed);
     if methods.is_empty() {
         return (own, spec.clone());
     }
@@ -142,9 +157,11 @@ fn prepare_with(
 /// The summaries of every method of `graphs` that a call reaches, all of them taken as methods of
 /// related files with no file of their own around them, for the project-wide summaries of `declared`.
 pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpec) -> BTreeMap<String, (LocalMethod, Option<super::summary::MethodSummary>)> {
-    let spec = &bound_getters::extended(declared, &[], graphs);
-    let methods = reachable(graphs, &call_keys(graphs), &[]);
-    let (_, methods) = marked(&[], graphs, methods, spec, true, |_, _| true);
+    let bound = bound_getters::types_of(graphs.iter());
+    let spec = &bound_getters::extended(declared, || &bound);
+    let methods = reach_through(&ExternalIndex::of(graphs.iter()), |at| &graphs[at], &(0..0), &call_keys(graphs), &[]);
+    let related = RelatedGraphs::new(graphs.to_vec());
+    let (_, methods) = marked(&[], &related, &Declared::of(graphs.iter()), methods, spec, true, |_, _| true);
     let summaries = super::summary::computed(spec, &methods, None);
     methods
         .into_iter()
@@ -159,13 +176,14 @@ pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpe
 /// and typed calls, member lookups (with `members`) and unfollowed calls.
 fn marked(
     graphs: &[ControlFlowGraph],
-    related: &[ControlFlowGraph],
+    related: &RelatedGraphs,
+    declared: &Declared,
     methods: BTreeMap<String, LocalMethod>,
     spec: &TaintSpec,
     members: bool,
     analysed: impl Fn(&str, &LocalMethod) -> bool,
 ) -> (Vec<ControlFlowGraph>, BTreeMap<String, LocalMethod>) {
-    let unfollowed = Unfollowed::of(graphs, related, &methods, spec);
+    let unfollowed = Unfollowed::of(declared, &methods, spec);
     let lookups = Lookups::over(&methods, graphs, related, spec);
     let typing = typed_calls::typing(&methods);
     let checking = guarded_calls::checking(&methods);
@@ -200,19 +218,15 @@ fn marked(
 }
 
 /// The methods of the related files that the file calls, directly or through each other, keyed
-/// `owner#name/arity`. A name that two related files declare with one owner is left out.
-pub(super) fn reachable(
-    related: &[ControlFlowGraph],
+/// `owner#name/arity`: the graphs that `index` places, read through `graph_at`, except those at
+/// `skipped`, the file's own. A name that two of those graphs declare with one owner is left out.
+pub(super) fn reach_through<'g>(
+    index: &ExternalIndex,
+    graph_at: impl Fn(usize) -> &'g ControlFlowGraph,
+    skipped: &Range<usize>,
     called: &BTreeSet<String>,
     own: &[ControlFlowGraph],
 ) -> BTreeMap<String, LocalMethod> {
-    let declared = LocalMethod::index_external(related);
-    // Grouped by `name/arity` once, so each called name reads its own methods, in key order,
-    // instead of scanning every declared method; only a method that is reached is copied.
-    let mut by_name: BTreeMap<&str, Vec<(&String, &ControlFlowGraph)>> = BTreeMap::new();
-    for (key, (name_key, graph)) in &declared {
-        by_name.entry(name_key.as_str()).or_default().push((key, *graph));
-    }
     let mut found: BTreeMap<String, LocalMethod> = BTreeMap::new();
     let mut pending: BTreeSet<String> = called.clone();
     let mut visited: BTreeSet<String> = BTreeSet::new();
@@ -225,10 +239,13 @@ pub(super) fn reachable(
         if !visited.insert(name.clone()) {
             continue;
         }
-        for &(key, graph) in by_name.get(name.as_str()).into_iter().flatten() {
+        for key in index.named(&name) {
             if found.contains_key(key) || own_keys.contains(key) {
                 continue;
             }
+            let Some(graph) = index.unique(key, skipped).map(&graph_at) else {
+                continue;
+            };
             let Some(method) = LocalMethod::parse(graph) else {
                 continue;
             };

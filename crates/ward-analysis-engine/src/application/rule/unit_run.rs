@@ -167,11 +167,12 @@ fn views_of(
             .map(|analysis| ScopeView::new(analysis.analyze(unit, root), analysis.clone())),
         flow: frontend.flow().map(|lowering| {
             let graphs = lowering.lower(unit, root).graphs;
+            let (around, taint) = related.of(unit.path(), &graphs);
             FlowView {
-                related: related.of(unit.path(), &graphs),
+                related: around,
                 graphs,
                 files: related.files_of(unit.path()),
-                taint: std::sync::Arc::default(),
+                taint: std::sync::Arc::new(taint),
             }
         }),
     }

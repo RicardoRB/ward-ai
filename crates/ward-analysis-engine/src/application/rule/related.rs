@@ -9,12 +9,14 @@ use super::frontend::FrontendSupport;
 use super::subtypes;
 use super::symbols::edges;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, OnceLock};
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSummary, SourceUnit};
 use ward_analysis_api::domain::port::DependencySupport;
 use crate::domain::check::RelatedFile;
-use crate::domain::flow::taint::may_vouch;
+use crate::domain::flow::RelatedGraphs;
+use crate::domain::flow::taint::{ComponentShared, FileShared, may_vouch};
 
 /// The graphs of the files each unit reaches through its dependencies.
 #[derive(Default)]
@@ -32,6 +34,25 @@ pub(super) struct Related {
     trees: Vec<Option<Arc<RelatedFile>>>,
     /// A digest of the text of each unit's closure, empty when it depends on no file.
     digests: BTreeMap<String, String>,
+    /// The dependency component of each file that shares one with another file: the files whose
+    /// closure with themselves is the same set.
+    component: Vec<Option<u32>>,
+    /// The files of each component (the closure of any of its files with that file), and its
+    /// shared parts, built by the first of its files that is analysed.
+    components: Vec<Members>,
+}
+
+/// The files of a dependency component and its shared parts, built once.
+struct Members {
+    files: Bits,
+    built: OnceLock<Component>,
+}
+
+/// The shared parts of a dependency component, and whether its graphs hold a check that a
+/// membership may vouch for, whose proof reads graphs outside the component.
+struct Component {
+    shared: Arc<ComponentShared>,
+    vouches: bool,
 }
 
 impl Related {
@@ -68,6 +89,12 @@ impl Related {
             .collect();
         let dependents = reach_of(&previous);
         let digests = digests_of(units, &names, &closure);
+        let (component, components) = components_of(&closure);
+        log::debug!(
+            "event=related-components components={} files={}",
+            components.len(),
+            component.iter().filter(|id| id.is_some()).count()
+        );
         let language: BTreeMap<&str, AnalysisLanguage> = units.iter().map(|unit| (unit.path(), unit.language())).collect();
         Self {
             languages: names.iter().map(|name| language.get(name.as_str()).copied()).collect(),
@@ -78,6 +105,8 @@ impl Related {
             closure,
             dependents,
             digests,
+            component,
+            components,
         }
     }
 
@@ -118,18 +147,47 @@ impl Related {
         )
     }
 
-    /// The graphs of the files that the unit at `path` depends on, in path order. When the unit's
-    /// own graphs or theirs have a null check that a membership may vouch for, also the graphs of
-    /// the files that depend on them: the proof reads every place that can write to the
-    /// collection.
-    pub(super) fn of(&self, path: &str, own: &[ControlFlowGraph]) -> Arc<Vec<ControlFlowGraph>> {
-        let closure = self.closure_at(path);
+    /// The graphs of the files that the unit at `path` depends on, in path order, and the parts
+    /// its taint rules share. When the unit's own graphs or theirs have a null check that a
+    /// membership may vouch for, also the graphs of the files that depend on them: the proof reads
+    /// every place that can write to the collection. A unit of a dependency component whose graphs
+    /// are the ones read for it here reads the component's graphs and parts, shared with the
+    /// component's other units.
+    pub(super) fn of(&self, path: &str, own: &[ControlFlowGraph]) -> (RelatedGraphs, FileShared) {
+        let Some(&id) = self.ids.get(path) else {
+            return (RelatedGraphs::default(), FileShared::default());
+        };
+        if let Some(found) = self.in_component(id, own) {
+            return found;
+        }
+        let closure = self.closure[id as usize].ids();
         let mut related = self.graphs_of(&closure);
         if may_vouch(own) || may_vouch(&related) {
             let around = self.dependents_around(path, &closure);
             related.extend(self.graphs_of(&around));
         }
-        Arc::new(related)
+        (RelatedGraphs::new(related), FileShared::default())
+    }
+
+    /// The component's graphs without the unit's own and the parts it shares, when the unit is in a
+    /// component, its graphs are the ones read for it, and no membership proof reads further.
+    fn in_component(&self, id: u32, own: &[ControlFlowGraph]) -> Option<(RelatedGraphs, FileShared)> {
+        let Members { files, built } = &self.components[self.component[id as usize]? as usize];
+        if own != self.graphs[id as usize].as_slice() {
+            log::debug!("event=related-component-skipped reason=graphs-differ");
+            return None;
+        }
+        let component = built.get_or_init(|| {
+            let graphs: Arc<[ControlFlowGraph]> = self.graphs_of(&files.ids()).into();
+            log::debug!("event=related-component-built files={} graphs={}", files.ids().len(), graphs.len());
+            Component { vouches: may_vouch(&graphs), shared: Arc::new(ComponentShared::new(graphs)) }
+        });
+        if component.vouches {
+            return None;
+        }
+        let start: usize = files.ids().iter().take_while(|file| **file < id).map(|file| self.graphs[*file as usize].len()).sum();
+        let skipped = start..start + own.len();
+        Some((RelatedGraphs::around(component.shared.graphs().clone(), skipped), FileShared::within(component.shared.clone())))
     }
 
     fn graphs_of(&self, files: &[u32]) -> Vec<ControlFlowGraph> {
@@ -199,6 +257,28 @@ impl Bits {
         }
         found
     }
+}
+
+/// The component of each file, numbered in order of their first file, for the files whose closure
+/// with themselves is also the closure with itself of another file; with the files of each.
+fn components_of(closure: &[Bits]) -> (Vec<Option<u32>>, Vec<Members>) {
+    let mut by_files: HashMap<Vec<u64>, Vec<u32>> = HashMap::new();
+    for (file, reached) in closure.iter().enumerate() {
+        let mut files = reached.clone();
+        files.insert(file as u32);
+        by_files.entry(files.0).or_default().push(file as u32);
+    }
+    let mut shared: Vec<(Vec<u64>, Vec<u32>)> = by_files.into_iter().filter(|(_, members)| members.len() > 1).collect();
+    shared.sort_by_key(|(_, members)| members[0]);
+    let mut component = vec![None; closure.len()];
+    let mut components = Vec::with_capacity(shared.len());
+    for (number, (files, members)) in shared.into_iter().enumerate() {
+        for file in members {
+            component[file as usize] = Some(number as u32);
+        }
+        components.push(Members { files: Bits(files), built: OnceLock::new() });
+    }
+    (component, components)
 }
 
 /// The files each file reaches through `next`, directly or through others, and not itself.

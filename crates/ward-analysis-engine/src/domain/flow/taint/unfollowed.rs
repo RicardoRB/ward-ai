@@ -30,27 +30,38 @@ pub(super) fn through(block: &BasicBlock, within: Span, span: Span) -> Vec<Strin
         .unwrap_or_default()
 }
 
+/// The methods (`name/arity`) and the owners (full and simple names) that a set of graphs declares.
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct Declared {
+    methods: BTreeSet<String>,
+    owners: BTreeSet<String>,
+}
+
+impl Declared {
+    pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> Self {
+        let parsed: Vec<Signature> = graphs.filter_map(LocalMethod::signature).collect();
+        Self {
+            methods: parsed.iter().map(Signature::name_key).collect(),
+            owners: parsed
+                .iter()
+                .filter(|method| !method.owner.is_empty())
+                .flat_map(|method| [method.owner.clone(), simple_name(&method.owner).to_owned()])
+                .collect(),
+        }
+    }
+}
+
 /// What marks the unfollowed calls of a file.
 pub(super) struct Unfollowed<'a> {
-    declared: BTreeSet<String>,
-    owners: BTreeSet<String>,
+    declared: &'a Declared,
     followed: BTreeMap<String, BTreeSet<String>>,
     spec: &'a TaintSpec,
 }
 
 impl<'a> Unfollowed<'a> {
-    /// The marks for a file whose bodies are `graphs`, whose read methods are `methods`.
-    pub(super) fn of(
-        graphs: &[ControlFlowGraph],
-        related: &[ControlFlowGraph],
-        methods: &BTreeMap<String, LocalMethod>,
-        spec: &'a TaintSpec,
-    ) -> Self {
-        let parsed: Vec<Signature> = graphs
-            .iter()
-            .chain(related)
-            .filter_map(LocalMethod::signature)
-            .collect();
+    /// The marks for a file whose bodies and related bodies declare `declared`, whose read methods
+    /// are `methods`.
+    pub(super) fn of(declared: &'a Declared, methods: &BTreeMap<String, LocalMethod>, spec: &'a TaintSpec) -> Self {
         let mut followed: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         for method in methods.values() {
             followed
@@ -58,16 +69,7 @@ impl<'a> Unfollowed<'a> {
                 .or_default()
                 .extend(method.qualifiers());
         }
-        Self {
-            declared: parsed.iter().map(Signature::name_key).collect(),
-            owners: parsed
-                .iter()
-                .filter(|method| !method.owner.is_empty())
-                .flat_map(|method| [method.owner.clone(), simple_name(&method.owner).to_owned()])
-                .collect(),
-            followed,
-            spec,
-        }
+        Self { declared, followed, spec }
     }
 
     /// The graph with each unfollowed call marked.
@@ -107,7 +109,7 @@ impl<'a> Unfollowed<'a> {
             return false;
         }
         let key = LocalMethod::key_of(&site.name, site.arguments.len());
-        self.declared.contains(&key)
+        self.declared.methods.contains(&key)
             && site
                 .receiver_type
                 .as_deref()
@@ -126,7 +128,7 @@ impl<'a> Unfollowed<'a> {
     }
 
     fn is_project_type(&self, type_: &str) -> bool {
-        self.owners.contains(type_) || self.owners.contains(simple_name(type_))
+        self.declared.owners.contains(type_) || self.declared.owners.contains(simple_name(type_))
     }
 }
 

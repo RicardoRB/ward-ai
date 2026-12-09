@@ -6,7 +6,7 @@
 use super::rule_check::RuleCheck;
 use crate::domain::views::UnitViews;
 use super::walk::leaves;
-use crate::domain::flow::taint::{ProjectSummaries, TaintSpec, run_shared};
+use crate::domain::flow::taint::{ProjectSummaries, TaintSpec, run_viewed};
 use std::sync::OnceLock;
 use crate::domain::rule::RuleMatch;
 use ward_analysis_api::domain::ir::{Confidence, ControlFlowGraph, SourceUnit, SyntaxNode};
@@ -92,7 +92,7 @@ impl RuleCheck for TaintCheck {
         let Some(flow) = &views.flow else {
             return Vec::new();
         };
-        let mut found: Vec<RuleMatch> = run_shared(&flow.graphs, &flow.related, &flow.taint, self.project.get(), &self.spec)
+        let mut found: Vec<RuleMatch> = run_viewed(&flow.graphs, &flow.related, &flow.taint, self.project.get(), &self.spec)
             .into_iter()
             .filter(|finding| finding.confidence() <= self.minimum)
             .map(|finding| RuleMatch {

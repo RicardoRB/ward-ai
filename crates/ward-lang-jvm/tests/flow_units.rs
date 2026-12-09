@@ -15,7 +15,7 @@ fn loop_lines(body: &str) -> Vec<usize> {
         scopes: None,
         flow: Some(FlowView {
             graphs: JavaControlFlow.lower(&unit, &tree).graphs,
-            related: std::sync::Arc::default(),
+            related: Default::default(),
             files: std::sync::Arc::default(),
             taint: std::sync::Arc::default(),
         }),
