@@ -2,7 +2,7 @@
 use super::cache::{self, CachedRun};
 use super::collector::RuleRunCollector;
 use super::frontend::FrontendSupport;
-use super::prepared::{Support, prepare_all};
+use super::prepared::{PreparedRule, Support, prepare_all};
 use super::related::Related;
 use super::unit_run::analyze_unit;
 use crate::domain::rule::{ProjectFiles, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
@@ -90,6 +90,7 @@ impl RuleEngine {
         let mut collector = RuleRunCollector::default();
         let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
         let related = self.related(units, frontends, rules);
+        self.prepare_project(&prepared, &related);
         self.file_work.begin(units.len());
         let runs = phase(self.file_work.as_ref(), "rules", || {
             self.limit.map(units, |unit| {
@@ -149,6 +150,7 @@ impl RuleEngine {
         // The key of a unit covers the files it follows calls into, so a changed dependency is
         // analysed again.
         let related = self.related(units, frontends, rules);
+        self.prepare_project(&prepared, &related);
         self.file_work.begin(units.len());
         let outcomes = phase(self.file_work.as_ref(), "rules", || self.limit.map(units, |unit| {
             let started = Instant::now();
@@ -177,6 +179,25 @@ impl RuleEngine {
             analyzed,
             cached,
         }
+    }
+
+    /// Lets each taint rule read the graphs of every file of its languages before the units run,
+    /// one rule per worker.
+    fn prepare_project(&self, prepared: &[PreparedRule], related: &Related) {
+        let taint: Vec<&PreparedRule> = prepared
+            .iter()
+            .filter(|rule| rule.rule.as_ref().is_some_and(|rule| rule.definition().capability() == crate::domain::rule::RuleCapability::Taint))
+            .collect();
+        if taint.is_empty() || related.is_empty() {
+            return;
+        }
+        phase(self.file_work.as_ref(), "taint summaries", || {
+            self.limit.map(&taint, |rule| {
+                if let Some(compiled) = &rule.rule {
+                    compiled.prepare_project(&related.graphs_in(&rule.runnable));
+                }
+            })
+        });
     }
 
     /// The graphs of the related files, read only when a taint rule is among `rules`.

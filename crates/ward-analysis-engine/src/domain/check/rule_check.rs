@@ -2,7 +2,7 @@
 use crate::domain::views::UnitViews;
 use crate::domain::rule::{FactNeed, ProjectFiles, ProjectMatch, RuleMatch};
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// One check of a declarative rule, run over the syntax tree of a source unit.
@@ -41,6 +41,10 @@ pub trait RuleCheck: Send + Sync {
     ) -> Vec<RuleMatch> {
         self.matches(root, unit)
     }
+
+    /// Prepares what the check reads about the whole project from the graphs of every file of its
+    /// languages, before any unit runs; nothing by default.
+    fn prepare_project(&self, _graphs: &[ControlFlowGraph]) {}
 }
 
 /// A check that is a fact about several files, run once after the per-unit rules.

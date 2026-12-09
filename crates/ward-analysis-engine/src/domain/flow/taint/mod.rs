@@ -31,3 +31,4 @@ pub use member_lookups::may_vouch;
 pub use file::{TaintFinding, run, run_shared};
 pub use shared::FileShared;
 pub use spec::TaintSpec;
+pub use summary::ProjectSummaries;

@@ -4,7 +4,9 @@ use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, Confidence, ControlFlowGraph, FlowEdge, FlowEdgeKind, FlowSite,
     FlowSiteKind, Span, SyntaxNode, VariableAccess,
 };
-use ward_analysis_engine::domain::flow::taint::{TaintEntry, TaintSpec, run, uses};
+use ward_analysis_engine::domain::flow::taint::{
+    FileShared, ProjectSummaries, TaintEntry, TaintSpec, run, run_shared, uses,
+};
 
 /// The span of `needle` inside the first `context` of `src`.
 fn at(src: &str, context: &str, needle: &str) -> Span {
@@ -416,4 +418,76 @@ fn a_source_returned_three_typed_calls_deep_is_found_in_the_caller() {
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(found[0].source, "top");
     assert!(run(&[caller], &related[1..], &spec()).is_empty(), "no source without the deepest function");
+}
+
+/// A file that calls `top()` of a related file and passes it to a sink; with `own_deep` it also
+/// declares and calls its own `deep()`, which returns a source, else it only reads a source that
+/// reaches nothing.
+fn calling_top(own_deep: bool) -> Vec<ControlFlowGraph> {
+    let src = "sink(top())\nsrc()\ndeep()\n";
+    let mut top = call("top", whole(src, "top()"), vec![]);
+    top.receiver_type = Some("lib".to_owned());
+    let mut sites = vec![top, call("sink", whole(src, "sink(top())"), vec![whole(src, "top()")])];
+    sites.push(if own_deep { call("deep", at(src, "\ndeep()", "deep()"), vec![]) } else { call("src", at(src, "\nsrc()", "src()"), vec![]) });
+    let caller = graph(
+        "app#caller(0)",
+        src,
+        vec![node("expr_stmt", whole(src, "sink(top())"), vec![])],
+        vec![],
+        sites,
+    );
+    if own_deep {
+        vec![caller, returning("app#deep(0)", "src", false)]
+    } else {
+        vec![caller]
+    }
+}
+
+/// A related method takes the summary the project gives it, whatever the calling file declares:
+/// `top()` returns `deep()`, and the project's summary of `top()` matches no `deep()`, since no
+/// related method answers that call. A file that declares its own `deep()` computes the summary of
+/// `top()` in its own context only without the project's summaries; with them its own `deep()` is
+/// not followed from `top()`, and every file gets the same summary.
+#[test]
+fn a_related_method_takes_the_project_summary_whatever_the_calling_file_declares() {
+    let related = [returning("lib#top(0)", "deep", false)];
+    let with_deep = calling_top(true);
+    let without = calling_top(false);
+    let every: Vec<ControlFlowGraph> = related.iter().chain(&with_deep).chain(&without).cloned().collect();
+    let project = ProjectSummaries::of(&every, &spec());
+    let alone = run(&with_deep, &related, &spec());
+    assert_eq!(alone.len(), 1, "in its own context, top() returns the file's deep(): {alone:?}");
+    let found = run_shared(&with_deep, &related, &FileShared::default(), Some(&project), &spec());
+    assert!(found.is_empty(), "the project's summary of top() holds: {found:?}");
+    let found = run_shared(&without, &related, &FileShared::default(), Some(&project), &spec());
+    assert!(found.is_empty(), "{found:?}");
+}
+
+/// A file takes the project's summaries of the methods it reaches in related files, computed once
+/// for every method of the project, and finds what it finds computing them itself.
+#[test]
+fn a_file_finds_a_source_three_calls_deep_with_the_summaries_of_the_project() {
+    let related = [
+        returning("lib#deep(0)", "src", false),
+        returning("lib#middle(0)", "deep", true),
+        returning("lib#top(0)", "middle", true),
+    ];
+    let src = "sink(top())\n";
+    let mut top = call("top", whole(src, "top()"), vec![]);
+    top.receiver_type = Some("lib".to_owned());
+    let caller = graph(
+        "app#caller(0)",
+        src,
+        vec![node("expr_stmt", whole(src, "sink(top())"), vec![])],
+        vec![],
+        vec![top, call("sink", whole(src, "sink(top())"), vec![whole(src, "top()")])],
+    );
+    let own = [caller];
+    let every: Vec<ControlFlowGraph> = related.iter().chain(&own).cloned().collect();
+    let project = ProjectSummaries::of(&every, &spec());
+    assert_eq!(project.len(), 3, "every method that a file of the project calls has an entry");
+    let found = run_shared(&own, &related, &FileShared::default(), Some(&project), &spec());
+    assert_eq!(found, run(&own, &related, &spec()));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].source, "top");
 }

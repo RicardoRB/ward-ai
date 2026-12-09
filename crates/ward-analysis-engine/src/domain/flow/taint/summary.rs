@@ -11,6 +11,7 @@ use super::returns::returns_value;
 use super::spans::{has_sink, has_source, may_reach_sink};
 use super::spec::TaintSpec;
 use super::validating::{self, Validated};
+use std::collections::HashMap;
 use crate::domain::flow::ReachingDefinitions;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -30,13 +31,83 @@ pub(super) struct MethodSummary {
     pub sink_assumptions: Vec<String>,
 }
 
+/// The summary of every method of the related files of a project for one specification, computed
+/// once for the whole project with every method taken as a method of a related file (see
+/// `file::project_summaries`). A file reads the summary of every method of a related file from
+/// here instead of computing it in its own context, so the summary no longer depends on the file:
+/// a call in a related method that the file's own methods would answer is not followed into them.
+#[derive(Debug, Default)]
+pub struct ProjectSummaries {
+    found: HashMap<MethodId, Option<MethodSummary>>,
+}
+
+impl ProjectSummaries {
+    /// The summaries of the methods of `graphs` for `spec`.
+    #[must_use]
+    pub fn of(graphs: &[ControlFlowGraph], spec: &TaintSpec) -> Self {
+        let found = super::file::project_summaries(graphs, spec)
+            .into_iter()
+            .map(|(key, (method, summary))| (MethodId::of(&key, &method), summary))
+            .collect();
+        Self { found }
+    }
+
+    /// How many methods have a summary or are known to have none.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.found.len()
+    }
+
+    /// Whether the project has no method.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.found.is_empty()
+    }
+
+    /// Whether the project has the summary of the method of a related file.
+    pub(super) fn knows(&self, key: &str, method: &LocalMethod) -> bool {
+        method.external && self.get(key, method).is_some()
+    }
+
+    fn get(&self, key: &str, method: &LocalMethod) -> Option<&Option<MethodSummary>> {
+        self.found.get(&MethodId::of(key, method))
+    }
+}
+
+/// A method of the project: its key (`owner#name/arity`, which no two related methods share, see
+/// `LocalMethod::index_external`), the name of its body and where the body is.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct MethodId {
+    key: String,
+    body: String,
+    span: ward_analysis_api::domain::ir::Span,
+}
+
+impl MethodId {
+    fn of(key: &str, method: &LocalMethod) -> Self {
+        Self { key: key.to_owned(), body: method.graph.body().to_owned(), span: method.graph.span() }
+    }
+}
+
 /// The specification plus the entries that the summaries of the methods of `own` give, or the
 /// specification itself when no method can have a summary.
 pub(super) fn summarized(
     spec: &TaintSpec,
     methods: &BTreeMap<String, LocalMethod>,
-    own: &[ward_analysis_api::domain::ir::ControlFlowGraph],
+    own: &[ControlFlowGraph],
+    project: Option<&ProjectSummaries>,
 ) -> TaintSpec {
+    derived(spec, methods, &summaries(spec, methods, own, project))
+}
+
+/// The summaries of `methods`, empty when no method can have one. With `project`, a method whose
+/// summary does not depend on the file takes the project's in every round.
+pub(super) fn summaries(
+    spec: &TaintSpec,
+    methods: &BTreeMap<String, LocalMethod>,
+    own: &[ControlFlowGraph],
+    project: Option<&ProjectSummaries>,
+) -> BTreeMap<String, MethodSummary> {
     let relevant = methods
         .values()
         .any(|method| has_source(&method.graph, spec) || may_reach_sink(&method.graph, spec))
@@ -44,20 +115,43 @@ pub(super) fn summarized(
         .iter()
         .any(|graph| has_source(graph, spec) && has_sink(graph, spec));
     if !relevant {
-        return spec.clone();
+        return BTreeMap::new();
     }
+    computed(spec, methods, project)
+}
+
+/// The summaries of `methods`, without the shortcut of `summaries` for a file whose methods touch
+/// no source or sink: the project computes every summary, since a file that reads one may need
+/// it, such as the summary of a validator.
+pub(super) fn computed(
+    spec: &TaintSpec,
+    methods: &BTreeMap<String, LocalMethod>,
+    project: Option<&ProjectSummaries>,
+) -> BTreeMap<String, MethodSummary> {
     let rounds = Rounds::of(methods);
+    let fixed = project.map_or_else(|| vec![None; methods.len()], |project| fixed(methods, project));
     let mut known = BTreeMap::new();
     let mut changed = None;
     for _ in 0..MAX_ROUNDS {
-        let next = summarize(&derived(spec, methods, &known), &rounds, &known, changed.as_ref());
+        let next = summarize(&derived(spec, methods, &known), &rounds, &known, changed.as_ref(), &fixed);
         if next == known {
             break;
         }
         changed = Some(changed_names(methods, &known, &next));
         known = next;
     }
-    derived(spec, methods, &known)
+    known
+}
+
+/// The project's summary of each method of a related file that the project knows; `None` for the
+/// file's own methods, whose summaries the file computes.
+fn fixed(methods: &BTreeMap<String, LocalMethod>, project: &ProjectSummaries) -> Vec<Option<Option<MethodSummary>>> {
+    methods
+        .iter()
+        .map(|(key, method)| {
+            if method.external { project.get(key, method).cloned() } else { None }
+        })
+        .collect()
 }
 
 /// What every round of one file reads about its methods: the reaching definitions of each graph,
@@ -106,7 +200,7 @@ fn changed_names(
         .collect()
 }
 
-/// The summaries of a round. A method none of whose sites names a method whose summary changed in
+/// The summaries of a round. A method with a fixed summary keeps it. A method none of whose sites names a method whose summary changed in
 /// the round before (`changed`, every method in the first round) reads the same entries as in
 /// that round, so it keeps its summary.
 fn summarize(
@@ -114,6 +208,7 @@ fn summarize(
     rounds: &Rounds<'_>,
     previous: &BTreeMap<String, MethodSummary>,
     changed: Option<&BTreeSet<String>>,
+    fixed: &[Option<Option<MethodSummary>>],
 ) -> BTreeMap<String, MethodSummary> {
     let seeded = with_parameter_source(spec);
     let kinds = validating::kinds(spec);
@@ -126,6 +221,9 @@ fn summarize(
         .iter()
         .enumerate()
         .filter_map(|(index, (key, method))| {
+            if let Some(summary) = &fixed[index] {
+                return summary.clone().map(|summary| (key.clone(), summary));
+            }
             let same = changed.is_some_and(|names| !rounds.named[index].iter().any(|name| names.contains(*name)));
             if same {
                 return previous.get(key).map(|summary| (key.clone(), summary.clone()));

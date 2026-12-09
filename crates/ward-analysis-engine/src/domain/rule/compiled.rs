@@ -2,7 +2,7 @@
 use super::{FactNeed, ProjectFiles, ProjectMatch, RuleDefinition, RuleMatch};
 use crate::domain::views::UnitViews;
 use std::collections::BTreeMap;
-use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;
 use ward_analysis_api::domain::types::UnitTypeFacts;
 
@@ -51,6 +51,10 @@ pub trait CompiledRule: Send + Sync {
     ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
         self.matches(root, unit)
     }
+
+    /// Prepares what the rule reads about the whole project from the graphs of every file of its
+    /// languages, before any unit runs; nothing by default.
+    fn prepare_project(&self, _graphs: &[ControlFlowGraph]) {}
 
     /// Whether this rule is a fact about the whole project, run once by [`Self::project`].
     fn is_project(&self) -> bool {
