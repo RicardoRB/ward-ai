@@ -28,6 +28,8 @@
 
   # PROCESSOR_ARCHITEW6432 holds the real architecture when 32-bit PowerShell runs on 64-bit Windows.
   $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+  # An x64 PowerShell that Windows ARM64 emulates reports AMD64; the processor name tells the truth.
+  if ($env:PROCESSOR_IDENTIFIER -match 'ARMv8|ARM64') { $arch = 'ARM64' }
   $asset = switch ($arch) {
     'AMD64' { 'ward-windows-x86_64' }
     'ARM64' { 'ward-windows-aarch64' }

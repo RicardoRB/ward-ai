@@ -39,6 +39,13 @@ detect_platform() {
     arm64 | aarch64) arch=aarch64 ;;
     *) fail "unsupported architecture: $arch" ;;
   esac
+  # Git Bash is an x86_64 program that Windows ARM64 runs under emulation, so uname reports x86_64
+  # there; the machine-wide processor variables tell the real architecture.
+  if [ "$os" = windows ]; then
+    case "${PROCESSOR_ARCHITECTURE:-}${PROCESSOR_ARCHITEW6432:-}${PROCESSOR_IDENTIFIER:-}" in
+      *ARM64* | *ARMv8*) arch=aarch64 ;;
+    esac
+  fi
   asset="ward-$os-$arch"
   if [ "$os" = windows ]; then
     archive="$asset.zip"
