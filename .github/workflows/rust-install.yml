@@ -87,8 +87,10 @@ jobs:
         run: |
           set -euo pipefail
           py="$(command -v python3 || command -v python)"
-          nohup "$py" -m http.server 8099 --bind 127.0.0.1 --directory assets >/dev/null 2>&1 &
-          sleep 2
+          nohup "$py" -m http.server 8099 --bind 127.0.0.1 --directory assets >"$RUNNER_TEMP/server.log" 2>&1 &
+          # Python starts in seconds on most runners but took longer than a fixed 2 s on windows-11-arm.
+          for _ in $(seq 60); do curl -fsS -o /dev/null "$WARD_BASE_URL/" && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/server.log" >&2; echo "the archive server did not answer in 60 s" >&2; exit 1
 
       - name: Install with install.sh
         shell: bash
