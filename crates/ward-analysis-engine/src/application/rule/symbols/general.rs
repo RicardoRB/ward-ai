@@ -7,6 +7,22 @@ use crate::domain::rule::{exclude_glob, RuleDefinition, RuleExecutionError};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, DependencyEdge, FileSummary, FindingDetail, Reference, SourceUnit};
 
+fn is_qualified(specifier: &str) -> bool {
+    specifier.starts_with("fqn:") || specifier.starts_with("wild:")
+}
+
+/// Whether a qualified-name candidate of a JVM summarizer names a type the project declares: a
+/// prefix of the name is a declared type, or its first segment is one of the file's package or
+/// on-demand imports. The JVM resolver keeps one edge for each pair of files, so the edges cannot
+/// tell.
+fn names_project_type(summary: &FileSummary, specifier: &str, declared: &HashSet<&str>) -> bool {
+    let value = specifier.split_once(':').map_or(specifier, |(_, value)| value);
+    let name = value.split_once('=').map_or(value, |(_, name)| name);
+    let segments: Vec<&str> = name.split('.').collect();
+    let mut owners = summary.imports.iter().filter_map(|import| import.specifier.strip_prefix("package:").or_else(|| import.specifier.strip_prefix("on-demand:")));
+    (2..=segments.len()).any(|count| declared.contains(segments[..count].join(".").as_str())) || declared.contains(segments[0]) || owners.any(|owner| declared.contains(format!("{owner}.{}", segments[0]).as_str()))
+}
+
 /// What the general rules read of a run: the source files with their language, the files that have
 /// a summary, the edges between them and the imports no edge resolves.
 pub(super) struct ProjectView<'a> {
@@ -20,7 +36,9 @@ impl<'a> ProjectView<'a> {
     pub(super) fn new(units: &'a [SourceUnit], summaries: &'a BTreeMap<String, FileSummary>, edges: &'a [DependencyEdge]) -> Self {
         let sources = units.iter().filter(|unit| unit.language() != AnalysisLanguage::OpenApi).map(|unit| (unit.path(), unit.language())).collect();
         let resolved: HashSet<&Reference> = edges.iter().map(|edge| &edge.reference).collect();
-        let unresolved = summaries.iter().map(|(path, summary)| (path.as_str(), summary.imports.iter().filter(|import| !resolved.contains(import)).collect())).collect();
+        let declared: HashSet<&str> = summaries.values().flat_map(|summary| summary.declared.iter().map(|symbol| symbol.name.as_str())).collect();
+        let is_resolved = |summary: &FileSummary, import: &Reference| resolved.contains(import) || (is_qualified(&import.specifier) && names_project_type(summary, &import.specifier, &declared));
+        let unresolved = summaries.iter().map(|(path, summary)| (path.as_str(), summary.imports.iter().filter(|import| !is_resolved(summary, import)).collect())).collect();
         Self { sources, summarized: summaries.keys().map(String::as_str).collect(), edges, unresolved }
     }
 }
@@ -84,9 +102,11 @@ fn dependencies(rule: &ArchitectureRule, project: &ProjectView) -> Vec<(String, 
         })
         .collect();
     if !target.external.is_empty() {
+        let mut seen = HashSet::new();
         for (file, references) in project.unresolved.iter().filter(|(file, _)| rule.select.matches(file)) {
             for reference in references {
-                if let Some(name) = imported_name(&reference.specifier).filter(|name| target.matches_external(name)) {
+                let name = imported_name(&reference.specifier).filter(|name| target.matches_external(name));
+                if let Some(name) = name.filter(|name| seen.insert(((*file).to_owned(), reference.span.start_line(), reference.span.start_column(), name.clone()))) {
                     found.push(((*file).to_owned(), (reference.span.start_line(), reference.span.start_column()), rule.message(&format!("{file} must not depend on {name}"))));
                 }
             }
@@ -116,7 +136,10 @@ fn imported_name(specifier: &str) -> Option<String> {
     if let Some(rest) = specifier.strip_prefix("from:0:") {
         return Some(rest.split_once(':').map_or_else(|| rest.to_owned(), |(module, name)| format!("{module}.{name}")));
     }
-    let prefix = ["import:", "on-demand:", "static:", "type:", "require:", "dynamic:", "abs:", "module:"].into_iter().find(|prefix| specifier.starts_with(prefix))?;
+    if let Some(rest) = specifier.strip_prefix("wild:") {
+        return rest.split_once('=').map(|(package, name)| format!("{package}.{name}"));
+    }
+    let prefix = ["fqn:", "import:", "on-demand:", "static:", "type:", "require:", "dynamic:", "abs:", "module:"].into_iter().find(|prefix| specifier.starts_with(prefix))?;
     let name = &specifier[prefix.len()..];
     (!name.is_empty() && !name.starts_with('.') && !name.starts_with('/')).then(|| name.to_owned())
 }
