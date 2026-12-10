@@ -505,7 +505,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["switchBlockStatementGroup"]
-text = '[;{}:](?!case|default)\w+:'
+text = '(?:[;{}]|(?<!:):)(?!case|default)\w+:(?!:)'
 message = "non-case label inside a switch is confusing; move the loop or branch out of the switch"
 '''
 
