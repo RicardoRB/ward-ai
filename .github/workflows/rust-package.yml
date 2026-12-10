@@ -1,12 +1,13 @@
 name: Rust package
 
-# Builds the Rust `ward` for the five release targets and packs it under the artifact names of
+# Builds the Rust `ward` for the six release targets and packs it under the artifact names of
 # 0.12.x (`ward-<os>-<arch>.tar.gz|zip` plus `.sha256`). It publishes nothing: the callers
 # (release.yml and rust-install.yml) download the `rust-ward-*` artifacts. release.yml publishes the archives
 # inside them.
 #
 # Toolchain choice: macOS and Windows build natively on their runners (macos-15 cross-compiles the
-# x86_64 binary with the same clang; Windows uses MSVC with a static CRT). The two Linux musl
+# x86_64 binary with the same clang; Windows uses MSVC with a static CRT, and the ARM64 binary is
+# built on GitHub's Windows ARM64 runner so tree-sitter's C compiles with the native MSVC). The two Linux musl
 # targets are built on one x86_64 runner with cargo-zigbuild, because tree-sitter compiles C and
 # `zig cc` is a complete musl cross C toolchain for both architectures: no Docker image to pin or
 # rebuild (as `cross` needs) and no second runner family or QEMU.
@@ -32,6 +33,7 @@ jobs:
           - { os: macos-15, platform: macos-aarch64, target: aarch64-apple-darwin, zig: false }
           - { os: macos-15, platform: macos-x86_64, target: x86_64-apple-darwin, zig: false }
           - { os: windows-2025, platform: windows-x86_64, target: x86_64-pc-windows-msvc, zig: false }
+          - { os: windows-11-arm, platform: windows-aarch64, target: aarch64-pc-windows-msvc, zig: false }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -39,6 +41,13 @@ jobs:
       - name: Toolchain from rust-toolchain.toml
         shell: bash
         run: |
+          # The Windows ARM64 image may come without rustup; install it for that architecture.
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/rustup-init.exe" https://static.rust-lang.org/rustup/dist/aarch64-pc-windows-msvc/rustup-init.exe
+            "$RUNNER_TEMP/rustup-init.exe" -y --default-toolchain none --profile minimal
+            echo "$USERPROFILE/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$USERPROFILE/.cargo/bin:$PATH"
+          fi
           rustup show active-toolchain || rustup toolchain install
           rustup target add "${{ matrix.target }}"
 

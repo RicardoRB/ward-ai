@@ -39,10 +39,6 @@ detect_platform() {
     arm64 | aarch64) arch=aarch64 ;;
     *) fail "unsupported architecture: $arch" ;;
   esac
-  if [ "$os" = windows ] && [ "$arch" = aarch64 ]; then
-    info "no Windows ARM64 binary is published; installing x86_64, which runs under emulation"
-    arch=x86_64
-  fi
   asset="ward-$os-$arch"
   if [ "$os" = windows ]; then
     archive="$asset.zip"
@@ -107,8 +103,14 @@ main() {
   trap 'rm -rf "$tmp"' EXIT INT TERM
 
   info "downloading $asset ($VERSION)"
-  # Linux aarch64 and macOS Intel exist from 0.13.0; older releases have no such archive.
-  download "$base_url/$archive" "$tmp/$archive" \
+  # Linux aarch64, macOS Intel and Windows ARM64 exist from 0.13.0; older releases have no such
+  # archive. Windows ARM64 then takes the x86_64 binary, which runs under emulation.
+  if ! download "$base_url/$archive" "$tmp/$archive" && [ "$asset" = ward-windows-aarch64 ]; then
+    info "no Windows ARM64 binary in $VERSION; installing x86_64, which runs under emulation"
+    asset=ward-windows-x86_64
+    archive=$asset.zip
+  fi
+  [ -s "$tmp/$archive" ] || download "$base_url/$archive" "$tmp/$archive" \
     || fail "download failed: $base_url/$archive (releases before 0.13.0 publish no $asset)"
   download "$base_url/$archive.sha256" "$tmp/$archive.sha256" \
     || fail "checksum download failed: $base_url/$archive.sha256"

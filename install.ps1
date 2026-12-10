@@ -28,13 +28,12 @@
 
   # PROCESSOR_ARCHITEW6432 holds the real architecture when 32-bit PowerShell runs on 64-bit Windows.
   $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
-  switch ($arch) {
-    'AMD64' { }
-    'ARM64' { Write-Info 'no Windows ARM64 binary is published; installing x86_64, which runs under emulation' }
+  $asset = switch ($arch) {
+    'AMD64' { 'ward-windows-x86_64' }
+    'ARM64' { 'ward-windows-aarch64' }
     default { throw "ward-install: error: unsupported architecture: $arch" }
   }
-
-  $archive = 'ward-windows-x86_64.zip'
+  $archive = "$asset.zip"
   $baseUrl = if ($env:WARD_BASE_URL) {
     $env:WARD_BASE_URL
   } elseif ($version -eq 'latest') {
@@ -46,9 +45,19 @@
   $tmp = Join-Path ([IO.Path]::GetTempPath()) ("ward-install-" + [Guid]::NewGuid())
   New-Item -ItemType Directory -Path $tmp | Out-Null
   try {
-    Write-Info "downloading ward-windows-x86_64 ($version)"
+    Write-Info "downloading $asset ($version)"
     $archivePath = Join-Path $tmp $archive
-    Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/$archive" -OutFile $archivePath
+    try {
+      Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/$archive" -OutFile $archivePath
+    } catch {
+      # Windows ARM64 archives exist from 0.13.0; an older release gets the x86_64 binary, emulated.
+      if ($asset -ne 'ward-windows-aarch64') { throw }
+      Write-Info "no Windows ARM64 binary in $version; installing x86_64, which runs under emulation"
+      $asset = 'ward-windows-x86_64'
+      $archive = "$asset.zip"
+      $archivePath = Join-Path $tmp $archive
+      Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/$archive" -OutFile $archivePath
+    }
     Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/$archive.sha256" -OutFile "$archivePath.sha256"
 
     $expected = ((Get-Content "$archivePath.sha256" -Raw).Trim() -split '\s+')[0]

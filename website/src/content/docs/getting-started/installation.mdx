@@ -71,13 +71,14 @@ irm https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.ps1 | iex
 ward --version
 ```
 
-The script downloads `ward-windows-x86_64.zip`, verifies its SHA-256 checksum, and installs
+The script downloads `ward-windows-x86_64.zip` (`ward-windows-aarch64.zip` on ARM64), verifies its SHA-256 checksum, and installs
 `ward.exe` in `%LOCALAPPDATA%\Programs\ward\bin`, with `LICENSE` and `NOTICE` one directory up.
 
 - It needs no administrator rights.
 - It adds the install directory to your user `PATH` and to the current session. Terminals that are
   already open must be restarted to see it.
-- On Windows ARM64 it installs the x86_64 binary, which runs under emulation.
+- On Windows ARM64 it installs the native ARM64 binary. A release before 0.13.0 has none, so it
+  installs that release's x86_64 binary, which runs under emulation.
 
 It reads the same `WARD_VERSION`, `WARD_INSTALL_DIR`, `WARD_DOC_DIR`, and `WARD_BASE_URL`
 variables; `WARD_DOC_DIR` defaults to the install directory's parent:
@@ -99,6 +100,7 @@ per platform with a `.sha256` checksum file. Each archive contains the binary, `
 | macOS Apple Silicon | `ward-macos-aarch64.tar.gz` |
 | macOS Intel (from 0.13.0) | `ward-macos-x86_64.tar.gz` |
 | Windows x86_64 | `ward-windows-x86_64.zip` |
+| Windows ARM64 (from 0.13.0) | `ward-windows-aarch64.zip` |
 
 `LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES` (the full license texts of every shipped dependency), and
 `sbom.json` (a CycloneDX software bill of materials) are also attached to each release. Both are
@@ -112,7 +114,8 @@ mkdir ward && tar -xzf ward-macos-aarch64.tar.gz -C ward
 mv ward/ward ~/.local/bin/ward
 ```
 
-To install by hand on Windows, download `ward-windows-x86_64.zip`, extract it, and place `ward.exe`
+To install by hand on Windows, download `ward-windows-x86_64.zip` (or `ward-windows-aarch64.zip` on
+ARM64), extract it, and place `ward.exe`
 in a directory on your `PATH`.
 
 ## Build from source
