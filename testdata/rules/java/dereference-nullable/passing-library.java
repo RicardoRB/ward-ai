@@ -33,6 +33,17 @@ class Library {
     return registry.get("key").length();
   }
 
+  // computeIfAbsent leaves a mapping for the same key on the same map.
+  int computed(String key) {
+    map.computeIfAbsent(key, k -> "x");
+    return map.get(key).length();
+  }
+
+  int computedExpression(Map<String, String> values, String word) {
+    values.computeIfAbsent(word.substring(0, 1), k -> "x");
+    return values.get(word.substring(0, 1)).length();
+  }
+
   interface Registry {
     String get(String key);
   }

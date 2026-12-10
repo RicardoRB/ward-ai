@@ -34,4 +34,14 @@ class Library {
   Object fromReference(WeakReference<Object> reference) {
     return reference.get().hashCode();
   }
+
+  int otherKey(String key, String other) {
+    map.computeIfAbsent(key, k -> "x");
+    return map.get(other).length();
+  }
+
+  int otherMap(Map<String, String> values, String key) {
+    map.computeIfAbsent(key, k -> "x");
+    return values.get(key).length();
+  }
 }
