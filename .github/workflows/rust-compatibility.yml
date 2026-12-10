@@ -39,6 +39,11 @@ on:
       - ".github/workflows/rust-package.yml"
       - ".github/workflows/rust-compatibility.yml"
 
+# A newer push to the same pull request or branch replaces its run, so stale matrices do not hold the runners.
+concurrency:
+  group: rust-compatibility-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
