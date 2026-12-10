@@ -93,6 +93,8 @@ fn int_comparison() -> BinaryRule {
         types: BTreeMap::from([("int".to_owned(), range)]),
         both: false,
         skip_non_negative_constants: false,
+        either_operand: false,
+        skip_narrowing_cast: false,
     }
 }
 
@@ -111,12 +113,17 @@ fn signed_byte_or_skips_two_non_negative_constants() {
         types: BTreeMap::from([("byte".to_owned(), Range::default())]),
         both: false,
         skip_non_negative_constants: true,
+        either_operand: true,
+        skip_narrowing_cast: true,
     };
     assert_typed(rule, binary_operand_type(bytes()));
     assert!(passing(rule, binary_operand_type(bytes())).is_empty());
     let mut keeping = bytes();
     keeping.skip_non_negative_constants = false;
     assert!(!passing(rule, binary_operand_type(keeping)).is_empty());
+    let mut widening = bytes();
+    widening.skip_narrowing_cast = false;
+    assert!(!passing(rule, binary_operand_type(widening)).is_empty());
 }
 
 fn format_calls() -> impl Fn(&SyntaxNode, &UnitTypeFacts) -> Vec<Span> {
