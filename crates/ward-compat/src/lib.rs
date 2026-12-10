@@ -11,6 +11,8 @@ pub mod gates;
 pub mod openapi;
 pub mod process;
 pub mod project;
+// Pseudo-terminals are POSIX only; the native smoke test that uses them is `cfg(unix)` too.
+#[cfg(unix)]
 pub mod pty;
 pub mod report;
 pub mod scenario;

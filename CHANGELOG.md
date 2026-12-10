@@ -6,12 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Ward is in alpha, so minor versions may
 still change behavior. Breaking changes are called out under **Changed**.
 
-## [0.13.0] - 2026-12-08
+## [0.13.0] - 2026-12-10
 
 Ward is now a single native Rust binary. It needs no JVM to run, starts at once, and is built and
 released from the Cargo workspace; the Java implementation, the jar and the GraalVM native image are
 gone (#1060). The rules, presets, configuration files and command line stay the same, and the rule
 fixtures give the same findings as 0.12.4.
+
+### Added
+
+- **`ward check --timings` and `--trace-file <path>`** (#1194). `--timings` ends stderr with the time
+  of each phase of the `ward` gate, the files analysed and read from the cache, and the 10 slowest
+  rules and files; `--trace-file` writes the run in the Chrome trace event format for
+  ui.perfetto.dev. Both hold paths, rule ids and times only and leave stdout alone.
+- **Progress and slow files on large projects** (#1190). On a terminal, the `ward` gate shows the
+  files done of the total on stderr, and a file that one rule holds for 30 seconds is named with
+  that rule in a warning.
 
 ### Changed
 
@@ -29,6 +39,21 @@ fixtures give the same findings as 0.12.4.
   only under `<root>/src/{main,test}/java`, so the types of other modules were unknown to the rules
   that need them. 0.13.0 resolves them in every module, so it may report real findings in a
   multi-module build that 0.12.x missed.
+- **An edit re-analyses only the files that read what changed** (#1201). The analysis cache key
+  of a file holds what it reads from other files (signatures, the calls and checks of the methods
+  it can reach, and their taint summaries), not their whole text. On a Java project of about 8,900
+  files, an edit inside one method body re-analyses 191 files instead of 5,180, with the same
+  findings as a run without cache. TypeScript and JavaScript files, and files whose analysis reads
+  whole bodies of other files, still key on the text of the files around them.
+- **The second run of an unchanged project reads everything from the cache** (#1080). A project
+  with Swift files and a file with a taint finding were analysed again on every run.
+- **Very large projects finish in a known time** (#1190). Taint summaries are computed once per
+  rule for the whole project, and what no rule specification changes is prepared once per file:
+  on a Java project of about 8,900 files the time per 1,000 lines is 2.7 times that of a
+  1,000-file project, where it was 7.6 times, with identical findings.
+- **Minified scripts are skipped** (#1197). The `ward` gate leaves out a `*.min.js`, `*.min.mjs` or
+  `*.min.cjs` file, or one whose long lines are dense code, and lists it under skipped files in the
+  text and JSON reports. A file that `--path` names or an agent edited is always analysed.
 - The update check after interactive commands works as in 0.12.x (at most one lookup a day, cached
   in `~/.cache/ward/update-check`, off with `WARD_NO_UPDATE_CHECK`, in CI and without a terminal),
   and `ward check --offline` now turns it off too.
@@ -44,6 +69,12 @@ fixtures give the same findings as 0.12.4.
 - **Fewer false positives and parser gaps, found by running 0.13.0 on public Java, Kotlin, Android, Python, Swift, TypeScript and JavaScript projects** (#1167). Over a hundred rules and parser cases, each with a fixture that keeps the fix: among them `close-resource` on in-memory streams, try-with-resources wrappers, borrowed and registered streams; null-flow after `if (x == null) throw` and `Objects.requireNonNull`; overload calls in `infinite-recursion`; Java POSIX regex classes; Kotlin annotated function types and trailing commas; the walrus in Python conditional expressions; Swift attributes, `throws` and `rethrows`; a raw `>` or `}` in JSX text in `.js` and `.jsx` files.
 - **The `ward` gate no longer hangs on a method whose null check sits in a loop after a `catch` inside `try`/`finally`** (#1184): the backward null-flow analysis now always converges. Taint preparation is shared per file and skipped for rules whose sinks the file never names, so a 1,050-file Java project takes 52 s and a medium one uses about 40 % less memory.
 - The analysis cache key includes the identity of the running binary again, as in 0.12.4, so a rebuilt binary of the same version never reads another build's results.
+- `.mts` and `.cts` files are analysed as TypeScript; they were not read at all (#1013).
+- `typeof import(...)` as a type argument, `import("m").Shape<T>`, JSX text with several bare
+  ampersands, outer variables captured in object methods, getters and setters, and a
+  `pnpm-lock.yaml` that starts with `---` are read correctly (#1191, #1192, #1193).
+- The `ward` gate leaves generated C# files (`*.Designer.cs`, `*.g.cs`, `*.g.i.cs`, or an
+  `<auto-generated>` header) out again, as the configuration page and 0.12.x do.
 - **A command gate creates the folder of the report it names again, as 0.12.x did** (#1082): `--output-path` and `--report-path` arguments such as the Rust coverage command's `.ward/reports/coverage.lcov` no longer fail with "No such file or directory" on a fresh project, because the folder inside the project is created before the command starts.
 - `ward:java/dereference-nullable` no longer reports a nullable field in a private helper when every call of the helper in the class is preceded by a check of that field: an early return or throw on null, `requireNonNull`, or an `if (field != null)` around the call, also inside a lambda (#948). This differs from NullAway, which reads each method alone. A helper that is not private, is overloaded or used as a method reference, has a call without the check, or whose caller assigns the field keeps the finding.
 - `knip-unlisted`, `knip-files`, `knip-unresolved` and the enum and namespace member checks read the `paths` and `baseUrl` of `tsconfig.json`, with relative `extends` and comments, so an import through an alias such as `@/lib/b` is no unlisted package and its file is reached; an alias that matches no file is reported by `knip-unresolved` (#1035).
