@@ -89,6 +89,8 @@ pub struct CheckArgs {
     pub offline: bool,
     pub output: Option<PathBuf>,
     pub max_findings: Option<i32>,
+    /// `--show-low-confidence`: list the findings of low confidence in the text report.
+    pub show_low_confidence: bool,
     /// `--timings`: the time per phase, rule and file on stderr at the end.
     pub timings: bool,
     /// `--trace-file`: where to write the trace of the run.
@@ -247,13 +249,14 @@ const VERBOSE: &str = "--verbose";
 
 static ROOT_OPTIONS: [Opt; 3] = [flag(HELP, Some('h')), flag(VERSION, Some('V')), flag(VERBOSE, None)];
 
-static CHECK_OPTIONS: [Opt; 16] = [
+static CHECK_OPTIONS: [Opt; 17] = [
     flag(HELP, Some('h')),
     flag(VERSION, Some('V')),
     flag(VERBOSE, None),
     flag("--fail-fast", None),
     flag("--offline", None),
     flag("--timings", None),
+    flag("--show-low-confidence", None),
     one("--directory", Some('C'), "<dir>", Convert::Text),
     one("--format", None, "<format>", Convert::Format),
     one("--severity", None, "<severity>", Convert::Severity),
@@ -903,6 +906,7 @@ fn check_args(found: &Found, jobs_default: Option<&str>) -> Result<CheckArgs, St
         offline: found.has("--offline"),
         output: found.last("--output").map(PathBuf::from),
         max_findings: found.last("--max-findings").and_then(|v| parse_max_findings(v).ok()),
+        show_low_confidence: found.has("--show-low-confidence"),
         timings: found.has("--timings"),
         trace_file: found.last("--trace-file").map(PathBuf::from),
     })

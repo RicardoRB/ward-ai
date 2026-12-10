@@ -1,6 +1,8 @@
 //! What a gate found: findings, their severities, the part of a gate they belong to, and how many
 //! of them a report lists.
 
+pub use ward_analysis_api::domain::ir::Certainty;
+
 /// Severity of one finding, aligned with the SARIF result levels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FindingSeverity {
@@ -42,15 +44,20 @@ pub struct Finding {
     pub column: Option<u32>,
     pub help_uri: Option<String>,
     pub path: Vec<FindingStep>,
-    pub confidence: Option<String>,
+    /// How sure a taint flow is: `proven` or `possible`.
+    pub flow_confidence: Option<String>,
     pub assumptions: Vec<String>,
+    /// How sure Ward is of the finding; a `Low` one never fails a gate.
+    pub certainty: Certainty,
 }
 
 /// The findings a report shows for one gate.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Visible<'a> {
     pub items: Vec<&'a Finding>,
-    /// All findings of the gate.
+    /// Every finding of low certainty, apart from `items`, the severity threshold and the limit.
+    pub low: Vec<&'a Finding>,
+    /// All findings of high certainty of the gate.
     pub total: usize,
     /// Findings below the severity threshold.
     pub hidden: usize,
@@ -99,11 +106,24 @@ impl GateFindings {
         self.limit
     }
 
-    /// The findings at or above `threshold`, capped at the limit when it is set.
+    /// The findings of high certainty, in report order. Only these count toward a failure and
+    /// reach an agent.
+    pub fn confident(&self) -> impl Iterator<Item = &Finding> {
+        self.items.iter().filter(|finding| finding.certainty == Certainty::High)
+    }
+
+    /// The findings of low certainty, in report order.
+    pub fn low(&self) -> impl Iterator<Item = &Finding> {
+        self.items.iter().filter(|finding| finding.certainty == Certainty::Low)
+    }
+
+    /// The findings of high certainty at or above `threshold`, capped at the limit when it is
+    /// set, and apart from them every finding of low certainty.
     pub fn visible(&self, threshold: SeverityThreshold) -> Visible<'_> {
-        let matching: Vec<&Finding> = self.items.iter().filter(|finding| threshold.includes(finding.severity)).collect();
+        let confident: Vec<&Finding> = self.confident().collect();
+        let matching: Vec<&Finding> = confident.iter().copied().filter(|finding| threshold.includes(finding.severity)).collect();
         let cap = if self.limit == 0 { matching.len() } else { self.limit.min(matching.len()) };
-        Visible { total: self.items.len(), hidden: self.items.len() - matching.len(), truncated: matching.len() > cap, items: matching[..cap].to_vec() }
+        Visible { total: confident.len(), hidden: confident.len() - matching.len(), truncated: matching.len() > cap, items: matching[..cap].to_vec(), low: self.low().collect() }
     }
 }
 
@@ -166,7 +186,7 @@ mod tests {
             column: None,
             help_uri: None,
             path: Vec::new(),
-            confidence: None,
+            flow_confidence: None, certainty: Certainty::High,
             assumptions: Vec::new(),
         }
     }
@@ -191,6 +211,15 @@ mod tests {
         let all = findings(50);
         let visible = all.visible(SeverityThreshold::Warning);
         assert_eq!((visible.items.len(), visible.total, visible.hidden, visible.truncated), (3, 4, 1, false));
+    }
+
+    #[test]
+    fn low_confidence_findings_are_kept_apart_from_the_threshold_the_limit_and_the_totals() {
+        let low = Finding { certainty: Certainty::Low, ..finding(FindingSeverity::Error) };
+        let all = GateFindings::of(vec![finding(FindingSeverity::Error), low.clone(), low.clone()]).with_limit(1);
+        let visible = all.visible(SeverityThreshold::Error);
+        assert_eq!((visible.items.len(), visible.total, visible.hidden, visible.truncated, visible.low.len()), (1, 1, 0, false, 2));
+        assert_eq!((all.confident().count(), all.low().count()), (1, 2));
     }
 
     #[test]

@@ -73,7 +73,7 @@ fn finished(result: &GateResult) -> String {
 
 /// The status, the tally and the details of every gate that ran and did not pass.
 /// The closing summary; `learning` adds the repeated failures `--learn-after` found.
-pub fn summary(report: &CheckReport, threshold: SeverityThreshold, learning: Option<&LearningOutcome>) -> String {
+pub fn summary(report: &CheckReport, threshold: SeverityThreshold, show_low: bool, learning: Option<&LearningOutcome>) -> String {
     let mut text = format!(
         "\nQuality Gate: {}\n{}\n",
         report.status_name(),
@@ -87,7 +87,23 @@ pub fn summary(report: &CheckReport, threshold: SeverityThreshold, learning: Opt
         text.push_str(&failure(result, threshold));
     }
     report.results.iter().filter(|r| !r.skipped_files.is_empty()).for_each(|result| text.push_str(&skipped(result)));
+    text.push_str(&low_confidence(report, show_low));
     text
+}
+
+/// One line that counts the findings of low confidence of every gate, or with `show` the
+/// findings themselves. Nothing when there is none.
+fn low_confidence(report: &CheckReport, show: bool) -> String {
+    let low: Vec<&Finding> = report.results.iter().flat_map(|result| result.findings.low()).collect();
+    if low.is_empty() {
+        return String::new();
+    }
+    let noun = if low.len() == 1 { "finding" } else { "findings" };
+    if !show {
+        return format!("\n{} {noun} with low confidence; --show-low-confidence to list them\n", low.len());
+    }
+    let lines: String = low.iter().map(|finding| format!("{}\n", finding_line(finding))).collect();
+    format!("\n{} {noun} with low confidence (they never fail a gate):\n{lines}", low.len())
 }
 
 /// The files a gate left out, one per line with its reason.
@@ -181,10 +197,23 @@ mod tests {
     }
 
     #[test]
+    fn low_confidence_findings_get_one_summary_line_and_are_listed_with_the_flag() {
+        let low = Finding { certainty: crate::domain::finding::Certainty::Low, ..finding(FindingSeverity::Error, Some("a.py"), Some(3), None) };
+        let passed = GateResult { findings: GateFindings::of(vec![low.clone(), low]), ..GateResult::new("ward", GateStatus::Passed) };
+        let without = summary(&report(vec![passed.clone()]), SeverityThreshold::Warning, false, None);
+        assert!(without.ends_with("\n2 findings with low confidence; --show-low-confidence to list them\n"), "{without}");
+        assert!(!without.contains("a.py:3"), "{without}");
+        let with = summary(&report(vec![passed]), SeverityThreshold::Warning, true, None);
+        assert!(with.contains("2 findings with low confidence (they never fail a gate):\n  error a.py:3 ward:python/x msg\n"), "{with}");
+        let none = summary(&report(vec![GateResult::new("ward", GateStatus::Passed)]), SeverityThreshold::Warning, false, None);
+        assert!(!none.contains("low confidence"), "{none}");
+    }
+
+    #[test]
     fn the_summary_lists_the_files_a_gate_did_not_analyse() {
         let skipped = vec![crate::domain::gate::SkippedFile { path: "dist/app.min.js".to_owned(), reason: "minified" }];
         let passed = GateResult { skipped_files: skipped, ..GateResult::new("ward", GateStatus::Passed) };
-        let text = summary(&report(vec![passed]), SeverityThreshold::Warning, None);
+        let text = summary(&report(vec![passed]), SeverityThreshold::Warning, false, None);
         assert!(text.ends_with(": not analysed\n• dist/app.min.js (minified)\nTo analyse one, name it: ward check --gate ward --path dist/app.min.js\n"), "{text}");
     }
 
@@ -199,7 +228,7 @@ mod tests {
             column,
             help_uri: None,
             path: Vec::new(),
-            confidence: None,
+            flow_confidence: None, certainty: crate::domain::finding::Certainty::High,
             assumptions: Vec::new(),
         }
     }
@@ -235,7 +264,7 @@ mod tests {
     fn learning_prompts_follow_the_tally() {
         let prompt = crate::domain::learning::LearningPrompt { key: "ruff:E501".to_owned(), gate: "ruff".to_owned(), rule: "E501".to_owned(), occurrences: 3, summary: "long".to_owned() };
         let outcome = LearningOutcome { prompts: vec![prompt.clone()], ..LearningOutcome::default() };
-        let text = summary(&report(vec![GateResult::new("ok", GateStatus::Passed)]), SeverityThreshold::Warning, Some(&outcome));
+        let text = summary(&report(vec![GateResult::new("ok", GateStatus::Passed)]), SeverityThreshold::Warning, false, Some(&outcome));
         assert!(text.ends_with(&format!("skipped\n\nLearning\n• {} (3 occurrences): {}\n", gate_definitions::display_name("ruff"), prompt.instruction())), "{text}");
     }
 
@@ -245,7 +274,7 @@ mod tests {
         assert_eq!(gate_line(&counted), "✗ fmt — 2 errors");
         let vulnerabilities = GateResult { summary: Some("db of today".to_owned()), ..GateResult::new("v", GateStatus::Passed).with_type("vulnerabilities") };
         assert_eq!(gate_line(&vulnerabilities), "✓ v — db of today");
-        let text = summary(&report(vec![counted, GateResult::new("ok", GateStatus::Passed)]), SeverityThreshold::Warning, None);
+        let text = summary(&report(vec![counted, GateResult::new("ok", GateStatus::Passed)]), SeverityThreshold::Warning, false, None);
         assert!(text.contains("1 passed · 1 failed · 0 skipped (2 errors · 1 warnings)\n"), "{text}");
     }
 
@@ -254,7 +283,7 @@ mod tests {
         let mut items: Vec<Finding> = (1..=3).map(|n| finding(FindingSeverity::Error, Some("a.py"), Some(n), Some(1))).collect();
         items.push(finding(FindingSeverity::Note, Some("a.py"), Some(9), Some(1)));
         let failed = GateResult { findings: GateFindings::of(items).with_limit(2), ..GateResult::new("ward", GateStatus::Failed) };
-        let text = summary(&report(vec![failed]), SeverityThreshold::Warning, None);
+        let text = summary(&report(vec![failed]), SeverityThreshold::Warning, false, None);
         let expected = "\nCommand:\n\n  error a.py:1:1 ward:python/x msg\n  error a.py:2:1 ward:python/x msg\n  … 1 more\n  (1 below --severity warning; --severity info shows them)\n";
         assert!(text.ends_with(expected), "{text}");
     }
@@ -268,7 +297,7 @@ mod tests {
             prerequisite: Some(Prerequisite { executable: "tool".to_owned(), remediation: "Install tool.".to_owned() }),
             ..GateResult::new("g", GateStatus::Failed)
         };
-        let text = summary(&report(vec![GateResult::new("ok", GateStatus::Passed), failed]), SeverityThreshold::Warning, None);
+        let text = summary(&report(vec![GateResult::new("ok", GateStatus::Passed), failed]), SeverityThreshold::Warning, false, None);
         assert_eq!(
             text,
             "\nQuality Gate: FAILED\n1 passed · 1 failed · 0 skipped\n\nCommand:\ntool --x\nInstall tool.\n\nLast 2 lines of stdout:\na\nb\n"
@@ -286,7 +315,7 @@ mod tests {
 
     #[test]
     fn a_passing_report_has_no_details_and_the_header_names_the_version() {
-        let text = summary(&report(vec![GateResult::new("ok", GateStatus::Passed)]), SeverityThreshold::Info, None);
+        let text = summary(&report(vec![GateResult::new("ok", GateStatus::Passed)]), SeverityThreshold::Info, false, None);
         assert_eq!(text, "\nQuality Gate: PASSED\n1 passed · 0 failed · 0 skipped\n");
         assert_eq!(header("1.2.3"), "Ward 1.2.3\n\n");
     }

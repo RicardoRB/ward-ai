@@ -1,6 +1,6 @@
 //! What a rule match and a run produce.
 use super::RuleCapability;
-use ward_analysis_api::domain::ir::{AnalysisFinding, Confidence, FlowStep, Span};
+use ward_analysis_api::domain::ir::{AnalysisFinding, Certainty, Confidence, FlowStep, Span};
 
 /// One place where a rule matched.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,6 +15,8 @@ pub struct RuleMatch {
     pub confidence: Option<Confidence>,
     /// The steps of the flow that were assumed, not proved.
     pub assumptions: Vec<String>,
+    /// How sure the rule is; `Low` when it cannot decide, such as an unknown type.
+    pub certainty: Certainty,
 }
 
 impl RuleMatch {
@@ -27,7 +29,14 @@ impl RuleMatch {
             path: Vec::new(),
             confidence: None,
             assumptions: Vec::new(),
+            certainty: Certainty::High,
         }
+    }
+
+    /// The same match, reported with `certainty`.
+    #[must_use]
+    pub fn with_certainty(self, certainty: Certainty) -> Self {
+        Self { certainty, ..self }
     }
 }
 
