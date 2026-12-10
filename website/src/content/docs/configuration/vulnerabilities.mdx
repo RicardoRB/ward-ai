@@ -65,6 +65,29 @@ A finding names the package, the installed version, the advisory id and its alia
 and the first fixed version above the installed one. Advisories that share an id or alias are one
 finding. Findings are ordered by package name, version and advisory id.
 
+The message ends with a bracket that says where the package comes from, so a runtime finding and
+a test-only one no longer read the same:
+
+```text
+log4j-core 2.14.0 is affected by CVE-2021-44228 (critical); fixed in 2.15.0: ... [shipped (runtime); configuration runtimeClasspath; subproject :core]
+junit 4.12 is affected by CVE-2020-15250 (moderate); fixed in 4.13.1: ... [test scope, not shipped; configuration testRuntimeClasspath]
+```
+
+The first part is the scope: `shipped (runtime)`, `test scope, not shipped`, `compile only, not
+shipped` (Gradle `compileOnly`, Maven `provided`) or `build tooling, not shipped` (annotation
+processors). Maven reports its scope this way (`compile` and `runtime` are shipped). For Gradle the
+bracket also names the configuration that resolved the package (`runtimeClasspath`,
+`testCompileClasspath`, ...) and, for a subproject, the subproject by its project path (`:core`).
+Other builds name a module by its folder (`module packages/web`). When a package is used in several
+modules or scopes, the report shows the widest scope (a package shipped in one module and tested in
+another is `shipped`), with the module and the configurations of that use. The text and JSON reports
+carry the same message. Tool configurations of the build itself (the Gradle plugin classpath, for
+example) are not scanned.
+
+A Gradle finding points at the build file that declares the package. A subproject without a build
+file of its own, configured from the root build script, points at the root `build.gradle(.kts)`, or
+at the root `settings.gradle(.kts)` when the root has no build script.
+
 Severity is the `database_specific.severity` label of the advisory. Without a label, Ward computes the
 base score of the CVSS v3.x vector. A CVSS v4-only advisory has severity `unknown`, and a base score of
 0.0 has no severity and is not reported.
