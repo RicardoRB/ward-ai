@@ -2,12 +2,13 @@
 //! lambda, and one marker graph for each supertype a type names.
 
 use super::accesses::Accesses;
-use super::fields::{Field, merged};
-use super::guards::Guards;
+use super::fields::{Field, merged, of};
+use super::guards::{Guards, string_constants};
 use super::lowering::BodyLowering;
 use super::sites::JavaSites;
 use super::syntax::{all_of, child_of, first_of, parts, text};
 use super::types::TypeNames;
+use std::collections::HashSet;
 use std::rc::Rc;
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, BasicBlock, ControlFlowGraph, FindingDetail, SourceUnit,
@@ -33,6 +34,7 @@ impl ControlFlowLowering for JavaControlFlow {
         let mut collector = Collector {
             unit,
             types: TypeNames::of(tree),
+            constants: Rc::new(constants(tree)),
             graphs: Vec::new(),
             failures: Vec::new(),
         };
@@ -44,9 +46,25 @@ impl ControlFlowLowering for JavaControlFlow {
     }
 }
 
+/// The `Type.NAME` of the string constants that the types of the file declare.
+fn constants(node: &SyntaxNode) -> HashSet<String> {
+    let mut found = HashSet::new();
+    if TYPES.contains(&node.kind.as_str()) {
+        let name = first_of(&parts(node), "identifier")
+            .map(text)
+            .unwrap_or_default();
+        found.extend(string_constants(&name, &of(node)));
+    }
+    for child in &node.children {
+        found.extend(constants(child));
+    }
+    found
+}
+
 struct Collector<'a> {
     unit: &'a SourceUnit,
     types: TypeNames,
+    constants: Rc<HashSet<String>>,
     graphs: Vec<ControlFlowGraph>,
     failures: Vec<AnalysisFinding>,
 }
@@ -144,7 +162,7 @@ impl Collector<'_> {
         ));
         sites.shadowed_by(&[parameters, Some(node)]);
         sites.json_response(super::responses::is_json(node));
-        match BodyLowering::new(accesses, sites, Guards::new(fields))
+        match BodyLowering::new(accesses, sites, Guards::new(fields, &self.constants))
             .lower(name, parameters, node, node.span)
         {
             Ok(graph) => self.graphs.push(graph),

@@ -169,3 +169,80 @@ class Allowed {
     }
   }
 }
+
+class Names {
+  static final String BILL = "bill";
+}
+
+// Named constants, enum labels, a switch expression and a ternary also fix the value.
+class Constants {
+  static final String BILL = "bill";
+  static final String INVOICE = "invoice";
+
+  enum Kind { FIRST, SECOND }
+
+  File named(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (BILL.equals(biz) || biz.equals(INVOICE)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File qualified(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (Names.BILL.equals(biz)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File listed(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (Set.of(BILL, INVOICE, "other").contains(biz)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File switchOnNames(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    switch (biz) {
+      case BILL:
+      case INVOICE:
+        return new File("/data/upload/" + biz);
+      default:
+        return null;
+    }
+  }
+
+  File switchOnEnum(HttpServletRequest request) {
+    Kind kind = Kind.valueOf(request.getParameter("kind"));
+    switch (kind) {
+      case FIRST:
+        return new File("/data/upload/" + kind);
+      default:
+        return null;
+    }
+  }
+
+  File switchValue(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    return switch (biz) {
+      case "bill", "invoice" -> new File("/data/upload/" + biz);
+      default -> null;
+    };
+  }
+
+  File ternary(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    return "bill".equals(biz) ? new File("/data/upload", biz) : null;
+  }
+
+  File assignedTernary(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    File found = null;
+    found = BILL.equals(biz) ? new File("/data/upload", biz) : null;
+    return found;
+  }
+}

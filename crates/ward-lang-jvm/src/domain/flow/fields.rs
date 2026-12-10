@@ -20,7 +20,7 @@ pub(super) fn merged(outer: &[Field], type_node: &SyntaxNode) -> Vec<Field> {
     fields
 }
 
-fn of(type_node: &SyntaxNode) -> Vec<Field> {
+pub(super) fn of(type_node: &SyntaxNode) -> Vec<Field> {
     let mut found = Vec::new();
     if let Some(body) = first_of(&parts(type_node), "classBody") {
         for member in all_of(&parts(body), "classBodyDeclaration") {

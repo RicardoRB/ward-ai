@@ -1,7 +1,7 @@
 //! `switch` statements and expressions: one entry block per clause, falling through unless the
 //! clause uses an arrow.
 
-use super::guards::constant_labels;
+use super::guards::constant_clause;
 use super::lowering::{BodyLowering, Lowered};
 use super::syntax::{all_of, child_of, may_throw, parts, text, unwrap};
 use ward_analysis_api::domain::ir::{FlowEdgeKind, SyntaxNode};
@@ -16,15 +16,6 @@ const CLAUSES: [&str; 3] = [
 
 fn has_text(clause: &SyntaxNode, wanted: &str) -> bool {
     parts(clause).into_iter().any(|part| text(part) == wanted)
-}
-
-/// The labels of a clause: its `case` lines, up to its statements or its rule outcome.
-fn labels(clause: &SyntaxNode) -> String {
-    parts(clause)
-        .into_iter()
-        .take_while(|part| part.kind != "switchRuleOutcome" && part.kind != "blockStatement")
-        .map(text)
-        .collect()
 }
 
 impl BodyLowering {
@@ -49,7 +40,7 @@ impl BodyLowering {
                     .edge(self.flow.current(), entry, FlowEdgeKind::Normal);
             }
             self.flow.move_to(entry);
-            constant = constant_labels(&labels(clause)) && (!falls_in || constant);
+            constant = constant_clause(clause) && (!falls_in || constant);
             if constant {
                 self.record_selector(selector);
             }

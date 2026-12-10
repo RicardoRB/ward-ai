@@ -22,7 +22,7 @@ pub(super) struct BodyLowering {
     pub(super) flow: ControlFlowBuilder,
     pub(super) accesses: Rc<Accesses>,
     sites: Rc<dyn FlowSites>,
-    guards: Guards,
+    pub(super) guards: Guards,
 }
 
 struct SharedSites(Rc<dyn FlowSites>);
@@ -218,7 +218,7 @@ impl BodyLowering {
 
     /// Writes clean the value that `condition` fixes to constants when it evaluates to `when`, at
     /// the start of the branch that it leads to.
-    fn record_fixed(&mut self, condition: &SyntaxNode, when: bool) {
+    pub(super) fn record_fixed(&mut self, condition: &SyntaxNode, when: bool) {
         let local = |name: &str| self.accesses.is_local(name);
         let Some(name) = self.guards.fixed(condition, when, &local).filter(|n| local(n)) else {
             return;

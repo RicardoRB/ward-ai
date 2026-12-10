@@ -145,3 +145,43 @@ class NotAllowed {
     }
   }
 }
+
+// Near variants of the constants in passing.java.
+class NotConstants {
+  static String folder = "bill";
+  static final String BILL = "bill";
+
+  File nonFinalField(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (folder.equals(biz)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File listWithAVariable(HttpServletRequest request, String other) {
+    String biz = request.getParameter("biz");
+    if (Set.of(BILL, other).contains(biz)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File switchValueWithDefault(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    return switch (biz) {
+      case "bill" -> new File("/data/upload");
+      default -> new File("/data/other/" + biz);
+    };
+  }
+
+  File ternaryElse(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    return BILL.equals(biz) ? null : new File("/data/upload", biz);
+  }
+
+  File ternaryBothBranches(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    return BILL.equals(biz) ? new File("/data/upload", biz) : new File("/data/other", biz);
+  }
+}
