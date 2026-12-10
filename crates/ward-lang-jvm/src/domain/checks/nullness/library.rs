@@ -4,6 +4,7 @@
 //! known; any other receiver is left alone.
 use super::flow::{Call, call};
 use super::model::{Method, Type};
+use super::regex_group;
 use super::syntax::{self, first, scan};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
@@ -107,7 +108,11 @@ pub(super) fn nullable(expression: &SyntaxNode, ty: &Type<'_>, method: &Method<'
         return false;
     }
     receiver_type(&found.receiver, ty, method)
-        .is_some_and(|receiver| returns_null(&receiver, &found) && !checked(&found, method))
+        .is_some_and(|receiver| {
+            returns_null(&receiver, &found)
+                && !checked(&found, method)
+                && !regex_group::required(&found, ty, method)
+        })
 }
 
 fn returns_null(receiver: &str, call: &Call<'_>) -> bool {
