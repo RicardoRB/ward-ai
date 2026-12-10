@@ -156,14 +156,39 @@ jobs:
           echo "caught $caught of $total"
           test $((caught + timeout)) -ge $(( (total * 60 + 99) / 100 ))
 
-  # The Python rules over the pinned corpora (the sources are only unpacked, never committed),
-  # compared with the committed per-rule counts of testdata/benchmark.
+  # The rules over the pinned corpora (the sources are only unpacked, never committed), compared with the
+  # committed per-rule counts of testdata/benchmark. One job per language: each fetches only its own archive
+  # groups and runs only its own test, so a rule change fails only the language it changes. To add a language
+  # (Kotlin, TypeScript, JavaScript, Rust), add a row: `groups` are the `archives.txt` groups to fetch and `run`
+  # is the corpus test command, with its WARD_CORPUS_* variable in front.
   corpus:
-    name: corpus comparisons
-    # Release pull requests into main and pushes to main only: a work branch would pay up to 90 minutes per push.
+    name: corpus ${{ matrix.name }}
+    # Release pull requests into main and pushes to main only: a work branch would pay for every corpus on every push.
     if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: python
+            groups: python flask
+            run: WARD_CORPUS_PYTHON=1 cargo test --locked -p ward-lang-python --test python_fixtures
+          - name: java
+            groups: java
+            run: WARD_CORPUS_JAVA=1 cargo test --locked --release -p ward-lang-jvm --test java_corpus
+          - name: swift
+            groups: swift
+            run: WARD_CORPUS_SWIFT=1 cargo test --locked --release -p ward-lang-swift --test swift_corpus
+          - name: node
+            groups: got juice
+            run: WARD_CORPUS_GOT=1 WARD_CORPUS_JUICE_SHOP=1 cargo test --locked --release -p ward-cli --test node_corpus
+          - name: csharp
+            groups: csharp
+            run: WARD_CORPUS_CSHARP=1 cargo test --locked --release -p ward-lang-csharp --test csharp_fixtures corpora
+          - name: rust
+            groups: rust
+            run: ln -sfn "$CORPUS/out/rust" target/rust-corpus && cargo test --locked --release -p ward-lang-rust --test rust_fixtures corpus
     env:
       CORPUS: ${{ github.workspace }}/target/corpus
     steps:
@@ -177,36 +202,15 @@ jobs:
             ~/.cargo/git
             target
             !target/corpus
-          key: rust-corpus-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: rust-corpus-${{ matrix.name }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - name: Archive cache (by pinned hash)
         uses: actions/cache@v4
         with:
           path: target/corpus/cache
-          key: corpus-archives-${{ hashFiles('testdata/corpus/archives.txt') }}
+          key: corpus-archives-${{ matrix.name }}-${{ hashFiles('testdata/corpus/archives.txt') }}
       - name: Fetch the pinned archives (sha-256 checked)
         run: >-
           sh testdata/corpus/fetch-corpora.sh
-          testdata/corpus/archives.txt "$CORPUS/cache" "$CORPUS/out"
-      - name: Corpus tests
-        env:
-          WARD_CORPUS_PYTHON: '1'
-        run: cargo test --locked -p ward-lang-python --test python_fixtures
-      - name: Java corpus
-        env:
-          WARD_CORPUS_JAVA: '1'
-        run: cargo test --locked --release -p ward-lang-jvm --test java_corpus
-      - name: Swift corpus
-        env:
-          WARD_CORPUS_SWIFT: '1'
-        run: cargo test --locked --release -p ward-lang-swift --test swift_corpus
-      - name: TypeScript and JavaScript corpora
-        env:
-          WARD_CORPUS_GOT: '1'
-          WARD_CORPUS_JUICE_SHOP: '1'
-        run: cargo test --locked --release -p ward-cli --test node_corpus
-      - name: C# corpus
-        env:
-          WARD_CORPUS_CSHARP: '1'
-        run: cargo test --locked --release -p ward-lang-csharp --test csharp_fixtures corpora
-      - name: Rust corpus
-        run: cargo test --locked --release -p ward-lang-rust --test rust_fixtures corpus
+          testdata/corpus/archives.txt "$CORPUS/cache" "$CORPUS/out" "${{ matrix.groups }}"
+      - name: Corpus test
+        run: ${{ matrix.run }}
