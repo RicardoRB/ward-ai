@@ -68,10 +68,8 @@ jobs:
           distribution: temurin
           java-version: '25.0.5'
 
-      - name: Toolchains (branch coverage needs nightly)
-        run: |
-          rustup show active-toolchain || rustup toolchain install
-          rustup toolchain install nightly --profile minimal --component llvm-tools-preview
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
 
       - uses: actions/cache@v4
         with:
@@ -81,9 +79,6 @@ jobs:
             ~/.cargo/bin
             target
           key: rust-quality-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-
-      - name: Install cargo-llvm-cov and cargo-mutants
-        run: cargo install --locked cargo-llvm-cov cargo-mutants@27.1.0
 
       # The gates of ward.toml call `ward` themselves (ward-rust, sbom, licenses-notice).
       - name: Build Ward from these sources
@@ -108,7 +103,12 @@ jobs:
       - name: Run quality gates
         env:
           WARD_JOBS: auto
-        run: ward check --profile ci --format sarif --output target/ward.sarif
+        # The tests, coverage and mutation gates run in rust.yml, on three systems and with mutation
+        # sharded over the changed lines; here `cargo mutants --workspace` alone ran into the 6 h limit.
+        run: |
+          gates=$(python3 -c 'import tomllib; c = tomllib.load(open("ward.toml", "rb"))["checks"]; print(",".join(k for k, v in c.items() if v.get("enabled", True) and "ci" in v.get("profiles", []) and k not in {"cargo-test", "rust-coverage", "cargo-mutants"}))')
+          echo "gates: $gates"
+          ward check --gate "$gates" --format sarif --output target/ward.sarif
 
       # Fork tokens cannot write security events; no file means Ward could not run at all.
       - name: Upload SARIF to code scanning
