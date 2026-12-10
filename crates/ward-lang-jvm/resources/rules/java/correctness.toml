@@ -1059,8 +1059,11 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["methodDeclaration"]
-text = '(?:int|long|short|byte|char|Integer|Long)(\w+)[=;,)][\s\S]*return\1(?:\+\+|--);'
+kinds = ["expression"]
+text = '^\w+(?:\+\+|--)$'
+parent = ["statement"]
+parent-text = '^return'
+scope-text = '(?<![\w.])(?:int|long|short|byte|char|Integer|Long)%name%[=;,)]'
 message = "the increment of a local variable in a return statement is lost"
 '''
 
