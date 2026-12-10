@@ -107,7 +107,14 @@ impl Problems {
             return None;
         }
         let (kind, value) = constraint?;
-        Some(ArchitectureRule { name: name?, select: select?, kind, value, because: because?, allow_empty })
+        let rule = ArchitectureRule { name: name?, select: select?, kind, value, because: because?, allow_empty };
+        let unbound = rule.unbound_captures();
+        if !unbound.is_empty() {
+            let names: Vec<String> = unbound.iter().map(|name| format!("{{{name}}}")).collect();
+            self.at(&label, kind.key(), &format!("{} not captured by select; capture a name in select paths or directories before using it", names.join(", ")));
+            return None;
+        }
+        Some(rule)
     }
 
     fn constraint(&mut self, table: &Table, label: &str) -> Option<(ConstraintKind, ConstraintValue)> {
@@ -220,6 +227,16 @@ mod tests {
         let rule = &file.rules[0];
         assert_eq!((rule.name.as_str(), rule.kind, rule.allow_empty), ("domain-is-pure", ConstraintKind::MustNotDependOn, false));
         assert_eq!(rule.target().map(|target| target.external.clone()), Some(vec!["org.springframework".to_owned()]));
+    }
+
+    #[test]
+    fn a_capture_of_the_selector_is_read_and_one_the_selector_lacks_is_refused() {
+        let ok = "version = 1\n[[rule]]\nname = \"r\"\nselect = { paths = [\"app/{feature}/**\"] }\nonly-accessed-by = { paths = [\"app/{feature}/**\"] }\nbecause = \"{feature}\"\n";
+        assert!(problems(ok).is_empty());
+        let bad = ok.replace("only-accessed-by = { paths = [\"app/{feature}/**\"] }", "only-accessed-by = { paths = [\"app/{feature}/{other}/**\"] }");
+        assert_eq!(problems(&bad), ["ward-architecture.toml: rule 'r' only-accessed-by: {other} not captured by select; capture a name in select paths or directories before using it"]);
+        let name = ok.replace("only-accessed-by = { paths = [\"app/{feature}/**\"] }", "file-name = \"{nope}*.java\"");
+        assert_eq!(problems(&name).len(), 1);
     }
 
     #[test]

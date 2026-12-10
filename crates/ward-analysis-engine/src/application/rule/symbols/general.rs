@@ -2,8 +2,8 @@
 //! `DependencyArchitectureRule`, `NamingArchitectureRule` and `LocationArchitectureRule` report
 //! them, and the rules that cannot be evaluated (`ArchitectureRuleCheck`).
 
-use crate::domain::rule::architecture::{self, ArchitectureRule, ConstraintKind, ConstraintValue, DEPENDENCIES, LOCATION, NAMING};
-use crate::domain::rule::{exclude_glob, RuleDefinition, RuleExecutionError};
+use crate::domain::rule::architecture::{self, ArchitectureRule, ArchitectureSelector, Bindings, ConstraintKind, ConstraintValue, DEPENDENCIES, LOCATION, NAMING};
+use crate::domain::rule::{exclude_glob, substitute_captures, RuleDefinition, RuleExecutionError};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, DependencyEdge, FileSummary, FindingDetail, Reference, SourceUnit};
 
@@ -49,45 +49,81 @@ pub(super) fn errors(rule: &RuleDefinition, project: &ProjectView) -> Vec<RuleEx
 fn matches(rule: &ArchitectureRule, project: &ProjectView) -> Vec<(String, (usize, usize), String)> {
     match (&rule.value, rule.kind) {
         (ConstraintValue::FileName(glob), _) => naming(rule, glob, project),
-        (ConstraintValue::Target(target), ConstraintKind::MustBeIn) => {
-            selected(rule, project).filter(|path| !target.matches(path)).map(|path| (path.to_owned(), (1, 1), rule.message(&format!("{path} is not in the expected location")))).collect()
-        }
+        (ConstraintValue::Target(target), ConstraintKind::MustBeIn) => selected(rule, project)
+            .filter(|(path, values)| !target.bound(values).matches(path))
+            .map(|(path, values)| (path.to_owned(), (1, 1), rule.message(&format!("{path} is not in the expected location"), &values)))
+            .collect(),
         (ConstraintValue::Target(_), _) => dependencies(rule, project),
     }
 }
 
-fn selected<'a>(rule: &'a ArchitectureRule, project: &'a ProjectView) -> impl Iterator<Item = &'a str> {
-    project.sources.keys().copied().filter(|path| rule.select.matches(path))
+/// The selected files with the captures of each.
+fn selected<'a>(rule: &'a ArchitectureRule, project: &'a ProjectView) -> impl Iterator<Item = (&'a str, Bindings)> {
+    project.sources.keys().copied().filter_map(|path| Some((path, rule.select.captured(path)?)))
 }
 
 fn naming(rule: &ArchitectureRule, glob: &str, project: &ProjectView) -> Vec<(String, (usize, usize), String)> {
-    let Ok(name) = exclude_glob(glob) else { return Vec::new() };
     selected(rule, project)
-        .filter(|path| !name.is_match(path.rsplit('/').next().unwrap_or(path)))
-        .map(|path| (path.to_owned(), (1, 1), rule.message(&format!("{path} does not match the name {glob}"))))
+        .filter_map(|(path, values)| {
+            let name = exclude_glob(&substitute_captures(glob, &values)).ok()?;
+            let matched = name.is_match(path.rsplit('/').next().unwrap_or(path));
+            (!matched).then(|| (path.to_owned(), (1, 1), rule.message(&format!("{path} does not match the name {}", substitute_captures(glob, &values)), &values)))
+        })
         .collect()
+}
+
+/// The problem of one edge under the rule, with the captures that fill `because`: none when the
+/// edge keeps the rule.
+fn edge_problem(rule: &ArchitectureRule, target: &ArchitectureSelector, edge: &DependencyEdge) -> Option<(String, Bindings)> {
+    let (from, to) = (rule.select.captured(&edge.from), rule.select.captured(&edge.to));
+    match rule.kind {
+        ConstraintKind::MustNotDependOn => {
+            let own = from?;
+            target.bound(&own).matches(&edge.to).then(|| (format!("{} must not depend on {}", edge.from, edge.to), own))
+        }
+        ConstraintKind::MayOnlyDependOn => {
+            let own = from?;
+            (to.as_ref() != Some(&own) && !target.bound(&own).matches(&edge.to)).then(|| (format!("{} may not depend on {}", edge.from, edge.to), own))
+        }
+        _ => {
+            let own = to?;
+            (from.as_ref() != Some(&own) && !target.bound(&own).matches(&edge.from)).then(|| (format!("{} may not be accessed by {}", edge.to, edge.from), own))
+        }
+    }
+}
+
+/// `problem` followed by the captures of both files, when the selector captures anything.
+fn naming_both(rule: &ArchitectureRule, edge: &DependencyEdge, problem: &str, own: &Bindings) -> String {
+    if own.is_empty() {
+        return problem.to_owned();
+    }
+    let shown = |values: &Bindings| values.iter().map(|(name, value)| format!("{name} {value}")).collect::<Vec<_>>().join(", ");
+    let other_path = if rule.kind == ConstraintKind::OnlyAccessedBy { &edge.from } else { &edge.to };
+    let other = rule.select.bindings_of(other_path).filter(|values| !values.is_empty());
+    let mut text = format!("{problem} ({}", shown(own));
+    if let Some(values) = other {
+        text.push_str(&format!("; the other file is in {}", shown(&values)));
+    }
+    text.push(')');
+    text
 }
 
 fn dependencies(rule: &ArchitectureRule, project: &ProjectView) -> Vec<(String, (usize, usize), String)> {
     let Some(target) = rule.target() else { return Vec::new() };
-    let (from_in, to_in) = (|edge: &DependencyEdge| rule.select.matches(&edge.from), |edge: &DependencyEdge| rule.select.matches(&edge.to));
     let mut found: Vec<(String, (usize, usize), String)> = project
         .edges
         .iter()
         .filter_map(|edge| {
-            let problem = match rule.kind {
-                ConstraintKind::MustNotDependOn => (from_in(edge) && target.matches(&edge.to)).then(|| format!("{} must not depend on {}", edge.from, edge.to)),
-                ConstraintKind::MayOnlyDependOn => (from_in(edge) && !to_in(edge) && !target.matches(&edge.to)).then(|| format!("{} may not depend on {}", edge.from, edge.to)),
-                _ => (to_in(edge) && !from_in(edge) && !target.matches(&edge.from)).then(|| format!("{} may not be accessed by {}", edge.to, edge.from)),
-            } ?;
-            Some((edge.from.clone(), (edge.reference.span.start_line(), edge.reference.span.start_column()), rule.message(&problem)))
+            let (problem, own) = edge_problem(rule, target, edge)?;
+            let message = rule.message(&naming_both(rule, edge, &problem, &own), &own);
+            Some((edge.from.clone(), (edge.reference.span.start_line(), edge.reference.span.start_column()), message))
         })
         .collect();
     if !target.external.is_empty() {
-        for (file, references) in project.unresolved.iter().filter(|(file, _)| rule.select.matches(file)) {
-            for reference in references {
+        for (file, values) in selected(rule, project) {
+            for reference in project.unresolved.get(file).into_iter().flatten() {
                 if let Some(name) = imported_name(&reference.specifier).filter(|name| target.matches_external(name)) {
-                    found.push(((*file).to_owned(), (reference.span.start_line(), reference.span.start_column()), rule.message(&format!("{file} must not depend on {name}"))));
+                    found.push((file.to_owned(), (reference.span.start_line(), reference.span.start_column()), rule.message(&format!("{file} must not depend on {name}"), &values)));
                 }
             }
         }
@@ -97,12 +133,17 @@ fn dependencies(rule: &ArchitectureRule, project: &ProjectView) -> Vec<(String, 
 
 fn error(rule: &ArchitectureRule, project: &ProjectView) -> Option<RuleExecutionError> {
     let failure = |reason: String| RuleExecutionError { rule_id: Some(rule.kind.rule_id().to_owned()), path: None, reason };
-    let files: Vec<&str> = selected(rule, project).collect();
+    let files: Vec<(&str, Bindings)> = selected(rule, project).collect();
     if files.is_empty() {
         return (!rule.allow_empty).then(|| failure(format!("rule '{}' selects no file", rule.name)));
     }
     let target = rule.target().filter(|_| rule.kind.reads_edges())?;
-    let related = files.into_iter().chain(project.sources.keys().copied().filter(|path| target.matches(path)));
+    let distinct: BTreeSet<&Bindings> = files.iter().map(|(_, values)| values).collect();
+    let related_targets = distinct.into_iter().flat_map(|values| {
+        let bound = target.bound(values);
+        project.sources.keys().copied().filter(move |path| bound.matches(path))
+    });
+    let related: Vec<&str> = files.iter().map(|(path, _)| *path).chain(related_targets).collect();
     let missing = related.into_iter().find(|path| !project.summarized.contains(path))?;
     let language = format!("{:?}", project.sources[missing]).to_uppercase();
     Some(failure(format!("rule '{}' cannot be evaluated: the run has no dependency edges for {language} files ({missing})", rule.name)))
@@ -124,7 +165,6 @@ fn imported_name(specifier: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::rule::architecture::ArchitectureSelector;
     use crate::domain::rule::RuleCapability;
     use ward_analysis_api::domain::ir::{AnalysisSeverity, Span};
 
@@ -168,6 +208,53 @@ mod tests {
         assert_eq!(accessed, ["shop/web/Api.java:3 r: shop/domain/Order.java may not be accessed by shop/web/Api.java, because why"]);
         let (outside, _) = run(&[rule(ConstraintKind::MayOnlyDependOn, ConstraintValue::Target(select(&["web"])))], &units, &summaries, &edges);
         assert_eq!(outside, ["shop/domain/Order.java:3 r: shop/domain/Order.java may not depend on shop/infrastructure/Db.java, because why"]);
+    }
+
+    fn captured_rule(kind: ConstraintKind, target: ArchitectureSelector) -> ArchitectureRule {
+        let strings = |items: &[&str]| items.iter().map(|item| (*item).to_owned()).collect::<Vec<_>>();
+        let select = ArchitectureSelector::new(strings(&["app/{feature}/**"]), Vec::new(), strings(&["**/port/in/**"]), Vec::new()).unwrap();
+        ArchitectureRule { name: "feature-internals".to_owned(), select, kind, value: ConstraintValue::Target(target), because: "{feature} is used through its ports".to_owned(), allow_empty: false }
+    }
+
+    fn captured_target(paths: &[&str]) -> ArchitectureSelector {
+        ArchitectureSelector::new(paths.iter().map(|item| (*item).to_owned()).collect(), Vec::new(), Vec::new(), Vec::new()).unwrap()
+    }
+
+    fn feature_project() -> (Vec<SourceUnit>, BTreeMap<String, FileSummary>, Vec<DependencyEdge>) {
+        let units = vec![unit("app/a/Service.java"), unit("app/b/Client.java"), unit("app/b/Other.java"), unit("app/a/port/in/Port.java"), unit("app/config/Wire.java"), unit("app/c/New.java")];
+        let summaries = units.iter().map(|u| (u.path().to_owned(), FileSummary::declarations(u.path(), Vec::new(), Vec::new(), Vec::new()))).collect();
+        let edge = |from: &str, to: &str| DependencyEdge { from: from.to_owned(), to: to.to_owned(), reference: reference(&format!("import:{to}"), 3) };
+        let edges = vec![edge("app/b/Client.java", "app/a/Service.java"), edge("app/b/Other.java", "app/b/Client.java"), edge("app/b/Client.java", "app/a/port/in/Port.java"), edge("app/config/Wire.java", "app/a/Service.java"), edge("app/c/New.java", "app/b/Client.java")];
+        (units, summaries, edges)
+    }
+
+    #[test]
+    fn a_captured_folder_name_is_reused_in_the_target_of_each_file() {
+        let (units, summaries, edges) = feature_project();
+        let target = captured_target(&["app/{feature}/**", "app/config/**"]);
+        let (found, failed) = run(&[captured_rule(ConstraintKind::OnlyAccessedBy, target)], &units, &summaries, &edges);
+        assert_eq!(
+            found,
+            [
+                "app/b/Client.java:3 feature-internals: app/a/Service.java may not be accessed by app/b/Client.java (feature a; the other file is in feature b), because a is used through its ports",
+                "app/c/New.java:3 feature-internals: app/b/Client.java may not be accessed by app/c/New.java (feature b; the other file is in feature c), because b is used through its ports",
+            ]
+        );
+        assert!(failed.is_empty(), "{failed:?}");
+    }
+
+    #[test]
+    fn the_other_constraints_substitute_the_capture_per_file_too() {
+        let (units, summaries, edges) = feature_project();
+        let (forbidden, _) = run(&[captured_rule(ConstraintKind::MustNotDependOn, captured_target(&["app/{feature}/Client.java"]))], &units, &summaries, &edges);
+        assert_eq!(forbidden, ["app/b/Other.java:3 feature-internals: app/b/Other.java must not depend on app/b/Client.java (feature b; the other file is in feature b), because b is used through its ports"]);
+        let (only, _) = run(&[captured_rule(ConstraintKind::MayOnlyDependOn, captured_target(&["app/config/**"]))], &units, &summaries, &edges);
+        assert!(only[0].contains("app/b/Client.java may not depend on app/a/Service.java (feature b; the other file is in feature a), because b is used"));
+        let (location, _) = run(&[captured_rule(ConstraintKind::MustBeIn, captured_target(&["app/{feature}/*.java"]))], &units, &summaries, &[]);
+        assert!(location.is_empty());
+        let named = ArchitectureRule { value: ConstraintValue::FileName("{feature}*.java".to_owned()), kind: ConstraintKind::FileName, ..captured_rule(ConstraintKind::FileName, captured_target(&["x"])) };
+        let (names, _) = run(&[named], &units, &summaries, &[]);
+        assert!(names.iter().any(|line| line.contains("app/b/Client.java does not match the name b*.java, because b is used")), "{names:?}");
     }
 
     #[test]
