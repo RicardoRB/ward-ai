@@ -98,7 +98,7 @@ Each `[[rule]]` table has these keys:
 |---|---|---|
 | `name` | yes | A name that is unique in the file. It starts every finding. |
 | `select` | yes | A selector: the files the rule is about. |
-| one constraint | yes, exactly one | `must-not-depend-on`, `may-only-depend-on`, `only-accessed-by`, `file-name` or `must-be-in`. |
+| one constraint | yes, exactly one | `must-not-depend-on`, `may-only-depend-on`, `only-accessed-by`, `file-name`, `must-be-in` or `unique-annotation-value`. |
 | `because` | yes | The reason. It ends every finding. |
 | `allow-empty` | no | `true` lets a rule that selects no file pass. Default `false`. |
 
@@ -130,6 +130,7 @@ Let S be the files that `select` picks and T the files of the constraint's selec
 | `only-accessed-by` | selector | a dependency into a file of S from a file in neither S nor T | `ward:architecture/dependencies` |
 | `file-name` | glob on the base name | a file of S whose name does not match | `ward:architecture/naming` |
 | `must-be-in` | selector | a file of S that T does not select | `ward:architecture/location` |
+| `unique-annotation-value` | table | a class of S whose annotation value another class of S also has, or whose value is unknown | `ward:architecture/unique-annotation-value` |
 
 A dependency finding sits at the import that creates the dependency, as the layer rule's does, and
 has severity `error`. A naming or location finding sits at the first line of the file. The rule id
@@ -141,6 +142,41 @@ The message is `<name>: <what is wrong>, because <reason>`, for example
 Dependencies are the edges between project files that the gate resolves. An import of a library is
 not an edge, so `may-only-depend-on` limits dependencies on project code only. To forbid a library,
 name it with `external`.
+
+## Unique annotation values
+
+`unique-annotation-value` reads the value of an annotation attribute on the Java and Kotlin classes
+of S and reports every class that shares a value with another class of S. The example is JPA: every
+table is mapped by exactly one entity.
+
+```toml
+[[rule]]
+name = "one-entity-per-table"
+select = { paths = ["src/main/**"] }
+unique-annotation-value = { annotation = "Table", attribute = "name", requires-annotation = "Entity", default-class-name = true }
+because = "two entities on one table write each other's rows"
+```
+
+| Key | Required | Meaning |
+|---|---|---|
+| `annotation` | yes | Simple name of the annotation that carries the value. The package is not compared, so `jakarta.persistence.Table` and `javax.persistence.Table` both match. |
+| `attribute` | no | The attribute read. Default `value`. |
+| `requires-annotation` | no | A second annotation the class must carry, here `Entity`. Without it a class is checked when it carries `annotation`. |
+| `default-class-name` | no | `true` identifies a checked class that has no `annotation`, no `attribute` or an empty value by its simple class name, as JPA names a table. Default `false`: such a class is not checked. |
+
+Each class that shares a value is reported at its name, with the value and every class that uses it:
+`one-entity-per-table: @Table(name) value "click" is used by 2 classes: ClickJpaEntity (a/ClickJpaEntity.java), ClickStatsEntity (b/ClickStatsEntity.java), because ...`.
+
+- The value is a string literal, a `+` concatenation, or a `static final String` (Java) or
+  `const val` (Kotlin) constant of the project, named bare, as `Constants.T`, fully qualified or by a
+  static import, and constants may refer to constants.
+- A value that is none of these, such as a method call or a Kotlin string template, is not skipped:
+  the class is reported as unknown, so that its uniqueness is not assumed.
+- Values compare as written, with case. Two classes in different packages with the same simple
+  name and no `@Table` have the same default name and are reported.
+- Classes and annotations are read from the text of the source, not from a type model: an annotation
+  is matched by its simple name, and a constant by its class's simple name.
+- Other languages are not read.
 
 ## External code
 

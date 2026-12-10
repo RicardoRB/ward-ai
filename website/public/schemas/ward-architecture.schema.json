@@ -59,7 +59,8 @@
         { "required": ["may-only-depend-on"] },
         { "required": ["only-accessed-by"] },
         { "required": ["file-name"] },
-        { "required": ["must-be-in"] }
+        { "required": ["must-be-in"] },
+        { "required": ["unique-annotation-value"] }
       ],
       "properties": {
         "name": {
@@ -91,6 +92,35 @@
         "must-be-in": {
           "description": "Reports every selected file that this selector does not select (ward:architecture/location).",
           "$ref": "#/$defs/selector"
+        },
+        "unique-annotation-value": {
+          "description": "Reports every selected Java or Kotlin class whose annotation value is also used by another selected class, and every class whose value cannot be resolved (ward:architecture/unique-annotation-value).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["annotation"],
+          "properties": {
+            "annotation": {
+              "description": "Simple name of the annotation that carries the value, such as Table. The package is not compared, so jakarta.persistence and javax.persistence both match.",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_$]+$"
+            },
+            "attribute": {
+              "description": "The attribute that holds the value. Default value.",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_$]+$",
+              "default": "value"
+            },
+            "requires-annotation": {
+              "description": "Another annotation the class must carry to be checked, such as Entity. Without it, a class is checked when it carries annotation.",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_$]+$"
+            },
+            "default-class-name": {
+              "description": "A checked class that has no annotation, no attribute or an empty value is identified by its simple class name, as JPA names a table.",
+              "type": "boolean",
+              "default": false
+            }
+          }
         },
         "because": {
           "description": "The reason, shown at the end of every finding.",

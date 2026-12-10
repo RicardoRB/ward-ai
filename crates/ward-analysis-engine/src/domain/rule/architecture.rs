@@ -12,6 +12,8 @@ pub const DEPENDENCIES: &str = "ward:architecture/dependencies";
 pub const NAMING: &str = "ward:architecture/naming";
 /// The rule of `must-be-in`.
 pub const LOCATION: &str = "ward:architecture/location";
+/// The rule of `unique-annotation-value`.
+pub const UNIQUENESS: &str = "ward:architecture/unique-annotation-value";
 
 /// The files a rule names: every listed kind must match, and an excluded path never does.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -91,11 +93,13 @@ pub enum ConstraintKind {
     FileName,
     /// `must-be-in`
     MustBeIn,
+    /// `unique-annotation-value`
+    UniqueAnnotationValue,
 }
 
 impl ConstraintKind {
     /// Every kind, in the order of the file's documentation.
-    pub const ALL: [Self; 5] = [Self::MustNotDependOn, Self::MayOnlyDependOn, Self::OnlyAccessedBy, Self::FileName, Self::MustBeIn];
+    pub const ALL: [Self; 6] = [Self::MustNotDependOn, Self::MayOnlyDependOn, Self::OnlyAccessedBy, Self::FileName, Self::MustBeIn, Self::UniqueAnnotationValue];
 
     /// The key of the kind in the file.
     #[must_use]
@@ -106,6 +110,7 @@ impl ConstraintKind {
             Self::OnlyAccessedBy => "only-accessed-by",
             Self::FileName => "file-name",
             Self::MustBeIn => "must-be-in",
+            Self::UniqueAnnotationValue => "unique-annotation-value",
         }
     }
 
@@ -121,6 +126,7 @@ impl ConstraintKind {
         match self {
             Self::FileName => NAMING,
             Self::MustBeIn => LOCATION,
+            Self::UniqueAnnotationValue => UNIQUENESS,
             _ => DEPENDENCIES,
         }
     }
@@ -139,6 +145,22 @@ pub enum ConstraintValue {
     Target(ArchitectureSelector),
     /// The glob a file name must match.
     FileName(String),
+    /// The annotation whose value must be unique among the selected classes.
+    UniqueAnnotation(UniqueAnnotation),
+}
+
+/// The constraint `unique-annotation-value`: among the selected classes, the value of an
+/// annotation's attribute is used by at most one class (JPA tables: `@Table(name)` of `@Entity`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UniqueAnnotation {
+    /// Simple name of the annotation that carries the value; its package is not compared.
+    pub annotation: String,
+    /// The attribute read, `value` when the file names none.
+    pub attribute: String,
+    /// Annotation a class must also carry to be checked; none means the class carries `annotation`.
+    pub requires: Option<String>,
+    /// Whether a checked class without the value is identified by its simple class name.
+    pub default_class_name: bool,
 }
 
 /// One `[[rule]]` of the file.
@@ -170,7 +192,7 @@ impl ArchitectureRule {
     pub const fn target(&self) -> Option<&ArchitectureSelector> {
         match &self.value {
             ConstraintValue::Target(target) => Some(target),
-            ConstraintValue::FileName(_) => None,
+            ConstraintValue::FileName(_) | ConstraintValue::UniqueAnnotation(_) => None,
         }
     }
 }
@@ -194,6 +216,7 @@ fn line(rule: &ArchitectureRule) -> String {
     let value = match &rule.value {
         ConstraintValue::Target(target) => selector(target),
         ConstraintValue::FileName(glob) => escape(glob),
+        ConstraintValue::UniqueAnnotation(unique) => unique_line(unique),
     };
     [escape(&rule.name), escape(&rule.because), rule.allow_empty.to_string(), rule.kind.key().to_owned(), selector(&rule.select), value].join("\t")
 }
@@ -202,8 +225,21 @@ fn rule(line: &str) -> Option<ArchitectureRule> {
     let fields: Vec<&str> = line.split('\t').collect();
     let [name, because, allow_empty, kind, select, value] = fields[..] else { return None };
     let kind = ConstraintKind::of(kind)?;
-    let value = if kind == ConstraintKind::FileName { ConstraintValue::FileName(unescape(value)) } else { ConstraintValue::Target(parse_selector(value)?) };
+    let value = match kind {
+        ConstraintKind::FileName => ConstraintValue::FileName(unescape(value)),
+        ConstraintKind::UniqueAnnotationValue => ConstraintValue::UniqueAnnotation(parse_unique(value)?),
+        _ => ConstraintValue::Target(parse_selector(value)?),
+    };
     Some(ArchitectureRule { name: unescape(name), select: parse_selector(select)?, kind, value, because: unescape(because), allow_empty: allow_empty == "true" })
+}
+
+fn unique_line(unique: &UniqueAnnotation) -> String {
+    [escape(&unique.annotation), escape(&unique.attribute), unique.requires.as_deref().map(escape).unwrap_or_default(), unique.default_class_name.to_string()].join(";")
+}
+
+fn parse_unique(text: &str) -> Option<UniqueAnnotation> {
+    let [annotation, attribute, requires, default] = <[&str; 4]>::try_from(text.split(';').collect::<Vec<_>>()).ok()?;
+    Some(UniqueAnnotation { annotation: unescape(annotation), attribute: unescape(attribute), requires: (!requires.is_empty()).then(|| unescape(requires)), default_class_name: default == "true" })
 }
 
 fn selector(selector: &ArchitectureSelector) -> String {
@@ -261,6 +297,7 @@ mod tests {
         let select = ArchitectureSelector::new(strings(&["a,b;c"]), strings(&["domain"]), Vec::new(), Vec::new()).unwrap();
         let rules = vec![
             ArchitectureRule { name: "pure, %really%".to_owned(), select: select.clone(), kind: ConstraintKind::MustNotDependOn, value: ConstraintValue::Target(select.clone()), because: "tab\there".to_owned(), allow_empty: true },
+            ArchitectureRule { name: "unique".to_owned(), select: select.clone(), kind: ConstraintKind::UniqueAnnotationValue, value: ConstraintValue::UniqueAnnotation(UniqueAnnotation { annotation: "Table".to_owned(), attribute: "name".to_owned(), requires: Some("Entity".to_owned()), default_class_name: true }), because: "b".to_owned(), allow_empty: false },
             ArchitectureRule { name: "named".to_owned(), select, kind: ConstraintKind::FileName, value: ConstraintValue::FileName("*Service.java".to_owned()), because: "b".to_owned(), allow_empty: false },
         ];
         assert_eq!(decode(&encode(&rules)), rules);

@@ -2,7 +2,8 @@
 //! `DependencyArchitectureRule`, `NamingArchitectureRule` and `LocationArchitectureRule` report
 //! them, and the rules that cannot be evaluated (`ArchitectureRuleCheck`).
 
-use crate::domain::rule::architecture::{self, ArchitectureRule, ConstraintKind, ConstraintValue, DEPENDENCIES, LOCATION, NAMING};
+use super::unique_annotation;
+use crate::domain::rule::architecture::{self, ArchitectureRule, ConstraintKind, ConstraintValue, DEPENDENCIES, LOCATION, NAMING, UNIQUENESS};
 use crate::domain::rule::{exclude_glob, RuleDefinition, RuleExecutionError};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, DependencyEdge, FileSummary, FindingDetail, Reference, SourceUnit};
@@ -10,6 +11,7 @@ use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, Dependenc
 /// What the general rules read of a run: the source files with their language, the files that have
 /// a summary, the edges between them and the imports no edge resolves.
 pub(super) struct ProjectView<'a> {
+    units: &'a [SourceUnit],
     sources: BTreeMap<&'a str, AnalysisLanguage>,
     summarized: BTreeSet<&'a str>,
     edges: &'a [DependencyEdge],
@@ -21,13 +23,13 @@ impl<'a> ProjectView<'a> {
         let sources = units.iter().filter(|unit| unit.language() != AnalysisLanguage::OpenApi).map(|unit| (unit.path(), unit.language())).collect();
         let resolved: HashSet<&Reference> = edges.iter().map(|edge| &edge.reference).collect();
         let unresolved = summaries.iter().map(|(path, summary)| (path.as_str(), summary.imports.iter().filter(|import| !resolved.contains(import)).collect())).collect();
-        Self { sources, summarized: summaries.keys().map(String::as_str).collect(), edges, unresolved }
+        Self { units, sources, summarized: summaries.keys().map(String::as_str).collect(), edges, unresolved }
     }
 }
 
 /// Whether `rule` is one of the general architecture rules.
 pub(super) fn is_rule(rule: &RuleDefinition) -> bool {
-    [DEPENDENCIES, NAMING, LOCATION].contains(&rule.id())
+    [DEPENDENCIES, NAMING, LOCATION, UNIQUENESS].contains(&rule.id())
 }
 
 /// The findings of the architecture rules in `rule`'s body that its id reports.
@@ -52,6 +54,7 @@ fn matches(rule: &ArchitectureRule, project: &ProjectView) -> Vec<(String, (usiz
         (ConstraintValue::Target(target), ConstraintKind::MustBeIn) => {
             selected(rule, project).filter(|path| !target.matches(path)).map(|path| (path.to_owned(), (1, 1), rule.message(&format!("{path} is not in the expected location")))).collect()
         }
+        (ConstraintValue::UniqueAnnotation(unique), _) => unique_annotation::findings(rule, unique, project.units),
         (ConstraintValue::Target(_), _) => dependencies(rule, project),
     }
 }
