@@ -7,16 +7,17 @@ use ward_analysis_api::domain::ir::AnalysisLanguage;
 use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmLibrary, KotlinTypeFacts};
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_frontend::infrastructure::kotlin::KotlinFrontend;
-use ward_lang_jvm::infrastructure::types::{ClasspathLibrary, JdkImage};
+use crate::infrastructure::project::java_release;
+use ward_lang_jvm::infrastructure::types::{jdk_for_release, ClasspathLibrary};
 
-/// The Java and Kotlin type facts of a project over the JDK image, and over the jars of a
-/// `java-classpath` file when the check has one. Without a JDK image there are none, so the type
-/// rules are not run.
+/// The Java and Kotlin type facts of a project over the JDK image, as the release the project
+/// compiles for declares the JDK classes, and over the jars of a `java-classpath` file when the
+/// check has one. Without a JDK image there are none, so the type rules are not run.
 pub struct JvmTypeFactsAdapters;
 
 impl TypeFactsAdapters for JvmTypeFactsAdapters {
-    fn for_project(&self, _root: &Path) -> Vec<LanguageTypeFacts> {
-        facts(|image| image)
+    fn for_project(&self, root: &Path) -> Vec<LanguageTypeFacts> {
+        facts(root, |image| image)
     }
 
     fn for_classpath(&self, root: &Path, file: &str) -> Result<Vec<LanguageTypeFacts>, WardError> {
@@ -24,16 +25,16 @@ impl TypeFactsAdapters for JvmTypeFactsAdapters {
             .map_err(|_| WardError::new(format!("'java-classpath' names '{file}', which cannot be read")))?;
         let entries = entries(root, &text);
         log::debug!("event=java-classpath entries={}", entries.len());
-        Ok(facts(|image| Arc::new(ClasspathLibrary::new(image, &entries))))
+        Ok(facts(root, |image| Arc::new(ClasspathLibrary::new(image, &entries))))
     }
 }
 
-/// The Java and Kotlin facts over the library that `library` builds from the JDK image; none
-/// without a JDK.
-fn facts(library: impl FnOnce(Arc<dyn JvmLibrary>) -> Arc<dyn JvmLibrary>) -> Vec<LanguageTypeFacts> {
-    match JdkImage::from_environment() {
-        Some(image) => {
-            let library = library(Arc::new(image));
+/// The Java and Kotlin facts over the library that `library` builds from the JDK classes of the
+/// release of the project at `root`; none without a JDK.
+fn facts(root: &Path, library: impl FnOnce(Arc<dyn JvmLibrary>) -> Arc<dyn JvmLibrary>) -> Vec<LanguageTypeFacts> {
+    match jdk_for_release(java_release(root)) {
+        Some(jdk) => {
+            let library = library(jdk);
             vec![
                 (AnalysisLanguage::Java, Arc::new(JavaTypeFacts::new(Arc::clone(&library), Arc::new(KotlinFrontend)))),
                 (AnalysisLanguage::Kotlin, Arc::new(KotlinTypeFacts::new(library, Arc::new(JavaFrontend)))),
