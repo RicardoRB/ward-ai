@@ -5,7 +5,7 @@ on:
   pull_request:
     paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".gitattributes", ".github/workflows/rust.yml", "testdata/corpus/**"]
   push:
-    branches: [main, "0.*"]
+    branches: [main]
     paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".gitattributes", ".github/workflows/rust.yml", "testdata/corpus/**"]
 
 # A newer push to the same pull request or branch replaces its run: stale runs held the mutation runners for hours.
