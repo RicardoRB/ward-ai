@@ -1,13 +1,10 @@
-Lists of 99 third-party dependencies.
+Lists of 93 third-party dependencies.
 
 (MIT OR Apache-2.0) AND Unicode-3.0
     unicode-ident:1.0.27 [cargo]
 
 0BSD OR MIT OR Apache-2.0
     adler2:2.0.1 [cargo]
-
-Apache-2.0
-    zopfli:0.8.4 [cargo]
 
 Apache-2.0 AND ISC
     ring:0.17.14 [cargo]
@@ -54,22 +51,17 @@ MIT
     tree-sitter-typescript:0.23.2 [cargo]
     tree-sitter:0.27.2 [cargo]
     winnow:1.0.5 [cargo]
-    zip:2.6.1 [cargo]
     zmij:1.0.23 [cargo]
 
 MIT OR Apache-2.0
-    arbitrary:1.5.0 [cargo]
     base64:0.23.1 [cargo]
     bitflags:2.13.2 [cargo]
     block-buffer:0.10.4 [cargo]
-    bumpalo:3.20.4 [cargo]
     cc:1.13.0 [cargo]
     cfg-if:1.0.5 [cargo]
     cpufeatures:0.2.17 [cargo]
     crc32fast:1.5.6 [cargo]
-    crossbeam-utils:0.8.23 [cargo]
     crypto-common:0.1.7 [cargo]
-    derive_arbitrary:1.5.0 [cargo]
     digest:0.10.7 [cargo]
     errno:0.3.15 [cargo]
     find-msvc-tools:0.1.17 [cargo]

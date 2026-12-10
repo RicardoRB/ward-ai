@@ -45,18 +45,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:cargo/arbitrary@1.5.0",
-      "name": "arbitrary",
-      "version": "1.5.0",
-      "purl": "pkg:cargo/arbitrary@1.5.0",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:cargo/base64@0.23.1",
       "name": "base64",
       "version": "0.23.1",
@@ -109,18 +97,6 @@
       "name": "block-buffer",
       "version": "0.10.4",
       "purl": "pkg:cargo/block-buffer@0.10.4",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/bumpalo@3.20.4",
-      "name": "bumpalo",
-      "version": "3.20.4",
-      "purl": "pkg:cargo/bumpalo@3.20.4",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -191,34 +167,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:cargo/crossbeam-utils@0.8.23",
-      "name": "crossbeam-utils",
-      "version": "0.8.23",
-      "purl": "pkg:cargo/crossbeam-utils@0.8.23",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:cargo/crypto-common@0.1.7",
       "name": "crypto-common",
       "version": "0.1.7",
       "purl": "pkg:cargo/crypto-common@0.1.7",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/derive_arbitrary@1.5.0",
-      "name": "derive_arbitrary",
-      "version": "1.5.0",
-      "purl": "pkg:cargo/derive_arbitrary@1.5.0",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -1203,20 +1155,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:cargo/zip@2.6.1",
-      "name": "zip",
-      "version": "2.6.1",
-      "purl": "pkg:cargo/zip@2.6.1",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:cargo/zlib-rs@0.6.9",
       "name": "zlib-rs",
       "version": "0.6.9",
@@ -1242,20 +1180,6 @@
           }
         }
       ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/zopfli@0.8.4",
-      "name": "zopfli",
-      "version": "0.8.4",
-      "purl": "pkg:cargo/zopfli@0.8.4",
-      "licenses": [
-        {
-          "license": {
-            "id": "Apache-2.0"
-          }
-        }
-      ]
     }
   ],
   "dependencies": [
@@ -1263,6 +1187,7 @@
       "ref": "root",
       "dependsOn": [
         "pkg:cargo/fancy-regex@0.16.2",
+        "pkg:cargo/flate2@1.1.11",
         "pkg:cargo/log@0.4.35",
         "pkg:cargo/mimalloc@0.1.52",
         "pkg:cargo/quick-xml@0.42.0",
@@ -1278,8 +1203,7 @@
         "pkg:cargo/tree-sitter-rust@0.24.2",
         "pkg:cargo/tree-sitter-typescript@0.23.2",
         "pkg:cargo/tree-sitter@0.27.2",
-        "pkg:cargo/ureq@3.5.2",
-        "pkg:cargo/zip@2.6.1"
+        "pkg:cargo/ureq@3.5.2"
       ]
     },
     {
@@ -1288,10 +1212,6 @@
     },
     {
       "ref": "pkg:cargo/aho-corasick@1.1.5",
-      "dependsOn": []
-    },
-    {
-      "ref": "pkg:cargo/arbitrary@1.5.0",
       "dependsOn": []
     },
     {
@@ -1315,10 +1235,6 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:cargo/bumpalo@3.20.4",
-      "dependsOn": []
-    },
-    {
       "ref": "pkg:cargo/bytes@1.12.2",
       "dependsOn": []
     },
@@ -1339,15 +1255,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:cargo/crossbeam-utils@0.8.23",
-      "dependsOn": []
-    },
-    {
       "ref": "pkg:cargo/crypto-common@0.1.7",
-      "dependsOn": []
-    },
-    {
-      "ref": "pkg:cargo/derive_arbitrary@1.5.0",
       "dependsOn": []
     },
     {
@@ -1663,19 +1571,11 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:cargo/zip@2.6.1",
-      "dependsOn": []
-    },
-    {
       "ref": "pkg:cargo/zlib-rs@0.6.9",
       "dependsOn": []
     },
     {
       "ref": "pkg:cargo/zmij@1.0.23",
-      "dependsOn": []
-    },
-    {
-      "ref": "pkg:cargo/zopfli@0.8.4",
       "dependsOn": []
     }
   ]

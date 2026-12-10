@@ -10,3 +10,5 @@ publish = false
 # SHA-256 of a source text for the cache keys (`CachedScopes`, `CachedTypeFacts`): the Java port
 # digests the text with `MessageDigest`, and the digest keeps the text out of every cache key.
 sha2 = "0.10"
+# Inflates the deflated entries of jars and OSV archives (`infrastructure::zip`).
+flate2 = "1.1.11"

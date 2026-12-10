@@ -1,12 +1,11 @@
 //! The library classes of a project's classpath: the class files of its jars and directories,
 //! behind the JDK image, as one [`JvmLibrary`]. An entry that cannot be read holds no class.
 use crate::domain::types::JvmLibrary;
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::fs::{self, File};
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
-use zip::ZipArchive;
+use ward_analysis_api::infrastructure::zip::ZipReader;
 
 const CLASS: &str = ".class";
 
@@ -17,7 +16,7 @@ fn resource(binary: &str) -> String {
 
 /// One classpath entry: a jar, or a directory of class files.
 enum Entry {
-    Jar { archive: Mutex<ZipArchive<File>>, names: HashSet<String> },
+    Jar { archive: Mutex<ZipReader<File>>, names: HashMap<String, usize> },
     Directory(PathBuf),
 }
 
@@ -26,14 +25,14 @@ impl Entry {
         if path.is_dir() {
             return Some(Entry::Directory(path.to_path_buf()));
         }
-        let archive = ZipArchive::new(File::open(path).ok()?).ok()?;
-        let names = archive.file_names().map(str::to_owned).collect();
+        let archive = ZipReader::new(File::open(path).ok()?).ok()?;
+        let names = archive.names().enumerate().map(|(index, name)| (name.to_owned(), index)).collect();
         Some(Entry::Jar { archive: Mutex::new(archive), names })
     }
 
     fn holds(&self, resource: &str) -> bool {
         match self {
-            Entry::Jar { names, .. } => names.contains(resource),
+            Entry::Jar { names, .. } => names.contains_key(resource),
             Entry::Directory(root) => root.join(resource).is_file(),
         }
     }
@@ -42,14 +41,8 @@ impl Entry {
         match self {
             Entry::Directory(root) => fs::read(root.join(resource)).ok(),
             Entry::Jar { archive, names } => {
-                if !names.contains(resource) {
-                    return None;
-                }
-                let mut archive = archive.lock().unwrap_or_else(PoisonError::into_inner);
-                let mut file = archive.by_name(resource).ok()?;
-                let mut bytes = Vec::new();
-                file.read_to_end(&mut bytes).ok()?;
-                Some(bytes)
+                let index = *names.get(resource)?;
+                archive.lock().unwrap_or_else(PoisonError::into_inner).contents(index).ok()
             }
         }
     }
@@ -90,8 +83,7 @@ impl JvmLibrary for ClasspathLibrary {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Write;
-    use zip::write::SimpleFileOptions;
+    use ward_analysis_api::infrastructure::zip::stored_archive;
 
     struct Base;
 
@@ -113,10 +105,7 @@ mod tests {
 
     fn jar(dir: &Path) -> PathBuf {
         let path = dir.join("lib.jar");
-        let mut writer = zip::ZipWriter::new(File::create(&path).expect("jar"));
-        writer.start_file("org/acme/Util$Inner.class", SimpleFileOptions::default()).expect("entry");
-        writer.write_all(b"jar").expect("bytes");
-        writer.finish().expect("finish");
+        fs::write(&path, stored_archive(&[("org/acme/Util$Inner.class", b"jar")])).expect("jar");
         path
     }
 
