@@ -1,37 +1,79 @@
-# Status of the security rows in javascript: "implemented" or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
+# Status of the security rows in javascript: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
+allow-backup = "not-applicable"
+argument-injection = { status = "planned", issue = "#1088" }
+cdk-open-security-group = { status = "planned", issue = "#1088" }
+cdk-public-bucket = { status = "planned", issue = "#1088" }
+cdk-unencrypted-storage = { status = "planned", issue = "#1088" }
+cdk-wildcard-iam-policy = { status = "planned", issue = "#1088" }
 cleartext-transport = "implemented"
+cleartext-url = { status = "planned", issue = "#1088" }
+code-injection = "not-applicable"
+constant-gcm-nonce = { status = "planned", issue = "#1088" }
 cookie-broad-scope = "implemented"
 cookie-missing-http-only = "implemented"
 cookie-missing-same-site = "implemented"
 cookie-missing-secure = "implemented"
+csrf-protection-disabled = { status = "planned", issue = "#1088" }
+debuggable-application = "not-applicable"
+django-insecure-settings = "not-applicable"
 dom-xss = "implemented"
 ecb-mode = "implemented"
+environment-injection = { status = "planned", issue = "#1088" }
+exported-content-provider = "not-applicable"
+exported-receiver = "not-applicable"
+exported-service = "not-applicable"
+expression-injection = { status = "planned", issue = "#1088" }
+flask-insecure-config = "not-applicable"
+hard-coded-credential = { status = "planned", issue = "#1088" }
+hard-coded-password = { status = "planned", issue = "#1088" }
 hard-coded-secret = "implemented"
 header-injection = "implemented"
+header-splitting = "not-applicable"
+hostname-verification-disabled = { status = "planned", issue = "#1088" }
+identity-cipher = "not-applicable"
 insecure-cookie = "implemented"
 insecure-random = "implemented"
+jndi-injection = "not-applicable"
 jwt-without-verification = "implemented"
+ldap-injection = { status = "planned", issue = "#1088" }
 log-forging = "implemented"
 missing-frame-protection = "implemented"
 nosql-injection = "implemented"
+path-injection = { status = "planned", issue = "#1088" }
 permissive-cors = "implemented"
 prototype-pollution = "implemented"
 regex-injection = "implemented"
+rsa-without-padding = { status = "planned", issue = "#1088" }
 script-injection = "implemented"
 server-side-request-forgery = "implemented"
+session-attribute-injection = { status = "planned", issue = "#1088" }
 shell-option = "implemented"
+sql-built-from-parameter = { status = "planned", issue = "#1088" }
+sql-string-formatting = { status = "planned", issue = "#1088" }
 static-iv = "implemented"
+template-autoescape-disabled = { status = "planned", issue = "#1088" }
 template-injection = "implemented"
 tls-verification-disabled = "implemented"
+trust-all-certificates = "not-applicable"
+unauthenticated-cbc = { status = "planned", issue = "#1088" }
 unfinished-aead = "implemented"
+unsafe-deserialization-settings = "not-applicable"
 unsafe-framework-trust = "implemented"
+unsafe-public-function = "not-applicable"
+unsafe-reflection = { status = "planned", issue = "#1088" }
 untrusted-deserialization = "implemented"
 untrusted-redirect = "implemented"
+untrusted-request-url = "not-applicable"
+userdefaults-secret = "not-applicable"
 weak-argon2-parameters = "implemented"
 weak-cipher = "implemented"
 weak-gcm-tag-length = "implemented"
 weak-hash = "implemented"
 weak-key-size = "implemented"
+weak-password-hash = { status = "planned", issue = "#1088" }
+weak-random = "not-applicable"
+weak-tls-protocol = { status = "planned", issue = "#1088" }
 wildcard-post-message = "implemented"
 xml-external-entities = "implemented"
+xpath-injection = { status = "planned", issue = "#1088" }
