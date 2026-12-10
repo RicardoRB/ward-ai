@@ -48,6 +48,11 @@ class Library {
     return values.get(word.substring(0, 1)).length();
   }
 
+  int stored(String key) {
+    map.put(key, "x");
+    return map.get(key).length();
+  }
+
   // A group that every match passes through is never null.
   String requiredNamed(String header) {
     Matcher m = BEARER.matcher(header);

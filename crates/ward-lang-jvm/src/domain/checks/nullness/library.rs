@@ -162,14 +162,16 @@ fn checked(found: &Call<'_>, method: &Method<'_>) -> bool {
 fn asks(other: &Call<'_>, found: &Call<'_>, written: &str) -> bool {
     let membership = ["containsKey", "containsValue", "contains"].contains(&other.name.as_str())
         && other.receiver == found.receiver;
-    // `computeIfAbsent(k, f)` leaves a mapping for `k`, so `get(k)` on the same map finds it.
-    let computed = found.name == "get"
-        && other.name == "computeIfAbsent"
+    // `computeIfAbsent(k, f)` and `put(k, value)` leave a mapping for `k`, so `get(k)` on the same
+    // map finds it, unless the function or the value can be null.
+    let stored = found.name == "get"
         && other.receiver == found.receiver
-        && other.args.first().zip(found.args.first()).is_some_and(|(a, b)| text(a) == text(b));
+        && other.args.first().zip(found.args.first()).is_some_and(|(a, b)| text(a) == text(b))
+        && other.args.get(1).is_some_and(|value| !text(value).contains("null"))
+        && ["computeIfAbsent", "put"].contains(&other.name.as_str());
     let checks = ["requireNonNull", "nonNull", "isNull"].contains(&other.name.as_str())
         && other.args.first().is_some_and(|arg| text(arg) == written);
-    membership || computed || checks
+    membership || stored || checks
 }
 
 /// The simple name, without type arguments, of the declared type of `name`: a local, a parameter,

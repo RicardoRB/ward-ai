@@ -37,6 +37,33 @@ class Library {
     return reference.get().hashCode();
   }
 
+  int nullFunction(String key) {
+    map.computeIfAbsent(key, k -> null);
+    return map.get(key).length();
+  }
+
+  int functionThatCanReturnNull(String key) {
+    map.computeIfAbsent(
+        key,
+        k -> {
+          if (k.isEmpty()) {
+            return null;
+          }
+          return "x";
+        });
+    return map.get(key).length();
+  }
+
+  int putNull(String key) {
+    map.put(key, null);
+    return map.get(key).length();
+  }
+
+  int putOtherKey(String key, String other) {
+    map.put(key, "x");
+    return map.get(other).length();
+  }
+
   private static final Pattern OPTIONAL = Pattern.compile("^a(?<rest>b)?$");
 
   int otherKey(String key, String other) {
