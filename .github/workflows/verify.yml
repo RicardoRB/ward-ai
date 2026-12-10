@@ -105,8 +105,12 @@ jobs:
           WARD_JOBS: auto
         # The tests, coverage and mutation gates run in rust.yml, on three systems and with mutation
         # sharded over the changed lines; here `cargo mutants --workspace` alone ran into the 6 h limit.
+        # dependency-trust is not in the Rust build yet and only reports itself unavailable.
+        # `cargo fetch` downloads the crates of every target, so the license gates can read the
+        # Windows and WASI crates that the Linux build never fetches.
         run: |
-          gates=$(python3 -c 'import tomllib; c = tomllib.load(open("ward.toml", "rb"))["checks"]; print(",".join(k for k, v in c.items() if v.get("enabled", True) and "ci" in v.get("profiles", []) and k not in {"cargo-test", "rust-coverage", "cargo-mutants"}))')
+          cargo fetch --locked
+          gates=$(python3 -c 'import tomllib; c = tomllib.load(open("ward.toml", "rb"))["checks"]; print(",".join(k for k, v in c.items() if v.get("enabled", True) and "ci" in v.get("profiles", []) and k not in {"cargo-test", "rust-coverage", "cargo-mutants", "dependency-trust"}))')
           echo "gates: $gates"
           ward check --gate "$gates" --format sarif --output target/ward.sarif
 

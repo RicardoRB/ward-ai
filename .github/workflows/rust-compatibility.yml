@@ -31,7 +31,7 @@ on:
       - ".github/workflows/rust-package.yml"
       - ".github/workflows/rust-compatibility.yml"
   push:
-    branches: [main, "0.*"]
+    branches: [main]
     paths:
       - "crates/**"
       - "testdata/**-matrix/**"

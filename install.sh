@@ -70,8 +70,16 @@ download() {
 extract() {
   case "$1" in
     *.zip)
-      command -v unzip >/dev/null 2>&1 || fail "unzip is required to extract $(basename "$1")"
-      unzip -q "$1" -d "$2"
+      if command -v unzip >/dev/null 2>&1; then
+        unzip -q "$1" -d "$2"
+      elif command -v powershell.exe >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
+        # Git Bash on Windows does not always ship unzip; PowerShell is always there.
+        WARD_ZIP=$(cygpath -w "$1") WARD_DIR=$(cygpath -w "$2") powershell.exe -NoProfile -NonInteractive \
+          -Command 'Expand-Archive -LiteralPath $env:WARD_ZIP -DestinationPath $env:WARD_DIR -Force' \
+          || fail "could not extract $(basename "$1")"
+      else
+        fail "unzip is required to extract $(basename "$1")"
+      fi
       ;;
     *) tar -xzf "$1" -C "$2" ;;
   esac
