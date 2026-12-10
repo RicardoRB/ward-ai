@@ -52,4 +52,14 @@ mod tests {
         hasher.write(b"c");
         assert_eq!(hasher.hex(), sha256("abc"));
     }
+
+    #[test]
+    fn finish_gives_the_first_eight_bytes_of_the_digest_little_endian_and_keeps_writing() {
+        let mut hasher = DigestHasher::default();
+        hasher.write(b"abc");
+        // The SHA-256 of "abc" starts with ba 78 16 bf 8f 01 cf ea.
+        assert_eq!(hasher.finish(), 0xeacf_018f_bf16_78ba);
+        hasher.write(b"d");
+        assert_eq!(hasher.hex(), sha256("abcd"));
+    }
 }

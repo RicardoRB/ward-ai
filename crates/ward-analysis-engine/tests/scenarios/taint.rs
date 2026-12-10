@@ -606,3 +606,14 @@ fn a_related_method_the_project_does_not_know_is_read_whole() {
     };
     assert_ne!(surface_of(""), surface_of("  "));
 }
+
+/// The project's summary of a related method holds for the body it was made from only: a method of
+/// the same key whose body sits elsewhere is not the project's, so it is read whole.
+#[test]
+fn a_summary_of_the_project_does_not_hold_for_a_body_that_moved() {
+    let every = |related: &[ControlFlowGraph]| -> Vec<ControlFlowGraph> { related.iter().chain(&caller_of_top()).cloned().collect() };
+    let base = lib(deep_after(""), "deep", "top");
+    let moved = lib(deep_after("  "), "deep", "top");
+    let project = ProjectSummaries::of(&every(&base), &spec());
+    assert_ne!(surface(&moved, &every(&moved), Some(&project)), surface(&base, &every(&base), Some(&project)));
+}

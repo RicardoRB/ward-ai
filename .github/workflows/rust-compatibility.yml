@@ -221,6 +221,22 @@ jobs:
         with:
           gradle-version: ${{ matrix.cell.gradle }}
           cache-read-only: false
+      # setup-gradle caches ~/.gradle only. This keeps what the Maven cells resolve: the Maven
+      # distribution that the fixture's wrapper fetches (init reads `./mvnw --version`) and the
+      # plugins the gates run (JaCoCo, PIT, Surefire). Without it every cell downloads them from
+      # Maven Central, which refuses a busy runner (429), and init then cannot read the Maven
+      # version. A key that exists is never saved again, so it covers the fixtures, the seeded
+      # violations and the catalog of pinned plugins; a change starts from the last cache of the
+      # JDK, the 0.12.x Java matrix's included. The cache is saved only when the job passes, so no
+      # *.lastUpdated marker of a refused download is kept.
+      - name: Cache the fixture plugins and the Maven Wrapper
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: java-matrix-repo-${{ matrix.cell.jdk }}-${{ hashFiles('crates/ward-cli/src/domain/init/compatibility.rs', 'crates/ward-cli/src/infrastructure/init/jvm/**', 'testdata/java-matrix/**', 'testdata/fixtures/java-matrix/**') }}
+          restore-keys: java-matrix-repo-${{ matrix.cell.jdk }}-
       - uses: actions/download-artifact@v7
         with:
           name: rust-ward-linux-x86_64
