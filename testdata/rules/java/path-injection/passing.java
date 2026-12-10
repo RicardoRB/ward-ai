@@ -1,4 +1,5 @@
 import java.io.File;
+import java.util.Set;
 import org.apache.commons.io.FilenameUtils;
 import java.sql.Connection;
 import java.sql.Statement;
@@ -80,5 +81,91 @@ class StoredService {
   File target(String name) {
     Stored stored = mapper.selectByName(name);
     return new File(stored.getGenPath());
+  }
+}
+
+// A request value that is compared for equality with constants only reaches the path on a branch
+// where it is one of them.
+class Allowed {
+  private static final Set<String> FOLDERS = Set.of("bill", "invoice");
+
+  File orEquals(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if ("bill".equals(biz) || "invoice".equals(biz)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File reversed(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (biz.equals("bill") || biz.equalsIgnoreCase("invoice")) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File exitUnlessListed(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (!"bill".equals(biz) && !"invoice".equals(biz)) {
+      throw new IllegalArgumentException("folder");
+    }
+    return new File("/data/upload/" + biz);
+  }
+
+  File withElse(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (!"bill".equals(biz) && !"invoice".equals(biz)) {
+      return null;
+    } else {
+      return new File("/data/upload/" + biz);
+    }
+  }
+
+  File listedInline(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (Set.of("bill", "invoice").contains(biz)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File listedField(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (FOLDERS.contains(biz)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File withAnotherCondition(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if ("bill".equals(biz) && request.isSecure()) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File switchStatement(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    switch (biz) {
+      case "bill":
+      case "invoice":
+        return new File("/data/upload/" + biz);
+      default:
+        return null;
+    }
+  }
+
+  File switchRule(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    switch (biz) {
+      case "bill", "invoice" -> {
+        return new File("/data/upload/" + biz);
+      }
+      default -> {
+        return null;
+      }
+    }
   }
 }

@@ -1,4 +1,5 @@
 import java.io.File;
+import java.util.Set;
 import java.sql.Connection;
 import java.sql.Statement;
 import javax.servlet.http.HttpServletRequest;
@@ -64,5 +65,83 @@ class Generator {
   void throughField(@RequestBody Table table) {
     String path = table.getGenPath();
     new File(path);
+  }
+}
+
+// Near variants of the allow-list in passing.java that do not fix the value.
+class NotAllowed {
+  File afterTheBranch(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if ("bill".equals(biz)) {
+      return new File("/data/upload/" + biz);
+    }
+    return new File("/data/other/" + biz);
+  }
+
+  File otherCondition(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if ("bill".equals(biz) || request.isSecure()) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File otherValue(HttpServletRequest request, String folder) {
+    String biz = request.getParameter("biz");
+    if ("bill".equals(folder)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File checkWithoutExit(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (!"bill".equals(biz) && !"invoice".equals(biz)) {
+      System.out.println("unknown folder");
+    }
+    return new File("/data/upload/" + biz);
+  }
+
+  File exitOnlyWithAnotherCondition(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (!"bill".equals(biz) && request.isSecure()) {
+      return null;
+    }
+    return new File("/data/upload/" + biz);
+  }
+
+  File notEquals(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (!"bill".equals(biz)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File listOfAnotherValue(HttpServletRequest request, String folder) {
+    String biz = request.getParameter("biz");
+    if (Set.of("bill", "invoice").contains(folder)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File switchWithDefault(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    switch (biz) {
+      default:
+      case "bill":
+        return new File("/data/upload/" + biz);
+    }
+  }
+
+  File switchOnAnotherValue(HttpServletRequest request, String folder) {
+    String biz = request.getParameter("biz");
+    switch (folder) {
+      case "bill":
+        return new File("/data/upload/" + biz);
+      default:
+        return null;
+    }
   }
 }
