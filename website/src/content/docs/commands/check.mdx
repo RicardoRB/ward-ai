@@ -6,7 +6,7 @@ description: Run configured quality gates.
 `ward check` runs the quality gates configured in `ward.toml` and reports the result.
 
 ```sh
-ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info] [--output <path>] [--profile <name>[,...]] [--gate <name>[,...]] [--path <path>] [--fail-fast] [--offline] [--jobs <n>|auto] [--learn-after <n>] [--max-findings <n>] [--timings] [--trace-file <path>]
+ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info] [--output <path>] [--profile <name>[,...]] [--gate <name>[,...]] [--path <path>] [--fail-fast] [--offline] [--jobs <n>|auto] [--learn-after <n>] [--max-findings <n>] [--show-low-confidence] [--timings] [--trace-file <path>]
 ```
 
 ## Options
@@ -23,6 +23,7 @@ ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info]
 | `--fail-fast` | Stop after the first gate that does not pass. | off |
 | `--jobs <n>\|auto` | Analyze the files of the `ward` check on up to `n` threads at once; `auto` is one per processor. See [Parallel analysis](#parallel-analysis). | `WARD_JOBS`, or `auto` |
 | `--max-findings <n>` | List at most `n` findings per gate, in every format; `0` lists all. A negative value is a usage error. Overrides `max-findings` in [ward.toml](/configuration/ward-toml/#listed-findings). The full count stays in the summary. | `50` |
+| `--show-low-confidence` | List the findings of [low confidence](#confidence) in the text report. Without it, one line counts them. | off |
 | `--learn-after <n>` | Record recurring rule findings after `n` occurrences. Must be at least `1`. See [Learning](#learning). | off |
 | `--offline` | Make no network request. The [`vulnerabilities`](/configuration/vulnerabilities/) check then reads its stored databases, and ends with an execution error that names `ward vulnerabilities update` when one is missing, stale or corrupt. Other gates are not affected. The [`dependency-trust`](/configuration/dependency-trust/) check asks no registry and is reported as not verified. The [update check](/reference/environment-variables/#update-check) is skipped too. | off |
 | `--timings` | At the end, print on stderr the time per phase of the `ward` check, its slowest rules and its slowest files. See [Where the time goes](#where-the-time-goes). | off |
@@ -278,6 +279,23 @@ executed gate:
   when results were left out. The number left out is `findingsTotal` minus `findingsHidden` minus
   the results listed for that run; the text format prints it as `… N more`.
 - When Ward cannot run at all, SARIF mode writes nothing to stdout and reports the error on stderr.
+
+### Confidence
+
+Every finding has a confidence, `high` or `low`, apart from its severity: severity says how much the
+problem matters, confidence says how sure Ward is. A rule reports `low` when it cannot decide, for
+example when the type of a receiver is unknown or a symbol does not resolve. A finding is `high`
+unless a rule says otherwise.
+
+- A `low` finding never fails a gate, whatever its severity. It is not counted in the `errors` and
+  `warnings` of the gate or in its summary.
+- The text report ends with one line, such as `12 findings with low confidence; --show-low-confidence
+  to list them`. With `--show-low-confidence` it lists them instead.
+- `--format json` always lists `low` findings, with `"confidence": "low"`, and counts them in
+  `findingsLow`; see [JSON output](/reference/json-output/#confidence). SARIF results carry the same
+  value in `properties.confidence`.
+- The [agent hooks](/commands/hook/) and every other output written for an agent leave `low`
+  findings out.
 
 ### Severity
 

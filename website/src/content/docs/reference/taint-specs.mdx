@@ -173,8 +173,8 @@ place through several flows, a proven one wins, so an assumed step never hides a
 
 By default every taint rule reports only `proven` findings. The rule option `min-confidence =
 "possible"` in [`ward-rules.toml`](/configuration/ward-rules/) reports the `possible` ones too.
-Each finding carries its confidence, and a `possible` one its assumed steps, in the
-[JSON output](/reference/json-output/) and in the SARIF `properties` of each result.
+Each finding carries its flow confidence as `flowConfidence`, and a `possible` one its assumed steps,
+in the [JSON output](/reference/json-output/) and in the SARIF `properties` of each result.
 
 ## Bundled specifications
 

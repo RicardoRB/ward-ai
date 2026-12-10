@@ -1,7 +1,7 @@
 //! The SARIF 2.1.0 log of `ward check --format sarif`: one run per executed gate, in the field
 //! order and with the omitted empty fields of the 0.12.x report.
 
-use crate::domain::finding::{Finding, FindingStep};
+use crate::domain::finding::{Certainty, Finding, FindingStep};
 use crate::domain::gate::{CheckReport, GateResult, GateStatus};
 use crate::domain::finding::SeverityThreshold;
 use serde_json::{json, Map, Value};
@@ -26,12 +26,12 @@ fn tool_name(result: &GateResult) -> &str {
 fn run(result: &GateResult, threshold: SeverityThreshold) -> Value {
     let visible = result.visible_findings(threshold);
     let mut rules: Vec<(String, Option<String>)> = Vec::new();
-    for finding in &visible.items {
+    for finding in visible.items.iter().chain(&visible.low) {
         if rules.iter().all(|(id, _)| *id != finding.rule_id) {
             rules.push((finding.rule_id.clone(), finding.help_uri.clone()));
         }
     }
-    let mut results: Vec<Value> = visible.items.iter().map(|finding| result_json(finding)).collect();
+    let mut results: Vec<Value> = visible.items.iter().chain(&visible.low).map(|finding| result_json(finding)).collect();
     if !result.passed() && visible.items.is_empty() && result.prerequisite.is_none() {
         rules.push((result.name.clone(), None));
         let text = format!("Quality gate '{}' did not pass (status {}).", result.name, result.status.name());
@@ -75,12 +75,17 @@ fn result_json(finding: &Finding) -> Value {
         let steps: Vec<Value> = finding.path.iter().map(step).collect();
         map.insert("codeFlows".to_owned(), json!([{ "threadFlows": [{ "locations": steps }] }]));
     }
-    if let Some(confidence) = &finding.confidence {
-        let mut properties = Map::new();
-        properties.insert("confidence".to_owned(), json!(confidence));
+    let mut properties = Map::new();
+    if finding.certainty == Certainty::Low {
+        properties.insert("confidence".to_owned(), json!(finding.certainty.key()));
+    }
+    if let Some(flow) = &finding.flow_confidence {
+        properties.insert("flowConfidence".to_owned(), json!(flow));
         if !finding.assumptions.is_empty() {
             properties.insert("assumptions".to_owned(), json!(finding.assumptions));
         }
+    }
+    if !properties.is_empty() {
         map.insert("properties".to_owned(), Value::Object(properties));
     }
     Value::Object(map)
@@ -131,7 +136,7 @@ mod tests {
             column: line.map(|_| 4),
             help_uri: Some("https://help".to_owned()),
             path: Vec::new(),
-            confidence: None,
+            flow_confidence: None, certainty: Certainty::High,
             assumptions: Vec::new(),
         }
     }
@@ -145,7 +150,7 @@ mod tests {
     fn a_finding_has_a_location_a_rule_with_its_help_and_a_flow_with_its_confidence() {
         let mut flow = finding(Some("/abs/a.py"), Some(3));
         flow.path = vec![FindingStep { file: "b.py".to_owned(), line: 1, column: 2, message: "source".to_owned() }];
-        flow.confidence = Some("possible".to_owned());
+        flow.flow_confidence = Some("possible".to_owned());
         flow.assumptions = vec!["assumed".to_owned()];
         let gate = GateResult { findings: GateFindings::of(vec![flow, finding(None, None), finding(Some("c.py"), None)]), ..GateResult::new("compile", GateStatus::Failed) };
         let run = &log(vec![gate])["runs"][0];
@@ -155,7 +160,7 @@ mod tests {
         assert_eq!(results[0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"], "file:///abs/a.py");
         assert_eq!(results[0]["locations"][0]["physicalLocation"]["region"], json!({ "startLine": 3, "startColumn": 4 }));
         assert_eq!(results[0]["codeFlows"][0]["threadFlows"][0]["locations"][0]["message"]["text"], "source");
-        assert_eq!(results[0]["properties"], json!({ "confidence": "possible", "assumptions": ["assumed"] }));
+        assert_eq!(results[0]["properties"], json!({ "flowConfidence": "possible", "assumptions": ["assumed"] }));
         assert_eq!(results[1]["locations"], json!([]));
         assert!(results[2]["locations"][0]["physicalLocation"].get("region").is_none());
     }

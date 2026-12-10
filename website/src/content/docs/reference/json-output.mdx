@@ -28,9 +28,10 @@ diagnostics go to stderr.
       "tool": "string", "rule": "string", "severity": "error|warning|note", "message": "string",
       "file": "string", "line": "number", "column": "number", "helpUri": "string",
       "path": [{ "file": "string", "line": "number", "column": "number", "message": "string" }],
-      "confidence": "proven|possible", "assumptions": ["string"]
+      "confidence": "low", "flowConfidence": "proven|possible", "assumptions": ["string"]
     }],
     "findingsTotal": "number", "findingsHidden": "number", "findingsTruncated": "boolean",
+    "findingsLow": "number?",
     "skippedFiles": [{ "file": "string", "reason": "minified" }],
     "scope": "skipped|narrowed|full",
     "prerequisite": {
@@ -104,15 +105,25 @@ array, `findingsTotal` `0`, `findingsHidden` `0`, and `findingsTruncated` `false
   `file`, `line`, `column`, and `message` of one point, such as the source call, a write that
   carried the value on, and the sink call. A finding without a path has no `path` field. Paths are
   written by the taint rules; see [writing taint specs](/reference/taint-specs/).
-- A taint finding has `confidence`: `proven` when every step of its flow was resolved, `possible`
+- A taint finding has `flowConfidence`: `proven` when every step of its flow was resolved, `possible`
   when the flow crosses a step the analysis assumed, such as a project call it does not follow. A
   `possible` finding lists those steps in `assumptions`. Only rules with `min-confidence =
   "possible"` report `possible` findings; see [taint confidence](/reference/taint-specs/#confidence).
   Other findings have neither field.
+- A finding of low confidence has `"confidence": "low"`; a finding without the field has high
+  confidence. See [Confidence](#confidence).
 - `secrets` findings never contain the matched secret or any source text.
 - Swift compiler errors from `swift-build` and `xcodebuild-test` have `tool` and `rule` `swiftc`.
 - When a report is missing, stale, or unreadable, the check keeps its status and simply has no
   findings; use `output` as the fallback.
+
+## Confidence
+
+A finding has `confidence` `low` when the rule could not decide, for example because a type is
+unknown. Low findings are always listed in `findings`, after the others, whatever `--severity` and
+`--max-findings` say, and `findingsLow` counts them (omitted when there is none). They are not in
+`findingsTotal`, `errors` or `warnings`, and they never fail a check. Treat a finding without
+`confidence` as `high`.
 
 See [quality gates](/configuration/gates/#structured-findings) for where each gate's findings come
 from. Use `--format sarif` for code-scanning tools.

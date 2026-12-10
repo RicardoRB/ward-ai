@@ -1,4 +1,5 @@
-Usage: ward check [-hV] [--fail-fast] [--offline] [--timings] [--verbose]
+Usage: ward check [-hV] [--fail-fast] [--offline] [--show-low-confidence]
+                  [--timings] [--verbose]
                   [-C=<dir>] [--format=<format>] [--jobs=<n>]
                   [--learn-after=<n>] [--max-findings=<n>] [--output=<path>]
                   [--severity=<severity>] [--trace-file=<path>]
@@ -32,6 +33,9 @@ Run all enabled quality gates from ward.toml.
       --severity=<severity>
                            Minimum finding severity: error, warning, info
                              (default: warning).
+      --show-low-confidence
+                           List the findings of low confidence in the text
+                             report; they never fail a gate.
       --timings            Print on stderr, at the end, the time per phase of
                              the ward check, its slowest rules and files.
       --trace-file=<path>  Write a trace of the ward check (Chrome trace
