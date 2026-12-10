@@ -13,6 +13,11 @@ on:
         description: 'Timed runs per measurement'
         default: '10'
 
+# One benchmark at a time: a second dispatch waits, so two runs never measure side by side.
+concurrency:
+  group: rust-vs-012
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
