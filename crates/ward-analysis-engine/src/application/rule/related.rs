@@ -699,4 +699,109 @@ mod tests {
             assert!(!production.contains("TaintSpec"), "{file} must build its shared parts without a specification");
         }
     }
+
+    #[test]
+    fn a_surface_gives_the_digest_of_each_reading_language_and_none_for_another() {
+        let surface = Surface { digests: vec![(AnalysisLanguage::Java, "j".to_owned()), (AnalysisLanguage::Kotlin, "k".to_owned())], whole: false };
+        assert_eq!(surface.digest(AnalysisLanguage::Java), "j");
+        assert_eq!(surface.digest(AnalysisLanguage::Kotlin), "k");
+        assert_eq!(surface.digest(AnalysisLanguage::Python), "");
+    }
+
+    #[test]
+    fn the_readers_of_a_file_are_its_own_language_and_those_of_its_dependents_once_each() {
+        let mut dependents = vec![Bits::new(3), Bits::new(3), Bits::new(3)];
+        dependents[0].insert(1);
+        dependents[0].insert(2);
+        let languages = vec![Some(AnalysisLanguage::Java), Some(AnalysisLanguage::Kotlin), Some(AnalysisLanguage::Java)];
+        let related = Related { languages, dependents, ..Related::default() };
+        assert_eq!(related.reader_languages(0), [AnalysisLanguage::Java, AnalysisLanguage::Kotlin]);
+        assert_eq!(related.reader_languages(1), [AnalysisLanguage::Kotlin]);
+    }
+
+    #[test]
+    fn the_text_digest_covers_the_closure_and_is_empty_without_one() {
+        let digest = |helper: &str| closures(&[("Page.java", "class Page {}"), ("Helper.java", helper), ("Alone.java", "class Alone {}")], vec![("Page.java", "Helper.java")]);
+        let (base, edited) = (digest("class Helper {}"), digest("class Helper { }"));
+        assert_eq!(base.len(), 3);
+        assert_eq!(base.digest_of("Alone.java"), "", "a unit that depends on no file");
+        assert_eq!(base.digest_of("Missing.java"), "");
+        assert!(!base.digest_of("Page.java").is_empty());
+        assert_ne!(base.digest_of("Page.java"), edited.digest_of("Page.java"), "an edit of the text of a file it depends on");
+        assert_eq!(base.digest_of("Alone.java"), edited.digest_of("Alone.java"));
+    }
+
+    /// Lowers `<File>.java` holding `name callee...` into one graph `<File>#name(0)` that calls each
+    /// callee with no argument; a callee `null` is a null check that a membership may vouch for.
+    struct Words;
+
+    impl ward_analysis_api::domain::port::ControlFlowLowering for Words {
+        fn lower(&self, unit: &SourceUnit, _: &SyntaxNode) -> ward_analysis_api::domain::port::ControlFlowResult {
+            let mut words = unit.text().split_whitespace();
+            let name = words.next().unwrap_or("none");
+            let sites = words
+                .map(|callee| ward_analysis_api::domain::ir::FlowSite {
+                    kind: ward_analysis_api::domain::ir::FlowSiteKind::Call,
+                    name: if callee == "null" { "<null-checked>".to_owned() } else { callee.to_owned() },
+                    qualifier: String::new(),
+                    receiver_type: None,
+                    annotations: Vec::new(),
+                    arguments: Vec::new(),
+                    span: span(),
+                })
+                .collect();
+            let mut blocks = vec![
+                ward_analysis_api::domain::ir::BasicBlock::plain(0, Vec::new(), Vec::new()),
+                ward_analysis_api::domain::ir::BasicBlock::plain(1, Vec::new(), Vec::new()),
+            ];
+            blocks[0].sites = sites;
+            let graph = ControlFlowGraph::new(format!("{}#{name}(0)", unit.path().trim_end_matches(".java")), span(), blocks, 0, 1).expect("graph");
+            ward_analysis_api::domain::port::ControlFlowResult { graphs: vec![graph], failures: Vec::new() }
+        }
+    }
+
+    /// `A.java`, whose `main` calls `run`, depending on `B.java` holding `b`.
+    fn reading(b: &str) -> Related {
+        let units: Vec<SourceUnit> = [("A.java", "main run"), ("B.java", b)]
+            .iter()
+            .map(|(path, text)| SourceUnit::new(*path, AnalysisLanguage::Java, *text).expect("unit"))
+            .collect();
+        let support = vec![FrontendSupport::new(AnalysisLanguage::Java, Arc::new(OneLeaf) as Arc<dyn LanguageFrontend>).with_flow(Arc::new(Words))];
+        let dependencies = vec![DependencySupport { language: AnalysisLanguage::Java, summarizer: Arc::new(DeclaresItsFile), resolver: Arc::new(Edges(vec![("A.java", "B.java")])) }];
+        Related::build(&units, &support, &dependencies)
+    }
+
+    /// The read key of `A.java` when `B.java` holds `b`, from the surfaces of every file.
+    fn key_of_a(b: &str) -> String {
+        let related = reading(b);
+        let calls = related.calls();
+        let surfaces = (0..related.len()).map(|file| related.surface_of(file, &calls, &[])).collect();
+        related.read_key(&related.read_keys(surfaces), "A.java")
+    }
+
+    /// The surface digest of `B.java` holding `b`, as Java units read it.
+    fn surface_of_b(b: &str) -> String {
+        let related = reading(b);
+        related.surface_of(related.ids["B.java"] as usize, &related.calls(), &[]).digest(AnalysisLanguage::Java).to_owned()
+    }
+
+    #[test]
+    fn the_calls_of_a_method_another_file_calls_are_part_of_its_surface() {
+        assert!(!surface_of_b("run load").is_empty());
+        assert_ne!(surface_of_b("run load"), surface_of_b("run save"), "B#run is called by A, so its calls are read");
+        assert_eq!(surface_of_b("walk load"), surface_of_b("walk save"), "no file calls B#walk");
+    }
+
+    #[test]
+    fn the_read_key_follows_the_surface_of_a_dependency_and_not_its_text() {
+        let base = key_of_a("run load");
+        assert!(!base.is_empty());
+        assert_eq!(key_of_a("run   load"), base, "a text edit that keeps the surface");
+        assert_ne!(key_of_a("run save"), base, "an edit of the calls of a method A calls");
+    }
+
+    #[test]
+    fn a_dependency_whose_proofs_read_whole_bodies_keys_the_reader_on_text() {
+        assert_ne!(key_of_a("run load null"), key_of_a("run load  null"), "a text edit of a file with a check a membership may vouch for");
+    }
 }

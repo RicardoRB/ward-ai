@@ -138,4 +138,27 @@ mod tests {
         assert!(!is_browser_file(&tokens(&["document", "'express'"])));
         assert!(!is_browser_file(&tokens(&["fetch", "req"])));
     }
+
+    /// The digest of what the check reads of a file whose one method calls `callee`.
+    fn surface_digest(check: &TaintCheck, callee: &str) -> u64 {
+        use ward_analysis_api::domain::ir::{BasicBlock, FlowSite, FlowSiteKind};
+        let span = Span::new(1, 1, 1, 2, 0, 1).expect("span");
+        let site = FlowSite { kind: FlowSiteKind::Call, name: callee.to_owned(), qualifier: String::new(), receiver_type: None, annotations: Vec::new(), arguments: Vec::new(), span };
+        let mut blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
+        blocks[0].sites = vec![site];
+        let graphs = [ControlFlowGraph::new("lib#run(0)", span, blocks, 0, 1).expect("graph")];
+        let mut hasher = std::hash::DefaultHasher::new();
+        check.write_surface(&FileSurface::of(&graphs, &crate::domain::flow::taint::ProjectCalls::default()), &mut hasher);
+        hasher.finish()
+    }
+
+    #[test]
+    fn the_surface_a_rule_reads_tells_whether_the_file_names_one_of_its_sources() {
+        use crate::domain::flow::taint::TaintEntry;
+        use ward_analysis_api::domain::ir::FlowSiteKind;
+        let entry = |name: &str| TaintEntry::new(FlowSiteKind::Call, name, None, None, Vec::new());
+        let check = TaintCheck::new(TaintSpec::new(vec![entry("src")], vec![entry("sink")], Vec::new(), Vec::new()), "flow", Confidence::Proven);
+        assert_ne!(surface_digest(&check, "src"), surface_digest(&check, "other"));
+        assert_eq!(surface_digest(&check, "other"), surface_digest(&check, "another"));
+    }
 }

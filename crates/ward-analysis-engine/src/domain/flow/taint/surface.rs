@@ -157,3 +157,71 @@ impl std::fmt::Write for Dyn<'_> {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Dyn, FileSurface, ProjectCalls};
+    use std::hash::{DefaultHasher, Hasher};
+    use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span};
+
+    fn span() -> Span {
+        Span::new(1, 1, 1, 2, 0, 1).expect("span")
+    }
+
+    fn site(kind: FlowSiteKind, name: &str, receiver: &str) -> FlowSite {
+        let receiver_type = (!receiver.is_empty()).then(|| receiver.to_owned());
+        FlowSite { kind, name: name.to_owned(), qualifier: String::new(), receiver_type, annotations: Vec::new(), arguments: Vec::new(), span: span() }
+    }
+
+    /// A graph of body name `body` whose first block holds `sites`.
+    fn graph(body: &str, sites: Vec<FlowSite>) -> ControlFlowGraph {
+        let mut blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
+        blocks[0].sites = sites;
+        ControlFlowGraph::new(body, span(), blocks, 0, 1).expect("graph")
+    }
+
+    /// The digest of the facets of `graphs` that no rule changes, in a project whose graphs are
+    /// `project`.
+    fn written(graphs: &[ControlFlowGraph], project: &[ControlFlowGraph]) -> u64 {
+        let mut hasher = DefaultHasher::new();
+        FileSurface::of(graphs, &ProjectCalls::of(project.iter())).write(&mut hasher);
+        hasher.finish()
+    }
+
+    /// `lib#run(1)`, whose parameter is of type `parameter` and which calls `callee` on a receiver of
+    /// type `receiver`.
+    fn run(parameter: &str, callee: &str, receiver: &str) -> Vec<ControlFlowGraph> {
+        vec![graph("lib#run(1)", vec![site(FlowSiteKind::Parameter, "value", parameter), site(FlowSiteKind::Call, callee, receiver)])]
+    }
+
+    #[test]
+    fn the_type_of_a_parameter_is_read_and_the_calls_of_a_method_no_call_reaches_are_not() {
+        let base = written(&run("String", "load", "Store"), &[]);
+        assert_ne!(written(&run("Integer", "load", "Store"), &[]), base, "a parameter type");
+        assert_eq!(written(&run("String", "load", "Cache"), &[]), base, "the receiver of a call in an unreached method");
+        assert_eq!(written(&run("String", "save", "Store"), &[]), base, "a call in an unreached method");
+    }
+
+    #[test]
+    fn the_calls_of_a_method_a_call_of_the_project_reaches_are_read() {
+        let caller = [graph("app#main(0)", vec![FlowSite { arguments: vec![span()], ..site(FlowSiteKind::Call, "run", "") }])];
+        assert_ne!(written(&run("String", "save", "Store"), &caller), written(&run("String", "load", "Store"), &caller));
+    }
+
+    #[test]
+    fn a_check_that_a_membership_may_vouch_for_has_the_readers_read_whole_bodies() {
+        let calls = ProjectCalls::default();
+        assert!(FileSurface::of(&[graph("lib#run(0)", vec![site(FlowSiteKind::Call, "<null-checked>", "")])], &calls).whole());
+        assert!(!FileSurface::of(&run("String", "load", "Store"), &calls).whole());
+    }
+
+    #[test]
+    fn the_writer_finishes_with_the_hash_of_what_was_written() {
+        let mut expected = DefaultHasher::new();
+        expected.write(b"abc");
+        let mut inner = DefaultHasher::new();
+        let mut writer = Dyn(&mut inner);
+        writer.write(b"abc");
+        assert_eq!(writer.finish(), expected.finish());
+    }
+}
