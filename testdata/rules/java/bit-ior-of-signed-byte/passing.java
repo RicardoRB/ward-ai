@@ -25,4 +25,16 @@ final class Flags {
   static byte both() {
     return (byte) (FIRST | SECOND);
   }
+
+  static int widened() {
+    return FIRST | SECOND;
+  }
+
+  static byte version(byte version) {
+    return (byte) (version | (byte) 0x80);
+  }
+
+  static byte parenthesized(byte first, byte second) {
+    return (byte) ((first | second));
+  }
 }

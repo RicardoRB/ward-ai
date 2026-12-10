@@ -786,6 +786,8 @@ check = "binary-operand-type"
 operators = ["|"]
 types = ["byte"]
 skip-nonnegative-constants = true
+either-operand = true
+skip-narrowing-cast = true
 message = "bitwise OR of a signed byte is sign-extended; mask it with 0xff first"
 '''
 
