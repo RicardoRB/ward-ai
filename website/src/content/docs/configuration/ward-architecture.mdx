@@ -119,6 +119,30 @@ entry of `exclude-paths`. A selector needs `paths` or `directories`; in `must-no
 through `exclude-paths`: a rule has no hidden exclusion, so `directories = ["domain"]` also selects
 `src/test/java/shop/domain/OrderTest.java` unless you add `exclude-paths = ["src/test/**"]`.
 
+## One rule for every feature
+
+In `select`, `{name}` in `paths` or `directories` captures one folder name. The constraint, the
+`exclude-paths` of `select` and `because` then read the value of each selected file: one rule covers
+every feature folder, and a new folder is covered with no change to the file.
+
+```toml
+[[rule]]
+name = "feature-internals-stay-in-feature"
+select = { paths = ["**/src/main/java/app/{feature}/**"], exclude-paths = ["**/application/port/in/**", "**/domain/**"] }
+only-accessed-by = { paths = ["**/src/main/java/app/{feature}/**", "**/config/**"] }
+because = "other features use {feature} only through its inbound ports and domain"
+```
+
+A file of feature `b` that depends on an internal class of feature `a` is reported with both
+features in the message (`feature a; the other file is in feature b`), and `{feature}` in `because`
+shows the captured value. A capture works in every constraint, including `file-name` (`{feature}*Controller.java`)
+and `must-be-in`. A name is a letter or `_` followed by letters, digits, `_` or `-`, with no comma,
+so `{a,b}` stays a choice between two texts. A name that matches a file name or folder name is one
+whole name: it never crosses a `/`. Repeating a name in one glob repeats the value. A name used in
+the constraint or in `exclude-paths` that `paths` or `directories` of `select` do not capture is
+rejected when the file is read. In `may-only-depend-on` and `only-accessed-by`, a file of the same
+selector counts as inside only when it has the same captured values.
+
 ## Constraints
 
 Let S be the files that `select` picks and T the files of the constraint's selector.
