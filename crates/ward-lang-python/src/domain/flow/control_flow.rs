@@ -3,7 +3,7 @@
 use super::super::syntax::{children, first_of_kind, text, tokens};
 use super::declarations::{declared_names, has_star_import};
 use super::facts::{
-    FileFacts, NeverFacts, callee_aliases, declared_never, inner_aliases, test_cases,
+    FileFacts, NeverFacts, callee_aliases, declared_never, enum_classes, inner_aliases, test_cases,
     top_level_functions,
 };
 use super::imports::{self, module_name};
@@ -76,6 +76,7 @@ fn file_facts(unit: &SourceUnit, tree: &SyntaxNode) -> FileFacts {
             imports: project_imports,
         },
         aliases: callee_aliases(tree),
+        enums: enum_classes(tree),
     }
 }
 
@@ -132,7 +133,7 @@ fn definition(definition: &SyntaxNode, facts: &FileFacts, decorators: &[&SyntaxN
             facts,
         );
     };
-    let parameters = Parameters::of(definition, decorators);
+    let parameters = Parameters::of(definition, decorators, &facts.enums);
     let mut usable = facts.collections.clone();
     for access in &parameters.accesses {
         usable.remove(&access.name);

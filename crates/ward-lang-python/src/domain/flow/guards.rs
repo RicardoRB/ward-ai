@@ -194,3 +194,114 @@ fn is_filler(all: &[String], index: usize) -> bool {
     let keyword = all.get(index + 1).is_some_and(|next| next == "=") && is_identifier(token);
     PUNCTUATION.contains(&token) || token == "=" || keyword
 }
+
+/// The name a `name = <expr>.resolve()` or `name = os.path.realpath(...)` statement assigns, and
+/// whether the value is a resolved path.
+#[must_use]
+pub fn path_assignment(statement: &SyntaxNode) -> Option<(String, bool)> {
+    let parts = &statement.children;
+    if statement.kind != "expr_stmt" || parts.len() != THREE_PARTS || !is_token(&parts[1], "=") {
+        return None;
+    }
+    let target = words(&parts[0]);
+    if target.len() != 1 || !is_identifier(&target[0]) {
+        return None;
+    }
+    let value = words(&parts[2]);
+    let realpath = ["os", ".", "path", ".", "realpath", "("];
+    let resolve = value
+        .iter()
+        .rposition(|word| word == "resolve")
+        .is_some_and(|at| {
+            at > 0
+                && value[at - 1] == "."
+                && value.get(at + 1).is_some_and(|word| word == "(")
+                && closes_at_end(&value, at + 1, "(", ")")
+        });
+    let resolved = resolve
+        || (value.starts_with(&realpath.map(str::to_owned))
+            && closes_at_end(&value, realpath.len() - 1, "(", ")"));
+    Some((target[0].clone(), resolved))
+}
+
+/// The resolved names a `name.is_relative_to(base)` or `os.path.commonpath([...]) == base`
+/// condition tells are inside the base folder, within the branch.
+#[must_use]
+pub fn contained_inside(condition: &SyntaxNode, resolved: &HashSet<String>) -> Vec<String> {
+    contained(&words(condition), false, resolved)
+}
+
+/// The resolved names the negated condition makes sure are inside the base folder, past a branch
+/// that exits.
+#[must_use]
+pub fn contained_past(
+    condition: &SyntaxNode,
+    branch: &SyntaxNode,
+    facts: &FileFacts,
+    resolved: &HashSet<String>,
+) -> Vec<String> {
+    if exits(branch, facts) {
+        contained(&words(condition), true, resolved)
+    } else {
+        Vec::new()
+    }
+}
+
+fn contained(all: &[String], negated: bool, resolved: &HashSet<String>) -> Vec<String> {
+    let all = match (all.first().map(String::as_str), negated) {
+        (Some("not"), true) => &all[1..],
+        (Some("not"), false) => return Vec::new(),
+        (_, true) if !is_commonpath(all) => return Vec::new(),
+        _ => all,
+    };
+    let names = if is_commonpath(all) {
+        let operator = if negated { "!=" } else { "==" };
+        // `not commonpath(...) == base` is not handled: only the plain comparison is
+        let close = all.iter().position(|word| word == ")");
+        let compared = close.is_some_and(|at| all.get(at + 1).is_some_and(|op| op == operator));
+        if compared {
+            listed_names(all)
+        } else {
+            Vec::new()
+        }
+    } else if negated || all.get(1).is_some_and(|dot| dot == ".") {
+        relative_name(all)
+    } else {
+        Vec::new()
+    };
+    names
+        .into_iter()
+        .filter(|name| resolved.contains(name))
+        .collect()
+}
+
+fn relative_name(all: &[String]) -> Vec<String> {
+    let shaped = all.len() > 5
+        && is_identifier(&all[0])
+        && all[1] == "."
+        && all[2] == "is_relative_to"
+        && all[3] == "("
+        && closes_at_end(all, 3, "(", ")");
+    if shaped {
+        vec![all[0].clone()]
+    } else {
+        Vec::new()
+    }
+}
+
+fn is_commonpath(all: &[String]) -> bool {
+    let head = ["os", ".", "path", ".", "commonpath", "(", "["];
+    all.len() > head.len() && all.iter().zip(head).all(|(word, want)| word == want)
+}
+
+/// The plain names of the list a `commonpath([...])` call reads.
+fn listed_names(all: &[String]) -> Vec<String> {
+    let Some(end) = all.iter().position(|word| word == "]") else {
+        return Vec::new();
+    };
+    all[7..end]
+        .split(|word| word == ",")
+        .filter(|item| item.len() == 1 && is_identifier(&item[0]))
+        .map(|item| item[0].clone())
+        .collect()
+}

@@ -56,6 +56,8 @@ pub struct FileFacts {
     pub functions: HashSet<String>,
     pub never: NeverFacts,
     pub aliases: Aliases,
+    /// The classes of the file that are enums.
+    pub enums: HashSet<String>,
 }
 
 impl FileFacts {
@@ -123,7 +125,7 @@ pub fn callee_aliases(tree: &SyntaxNode) -> Aliases {
 #[must_use]
 pub fn inner_aliases(function: &SyntaxNode, outer: &Aliases) -> Aliases {
     let scope = prune(function, true);
-    let parameters: HashSet<String> = Parameters::of(function, &[])
+    let parameters: HashSet<String> = Parameters::of(function, &[], &HashSet::new())
         .accesses
         .into_iter()
         .map(|access| access.name)
@@ -404,4 +406,29 @@ pub fn top_level_functions(tree: &SyntaxNode) -> HashSet<String> {
         }
     }
     names
+}
+
+const ENUM_BASES: [&str; 6] = ["Enum", "IntEnum", "StrEnum", "Flag", "IntFlag", "ReprEnum"];
+
+/// The classes of a file that derive from an enum base or from another such class.
+#[must_use]
+pub fn enum_classes(tree: &SyntaxNode) -> HashSet<String> {
+    let mut classes = HashMap::new();
+    collect_classes(tree, &mut classes);
+    let mut enums: HashSet<String> = HashSet::new();
+    loop {
+        let before = enums.len();
+        for (name, bases) in &classes {
+            let derived = bases
+                .iter()
+                .filter_map(|base| base.rsplit('.').next())
+                .any(|base| ENUM_BASES.contains(&base) || enums.contains(base));
+            if derived {
+                enums.insert(name.clone());
+            }
+        }
+        if enums.len() == before {
+            return enums;
+        }
+    }
 }

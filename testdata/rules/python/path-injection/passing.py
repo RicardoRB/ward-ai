@@ -113,3 +113,57 @@ def build_report(name):
 def report():
     table = request.args.get("table")
     return send_file(build_report(table), as_attachment=True)
+
+
+from enum import Enum
+from pathlib import Path
+from typing import Optional
+from uuid import UUID
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+
+api = FastAPI()
+BASE = Path("/srv/files")
+
+
+class Size(str, Enum):
+    small = "small.webp"
+    large = "large.webp"
+
+
+class Kind(Size):
+    huge = "huge.webp"
+
+
+@api.get("/thumbs/{item_id}/{size}")
+async def thumb(item_id: UUID, size: Size):
+    return FileResponse(BASE.joinpath(str(item_id), size.value))
+
+
+@api.get("/kinds/{number}/{kind}")
+async def kinds(number: int, kind: Optional[Kind] = None):
+    return FileResponse(BASE.joinpath(str(number), kind.value))
+
+
+@api.get("/docs/{name}")
+async def guarded(name: str):
+    target = BASE.joinpath(name).resolve()
+    if not target.is_relative_to(BASE.resolve()):
+        raise HTTPException(400)
+    return FileResponse(target)
+
+
+@api.get("/inside/{name}")
+async def inside(name: str):
+    target = (BASE / name).resolve()
+    if target.is_relative_to(BASE.resolve()):
+        return FileResponse(target)
+    raise HTTPException(400)
+
+
+@api.get("/real/{name}")
+async def real(name: str):
+    target = os.path.realpath(os.path.join("/srv/files", name))
+    if os.path.commonpath([target, "/srv/files"]) != "/srv/files":
+        raise HTTPException(400)
+    return FileResponse(target)
