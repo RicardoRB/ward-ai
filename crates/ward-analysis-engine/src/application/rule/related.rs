@@ -11,12 +11,36 @@ use super::symbols::edges;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
-use ward_analysis_api::application::sha256;
+use super::prepared::PreparedRule;
+use std::hash::Hash;
+use ward_analysis_api::application::{DigestHasher, sha256};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSummary, SourceUnit};
 use ward_analysis_api::domain::port::DependencySupport;
 use crate::domain::check::RelatedFile;
 use crate::domain::flow::RelatedGraphs;
-use crate::domain::flow::taint::{ComponentShared, FileShared, may_vouch};
+use crate::domain::flow::taint::{ComponentShared, FileShared, FileSurface, ProjectCalls, may_vouch};
+
+/// What one file gives the units that read it: the digest of its read surface for each language
+/// of those units, and whether a proof of its graphs reads whole bodies.
+pub(super) struct Surface {
+    digests: Vec<(AnalysisLanguage, String)>,
+    whole: bool,
+}
+
+impl Surface {
+    /// The digest of what a unit of `language` reads; empty when no unit of it reads the file.
+    fn digest(&self, language: AnalysisLanguage) -> &str {
+        self.digests.iter().find(|(read_by, _)| *read_by == language).map_or("", |(_, digest)| digest.as_str())
+    }
+}
+
+/// The read surfaces of every file, by number, and of every dependency component, by number and
+/// reading language; empty when no taint rule reads other files.
+#[derive(Default)]
+pub(super) struct ReadKeys {
+    surfaces: Vec<Surface>,
+    components: Vec<BTreeMap<AnalysisLanguage, String>>,
+}
 
 /// The graphs of the files each unit reaches through its dependencies.
 #[derive(Default)]
@@ -32,8 +56,8 @@ pub(super) struct Related {
     /// The language of each file that is a unit.
     languages: Vec<Option<AnalysisLanguage>>,
     trees: Vec<Option<Arc<RelatedFile>>>,
-    /// A digest of the text of each unit's closure, empty when it depends on no file.
-    digests: BTreeMap<String, String>,
+    /// The digest of the text of each file that is a unit.
+    texts: Vec<Option<String>>,
     /// The dependency component of each file that shares one with another file: the files whose
     /// closure with themselves is the same set.
     component: Vec<Option<u32>>,
@@ -88,7 +112,6 @@ impl Related {
             .map(|file| closure_of(file, &reach, &declared))
             .collect();
         let dependents = reach_of(&previous);
-        let digests = digests_of(units, &names, &closure);
         let (component, components) = components_of(&closure);
         log::debug!(
             "event=related-components components={} files={}",
@@ -96,7 +119,9 @@ impl Related {
             component.iter().filter(|id| id.is_some()).count()
         );
         let language: BTreeMap<&str, AnalysisLanguage> = units.iter().map(|unit| (unit.path(), unit.language())).collect();
+        let mut texts: BTreeMap<&str, String> = units.iter().map(|unit| (unit.path(), sha256(unit.text()))).collect();
         Self {
+            texts: names.iter().map(|name| texts.remove(name.as_str())).collect(),
             languages: names.iter().map(|name| language.get(name.as_str()).copied()).collect(),
             graphs: names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect(),
             trees: names.iter().map(|name| trees.remove(name)).collect(),
@@ -104,7 +129,6 @@ impl Related {
             names,
             closure,
             dependents,
-            digests,
             component,
             components,
         }
@@ -125,10 +149,126 @@ impl Related {
             .collect()
     }
 
-    /// What the unit at `path` reads from other files, as a digest of their text: part of the key
-    /// of its cached outcome, so editing a dependency analyses the unit again.
-    pub(super) fn digest_of(&self, path: &str) -> &str {
-        self.digests.get(path).map_or("", String::as_str)
+    /// What the unit at `path` reads from other files, as a digest of their text: empty when it
+    /// depends on no file.
+    pub(super) fn digest_of(&self, path: &str) -> String {
+        let Some(&id) = self.ids.get(path) else { return String::new() };
+        if self.texts[id as usize].is_none() || self.closure[id as usize].is_empty() {
+            return String::new();
+        }
+        self.text_digest(&self.closure[id as usize].ids())
+    }
+
+    /// The digest of the names and texts of `files`.
+    fn text_digest(&self, files: &[u32]) -> String {
+        let mut hasher = DigestHasher::default();
+        for &file in files {
+            (&self.names[file as usize], &self.texts[file as usize]).hash(&mut hasher);
+        }
+        hasher.hex()
+    }
+
+    /// The calls of every graph, which decide the methods any unit can reach.
+    pub(super) fn calls(&self) -> ProjectCalls {
+        ProjectCalls::of(self.graphs.iter().flatten())
+    }
+
+    /// How many files there are.
+    pub(super) fn len(&self) -> usize {
+        self.names.len()
+    }
+
+    /// What the file numbered `file` gives the units that read it, for each language of those
+    /// units as the rules of that language read it (see [`FileSurface`]): a rule of another
+    /// language may read more of it, such as whole bodies its project summaries do not cover.
+    pub(super) fn surface_of(&self, file: usize, calls: &ProjectCalls, rules: &[PreparedRule]) -> Surface {
+        let surface = FileSurface::of(&self.graphs[file], calls);
+        let mut hasher = DigestHasher::default();
+        self.names[file].hash(&mut hasher);
+        surface.write(&mut hasher);
+        let digests = self
+            .reader_languages(file)
+            .into_iter()
+            .map(|language| {
+                let mut read = hasher.clone();
+                for compiled in rules.iter().filter(|rule| rule.runnable.contains(&language)).filter_map(|rule| rule.rule.as_ref()) {
+                    compiled.write_surface(&surface, &mut read);
+                }
+                (language, read.hex())
+            })
+            .collect();
+        Surface { digests, whole: surface.whole() }
+    }
+
+    /// The languages of the units that read the file numbered `file`: its own and those of the
+    /// files that depend on it, whose rules read its graphs too.
+    fn reader_languages(&self, file: usize) -> Vec<AnalysisLanguage> {
+        let mut found: Vec<AnalysisLanguage> = self.languages[file].into_iter().collect();
+        for reader in self.dependents[file].ids() {
+            if let Some(language) = self.languages[reader as usize].filter(|language| !found.contains(language)) {
+                found.push(language);
+            }
+        }
+        found
+    }
+
+    /// The read keys of the files whose surfaces are `surfaces`, by file number.
+    pub(super) fn read_keys(&self, surfaces: Vec<Surface>) -> ReadKeys {
+        let components = self
+            .components
+            .iter()
+            .map(|members| {
+                let files = members.files.ids();
+                let languages: BTreeSet<AnalysisLanguage> = files.iter().flat_map(|file| surfaces[*file as usize].digests.iter().map(|(language, _)| *language)).collect();
+                languages
+                    .into_iter()
+                    .map(|language| {
+                        let mut hasher = DigestHasher::default();
+                        files.iter().for_each(|file| surfaces[*file as usize].digest(language).hash(&mut hasher));
+                        (language, hasher.hex())
+                    })
+                    .collect()
+            })
+            .collect();
+        ReadKeys { surfaces, components }
+    }
+
+    /// What the unit at `path` reads from other files, for the key of its cached outcome: the read
+    /// surfaces of the files it depends on (a dependency component as one digest of its files),
+    /// so an edit that changes no surface, such as a method body whose summaries stay the same,
+    /// leaves the key as it was. A TypeScript or JavaScript unit reads the trees and the types of
+    /// the files around, and a unit whose proofs read whole bodies reads the files that depend on
+    /// them too: they key on the text.
+    pub(super) fn read_key(&self, keys: &ReadKeys, path: &str) -> String {
+        let Some(&id) = self.ids.get(path) else { return String::new() };
+        let closure = self.closure[id as usize].ids();
+        if keys.surfaces.is_empty() {
+            return self.digest_of(path);
+        }
+        let whole = keys.surfaces[id as usize].whole || closure.iter().any(|file| keys.surfaces[*file as usize].whole);
+        if whole {
+            let mut read = closure.clone();
+            read.extend(self.dependents_around(path, &closure));
+            read.sort_unstable();
+            return self.text_digest(&read);
+        }
+        if closure.is_empty() {
+            return String::new();
+        }
+        if matches!(self.languages[id as usize], Some(AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)) {
+            return self.digest_of(path);
+        }
+        let Some(language) = self.languages[id as usize] else { return self.digest_of(path) };
+        let mut hasher = DigestHasher::default();
+        let mut seen = BTreeSet::new();
+        for file in closure {
+            match self.component[file as usize] {
+                Some(component) if seen.insert(component) => keys.components[component as usize].get(&language).hash(&mut hasher),
+                Some(_) => {}
+                None => keys.surfaces[file as usize].digest(language).hash(&mut hasher),
+            }
+        }
+        hasher.hex()
     }
 
     /// The files that the unit at `path` depends on, in path order.
@@ -317,30 +457,6 @@ fn declared_of(
                 .filter_map(|file| ids.get(file).copied())
                 .collect();
             found.into_iter().collect()
-        })
-        .collect()
-}
-
-fn digests_of(
-    units: &[SourceUnit],
-    names: &[String],
-    closure: &[Bits],
-) -> BTreeMap<String, String> {
-    let texts: BTreeMap<&str, String> = units
-        .iter()
-        .map(|unit| (unit.path(), sha256(unit.text())))
-        .collect();
-    let entries: Vec<String> = names
-        .iter()
-        .map(|name| format!("{name}:{};", texts.get(name.as_str()).map_or("", String::as_str)))
-        .collect();
-    closure
-        .iter()
-        .zip(names)
-        .filter(|(files, path)| !files.is_empty() && texts.contains_key(path.as_str()))
-        .map(|(files, path)| {
-            let joined: String = files.ids().iter().map(|file| entries[*file as usize].as_str()).collect();
-            (path.clone(), sha256(&joined))
         })
         .collect()
 }

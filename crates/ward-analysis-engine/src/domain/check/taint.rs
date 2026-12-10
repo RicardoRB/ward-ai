@@ -6,7 +6,8 @@
 use super::rule_check::RuleCheck;
 use crate::domain::views::UnitViews;
 use super::walk::leaves;
-use crate::domain::flow::taint::{ProjectSummaries, TaintSpec, run_viewed};
+use crate::domain::flow::taint::{FileSurface, ProjectSummaries, TaintSpec, run_viewed};
+use std::hash::Hasher;
 use std::sync::OnceLock;
 use crate::domain::rule::RuleMatch;
 use ward_analysis_api::domain::ir::{Confidence, ControlFlowGraph, SourceUnit, SyntaxNode};
@@ -73,6 +74,10 @@ impl RuleCheck for TaintCheck {
             log::debug!("event=taint-project-summaries methods={}", summaries.len());
             summaries
         });
+    }
+
+    fn write_surface(&self, surface: &FileSurface<'_>, hasher: &mut dyn Hasher) {
+        surface.write_rule(&self.spec, self.project.get(), hasher);
     }
 
     /// Without the graphs of the unit nothing can be found.

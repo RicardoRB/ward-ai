@@ -100,4 +100,8 @@ impl TypeFacts for KotlinTypeFacts {
         let java_trees = parsed(AnalysisLanguage::Java, &self.java);
         Some(Arc::new(self.of(parsed(AnalysisLanguage::Kotlin, &project.frontend), &java_trees)))
     }
+
+    fn project_digest(&self) -> String {
+        self.project.as_ref().map(|project| project.classes.project_digest()).unwrap_or_default()
+    }
 }

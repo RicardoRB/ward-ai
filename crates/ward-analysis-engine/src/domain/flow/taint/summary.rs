@@ -22,7 +22,7 @@ use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSiteKind};
 const MAX_ROUNDS: usize = 4;
 
 /// What the callers of one method need to know about it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(super) struct MethodSummary {
     pub returns_taint: bool,
     pub sink_parameters: BTreeSet<usize>,
@@ -71,7 +71,13 @@ impl ProjectSummaries {
     }
 
     fn get(&self, key: &str, method: &LocalMethod) -> Option<&Option<MethodSummary>> {
-        self.found.get(key).filter(|(body, _)| body.is(method)).map(|(_, summary)| summary)
+        self.summary_of(key, &method.graph)
+    }
+
+    /// The project's summary of the method of `key` whose body is `graph`: `Some(None)` when the
+    /// project knows it has none, `None` when the project does not know the method.
+    pub(super) fn summary_of(&self, key: &str, graph: &ControlFlowGraph) -> Option<&Option<MethodSummary>> {
+        self.found.get(key).filter(|(body, _)| body.is(graph)).map(|(_, summary)| summary)
     }
 }
 
@@ -89,8 +95,8 @@ impl MethodBody {
         Self { body: method.graph.body().to_owned(), span: method.graph.span() }
     }
 
-    fn is(&self, method: &LocalMethod) -> bool {
-        self.span == method.graph.span() && self.body == method.graph.body()
+    fn is(&self, graph: &ControlFlowGraph) -> bool {
+        self.span == graph.span() && self.body == graph.body()
     }
 }
 

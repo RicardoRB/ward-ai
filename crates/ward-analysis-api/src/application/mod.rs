@@ -4,4 +4,4 @@ mod cached;
 mod digest;
 
 pub use cached::{CachedScopes, CachedTypeFacts, LastScopes};
-pub use digest::sha256;
+pub use digest::{DigestHasher, sha256};

@@ -316,7 +316,7 @@ pub(super) struct SiteIndex {
 }
 
 impl SiteIndex {
-    fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> Self {
+    pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> Self {
         let mut index = Self::default();
         let sites = graphs
             .flat_map(|graph| graph.blocks().iter())

@@ -8,7 +8,9 @@ use crate::domain::rule::{
     CompiledRule, FactNeed, ProjectFiles, ProjectMatch, RuleConfigurationError, RuleDefinition,
     RuleMatch, RuleMatcher,
 };
+use crate::domain::flow::taint::FileSurface;
 use std::collections::BTreeMap;
+use std::hash::Hasher;
 use std::sync::Arc;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;
@@ -163,6 +165,12 @@ impl CompiledRule for CheckedRule {
     fn prepare_project(&self, graphs: &[ControlFlowGraph]) {
         if let BuiltCheck::Unit(check) = &self.check {
             check.prepare_project(graphs);
+        }
+    }
+
+    fn write_surface(&self, surface: &FileSurface<'_>, hasher: &mut dyn Hasher) {
+        if let BuiltCheck::Unit(check) = &self.check {
+            check.write_surface(surface, hasher);
         }
     }
 

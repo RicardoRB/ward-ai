@@ -1,6 +1,8 @@
 //! A rule ready to run, and the port that builds it.
 use super::{FactNeed, ProjectFiles, ProjectMatch, RuleDefinition, RuleMatch};
+use crate::domain::flow::taint::FileSurface;
 use crate::domain::views::UnitViews;
+use std::hash::Hasher;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;
@@ -55,6 +57,10 @@ pub trait CompiledRule: Send + Sync {
     /// Prepares what the rule reads about the whole project from the graphs of every file of its
     /// languages, before any unit runs; nothing by default.
     fn prepare_project(&self, _graphs: &[ControlFlowGraph]) {}
+
+    /// Writes what the rule reads from the graphs of another file, `surface`, for the cache key of
+    /// every unit that depends on it; nothing by default.
+    fn write_surface(&self, _surface: &FileSurface<'_>, _hasher: &mut dyn Hasher) {}
 
     /// Whether this rule is a fact about the whole project, run once by [`Self::project`].
     fn is_project(&self) -> bool {

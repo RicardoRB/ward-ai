@@ -4,8 +4,9 @@ use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, Confidence, ControlFlowGraph, FlowEdge, FlowEdgeKind, FlowSite,
     FlowSiteKind, Span, SyntaxNode, VariableAccess,
 };
+use ward_analysis_api::application::DigestHasher;
 use ward_analysis_engine::domain::flow::taint::{
-    FileShared, ProjectSummaries, TaintEntry, TaintSpec, run, run_shared, uses,
+    FileShared, FileSurface, ProjectCalls, ProjectSummaries, TaintEntry, TaintFinding, TaintSpec, run, run_shared, uses,
 };
 
 /// The span of `needle` inside the first `context` of `src`.
@@ -490,4 +491,118 @@ fn a_file_finds_a_source_three_calls_deep_with_the_summaries_of_the_project() {
     assert_eq!(found, run(&own, &related, &spec()));
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(found[0].source, "top");
+}
+
+/// `deep()` returning `src()` after `indent`, which moves every place in its body.
+fn deep_after(indent: &str) -> ControlFlowGraph {
+    let src = format!("{indent}return src()\n");
+    graph(
+        "lib#deep(0)",
+        &src,
+        vec![node("returnStatement", whole(&src, "return src()"), vec![token("return", at(&src, "return", "return")), token("src()", whole(&src, "src()"))])],
+        vec![],
+        vec![call("src", whole(&src, "src()"), vec![])],
+    )
+}
+
+/// `deep()` calling `src()` and returning a constant: the same calls, another summary.
+fn deep_returning_a_constant() -> ControlFlowGraph {
+    let src = "src()\nreturn 1\n";
+    graph(
+        "lib#deep(0)",
+        src,
+        vec![
+            node("expr_stmt", whole(src, "src()"), vec![]),
+            node("returnStatement", whole(src, "return 1"), vec![token("return", at(src, "return", "return")), token("1", at(src, "return 1", "1"))]),
+        ],
+        vec![],
+        vec![call("src", whole(src, "src()"), vec![])],
+    )
+}
+
+/// The related file of `lib#top() -> lib#middle() -> deep`, with `top` named `top`.
+fn lib(deep: ControlFlowGraph, middle_calls: &str, top: &str) -> Vec<ControlFlowGraph> {
+    vec![deep, returning("lib#middle(0)", middle_calls, true), returning(&format!("lib#{top}(0)"), "middle", true)]
+}
+
+/// `app#caller()` passing `top()` to a sink.
+fn caller_of_top() -> Vec<ControlFlowGraph> {
+    let src = "sink(top())\n";
+    let mut top = call("top", whole(src, "top()"), vec![]);
+    top.receiver_type = Some("lib".to_owned());
+    vec![graph(
+        "app#caller(0)",
+        src,
+        vec![node("expr_stmt", whole(src, "sink(top())"), vec![])],
+        vec![],
+        vec![top, call("sink", whole(src, "sink(top())"), vec![whole(src, "top()")])],
+    )]
+}
+
+/// The read surface of `related` in the project of `every`, as the cache key of a file that reads it
+/// holds it (#1201).
+fn surface(related: &[ControlFlowGraph], every: &[ControlFlowGraph], project: Option<&ProjectSummaries>) -> String {
+    let surface = FileSurface::of(related, &ProjectCalls::of(every.iter()));
+    let mut hasher = DigestHasher::default();
+    surface.write(&mut hasher);
+    surface.write_rule(&spec(), project, &mut hasher);
+    hasher.hex()
+}
+
+/// What the caller finds with the project's summaries, and the read surface of `related`.
+fn read(related: &[ControlFlowGraph]) -> (Vec<TaintFinding>, String) {
+    let own = caller_of_top();
+    let every: Vec<ControlFlowGraph> = related.iter().chain(&own).cloned().collect();
+    let project = ProjectSummaries::of(&every, &spec());
+    (run_shared(&own, related, &FileShared::default(), Some(&project), &spec()), surface(related, &every, Some(&project)))
+}
+
+/// An edit of a related body that changes no summary, no call and no signature leaves what a file
+/// reads of it, and so its cache key, as it was.
+#[test]
+fn an_edit_of_a_related_body_that_keeps_its_summary_keeps_the_read_surface() {
+    let base = read(&lib(deep_after(""), "deep", "top"));
+    assert_eq!(base.0.len(), 1, "{:?}", base.0);
+    assert_eq!(read(&lib(deep_after("  "), "deep", "top")), base);
+}
+
+/// Two overloads of one arity share a key, so no reader reaches either: an edit that moves them,
+/// without changing what they declare, keeps the read surface.
+#[test]
+fn an_edit_that_moves_overloads_of_one_arity_keeps_the_read_surface() {
+    let overloaded = |indent: &str| {
+        let mut related = lib(deep_after(indent), "deep", "top");
+        related.push(deep_after(indent));
+        related
+    };
+    assert_eq!(read(&overloaded("")).1, read(&overloaded("  ")).1);
+}
+
+/// Every edit of the related file that changes what the caller finds changes the read surface: a
+/// summary (with the same calls and signatures), a call and a signature. The summary edit changes
+/// nothing else the surface holds, so leaving the project's summaries out of it fails here.
+#[test]
+fn every_related_edit_that_changes_the_findings_changes_the_read_surface() {
+    let base = read(&lib(deep_after(""), "deep", "top"));
+    for (edit, related) in [
+        ("summary", lib(deep_returning_a_constant(), "deep", "top")),
+        ("call", lib(deep_after(""), "other", "top")),
+        ("signature", lib(deep_after(""), "deep", "first")),
+    ] {
+        let edited = read(&related);
+        assert_ne!(edited.0, base.0, "the {edit} edit changes the findings");
+        assert_ne!(edited.1, base.1, "the {edit} edit changes the read surface");
+    }
+}
+
+/// A related method whose summary the project does not give is read whole, so any edit of its body
+/// changes the read surface.
+#[test]
+fn a_related_method_the_project_does_not_know_is_read_whole() {
+    let surface_of = |indent: &str| {
+        let related = lib(deep_after(indent), "deep", "top");
+        let every: Vec<ControlFlowGraph> = related.iter().chain(&caller_of_top()).cloned().collect();
+        surface(&related, &every, None)
+    };
+    assert_ne!(surface_of(""), surface_of("  "));
 }

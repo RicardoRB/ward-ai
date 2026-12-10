@@ -190,9 +190,6 @@ impl TypeFacts for JavaTypeFacts {
     }
 
     fn project_digest(&self) -> String {
-        let Some(project) = &self.project else { return String::new() };
-        let mut hasher = DefaultHasher::new();
-        project.classes.project_names().hash(&mut hasher);
-        format!("{:x}", hasher.finish())
+        self.project.as_ref().map(|project| project.classes.project_digest()).unwrap_or_default()
     }
 }

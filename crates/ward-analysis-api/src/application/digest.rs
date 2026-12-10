@@ -12,3 +12,44 @@ pub fn sha256(text: &str) -> String {
         out
     })
 }
+
+/// A SHA-256 that values write to through [`std::hash::Hasher`], for the digest of what a cache
+/// key holds that is not one text.
+#[derive(Default, Clone)]
+pub struct DigestHasher(Sha256);
+
+impl DigestHasher {
+    /// The digest of what was written, as lowercase hexadecimal.
+    #[must_use]
+    pub fn hex(self) -> String {
+        self.0.finalize().iter().fold(String::with_capacity(64), |mut out, byte| {
+            let _ = write!(out, "{byte:02x}");
+            out
+        })
+    }
+}
+
+impl std::hash::Hasher for DigestHasher {
+    fn finish(&self) -> u64 {
+        let digest = self.0.clone().finalize();
+        u64::from_le_bytes([digest[0], digest[1], digest[2], digest[3], digest[4], digest[5], digest[6], digest[7]])
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        self.0.update(bytes);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{DigestHasher, sha256};
+    use std::hash::Hasher;
+
+    #[test]
+    fn the_hasher_digests_the_bytes_written_to_it() {
+        let mut hasher = DigestHasher::default();
+        hasher.write(b"ab");
+        hasher.write(b"c");
+        assert_eq!(hasher.hex(), sha256("abc"));
+    }
+}

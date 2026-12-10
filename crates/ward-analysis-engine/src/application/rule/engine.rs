@@ -3,7 +3,7 @@ use super::cache::{self, CachedRun};
 use super::collector::RuleRunCollector;
 use super::frontend::FrontendSupport;
 use super::prepared::{PreparedRule, Support, prepare_all};
-use super::related::Related;
+use super::related::{ReadKeys, Related};
 use super::unit_run::analyze_unit;
 use crate::domain::rule::{ProjectFiles, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
 use std::collections::BTreeMap;
@@ -147,10 +147,11 @@ impl RuleEngine {
         let mut collector = RuleRunCollector::default();
         let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
         let rules_key = cache::rules_digest(rules);
-        // The key of a unit covers the files it follows calls into, so a changed dependency is
-        // analysed again.
+        // The key of a unit covers what it reads from the files it follows calls into, so a
+        // dependency whose read surface changed is analysed again.
         let related = self.related(units, frontends, rules);
         self.prepare_project(&prepared, &related);
+        let reads = self.read_keys(&prepared, &related);
         self.file_work.begin(units.len());
         let outcomes = phase(self.file_work.as_ref(), "rules", || self.limit.map(units, |unit| {
             let started = Instant::now();
@@ -163,7 +164,7 @@ impl RuleEngine {
                     &related,
                 )
             };
-            let key = cache::unit_key(version, &rules_key, unit, related.digest_of(unit.path()));
+            let key = cache::unit_key(version, &rules_key, unit, &related.read_key(&reads, unit.path()));
             let outcome = cache::through(cache, &key, analyse);
             self.file_work.done(unit.path(), started, outcome.1);
             outcome
@@ -179,6 +180,20 @@ impl RuleEngine {
             analyzed,
             cached,
         }
+    }
+
+    /// The read surface of every file, after the project summaries, which it holds; none when no
+    /// taint rule reads other files.
+    fn read_keys(&self, prepared: &[PreparedRule], related: &Related) -> ReadKeys {
+        if related.is_empty() {
+            return ReadKeys::default();
+        }
+        phase(self.file_work.as_ref(), "taint read keys", || {
+            let calls = related.calls();
+            let files: Vec<usize> = (0..related.len()).collect();
+            let surfaces = self.limit.map(&files, |file| related.surface_of(*file, &calls, prepared));
+            related.read_keys(surfaces)
+        })
     }
 
     /// Lets each taint rule read the graphs of every file of its languages before the units run,

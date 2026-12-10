@@ -45,7 +45,7 @@ pub(super) fn known<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> K
     Known { methods, subtypes }
 }
 
-fn subtype_of(graph: &ControlFlowGraph) -> Option<(String, String)> {
+pub(super) fn subtype_of(graph: &ControlFlowGraph) -> Option<(String, String)> {
     let body = graph.body();
     let mark = body.find(SUPER_MARK).filter(|mark| *mark > 0)?;
     Some((body[mark + SUPER_MARK.len()..].to_owned(), owner(&body[..mark])))

@@ -109,6 +109,12 @@ pub fn may_vouch(graphs: &[ControlFlowGraph]) -> bool {
     graphs.iter().flat_map(|graph| graph.blocks().iter()).flat_map(|block| block.sites.iter()).any(|site| site.name == NULL_CHECKED)
 }
 
+/// Whether a graph of `graphs` has a check that a membership or a listing may vouch for: its
+/// proof reads whole bodies of the files around.
+pub(super) fn reads_whole_bodies(graphs: &[ControlFlowGraph]) -> bool {
+    graphs.iter().any(marked)
+}
+
 /// Whether a graph has a check that a membership or a listing may vouch for.
 fn marked(graph: &ControlFlowGraph) -> bool {
     graph.blocks().iter().flat_map(|block| block.sites.iter()).any(|site| site.name == NULL_CHECKED || site.name == LENGTH_CHECKED)

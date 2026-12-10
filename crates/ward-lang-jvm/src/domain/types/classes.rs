@@ -3,6 +3,7 @@
 use super::classfile;
 use super::model::JvmClass;
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Mutex, PoisonError};
 
 /// Where the compiled classes of a JDK or a library are read from.
@@ -57,10 +58,16 @@ impl Classes {
         self.local.contains_key(name) || self.project.contains_key(name) || self.library.exists(name)
     }
 
-    /// The names of the project classes, for a digest.
-    pub(super) fn project_names(&self) -> Vec<&String> {
+    /// The digest of the project classes as the files that use them read them: names, kinds,
+    /// supertypes, members with their types, constants and annotations. A file's cached facts
+    /// depend on it, and an edit of a method body leaves it as it was.
+    pub(super) fn project_digest(&self) -> String {
         let mut names: Vec<&String> = self.project.keys().collect();
         names.sort();
-        names
+        let mut hasher = DefaultHasher::new();
+        for name in names {
+            (name, format!("{:?}", self.project[name])).hash(&mut hasher);
+        }
+        format!("{:x}", hasher.finish())
     }
 }
