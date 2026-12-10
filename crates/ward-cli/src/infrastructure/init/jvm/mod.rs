@@ -20,7 +20,7 @@ use std::cell::RefCell;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use crate::infrastructure::project::{applies_jvm, gradle_android_modules, gradle_kotlin_modules, gradle_script, gradle_skipped_modules, has_kotlin_sources, maven_java_modules, maven_skipped_modules};
+use crate::infrastructure::project::{applies_jvm, gradle_release, maven_release, gradle_android_modules, gradle_kotlin_modules, gradle_script, gradle_skipped_modules, has_kotlin_sources, maven_java_modules, maven_skipped_modules};
 use ward_native_gates::domain::build_policy::maven_lifecycle::for_packaging;
 
 const DEFAULT_PACKAGE: &str = "com.example";
@@ -394,25 +394,11 @@ fn script_file(root: &Path) -> Option<PathBuf> {
     ["build.gradle.kts", "build.gradle"].iter().map(|name| root.join(name)).find(|file| file.is_file())
 }
 
-/// The Java release of the first of `maven.compiler.release`, `maven.compiler.source` and
-/// `java.version` the pom sets.
-fn maven_release(pom: &str) -> Option<u32> {
-    ["maven.compiler.release", "maven.compiler.source", "java.version"].iter().find_map(|name| {
-        let value = Regex::new(&format!(r"<{}>\s*([^<]*?)\s*</{}>", regex::escape(name), regex::escape(name))).ok()?.captures(pom)?[1].to_owned();
-        if value.starts_with("${") { None } else { java_feature(&value) }
-    })
-}
-
 /// The version of every plugin the pom declares with a literal version.
 fn maven_plugins(pom: &str) -> Vec<(String, String)> {
     let Ok(pattern) = Regex::new(r"(?s)<plugin>(.*?)</plugin>") else { return Vec::new() };
     let field = |body: &str, name: &str| Regex::new(&format!(r"<{name}>\s*([^<]*?)\s*</{name}>")).ok().and_then(|regex| regex.captures(body)).map(|found| found[1].to_owned());
     pattern.captures_iter(pom).filter_map(|plugin| Some((field(&plugin[1], "artifactId")?, field(&plugin[1], "version")?))).filter(|(artifact, version)| !artifact.is_empty() && !version.is_empty() && !version.starts_with("${")).collect()
-}
-
-fn gradle_release(script: &str) -> Option<u32> {
-    let patterns = [r"JavaLanguageVersion\.of\(\s*(\d+)\s*\)", r"release(?:\.set\(\s*|\s*=\s*)(\d+)", r"sourceCompatibility\s*=?\s*JavaVersion\.VERSION_(\d+(?:_\d+)?)", r#"sourceCompatibility\s*=?\s*JavaVersion\.toVersion\(\s*['"]?([\d.]+)"#, r#"sourceCompatibility\s*=?\s*['"]?(\d[\d.]*)"#];
-    patterns.iter().find_map(|pattern| Regex::new(pattern).ok()?.captures(script).map(|found| found[1].replace('_', "."))).and_then(|value| java_feature(&value))
 }
 
 fn gradle_plugins(script: &str) -> Vec<(String, String)> {

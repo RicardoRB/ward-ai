@@ -1,7 +1,9 @@
 //! What Maven and Gradle projects share: the JVM languages of the source folders and the framework
 //! a group id or build script names.
 
+use crate::domain::doctor::java_feature;
 use crate::domain::project::{Framework, Language};
+use regex::Regex;
 use super::walk::{MAX_SEARCH_DEPTH, skipped};
 use std::fs;
 use std::path::Path;
@@ -82,4 +84,46 @@ pub fn framework_of_group_ids(group_ids: &[String]) -> Framework {
         .iter()
         .find(|(_, group)| group_ids.iter().any(|id| id == group || id.starts_with(&format!("{group}."))))
         .map_or(Framework::None, |(framework, _)| *framework)
+}
+
+/// The Java release the project at `root` compiles for, from its `pom.xml`, else from its Gradle
+/// build script; none when neither names one.
+pub fn java_release(root: &Path) -> Option<u32> {
+    let read = |name: &str| fs::read_to_string(root.join(name)).ok();
+    if let Some(pom) = read("pom.xml") {
+        return maven_release(&pom);
+    }
+    ["build.gradle.kts", "build.gradle"].iter().find_map(|name| read(name)).and_then(|script| gradle_release(&script))
+}
+
+/// The Java release of the first of `maven.compiler.release`, `maven.compiler.source` and
+/// `java.version` the pom sets.
+pub fn maven_release(pom: &str) -> Option<u32> {
+    ["maven.compiler.release", "maven.compiler.source", "java.version"].iter().find_map(|name| {
+        let value = Regex::new(&format!(r"<{}>\s*([^<]*?)\s*</{}>", regex::escape(name), regex::escape(name))).ok()?.captures(pom)?[1].to_owned();
+        if value.starts_with("${") { None } else { java_feature(&value) }
+    })
+}
+
+/// The Java release of the first toolchain, `release`, or `sourceCompatibility` the script sets.
+pub fn gradle_release(script: &str) -> Option<u32> {
+    let patterns = [r"JavaLanguageVersion\.of\(\s*(\d+)\s*\)", r"release(?:\.set\(\s*|\s*=\s*)(\d+)", r"sourceCompatibility\s*=?\s*JavaVersion\.VERSION_(\d+(?:_\d+)?)", r#"sourceCompatibility\s*=?\s*JavaVersion\.toVersion\(\s*['"]?([\d.]+)"#, r#"sourceCompatibility\s*=?\s*['"]?(\d[\d.]*)"#];
+    patterns.iter().find_map(|pattern| Regex::new(pattern).ok()?.captures(script).map(|found| found[1].replace('_', "."))).and_then(|value| java_feature(&value))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_release_comes_from_the_pom_else_from_the_gradle_script() {
+        let root = std::env::temp_dir().join(format!("ward-java-release-{}", std::process::id()));
+        fs::create_dir_all(&root).expect("dir");
+        assert_eq!(java_release(&root), None);
+        fs::write(root.join("build.gradle.kts"), "java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }").expect("script");
+        assert_eq!(java_release(&root), Some(21));
+        fs::write(root.join("pom.xml"), "<properties><maven.compiler.release>17</maven.compiler.release></properties>").expect("pom");
+        assert_eq!(java_release(&root), Some(17));
+        fs::remove_dir_all(root).ok();
+    }
 }

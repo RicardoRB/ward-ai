@@ -26,5 +26,6 @@ pub use discovery::FileSystemProjectDiscovery;
 pub use existence::FilePathExistence;
 pub use filesystem::FileSystemProjectInspection;
 pub use gradle::script_file as gradle_script;
+pub use jvm::{gradle_release, java_release, maven_release};
 pub use jvm_modules::{applies_jvm, gradle_android_modules, gradle_kotlin_modules, gradle_skipped_modules, has_kotlin_sources, maven_java_modules, maven_skipped_modules, jvm_modules};
 pub use python::source_roots as python_source_roots;

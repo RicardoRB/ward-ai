@@ -82,7 +82,13 @@ impl JdkImage {
     /// links), else, on macOS, of the JDK `/usr/libexec/java_home` names.
     #[must_use]
     pub fn from_environment() -> Option<Self> {
-        discover(&SystemHost, |home| Self::open(&home.join("lib").join("modules")))
+        Self::with_home().map(|(image, _)| image)
+    }
+
+    /// The image [`JdkImage::from_environment`] finds, with the home of its JDK.
+    #[must_use]
+    pub fn with_home() -> Option<(Self, PathBuf)> {
+        discover(&SystemHost, |home| Some((Self::open(&home.join("lib").join("modules"))?, home.to_path_buf())))
     }
 
     fn locate(&self, resource: &str) -> Option<Location> {
