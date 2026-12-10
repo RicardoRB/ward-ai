@@ -1,0 +1,80 @@
+//! The Maven project whose `pom.xml` is in a directory.
+
+use super::jvm;
+use crate::domain::paths;
+use crate::domain::project::{BuildTool, Framework, Project};
+use ward_native_gates::infrastructure::xml::{self, Element};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+const POM: &str = "pom.xml";
+
+/// The POM as an element tree; none when it is missing or not well formed, or declares a DOCTYPE,
+/// which 0.12.x refuses to parse.
+fn pom(dir: &Path) -> Option<Element> {
+    xml::parse(&fs::read_to_string(dir.join(POM)).ok()?).ok()
+}
+
+pub fn project_at(dir: &Path) -> Project {
+    let languages = jvm::source_languages(dir);
+    let group_ids: Vec<String> = pom(dir).map(|root| descendants(&root, "groupId", None)).unwrap_or_default();
+    Project {
+        framework: jvm::framework_of_group_ids(&group_ids),
+        wrapper: dir.join("mvnw").is_file(),
+        languages: languages.clone(),
+        ..Project::new(dir.to_path_buf(), jvm::primary(&languages), BuildTool::Maven, Framework::None)
+    }
+}
+
+/// The module directories the POM in `dir` lists in a `<modules>` element, profiles included.
+pub fn modules(dir: &Path) -> Vec<PathBuf> {
+    let Some(root) = pom(dir) else {
+        return Vec::new();
+    };
+    descendants(&root, "module", Some("modules"))
+        .into_iter()
+        .map(|module| {
+            let directory = module.strip_suffix("/pom.xml").unwrap_or(&module);
+            paths::normalize(&dir.join(directory))
+        })
+        .collect()
+}
+
+/// The trimmed text of every element called `name` below `element`, optionally only those whose
+/// parent is called `parent`.
+fn descendants(element: &Element, name: &str, parent: Option<&str>) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for child in &element.children {
+        if child.name == name && parent.is_none_or(|expected| element.name == expected) {
+            found.push(child.text.trim().to_owned());
+        }
+        found.extend(descendants(child, name, parent));
+    }
+    found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dir_with(label: &str, pom: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("ward-maven-{label}-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join(POM), pom).unwrap();
+        dir
+    }
+
+    #[test]
+    fn a_malformed_pom_gives_no_group_ids_and_no_modules() {
+        let broken = "<project><groupId>io.quarkus</groupId><modules><module>a</module></project>";
+        let dir = dir_with("broken", broken);
+        assert_eq!((project_at(&dir).framework, modules(&dir)), (Framework::None, Vec::new()));
+        let doctype = dir_with("doctype", "<!DOCTYPE x><project><groupId>io.quarkus</groupId></project>");
+        assert_eq!(project_at(&doctype).framework, Framework::None);
+        let fine = dir_with("fine", "<project><!-- x --><groupId>io.quarkus</groupId><modules><module>a</module></modules></project>");
+        assert_eq!((project_at(&fine).framework, modules(&fine)), (Framework::Quarkus, vec![fine.join("a")]));
+        for path in [dir, doctype, fine] {
+            fs::remove_dir_all(path).unwrap();
+        }
+    }
+}

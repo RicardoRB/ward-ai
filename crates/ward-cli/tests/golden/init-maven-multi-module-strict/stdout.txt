@@ -1,0 +1,15 @@
+Selected quality gate 'compile': AVAILABLE
+Selected quality gate 'tests': AVAILABLE
+Selected quality gate 'coverage': AVAILABLE
+Selected quality gate 'build-policy': AVAILABLE
+Selected quality gate 'mutation': AVAILABLE
+Created ROOT/ward.toml
+Updated pom.xml with Maven tools:
+- jacoco-maven-plugin
+- pitest-maven
+- jacoco-maven-plugin 0.8.13
+- pitest-maven 1.30.1
+Warning: These modules are left out of the gates that init places per module, because they have no Java sources or apply no Java or Kotlin JVM plugin: docs.
+Wrote Ward section: ROOT/.gitignore
+Wrote Ward section: ROOT/.editorconfig
+No agent integration installed.

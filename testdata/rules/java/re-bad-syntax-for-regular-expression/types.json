@@ -1,0 +1,6 @@
+{
+  "3:5": { "call": { "declaring": { "name": "java.util.regex.Pattern" }, "name": "compile", "params": [{ "name": "java.lang.String" }], "returns": { "name": "java.util.regex.Pattern" } } },
+  "4:5": { "call": { "declaring": { "name": "java.lang.String" }, "name": "split", "params": [{ "name": "java.lang.String" }], "returns": { "name": "java.lang.String", "array": 1 } } },
+  "5:12": { "call": { "declaring": { "name": "java.lang.String" }, "name": "split", "params": [{ "name": "java.lang.String" }], "returns": { "name": "java.lang.String", "array": 1 } } },
+  "20:12": { "call": { "declaring": { "name": "Encoder" }, "name": "matches", "params": [{ "name": "java.lang.String" }, { "name": "java.lang.String" }], "returns": { "name": "boolean", "primitive": true } } }
+}

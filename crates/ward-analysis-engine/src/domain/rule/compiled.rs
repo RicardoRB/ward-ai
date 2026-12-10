@@ -1,0 +1,94 @@
+//! A rule ready to run, and the port that builds it.
+use super::{FactNeed, ProjectFiles, ProjectMatch, RuleDefinition, RuleMatch};
+use crate::domain::flow::taint::FileSurface;
+use crate::domain::views::UnitViews;
+use std::hash::Hasher;
+use std::collections::BTreeMap;
+use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::port::AnalysisFailed;
+use ward_analysis_api::domain::types::UnitTypeFacts;
+
+/// A rule ready to run over syntax trees. A [`RuleMatcher`] builds it from a definition.
+pub trait CompiledRule: Send + Sync {
+    /// The definition this rule was built from.
+    fn definition(&self) -> &RuleDefinition;
+
+    /// The matches in the tree of `unit`.
+    ///
+    /// # Errors
+    /// Fails when the rule cannot run on the tree.
+    fn matches(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+    ) -> Result<Vec<RuleMatch>, AnalysisFailed>;
+
+    /// What the rule reads from the type facts; nothing by default.
+    fn needs(&self) -> FactNeed {
+        FactNeed::none()
+    }
+
+    /// The matches in the tree of `unit`, given the type facts the rule asked for.
+    ///
+    /// # Errors
+    /// Fails when the rule cannot run on the tree.
+    fn matches_typed(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+        _types: &UnitTypeFacts,
+    ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+        self.matches(root, unit)
+    }
+
+    /// The matches in the tree of `unit`, given its scopes and graphs.
+    ///
+    /// # Errors
+    /// Fails when the rule cannot run on the tree.
+    fn matches_viewed(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+        _views: &UnitViews,
+    ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+        self.matches(root, unit)
+    }
+
+    /// Prepares what the rule reads about the whole project from the graphs of every file of its
+    /// languages, before any unit runs; nothing by default.
+    fn prepare_project(&self, _graphs: &[ControlFlowGraph]) {}
+
+    /// Writes what the rule reads from the graphs of another file, `surface`, for the cache key of
+    /// every unit that depends on it; nothing by default.
+    fn write_surface(&self, _surface: &FileSurface<'_>, _hasher: &mut dyn Hasher) {}
+
+    /// Whether this rule is a fact about the whole project, run once by [`Self::project`].
+    fn is_project(&self) -> bool {
+        false
+    }
+
+    /// The matches over every file of the rule's languages at once; only a project rule has any.
+    fn project(&self, _trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
+        Vec::new()
+    }
+
+    /// Like [`Self::project`], given the manifest files of the project.
+    fn project_with_files(
+        &self,
+        trees: &BTreeMap<String, SyntaxNode>,
+        _files: &ProjectFiles,
+    ) -> Vec<ProjectMatch> {
+        self.project(trees)
+    }
+}
+
+/// Turns a declarative rule body into a runnable rule. Adapters own the body format, so the
+/// engine does not read it.
+pub trait RuleMatcher: Send + Sync {
+    /// The rule that `definition` describes.
+    ///
+    /// # Errors
+    /// Fails when the body is malformed.
+    fn compile(&self, definition: &RuleDefinition)
+        -> Result<Box<dyn CompiledRule>, AnalysisFailed>;
+}

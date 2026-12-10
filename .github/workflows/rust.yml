@@ -1,0 +1,212 @@
+name: Rust
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".gitattributes", ".github/workflows/rust.yml", "testdata/corpus/**"]
+  push:
+    branches: [main]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "ward.toml", ".gitattributes", ".github/workflows/rust.yml", "testdata/corpus/**"]
+
+# A newer push to the same pull request or branch replaces its run: stale runs held the mutation runners for hours.
+concurrency:
+  group: rust-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: clippy, test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      # The Java and Kotlin type tests read the JDK's class files (members, annotations), and the
+      # goldens match Temurin 25.0.5, so every job that runs tests uses the same JDK on every OS.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25.0.5'
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # --no-fail-fast reports every failing test binary of a platform in one run.
+      - run: cargo test --workspace --locked --no-fail-fast
+
+  coverage:
+    name: coverage (lines 85, branches 75)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # The Java and Kotlin type tests read the JDK's class files (members, annotations), and the
+      # goldens match Temurin 25.0.5, so every job that runs tests uses the same JDK on every OS.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25.0.5'
+      - name: Toolchains (branch coverage needs nightly)
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup toolchain install nightly --profile minimal --component llvm-tools-preview
+      - run: cargo install --locked cargo-llvm-cov
+      - run: mkdir -p .ward/reports
+      - run: >
+          cargo +nightly llvm-cov --workspace --branch --locked
+          --fail-under-lines 85 --lcov --output-path .ward/reports/coverage.lcov
+      - name: Branch minimum
+        run: |
+          awk -F: '/^BRF:/{f+=$2} /^BRH:/{h+=$2} END{p=100*h/f; print "branches " p "%"; exit (p<75)}' .ward/reports/coverage.lcov
+
+  # The workspace has over 12,000 mutants and each runs its package's tests, so the work is split
+  # into shards. Pushes and pull requests mutate only the Rust lines they change (8 shards); only a
+  # manual run mutates the whole workspace (48 shards of up to 6 h: about 8,600 mutants at ~75 s
+  # each never fit 8 shards of 150 min, so the release pull request no longer tries).
+  mutants-shard:
+    name: cargo-mutants shard ${{ matrix.shard }}/${{ github.event_name == 'workflow_dispatch' && 48 || 8 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47]' || '[0,1,2,3,4,5,6,7]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 360 || 150 }}
+    env:
+      FULL: ${{ github.event_name == 'workflow_dispatch' }}
+      SHARDS: ${{ github.event_name == 'workflow_dispatch' && 48 || 8 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The Java and Kotlin type tests read the JDK's class files (members, annotations), and the
+      # goldens match Temurin 25.0.5, so every job that runs tests uses the same JDK on every OS.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25.0.5'
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo install --locked cargo-mutants@27.1.0
+      - name: Diff of this change
+        if: env.FULL != 'true'
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # A pull request checks out its merge with the base, whose second parent is the head.
+          head=HEAD; [ -n "$BASE_REF" ] && head=HEAD^2
+          # Into main (a release) the whole branch differs, so only the last push counts, as on the branch.
+          if [ -n "$BASE_REF" ] && [ "$BASE_REF" != main ]; then base=$(git merge-base "origin/$BASE_REF" HEAD)
+          elif [ -z "$BASE_REF" ] && git rev-parse -q --verify HEAD^2 >/dev/null; then base=HEAD^2  # a merge: what it adds
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base=$BEFORE
+          else base="$head~1"; fi
+          git diff "$base" "$head" -- '*.rs' > change.diff
+          wc -l < change.diff
+      - name: Mutate shard ${{ matrix.shard }} of ${{ env.SHARDS }}
+        run: |
+          mkdir -p counts
+          scope=()
+          if [ "$FULL" != true ]; then
+            if [ ! -s change.diff ]; then
+              echo "no Rust change"
+              for kind in caught missed timeout; do echo 0 > "counts/$kind"; done
+              exit 0
+            fi
+            scope=(--in-diff change.diff)
+          fi
+          # Exit 2 means missed mutants and 3 timeouts; the summary job applies the threshold.
+          cargo mutants --workspace --jobs 2 --shard ${{ matrix.shard }}/$SHARDS "${scope[@]}" \
+            --cargo-arg=--locked || test $? -eq 2 -o $? -eq 3
+          for kind in caught missed timeout; do
+            cat "mutants.out/$kind.txt" 2>/dev/null | wc -l > "counts/$kind"
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: mutants-shard-${{ matrix.shard }}
+          path: counts/
+
+  mutants:
+    name: cargo-mutants (60)
+    needs: mutants-shard
+    runs-on: ubuntu-24.04
+    env:
+      SHARDS: ${{ github.event_name == 'workflow_dispatch' && 48 || 8 }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: mutants-shard-*
+      - name: Require a 60 % score over all shards
+        run: |
+          test "$(ls -d mutants-shard-* | wc -l)" -eq "$SHARDS"
+          sum() { cat mutants-shard-*/"$1" | awk '{n+=$1} END{print n+0}'; }
+          caught=$(sum caught); missed=$(sum missed); timeout=$(sum timeout)
+          total=$((caught + missed + timeout))
+          echo "caught $caught of $total"
+          test $((caught + timeout)) -ge $(( (total * 60 + 99) / 100 ))
+
+  # The Python rules over the pinned corpora (the sources are only unpacked, never committed),
+  # compared with the committed per-rule counts of testdata/benchmark.
+  corpus:
+    name: corpus comparisons
+    # Release pull requests into main and pushes to main only: a work branch would pay up to 90 minutes per push.
+    if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CORPUS: ${{ github.workspace }}/target/corpus
+    steps:
+      - uses: actions/checkout@v5
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            !target/corpus
+          key: rust-corpus-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Archive cache (by pinned hash)
+        uses: actions/cache@v4
+        with:
+          path: target/corpus/cache
+          key: corpus-archives-${{ hashFiles('testdata/corpus/archives.txt') }}
+      - name: Fetch the pinned archives (sha-256 checked)
+        run: >-
+          sh testdata/corpus/fetch-corpora.sh
+          testdata/corpus/archives.txt "$CORPUS/cache" "$CORPUS/out"
+      - name: Corpus tests
+        env:
+          WARD_CORPUS_PYTHON: '1'
+        run: cargo test --locked -p ward-lang-python --test python_fixtures
+      - name: Java corpus
+        env:
+          WARD_CORPUS_JAVA: '1'
+        run: cargo test --locked --release -p ward-lang-jvm --test java_corpus
+      - name: Swift corpus
+        env:
+          WARD_CORPUS_SWIFT: '1'
+        run: cargo test --locked --release -p ward-lang-swift --test swift_corpus
+      - name: TypeScript and JavaScript corpora
+        env:
+          WARD_CORPUS_GOT: '1'
+          WARD_CORPUS_JUICE_SHOP: '1'
+        run: cargo test --locked --release -p ward-cli --test node_corpus
+      - name: C# corpus
+        env:
+          WARD_CORPUS_CSHARP: '1'
+        run: cargo test --locked --release -p ward-lang-csharp --test csharp_fixtures corpora
+      - name: Rust corpus
+        run: cargo test --locked --release -p ward-lang-rust --test rust_fixtures corpus

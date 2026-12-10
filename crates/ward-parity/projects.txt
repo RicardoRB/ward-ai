@@ -1,0 +1,30 @@
+# The pinned project set of the JSON check: name | directory (relative to this file) | broken file.
+# A broken file marks the syntax-error scenario: exactly one finding names it, and its line, column and message are not compared.
+# Fixtures of testdata/fixtures, one or more per supported language.
+maven-project | ../../testdata/fixtures/maven-project |
+java-matrix-sources | ../../testdata/fixtures/java-matrix/sources |
+java-matrix-maven | ../../testdata/fixtures/java-matrix/maven |
+kotlin-gradle-modules | ../../testdata/fixtures/gradle-kotlin-modules |
+kotlin-basic | ../../testdata/fixtures/java-matrix/kotlin-basic |
+typescript-project | ../../testdata/fixtures/typescript-project |
+javascript-esm | ../../testdata/fixtures/javascript-esm-project |
+javascript-commonjs | ../../testdata/fixtures/javascript-commonjs-project |
+node-architecture | ../../testdata/fixtures/node-architecture |
+python-uv | ../../testdata/fixtures/python-uv |
+python-pip | ../../testdata/fixtures/python-pip |
+python-poetry | ../../testdata/fixtures/python-poetry |
+swift-package | ../../testdata/fixtures/swift-package |
+swift-architecture | ../../testdata/fixtures/swift-architecture |
+rust-basic | ../../testdata/fixtures/rust-matrix/basic |
+csharp-basic | ../../testdata/fixtures/csharp-matrix/basic |
+android-project | ../../testdata/fixtures/android-project |
+turborepo-multi-language | ../../testdata/fixtures/turborepo-multi-language |
+# One broken file per supported language.
+broken-java | broken/java | Broken.java
+broken-kotlin | broken/kotlin | Broken.kt
+broken-typescript | broken/typescript | broken.ts
+broken-javascript | broken/javascript | broken.js
+broken-python | broken/python | broken.py
+broken-swift | broken/swift | Sources/Broken.swift
+broken-rust | broken/rust | src/broken.rs
+broken-csharp | broken/csharp | Broken.cs

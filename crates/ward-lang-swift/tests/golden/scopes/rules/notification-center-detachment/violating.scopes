@@ -1,0 +1,8 @@
+module
+  class Watcher @1:7
+  class @1:1
+    function stop @2:10
+    function @2:5
+      block @2:17
+references
+  3:9 center read -> unresolved

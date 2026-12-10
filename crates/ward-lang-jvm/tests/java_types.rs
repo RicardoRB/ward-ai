@@ -1,0 +1,635 @@
+//! The native Java type facts over small projects: the scenarios of `NativeJvmTypeFactsTest`,
+//! `NativeJvmTypeFactsBreadthTest`, `NativeJvmTypeFactsMembersTest` and
+//! `NativeJvmTypeFactsComponentsTest`. JDK classes are read from the JDK that runs the tests.
+#[path = "common/probe.rs"]
+mod probe;
+
+use probe::Probe;
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::Arc;
+use ward_lang_jvm::infrastructure::types::{ClasspathLibrary, JdkImage};
+use ward_analysis_api::domain::types::{ConstantValue, TypeKind};
+
+fn body(statements: &str) -> String {
+    format!(
+        "package app;\nimport java.util.*;\nimport java.util.function.*;\npublic class App {{\n  String name = \"n\";\n  static final int PORT = 8080;\n  int[] numbers = new int[2];\n  void run(List<String> items, Map<String, Integer> counts, Object any) {{\n{statements}\n  }}\n}}\n"
+    )
+}
+
+#[test]
+fn types_literals_locals_and_fields() {
+    let probe = Probe::of(&body("    String a = name;\n    int b = PORT;\n    long c = numbers.length + 1L;\n    var d = \"x\" + b;\n    double e = 1.5 * b;"));
+
+    assert_eq!(probe.type_of("name"), "java.lang.String");
+    assert_eq!(probe.type_of("PORT"), "int");
+    assert_eq!(probe.type_of("numbers.length"), "int");
+    assert_eq!(probe.type_of("numbers.length + 1L"), "long");
+    assert_eq!(probe.type_of("\"x\" + b"), "java.lang.String");
+    assert_eq!(probe.type_of("1.5 * b"), "double");
+}
+
+#[test]
+fn resolves_a_library_call_target() {
+    let probe = Probe::of(&body("    boolean same = Objects.equals(name, any);"));
+
+    let target = probe.call("Objects.equals(name, any)").expect("a target");
+    assert_eq!(target.declaring_type.expect("type").name, "java.util.Objects");
+    assert_eq!(target.name, "equals");
+    let parameters: Vec<String> = target.parameters.iter().map(|p| p.name.clone()).collect();
+    assert_eq!(parameters, ["java.lang.Object", "java.lang.Object"]);
+    assert_eq!(target.return_type.expect("return").name, "boolean");
+    assert!(target.is_static);
+    assert_eq!(probe.type_of("Objects.equals(name, any)"), "boolean");
+}
+
+fn parameters(probe: &Probe, call: &str) -> Vec<String> {
+    probe.call(call).expect("a target").parameters.iter().map(|p| p.name.clone()).collect()
+}
+
+#[test]
+fn chooses_overloads_by_phase() {
+    let probe = Probe::of(&body("    var a = Math.max(1, 2L);\n    var b = Math.abs(1.5f);\n    var c = String.valueOf(any);\n    var d = Arrays.asList(1, 2);\n    var e = List.of(\"a\");"));
+
+    assert_eq!(parameters(&probe, "Math.max(1, 2L)"), ["long", "long"]);
+    assert_eq!(probe.type_of("Math.abs(1.5f)"), "float");
+    assert_eq!(parameters(&probe, "String.valueOf(any)"), ["java.lang.Object"]);
+    assert_eq!(probe.type_of("Arrays.asList(1, 2)"), "java.util.List<java.lang.Integer>");
+    assert_eq!(probe.type_of("List.of(\"a\")"), "java.util.List<java.lang.String>");
+}
+
+#[test]
+fn substitutes_generics_and_infers_from_lambdas() {
+    let probe = Probe::of(&body("    var a = items.get(0);\n    var b = counts.get(\"k\");\n    var c = items.stream().map(s -> s.length()).toList();\n    for (String s : items) { var l = s.length(); }\n    var d = counts.entrySet().iterator().next().getValue();"));
+
+    assert_eq!(probe.type_of("items.get(0)"), "java.lang.String");
+    assert_eq!(probe.type_of("counts.get(\"k\")"), "java.lang.Integer");
+    assert_eq!(probe.type_of("items.stream().map(s -> s.length()).toList()"), "java.util.List<java.lang.Integer>");
+    assert_eq!(probe.type_of("s.length()"), "int");
+    assert_eq!(probe.type_of("counts.entrySet().iterator().next().getValue()"), "java.lang.Integer");
+}
+
+#[test]
+fn types_creation_casts_ternaries_and_patterns() {
+    let probe = Probe::of(&body("    List<String> a = new ArrayList<>();\n    var b = new HashMap<String, Integer>();\n    String c = (String) any;\n    var d = any != null ? name : \"x\";\n    if (any instanceof String s) { var n = s.trim(); }\n    int[] e = new int[3];"));
+
+    assert_eq!(probe.type_of("new ArrayList<>()"), "java.util.ArrayList<java.lang.String>");
+    assert!(probe.call("new ArrayList<>()").is_some());
+    assert_eq!(probe.type_of("new HashMap<String, Integer>()"), "java.util.HashMap<java.lang.String, java.lang.Integer>");
+    assert_eq!(probe.type_of("(String) any"), "java.lang.String");
+    assert_eq!(probe.type_of("any != null ? name : \"x\""), "java.lang.String");
+    assert_eq!(probe.type_of("s.trim()"), "java.lang.String");
+    assert_eq!(probe.type_of("new int[3]"), "int[]");
+}
+
+#[test]
+fn uses_project_sources_and_leaves_the_unknown_unknown() {
+    let probe = Probe::new(
+        "package app;\npublic class App {\n  void run(Helper h) {\n    var a = h.size();\n    var b = Helper.make();\n    var c = missing.call();\n    Gone g = null;\n    var d = g.value();\n  }\n}\n",
+        &[("app.Helper", "package app;\npublic class Helper {\n  public int size() { return 1; }\n  public static Helper make() { return null; }\n}\n")],
+    );
+
+    assert_eq!(probe.type_of("h.size()"), "int");
+    assert_eq!(probe.type_of("Helper.make()"), "app.Helper");
+    assert_eq!(probe.type_of("missing.call()"), "?");
+    assert_eq!(probe.type_of("g.value()"), "?");
+}
+
+fn names<T>(items: &[T], name: impl Fn(&T) -> String) -> Vec<String> {
+    items.iter().map(name).collect()
+}
+
+#[test]
+fn answers_the_visible_members_a_type_inherits() {
+    let base = "package app;\npublic class Base implements Runnable {\n  protected int count;\n  private int hidden;\n  public static String NAME = \"b\";\n  public void run() {}\n  static void util() {}\n  private void secret() {}\n}\n";
+    let text = "package app;\npublic class App extends Base {\n  int own;\n}\n";
+    let probe = Probe::new(text, &[("app.Base", base)]);
+
+    let class = &text[text.find("public class App").unwrap()..text.rfind('}').unwrap() + 1];
+    let span = probe.span(class);
+    let members = probe.at(&span).members_of(&span).cloned().expect("members");
+
+    let mut fields = names(&members.inherited_fields, |f| f.name.clone());
+    fields.sort();
+    assert_eq!(fields, ["NAME", "count"]);
+    let methods = names(&members.inherited_methods, |m| m.name.clone());
+    for wanted in ["run", "util", "hashCode", "toString"] {
+        assert!(methods.contains(&wanted.to_owned()), "{wanted} in {methods:?}");
+    }
+    assert!(!methods.contains(&"secret".to_owned()) && !methods.contains(&"<init>".to_owned()));
+    let util: Vec<_> = members.inherited_methods.iter().filter(|m| m.name == "util").collect();
+    assert!(util.len() == 1 && util[0].is_static);
+    assert_eq!(names(&members.fields, |f| f.name.clone()), ["own"]);
+}
+
+#[test]
+fn does_not_inherit_package_private_members_of_another_package() {
+    let text = "package app;\npublic class App extends RuntimeException {\n  private static final long serialVersionUID = 1L;\n}\n";
+    let probe = Probe::of(text);
+
+    let class = &text[text.find("public class App").unwrap()..text.rfind('}').unwrap() + 1];
+    let span = probe.span(class);
+    let members = probe.at(&span).members_of(&span).cloned().expect("members");
+
+    assert!(!names(&members.inherited_fields, |f| f.name.clone()).contains(&"serialVersionUID".to_owned()));
+}
+
+#[test]
+fn answers_shapes_overrides_throws_and_constants() {
+    let text = "package app;\nimport java.io.IOException;\n@Deprecated\npublic class App implements Comparable<App> {\n  @Override public int compareTo(App other) { return 0; }\n  @Override public String toString() { return \"a\"; }\n  public void read() throws IOException {}\n  public static final String KIND = \"user\";\n}\n";
+    let probe = Probe::of(text);
+
+    let class = &text[text.find("@Deprecated").unwrap()..text.rfind('}').unwrap() + 1];
+    let span = probe.span(class);
+    let facts = probe.at(&span);
+    let shape = facts.shape_of(&span).cloned().expect("shape");
+    assert_eq!(names(&shape.supertypes, |t| t.name.clone()), ["java.lang.Object", "java.lang.Comparable"]);
+    assert_eq!(facts.at(&span).annotations, ["java.lang.Deprecated"]);
+
+    let compare = "@Override public int compareTo(App other) { return 0; }";
+    let span = probe.span(compare);
+    let overrides = probe.at(&span).at(&span).overrides.clone();
+    let found: Vec<(String, String)> = overrides.iter().map(|t| (t.name.clone(), t.declaring_type.clone().unwrap().name)).collect();
+    assert_eq!(found, [("compareTo".to_owned(), "java.lang.Comparable".to_owned())]);
+    let to_string = "@Override public String toString() { return \"a\"; }";
+    let span = probe.span(to_string);
+    assert_eq!(probe.at(&span).at(&span).overrides.len(), 1);
+    let read = "public void read() throws IOException {}";
+    let span = probe.span(read);
+    assert_eq!(names(&probe.at(&span).at(&span).thrown, |t| t.name.clone()), ["java.io.IOException"]);
+    let span = probe.span("\"user\"");
+    assert!(matches!(probe.at(&span).constant(&span), Some(ConstantValue::Text(text)) if text == "user"));
+    assert_eq!(shape.kind, TypeKind::Class);
+}
+
+const HELPERS: &str = "package app;\npublic interface Shape { double area(); default String label() { return \"s\"; } }\n";
+const KINDS: &str = "package app;\npublic enum Kind { A, B; static Kind first() { return A; } }\n";
+const POINT: &str = "package app;\npublic record Point(int x, int y) implements Shape { public double area() { return 0; } }\n";
+const SOURCE: &str = r#"package app;
+import static java.lang.Math.max;
+import java.util.*;
+import java.util.function.*;
+import java.io.*;
+@SuppressWarnings("all")
+public class App<T extends Number> extends Object implements Comparable<App<T>>, Serializable {
+  static final int LIMIT = 0x10 + 010 + 0b11;
+  static final long BIG = 10_000L * 2;
+  static final double RATIO = 1.5e2 / 2;
+  static final float SMALL = 2.5f;
+  static final String TEXT = "a" + LIMIT + 'c';
+  static final char LETTER = 'x';
+  static final boolean FLAG = !false;
+  T value;
+  int[][] grid = new int[2][3];
+  List<? extends Number> numbers;
+  public int compareTo(App<T> other) { return 0; }
+  <R> R convert(Function<T, R> function) { return function.apply(value); }
+  static int sum(int... values) { return values.length; }
+  void run(Shape shape, Kind kind, Point point, Object any, String name) throws IOException {
+    int a = max(1, 2);
+    long b = a + BIG;
+    double c = a / 2.0 - b * 3 % 2;
+    boolean d = a > 1 && b < 2 || c >= 3 ^ !FLAG;
+    int e = d ? 1 : 2;
+    Integer f = d ? null : 3;
+    Object g = d ? "s" : Integer.valueOf(1);
+    int h = a << 2 >> 1 >>> 1;
+    int i = -a + +e - ~h;
+    a += 2; a++; --a;
+    String s1 = name + a + 1.5 + 'c' + true;
+    var list = new ArrayList<String>();
+    list.add("x");
+    for (String item : list) { s1 = item.trim(); }
+    for (int idx = 0; idx < 3; idx++) { grid[idx][0] = idx; }
+    try (BufferedReader reader = new BufferedReader(new StringReader(s1))) {
+      String line = reader.readLine();
+    } catch (IOException | IllegalStateException failure) {
+      Throwable t = failure;
+    } finally {
+      a = 0;
+    }
+    switch (kind) { case A: a = 1; break; default: a = 2; }
+    int r = switch (kind) { case A -> 1; case B -> 2; };
+    String desc = switch (a) { case 1 -> "one"; default -> { yield "many"; } };
+    if (any instanceof String text && !text.isEmpty()) { text.length(); }
+    Runnable run = () -> System.out.println(s1);
+    Supplier<String> supplier = () -> { return s1; };
+    BiFunction<Integer, Integer, Integer> add = (x, y) -> x + y;
+    Comparator<String> byLength = Comparator.comparing(String::length);
+    Map<String, List<Integer>> map = new HashMap<>();
+    map.computeIfAbsent("k", key -> new ArrayList<>()).add(1);
+    Optional<String> maybe = Optional.of(name).map(String::trim).filter(v -> !v.isEmpty());
+    String joined = String.join(",", list);
+    int total = sum(1, 2, 3) + sum() + sum(new int[] {1});
+    Class<?> type = String.class;
+    Object copy = (Object) shape;
+    double area = shape.area() + point.x() + kind.ordinal() + Kind.first().ordinal();
+    String label = shape.label() + Kind.A + new Point(1, 2).y();
+    Object anonymous = new Object() { public String toString() { return "x"; } };
+    this.value = null;
+    App.this.grid = null;
+    int length = grid.length + grid[0].length;
+    char ch = LETTER;
+    long cast = (long) a + (int) c;
+    assert a > 0 : "positive";
+    synchronized (this) { a++; }
+    label: while (a < 10) { a++; if (a > 5) break label; else continue; }
+    do { a--; } while (a > 0);
+    throw new IOException("x");
+  }
+  interface Inner { int go(); }
+  static class Nested<K, V extends Comparable<V>> { K key; V val; Nested(K k) { key = k; } }
+  enum Mode { ON(1), OFF(2); final int code; Mode(int code) { this.code = code; } }
+  record Pair<L, R>(L left, R right) { Pair { } }
+  @interface Marker { String value() default "x"; }
+}
+"#;
+
+#[test]
+fn types_the_forms_of_java_without_losing_the_known_ones() {
+    let probe = Probe::new(SOURCE, &[("app.Shape", HELPERS), ("app.Kind", KINDS), ("app.Point", POINT)]);
+
+    assert_eq!(probe.type_of("max(1, 2)"), "int");
+    assert_eq!(probe.type_of("a + BIG"), "long");
+    assert_eq!(probe.type_of("d ? 1 : 2"), "int");
+    assert_eq!(probe.type_of("name + a + 1.5 + 'c' + true"), "java.lang.String");
+    assert_eq!(probe.type_of("new ArrayList<String>()"), "java.util.ArrayList<java.lang.String>");
+    assert_eq!(probe.type_of("item.trim()"), "java.lang.String");
+    assert_eq!(probe.type_of("reader.readLine()"), "java.lang.String");
+    assert_eq!(probe.type_of("shape.area()"), "double");
+    assert_eq!(probe.type_of("point.x()"), "int");
+    assert_eq!(probe.type_of("kind.ordinal()"), "int");
+    assert_eq!(probe.type_of("Kind.first()"), "app.Kind");
+    assert_eq!(probe.type_of("String.join(\",\", list)"), "java.lang.String");
+    assert_eq!(probe.type_of("grid.length"), "int");
+    assert_eq!(probe.type_of("String.class"), "java.lang.Class<java.lang.String>");
+    assert_eq!(probe.type_of("(long) a + (int) c"), "long");
+}
+
+fn members_body(statements: &str) -> String {
+    format!("package app;\nimport java.util.*;\npublic class App implements Runnable {{\n  String name = \"n\";\n  Runnable task;\n  public void run() {{}}\n  void go() {{\n{statements}\n  }}\n}}\n")
+}
+
+#[test]
+fn a_call_target_carries_the_annotations_of_the_method_found_in_the_jdk() {
+    let probe = Probe::of(&members_body("    var a = Arrays.asList(\"a\");"));
+
+    let target = probe.call("Arrays.asList(\"a\")").expect("target");
+
+    assert!(target.annotations.contains(&"java.lang.SafeVarargs".to_owned()));
+    assert!(target.parameter_annotations.iter().all(Vec::is_empty));
+}
+
+#[test]
+fn a_call_target_carries_the_annotations_of_its_declaring_type() {
+    let probe = Probe::of(&members_body("    task.run();"));
+
+    let target = probe.call("task.run()").expect("target");
+
+    assert!(target.declaring_annotations.contains(&"java.lang.FunctionalInterface".to_owned()));
+}
+
+#[test]
+fn the_overridden_methods_carry_their_annotations_too() {
+    let probe = Probe::of(&members_body(""));
+    let span = probe.span("public void run() {}");
+
+    let overridden = probe.at(&span).at(&span).overrides.clone();
+
+    assert_eq!(overridden.len(), 1);
+    assert_eq!(overridden[0].declaring_type.clone().expect("type").name, "java.lang.Runnable");
+    assert!(overridden[0].declaring_annotations.contains(&"java.lang.FunctionalInterface".to_owned()));
+}
+
+#[test]
+fn a_method_declaration_has_its_own_call_target_with_the_type_parameters_in_scope() {
+    let text = members_body("").replace("  void go() {", "  <Q> void pick(Q value) {}\n  void go() {");
+    let probe = Probe::of(&text);
+    let span = probe.span("<Q> void pick(Q value) {}");
+
+    let target = probe.at(&span).at(&span).call.clone().expect("target");
+
+    assert_eq!(target.name, "pick");
+    assert_eq!(target.type_parameters, ["Q"]);
+    assert!(target.declaring_type_parameters.is_empty());
+}
+
+#[test]
+fn the_members_of_a_jdk_type_include_its_methods_fields_and_every_supertype() {
+    let probe = Probe::of(&members_body("    var n = name;"));
+    let span = probe.span("name");
+
+    let members = probe.at(&span).members_of(&span).cloned().expect("members");
+
+    assert!(members.methods.iter().any(|m| m.name == "length" && !m.is_static));
+    assert!(members.fields.iter().any(|f| f.name == "CASE_INSENSITIVE_ORDER" && f.is_static));
+    let ancestors = names(&members.ancestors, |t| t.name.clone());
+    for wanted in ["java.lang.Object", "java.lang.CharSequence", "java.lang.Comparable"] {
+        assert!(ancestors.contains(&wanted.to_owned()), "{wanted} in {ancestors:?}");
+    }
+    let unique: std::collections::HashSet<&String> = ancestors.iter().collect();
+    assert_eq!(unique.len(), ancestors.len());
+}
+
+#[test]
+fn the_members_of_a_project_class_carry_their_annotations() {
+    let probe = Probe::new(
+        &members_body("    app.Helper h = null;\n    var n = h;"),
+        &[("app.Helper", "package app;\n@Deprecated\npublic class Helper {\n  public static final int SIZE = 3;\n  @Deprecated public void old() {}\n}\n")],
+    );
+    let span = probe.span("h");
+
+    let members = probe.at(&span).members_of(&span).cloned().expect("members");
+
+    assert_eq!(members.annotations, ["java.lang.Deprecated"]);
+    assert_eq!(names(&members.fields, |f| f.name.clone()), ["SIZE"]);
+    let old: Vec<_> = members.methods.iter().filter(|m| m.name == "old").collect();
+    assert!(old.len() == 1 && old[0].annotations == ["java.lang.Deprecated"]);
+}
+
+#[test]
+fn a_type_no_library_or_source_holds_has_no_members() {
+    let probe = Probe::of(&members_body("    missing.Lib lib = null;\n    var n = lib;"));
+    let span = probe.span("lib");
+
+    assert!(probe.at(&span).members_of(&span).is_none());
+}
+
+fn components_body(statements: &str) -> String {
+    format!("package app;\nimport java.util.*;\npublic class App {{\n  void go() {{\n{statements}\n  }}\n}}\n")
+}
+
+#[test]
+fn the_members_of_a_parameterized_type_carry_the_members_of_its_type_arguments() {
+    let probe = Probe::of(&components_body("    List<String> names = null;\n    var n = names;"));
+    let span = probe.span("names");
+
+    let members = probe.at(&span).members_of(&span).cloned().expect("members");
+
+    assert_eq!(members.components.len(), 1);
+    let element = &members.components[0];
+    assert!(element.known());
+    assert_eq!(element.ty.clone().expect("type").name, "java.lang.String");
+    assert!(element.shape.clone().expect("shape").is_final);
+    let ancestors = names(&element.members.clone().expect("members").ancestors, |t| t.name.clone());
+    assert!(ancestors.contains(&"java.lang.CharSequence".to_owned()) && ancestors.contains(&"java.lang.Object".to_owned()));
+}
+
+#[test]
+fn the_members_of_an_array_type_carry_the_members_of_its_element_type() {
+    let probe = Probe::of(&components_body("    Integer[] numbers = null;\n    var n = numbers;"));
+    let span = probe.span("numbers");
+
+    let members = probe.at(&span).members_of(&span).cloned().expect("members");
+
+    assert_eq!(members.components.len(), 1);
+    let element = &members.components[0];
+    assert_eq!(element.ty.clone().expect("type").name, "java.lang.Integer");
+    let ancestors = names(&element.members.clone().expect("members").ancestors, |t| t.name.clone());
+    assert!(ancestors.contains(&"java.lang.Number".to_owned()));
+}
+
+#[test]
+fn a_type_argument_that_is_not_a_class_is_an_unknown_component() {
+    let probe = Probe::of(&components_body("    List<int[]> arrays = null;\n    var n = arrays;"));
+    let span = probe.span("arrays");
+
+    let members = probe.at(&span).members_of(&span).cloned().expect("members");
+
+    assert_eq!(members.components, [ward_analysis_api::domain::types::TypeComponent::default()]);
+}
+
+const CALLER: &str = "package app;\npublic class App {\n  void go() {\n    Helpers.send(\"/x\", null);\n  }\n}\n";
+const HELPERS_SOURCE: &str = "package app;\npublic class Helpers {\n  static String send(String url, String body) { return url; }\n}\n";
+const MARKED: &str = "org.jspecify.annotations.NullMarked";
+
+#[test]
+fn a_callee_in_a_marked_package_is_marked() {
+    let probe = Probe::new(
+        CALLER,
+        &[("app.Helpers", HELPERS_SOURCE), ("app.package-info", "@org.jspecify.annotations.NullMarked\npackage app;\n")],
+    );
+
+    let target = probe.call("Helpers.send(\"/x\", null)").expect("target");
+
+    assert!(target.declaring_annotations.contains(&MARKED.to_owned()));
+}
+
+#[test]
+fn a_callee_in_a_package_without_a_scope_is_not_marked() {
+    let probe = Probe::new(CALLER, &[("app.Helpers", HELPERS_SOURCE)]);
+
+    let target = probe.call("Helpers.send(\"/x\", null)").expect("target");
+
+    assert!(!target.declaring_annotations.contains(&MARKED.to_owned()));
+}
+
+#[test]
+fn the_declarations_of_a_marked_package_carry_its_scope() {
+    let text = "package app;\npublic class App {\n  String name;\n}\n";
+    let probe = Probe::new(text, &[("app.package-info", "@org.jspecify.annotations.NullMarked\npackage app;\n")]);
+    let span = probe.span("String name;");
+
+    assert_eq!(probe.at(&span).at(&span).scopes, [MARKED]);
+}
+
+#[test]
+fn generic_classes_substitute_their_type_arguments_and_bound_their_variables() {
+    let probe = Probe::new(
+        "package app;\nimport java.util.*;\npublic class App<T extends Number> {\n  T value;\n  List<T> items;\n  void go(Box<String> box, Map.Entry<String, Integer> entry) {\n    var a = value.intValue();\n    var b = items.get(0);\n    var c = box.get();\n    var d = entry.getKey();\n    var e = this.value;\n  }\n}\n",
+        &[("app.Box", "package app;\npublic class Box<V> {\n  public V get() { return null; }\n}\n")],
+    );
+
+    assert_eq!(probe.type_of("value.intValue()"), "int");
+    assert_eq!(probe.type_of("items.get(0)"), "java.lang.Object");
+    assert_eq!(probe.type_of("box.get()"), "java.lang.String");
+    assert_eq!(probe.type_of("entry.getKey()"), "java.lang.String");
+}
+
+#[test]
+fn nullness_annotations_of_source_declarations_are_facts() {
+    let text = "package app;\nimport org.jspecify.annotations.Nullable;\npublic class App {\n  @Nullable String name;\n  void go(@Nullable String arg) {}\n}\n";
+    let probe = Probe::of(text);
+    let span = probe.span("@Nullable String name;");
+
+    let annotations = probe.at(&span).at(&span).annotations.clone();
+
+    assert_eq!(annotations, ["org.jspecify.annotations.Nullable"]);
+    assert_eq!(probe.nullness("@Nullable String name;"), ward_analysis_api::domain::types::Nullness::Nullable);
+}
+
+#[test]
+fn declared_types_and_floating_constants_are_facts() {
+    let probe = Probe::of(&body("    java.io.File file = null;\n    float half = 1.5f * 2;"));
+
+    assert_eq!(probe.type_of("java.io.File"), "java.io.File");
+    let span = probe.span("1.5f * 2");
+    let facts = probe.at(&span);
+    assert_eq!(facts.constant(&span), Some(&ConstantValue::Double(3.0)));
+}
+
+#[test]
+fn a_class_header_names_the_shape_of_its_superclass() {
+    let text = "class Impl extends Shape {\n}\nabstract class Shape {\n}\n";
+    let probe = Probe::of(text);
+    let at = text.find("Shape").unwrap();
+    let span = ward_analysis_api::domain::ir::Span::from_byte_range(text, at..at + "Shape".len()).unwrap();
+
+    let shape = probe.at(&span).shape_of(&span).cloned().expect("shape");
+
+    assert!(shape.is_abstract);
+}
+
+#[test]
+fn a_call_with_explicit_type_arguments_has_a_target() {
+    let text = "class S {\n  String run(String v) {\n    return U.<String>pick(v);\n  }\n}\nclass U {\n  static <T> T pick(T v) {\n    return v;\n  }\n}\n";
+    let probe = Probe::of(text);
+
+    let call = probe.call("U.<String>pick(v)").expect("call");
+
+    assert_eq!(call.name, "pick");
+}
+
+#[test]
+fn the_override_of_an_interface_method_is_a_fact_of_its_declaration() {
+    let text = "interface A {\n  void go();\n}\ninterface B extends A {\n  default void go() {}\n}\n";
+    let probe = Probe::of(text);
+    let span = probe.span("default void go() {}");
+
+    let overrides = probe.at(&span).at(&span).overrides.clone();
+
+    assert_eq!(overrides.len(), 1);
+}
+
+#[test]
+fn a_class_declaration_has_its_own_type() {
+    let text = "class Name {\n}\n";
+    let probe = Probe::of(text);
+    let span = probe.span("class Name {\n}");
+
+    assert_eq!(probe.at(&span).type_of(&span).map(|ty| ty.name.clone()), Some("Name".to_owned()));
+}
+
+#[test]
+fn an_annotation_declared_in_source_extends_the_annotation_interface() {
+    let text = "class Impl implements Marker {\n}\n@interface Marker {\n}\n";
+    let probe = Probe::of(text);
+    let span = probe.span("class Impl implements Marker {\n}");
+
+    let members = probe.at(&span).members_of(&span).cloned().expect("members");
+
+    assert!(members.ancestors.iter().any(|a| a.name == "java.lang.annotation.Annotation"));
+}
+
+const ANNOTATED_SOURCE: &str = r#"class App {
+  boolean run(Box<String> box) {
+    return box.has("k", 1);
+  }
+}
+@Tag(name = "box", paths = "root")
+class Box<K> {
+  @Tag(name = "a\\b\"c", paths = {"x", "y"}, on = true, type = String.class, mode = Mode.FAST, n = 3, inner = @Inner(v = "z"))
+  boolean has(@com.google.errorprone.annotations.CompatibleWith("K") Object key, int plain) {
+    return false;
+  }
+}
+"#;
+
+#[test]
+fn the_values_of_the_annotations_of_a_source_method_and_class_are_facts_of_its_call() {
+    let probe = Probe::of(ANNOTATED_SOURCE);
+
+    let call = probe.call("box.has(\"k\", 1)").expect("target");
+
+    let one = |key: &str| call.annotation_values.get(key).cloned().unwrap_or_default();
+    assert_eq!(one("Tag#name"), ["a\\b\"c"]);
+    assert_eq!(one("Tag#paths"), ["x", "y"]);
+    assert_eq!(one("Tag#on"), ["true"]);
+    assert_eq!(one("Tag#type"), ["java.lang.String"]);
+    assert_eq!(one("Tag#mode"), ["FAST"]);
+    assert_eq!(one("Tag#n"), ["3"]);
+    assert_eq!(one("Inner#v"), ["z"]);
+    assert_eq!(call.declaring_annotation_values.get("Tag#name"), Some(&vec!["box".to_owned()]));
+    assert_eq!(call.declaring_annotation_values.get("Tag#paths"), Some(&vec!["root".to_owned()]));
+}
+
+#[test]
+fn the_compatible_with_value_of_each_parameter_of_a_source_method_is_a_fact_of_its_call() {
+    let probe = Probe::of(ANNOTATED_SOURCE);
+
+    let call = probe.call("box.has(\"k\", 1)").expect("target");
+
+    assert_eq!(call.compatible_with, ["K", ""]);
+}
+
+#[test]
+fn a_jdk_method_gives_the_values_of_its_annotations_from_the_class_file() {
+    let probe = Probe::of("class App {\n  void run(Thread thread) {\n    thread.stop();\n  }\n}\n");
+
+    let call = probe.call("thread.stop()").expect("target");
+
+    assert_eq!(call.annotation_values.get("java.lang.Deprecated#since"), Some(&vec!["1.2".to_owned()]));
+    assert_eq!(call.annotation_values.get("java.lang.Deprecated#forRemoval"), Some(&vec!["true".to_owned()]));
+}
+
+const LIBRARY: [(&str, &str); 3] = [
+    (
+        "com/google/errorprone/annotations/CompatibleWith.java",
+        "package com.google.errorprone.annotations;\n@java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)\npublic @interface CompatibleWith { String value(); }\n",
+    ),
+    (
+        "lib/Tag.java",
+        "package lib;\n@java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)\npublic @interface Tag { String name(); String[] paths() default {}; boolean on() default false; Class<?> type() default Object.class; Thread.State state() default Thread.State.NEW; int n() default 0; }\n",
+    ),
+    (
+        "lib/Box.java",
+        "package lib;\n@Tag(name = \"box\")\npublic class Box<K> {\n  @Tag(name = \"x\", paths = {\"a\", \"b\"}, on = true, type = String.class, state = Thread.State.BLOCKED, n = 3)\n  public boolean has(@com.google.errorprone.annotations.CompatibleWith(\"K\") Object key, int plain) { return false; }\n}\n",
+    ),
+];
+
+fn javac() -> Option<PathBuf> {
+    let file = if cfg!(windows) { "javac.exe" } else { "javac" };
+    let home = std::env::var_os("JAVA_HOME").map(|home| PathBuf::from(home).join("bin").join(file));
+    let on_path = std::env::var_os("PATH").and_then(|paths| std::env::split_paths(&paths).map(|dir| dir.join(file)).find(|path| path.is_file()));
+    home.filter(|path| path.is_file()).or(on_path)
+}
+
+/// The class files of `LIBRARY`, built with the JDK's `javac` into a scratch directory.
+fn library_classes() -> Option<PathBuf> {
+    let root = std::env::temp_dir().join(format!("ward-jvm-annotations-{}", std::process::id()));
+    let classes = root.join("classes");
+    std::fs::create_dir_all(&classes).ok()?;
+    let mut command = Command::new(javac()?);
+    command.arg("-d").arg(&classes);
+    for (path, source) in LIBRARY {
+        let file = root.join("src").join(path);
+        std::fs::create_dir_all(file.parent()?).ok()?;
+        std::fs::write(&file, source).ok()?;
+        command.arg(&file);
+    }
+    command.status().ok()?.success().then_some(classes)
+}
+
+#[test]
+fn a_class_file_gives_the_values_of_its_annotations_and_the_compatible_with_of_its_parameters() {
+    let Some(classes) = library_classes() else {
+        eprintln!("SKIPPED: no javac in JAVA_HOME or on the PATH");
+        return;
+    };
+    let base = Arc::new(JdkImage::from_environment().expect("a JDK to read classes from"));
+    let library = Arc::new(ClasspathLibrary::new(base, std::slice::from_ref(&classes)));
+    let probe = Probe::over(library, "class App {\n  boolean run(lib.Box<String> box) {\n    return box.has(\"k\", 1);\n  }\n}\n", &[]);
+
+    let call = probe.call("box.has(\"k\", 1)").expect("target");
+
+    let one = |key: &str| call.annotation_values.get(key).cloned().unwrap_or_default();
+    assert_eq!(call.compatible_with, ["K", ""]);
+    assert_eq!(one("lib.Tag#name"), ["x"]);
+    assert_eq!(one("lib.Tag#paths"), ["a", "b"]);
+    assert_eq!(one("lib.Tag#on"), ["true"]);
+    assert_eq!(one("lib.Tag#type"), ["java.lang.String"]);
+    assert_eq!(one("lib.Tag#state"), ["BLOCKED"]);
+    assert_eq!(one("lib.Tag#n"), ["3"]);
+    assert_eq!(call.declaring_annotation_values.get("lib.Tag#name"), Some(&vec!["box".to_owned()]));
+    let _ = std::fs::remove_dir_all(classes.parent().expect("root"));
+}

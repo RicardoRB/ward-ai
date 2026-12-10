@@ -1,0 +1,19 @@
+[package]
+name = "ward-lang-python"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ward-analysis-api = { path = "../ward-analysis-api" }
+ward-analysis-engine = { path = "../ward-analysis-engine" }
+# The one pattern of the f-string names (`for <targets> in`) that needs a lazy quantifier.
+regex = "1"
+
+[dev-dependencies]
+# The tests check every shared taint part against the part built for the file alone (#1190).
+ward-analysis-engine = { path = "../ward-analysis-engine", features = ["verify-shared"] }
+toml = "1"
+ward-frontend = { path = "../ward-frontend" }

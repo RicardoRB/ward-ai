@@ -1,0 +1,158 @@
+//! One entry of a taint specification and the sites it matches.
+
+use crate::domain::regex::JavaRegex;
+use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind};
+
+const ANY_PREFIX: &str = "*";
+const UNQUALIFIED: &str = "<none>";
+/// The except-call marker of a sink that is safe in a text response.
+const TEXT_RESPONSE: &str = "<text-response>";
+
+/// A source, sink, sanitizer or propagator.
+#[derive(Debug, Clone)]
+pub struct TaintEntry {
+    /// The kind of site the entry matches.
+    pub kind: FlowSiteKind,
+    /// The name of the site; a trailing `*` matches a prefix of a member read.
+    pub name: String,
+    /// The type of the receiver.
+    pub receiver: Option<String>,
+    /// The text of the receiver chain; a leading `*` matches a suffix.
+    pub qualifier: Option<String>,
+    /// The guarded argument positions of a sink; the inputs of a propagator.
+    pub arguments: Vec<usize>,
+    /// The pattern of a string or literal entry.
+    pub pattern: Option<JavaRegex>,
+    /// The calls inside an argument that make it safe.
+    pub except_calls: Vec<String>,
+    /// The only calls inside an argument that keep it text.
+    pub text_calls: Vec<String>,
+    /// Why a source is not proven.
+    pub assumptions: Vec<String>,
+}
+
+impl TaintEntry {
+    /// An entry of `kind` named `name`, with no other conditions.
+    #[must_use]
+    pub fn new(
+        kind: FlowSiteKind,
+        name: impl Into<String>,
+        receiver: Option<String>,
+        qualifier: Option<String>,
+        arguments: Vec<usize>,
+    ) -> Self {
+        Self {
+            kind,
+            name: name.into(),
+            receiver,
+            qualifier,
+            arguments,
+            pattern: None,
+            except_calls: Vec::new(),
+            text_calls: Vec::new(),
+            assumptions: Vec::new(),
+        }
+    }
+
+    /// The same entry with `assumed` as its assumptions.
+    #[must_use]
+    pub fn assuming(mut self, assumed: Vec<String>) -> Self {
+        self.assumptions = assumed;
+        self
+    }
+
+    /// Whether a text response makes the sink safe.
+    pub(super) fn safe_in_text_response(&self) -> bool {
+        self.except_calls.iter().any(|call| call == TEXT_RESPONSE)
+    }
+
+    /// Whether the call at `site` is one of the calls that make an argument safe.
+    pub(super) fn exempts(&self, site: &FlowSite) -> bool {
+        let call = if site.qualifier.is_empty() {
+            site.name.clone()
+        } else {
+            format!("{}.{}", site.qualifier, site.name)
+        };
+        site.kind == FlowSiteKind::Call && self.except_calls.contains(&call)
+    }
+
+    /// Whether the entry matches `site`.
+    #[must_use]
+    pub fn matches(&self, site: &FlowSite) -> bool {
+        if site.kind != self.kind {
+            return false;
+        }
+        match self.kind {
+            FlowSiteKind::StringBuild => self.pattern_found(&site.name, false),
+            FlowSiteKind::Literal => self.pattern_found(&site.name, true),
+            FlowSiteKind::Parameter => site.annotations.contains(&self.name),
+            _ => self.name_matches(site) && self.receiver_matches(site),
+        }
+    }
+
+    /// Whether the entry matches only sites of its kind with its name.
+    pub(super) fn matches_by_name(&self) -> bool {
+        !matches!(self.kind, FlowSiteKind::StringBuild | FlowSiteKind::Literal | FlowSiteKind::Parameter)
+            && !self.name.ends_with(ANY_PREFIX)
+    }
+
+    /// Whether some site named in `index` may match the entry, judged by kind and name alone; an
+    /// entry that never fails this test for a site that it matches, so a false answer proves that
+    /// the entry matches no site of the file.
+    pub(super) fn may_occur_in(&self, index: &super::shared::SiteIndex) -> bool {
+        match self.kind {
+            FlowSiteKind::StringBuild | FlowSiteKind::Literal => true,
+            FlowSiteKind::Parameter => index.has_annotation(&self.name),
+            kind => index.has_name(kind, &self.name, self.name.strip_suffix(ANY_PREFIX)),
+        }
+    }
+
+    fn pattern_found(&self, text: &str, fallback: bool) -> bool {
+        self.pattern
+            .as_ref()
+            .map_or(fallback, |pattern| pattern.is_match(text))
+    }
+
+    fn name_matches(&self, site: &FlowSite) -> bool {
+        let Some(prefix) = self.name.strip_suffix(ANY_PREFIX) else {
+            return self.name == site.name;
+        };
+        site.arguments.is_empty() && site.name.starts_with(prefix) && site.name.len() > prefix.len()
+    }
+
+    fn receiver_matches(&self, site: &FlowSite) -> bool {
+        if let Some(receiver) = &self.receiver {
+            return match &site.receiver_type {
+                Some(found) => found == receiver,
+                None => self
+                    .qualifier
+                    .as_ref()
+                    .is_some_and(|qualifier| qualifier_matches(qualifier, site)),
+            };
+        }
+        self.qualifier
+            .as_ref()
+            .is_none_or(|text| qualifier_matches(text, site))
+    }
+}
+
+fn qualifier_matches(expected: &str, site: &FlowSite) -> bool {
+    if expected == UNQUALIFIED {
+        return site.qualifier.is_empty();
+    }
+    match expected.strip_prefix(ANY_PREFIX) {
+        Some(suffix) => site.qualifier.ends_with(suffix),
+        None => expected == site.qualifier || in_chain(expected, &site.qualifier),
+    }
+}
+
+/// Whether `expected` is one member of the `.`-separated `chain`; a `?` before a dot (optional
+/// chaining) is not part of the member.
+fn in_chain(expected: &str, chain: &str) -> bool {
+    let members: Vec<&str> = chain.split('.').collect();
+    members.iter().enumerate().any(|(index, member)| {
+        let last = index + 1 == members.len();
+        let name = if last { member } else { member.strip_suffix('?').unwrap_or(member) };
+        name == expected
+    })
+}

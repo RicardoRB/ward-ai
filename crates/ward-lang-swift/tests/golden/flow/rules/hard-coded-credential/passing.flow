@@ -1,0 +1,10 @@
+== login(2)
+graph login(2)
+B0 [entry] -> B1
+  p:user p:password
+B1 [exit]
+== sample(2)
+graph sample(2)
+B0 [entry] -> B1
+  p:user p:password
+B1 [exit]

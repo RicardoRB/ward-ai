@@ -1,0 +1,7 @@
+module
+  function draw @1:6
+  function @1:1
+    block @1:13
+references
+  2:5 UIGraphicsBeginImageContext read -> unresolved
+  2:33 size read -> unresolved

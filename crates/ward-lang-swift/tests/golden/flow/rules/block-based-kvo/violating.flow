@@ -1,0 +1,10 @@
+== Watcher#start(0)
+graph Watcher#start(0)
+B0 [expression@2] -> B1
+  s:call addObserver@this(4)
+B1 [exit]
+== Watcher#observeValue(1)
+graph Watcher#observeValue(1)
+B0 [entry] -> B1
+  p:keyPath
+B1 [exit]

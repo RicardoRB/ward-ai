@@ -1,0 +1,57 @@
+module
+  import Foundation @1:8 from Foundation
+  import SQLite3 @2:8 from SQLite3
+  function find @4:6
+  function findInterpolated @11:6
+  function removeOld @17:6
+  function search @22:6
+  function @4:1
+    parameter url @4:13
+    parameter db @4:23
+    block @4:43
+      constant name @5:7
+      variable statement @6:7
+      constant sql @7:7
+  function @11:1
+    parameter req @11:25
+    parameter db @11:39
+    block @11:59
+      constant city @12:7
+      variable statement @13:7
+  function @17:1
+    parameter url @17:18
+    parameter db @17:28
+    block @17:48
+      constant table @18:7
+  function @22:1
+    parameter url @22:15
+    parameter database @22:25
+    block @22:54
+      constant term @23:7
+references
+  5:7 name write -> block constant name @5:7
+  5:14 URLComponents read -> unresolved
+  5:33 url read -> function parameter url @4:13
+  7:7 sql write -> block constant sql @7:7
+  7:52 name read -> block constant name @5:7
+  8:3 sqlite3_prepare_v2 read -> unresolved
+  8:22 db read -> function parameter db @4:23
+  8:26 sql read -> block constant sql @7:7
+  8:36 statement read -> block variable statement @6:7
+  12:7 city write -> block constant city @12:7
+  12:14 req read -> function parameter req @11:25
+  14:3 sqlite3_prepare_v2 read -> unresolved
+  14:22 db read -> function parameter db @11:39
+  14:26 city read -> block constant city @12:7
+  14:79 statement read -> block variable statement @13:7
+  18:7 table write -> block constant table @18:7
+  18:15 url read -> function parameter url @17:18
+  19:3 sqlite3_exec read -> unresolved
+  19:16 db read -> function parameter db @17:28
+  19:37 table read -> block constant table @18:7
+  23:7 term write -> block constant term @23:7
+  23:14 URLComponents read -> unresolved
+  23:33 url read -> function parameter url @22:15
+  24:3 _ write -> unresolved
+  24:11 database read -> function parameter database @22:25
+  24:76 term read -> block constant term @23:7

@@ -1,0 +1,4 @@
+module
+  variable myGreatProperty @7:5
+  variable myGreatProperty2 @9:5
+references

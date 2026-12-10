@@ -1,0 +1,9 @@
+== remember(2)
+graph remember(2)
+B0 [expression@4, expression@5] -> B1
+  p:password p:token r:password r:token
+  s:member standard@UserDefaults:UserDefaults(1)
+  s:call set@UserDefaults.standard:UserDefaults(2)
+  s:member standard@UserDefaults:UserDefaults(1)
+  s:call set@UserDefaults.standard:UserDefaults(2)
+B1 [exit]

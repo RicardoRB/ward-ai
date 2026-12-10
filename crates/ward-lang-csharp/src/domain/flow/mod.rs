@@ -1,0 +1,132 @@
+//! Lowers every method, constructor, finalizer, operator, accessor and local function of a C# file
+//! into a control-flow graph named `Type#name(arity)`. A lambda is part of the statement that
+//! holds it. The variable accesses come from the file's scope analysis, and the calls, creations
+//! and member reads and writes of each statement are recorded as flow sites.
+
+mod accesses;
+mod lowering;
+mod sites;
+mod types;
+
+pub use sites::CSharpFlowSites;
+pub use types::{local_types, simple};
+
+use crate::domain::scopes::CSharpScopes;
+use crate::domain::syntax::{OTHER_BODIES, child, children, name_text, text};
+use accesses::{CSharpAccesses, write_ends};
+use lowering::BodyLowering;
+use std::collections::HashMap;
+use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult};
+use ward_analysis_api::domain::scope::UnitScopes;
+
+const TYPES: &[&str] = &[
+    "class_declaration",
+    "struct_declaration",
+    "record_declaration",
+    "interface_declaration",
+    "enum_declaration",
+];
+const BODIES: &[&str] = &[
+    "method_declaration",
+    "constructor_declaration",
+    "finalizer_declaration",
+    "operator_declaration",
+    "local_function_declaration",
+    "accessor_declaration",
+];
+
+/// The control-flow lowering of C# files.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct CSharpControlFlow;
+
+/// What every body of the file shares.
+struct Flow {
+    scopes: UnitScopes,
+    write_ends: HashMap<usize, usize>,
+}
+
+impl ControlFlowLowering for CSharpControlFlow {
+    fn lower(&self, _unit: &SourceUnit, tree: &SyntaxNode) -> ControlFlowResult {
+        let mut ends = HashMap::new();
+        write_ends(tree, &mut ends);
+        let flow = Flow {
+            scopes: CSharpScopes::of(tree),
+            write_ends: ends,
+        };
+        let mut graphs = Vec::new();
+        visit(tree, "", &flow, &mut graphs);
+        ControlFlowResult {
+            graphs,
+            failures: Vec::new(),
+        }
+    }
+}
+
+fn visit(node: &SyntaxNode, owner: &str, flow: &Flow, graphs: &mut Vec<ControlFlowGraph>) {
+    let scope = if TYPES.contains(&node.kind.as_str()) {
+        let name = name_text(node);
+        if owner.is_empty() { name } else { format!("{owner}.{name}") }
+    } else {
+        owner.to_owned()
+    };
+    if BODIES.contains(&node.kind.as_str())
+        && let Some(block) = body(node)
+        && let Some(graph) = lower_body(&graph_name(&scope, node), node, block, flow)
+    {
+        graphs.push(graph);
+    }
+    for c in &node.children {
+        visit(c, &scope, flow, graphs);
+    }
+}
+
+fn lower_body(
+    name: &str,
+    owner: &SyntaxNode,
+    block: &SyntaxNode,
+    flow: &Flow,
+) -> Option<ControlFlowGraph> {
+    let parameters = child(owner, "parameter_list");
+    let mut found = Vec::new();
+    nested(block, &mut found);
+    let accesses = CSharpAccesses::new(&flow.scopes, owner.span, found, flow.write_ends.clone());
+    let sites = CSharpFlowSites::new(local_types(parameters, block));
+    let entry = parameters
+        .map(|list| CSharpAccesses::parameters(&flow.scopes, &list.span))
+        .unwrap_or_default();
+    BodyLowering::new(Box::new(accesses), Box::new(sites)).lower(name, entry, block, owner.span)
+}
+
+/// The spans of the functions and types inside a body, which are bodies of their own.
+fn nested(node: &SyntaxNode, found: &mut Vec<Span>) {
+    if OTHER_BODIES.contains(&node.kind.as_str()) {
+        found.push(node.span);
+    } else {
+        for c in &node.children {
+            nested(c, found);
+        }
+    }
+}
+
+fn body(node: &SyntaxNode) -> Option<&SyntaxNode> {
+    let kind = if node.kind == "accessor_declaration" { "accessor_body" } else { "method_body" };
+    child(node, kind).filter(|b| !b.children.is_empty())
+}
+
+fn graph_name(owner: &str, node: &SyntaxNode) -> String {
+    let name = match node.kind.as_str() {
+        "constructor_declaration" => ".ctor".to_owned(),
+        "finalizer_declaration" => ".finalizer".to_owned(),
+        "operator_declaration" => ".operator".to_owned(),
+        "accessor_declaration" => {
+            let keyword = child(node, "accessor_keyword").map(text);
+            format!(".{}", keyword.as_deref().unwrap_or("accessor"))
+        }
+        "local_function_declaration" => name_text(node),
+        _ => child(node, "member_name").map(text).unwrap_or_default(),
+    };
+    let arity = child(node, "parameter_list").map_or(0, |list| children(list, "parameter").count());
+    let prefix = if owner.is_empty() { String::new() } else { format!("{owner}#") };
+    format!("{prefix}{name}({arity})")
+}

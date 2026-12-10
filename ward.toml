@@ -7,20 +7,8 @@ uses = "ward-format"
 profiles = ["default", "pre-commit", "pre-push", "ci"]
 
 [checks.format.paths]
-match = ["**/*.{java,kt,kts,ts,tsx,js,jsx,mjs,cjs,py,swift}"]
+match = ["**/*.{java,kt,kts,ts,tsx,js,jsx,mjs,cjs,py,swift,rs}"]
 full = [".editorconfig", "ward.toml"]
-
-# Ward's own rules replace the Checkstyle, PMD and SpotBugs gates (#347). ward-rules.toml lists the
-# rules that mirror ward-cli/src/test/resources/repository-rules/checkstyle.xml, ward-cli/src/test/resources/repository-rules/pmd-ruleset.xml and the standard SpotBugs rows;
-# RepositoryWardRulesTest fails when one is missing.
-[checks.ward]
-enabled = true
-uses = "ward"
-profiles = ["default", "pre-commit", "pre-push", "ci"]
-
-[checks.ward.paths]
-match = ["**/*.java"]
-full = ["ward-rules.toml", "ward.toml"]
 
 [checks.secrets]
 enabled = true
@@ -28,10 +16,10 @@ uses = "secrets"
 profiles = ["default", "pre-commit", "pre-push", "ci"]
 # The secret rules, their fixtures and tests hold fake secrets; exclude-paths replaces the old .gitleaks.toml allowlist.
 exclude-paths = [
-  "ward-cli/src/main/resources/rules/secrets/**",
-  "ward-cli/src/test/resources/rules/secrets/**",
-  "ward-cli/src/test/resources/catalog/**",
-  "ward-cli/src/test/java/dev/ward/infrastructure/rule/SecretScan*Test.java",
+  "crates/ward-cli/resources/rules/secrets/**",
+  "crates/ward-native-gates/resources/secrets/**",
+  "testdata/rules/secrets/**",
+  "testdata/catalog/**",
 ]
 
 [checks.secrets.paths]
@@ -43,129 +31,123 @@ enabled = true
 uses = "build-policy"
 profiles = ["pre-push", "ci"]
 
-[checks.tests]
-enabled = true
-uses = "tests"
-profiles = ["pre-push", "ci"]
-# jacoco:report writes the per-module XML that the coverage and crap gates read.
-command = "./mvnw test jacoco:report"
+# The Rust workspace: clippy, the tests (crates/ward-architecture holds the layer test), coverage and
+# mutation testing.
 
-# A push of only documentation or website pages has nothing for the tests, coverage and crap
-# gates to measure. `match` lists the Java and build files and every repository file a test reads
-# (rules, hooks, skills, schemas, docs content, manifests); `full` keeps the gates running when
-# their own configuration changes. Keep the three lists identical (RepositoryPrePushScopeTest).
-[checks.tests.paths]
+[checks.ward-rust]
+enabled = true
+uses = "command"
+profiles = ["default", "pre-commit", "pre-push", "ci"]
+# Ward's own rules for this repository's code: crates/ward.toml selects the strict `ward:rust/*` rules
+# (crates/ward-rules.toml) for the workspace crates only, since testdata/ holds rule fixtures that
+# violate rules on purpose.
+command = ["ward", "check", "-C", "crates"]
+
+[checks.ward-rust.paths]
+match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
+
+[checks.cargo-clippy]
+enabled = true
+uses = "cargo-clippy"
+profiles = ["pre-commit", "pre-push", "ci"]
+command = ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
+
+[checks.cargo-clippy.paths]
+match = ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
+
+[checks.cargo-test]
+enabled = true
+uses = "cargo-test"
+profiles = ["pre-push", "ci"]
+command = ["cargo", "test", "--workspace"]
+
+[checks.cargo-test.paths]
+# The tests also read the shared test data and the repository files listed here; keep the three
+# lists of cargo-test, rust-coverage and cargo-mutants identical.
 match = [
-  "**/*.java",
-  "**/pom.xml",
-  "**/src/main/resources/**",
-  "**/src/test/resources/**",
-  ".mvn/**",
-  "mvnw",
+  "**/*.rs",
+  "**/Cargo.toml",
+  "Cargo.lock",
+  "rust-toolchain.toml",
+  "crates/**",
+  "testdata/**",
   "ward-rules.toml",
-  "ward-architecture.toml",
-  ".editorconfig",
-  "README.md",
   "AGENTS.md",
-  "skills/**",
-  ".claude-plugin/**",
+  "compliance/**",
   ".claude/**",
   ".opencode/**",
-  ".githooks/**",
-  ".github/**",
+  ".editorconfig",
+  "skills/**",
+  ".claude-plugin/**",
   "website/public/schemas/**",
   "website/src/content/docs/**",
-  "compatibility/**",
-  "install.sh",
-  "install.ps1",
 ]
-full = ["ward.toml"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 
-[checks.coverage]
+# Branch coverage needs nightly rustc (`--branch`).
+[checks.rust-coverage]
 enabled = true
 uses = "coverage"
 profiles = ["pre-push", "ci"]
+command = ["cargo", "+nightly", "llvm-cov", "--workspace", "--branch", "--lcov", "--output-path", ".ward/reports/coverage.lcov"]
+report = ".ward/reports/coverage.lcov"
 minimum = 85
 minimum-branches = 75
 
-[checks.coverage.paths]
+[checks.rust-coverage.paths]
+# The tests also read the shared test data and the repository files listed here; keep the three
+# lists of cargo-test, rust-coverage and cargo-mutants identical.
 match = [
-  "**/*.java",
-  "**/pom.xml",
-  "**/src/main/resources/**",
-  "**/src/test/resources/**",
-  ".mvn/**",
-  "mvnw",
+  "**/*.rs",
+  "**/Cargo.toml",
+  "Cargo.lock",
+  "rust-toolchain.toml",
+  "crates/**",
+  "testdata/**",
   "ward-rules.toml",
-  "ward-architecture.toml",
-  ".editorconfig",
-  "README.md",
   "AGENTS.md",
-  "skills/**",
-  ".claude-plugin/**",
+  "compliance/**",
   ".claude/**",
   ".opencode/**",
-  ".githooks/**",
-  ".github/**",
-  "website/public/schemas/**",
-  "website/src/content/docs/**",
-  "compatibility/**",
-  "install.sh",
-  "install.ps1",
-]
-full = ["ward.toml"]
-
-# Fails functions that are both complex and untested; reads the reports the tests gate wrote.
-[checks.crap]
-enabled = true
-uses = "crap"
-profiles = ["pre-push", "ci"]
-max = 30
-
-[checks.crap.paths]
-match = [
-  "**/*.java",
-  "**/pom.xml",
-  "**/src/main/resources/**",
-  "**/src/test/resources/**",
-  ".mvn/**",
-  "mvnw",
-  "ward-rules.toml",
-  "ward-architecture.toml",
   ".editorconfig",
-  "README.md",
-  "AGENTS.md",
   "skills/**",
   ".claude-plugin/**",
-  ".claude/**",
-  ".opencode/**",
-  ".githooks/**",
-  ".github/**",
   "website/public/schemas/**",
   "website/src/content/docs/**",
-  "compatibility/**",
-  "install.sh",
-  "install.ps1",
 ]
-full = ["ward.toml"]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 
-[checks.archunit]
+[checks.cargo-mutants]
 enabled = true
-# Not in pre-push: the tests gate already runs these classes.
+uses = "cargo-mutants"
 profiles = ["ci"]
-command = "./mvnw -Dsurefire.failIfNoSpecifiedTests=false -Dtest=ArchitectureAnalysisApiTest,ArchitectureBoundaryTest,ArchitectureFeatureGraphTest,ArchitectureLangAndroidTest,ArchitectureLangCSharpTest,ArchitectureLangJvmTest,ArchitectureLangNodeTest,ArchitectureLangPythonTest,ArchitectureLangRustTest,ArchitectureLangSwiftTest,ArchitecturePlacementTest,ArchitectureRuleFixturesTest,ArchitectureToolchainTest,NativeCommandMetadataTest,NativeImageCompatibilityTest,NativeResourceGlobsTest,WardCliContract4Test test"
+command = ["cargo", "mutants", "--workspace"]
+minimum = 60
 
-[checks.mutation]
-enabled = true
-profiles = ["ci"]
-command = "./mvnw -DskipTests package pitest:mutationCoverage"
-
-# The slowest gate and rarely the one that fails on an ordinary change, so it runs in ci only.
-# Native goals resolve only in ward-cli, which declares the GraalVM plugin.
-[checks.native]
-enabled = true
-profiles = ["ci"]
-command = "./mvnw -B -q -Pnative -pl ward-cli -am -DskipTests package native:compile"
+[checks.cargo-mutants.paths]
+# The tests also read the shared test data and the repository files listed here; keep the three
+# lists of cargo-test, rust-coverage and cargo-mutants identical.
+match = [
+  "**/*.rs",
+  "**/Cargo.toml",
+  "Cargo.lock",
+  "rust-toolchain.toml",
+  "crates/**",
+  "testdata/**",
+  "ward-rules.toml",
+  "AGENTS.md",
+  "compliance/**",
+  ".claude/**",
+  ".opencode/**",
+  ".editorconfig",
+  "skills/**",
+  ".claude-plugin/**",
+  "website/public/schemas/**",
+  "website/src/content/docs/**",
+]
+full = ["ward.toml", "crates/ward.toml", "crates/ward-rules.toml"]
 
 # Needs the advisory data from the network, so it stays out of pre-push.
 [checks.vulnerabilities]
@@ -185,8 +167,11 @@ minimum-age-days = 2
 enabled = true
 uses = "license"
 profiles = ["pre-push", "ci"]
-# Allowlist: the shipped set is compile and runtime scope, the dependencies the shaded JAR contains.
-allow = ["Apache-2.0", "MIT", "BSD-3-Clause", "EPL-2.0", "LGPL-2.1-or-later"]
+# Allowlist: the shipped set is the runtime scope, the crates compiled into the binary. Besides the
+# licenses of 0.12.x, they need these, approved by the owner (#1081):
+# Unicode-3.0 for unicode-ident: build-time crates count as runtime, as in 0.12.x.
+# ISC for ring, rustls-webpki and untrusted; Zlib for foldhash; CDLA-Permissive-2.0 for webpki-roots.
+allow = ["Apache-2.0", "MIT", "BSD-3-Clause", "EPL-2.0", "LGPL-2.1-or-later", "ISC", "Zlib", "CDLA-Permissive-2.0", "Unicode-3.0"]
 scopes = ["runtime"]
 
 # Regenerate the release compliance files natively and fail when the committed ones are stale.
@@ -194,7 +179,7 @@ scopes = ["runtime"]
 enabled = true
 uses = "command"
 profiles = ["pre-push", "ci"]
-command = ["ward", "sbom", "--scopes", "runtime", "-o", "target/compliance/sbom.json"]
+command = ["ward", "sbom", "--name", "ward", "--scopes", "runtime", "-o", "target/compliance/sbom.json"]
 
 [checks.licenses-notice]
 enabled = true

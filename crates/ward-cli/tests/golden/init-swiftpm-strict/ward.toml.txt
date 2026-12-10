@@ -1,0 +1,39 @@
+version = 2
+
+[checks.swift-build]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "swift build --build-tests -Xswiftc -warnings-as-errors -Xswiftc -strict-concurrency=complete"
+
+[checks.swift-test]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "swift test --enable-code-coverage -Xswiftc -warnings-as-errors -Xswiftc -strict-concurrency=complete"
+
+[checks.swift-coverage]
+enabled = true
+profiles = ["pre-push", "ci"]
+uses = "swift-coverage"
+command = "swift test --show-codecov-path -Xswiftc -warnings-as-errors -Xswiftc -strict-concurrency=complete"
+minimum = 85
+
+[checks.ward-format]
+enabled = true
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward-format"
+
+[checks.ward-format.paths]
+match = ["**/*.swift"]
+full = [".editorconfig"]
+
+[checks.ward]
+enabled = true
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward"
+
+[[checks.ward.layers]]
+from = ["controller"]
+forbidden = ["repository"]
+
+[checks.ward.cycles]
+roots = ["Sources/App", "Tests/AppTests"]

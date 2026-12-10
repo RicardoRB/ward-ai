@@ -1,0 +1,9 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": {},
+    "check-types": {},
+    "test": { "dependsOn": ["^build"], "outputs": ["coverage/**"] },
+    "mutation": { "outputs": ["reports/**"] }
+  }
+}

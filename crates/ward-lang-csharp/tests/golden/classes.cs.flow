@@ -1,0 +1,139 @@
+module
+  import Alias @4:7 from System.Collections.Generic.List<int>
+  block @7:1
+    class Base @10:35
+    class Level @42:17
+    class IShape @48:22
+    class @10:29 open
+      type T @10:40
+      type U @10:43
+      constant Limit @14:27
+      variable Gate @15:42
+      variable Changed @16:36
+      variable Id @19:32
+      function Create @27:27 [hoisted]
+      function Dispose @33:29 [hoisted]
+      function CompareTo @39:20 [hoisted]
+      function @17:16
+        type TArg @17:40
+        parameter arg @17:51
+      function @19:37
+        variable field @19:37
+      function @19:42
+        parameter value @19:42
+        variable field @19:42
+      function @20:16
+        parameter index @20:29
+        function @20:38
+          variable field @20:38
+        function @20:52
+          parameter value @20:52
+          variable field @20:52
+          block @20:56
+      function @22:16
+        block @22:23
+      function @23:19
+        block @23:36
+      function @24:19
+        parameter value @24:28
+        block @24:35
+      function @25:9
+        block @25:17
+      function @27:25
+        parameter seed @27:39
+      function @29:23
+        parameter left @29:56
+        parameter right @29:73
+      function @30:23
+        parameter value @30:56
+      function @31:23
+        parameter value @31:56
+      function @33:24
+        block @34:9
+      function @39:16
+        parameter other @39:42
+    class @42:12
+      constant Low @44:9
+      constant High @45:9
+    class @48:12
+      variable Area @50:16
+      function @50:23
+        variable field @50:23
+references
+  14:27 Limit write -> class constant Limit @14:27
+  15:42 Gate write -> class variable Gate @15:42
+  20:45 index read -> function parameter index @20:29
+  29:83 left read -> function parameter left @29:56
+  35:13 Changed read -> class variable Changed @16:36
+  35:35 EventArgs read -> unresolved open
+  36:13 GC read -> unresolved open
+  44:9 Low write -> class constant Low @44:9
+  45:9 High write -> class constant High @45:9
+== Base#.get(0)
+graph Base#.get(0)
+B0 [entry] -> B1
+B1 [exit]
+== Base#.init(0)
+graph Base#.init(0)
+B0 [entry] -> B1
+B1 [exit]
+== Base#.get(0)
+graph Base#.get(0)
+B0 [expression@20] -> B1
+B1 [exit]
+== Base#.set(0)
+graph Base#.set(0)
+B0 [entry] -> B1
+B1 [exit]
+== Base#.ctor(0)
+graph Base#.ctor(0)
+B0 [entry] -> B1
+B1 [exit]
+== Base#.ctor(0)
+graph Base#.ctor(0)
+B0 [entry] -> B1
+B1 [exit]
+== Base#.ctor(1)
+graph Base#.ctor(1)
+B0 [entry] -> B1
+  p:value
+B1 [exit]
+== Base#.finalizer(0)
+graph Base#.finalizer(0)
+B0 [entry] -> B1
+B1 [exit]
+== Base#Create<V>(1)
+graph Base#Create<V>(1)
+B0 [entry] -> B1
+  p:seed
+B1 [exit]
+== Base#.operator(2)
+graph Base#.operator(2)
+B0 [expression@29] -> B1
+  p:left p:right r:left
+B1 [exit]
+== Base#.operator(1)
+graph Base#.operator(1)
+B0 [expression@30] -> B1
+  p:value
+B1 [exit]
+== Base#.operator(1)
+graph Base#.operator(1)
+B0 [expression@31] -> B1
+  p:value
+B1 [exit]
+== Base#Dispose(0)
+graph Base#Dispose(0)
+B0 [expression_statement@35, expression_statement@36] -> B1
+  s:member Invoke@Changed:Changed(1)
+  s:call SuppressFinalize@GC:GC(1)
+B1 [exit]
+== Base#CompareTo(1)
+graph Base#CompareTo(1)
+B0 [expression@39] -> B1
+  p:other
+B1 [exit]
+== IShape#.get(0)
+graph IShape#.get(0)
+B0 [entry] -> B1
+B1 [exit]

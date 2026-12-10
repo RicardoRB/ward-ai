@@ -1,0 +1,5 @@
+== compute(2)
+graph compute(2)
+B0 [declaration@2, declaration@3, declaration@4, declaration@5, declaration@6, declaration@7, return_statement@8] -> B1
+  p:a p:b r:a r:b r:a r:b r:a r:b w:x r:x r:x r:a r:b r:x w:y r:y r:x r:a r:b r:x w:z r:z r:y r:x r:a r:b w:w r:w r:z r:y r:x r:a r:b w:v r:v r:w r:z r:y r:x r:a r:b w:u r:x r:y r:z r:w r:v r:u
+B1 [exit]

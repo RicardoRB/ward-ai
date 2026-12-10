@@ -1,0 +1,42 @@
+== e(0)
+graph e(0)
+B0 [expression@8] -> B1
+B1 [exit]
+== Box#f(0)
+graph Box#f(0)
+B0 [expression@11] -> B1
+B1 [exit]
+== Box#load(0)
+graph Box#load(0)
+B0 [entry] -> B2:exception B3
+B1 [exit]
+B2 [empty] -> B4 B1:exception
+B3 [return_statement@24] -> B2:exception B1
+  s:call loadData(0)
+B4 [return_statement@26] -> B1
+== Box#twice(0)
+graph Box#twice(0)
+B0 [declaration@30, return_statement@31] -> B1
+  w:value r:value
+B1 [exit]
+== Box#early(0)
+graph Box#early(0)
+B0 [return_statement@34] -> B1
+B1 [exit]
+B2 [declaration@35] -> B1
+  w:unused
+== Box#init(1)
+graph Box#init(1)
+B0 [condition@38] -> B4:true B3:false
+  p:count r:count
+B1 [exit]
+B2 [expression@42] -> B1
+  s:write count@this(1)
+B3 [empty] -> B2
+B4 [expression@39, return_statement@40] -> B1
+  s:write count@this(1)
+== Box#init(0)
+graph Box#init(0)
+B0 [declaration@45, return_statement@46] -> B1
+  w:value
+B1 [exit]

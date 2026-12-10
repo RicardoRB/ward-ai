@@ -1,0 +1,8 @@
+module
+  class Watcher @1:7
+  class @1:1
+    function start @2:10
+    function @2:5
+      block @2:18
+references
+  2:20 observe read -> unresolved

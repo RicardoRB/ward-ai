@@ -1,0 +1,29 @@
+module
+  class UserStore @1:8
+  function match @8:6
+  function == @15:6
+  class @1:1
+    constant retryCount @2:9
+    class Mode @3:10
+    function _loadConfig @4:10
+    function `default` @5:10
+    class @3:5
+      constant fastPath @3:22
+      constant slowPath @3:32
+    function @4:5
+      block @4:24
+    function @5:5
+      block @5:22
+  function @8:1
+    parameter code @8:14
+    block @8:25
+      block @10:5
+      block @11:5
+  function @15:1
+    parameter lhs @15:10
+    parameter rhs @15:26
+    block @15:50
+references
+  2:9 retryCount write -> class constant retryCount @2:9
+  9:12 code read -> function parameter code @8:14
+  10:10 SDK_LIMIT read -> unresolved

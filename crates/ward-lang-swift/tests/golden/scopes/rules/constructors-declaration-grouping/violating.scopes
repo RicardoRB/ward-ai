@@ -1,0 +1,12 @@
+module
+  class Point @1:8
+  class @1:1
+    function scale @3:10
+    function @2:5
+      parameter x @2:10
+      block @2:18
+    function @3:5
+      block @3:18
+    function @4:5
+      block @4:12
+references

@@ -1,0 +1,35 @@
+version = 2
+
+[checks.dotnet-build]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "dotnet build -warnaserror"
+
+[checks.dotnet-test]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "dotnet test '--collect:XPlat Code Coverage' --results-directory .ward/reports/dotnet -warnaserror"
+
+[checks.coverage]
+enabled = true
+profiles = ["pre-push", "ci"]
+uses = "coverage"
+minimum = 85
+minimum-branches = 75
+report = ".ward/reports/dotnet/*/coverage.cobertura.xml"
+
+[checks.stryker-net]
+enabled = true
+profiles = ["ci"]
+command = "dotnet stryker --reporter json --output .ward/stryker"
+minimum = 60
+
+[checks.ward-format]
+enabled = true
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward-format"
+
+[checks.ward]
+enabled = true
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward"

@@ -1,0 +1,25 @@
+module
+  class Serializer @1:17
+  class Uploadable @5:17
+  type Parameters @7:11 [type_only]
+  class Session @17:12
+  class @1:1 open
+  class @5:1 open
+  class @9:1 open
+    variable rounded @10:16
+    block @10:38
+  class @13:1 open
+    function has @14:10
+    function @14:5
+      parameter element @14:16
+      block @14:42
+  class @17:1 open
+    function @18:5
+      parameter keyPath @18:39
+      block @18:74
+references
+  10:40 RoundedStyle read -> unresolved open
+  14:44 contains read -> unresolved open
+  14:53 element read -> function parameter element @14:16
+  19:9 product read -> unresolved open
+  19:26 keyPath read -> function parameter keyPath @18:39

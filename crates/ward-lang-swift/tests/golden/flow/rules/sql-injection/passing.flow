@@ -1,0 +1,32 @@
+== findBound(2)
+graph findBound(2)
+B0 [declaration@5, declaration@6, expression@7, expression@8] -> B1
+  p:url p:db r:url w:name r:db r:statement r:statement r:name
+  s:call URLComponents(url:)(2)
+  s:member queryItems@URLComponents():URLComponents(1)
+  s:member first@URLComponents().queryItems(1)
+  s:member value@URLComponents().queryItems.first(1)
+  s:call sqlite3_prepare_v2(5)
+  s:call sqlite3_bind_text(5)
+B1 [exit]
+== findById(2)
+graph findById(2)
+B0 [declaration@12, declaration@13, declaration@14, expression@15] -> B1
+  p:url p:db r:url w:raw r:raw w:id r:db r:id r:statement
+  s:member query@url:URL(1)
+  s:call Int(1)
+  s:call sqlite3_prepare_v2(5)
+B1 [exit]
+== findFixed(1)
+graph findFixed(1)
+B0 [declaration@19, declaration@20, expression@21] -> B1
+  p:db w:sql r:db r:sql r:statement
+  s:call sqlite3_prepare_v2(5)
+B1 [exit]
+== searchBound(2)
+graph searchBound(2)
+B0 [declaration@25, expression@26] -> B1
+  p:url p:database r:url w:term r:database r:term
+  s:member query@url:URL(1)
+  s:call executeQuery@database:FMDatabase(2)
+B1 [exit]

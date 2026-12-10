@@ -1,0 +1,13 @@
+== digests(1)
+graph digests(1)
+B0 [declaration@5, declaration@6, declaration@7, expression@8, expression@9] -> B1
+  p:data r:data w:first r:data w:second w:out r:data r:data r:out r:first r:second
+  s:member MD5@Insecure:Insecure(1)
+  s:call hash@Insecure.MD5(1)
+  s:member SHA1@Insecure:Insecure(1)
+  s:call hash@Insecure.SHA1(1)
+  s:call Int(1)
+  s:member count@data:Data(1)
+  s:call CC_LONG(1)
+  s:call CC_MD5(3)
+B1 [exit]

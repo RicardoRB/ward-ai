@@ -1,0 +1,198 @@
+//! Compiles a rule whose body is a TOML description of one check.
+use super::body::RuleBody;
+use super::generic::{FORBIDDEN_NODE, forbidden_node};
+use super::modifiers::{ModifierTables, NoModifierTables};
+use super::registry::{BuiltCheck, CheckRegistry};
+use crate::domain::check::{MetricCheck, ModifierTable, UnitViews, has_generated_header};
+use crate::domain::rule::{
+    CompiledRule, FactNeed, ProjectFiles, ProjectMatch, RuleConfigurationError, RuleDefinition,
+    RuleMatch, RuleMatcher,
+};
+use crate::domain::flow::taint::FileSurface;
+use std::collections::BTreeMap;
+use std::hash::Hasher;
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::{ControlFlowGraph, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::port::AnalysisFailed;
+use ward_analysis_api::domain::types::UnitTypeFacts;
+
+/// The body key that leaves out files whose leading comments declare them generated.
+const SKIP_GENERATED: &str = "skip-generated";
+
+/// Compiles rules whose body is `check = "<name>"` and that check's parameters. The body format is
+/// owned here, so the engine never reads it.
+pub struct DeclarativeRuleMatcher {
+    registry: CheckRegistry,
+    modifiers: Arc<dyn ModifierTables>,
+}
+
+impl DeclarativeRuleMatcher {
+    /// A matcher over the checks of `registry` and no modifier tables.
+    #[must_use]
+    pub fn new(registry: CheckRegistry) -> Self {
+        Self::with_modifiers(registry, Arc::new(NoModifierTables))
+    }
+
+    /// A matcher that reads modifier names through `modifiers`.
+    #[must_use]
+    pub fn with_modifiers(registry: CheckRegistry, modifiers: Arc<dyn ModifierTables>) -> Self {
+        Self {
+            registry,
+            modifiers,
+        }
+    }
+
+    /// A declarative body is TOML; a metric body (`measure=lines; ...`) is the format of the
+    /// Python rules. A body that is neither is reported with the declarative error.
+    fn build(&self, definition: &RuleDefinition) -> Result<BuiltCheck, RuleConfigurationError> {
+        self.declarative(definition).or_else(|declarative| {
+            MetricCheck::parse(definition.body())
+                .map(|check| BuiltCheck::Unit(Box::new(check)))
+                .map_err(|_| declarative)
+        })
+    }
+
+    fn declarative(&self, definition: &RuleDefinition) -> Result<BuiltCheck, RuleConfigurationError> {
+        let mut body = RuleBody::parse(definition.body())?;
+        body.take_flag(SKIP_GENERATED);
+        let name = body.required("check").map_err(|e| e.for_check(""))?;
+        if name == FORBIDDEN_NODE {
+            let table = self.table_of(definition);
+            return forbidden_node(&body, table)
+                .map(|check| BuiltCheck::Unit(Box::new(check)))
+                .map_err(|error| error.for_check(&name));
+        }
+        let factory = self
+            .registry
+            .find(&name)
+            .ok_or_else(|| RuleConfigurationError::new(format!("unknown check '{name}'")))?;
+        factory
+            .create_with(&body, &self.table_of(definition))
+            .map_err(|error| error.for_check(&name))
+    }
+
+    /// A generic check reads modifiers through the table of the language when the rule covers one.
+    fn table_of(&self, definition: &RuleDefinition) -> ModifierTable {
+        match definition.languages().iter().collect::<Vec<_>>().as_slice() {
+            [language] => self.modifiers.for_language(**language),
+            _ => ModifierTable::none(),
+        }
+    }
+}
+
+impl RuleMatcher for DeclarativeRuleMatcher {
+    fn compile(
+        &self,
+        definition: &RuleDefinition,
+    ) -> Result<Box<dyn CompiledRule>, AnalysisFailed> {
+        let check = self
+            .build(definition)
+            .map_err(|error| AnalysisFailed::new(error.to_string()))?;
+        let skip_generated = RuleBody::parse(definition.body())
+            .is_ok_and(|mut body| body.take_flag(SKIP_GENERATED));
+        Ok(Box::new(CheckedRule {
+            definition: definition.clone(),
+            check,
+            skip_generated,
+        }))
+    }
+}
+
+/// A rule whose matches come from one check.
+struct CheckedRule {
+    definition: RuleDefinition,
+    check: BuiltCheck,
+    skip_generated: bool,
+}
+
+impl CheckedRule {
+    /// Whether the rule leaves `unit` out because it declares itself generated.
+    fn skips(&self, unit: &SourceUnit) -> bool {
+        self.skip_generated && has_generated_header(unit.text())
+    }
+}
+
+impl CompiledRule for CheckedRule {
+    fn definition(&self) -> &RuleDefinition {
+        &self.definition
+    }
+
+    fn matches(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+    ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+        Ok(match &self.check {
+            BuiltCheck::Unit(_) if self.skips(unit) => Vec::new(),
+            BuiltCheck::Unit(check) => check.matches(root, unit),
+            BuiltCheck::Project(_) => Vec::new(),
+        })
+    }
+
+    fn needs(&self) -> FactNeed {
+        match &self.check {
+            BuiltCheck::Unit(check) => check.needs(),
+            BuiltCheck::Project(_) => FactNeed::none(),
+        }
+    }
+
+    fn matches_typed(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+        types: &UnitTypeFacts,
+    ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+        Ok(match &self.check {
+            BuiltCheck::Unit(_) if self.skips(unit) => Vec::new(),
+            BuiltCheck::Unit(check) => check.matches_typed(root, unit, types),
+            BuiltCheck::Project(_) => Vec::new(),
+        })
+    }
+
+    fn matches_viewed(
+        &self,
+        root: &SyntaxNode,
+        unit: &SourceUnit,
+        views: &UnitViews,
+    ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
+        Ok(match &self.check {
+            BuiltCheck::Unit(_) if self.skips(unit) => Vec::new(),
+            BuiltCheck::Unit(check) => check.matches_viewed(root, unit, views),
+            BuiltCheck::Project(_) => Vec::new(),
+        })
+    }
+
+    fn prepare_project(&self, graphs: &[ControlFlowGraph]) {
+        if let BuiltCheck::Unit(check) = &self.check {
+            check.prepare_project(graphs);
+        }
+    }
+
+    fn write_surface(&self, surface: &FileSurface<'_>, hasher: &mut dyn Hasher) {
+        if let BuiltCheck::Unit(check) = &self.check {
+            check.write_surface(surface, hasher);
+        }
+    }
+
+    fn is_project(&self) -> bool {
+        matches!(self.check, BuiltCheck::Project(_))
+    }
+
+    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
+        match &self.check {
+            BuiltCheck::Project(check) => check.project(trees),
+            BuiltCheck::Unit(_) => Vec::new(),
+        }
+    }
+
+    fn project_with_files(
+        &self,
+        trees: &BTreeMap<String, SyntaxNode>,
+        files: &ProjectFiles,
+    ) -> Vec<ProjectMatch> {
+        match &self.check {
+            BuiltCheck::Project(check) => check.project_with_files(trees, files),
+            BuiltCheck::Unit(_) => Vec::new(),
+        }
+    }
+}

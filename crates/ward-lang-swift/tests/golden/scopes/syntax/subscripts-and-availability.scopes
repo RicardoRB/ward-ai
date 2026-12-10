@@ -1,0 +1,32 @@
+module
+  function merge @1:6
+  function paths @8:6
+  function @1:1
+    parameter sales @1:14
+    parameter other @1:44
+    parameter id @1:63
+    block @1:72
+      block @3:5
+        block @3:73
+  function @8:1
+    parameter monitors @8:14
+    block @8:46
+      constant all @9:9
+      constant names @10:9
+      constant first @11:9
+references
+  2:5 sales read -> function parameter sales @1:14
+  2:11 id read -> function parameter id @1:63
+  2:30 other read -> function parameter other @1:44
+  2:36 id read -> function parameter id @1:63
+  4:9 print read -> unresolved
+  4:15 sales read -> function parameter sales @1:14
+  4:21 id read -> function parameter id @1:63
+  9:9 all write -> block constant all @9:9
+  9:15 monitors read -> function parameter monitors @8:14
+  10:9 names write -> block constant names @10:9
+  10:17 all read -> block constant all @9:9
+  11:9 first write -> block constant first @11:9
+  12:5 print read -> unresolved
+  12:11 names read -> block constant names @10:9
+  12:18 first read -> block constant first @11:9

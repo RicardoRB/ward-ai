@@ -1,0 +1,4 @@
+CONFLICT: Existing user-owned integration preserved; resolve the conflict explicitly.
+Capabilities: [FEEDBACK, POST_EDIT, TURN_END]
+<ROOT>/.codex/hooks.json
+exit 2

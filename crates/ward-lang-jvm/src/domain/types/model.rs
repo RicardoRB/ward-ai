@@ -1,0 +1,122 @@
+//! The classes the typer knows: from a class file, or from a source declaration.
+use super::jtype::JType;
+use std::collections::BTreeMap;
+use ward_analysis_api::domain::types::ConstantValue;
+
+pub(super) const PUBLIC: u16 = 0x0001;
+pub(super) const PRIVATE: u16 = 0x0002;
+pub(super) const PROTECTED: u16 = 0x0004;
+pub(super) const STATIC: u16 = 0x0008;
+pub(super) const FINAL: u16 = 0x0010;
+pub(super) const VARARGS: u16 = 0x0080;
+pub(super) const ABSTRACT: u16 = 0x0400;
+/// Not a JVM flag: the Kotlin function is `suspend`, so the JVM method takes a trailing `Continuation`.
+pub(super) const SUSPEND: u16 = 0x2000;
+pub(super) const CONSTRUCTOR: &str = "<init>";
+
+/// The element values of annotations by `<annotation>#<element>`: strings, class names, enum
+/// constant names, booleans and numbers as text, a list of them for an array.
+pub(super) type AnnotationValues = BTreeMap<String, Vec<String>>;
+
+/// The annotation whose value names the type parameter a parameter must be compatible with.
+pub(super) const COMPATIBLE_WITH: &str = "com.google.errorprone.annotations.CompatibleWith";
+
+/// What a class is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Kind {
+    Class,
+    Interface,
+    Enum,
+    Record,
+    Annotation,
+}
+
+/// A declared type parameter.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct TypeParam {
+    pub name: String,
+    pub bounds: Vec<JType>,
+}
+
+/// A field of a class.
+#[derive(Debug, Clone)]
+pub(super) struct JvmField {
+    pub name: String,
+    pub access: u16,
+    pub ty: JType,
+    pub constant: Option<ConstantValue>,
+    pub annotations: Vec<String>,
+}
+
+/// A method or constructor of a class.
+#[derive(Debug, Clone)]
+pub(super) struct JvmMethod {
+    pub name: String,
+    pub access: u16,
+    pub type_params: Vec<TypeParam>,
+    pub params: Vec<JType>,
+    pub returns: JType,
+    pub thrown: Vec<JType>,
+    pub annotations: Vec<String>,
+    pub param_annotations: Vec<Vec<String>>,
+    /// The `@CompatibleWith` value of each parameter, empty text for none.
+    pub compatible_with: Vec<String>,
+    pub annotation_values: AnnotationValues,
+}
+
+impl JvmMethod {
+    pub(super) fn is_static(&self) -> bool {
+        self.access & STATIC != 0
+    }
+
+    pub(super) fn is_suspend(&self) -> bool {
+        self.access & SUSPEND != 0
+    }
+
+    pub(super) fn is_varargs(&self) -> bool {
+        self.access & VARARGS != 0
+    }
+
+    pub(super) fn is_constructor(&self) -> bool {
+        self.name == CONSTRUCTOR
+    }
+}
+
+/// A class, interface, enum, record or annotation type.
+#[derive(Debug, Clone)]
+pub(super) struct JvmClass {
+    pub name: String,
+    pub kind: Kind,
+    pub access: u16,
+    pub superclass: Option<JType>,
+    pub interfaces: Vec<JType>,
+    pub type_params: Vec<TypeParam>,
+    pub fields: Vec<JvmField>,
+    pub methods: Vec<JvmMethod>,
+    /// The methods declared in source whose parameter or return type did not resolve.
+    pub unresolved_methods: usize,
+    pub annotations: Vec<String>,
+    pub annotation_values: AnnotationValues,
+    pub member_classes: Vec<String>,
+    pub sealed: bool,
+}
+
+impl JvmClass {
+    pub(super) fn is_abstract(&self) -> bool {
+        self.access & ABSTRACT != 0 || matches!(self.kind, Kind::Interface | Kind::Annotation)
+    }
+
+    pub(super) fn is_final(&self) -> bool {
+        self.access & FINAL != 0
+    }
+
+    /// The direct supertypes: the superclass, then the interfaces.
+    pub(super) fn supertypes(&self) -> Vec<&JType> {
+        self.superclass.iter().chain(self.interfaces.iter()).collect()
+    }
+
+    /// The package of the class: its binary name up to the last dot.
+    pub(super) fn package(&self) -> &str {
+        self.name.rsplit_once('.').map_or("", |(package, _)| package)
+    }
+}

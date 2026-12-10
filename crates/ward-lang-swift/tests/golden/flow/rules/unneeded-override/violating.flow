@@ -1,0 +1,5 @@
+== A#foo(1)
+graph A#foo(1)
+B0 [expression@3] -> B1
+  p:a r:a
+B1 [exit]

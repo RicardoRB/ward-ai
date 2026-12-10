@@ -1,0 +1,164 @@
+//! Reports each value from a source that reaches a sink argument, with its path and confidence.
+//! The message may use `{source}` for the source name and `{sink}` for the sink name. A flow that
+//! crosses a step the analysis assumed is possible, and is reported only when the minimum
+//! confidence allows it; by default only proven flows are.
+
+use super::rule_check::RuleCheck;
+use crate::domain::views::UnitViews;
+use super::walk::leaves;
+use crate::domain::flow::taint::{FileSurface, ProjectSummaries, TaintSpec, run_viewed};
+use std::hash::Hasher;
+use std::sync::OnceLock;
+use crate::domain::rule::RuleMatch;
+use ward_analysis_api::domain::ir::{Confidence, ControlFlowGraph, SourceUnit, SyntaxNode};
+
+const SOURCE: &str = "{source}";
+const SINK: &str = "{sink}";
+const BROWSER_GLOBALS: [&str; 2] = ["window", "document"];
+const SERVER_MODULES: [&str; 15] = [
+    "express", "fastify", "koa", "hapi", "@hapi/hapi", "restify", "http", "https", "node:http", "node:https",
+    "next/server", "@nestjs/common", "@sveltejs/kit", "h3", "hono",
+];
+
+/// The taint check of one rule.
+pub struct TaintCheck {
+    spec: TaintSpec,
+    message: String,
+    minimum: Confidence,
+    server_only: bool,
+    project: OnceLock<ProjectSummaries>,
+}
+
+impl TaintCheck {
+    /// A check over `spec` that reports flows at least as sure as `minimum`.
+    #[must_use]
+    pub fn new(spec: TaintSpec, message: impl Into<String>, minimum: Confidence) -> Self {
+        Self {
+            spec,
+            message: message.into(),
+            minimum,
+            server_only: false,
+            project: OnceLock::new(),
+        }
+    }
+
+    /// The check that leaves out a file of browser code when `server_only` holds: one that reads
+    /// `window` or `document` and names no server framework, because its requests leave the user's
+    /// page.
+    #[must_use]
+    pub const fn server_only(mut self, server_only: bool) -> Self {
+        self.server_only = server_only;
+        self
+    }
+}
+
+/// Whether `root` reads a browser global and no token names a server module.
+fn is_browser_file(root: &SyntaxNode) -> bool {
+    let mut browser = false;
+    for leaf in leaves(root) {
+        let text = leaf.fields.get("text").map_or("", String::as_str);
+        if SERVER_MODULES.contains(&text.replace(['"', '\'', '`'], "").as_str()) {
+            return false;
+        }
+        browser |= BROWSER_GLOBALS.contains(&text);
+    }
+    browser
+}
+
+impl RuleCheck for TaintCheck {
+    /// The summaries of the methods of the project, which every unit then reads instead of
+    /// computing them again.
+    fn prepare_project(&self, graphs: &[ControlFlowGraph]) {
+        self.project.get_or_init(|| {
+            let summaries = ProjectSummaries::of(graphs, &self.spec);
+            log::debug!("event=taint-project-summaries methods={}", summaries.len());
+            summaries
+        });
+    }
+
+    fn write_surface(&self, surface: &FileSurface<'_>, hasher: &mut dyn Hasher) {
+        surface.write_rule(&self.spec, self.project.get(), hasher);
+    }
+
+    /// Without the graphs of the unit nothing can be found.
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn matches_viewed(
+        &self,
+        root: &SyntaxNode,
+        _unit: &SourceUnit,
+        views: &UnitViews,
+    ) -> Vec<RuleMatch> {
+        if self.server_only && is_browser_file(root) {
+            return Vec::new();
+        }
+        let Some(flow) = &views.flow else {
+            return Vec::new();
+        };
+        let mut found: Vec<RuleMatch> = run_viewed(&flow.graphs, &flow.related, &flow.taint, self.project.get(), &self.spec)
+            .into_iter()
+            .filter(|finding| finding.confidence() <= self.minimum)
+            .map(|finding| RuleMatch {
+                span: Some(finding.sink.span),
+                message: self
+                    .message
+                    .replace(SOURCE, &finding.source)
+                    .replace(SINK, &finding.sink.name),
+                confidence: Some(finding.confidence()),
+                assumptions: finding.assumptions,
+                path: finding.path,
+            })
+            .collect();
+        found.sort_by_key(|found| found.span.map_or(0, |span| span.start_offset()));
+        found
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeMap;
+    use ward_analysis_api::domain::ir::Span;
+
+    fn tokens(texts: &[&str]) -> SyntaxNode {
+        let leaf = |text: &&str| SyntaxNode {
+            kind: "Identifier".to_owned(),
+            span: Span::from_byte_range("", 0..0).expect("span"),
+            fields: BTreeMap::from([("text".to_owned(), (*text).to_owned())]),
+            children: Vec::new(),
+        };
+        SyntaxNode { kind: "program".to_owned(), span: Span::from_byte_range("", 0..0).expect("span"), fields: BTreeMap::new(), children: texts.iter().map(leaf).collect() }
+    }
+
+    #[test]
+    fn a_browser_file_reads_window_or_document_and_names_no_server_module() {
+        assert!(is_browser_file(&tokens(&["fetch", "window"])));
+        assert!(!is_browser_file(&tokens(&["document", "'express'"])));
+        assert!(!is_browser_file(&tokens(&["fetch", "req"])));
+    }
+
+    /// The digest of what the check reads of a file whose one method calls `callee`.
+    fn surface_digest(check: &TaintCheck, callee: &str) -> u64 {
+        use ward_analysis_api::domain::ir::{BasicBlock, FlowSite, FlowSiteKind};
+        let span = Span::new(1, 1, 1, 2, 0, 1).expect("span");
+        let site = FlowSite { kind: FlowSiteKind::Call, name: callee.to_owned(), qualifier: String::new(), receiver_type: None, annotations: Vec::new(), arguments: Vec::new(), span };
+        let mut blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
+        blocks[0].sites = vec![site];
+        let graphs = [ControlFlowGraph::new("lib#run(0)", span, blocks, 0, 1).expect("graph")];
+        let mut hasher = std::hash::DefaultHasher::new();
+        check.write_surface(&FileSurface::of(&graphs, &crate::domain::flow::taint::ProjectCalls::default()), &mut hasher);
+        hasher.finish()
+    }
+
+    #[test]
+    fn the_surface_a_rule_reads_tells_whether_the_file_names_one_of_its_sources() {
+        use crate::domain::flow::taint::TaintEntry;
+        use ward_analysis_api::domain::ir::FlowSiteKind;
+        let entry = |name: &str| TaintEntry::new(FlowSiteKind::Call, name, None, None, Vec::new());
+        let check = TaintCheck::new(TaintSpec::new(vec![entry("src")], vec![entry("sink")], Vec::new(), Vec::new()), "flow", Confidence::Proven);
+        assert_ne!(surface_digest(&check, "src"), surface_digest(&check, "other"));
+        assert_eq!(surface_digest(&check, "other"), surface_digest(&check, "another"));
+    }
+}

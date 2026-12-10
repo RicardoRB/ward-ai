@@ -1,0 +1,6 @@
+module
+  import Foo @1:8 from Foo
+  import Foo @2:8 from Foo
+  import Bar @3:8 from Bar
+  import Foo @4:8 from Foo.Baz
+references

@@ -1,5 +1,8 @@
 # Taint summaries in the cache key (#604)
 
+> Historical note: this page describes Ward 0.12.x, the Java implementation built with Maven.
+> Since 0.13.0 Ward is one native Rust binary, built and tested with Cargo (see CONTRIBUTING.md).
+
 A unit's cache key used to hash the layout-free flow digest of every file in its dependency
 closure. It now hashes the unit's text and the taint summary of the unit (`TaintFile.summary`):
 the sources and sinks that the methods its calls reach add to the specification, and the owner each

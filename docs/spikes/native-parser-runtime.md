@@ -1,5 +1,8 @@
 # Spike: native parser runtime
 
+> Historical note: this page describes Ward 0.12.x, the Java implementation built with Maven.
+> Since 0.13.0 Ward is one native Rust binary, built and tested with Cargo (see CONTRIBUTING.md).
+
 Decision note for [#185](https://github.com/RicardoRB/ward-ai/issues/185). Source change: `openspec/changes/spike-native-parser-runtime` (local, gitignored).
 
 

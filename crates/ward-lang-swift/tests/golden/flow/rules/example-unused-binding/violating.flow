@@ -1,0 +1,5 @@
+== work(1)
+graph work(1)
+B0 [declaration@2, declaration@3, expression@4, return_statement@5] -> B1
+  p:path w:unused w:counter w:counter r:path
+B1 [exit]

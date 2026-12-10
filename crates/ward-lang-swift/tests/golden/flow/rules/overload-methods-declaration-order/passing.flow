@@ -1,0 +1,15 @@
+== Math#add(1)
+graph Math#add(1)
+B0 [expression@2] -> B1
+  p:a r:a
+B1 [exit]
+== Math#add(2)
+graph Math#add(2)
+B0 [expression@3] -> B1
+  p:a p:b r:a r:b
+B1 [exit]
+== Math#sub(1)
+graph Math#sub(1)
+B0 [expression@4] -> B1
+  p:a r:a
+B1 [exit]

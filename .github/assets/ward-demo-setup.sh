@@ -7,9 +7,9 @@ repo="$(cd "$(dirname "$0")/../.." && pwd)"
 demo="$1"
 mkdir -p "$demo/src/main/java/com/acme" "$demo/src/test/java/com/acme"
 cd "$demo"
-cp "$repo/mvnw" .
+cp "$repo/.github/assets/maven-wrapper/mvnw" .
 mkdir -p .mvn/wrapper
-cp "$repo/.mvn/wrapper/maven-wrapper.properties" .mvn/wrapper/
+cp "$repo/.github/assets/maven-wrapper/maven-wrapper.properties" .mvn/wrapper/
 
 cat > pom.xml <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>

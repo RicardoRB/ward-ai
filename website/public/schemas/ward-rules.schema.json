@@ -6201,6 +6201,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "java-release": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -11043,6 +11047,25 @@
       }
     },
     "ward:java/invalid-zone-id": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/inverted-length-guard": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -63581,6 +63604,7 @@
               "java.invalid-pattern-syntax",
               "java.invalid-time-zone-id",
               "java.invalid-zone-id",
+              "java.inverted-length-guard",
               "java.io-appending-to-object-output-stream",
               "java.ip-parameter-is-dead-but-overwritten",
               "java.is-field-not-guarded",
@@ -66734,6 +66758,7 @@
               "java.invalid-pattern-syntax",
               "java.invalid-time-zone-id",
               "java.invalid-zone-id",
+              "java.inverted-length-guard",
               "java.io-appending-to-object-output-stream",
               "java.ip-parameter-is-dead-but-overwritten",
               "java.is-field-not-guarded",
@@ -71003,6 +71028,9 @@
             },
             "invalid-zone-id": {
               "$ref": "#/$defs/ward:java~1invalid-zone-id"
+            },
+            "inverted-length-guard": {
+              "$ref": "#/$defs/ward:java~1inverted-length-guard"
             },
             "io-appending-to-object-output-stream": {
               "$ref": "#/$defs/ward:java~1io-appending-to-object-output-stream"

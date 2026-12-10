@@ -1,0 +1,6 @@
+super().__init__()
+
+
+def check(users):
+    super = users.create_superuser("super")
+    assert super.is_active

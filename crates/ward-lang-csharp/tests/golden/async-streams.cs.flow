@@ -1,0 +1,75 @@
+module
+  class Producer @8:14
+  class AsyncResource @36:21
+  class @8:8
+    function CountAsync @10:40 [hoisted]
+    function SumAsync @20:28 [hoisted]
+    function @10:18
+      parameter limit @10:55
+      parameter token @10:137
+      block @11:5
+        block @12:9
+          variable i @12:18
+          block @13:9
+    function @20:18
+      block @21:5
+        variable total @22:13
+        variable resource @27:25
+        block @23:9
+          variable value @23:28 [destructured]
+          block @24:9
+        block @28:9
+          variable other @28:26
+          block @29:9
+  class @36:15 open
+    function DisposeAsync @38:22 [hoisted]
+    function @38:12
+references
+  12:18 i write -> block variable i @12:18
+  12:25 i read -> block variable i @12:18
+  12:29 limit read -> function parameter limit @10:55
+  12:36 i read -> block variable i @12:18
+  14:19 Task read -> unresolved
+  14:33 token read -> function parameter token @10:137
+  15:26 i read -> block variable i @12:18
+  22:13 total write -> block variable total @22:13
+  23:37 CountAsync read -> class function CountAsync @10:40
+  25:13 total read -> block variable total @22:13
+  25:13 total write -> block variable total @22:13
+  25:22 value read -> block variable value @23:28
+  27:25 resource write -> block variable resource @27:25
+  28:26 other write -> block variable other @28:26
+  30:13 total read -> block variable total @22:13
+  32:16 total read -> block variable total @22:13
+  38:40 ValueTask read -> unresolved open
+== Producer#CountAsync(2)
+graph Producer#CountAsync(2)
+B0 [for_initializer@12] -> B2
+  p:limit p:token w:i
+B1 [exit]
+B2 [for_condition@12] -> B3:true B5:false
+  r:i r:limit
+B3 [expression_statement@14, yield_statement@15] -> B4
+  r:token r:i
+  s:call Delay@Task:Task(2)
+B4 [for_iterator@12] -> B2
+  r:i
+B5 [yield_statement@17] -> B1
+== Producer#SumAsync(0)
+graph Producer#SumAsync(0)
+B0 [declaration_statement@22, expression@23] -> B2
+  w:total
+  s:call CountAsync(1)
+B1 [exit]
+B2 [empty] -> B3:true B4:false
+B3 [expression_statement@25] -> B2
+  r:total r:value w:total
+B4 [declaration_statement@27, resource_acquisition@28, expression_statement@30, return_statement@32] -> B1
+  w:resource w:other r:total r:total
+  s:call AsyncResource(0)
+  s:call AsyncResource(0)
+== AsyncResource#DisposeAsync(0)
+graph AsyncResource#DisposeAsync(0)
+B0 [expression@38] -> B1
+  s:member CompletedTask@ValueTask:ValueTask(1)
+B1 [exit]

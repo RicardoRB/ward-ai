@@ -1,0 +1,7 @@
+# Ward's own rules for the Rust crates (epic #1060), the `strict` preset as every Ward project gets it.
+version = 1
+
+[select]
+preset = "strict"
+languages = ["rust"]
+

@@ -1,0 +1,381 @@
+//! #1201: a warm run, which reads the cache, reports what a cold run reports after every edit of a
+//! sequence (a body edit that keeps the summaries, a summary change, a signature change, a file
+//! added, renamed and removed), in every language whose taint rules follow calls into other files.
+//! A body edit of a related file that changes no summary analyses only the edited file, except in
+//! TypeScript and JavaScript, whose units read the trees and types of the files around them.
+//!
+//! Each project also has a flow inside one file, so it finds something whatever crosses files. In
+//! Kotlin, C#, Rust and Swift the taint rules find no flow through the call into the other file
+//! of these projects (nor did they before #1201), so there the summary change changes no finding.
+#![forbid(unsafe_code)]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+/// One edit of the project.
+enum Edit {
+    Write(&'static str, &'static str),
+    Rename(&'static str, &'static str),
+    Remove(&'static str),
+}
+
+/// One step of the sequence: its edits, and the most files a warm run may analyse after them.
+struct Step {
+    name: &'static str,
+    edits: Vec<Edit>,
+    analysed: Option<usize>,
+}
+
+/// A project in a fresh directory, removed when dropped.
+struct Project(PathBuf);
+
+impl Project {
+    fn new(files: &[(&str, &str)]) -> Project {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let dir = std::env::temp_dir().join(format!("ward-incremental-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
+        let project = Project(dir);
+        for (path, text) in files {
+            project.write(path, text);
+        }
+        project
+    }
+
+    fn write(&self, path: &str, text: &str) {
+        let target = self.0.join(path);
+        fs::create_dir_all(target.parent().expect("parent")).expect("create");
+        fs::write(target, text).expect("write");
+    }
+
+    fn apply(&self, edit: &Edit) {
+        match edit {
+            Edit::Write(path, text) => self.write(path, text),
+            Edit::Rename(from, to) => fs::rename(self.0.join(from), self.0.join(to)).expect("rename"),
+            Edit::Remove(path) => fs::remove_file(self.0.join(path)).expect("remove"),
+        }
+    }
+
+    /// A copy without the cache.
+    fn cold(&self) -> Project {
+        let copy = Project::new(&[]);
+        copy_tree(&self.0, &copy.0);
+        copy
+    }
+
+    /// The findings of `ward check`, with the project directory replaced, and how many files it
+    /// analysed.
+    fn check(&self) -> (Vec<String>, usize) {
+        let out: Output = Command::new(env!("CARGO_BIN_EXE_ward"))
+            .args(["--verbose", "check", "--format", "json", "--max-findings", "0"])
+            .current_dir(&self.0)
+            .env_remove("WARD_JOBS")
+            .output()
+            .expect("run ward");
+        let stdout = String::from_utf8(out.stdout).expect("utf-8").replace(self.0.to_str().expect("path"), "<ROOT>");
+        let stderr = String::from_utf8(out.stderr).expect("utf-8");
+        let report: serde_json::Value = serde_json::from_str(&stdout).unwrap_or_else(|_| panic!("JSON: {stdout}\n{stderr}"));
+        let findings = report["checks"][0]["findings"].as_array().unwrap_or_else(|| panic!("findings: {report}")).iter().map(ToString::to_string).collect();
+        let analysed = stderr
+            .lines()
+            .find_map(|line| line.split("event=cache-run analyzed=").nth(1))
+            .and_then(|rest| rest.split_whitespace().next())
+            .and_then(|count| count.parse().ok())
+            .unwrap_or_else(|| panic!("no cache-run event: {stderr}"));
+        (findings, analysed)
+    }
+}
+
+impl Drop for Project {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn copy_tree(from: &Path, to: &Path) {
+    fs::create_dir_all(to).expect("create");
+    for entry in fs::read_dir(from).expect("read") {
+        let entry = entry.expect("entry");
+        if entry.file_name() == ".ward" {
+            continue;
+        }
+        let target = to.join(entry.file_name());
+        if entry.file_type().expect("type").is_dir() {
+            copy_tree(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), target).expect("copy");
+        }
+    }
+}
+
+fn configuration(glob: &str, rules: &str) -> [(String, String); 2] {
+    [
+        ("ward.toml".to_owned(), format!("version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\"]\n\n[checks.ward.paths]\nmatch = [\"{glob}\"]\n")),
+        ("ward-rules.toml".to_owned(), format!("version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"{rules}\"]\n")),
+    ]
+}
+
+/// Runs the steps warm and cold and compares them; the base must find something and, where a flow
+/// `crosses` files, the summary change must change it, so the cross-file analysis runs.
+fn equivalent(language: &str, crosses: bool, configured: [(String, String); 2], files: &[(&str, &str)], steps: Vec<Step>) {
+    let warm = Project::new(files);
+    for (path, text) in &configured {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert!(!base.is_empty(), "{language}: the base project finds something");
+    for step in steps {
+        step.edits.iter().for_each(|edit| warm.apply(edit));
+        let (found, analysed) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{language}, {}: warm and cold differ", step.name);
+        if let Some(most) = step.analysed {
+            assert!(analysed <= most, "{language}, {}: {analysed} files analysed, at most {most} expected", step.name);
+        }
+        if crosses && step.name == "summary" {
+            assert_ne!(found, base, "{language}: the summary change changes the findings");
+        }
+    }
+}
+
+/// The sequence over a project whose `helper` file holds the sink, `edits` giving the helper's
+/// text for each step: a body edit that keeps the summaries, a summary change, the base again, a
+/// renamed method, then a file added, the helper renamed and removed.
+fn steps(helper: &'static str, renamed: &'static str, texts: [&'static str; 4], added: (&'static str, &'static str), body_analyses: Option<usize>) -> Vec<Step> {
+    let [body, summary, base, signature] = texts;
+    vec![
+        Step { name: "body", edits: vec![Edit::Write(helper, body)], analysed: body_analyses },
+        Step { name: "summary", edits: vec![Edit::Write(helper, summary)], analysed: None },
+        Step { name: "base", edits: vec![Edit::Write(helper, base)], analysed: None },
+        Step { name: "signature", edits: vec![Edit::Write(helper, signature)], analysed: None },
+        Step { name: "add", edits: vec![Edit::Write(helper, base), Edit::Write(added.0, added.1)], analysed: None },
+        Step { name: "rename", edits: vec![Edit::Rename(helper, renamed)], analysed: None },
+        Step { name: "remove", edits: vec![Edit::Remove(renamed)], analysed: None },
+    ]
+}
+
+fn pair(path: &str, text: &str) -> (String, String) {
+    (path.to_owned(), text.to_owned())
+}
+
+fn with(files: &[(&'static str, &'static str)], extra: &[(String, String)]) -> Vec<(String, String)> {
+    files.iter().map(|(path, text)| pair(path, text)).chain(extra.iter().cloned()).collect()
+}
+
+fn run(language: &str, glob: &str, rule: &str, files: Vec<(String, String)>, steps: Vec<Step>) {
+    let borrowed: Vec<(&str, &str)> = files.iter().map(|(path, text)| (path.as_str(), text.as_str())).collect();
+    let crosses = matches!(language, "python" | "java" | "typescript");
+    equivalent(language, crosses, configuration(glob, rule), &borrowed, steps);
+}
+
+const PYTHON_WEB: &str = "from flask import request\n\nfrom files import read_file\n\n\ndef read():\n    return read_file(request.args.get(\"file\"))\n";
+const PYTHON_BASE: &str = "def read_file(path):\n    with open(path) as handle:\n        return handle.read()\n";
+
+#[test]
+fn python_warm_and_cold_runs_agree_after_every_edit() {
+    let files = with(&[("web.py", PYTHON_WEB), ("other.py", "def other():\n    return 1\n")], &[]);
+    run(
+        "python",
+        "**/*.py",
+        "python.path-injection",
+        files.into_iter().chain([pair("files.py", PYTHON_BASE)]).collect(),
+        steps(
+            "files.py",
+            "paths.py",
+            [
+                "def read_file(path):\n    unused = 3\n    with open(path) as handle:\n        return handle.read()\n",
+                "import os\n\n\ndef read_file(path):\n    with open(os.path.basename(path)) as handle:\n        return handle.read()\n",
+                PYTHON_BASE,
+                "def load_file(path):\n    with open(path) as handle:\n        return handle.read()\n",
+            ],
+            ("extra.py", "def extra():\n    return 2\n"),
+            Some(1),
+        ),
+    );
+}
+
+const JAVA_WEB: &str = "package shop;\n\nimport javax.servlet.http.HttpServletRequest;\n\npublic class Web {\n    public void handle(HttpServletRequest request) throws Exception {\n        Shell.run(request.getParameter(\"cmd\"));\n    }\n}\n";
+const JAVA_BASE: &str = "package shop;\n\npublic class Shell {\n    public static void run(String command) throws Exception {\n        String line = command;\n        Runtime.getRuntime().exec(line);\n    }\n}\n";
+
+#[test]
+fn java_warm_and_cold_runs_agree_after_every_edit() {
+    let dir = "src/main/java/shop";
+    let files = vec![
+        pair(&format!("{dir}/Web.java"), JAVA_WEB),
+        pair(&format!("{dir}/Other.java"), "package shop;\n\npublic class Other {\n    int size() {\n        return 1;\n    }\n}\n"),
+        pair(&format!("{dir}/Shell.java"), JAVA_BASE),
+    ];
+    run(
+        "java",
+        "**/*.java",
+        "java.command-injection",
+        files,
+        steps(
+            "src/main/java/shop/Shell.java",
+            "src/main/java/shop/Shell2.java",
+            [
+                "package shop;\n\npublic class Shell {\n    public static void run(String command) throws Exception {\n        int unused = 3;\n        String line = command;\n        Runtime.getRuntime().exec(line);\n    }\n}\n",
+                "package shop;\n\npublic class Shell {\n    public static void run(String command) throws Exception {\n        String line = \"ls\";\n        Runtime.getRuntime().exec(line);\n    }\n}\n",
+                JAVA_BASE,
+                "package shop;\n\npublic class Shell {\n    public static void start(String command) throws Exception {\n        String line = command;\n        Runtime.getRuntime().exec(line);\n    }\n}\n",
+            ],
+            ("src/main/java/shop/Extra.java", "package shop;\n\npublic class Extra {\n}\n"),
+            Some(1),
+        ),
+    );
+}
+
+const KOTLIN_WEB: &str = "package shop\n\nimport javax.servlet.http.HttpServletRequest\n\nclass Web {\n    fun handle(request: HttpServletRequest) {\n        Shell.run(request.getParameter(\"cmd\"))\n    }\n\n    fun direct(request: HttpServletRequest) {\n        Runtime.getRuntime().exec(request.getParameter(\"x\"))\n    }\n}\n";
+const KOTLIN_BASE: &str = "package shop\n\nobject Shell {\n    fun run(command: String) {\n        val line = command\n        Runtime.getRuntime().exec(line)\n    }\n}\n";
+
+#[test]
+fn kotlin_warm_and_cold_runs_agree_after_every_edit() {
+    let dir = "src/main/kotlin/shop";
+    let files = vec![
+        pair(&format!("{dir}/Web.kt"), KOTLIN_WEB),
+        pair(&format!("{dir}/Other.kt"), "package shop\n\nclass Other {\n    fun size() = 1\n}\n"),
+        pair(&format!("{dir}/Shell.kt"), KOTLIN_BASE),
+    ];
+    run(
+        "kotlin",
+        "**/*.kt",
+        "kotlin.command-injection",
+        files,
+        steps(
+            "src/main/kotlin/shop/Shell.kt",
+            "src/main/kotlin/shop/Shell2.kt",
+            [
+                "package shop\n\nobject Shell {\n    fun run(command: String) {\n        val unused = 3\n        val line = command\n        Runtime.getRuntime().exec(line)\n    }\n}\n",
+                "package shop\n\nobject Shell {\n    fun run(command: String) {\n        val line = \"ls\"\n        Runtime.getRuntime().exec(line)\n    }\n}\n",
+                KOTLIN_BASE,
+                "package shop\n\nobject Shell {\n    fun start(command: String) {\n        val line = command\n        Runtime.getRuntime().exec(line)\n    }\n}\n",
+            ],
+            ("src/main/kotlin/shop/Extra.kt", "package shop\n\nclass Extra\n"),
+            Some(1),
+        ),
+    );
+}
+
+const CSHARP_WEB: &str = "using Microsoft.AspNetCore.Mvc;\n\nnamespace Shop;\n\npublic class ToolController : ControllerBase\n{\n    public void Archive()\n    {\n        var folder = Request.Query[\"folder\"];\n        Shell.Run(folder);\n    }\n\n    public void Direct()\n    {\n        var folder = Request.Query[\"folder\"];\n        System.Diagnostics.Process.Start(\"tar\", \"-cf backup.tar \" + folder);\n    }\n}\n";
+const CSHARP_BASE: &str = "using System.Diagnostics;\n\nnamespace Shop;\n\npublic static class Shell\n{\n    public static void Run(string folder)\n    {\n        var line = folder;\n        Process.Start(\"tar\", \"-cf backup.tar \" + line);\n    }\n}\n";
+
+#[test]
+fn csharp_warm_and_cold_runs_agree_after_every_edit() {
+    let files = vec![
+        pair("Shop.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n"),
+        pair("ToolController.cs", CSHARP_WEB),
+        pair("Other.cs", "namespace Shop;\n\npublic class Other\n{\n    public int Size() => 1;\n}\n"),
+        pair("Shell.cs", CSHARP_BASE),
+    ];
+    run(
+        "csharp",
+        "**/*.cs",
+        "csharp.command-injection",
+        files,
+        steps(
+            "Shell.cs",
+            "Shell2.cs",
+            [
+                "using System.Diagnostics;\n\nnamespace Shop;\n\npublic static class Shell\n{\n    public static void Run(string folder)\n    {\n        var unused = 3;\n        var line = folder;\n        Process.Start(\"tar\", \"-cf backup.tar \" + line);\n    }\n}\n",
+                "using System.Diagnostics;\n\nnamespace Shop;\n\npublic static class Shell\n{\n    public static void Run(string folder)\n    {\n        var line = \"all\";\n        Process.Start(\"tar\", \"-cf backup.tar \" + line);\n    }\n}\n",
+                CSHARP_BASE,
+                "using System.Diagnostics;\n\nnamespace Shop;\n\npublic static class Shell\n{\n    public static void Start(string folder)\n    {\n        var line = folder;\n        Process.Start(\"tar\", \"-cf backup.tar \" + line);\n    }\n}\n",
+            ],
+            ("Extra.cs", "namespace Shop;\n\npublic class Extra\n{\n}\n"),
+            Some(1),
+        ),
+    );
+}
+
+const RUST_MAIN: &str = "mod shell;\nmod other;\n\nfn main() {\n    shell::run(std::env::args().nth(1).unwrap());\n}\n\nfn direct() {\n    let program = std::env::args().nth(2).unwrap();\n    std::process::Command::new(program).status().unwrap();\n}\n";
+const RUST_BASE: &str = "use std::process::Command;\n\npub fn run(text: String) {\n    let line = text;\n    Command::new(line).status().unwrap();\n}\n";
+
+#[test]
+fn rust_warm_and_cold_runs_agree_after_every_edit() {
+    let files = vec![
+        pair("Cargo.toml", "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
+        pair("src/main.rs", RUST_MAIN),
+        pair("src/other.rs", "pub fn size() -> usize {\n    1\n}\n"),
+        pair("src/shell.rs", RUST_BASE),
+    ];
+    run(
+        "rust",
+        "**/*.rs",
+        "rust.command-injection",
+        files,
+        steps(
+            "src/shell.rs",
+            "src/shell2.rs",
+            [
+                "use std::process::Command;\n\npub fn run(text: String) {\n    let unused = 3;\n    let line = text;\n    Command::new(line).status().unwrap();\n}\n",
+                "use std::process::Command;\n\npub fn run(text: String) {\n    let line = String::from(\"ls\");\n    Command::new(line).status().unwrap();\n}\n",
+                RUST_BASE,
+                "use std::process::Command;\n\npub fn start(text: String) {\n    let line = text;\n    Command::new(line).status().unwrap();\n}\n",
+            ],
+            ("src/extra.rs", "pub fn extra() {}\n"),
+            Some(1),
+        ),
+    );
+}
+
+const SWIFT_APP: &str = "import Foundation\nimport Core\n\nfunc open(_ url: URL) {\n    runCommand(url.query ?? \"\")\n}\n\nfunc direct(_ url: URL) {\n    let command = url.query ?? \"\"\n    system(command)\n}\n";
+const SWIFT_BASE: &str = "import Foundation\n\npublic func runCommand(_ command: String) {\n    let line = command\n    system(line)\n}\n";
+
+#[test]
+fn swift_warm_and_cold_runs_agree_after_every_edit() {
+    let files = vec![
+        pair("Package.swift", "// swift-tools-version:5.9\nimport PackageDescription\n\nlet package = Package(\n    name: \"Shop\",\n    targets: [\n        .target(name: \"Core\"),\n        .executableTarget(name: \"App\", dependencies: [\"Core\"]),\n    ]\n)\n"),
+        pair("Sources/App/main.swift", SWIFT_APP),
+        pair("Sources/Core/Other.swift", "public func size() -> Int {\n    return 1\n}\n"),
+        pair("Sources/Core/Shell.swift", SWIFT_BASE),
+    ];
+    run(
+        "swift",
+        "**/*.swift",
+        "swift.command-injection",
+        files,
+        steps(
+            "Sources/Core/Shell.swift",
+            "Sources/Core/Shell2.swift",
+            [
+                "import Foundation\n\npublic func runCommand(_ command: String) {\n    let unused = 3\n    let line = command\n    system(line)\n}\n",
+                "import Foundation\n\npublic func runCommand(_ command: String) {\n    let line = \"ls\"\n    system(line)\n}\n",
+                SWIFT_BASE,
+                "import Foundation\n\npublic func startCommand(_ command: String) {\n    let line = command\n    system(line)\n}\n",
+            ],
+            ("Sources/Core/Extra.swift", "public struct Extra {}\n"),
+            Some(1),
+        ),
+    );
+}
+
+const TYPESCRIPT_WEB: &str = "import { run } from './shell';\n\nexport function handle(req) {\n  run(req.query.cmd);\n}\n";
+const TYPESCRIPT_BASE: &str = "import { exec } from 'child_process';\n\nexport function run(command: string) {\n  const line = command;\n  exec(line);\n}\n";
+
+#[test]
+fn typescript_warm_and_cold_runs_agree_after_every_edit() {
+    let files = vec![
+        pair("package.json", "{\n  \"name\": \"shop\",\n  \"type\": \"module\"\n}\n"),
+        pair("src/web.ts", TYPESCRIPT_WEB),
+        pair("src/other.ts", "export function size() {\n  return 1;\n}\n"),
+        pair("src/shell.ts", TYPESCRIPT_BASE),
+    ];
+    run(
+        "typescript",
+        "**/*.ts",
+        "typescript.command-injection",
+        files,
+        steps(
+            "src/shell.ts",
+            "src/shell2.ts",
+            [
+                "import { exec } from 'child_process';\n\nexport function run(command: string) {\n  const unused = 3;\n  const line = command;\n  exec(line);\n}\n",
+                "import { exec } from 'child_process';\n\nexport function run(command: string) {\n  const line = 'ls';\n  exec(line);\n}\n",
+                TYPESCRIPT_BASE,
+                "import { exec } from 'child_process';\n\nexport function start(command: string) {\n  const line = command;\n  exec(line);\n}\n",
+            ],
+            ("src/extra.ts", "export const extra = 2;\n"),
+            None,
+        ),
+    );
+}

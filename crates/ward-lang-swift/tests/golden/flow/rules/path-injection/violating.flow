@@ -1,0 +1,37 @@
+== read(2)
+graph read(2)
+B0 [declaration@4, declaration@5, return_statement@6] -> B1
+  p:url p:base r:url w:name r:base r:name w:file r:file
+  s:call URLComponents(url:)(2)
+  s:member queryItems@URLComponents():URLComponents(1)
+  s:member first@URLComponents().queryItems(1)
+  s:member value@URLComponents().queryItems.first(1)
+  s:call appendingPathComponent@base:URL(1)
+  s:member default@FileManager:FileManager(1)
+  s:member path@file(1)
+  s:call contents@FileManager.default:FileManager(1)
+B1 [exit]
+== remove(1)
+graph remove(1)
+B0 [declaration@10, expression@11] -> B1
+  p:req r:req w:name r:name
+  s:member parameters@req:Request(1)
+  s:call get@req.parameters(1)
+  s:member default@FileManager:FileManager(1)
+  s:call removeItem@FileManager.default:FileManager(1)
+B1 [exit]
+== openHandle(1)
+graph openHandle(1)
+B0 [declaration@15, declaration@16, return_statement@17] -> B1
+  p:url r:url w:relative r:relative w:path r:path
+  s:member query@url:URL(1)
+  s:call FileHandle(forReadingAtPath:)(1)
+B1 [exit]
+== load(1)
+graph load(1)
+B0 [declaration@21, return_statement@22] -> B1
+  p:url r:url w:name r:name
+  s:call URLComponents(url:)(2)
+  s:member query@URLComponents():URLComponents(1)
+  s:call String(contentsOfFile:)(1)
+B1 [exit]

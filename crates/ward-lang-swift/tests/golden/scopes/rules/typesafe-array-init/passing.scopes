@@ -1,0 +1,29 @@
+module
+  class MyError @1:6
+  constant myResult @2:5
+  constant result @3:5
+  class IntArray @4:8
+  constant ints @10:5
+  constant intsCopy @11:5
+  class @1:1 open
+  lambda @3:49 open
+  class @4:1
+    constant elements @5:9
+    function map @6:10
+    function @6:5
+      parameter transformer @6:19
+      block @6:67
+  lambda @11:25 open
+references
+  2:5 myResult write -> module constant myResult @2:5
+  3:5 result write -> module constant result @3:5
+  3:36 myResult read -> module constant myResult @2:5
+  3:51 $0 read -> unresolved open
+  5:9 elements write -> class constant elements @5:9
+  7:13 elements read -> class constant elements @5:9
+  7:26 transformer read -> function parameter transformer @6:19
+  10:5 ints write -> module constant ints @10:5
+  10:12 IntArray read -> module class IntArray @4:8
+  11:5 intsCopy write -> module constant intsCopy @11:5
+  11:16 ints read -> module constant ints @10:5
+  11:27 $0 read -> unresolved open

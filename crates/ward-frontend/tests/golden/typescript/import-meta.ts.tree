@@ -1,0 +1,27 @@
+program 1:1-1:1
+  sourceElements 1:1-1:28
+    sourceElement 1:1-1:28
+      statement 1:1-1:28
+        variableStatement 1:1-1:28
+          varModifier 1:1-1:5
+            'const' 1:1-1:5
+          variableDeclarationList 1:7-1:27
+            variableDeclaration 1:7-1:27
+              identifierOrKeyWord 1:7-1:9
+                identifier 1:7-1:9
+                  Identifier 1:7-1:9
+              '=' 1:11-1:11
+              singleExpression 1:13-1:27
+                singleExpression 1:13-1:23
+                  importMetaExpression 1:13-1:23
+                    'import' 1:13-1:18
+                    '.' 1:19-1:19
+                    identifierName 1:20-1:23
+                      identifier 1:20-1:23
+                        Identifier 1:20-1:23
+                '.' 1:24-1:24
+                identifierName 1:25-1:27
+                  identifier 1:25-1:27
+                    Identifier 1:25-1:27
+          ';' 1:28-1:28
+  EOF 2:1-2:1

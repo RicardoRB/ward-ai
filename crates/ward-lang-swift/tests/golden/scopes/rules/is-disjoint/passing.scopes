@@ -1,0 +1,6 @@
+module
+  constant overlap @1:5
+references
+  1:5 overlap write -> module constant overlap @1:5
+  1:15 left read -> unresolved
+  1:37 right read -> unresolved

@@ -1,0 +1,10 @@
+module
+  function hand @1:6
+  function make @3:6
+  function @1:1
+    parameter value @1:15
+    block @1:38
+  function @3:1
+    block @3:31
+references
+  4:10 Buffer read -> unresolved

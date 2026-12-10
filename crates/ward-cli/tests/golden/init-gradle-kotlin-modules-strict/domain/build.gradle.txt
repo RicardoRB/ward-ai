@@ -1,0 +1,34 @@
+plugins {
+    // Ward-managed quality gate plugins
+    id 'jacoco'
+    id 'info.solidsoft.pitest'
+    id 'org.jetbrains.kotlin.jvm' version '2.1.0'
+}
+
+// Ward-managed quality gate configuration
+jacoco {
+    toolVersion = '0.8.13'
+}
+tasks.register('wardCoverageData') {
+    dependsOn 'test'
+    doLast {
+        def exec = tasks.named('test').get().extensions.getByType(org.gradle.testing.jacoco.plugins.JacocoTaskExtension).destinationFile
+        if (!exec.exists()) {
+            throw new org.gradle.api.GradleException('No JaCoCo execution data in this module: add tests so coverage can be checked.')
+        }
+    }
+}
+tasks.named('jacocoTestReport') { dependsOn 'wardCoverageData' }
+
+// Ward-managed quality gate configuration
+tasks.named('jacocoTestReport') {
+    reports { xml.required = true }
+}
+
+// Ward-managed quality gate configuration
+pitest {
+    pitestVersion = '1.30.1'
+    junit5PluginVersion = '1.2.3'
+    outputFormats = ['XML', 'HTML']
+}
+tasks.named('pitest') { outputs.upToDateWhen { false } }

@@ -1,0 +1,4 @@
+# managed-by: ward preset=strict
+[mypy]
+exclude = (^|/)(\.venv|\.ward|mutants)/
+strict = True

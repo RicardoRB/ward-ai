@@ -1,0 +1,67 @@
+name: Rust against 0.12 benchmark
+
+# The speed comparison of #1078 on ubuntu-24.04: the Rust `ward`, the GraalVM native image and the
+# jar of one 0.12.x release over the pinned corpora and this repository. Dispatch only; it never
+# runs by itself. The report is an artifact (the committed one comes from macOS arm64).
+on:
+  workflow_dispatch:
+    inputs:
+      old-version:
+        description: 'The 0.12.x release to compare with'
+        default: '0.12.4'
+      runs:
+        description: 'Timed runs per measurement'
+        default: '10'
+
+# One benchmark at a time: a second dispatch waits, so two runs never measure side by side.
+concurrency:
+  group: rust-vs-012
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-vs-012-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      - name: Install hyperfine and GNU time
+        run: sudo apt-get update && sudo apt-get install -y hyperfine time
+
+      - name: Run the comparison
+        env:
+          WARD_OLD_VERSION: ${{ inputs.old-version }}
+          RUNS: ${{ inputs.runs }}
+        run: benchmark/rust-vs-0.12.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rust-vs-0.12
+          path: |
+            benchmark/rust-vs-0.12.md
+            ~/.cache/ward-benchmark/results

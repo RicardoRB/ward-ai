@@ -1,0 +1,79 @@
+module
+  constant a @1:5
+  constant b @2:5
+  constant c @3:5
+  constant d @4:5
+  function e @7:6
+  class Box @10:7
+  class Shape @53:10
+  lambda @1:20 open
+  lambda @2:20 open
+  lambda @3:20
+    parameter value @3:22
+  lambda @4:29 open
+  function @7:1
+    block @7:17
+  class @10:1
+    function f @11:8
+    variable h @12:7
+    variable i @13:7
+    variable k @18:7
+    function load @22:8
+    function twice @29:8
+    function early @33:8
+    function @11:3
+      block @11:19
+    block @12:15
+    block @14:9
+    function @19:5
+      parameter newValue @19:5
+      block @19:9
+    block @20:9
+    function @22:3
+      block @22:24
+        block @23:8
+        block @25:7
+          parameter error @25:7
+          block @25:13
+    function @29:3
+      block @29:23
+        constant value @30:9
+    function @33:3
+      block @33:23
+        constant unused @35:9
+    function @37:3
+      parameter count @37:8
+      block @37:20
+        block @38:5
+          block @38:18
+    function @44:3
+      block @44:11
+        constant value @45:9
+    function @48:3
+      parameter index @48:13
+      block @48:32
+        constant result @49:9
+  class @53:1 open
+references
+  1:5 a write -> module constant a @1:5
+  1:9 values read -> unresolved
+  1:22 $0 read -> unresolved open
+  2:5 b write -> module constant b @2:5
+  2:9 values read -> unresolved
+  2:22 $0 read -> unresolved open
+  3:5 c write -> module constant c @3:5
+  3:9 values read -> unresolved
+  3:31 value read -> lambda parameter value @3:22
+  4:5 d write -> module constant d @4:5
+  19:11 stored write -> unresolved
+  19:20 newValue read -> function parameter newValue @19:5
+  20:11 stored read -> unresolved
+  24:18 loadData read -> unresolved
+  30:9 value write -> block constant value @30:9
+  31:12 value read -> block constant value @30:9
+  35:9 unused write -> block constant unused @35:9
+  38:8 count read -> function parameter count @37:8
+  45:9 value write -> block constant value @45:9
+  49:9 result write -> block constant result @49:9
+  49:18 index read -> function parameter index @48:13
+  50:12 result read -> block constant result @49:9

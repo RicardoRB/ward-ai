@@ -1,0 +1,473 @@
+//! What the taint rules of one file compute from its graphs and the graphs around it, so the first
+//! rule that needs it builds it and the other rules read it instead of building it again. The
+//! files of one dependency component (the files whose closure with themselves is the same set)
+//! share the parts that read every graph of that set, built once by the first file that needs them.
+
+use super::dispatched::{self, Known};
+use super::file::{call_keys, reach_through};
+use super::local::LocalMethod;
+use super::unfollowed::Declared;
+use super::bound_getters;
+use crate::domain::flow::RelatedGraphs;
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
+use std::sync::{Arc, OnceLock};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSiteKind};
+
+/// The parts that read every graph of a dependency component: its files and the files they depend
+/// on. Each is a set over the graphs, so it is the same for every file of the component, or, for
+/// the methods of other files, an index that each file reads without its own graphs.
+#[derive(Debug)]
+pub struct ComponentShared {
+    graphs: Arc<[ControlFlowGraph]>,
+    parts: Parts,
+    external: OnceLock<ExternalIndex>,
+}
+
+impl ComponentShared {
+    /// The shared parts of the component whose graphs, in path order, are `graphs`.
+    #[must_use]
+    pub fn new(graphs: Arc<[ControlFlowGraph]>) -> Self {
+        Self { graphs, parts: Parts::default(), external: OnceLock::new() }
+    }
+
+    /// The graphs of the component, in path order.
+    #[must_use]
+    pub fn graphs(&self) -> &Arc<[ControlFlowGraph]> {
+        &self.graphs
+    }
+}
+
+/// What the analysis reads about each reached method of a file that no specification changes,
+/// in the key order of the reached methods: the reached graphs are never renamed for a rule, so
+/// every rule reads the same graphs. The facts of a method are those of its graph before a rule
+/// marks it.
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct ReachFacts {
+    /// The content types each parameter is checked against.
+    pub(super) typed: Vec<BTreeMap<usize, BTreeSet<String>>>,
+    /// The parameters each method checks against an allow-list.
+    pub(super) checked: Vec<BTreeSet<usize>>,
+    /// The names each graph names in a site.
+    pub(super) named: Vec<BTreeSet<String>>,
+    /// How many sites each graph has; a marked graph with as many names the same names.
+    pub(super) sites: Vec<usize>,
+    /// The qualifiers of the reached methods, by `name/arity`.
+    pub(super) followed: BTreeMap<String, BTreeSet<String>>,
+}
+
+impl ReachFacts {
+    pub(super) fn of(reach: &BTreeMap<String, LocalMethod>) -> Self {
+        let mut facts = Self::default();
+        for method in reach.values() {
+            facts.typed.push(super::typed_calls::typed_parameters(method));
+            facts.checked.push(super::guarded_calls::checked_parameters(method));
+            facts.named.push(super::summary::named(&method.graph).into_iter().map(str::to_owned).collect());
+            facts.sites.push(site_count(&method.graph));
+            facts
+                .followed
+                .entry(LocalMethod::key_of(&method.name, method.arity))
+                .or_default()
+                .extend(method.qualifiers());
+        }
+        facts
+    }
+}
+
+/// The number of sites of a graph.
+pub(super) fn site_count(graph: &ControlFlowGraph) -> usize {
+    graph.blocks().iter().map(|block| block.sites.len()).sum()
+}
+
+/// The reached methods of a file with their facts, and, for each method that one rule reads in key
+/// order, its place among the reached methods: a key of a reached method always holds that method,
+/// since the reached methods replace the file's own methods of the same key.
+pub(super) struct Reused<'s> {
+    pub(super) facts: &'s ReachFacts,
+    pub(super) at: Vec<Option<usize>>,
+}
+
+impl<'s> Reused<'s> {
+    pub(super) fn new(reach: &BTreeMap<String, LocalMethod>, facts: &'s ReachFacts, methods: &BTreeMap<String, LocalMethod>) -> Self {
+        let mut reached = reach.keys().enumerate().peekable();
+        let at = methods
+            .keys()
+            .map(|key| {
+                while reached.next_if(|(_, next)| next.as_str() < key.as_str()).is_some() {}
+                reached.next_if(|(_, next)| *next == key).map(|(index, _)| index)
+            })
+            .collect();
+        Self { facts, at }
+    }
+}
+
+/// The parts that are sets over the graphs of a file and the graphs around it.
+#[derive(Debug, Default)]
+struct Parts {
+    known: OnceLock<Known>,
+    sites: OnceLock<SiteIndex>,
+    bound: OnceLock<BTreeMap<String, BTreeSet<String>>>,
+    declared: OnceLock<Declared>,
+}
+
+/// The parts of the preparation of a file that no specification changes. A value belongs to one
+/// file: it is filled from the graphs and the related graphs of the first call and is read, for
+/// the same file, by every later call. Within a component, the parts that read every graph come
+/// from the component.
+#[derive(Debug, Default)]
+pub struct FileShared {
+    component: Option<Arc<ComponentShared>>,
+    parts: Parts,
+    reach: OnceLock<BTreeMap<String, LocalMethod>>,
+    facts: OnceLock<ReachFacts>,
+    builds: AtomicUsize,
+}
+
+impl FileShared {
+    /// The parts of a file of `component`, whose related graphs are the component's graphs
+    /// without the file's own, and whose own graphs are the ones the component holds for it.
+    #[must_use]
+    pub fn within(component: Arc<ComponentShared>) -> Self {
+        Self { component: Some(component), ..Self::default() }
+    }
+
+    /// The component's parts when the file has one, else its own, with the graphs to build them from.
+    fn parts<'a>(&'a self, graphs: &'a [ControlFlowGraph], related: &'a RelatedGraphs) -> (&'a Parts, Every<'a>) {
+        match &self.component {
+            Some(component) => (&component.parts, Every::Component(&component.graphs)),
+            None => (&self.parts, Every::File(graphs, related)),
+        }
+    }
+
+    fn built<'c, T>(&self, cell: &'c OnceLock<T>, build: impl FnOnce() -> T) -> &'c T {
+        cell.get_or_init(|| {
+            self.builds.fetch_add(1, Ordering::Relaxed);
+            build()
+        })
+    }
+
+    /// The methods and subtypes that the graphs and the related graphs declare.
+    pub(super) fn known<'a>(&'a self, graphs: &'a [ControlFlowGraph], related: &'a RelatedGraphs) -> &'a Known {
+        let (parts, every) = self.parts(graphs, related);
+        self.built(&parts.known, || dispatched::known(every.iter()))
+    }
+
+    /// The names of the sites of the graphs and the related graphs.
+    pub(super) fn sites<'a>(&'a self, graphs: &'a [ControlFlowGraph], related: &'a RelatedGraphs) -> &'a SiteIndex {
+        let (parts, every) = self.parts(graphs, related);
+        self.built(&parts.sites, || SiteIndex::of(every.iter()))
+    }
+
+    /// The annotated parameter types of the graphs and the related graphs, by annotation.
+    pub(super) fn bound<'a>(&'a self, graphs: &'a [ControlFlowGraph], related: &'a RelatedGraphs) -> &'a BTreeMap<String, BTreeSet<String>> {
+        let (parts, every) = self.parts(graphs, related);
+        self.built(&parts.bound, || bound_getters::types_of(every.iter()))
+    }
+
+    /// The methods and owners that the graphs and the related graphs declare.
+    pub(super) fn declared<'a>(&'a self, graphs: &'a [ControlFlowGraph], related: &'a RelatedGraphs) -> &'a Declared {
+        let (parts, every) = self.parts(graphs, related);
+        self.built(&parts.declared, || Declared::of(every.iter()))
+    }
+
+    /// The methods of the related files that the graphs call, directly or through each other. The
+    /// calls are read before a receiver is renamed, which changes no name or arity.
+    pub(super) fn reach(&self, graphs: &[ControlFlowGraph], related: &RelatedGraphs) -> &BTreeMap<String, LocalMethod> {
+        self.built(&self.reach, || {
+            let called = call_keys(graphs);
+            match &self.component {
+                Some(component) => {
+                    let index = self.built(&component.external, || ExternalIndex::of(component.graphs.iter()));
+                    let (_, skipped) = related.parts();
+                    reach_through(index, |at| &component.graphs[at], &skipped, &called, graphs)
+                }
+                None => {
+                    let around: Vec<&ControlFlowGraph> = related.iter().collect();
+                    reach_through(&ExternalIndex::of(around.iter().copied()), |at| around[at], &(0..0), &called, graphs)
+                }
+            }
+        })
+    }
+
+    /// What every rule reads about the reached methods that no specification changes.
+    pub(super) fn facts(&self, graphs: &[ControlFlowGraph], related: &RelatedGraphs) -> &ReachFacts {
+        let reach = self.reach(graphs, related);
+        self.built(&self.facts, || {
+            let facts = ReachFacts::of(reach);
+            log::debug!(
+                "event=taint-reach-facts methods={} names={}",
+                facts.named.len(),
+                facts.named.iter().map(BTreeSet::len).sum::<usize>()
+            );
+            facts
+        })
+    }
+
+    /// Whether the file reads the parts of a dependency component.
+    #[must_use]
+    pub fn in_component(&self) -> bool {
+        self.component.is_some()
+    }
+
+    /// Verify mode: panics, naming the part, when a part that these parts share differs from the
+    /// part `alone` builds for the same file from `alone_related`, the graphs read for it alone.
+    #[cfg(any(test, feature = "verify-shared"))]
+    pub fn verify(&self, path: &str, graphs: &[ControlFlowGraph], related: &RelatedGraphs, alone: &Self, alone_related: &RelatedGraphs) {
+        let differs = |part: &str| panic!("shared taint part `{part}` of {path} differs from the part built for the file alone");
+        if !related.iter().eq(alone_related.iter()) {
+            differs("related graphs");
+        }
+        if self.known(graphs, related) != alone.known(graphs, alone_related) {
+            differs("known methods");
+        }
+        if self.sites(graphs, related) != alone.sites(graphs, alone_related) {
+            differs("site names");
+        }
+        if self.bound(graphs, related) != alone.bound(graphs, alone_related) {
+            differs("bound types");
+        }
+        if self.declared(graphs, related) != alone.declared(graphs, alone_related) {
+            differs("declared methods");
+        }
+        let reached = |reach: &BTreeMap<String, LocalMethod>| reach.iter().map(|(key, method)| (key.clone(), method.graph.clone())).collect::<Vec<_>>();
+        if reached(self.reach(graphs, related)) != reached(alone.reach(graphs, alone_related)) {
+            differs("reached methods");
+        }
+        if self.facts(graphs, related) != alone.facts(graphs, alone_related) {
+            differs("reached method facts");
+        }
+    }
+
+    /// How many times a shared part was built for this file, or for its component by this file.
+    #[must_use]
+    pub fn builds(&self) -> usize {
+        self.builds.load(Ordering::Relaxed)
+    }
+}
+
+/// Every graph a set part reads: the component's, which hold the file's own, or the file's own
+/// and the related ones.
+#[derive(Clone, Copy)]
+enum Every<'a> {
+    Component(&'a [ControlFlowGraph]),
+    File(&'a [ControlFlowGraph], &'a RelatedGraphs),
+}
+
+impl<'a> Every<'a> {
+    fn iter(self) -> Box<dyn Iterator<Item = &'a ControlFlowGraph> + 'a> {
+        match self {
+            Self::Component(graphs) => Box::new(graphs.iter()),
+            Self::File(graphs, related) => Box::new(graphs.iter().chain(related.iter())),
+        }
+    }
+}
+
+/// The methods of other files by their external key `owner#name/arity`, each with the place of
+/// every graph that declares it, so a file that skips its own graphs keeps a key that exactly one
+/// other graph declares, as an index of the related graphs alone would.
+#[derive(Debug, Default)]
+pub(super) struct ExternalIndex {
+    keys: BTreeMap<String, Vec<usize>>,
+    /// The keys of each `name/arity`, in key order.
+    by_name: BTreeMap<String, Vec<String>>,
+}
+
+impl ExternalIndex {
+    pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> Self {
+        let mut keys: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+        let mut names: BTreeMap<String, String> = BTreeMap::new();
+        for (at, graph) in graphs.enumerate() {
+            let Some(signature) = LocalMethod::signature(graph).filter(|signature| !signature.owner.is_empty()) else {
+                continue;
+            };
+            let name_key = signature.name_key();
+            let key = format!("{}#{name_key}", signature.owner);
+            keys.entry(key.clone()).or_default().push(at);
+            names.entry(key).or_insert(name_key);
+        }
+        let mut by_name: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for (key, name_key) in names {
+            by_name.entry(name_key).or_default().push(key);
+        }
+        Self { keys, by_name }
+    }
+
+    /// The keys of `name_key`, in key order.
+    pub(super) fn named(&self, name_key: &str) -> &[String] {
+        self.by_name.get(name_key).map_or(&[], Vec::as_slice)
+    }
+
+    /// The place of the one graph outside `skipped` that declares `key`; none when no graph or
+    /// two graphs there declare it.
+    pub(super) fn unique(&self, key: &str, skipped: &Range<usize>) -> Option<usize> {
+        let mut outside = self.keys.get(key)?.iter().filter(|at| !skipped.contains(at));
+        let first = *outside.next()?;
+        outside.next().is_none().then_some(first)
+    }
+}
+
+/// The names of the sites of a file and of the files around it, by kind, and the annotations of
+/// its parameters.
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct SiteIndex {
+    names: BTreeMap<FlowSiteKind, BTreeSet<String>>,
+    annotations: BTreeSet<String>,
+}
+
+impl SiteIndex {
+    pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> Self {
+        let mut index = Self::default();
+        let sites = graphs
+            .flat_map(|graph| graph.blocks().iter())
+            .flat_map(|block| block.sites.iter());
+        for site in sites {
+            let names = index.names.entry(site.kind).or_default();
+            if !names.contains(&site.name) {
+                names.insert(site.name.clone());
+            }
+            if site.kind == FlowSiteKind::Parameter {
+                index.annotations.extend(site.annotations.iter().cloned());
+            }
+        }
+        index
+    }
+
+    /// Whether a parameter carries the annotation.
+    pub(super) fn has_annotation(&self, annotation: &str) -> bool {
+        self.annotations.contains(annotation)
+    }
+
+    /// Whether a site of `kind` is named `name`, or, for a name that ends in `*`, starts with
+    /// `prefix` and goes on.
+    pub(super) fn has_name(&self, kind: FlowSiteKind, name: &str, prefix: Option<&str>) -> bool {
+        let Some(names) = self.names.get(&kind) else {
+            return false;
+        };
+        match prefix {
+            None => names.contains(name),
+            Some(prefix) => names
+                .range(prefix.to_owned()..)
+                .take_while(|found| found.starts_with(prefix))
+                .any(|found| found.len() > prefix.len()),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::entry::TaintEntry;
+    use super::super::file::run_shared;
+    use super::super::spec::TaintSpec;
+    use super::*;
+    use crate::domain::flow::RelatedGraphs;
+    use ward_analysis_api::domain::ir::{BasicBlock, FlowSite, Span};
+
+    fn call(name: &str) -> FlowSite {
+        FlowSite {
+            kind: FlowSiteKind::Call,
+            name: name.to_owned(),
+            qualifier: String::new(),
+            receiver_type: None,
+            annotations: Vec::new(),
+            arguments: vec![Span::NOWHERE],
+            span: Span::NOWHERE,
+        }
+    }
+
+    fn graph(body: &str, sites: Vec<FlowSite>) -> ControlFlowGraph {
+        let mut blocks = vec![BasicBlock::plain(0, Vec::new(), Vec::new()), BasicBlock::plain(1, Vec::new(), Vec::new())];
+        blocks[0].sites = sites;
+        ControlFlowGraph::new(body, Span::NOWHERE, blocks, 0, 1).unwrap()
+    }
+
+    fn spec(source: &str, sink: &str) -> TaintSpec {
+        TaintSpec::new(
+            vec![TaintEntry::new(FlowSiteKind::Call, source, None, None, Vec::new())],
+            vec![TaintEntry::new(FlowSiteKind::Call, sink, None, None, vec![0])],
+            Vec::new(),
+            Vec::new(),
+        )
+    }
+
+    #[test]
+    fn the_rules_of_one_file_build_what_they_share_once() {
+        let own = [graph("Caller#run(0)", vec![call("read"), call("exec"), call("query")])];
+        let related = [graph("Helper#clean(1)", vec![call("trim")])];
+        let shared = FileShared::default();
+        for rule in 0..40 {
+            let sink = if rule % 2 == 0 { "exec" } else { "query" };
+            let _ = run_shared(&own, &related, &shared, None, &spec("read", sink));
+        }
+        assert_eq!(shared.builds(), 5, "the sites, the known methods, the declared methods, the reached methods and their facts");
+    }
+
+    #[test]
+    fn a_rule_whose_sink_is_named_nowhere_prepares_nothing() {
+        let own = [graph("Caller#run(0)", vec![call("read"), call("exec")])];
+        let shared = FileShared::default();
+        assert!(run_shared(&own, &[], &shared, None, &spec("read", "launch")).is_empty());
+        assert_eq!(shared.builds(), 1, "only the index of names");
+    }
+
+    #[test]
+    fn a_rule_whose_source_is_named_nowhere_prepares_nothing() {
+        let own = [graph("Caller#run(0)", vec![call("read"), call("exec")])];
+        let related = [graph("Helper#fetch(0)", vec![call("load")])];
+        let shared = FileShared::default();
+        assert!(run_shared(&own, &related, &shared, None, &spec("receive", "exec")).is_empty());
+        assert_eq!(shared.builds(), 1, "only the index of names");
+        assert_eq!(run_shared(&own, &related, &shared, None, &spec("load", "exec")).len(), 0, "a source in a related file passes the gate");
+        assert_eq!(shared.builds(), 5);
+    }
+
+    fn parameter(annotation: &str, type_name: &str) -> FlowSite {
+        FlowSite {
+            kind: FlowSiteKind::Parameter,
+            name: "p".to_owned(),
+            receiver_type: Some(type_name.to_owned()),
+            annotations: vec![annotation.to_owned()],
+            ..call("p")
+        }
+    }
+
+    /// Three files that depend on each other, one dependency component. `Shop#price(1)` is
+    /// declared by the first two files, so only the third file sees two declarations of it and
+    /// leaves it out; each of the first two reads the other's.
+    fn component() -> Vec<Vec<ControlFlowGraph>> {
+        vec![
+            vec![graph("Cart#total(0)", vec![call("price"), call("tax")]), graph("Shop#price(1)", vec![call("rate")])],
+            vec![graph("Shop#price(1)", vec![call("discount")]), graph("Shop#rate(1)", vec![parameter("@Body", "Order")])],
+            vec![graph("Tax#tax(1)", vec![call("rate"), call("price")]), graph("Tax#unknown(1)", vec![call("other")])],
+        ]
+    }
+
+    #[test]
+    fn every_file_of_a_component_reads_the_parts_it_would_build_alone() {
+        let files = component();
+        let all: Arc<[ControlFlowGraph]> = files.iter().flatten().cloned().collect::<Vec<_>>().into();
+        let component = Arc::new(ComponentShared::new(all.clone()));
+        let mut start = 0;
+        for (index, own) in files.iter().enumerate() {
+            let others: Vec<ControlFlowGraph> = files.iter().enumerate().filter(|(other, _)| *other != index).flat_map(|(_, graphs)| graphs.clone()).collect();
+            let alone_related = RelatedGraphs::new(others);
+            let alone = FileShared::default();
+            let shared_related = RelatedGraphs::around(all.clone(), start..start + own.len());
+            let shared = FileShared::within(component.clone());
+            assert_eq!(shared_related.iter().collect::<Vec<_>>(), alone_related.iter().collect::<Vec<_>>(), "file {index}: related graphs");
+            assert_eq!(shared.known(own, &shared_related), alone.known(own, &alone_related), "file {index}: known methods");
+            assert_eq!(shared.sites(own, &shared_related), alone.sites(own, &alone_related), "file {index}: site names");
+            assert_eq!(shared.bound(own, &shared_related), alone.bound(own, &alone_related), "file {index}: bound types");
+            assert_eq!(shared.declared(own, &shared_related), alone.declared(own, &alone_related), "file {index}: declared methods");
+            let reached = |found: &BTreeMap<String, LocalMethod>| found.iter().map(|(key, method)| (key.clone(), method.graph.clone())).collect::<Vec<_>>();
+            assert_eq!(reached(shared.reach(own, &shared_related)), reached(alone.reach(own, &alone_related)), "file {index}: reached methods");
+            start += own.len();
+        }
+        let third = FileShared::within(component.clone());
+        let third_related = RelatedGraphs::around(all.clone(), 4..6);
+        assert!(!third.reach(&files[2], &third_related).contains_key("Shop#price/1"), "two files declare it");
+        assert!(third.reach(&files[2], &third_related).contains_key("Shop#rate/1"), "one file declares it");
+        let first = FileShared::within(component);
+        assert!(first.reach(&files[0], &RelatedGraphs::around(all, 0..2)).contains_key("Shop#price/1"), "only the second file declares it");
+    }
+}

@@ -1,0 +1,6 @@
+== Holder#m(0)
+graph Holder#m(0)
+B0 [declaration@12, expression@13] -> B1
+  w:closure3 r:closure3
+  s:call print(1)
+B1 [exit]

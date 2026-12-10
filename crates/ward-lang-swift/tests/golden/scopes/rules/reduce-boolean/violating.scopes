@@ -1,0 +1,14 @@
+module
+  constant allNines @1:5
+  constant anyNines @2:5
+  lambda @1:34 open
+  lambda @2:35 open
+references
+  1:5 allNines write -> module constant allNines @1:5
+  1:16 nums read -> unresolved
+  1:36 $0 read -> unresolved open
+  1:42 $1 read -> unresolved open
+  2:5 anyNines write -> module constant anyNines @2:5
+  2:16 nums read -> unresolved
+  2:37 $0 read -> unresolved open
+  2:43 $1 read -> unresolved open

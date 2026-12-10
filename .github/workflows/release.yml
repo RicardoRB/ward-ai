@@ -8,10 +8,6 @@ on:
 permissions:
   contents: write
 
-env:
-  # Maven 3.9 reads MAVEN_ARGS; -ntp keeps artifact downloads out of the job logs.
-  MAVEN_ARGS: -ntp
-
 concurrency:
   group: release-${{ github.ref_name }}
   cancel-in-progress: false
@@ -34,37 +30,19 @@ jobs:
             exit 1
           fi
 
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # The key changes with the POMs. The restore key lets a run with new POMs start from the last
-      # cache instead of downloading everything at once, which Maven Central limits (429). The wrapper
-      # folder holds the Maven distribution, which every job would download too.
-      - name: Cache the Maven repository
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-${{ runner.os }}-
-
-      - name: Verify tag matches Maven version
+      - name: Verify tag matches the workspace version
         shell: bash
         run: |
           set -euo pipefail
           tag_version="${GITHUB_REF_NAME#v}"
-          pom_version="$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)"
-          if [[ "$tag_version" != "$pom_version" ]]; then
-            echo "Tag version ($tag_version) does not match pom.xml version ($pom_version)." >&2
+          cargo_version="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)"
+          if [[ "$tag_version" != "$cargo_version" ]]; then
+            echo "Tag version ($tag_version) does not match the Cargo.toml workspace version ($cargo_version)." >&2
             exit 1
           fi
 
-  # Every check (quality gates, coverage, native tests, terminal smoke test, and harness suites)
-  # passes before any release asset is built.
+  # Every check (quality gates, coverage, mutation testing, the release binary on every runner and
+  # the harness suites) passes before the release is published.
   verify:
     needs: preflight
     # verify.yml uploads SARIF on pull requests; a called job cannot exceed its caller's grant.
@@ -73,88 +51,14 @@ jobs:
       security-events: write
     uses: ./.github/workflows/verify.yml
     with:
-      native-runners: '["ubuntu-24.04", "macos-15", "windows-latest"]'
+      native-runners: '["ubuntu-24.04", "macos-15", "windows-2025"]'
       harness-compatibility: true
 
-  # The build does not use the verify results, so it runs beside verify; publish waits for both.
+  # The five release targets (rust-package.yml). The build does not use the verify results, so it
+  # runs beside verify; publish waits for both.
   build:
     needs: preflight
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04
-            platform: linux-x86_64
-            binary: ward-cli/target/ward
-          - os: macos-15
-            platform: macos-aarch64
-            binary: ward-cli/target/ward
-          - os: windows-latest
-            platform: windows-x86_64
-            binary: ward-cli/target/ward.exe
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Set up GraalVM 25.5
-        uses: graalvm/setup-graalvm@v1
-        with:
-          version: '25.5'
-          distribution: graalvm-community
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      # The key changes with the POMs. The restore key lets a run with new POMs start from the last
-      # cache instead of downloading everything at once, which Maven Central limits (429). The wrapper
-      # folder holds the Maven distribution, which every job would download too.
-      - name: Cache the Maven repository
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-${{ runner.os }}-
-
-      # native:compile alone runs no lifecycle phase, so the sibling modules of the new version
-      # are neither built nor in a repository; install them first, as the verify native job does.
-      - name: Install the analysis modules for the native build
-        run: ./mvnw -B -q -DskipTests install -pl ward-analysis-api,ward-analysis-engine,ward-frontend-antlr,ward-lang-jvm,ward-lang-node,ward-lang-python,ward-lang-swift,ward-lang-rust,ward-lang-csharp,ward-lang-openapi,ward-lang-android -am
-
-      - name: Build native executable
-        run: ./mvnw -B -q -Pnative -pl ward-cli -DskipTests package native:compile
-
-      - name: Prepare Unix release asset
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          set -euo pipefail
-          archive="ward-${{ matrix.platform }}.tar.gz"
-          mkdir package
-          cp "${{ matrix.binary }}" LICENSE NOTICE package/
-          chmod +x package/ward
-          COPYFILE_DISABLE=1 tar -C package -czf "$archive" ward LICENSE NOTICE
-          shasum -a 256 "$archive" > "$archive.sha256"
-
-      - name: Prepare Windows release asset
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $archive = "ward-${{ matrix.platform }}.zip"
-          New-Item -ItemType Directory package | Out-Null
-          Copy-Item "${{ matrix.binary }}", LICENSE, NOTICE package
-          Compress-Archive -Path "package/*" -DestinationPath $archive
-          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
-          "$hash  $archive" | Out-File "$archive.sha256" -Encoding ascii
-
-      - name: Upload platform assets
-        uses: actions/upload-artifact@v6
-        with:
-          name: ward-${{ matrix.platform }}
-          path: |
-            ward-${{ matrix.platform }}.tar.gz
-            ward-${{ matrix.platform }}.zip
-            ward-${{ matrix.platform }}.*.sha256
-          if-no-files-found: error
+    uses: ./.github/workflows/rust-package.yml
 
   publish:
     needs: [verify, build]
@@ -172,7 +76,7 @@ jobs:
       - name: Download platform assets
         uses: actions/download-artifact@v7
         with:
-          pattern: ward-*
+          pattern: rust-ward-*
           path: release-assets
           merge-multiple: true
 

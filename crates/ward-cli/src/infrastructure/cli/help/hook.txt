@@ -1,0 +1,6 @@
+Usage: ward hook [--verbose] [COMMAND]
+Run an agent hook adapter.
+      --verbose   Enable diagnostic logs on stderr.
+Commands:
+  claude-code  Run the Claude Code edit/write and stop hook.
+  native       Run a native coding-harness hook adapter.

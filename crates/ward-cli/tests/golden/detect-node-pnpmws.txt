@@ -1,0 +1,7 @@
+Project detected
+
+Language:     TypeScript
+Build tool:   npm
+Framework:    None
+Node:         24
+Project root: <ROOT>

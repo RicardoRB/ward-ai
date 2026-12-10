@@ -1,0 +1,53 @@
+//! Parses a unit once, however many rules read it.
+use super::collector::RuleRunCollector;
+use super::frontend::FrontendSupport;
+use crate::domain::rule::RuleExecutionError;
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+
+/// The tree of one unit, parsed on first use. A unit that does not parse gives its first diagnostic
+/// as one finding, and no rule runs on it; a unit whose frontend panics is an execution error.
+#[derive(Default)]
+pub(super) struct UnitTree {
+    parsed: Option<Option<SyntaxNode>>,
+}
+
+impl UnitTree {
+    /// Whether the unit was parsed already, well or not.
+    pub(super) fn is_parsed(&self) -> bool {
+        self.parsed.is_some()
+    }
+
+    pub(super) fn get(
+        &mut self,
+        unit: &SourceUnit,
+        support: &FrontendSupport,
+        collector: &mut RuleRunCollector,
+    ) -> Option<&SyntaxNode> {
+        self.parsed
+            .get_or_insert_with(|| parse_once(unit, support, collector))
+            .as_ref()
+    }
+}
+
+fn parse_once(
+    unit: &SourceUnit,
+    support: &FrontendSupport,
+    collector: &mut RuleRunCollector,
+) -> Option<SyntaxNode> {
+    let Some(result) = support.parse(unit) else {
+        collector.record_error(RuleExecutionError {
+            rule_id: None,
+            path: Some(unit.path().to_owned()),
+            reason: "the unit could not be parsed".to_owned(),
+        });
+        return None;
+    };
+    match result.diagnostics.into_iter().next() {
+        Some(first) => {
+            log::trace!("event=syntax-error language={:?}", unit.language());
+            collector.finding(first);
+            None
+        }
+        None => Some(result.tree),
+    }
+}

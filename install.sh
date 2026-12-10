@@ -1,14 +1,14 @@
 #!/bin/sh
 # Ward installer for Linux, macOS, and Git Bash on Windows (PowerShell users: install.ps1):
 # downloads a native release archive, verifies its SHA-256 checksum, and installs it as `ward`
-# together with its LICENSE and NOTICE.
+# together with its LICENSE, NOTICE and THIRD-PARTY-LICENSES.
 #
 #   curl -fsSL https://raw.githubusercontent.com/RicardoRB/ward-ai/main/install.sh | sh
 #
 # Environment variables:
 #   WARD_VERSION      Release tag to install, e.g. v0.0.1 (default: latest)
 #   WARD_INSTALL_DIR  Target directory (default: $HOME/.local/bin)
-#   WARD_DOC_DIR      LICENSE and NOTICE directory
+#   WARD_DOC_DIR      LICENSE, NOTICE and THIRD-PARTY-LICENSES directory
 #                         (default: <install dir parent>/share/doc/ward)
 #   WARD_BASE_URL     Override the download base URL (mirrors, testing)
 set -eu
@@ -39,15 +39,12 @@ detect_platform() {
     arm64 | aarch64) arch=aarch64 ;;
     *) fail "unsupported architecture: $arch" ;;
   esac
-  if [ "$os" = linux ] && [ "$arch" = aarch64 ]; then
-    fail "no Linux aarch64 binary is published yet; build from source: https://github.com/$REPO#development"
-  fi
-  if [ "$os" = macos ] && [ "$arch" = x86_64 ]; then
-    fail "no macOS Intel binary is published; build the JAR from source and run it on JDK 25: https://github.com/$REPO#development"
-  fi
-  if [ "$os" = windows ] && [ "$arch" = aarch64 ]; then
-    info "no Windows ARM64 binary is published; installing x86_64, which runs under emulation"
-    arch=x86_64
+  # Git Bash is an x86_64 program that Windows ARM64 runs under emulation, so uname reports x86_64
+  # there; the machine-wide processor variables tell the real architecture.
+  if [ "$os" = windows ]; then
+    case "${PROCESSOR_ARCHITECTURE:-}${PROCESSOR_ARCHITEW6432:-}${PROCESSOR_IDENTIFIER:-}" in
+      *ARM64* | *ARMv8*) arch=aarch64 ;;
+    esac
   fi
   asset="ward-$os-$arch"
   if [ "$os" = windows ]; then
@@ -73,8 +70,16 @@ download() {
 extract() {
   case "$1" in
     *.zip)
-      command -v unzip >/dev/null 2>&1 || fail "unzip is required to extract $(basename "$1")"
-      unzip -q "$1" -d "$2"
+      if command -v unzip >/dev/null 2>&1; then
+        unzip -q "$1" -d "$2"
+      elif command -v powershell.exe >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
+        # Git Bash on Windows does not always ship unzip; PowerShell is always there.
+        WARD_ZIP=$(cygpath -w "$1") WARD_DIR=$(cygpath -w "$2") powershell.exe -NoProfile -NonInteractive \
+          -Command 'Expand-Archive -LiteralPath $env:WARD_ZIP -DestinationPath $env:WARD_DIR -Force' \
+          || fail "could not extract $(basename "$1")"
+      else
+        fail "unzip is required to extract $(basename "$1")"
+      fi
       ;;
     *) tar -xzf "$1" -C "$2" ;;
   esac
@@ -113,7 +118,15 @@ main() {
   trap 'rm -rf "$tmp"' EXIT INT TERM
 
   info "downloading $asset ($VERSION)"
-  download "$base_url/$archive" "$tmp/$archive" || fail "download failed: $base_url/$archive"
+  # Linux aarch64, macOS Intel and Windows ARM64 exist from 0.13.0; older releases have no such
+  # archive. Windows ARM64 then takes the x86_64 binary, which runs under emulation.
+  if ! download "$base_url/$archive" "$tmp/$archive" && [ "$asset" = ward-windows-aarch64 ]; then
+    info "no Windows ARM64 binary in $VERSION; installing x86_64, which runs under emulation"
+    asset=ward-windows-x86_64
+    archive=$asset.zip
+  fi
+  [ -s "$tmp/$archive" ] || download "$base_url/$archive" "$tmp/$archive" \
+    || fail "download failed: $base_url/$archive (releases before 0.13.0 publish no $asset)"
   download "$base_url/$archive.sha256" "$tmp/$archive.sha256" \
     || fail "checksum download failed: $base_url/$archive.sha256"
   verify "$tmp/$archive" "$tmp/$archive.sha256"
@@ -130,7 +143,9 @@ main() {
   chmod +x "$tmp/extract/$exe"
   mv "$tmp/extract/$exe" "$INSTALL_DIR/$exe"
 
-  if mkdir -p "$DOC_DIR" 2>/dev/null && cp "$tmp/extract/LICENSE" "$tmp/extract/NOTICE" "$DOC_DIR/"; then
+  # Archives before 0.13.0 have no THIRD-PARTY-LICENSES, so it is copied only when present.
+  if mkdir -p "$DOC_DIR" 2>/dev/null && cp "$tmp/extract/LICENSE" "$tmp/extract/NOTICE" "$DOC_DIR/" \
+    && { [ ! -f "$tmp/extract/THIRD-PARTY-LICENSES" ] || cp "$tmp/extract/THIRD-PARTY-LICENSES" "$DOC_DIR/"; }; then
     info "installed LICENSE and NOTICE to $DOC_DIR"
   else
     info "could not write LICENSE and NOTICE to $DOC_DIR; set WARD_DOC_DIR"

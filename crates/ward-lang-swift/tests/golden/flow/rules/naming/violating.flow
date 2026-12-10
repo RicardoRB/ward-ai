@@ -1,0 +1,4 @@
+== load_config(0)
+graph load_config(0)
+B0 [entry] -> B1
+B1 [exit]

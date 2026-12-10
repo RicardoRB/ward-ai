@@ -1,0 +1,13 @@
+module
+  import Observation @1:8 from Observation
+  import Testing @2:8 from Testing
+  class Counter @4:25
+  class ArithmeticTests @8:15
+  class @4:1
+    variable count @5:7
+  class @8:1
+    function addition @9:30
+    function @9:3
+      block @9:41
+references
+  5:7 count write -> class variable count @5:7

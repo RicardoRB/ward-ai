@@ -1,0 +1,100 @@
+module
+  class Buffer @6:22
+  class Cursor @23:19
+  class Interop @29:21
+  class @6:15
+    function Fill @10:24 [hoisted]
+    function @10:19
+      parameter pointer @10:35
+      parameter count @10:48
+      block @11:5
+        block @12:9
+          variable i @12:18
+          block @13:9
+        block @17:9
+  class @23:12
+    variable _value @25:30
+    function Next @26:20 [hoisted]
+    function @26:16
+      parameter position @26:40
+  class @29:15
+    function Call @32:30 [hoisted]
+    function Work @34:24 [hoisted]
+    function @32:26
+      parameter value @32:39
+    function @34:19
+      parameter gate @34:36
+      parameter counter @34:50
+      parameter result @34:67
+      parameter input @34:82
+      block @35:5
+        variable parsed @59:35 [destructured]
+        block @37:9
+        block @41:9
+        block @45:9
+        block @48:9
+          parameter ex @48:42
+          block @49:9
+        block @53:9
+references
+  12:18 i write -> block variable i @12:18
+  12:25 i read -> block variable i @12:18
+  12:29 count read -> function parameter count @10:48
+  12:36 i read -> block variable i @12:18
+  14:15 pointer read -> function parameter pointer @10:35
+  14:25 i read -> block variable i @12:18
+  14:36 i read -> block variable i @12:18
+  18:14 p read -> unresolved
+  26:57 position read -> function parameter position @26:40
+  36:15 gate read -> function parameter gate @34:36
+  38:13 counter read -> function parameter counter @34:50
+  42:13 result write -> function parameter result @34:67
+  42:22 counter read -> function parameter counter @34:50
+  42:32 input read -> function parameter input @34:82
+  48:52 ex read -> block parameter ex @48:42
+  50:13 result write -> function parameter result @34:67
+  54:13 counter write -> function parameter counter @34:50
+  58:9 Console read -> unresolved
+  58:27 result read -> function parameter result @34:67
+  59:35 parsed write -> block variable parsed @59:35
+  60:9 Console read -> unresolved
+  60:27 parsed read -> block variable parsed @59:35
+== Buffer#Fill(2)
+graph Buffer#Fill(2)
+B0 [for_initializer@12] -> B2
+  p:pointer p:count w:i
+B1 [exit]
+B2 [for_condition@12] -> B3:true B5:false
+  r:i r:count
+B3 [expression_statement@14] -> B4
+  r:pointer r:i r:i
+B4 [for_iterator@12] -> B2
+  r:i
+B5 [pointer_type@16, fixed_pointer_declarators@16, expression_statement@18] -> B1
+== Cursor#Next(1)
+graph Cursor#Next(1)
+B0 [expression@26] -> B1
+  p:position r:position
+B1 [exit]
+== Interop#Call(1)
+graph Interop#Call(1)
+B0 [entry] -> B1
+  p:value
+B1 [exit]
+== Interop#Work(4)
+graph Interop#Work(4)
+B0 [expression@36, expression_statement@38, expression_statement@42] -> B2:exception B4
+  p:gate p:counter p:result p:input r:gate r:counter r:counter r:input w:result
+B1 [exit]
+B2 [empty] -> B5 B3
+B3 [expression_statement@54] -> B1:exception B6
+  w:counter
+B4 [expression_statement@46] -> B2:exception B3
+  s:call InvalidOperationException(1)
+B5 [expression_statement@50] -> B3:exception B3
+  w:result
+B6 [goto_statement@56, expression_statement@58, expression_statement@59, expression_statement@60] -> B1
+  r:result w:parsed r:parsed
+  s:call WriteLine@Console:Console(1)
+  s:call TryParse@int(2)
+  s:call WriteLine@Console:Console(1)

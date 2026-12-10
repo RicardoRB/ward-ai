@@ -1,0 +1,5 @@
+version = 1
+
+[select]
+preset = "none"
+include = ["swift.typesafe-array-init", "swift.duplicate-code", "swift.unused-declaration", "swift.assign-only-property", "swift.redundant-protocol", "swift.redundant-public-accessibility", "swift.command-injection"]

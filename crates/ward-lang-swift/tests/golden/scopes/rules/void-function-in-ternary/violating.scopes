@@ -1,0 +1,22 @@
+module
+  function run @9:6
+  lambda @1:9
+    parameter elem @1:11
+  function @5:1
+    parameter index @5:11
+    block @5:30
+  function @9:1
+    block @9:12
+references
+  1:1 perform read -> unresolved
+  2:5 elem read -> lambda parameter elem @1:11
+  2:46 elem read -> lambda parameter elem @1:11
+  6:5 index read -> function parameter index @5:11
+  6:18 something read -> unresolved
+  6:32 somethingElse read -> unresolved
+  6:46 index read -> function parameter index @5:11
+  7:12 index read -> function parameter index @5:11
+  10:5 flag read -> unresolved
+  10:12 doA read -> unresolved
+  10:20 doB read -> unresolved
+  11:5 done read -> unresolved

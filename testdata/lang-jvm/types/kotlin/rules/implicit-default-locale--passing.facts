@@ -1,0 +1,2 @@
+9:1-12:1 | shape=class [java.lang.Object] | members=anc=[java.lang.Object] m=[getName, <init>] f=[name] im=11 if=0 comp=[]
+11:36-11:39 | type=java.util.List<java.lang.String> | ann=[dev.ward.kotlin.NonNull] | shape=interface abstract [java.lang.Object,java.util.SequencedCollection<java.lang.Object>] | members=anc=[java.lang.Object,java.util.SequencedCollection,java.util.Collection,java.lang.Iterable] m=49 f=[] im=41 if=0 comp=[java.lang.String]

@@ -1,0 +1,15 @@
+module
+  function foo @1:6
+  function foo @2:6
+  function foo @3:6
+  class Foo @4:8
+  function @1:1
+    block @1:15
+  function @2:1
+    parameter param @2:16
+    block @2:31
+  function @3:1
+    parameter e @3:29
+    block @3:41
+  class @4:1
+references

@@ -1,0 +1,149 @@
+# HTML sinks: markup written to a response or the document, and code that evaluates a string.
+# A response sink also exempts its value when the response is typed text/plain and carries nosniff.
+
+[[sinks]]
+kind = "call"
+name = "send"
+qualifier = "res"
+arguments = [0]
+except-calls = ["<text-response>"]
+
+[[sinks]]
+kind = "call"
+name = "send"
+qualifier = "response"
+arguments = [0]
+except-calls = ["<text-response>"]
+
+[[sinks]]
+kind = "call"
+name = "write"
+qualifier = "res"
+arguments = [0]
+except-calls = ["JSON.stringify", "<text-response>"]
+
+[[sinks]]
+kind = "call"
+name = "write"
+qualifier = "response"
+arguments = [0]
+except-calls = ["JSON.stringify", "<text-response>"]
+
+[[sinks]]
+kind = "call"
+name = "end"
+qualifier = "res"
+arguments = [0]
+except-calls = ["JSON.stringify", "<text-response>"]
+
+[[sinks]]
+kind = "call"
+name = "end"
+qualifier = "response"
+arguments = [0]
+except-calls = ["JSON.stringify", "<text-response>"]
+
+[[sinks]]
+kind = "call"
+name = "write"
+qualifier = "document"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "writeln"
+qualifier = "document"
+arguments = [0]
+
+# HTML-specific method names, matched on any receiver.
+[[sinks]]
+kind = "call"
+name = "insertAdjacentHTML"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "eval"
+arguments = [0]
+
+# new Function(...args, body): the body is the last argument, so every position is guarded.
+[[sinks]]
+kind = "call"
+name = "<init>"
+qualifier = "Function"
+arguments = [0, 1, 2, 3]
+
+# Assignments to these properties write markup into the page.
+[[sinks]]
+kind = "member-write"
+name = "innerHTML"
+arguments = [0]
+
+[[sinks]]
+kind = "member-write"
+name = "outerHTML"
+arguments = [0]
+
+# Encoders that make a string safe to put in markup.
+[[sanitizers]]
+kind = "call"
+name = "encodeURIComponent"
+
+[[sanitizers]]
+kind = "call"
+name = "encodeURI"
+
+[[sanitizers]]
+kind = "call"
+name = "escape"
+receiver = "escape-html"
+
+[[sanitizers]]
+kind = "call"
+name = "escapeHtml"
+receiver = "escape-html"
+
+# Numeric conversions cannot carry markup or a path separator.
+
+[[sanitizers]]
+kind = "call"
+name = "Number"
+
+[[sanitizers]]
+kind = "call"
+name = "parseInt"
+
+[[sanitizers]]
+kind = "call"
+name = "parseFloat"
+
+# A lookup call finds an element that already exists: an untrusted selector or id picks which one,
+# it adds no markup, so the argument is not part of the markup that the element's content holds.
+
+[[sanitizers]]
+kind = "call"
+name = "querySelector"
+
+[[sanitizers]]
+kind = "call"
+name = "querySelectorAll"
+
+[[sanitizers]]
+kind = "call"
+name = "getElementById"
+
+[[sanitizers]]
+kind = "call"
+name = "getElementsByClassName"
+
+[[sanitizers]]
+kind = "call"
+name = "getElementsByName"
+
+[[sanitizers]]
+kind = "call"
+name = "getElementsByTagName"
+
+[[sanitizers]]
+kind = "call"
+name = "closest"

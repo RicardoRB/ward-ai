@@ -1,0 +1,152 @@
+//! Reports each write of a local variable or parameter whose value no read can observe, with the
+//! meaning of PMD's `UnusedAssignment`. A write is reported when a later write can replace it, so
+//! an initializer or incoming parameter value that nothing overwrites is left alone. A plain
+//! assignment is reported unless its name is exempt, which starts with `_`, `ignored` or `unused`.
+//! A variable that a nested body captures is never reported.
+
+use super::rule_check::RuleCheck;
+use crate::domain::views::UnitViews;
+use super::walk::visits;
+use crate::domain::flow::{AccessSite, ReachingDefinitions};
+use crate::domain::rule::RuleMatch;
+use std::collections::HashSet;
+use ward_analysis_api::domain::ir::{
+    AccessKind, ControlFlowGraph, SourceUnit, Span, SyntaxNode, VariableAccess,
+};
+
+const FINALLY_BLOCK: &str = "finallyBlock";
+const NAME: &str = "{value}";
+const EXEMPT_PREFIXES: [&str; 3] = ["_", "ignored", "unused"];
+
+/// The check; `{value}` in the message stands for the variable name.
+#[derive(Debug, Clone)]
+pub struct UnusedAssignmentCheck {
+    message: String,
+}
+
+impl UnusedAssignmentCheck {
+    /// A check with the message of the rule.
+    #[must_use]
+    pub const fn new(message: String) -> Self {
+        Self { message }
+    }
+
+    /// The unused writes of `flow`, in source order.
+    #[must_use]
+    pub fn found(&self, root: &SyntaxNode, graphs: &[ControlFlowGraph]) -> Vec<RuleMatch> {
+        let finallies = finally_spans(root);
+        let mut found: Vec<RuleMatch> = graphs
+            .iter()
+            .flat_map(|graph| self.unused(graph, &finallies))
+            .collect();
+        found.sort_by_key(|hit| hit.span.map_or(0, |span| span.start_offset()));
+        found
+    }
+
+    fn unused(&self, graph: &ControlFlowGraph, finallies: &[Span]) -> Vec<RuleMatch> {
+        let reaching = ReachingDefinitions::of(graph);
+        let captured = declarations_with(graph, AccessKind::Capture, |_| true);
+        let read_in_finally = declarations_with(graph, AccessKind::Read, |span| {
+            finallies.iter().any(|f| inside(*f, span))
+        });
+        reaching
+            .definitions()
+            .iter()
+            .filter(|definition| !is_read(&reaching, definition))
+            .filter(|definition| !captured.contains(&definition.access.declaration))
+            .filter(|definition| !held_by_finally(definition, &read_in_finally, finallies))
+            .filter(|definition| reportable(definition, &reaching))
+            .map(|definition| {
+                let access = &definition.access;
+                RuleMatch::at(access.span, self.message.replace(NAME, &access.name))
+            })
+            .collect()
+    }
+}
+
+impl RuleCheck for UnusedAssignmentCheck {
+    /// Finds nothing: without the graphs of the unit the check has nothing to read.
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn matches_viewed(
+        &self,
+        root: &SyntaxNode,
+        _unit: &SourceUnit,
+        views: &UnitViews,
+    ) -> Vec<RuleMatch> {
+        views
+            .flow
+            .as_ref()
+            .map_or_else(Vec::new, |flow| self.found(root, &flow.graphs))
+    }
+}
+
+/// Whether some read sees the value of `definition`.
+fn is_read(reaching: &ReachingDefinitions, definition: &AccessSite) -> bool {
+    reaching.uses().iter().any(|read| {
+        reaching
+            .reaching(read)
+            .iter()
+            .any(|d| d.key() == definition.key())
+    })
+}
+
+/// An initializer and a parameter's incoming value are findings only when a later write replaces
+/// them; a plain assignment is also one when its name is not exempt.
+fn reportable(definition: &AccessSite, reaching: &ReachingDefinitions) -> bool {
+    let access = &definition.access;
+    reaching.overwritten(definition) || is_assignment(access) && !exempt(&access.name)
+}
+
+fn is_assignment(access: &VariableAccess) -> bool {
+    access.kind == AccessKind::Write && access.span != access.declaration
+}
+
+fn exempt(name: &str) -> bool {
+    EXEMPT_PREFIXES
+        .iter()
+        .any(|prefix| name.starts_with(prefix))
+}
+
+/// The spans of the finally blocks, which any statement of their try can reach.
+fn finally_spans(root: &SyntaxNode) -> Vec<Span> {
+    visits(root, &|kind| kind == FINALLY_BLOCK)
+        .iter()
+        .map(|visit| visit.node.span)
+        .collect()
+}
+
+/// Where each variable is declared that has an access of `kind` whose span passes `keep`.
+fn declarations_with(
+    graph: &ControlFlowGraph,
+    kind: AccessKind,
+    keep: impl Fn(Span) -> bool,
+) -> HashSet<Span> {
+    graph
+        .blocks()
+        .iter()
+        .flat_map(|block| block.accesses.iter())
+        .filter(|access| access.kind == kind && keep(access.span))
+        .map(|access| access.declaration)
+        .collect()
+}
+
+/// The graph has no edge from the start of a try body to the finally block, so a read there cannot
+/// see an earlier value: a write before the block of a variable the block reads is kept.
+fn held_by_finally(
+    definition: &AccessSite,
+    read_in_finally: &HashSet<Span>,
+    finallies: &[Span],
+) -> bool {
+    let access = &definition.access;
+    read_in_finally.contains(&access.declaration)
+        && finallies
+            .iter()
+            .any(|f| access.span.end_offset() <= f.start_offset())
+}
+
+fn inside(outer: Span, inner: Span) -> bool {
+    outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
+}

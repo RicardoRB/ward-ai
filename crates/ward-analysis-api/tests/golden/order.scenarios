@@ -1,0 +1,26 @@
+# One `finding <file> <line> <column> <rule> <message>` per line; `-` is none. The Java run lists the
+# input indices after `ORDER` sorting and after `sortedDistinct`. Strings compare as UTF-16.
+== sort-keys
+finding b.java 1 1 ward:java/b m
+finding a.java 9 1 ward:java/a m
+finding a.java 2 5 ward:java/a m
+finding a.java 2 5 ward:java/b m
+finding a.java 2 5 ward:java/b n
+== unlocated-first
+finding a.java 1 1 ward:java/a m
+finding - - - ward:java/a m
+== distinct-same-place
+finding a.java 2 5 ward:java/a n
+finding b.java 2 5 ward:java/a m
+finding a.java 2 5 ward:java/a m
+finding a.java 2 6 ward:java/a m
+finding a.java 2 5 ward:java/b m
+finding a.java 2 5 ward:java/a m
+== no-position-all-kept
+finding a.java - - ward:java/a m
+finding a.java - - ward:java/a n
+finding a.java - - ward:java/a m
+== utf16-order
+finding a.java 1 1 r😀 m
+finding a.java 1 1 r� m
+finding a.java 1 1 rz m

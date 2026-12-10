@@ -1,0 +1,6 @@
+module
+  constant w @1:5
+references
+  1:5 w write -> module constant w @1:5
+  1:9 NSWidth read -> unresolved
+  1:17 rect read -> unresolved

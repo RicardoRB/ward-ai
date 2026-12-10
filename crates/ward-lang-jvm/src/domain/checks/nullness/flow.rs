@@ -1,0 +1,218 @@
+//! What a method says about nullness without a flow analysis: which names it declares nullable, and
+//! which of those it checks or reassigns anywhere, so that a check can stay silent about them.
+use super::model::{Method, Type};
+use super::syntax::{self, BINARY, Notes, first, first_descendant};
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_engine::domain::check::{text, visits};
+
+const CHECKS: [&str; 3] = ["requireNonNull", "nonNull", "isNull"];
+const EMPTINESS: [&str; 14] = [
+    "CollectionUtils.isEmpty",
+    "CollectionUtils.isNotEmpty",
+    "ObjectUtils.isEmpty",
+    "ObjectUtils.isNotEmpty",
+    "StringUtils.hasText",
+    "StringUtils.hasLength",
+    "StringUtils.isEmpty",
+    "StringUtils.isNotEmpty",
+    "StringUtils.isBlank",
+    "StringUtils.isNotBlank",
+    "MapUtils.isEmpty",
+    "MapUtils.isNotEmpty",
+    "ArrayUtils.isEmpty",
+    "ArrayUtils.isNotEmpty",
+];
+
+/// A call: its name, receiver text (empty when unqualified) and arguments.
+pub(super) struct Call<'a> {
+    pub name: String,
+    pub receiver: String,
+    pub args: Vec<&'a SyntaxNode>,
+    pub node: &'a SyntaxNode,
+}
+
+/// Whether a declaration is never null: annotated so, or unannotated in a marked type.
+pub(super) fn non_null(notes: &Notes<'_>, marked: bool, primitive: bool) -> bool {
+    !primitive && !notes.nullable() && (marked || notes.non_null())
+}
+
+/// The call that `expression` is, if it is one.
+pub(super) fn call(expression: &SyntaxNode) -> Option<Call<'_>> {
+    let parts = &expression.children;
+    let last = parts.last()?;
+    if expression.kind != "expression" {
+        return None;
+    }
+    let qualified = parts.len() == BINARY && text(&parts[1]) == ".";
+    if last.kind != "methodCall" || (parts.len() != 1 && !qualified) {
+        return None;
+    }
+    Some(Call {
+        name: first(last, "identifier").map(text).unwrap_or_default(),
+        receiver: if qualified {
+            text(&parts[0])
+        } else {
+            String::new()
+        },
+        args: arguments(last),
+        node: expression,
+    })
+}
+
+/// The argument expressions of a method call or an object creation.
+pub(super) fn arguments(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
+    first_descendant(holder, "arguments", &[])
+        .and_then(|args| first(args, "expressionList"))
+        .map(|list| {
+            list.children
+                .iter()
+                .filter(|child| child.kind == "expression")
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The names of the parameters and fields that are nullable and never checked.
+pub(super) fn nullable_names(ty: &Type<'_>, method: &Method<'_>) -> BTreeSet<String> {
+    let mut names: BTreeSet<String> = ty
+        .fields
+        .iter()
+        .filter(|field| field.notes.nullable())
+        .map(|field| field.name.clone())
+        .collect();
+    for param in &method.params {
+        names.remove(&param.name);
+    }
+    for name in declared(method) {
+        names.remove(&name);
+    }
+    names.extend(
+        method
+            .params
+            .iter()
+            .filter(|param| param.notes.nullable())
+            .map(|param| param.name.clone()),
+    );
+    for name in guarded(method) {
+        names.remove(&name);
+    }
+    names
+}
+
+/// The names of the methods of `ty` that are annotated to return null.
+pub(super) fn nullable_calls(ty: &Type<'_>) -> BTreeSet<String> {
+    let mut names: BTreeSet<String> = ty
+        .methods
+        .iter()
+        .filter(|method| method.notes.nullable())
+        .map(|method| method.name.clone())
+        .collect();
+    for method in ty.methods.iter().filter(|method| !method.notes.nullable()) {
+        names.remove(&method.name);
+    }
+    names
+}
+
+/// The names a method looks at, and the calls it can know to return null.
+pub(super) struct Known {
+    pub names: BTreeSet<String>,
+    pub calls: BTreeSet<String>,
+}
+
+impl Known {
+    /// What `method` of `ty` may see as null.
+    pub fn of(ty: &Type<'_>, method: &Method<'_>) -> Self {
+        Self {
+            names: nullable_names(ty, method),
+            calls: nullable_calls(ty),
+        }
+    }
+
+    /// Whether `expression` is a name in the names or a call of a nullable method.
+    pub fn nullable(&self, expression: &SyntaxNode) -> bool {
+        let written = syntax::name(expression);
+        if is_name(&written) {
+            return self.names.contains(&written);
+        }
+        call(expression).is_some_and(|found| {
+            (found.receiver.is_empty() || found.receiver == "this")
+                && self.calls.contains(&found.name)
+        })
+    }
+
+    /// Whether `expression` is the literal null or [`Known::nullable`] says it may be.
+    pub fn nullish(&self, expression: &SyntaxNode) -> bool {
+        syntax::is_null(expression) || self.nullable(expression)
+    }
+}
+
+fn is_name(written: &str) -> bool {
+    let mut chars = written.chars();
+    chars
+        .next()
+        .is_some_and(|first| first.is_ascii_alphabetic() || first == '_' || first == '$')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
+}
+
+/// The return statements of `body` that return a value, as their expressions.
+pub(super) fn returned(body: Option<&SyntaxNode>) -> Vec<&SyntaxNode> {
+    syntax::scan(body, &["statement"])
+        .into_iter()
+        .filter_map(|statement| {
+            let parts = &statement.children;
+            (parts.len() > 1 && text(&parts[0]) == "return" && parts[1].kind == "expression")
+                .then(|| &parts[1])
+        })
+        .collect()
+}
+
+/// Whether `body` assigns the field `name`, as `name =` or `this.name =`.
+pub(super) fn assigns(body: Option<&SyntaxNode>, name: &str, shadowed: &BTreeSet<String>) -> bool {
+    syntax::expressions(body).into_iter().any(|expression| {
+        if syntax::operator(expression) != "=" {
+            return false;
+        }
+        let target = text(&expression.children[0]);
+        target == format!("this.{name}") || (target == name && !shadowed.contains(name))
+    })
+}
+
+/// The names that a method checks against null, tests with instanceof or assigns.
+pub(super) fn guarded(method: &Method<'_>) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    for expression in syntax::expressions(method.body) {
+        let parts = &expression.children;
+        let operator = syntax::operator(expression);
+        if operator == "==" || operator == "!=" {
+            let side = if syntax::is_null(&parts[2]) { 0 } else { 2 };
+            names.insert(syntax::name(&parts[side]));
+        } else if operator == "=" || (parts.len() > 1 && text(&parts[1]) == "instanceof") {
+            names.insert(syntax::name(&parts[0]));
+        }
+        if let Some(found) = call(expression)
+            && checks(&found)
+            && let Some(first_arg) = found.args.first()
+        {
+            names.insert(syntax::name(first_arg));
+        }
+    }
+    names
+}
+
+/// Whether a call tests its first argument for null or for emptiness (which implies it).
+fn checks(call: &Call<'_>) -> bool {
+    let receiver = call.receiver.rsplit('.').next().unwrap_or_default();
+    CHECKS.contains(&call.name.as_str())
+        || EMPTINESS.contains(&format!("{receiver}.{}", call.name).as_str())
+}
+
+/// The names the body declares as locals, loop variables or lambda parameters.
+pub(super) fn declared(method: &Method<'_>) -> BTreeSet<String> {
+    method.body.map_or_else(BTreeSet::new, |body| {
+        visits(body, &|kind| kind == "variableDeclaratorId")
+            .iter()
+            .map(|visit| text(visit.node))
+            .collect()
+    })
+}

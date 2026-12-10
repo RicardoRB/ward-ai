@@ -1,0 +1,103 @@
+//! The globs of workspaces and coverage reports, as `java.nio` reads them: `**`, `*`, `?`,
+//! `{a,b}`, `[abc]`, `[a-z]`, `[!a]` and `\` to escape. The `exclude-paths` globs of the rule
+//! files keep their own reading (no character classes), see `secrets::exclude_glob`.
+
+use regex::Regex;
+use std::iter::Peekable;
+use std::str::Chars;
+
+/// A regex that matches a whole root-relative path the glob names.
+///
+/// # Errors
+/// Fails with a reason when the glob has unbalanced braces or an unclosed character class.
+pub fn path_glob(glob: &str) -> Result<Regex, String> {
+    let mut out = String::from("^");
+    let mut depth = 0_i32;
+    let mut chars = glob.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '*' if chars.peek() == Some(&'*') => {
+                chars.next();
+                out.push_str(".*");
+            }
+            '*' => out.push_str("[^/]*"),
+            '?' => out.push_str("[^/]"),
+            '{' => {
+                depth += 1;
+                out.push_str("(?:");
+            }
+            '}' => {
+                depth -= 1;
+                if depth < 0 {
+                    return Err("unbalanced braces".to_owned());
+                }
+                out.push(')');
+            }
+            ',' if depth > 0 => out.push('|'),
+            '[' => out.push_str(&class(&mut chars)?),
+            '\\' => out.push_str(&regex::escape(&chars.next().unwrap_or('\\').to_string())),
+            other => out.push_str(&regex::escape(&other.to_string())),
+        }
+    }
+    if depth > 0 {
+        return Err("unbalanced braces".to_owned());
+    }
+    out.push('$');
+    Regex::new(&out).map_err(|error| error.to_string())
+}
+
+/// The regex of a character class whose `[` was just read; `[!x]` negates, and a class never
+/// matches `/`.
+fn class(chars: &mut Peekable<Chars<'_>>) -> Result<String, String> {
+    let mut out = String::from("[");
+    if chars.next_if_eq(&'!').is_some() {
+        out.push_str("^/");
+    }
+    let mut first = true;
+    for c in chars.by_ref() {
+        match c {
+            ']' if !first => {
+                out.push(']');
+                return Ok(out);
+            }
+            '-' if !first => out.push('-'),
+            other => out.push_str(&regex::escape(&other.to_string())),
+        }
+        first = false;
+    }
+    Err("unclosed character class".to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stars_question_marks_and_alternatives_translate() {
+        let glob = path_glob("a/**/b?.{rs,toml}").expect("valid");
+        assert!(glob.is_match("a/x/y/bz.rs") && glob.is_match("a//bz.toml"));
+        assert!(!glob.is_match("a/x/bz.py"));
+        assert!(!path_glob("*.rs").expect("valid").is_match("src/a.rs"));
+        assert!(path_glob("x,y").expect("valid").is_match("x,y"));
+    }
+
+    #[test]
+    fn unbalanced_braces_and_unclosed_classes_are_refused() {
+        assert_eq!(path_glob("{a").unwrap_err(), "unbalanced braces");
+        assert_eq!(path_glob("a}").unwrap_err(), "unbalanced braces");
+        assert_eq!(path_glob("[a").unwrap_err(), "unclosed character class");
+    }
+
+    #[test]
+    fn character_classes_ranges_negation_and_escapes_translate() {
+        let class = path_glob("pkg-[ab]/x").expect("valid");
+        assert!(class.is_match("pkg-a/x") && class.is_match("pkg-b/x") && !class.is_match("pkg-c/x"));
+        let range = path_glob("v[0-9]").expect("valid");
+        assert!(range.is_match("v7") && !range.is_match("va"));
+        let negated = path_glob("a[!x]").expect("valid");
+        assert!(negated.is_match("ab") && !negated.is_match("ax") && !negated.is_match("a/"));
+        assert!(path_glob("[]a]").expect("valid").is_match("]"));
+        assert!(path_glob("a\\*b").expect("valid").is_match("a*b"));
+        assert!(!path_glob("a\\*b").expect("valid").is_match("axb"));
+    }
+}

@@ -1,0 +1,21 @@
+== check(1)
+graph check(1)
+B0 [condition@2] -> B4:true B3:false
+  p:flag r:flag
+B1 [exit]
+B2 [empty] -> B1
+B3 [expression@5] -> B2
+  s:call print(1)
+B4 [expression@3] -> B2
+  s:call print(1)
+== load(2)
+graph load(2)
+B0 [condition@10] -> B3:true B2:false
+  p:first p:second r:first r:first w:first
+B1 [exit]
+B2 [return_statement@12] -> B1
+B3 [condition@11] -> B4:true B2:false
+  r:second r:second w:second
+B4 [expression@13] -> B1
+  r:first r:second
+  s:call print(1)

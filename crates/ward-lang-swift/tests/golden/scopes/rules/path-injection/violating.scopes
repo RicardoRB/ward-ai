@@ -1,0 +1,49 @@
+module
+  import Foundation @1:8 from Foundation
+  function read @3:6
+  function remove @9:6
+  function openHandle @14:6
+  function load @20:6
+  function @3:1
+    parameter url @3:13
+    parameter base @3:23
+    block @3:43
+      constant name @4:7
+      constant file @5:7
+  function @9:1
+    parameter req @9:15
+    block @9:36
+      constant name @10:7
+  function @14:1
+    parameter url @14:19
+    block @14:44
+      constant relative @15:7
+      constant path @16:7
+  function @20:1
+    parameter url @20:13
+    block @20:40
+      constant name @21:7
+references
+  4:7 name write -> block constant name @4:7
+  4:14 URLComponents read -> unresolved
+  4:33 url read -> function parameter url @3:13
+  5:7 file write -> block constant file @5:7
+  5:14 base read -> function parameter base @3:23
+  5:42 name read -> block constant name @4:7
+  6:10 FileManager read -> unresolved
+  6:47 file read -> block constant file @5:7
+  10:7 name write -> block constant name @10:7
+  10:14 req read -> function parameter req @9:15
+  11:7 FileManager read -> unresolved
+  11:64 name read -> block constant name @10:7
+  15:7 relative write -> block constant relative @15:7
+  15:18 url read -> function parameter url @14:19
+  16:7 path write -> block constant path @16:7
+  16:14 relative read -> block constant relative @15:7
+  17:10 FileHandle read -> unresolved
+  17:39 path read -> block constant path @16:7
+  21:7 name write -> block constant name @21:7
+  21:14 URLComponents read -> unresolved
+  21:33 url read -> function parameter url @20:13
+  22:14 String read -> unresolved
+  22:57 name read -> block constant name @21:7

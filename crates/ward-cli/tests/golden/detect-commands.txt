@@ -1,0 +1,7 @@
+Project detected
+
+Language:     Python
+Build tool:   uv
+Framework:    FastAPI
+Python:       3.12
+Project root: <ROOT>

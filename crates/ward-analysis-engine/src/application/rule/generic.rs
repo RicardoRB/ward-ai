@@ -1,0 +1,146 @@
+//! The generic check `forbidden-node`, built from a rule body.
+use super::body::{BodyError, RuleBody};
+use crate::domain::check::{
+    Condition, ForbiddenNodeCheck, Implicit, ModifierTable, Narrowing, NodeFilter, Position,
+    Sources,
+};
+use crate::domain::regex::JavaRegex;
+
+/// The id of the check.
+pub const FORBIDDEN_NODE: &str = "forbidden-node";
+
+/// The keys every generic kind accepts: the node kinds, the shared filters and the message.
+const SHARED: [&str; 8] = [
+    "check",
+    "kinds",
+    "message",
+    "modifiers",
+    "not-modifiers",
+    "inside",
+    "not-inside",
+    "sources",
+];
+
+/// The parameters `forbidden-node` accepts besides the shared keys.
+const PARAMETERS: [&str; 20] = [
+    "text",
+    "with-child",
+    "parent",
+    "parent-path",
+    "parent-text",
+    "not-parent-path",
+    "not-root-text",
+    "not-parent-text",
+    "not-scope-text",
+    "scope-text",
+    "ancestor-kinds",
+    "not-ancestor-text",
+    "spaced-text",
+    "last-in",
+    "not-previous-text",
+    "previous-of",
+    "every-ancestor-kinds",
+    "every-ancestor-text",
+    "implicit-ancestor-in",
+    "implicit-ancestor-text",
+];
+
+/// Builds the `forbidden-node` check of `body`, reading modifier names through `table`.
+///
+/// # Errors
+/// Fails when the body has a parameter the check does not accept, or a parameter is unusable.
+pub fn forbidden_node(
+    body: &RuleBody,
+    table: ModifierTable,
+) -> Result<ForbiddenNodeCheck, BodyError> {
+    let mut unknown: Vec<&str> = body
+        .keys()
+        .filter(|key| !SHARED.contains(key) && !PARAMETERS.contains(key))
+        .collect();
+    unknown.sort_unstable();
+    if !unknown.is_empty() {
+        return Err(BodyError::Configuration(
+            crate::domain::rule::RuleConfigurationError::new(format!(
+                "check '{FORBIDDEN_NODE}' does not accept {}",
+                unknown.join(", ")
+            )),
+        ));
+    }
+    Ok(ForbiddenNodeCheck::new(
+        filter(body, table)?,
+        condition(body)?,
+        body.required("message")?,
+    ))
+}
+
+pub fn filter(body: &RuleBody, table: ModifierTable) -> Result<NodeFilter, BodyError> {
+    let sources = Sources::parse(&body.string_or("sources", "all")?).map_err(BodyError::Invalid)?;
+    let narrowing = Narrowing {
+        modifiers: body.optional_strings("modifiers")?,
+        not_modifiers: body.optional_strings("not-modifiers")?,
+        inside: body.optional_strings("inside")?,
+        not_inside: body.optional_strings("not-inside")?,
+    };
+    Ok(NodeFilter::new(
+        body.optional_strings("kinds")?,
+        table,
+        narrowing,
+        sources,
+    ))
+}
+
+pub(super) fn regex(body: &RuleBody, key: &str) -> Result<Option<JavaRegex>, BodyError> {
+    body.string(key)?
+        .map(|pattern| {
+            JavaRegex::new(&pattern).map_err(|error| BodyError::Invalid(error.to_string()))
+        })
+        .transpose()
+}
+
+/// A scope pattern keeps `%name%`; it is checked once with a stand-in name.
+fn scope(body: &RuleBody, key: &str) -> Result<String, BodyError> {
+    let pattern = body.string_or(key, "")?;
+    JavaRegex::new(&pattern.replace("%name%", "\\Qx\\E"))
+        .map_err(|error| BodyError::Invalid(error.to_string()))?;
+    Ok(pattern)
+}
+
+fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
+    Ok(Condition {
+        text: regex(body, "text")?,
+        with_child: body.optional_strings("with-child")?,
+        parent: body.optional_strings("parent")?,
+        path: body.string_or("parent-path", "")?,
+        parent_text: regex(body, "parent-text")?,
+        not_path: body.string_or("not-parent-path", "")?,
+        not_root_text: regex(body, "not-root-text")?,
+        not_parent_text: regex(body, "not-parent-text")?,
+        not_scope_text: scope(body, "not-scope-text")?,
+        scope_text: scope(body, "scope-text")?,
+        ancestor_kinds: body.optional_strings("ancestor-kinds")?,
+        not_ancestor_text: regex(body, "not-ancestor-text")?,
+        position: position(body)?,
+    })
+}
+
+pub(super) fn position(body: &RuleBody) -> Result<Position, BodyError> {
+    Ok(Position {
+        spaced_text: regex(body, "spaced-text")?,
+        last_in: body.string_or("last-in", "")?,
+        not_previous_text: regex(body, "not-previous-text")?,
+        previous_of: body.string_or("previous-of", "")?,
+        every_ancestor_kinds: body.optional_strings("every-ancestor-kinds")?,
+        every_ancestor_text: regex(body, "every-ancestor-text")?,
+        implicit: implicit(body)?,
+    })
+}
+
+fn implicit(body: &RuleBody) -> Result<Option<Implicit>, BodyError> {
+    let Some(text) = regex(body, "implicit-ancestor-text")? else {
+        return Ok(None);
+    };
+    Ok(Some(Implicit {
+        in_kind: body.required("implicit-ancestor-in")?,
+        text,
+    }))
+}

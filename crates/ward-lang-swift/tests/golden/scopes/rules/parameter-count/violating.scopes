@@ -1,0 +1,14 @@
+module
+  class Client @1:8
+  class @1:1
+    function process @2:10
+    function @2:5
+      parameter first @2:18
+      parameter second @2:30
+      parameter third @2:43
+      parameter fourth @2:55
+      parameter fifth @2:68
+      parameter sixth @2:80
+      block @2:99
+references
+  3:16 first read -> function parameter first @2:18

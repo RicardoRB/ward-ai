@@ -1,0 +1,13 @@
+ward:build/minimum-build-tool-version
+  description: The build tool is at least the minimum version.
+  languages: 
+  category: build
+  presets: strict
+  options:
+    maven  string
+    gradle  string
+    npm  string
+    pnpm  string
+    yarn  string
+    bun  string
+    uv  string

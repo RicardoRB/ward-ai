@@ -1,0 +1,161 @@
+module
+  class Queries @7:21
+  class @7:15
+    function Run @9:24 [hoisted]
+    function @9:19
+      parameter numbers @9:38
+      parameter map @9:71
+      block @10:5
+        variable evens @11:13
+        variable groups @15:13
+        variable joined @19:13
+        variable twice @23:24
+        variable add @24:29
+        variable typed @25:24
+        variable log @26:24
+        variable withDefault @27:13
+        variable attributed @28:13
+        variable total @30:13
+        variable tuple @32:24
+        variable text @34:13
+        variable verbatim @35:13
+        variable literal @36:13
+        variable raw @37:13
+        variable interpolatedRaw @40:13
+        variable index @41:13
+        variable range @42:13
+        variable obj @43:13
+        variable anon @44:13
+        variable maybe @45:14
+        variable cast @47:13
+        variable typeName @48:13
+        variable size @49:13
+        block @11:21
+          variable n @11:26 [destructured]
+          variable descending @13:31 [destructured]
+        block @15:22
+          variable n @15:27 [destructured]
+          variable g @16:44 [destructured]
+          variable total @17:26 [destructured]
+        block @19:22
+          variable a @19:27 [destructured]
+          variable b @20:27 [destructured]
+        lambda @23:32
+          parameter x @23:32
+        lambda @24:35
+          parameter a @24:43
+          parameter b @24:46
+        lambda @25:32
+          parameter x @25:37
+        lambda @26:30
+          parameter message @26:36
+        lambda @27:27
+          parameter x @27:32
+        lambda @28:26
+          parameter x @28:42
+        lambda @30:35
+          parameter n @30:35
+        lambda @30:54
+          parameter n @30:55
+          parameter i @30:58
+          variable i @30:68 [destructured]
+references
+  11:13 evens write -> block variable evens @11:13
+  11:26 n write -> block variable n @11:26
+  11:31 numbers read -> function parameter numbers @9:38
+  12:27 n read -> block variable n @11:26
+  13:31 descending write -> block variable descending @13:31
+  14:28 n read -> block variable n @11:26
+  15:13 groups write -> block variable groups @15:13
+  15:27 n write -> block variable n @15:27
+  15:32 numbers read -> function parameter numbers @9:38
+  16:28 n read -> block variable n @15:27
+  16:33 n read -> block variable n @15:27
+  16:44 g write -> block variable g @16:44
+  17:26 total write -> block variable total @17:26
+  17:34 g read -> block variable g @16:44
+  18:35 g read -> block variable g @16:44
+  18:42 total read -> block variable total @17:26
+  19:13 joined write -> block variable joined @19:13
+  19:27 a write -> block variable a @19:27
+  19:32 numbers read -> function parameter numbers @9:38
+  20:27 b write -> block variable b @20:27
+  20:32 numbers read -> function parameter numbers @9:38
+  20:43 a read -> block variable a @19:27
+  20:52 b read -> block variable b @20:27
+  21:30 a read -> block variable a @19:27
+  21:33 b read -> block variable b @20:27
+  23:24 twice write -> block variable twice @23:24
+  23:37 x read -> lambda parameter x @23:32
+  24:29 add write -> block variable add @24:29
+  24:52 a read -> lambda parameter a @24:43
+  24:56 b read -> lambda parameter b @24:46
+  25:24 typed write -> block variable typed @25:24
+  25:43 x read -> lambda parameter x @25:37
+  26:24 log write -> block variable log @26:24
+  26:53 Task read -> unresolved
+  27:13 withDefault write -> block variable withDefault @27:13
+  27:42 x read -> lambda parameter x @27:32
+  28:13 attributed write -> block variable attributed @28:13
+  28:48 x read -> lambda parameter x @28:42
+  30:13 total write -> block variable total @30:13
+  30:21 numbers read -> function parameter numbers @9:38
+  30:40 n read -> lambda parameter n @30:35
+  30:68 i write -> lambda variable i @30:68
+  31:9 var read -> unresolved
+  31:14 key read -> unresolved
+  31:19 value read -> unresolved
+  31:28 map read -> function parameter map @9:71
+  32:24 tuple write -> block variable tuple @32:24
+  33:10 a read -> unresolved
+  33:13 b read -> unresolved
+  33:19 b read -> unresolved
+  33:22 a read -> unresolved
+  34:13 text write -> block variable text @34:13
+  34:30 total read -> block variable total @30:13
+  34:48 total read -> block variable total @30:13
+  35:13 verbatim write -> block variable verbatim @35:13
+  36:13 literal write -> block variable literal @36:13
+  37:13 raw write -> block variable raw @37:13
+  40:13 interpolatedRaw write -> block variable interpolatedRaw @40:13
+  41:13 index write -> block variable index @41:13
+  42:13 range write -> block variable range @42:13
+  42:21 numbers read -> function parameter numbers @9:38
+  43:13 obj write -> block variable obj @43:13
+  44:13 anon write -> block variable anon @44:13
+  45:14 maybe write -> block variable maybe @45:14
+  46:9 maybe read -> block variable maybe @45:14
+  46:9 maybe write -> block variable maybe @45:14
+  47:13 cast write -> block variable cast @47:13
+  47:28 total read -> block variable total @30:13
+  48:13 typeName write -> block variable typeName @48:13
+  48:24 nameof read -> unresolved
+  48:31 Queries read -> module class Queries @7:21
+  49:13 size write -> block variable size @49:13
+  50:9 Console read -> unresolved
+  50:27 evens read -> block variable evens @11:13
+  50:43 groups read -> block variable groups @15:13
+  50:60 joined read -> block variable joined @19:13
+  50:77 cast read -> block variable cast @47:13
+  50:84 typeName read -> block variable typeName @48:13
+  50:102 size read -> block variable size @49:13
+== Queries#Run(2)
+graph Queries#Run(2)
+B0 [declaration_statement@11, declaration_statement@15, declaration_statement@19, declaration_statement@23, declaration_statement@24, declaration_statement@25, declaration_statement@26, declaration_statement@27, declaration_statement@28, declaration_statement@30, expression_statement@31, declaration_statement@32, expression_statement@33, declaration_statement@34, declaration_statement@35, declaration_statement@36, declaration_statement@37, declaration_statement@40, declaration_statement@41, declaration_statement@42, declaration_statement@43, declaration_statement@44, declaration_statement@45, expression_statement@46, declaration_statement@47, declaration_statement@48, declaration_statement@49, expression_statement@50] -> B1
+  p:numbers p:map w:n r:numbers r:n w:descending r:n w:evens w:n r:numbers r:n r:n w:g w:total r:g r:g r:total w:groups w:a r:numbers w:b r:numbers r:a r:b r:a r:b w:joined r:x w:twice r:a r:b w:add r:x w:typed w:log r:x w:withDefault r:x w:attributed r:numbers r:n w:i w:total r:map w:tuple r:total r:total w:text w:verbatim w:literal w:raw w:interpolatedRaw w:index r:numbers w:range w:obj w:anon w:maybe r:maybe w:maybe r:total w:cast w:typeName w:size r:evens r:groups r:joined r:cast r:typeName r:size
+  s:call Sum@g(0)
+  s:call Delay@Task:Task(1)
+  s:call Where@numbers:List(1)
+  s:call Select@numbers.Where()(1)
+  s:call Sum@numbers.Where().Select()(0)
+  s:call var(2)
+  s:call First@map:Dictionary(0)
+  s:call nameof(1)
+  s:member Name@typeof(List<>)(1)
+  s:call Count@evens(0)
+  s:call Count@groups(0)
+  s:call Count@joined(0)
+  s:member Length@typeName(1)
+  s:member Length@size(1)
+  s:call WriteLine@Console:Console(1)
+B1 [exit]

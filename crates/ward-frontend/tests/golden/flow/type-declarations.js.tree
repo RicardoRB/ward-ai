@@ -1,0 +1,21 @@
+program 20:1-20:1
+  comment 1:1-1:18
+  sourceElements 20:1-20:16
+    sourceElement 20:1-20:16
+      statement 20:1-20:16
+        variableStatement 20:1-20:16
+          variableDeclarationList 20:1-20:15
+            varModifier 20:1-20:5
+              'const' 20:1-20:5
+            variableDeclaration 20:7-20:15
+              assignable 20:7-20:11
+                identifier 20:7-20:11
+                  Identifier 20:7-20:11
+              '=' 20:13-20:13
+              singleExpression 20:15-20:15
+                literal 20:15-20:15
+                  numericLiteral 20:15-20:15
+                    DecimalLiteral 20:15-20:15
+          eos 20:16-20:16
+            ';' 20:16-20:16
+  EOF 21:1-21:1

@@ -1,0 +1,6 @@
+module
+  class @1:1 open
+    function bar @2:10
+    function @2:5
+      block @2:16
+references

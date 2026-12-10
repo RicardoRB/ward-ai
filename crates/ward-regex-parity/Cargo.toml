@@ -1,0 +1,13 @@
+[package]
+name = "ward-regex-parity"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+fancy-regex = "0.16"
+ward-analysis-engine = { path = "../ward-analysis-engine" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

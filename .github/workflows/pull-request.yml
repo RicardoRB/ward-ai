@@ -1,9 +1,8 @@
 name: Pull request
 
-# Every pull request must pass the JVM quality gates (including JaCoCo coverage). Pull requests into
-# main also build the native executable on every runner, pass the native checks, run the agent-harness
-# suites and the compatibility matrices. Pull requests into other branches run the Ubuntu native checks
-# only, with no harness suites or matrices.
+# Every pull request must pass the Ward ci profile (clippy, tests, coverage, mutation testing, Ward's
+# own rules). Pull requests into main also build the release binary on every runner and run the
+# agent-harness suites against it. Pull requests into other branches build it on Ubuntu only.
 on:
   pull_request:
 
@@ -23,21 +22,22 @@ jobs:
     uses: ./.github/workflows/verify.yml
     with:
       # Pull requests into main run every check. Pull requests into other branches (such as
-      # release branches) run the Ward ci profile and the Ubuntu native checks only; the
-      # matrices, the other native runners and the agent-harness suites run on main.
-      native-runners: ${{ github.base_ref == 'main' && '["ubuntu-24.04", "macos-15", "windows-latest"]' || '["ubuntu-24.04"]' }}
+      # release branches) run the Ward ci profile and the Ubuntu binary check only; the other
+      # runners and the agent-harness suites run on main.
+      native-runners: ${{ github.base_ref == 'main' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]' }}
       harness-compatibility: ${{ github.base_ref == 'main' }}
-      compatibility-matrices: ${{ github.base_ref == 'main' }}
 
   changelog:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
 
-      - name: Check CHANGELOG.md has a section for the pom version
+      # A -SNAPSHOT workspace version needs the section of the version it becomes.
+      - name: Check CHANGELOG.md has a section for the workspace version
         run: |
           set -euo pipefail
-          version=$(sed -n 's:^    <version>\(.*\)</version>$:\1:p' pom.xml | head -1)
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          version=${version%-SNAPSHOT}
           if ! grep -q "^## \[$version\]" CHANGELOG.md; then
             echo "CHANGELOG.md has no section for $version; add the changelog entries before merging." >&2
             exit 1

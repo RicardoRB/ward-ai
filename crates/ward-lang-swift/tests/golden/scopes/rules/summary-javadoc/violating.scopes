@@ -1,0 +1,10 @@
+module
+  function load @2:6
+  function map @7:6
+  function @2:1
+    block @2:20
+  function @7:1
+    parameter range @7:10
+    block @7:29
+references
+  7:31 range read -> function parameter range @7:10

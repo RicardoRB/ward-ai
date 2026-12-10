@@ -1,0 +1,143 @@
+//! Calls that the analysis does not follow into: a call of a method the project declares whose
+//! body the analysis cannot read marks the flow through it as assumed.
+
+use super::shared::Reused;
+use super::local::{LocalMethod, Signature};
+use super::spans::contains;
+use super::spec::{Entries, TaintSpec};
+use std::collections::{BTreeMap, BTreeSet};
+use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span};
+
+/// The annotation that marks a call as not followed.
+pub(super) const MARK: &str = "ward:unfollowed";
+
+/// The reasons the flow of the read at `span` inside `within` is assumed: the first not-followed
+/// call in `within` that takes the read in an argument.
+pub(super) fn through(block: &BasicBlock, within: Span, span: Span) -> Vec<String> {
+    block
+        .sites
+        .iter()
+        .filter(|site| site.annotations.iter().any(|a| a == MARK))
+        .filter(|site| contains(within, site.span))
+        .find(|site| site.arguments.iter().any(|arg| contains(*arg, span)))
+        .map(|site| {
+            let name = if site.qualifier.is_empty() {
+                site.name.clone()
+            } else {
+                format!("{}.{}", site.qualifier, site.name)
+            };
+            vec![format!("the call {name} is not followed")]
+        })
+        .unwrap_or_default()
+}
+
+/// The methods (`name/arity`) and the owners (full and simple names) that a set of graphs declares.
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct Declared {
+    methods: BTreeSet<String>,
+    owners: BTreeSet<String>,
+}
+
+impl Declared {
+    pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> Self {
+        let parsed: Vec<Signature> = graphs.filter_map(LocalMethod::signature).collect();
+        Self {
+            methods: parsed.iter().map(Signature::name_key).collect(),
+            owners: parsed
+                .iter()
+                .filter(|method| !method.owner.is_empty())
+                .flat_map(|method| [method.owner.clone(), simple_name(&method.owner).to_owned()])
+                .collect(),
+        }
+    }
+}
+
+/// What marks the unfollowed calls of a file.
+pub(super) struct Unfollowed<'a> {
+    declared: &'a Declared,
+    followed: BTreeMap<String, BTreeSet<String>>,
+    reached: Option<&'a BTreeMap<String, BTreeSet<String>>>,
+    spec: &'a TaintSpec,
+}
+
+impl<'a> Unfollowed<'a> {
+    /// The marks for a file whose bodies and related bodies declare `declared`, whose read methods
+    /// are `methods`.
+    /// The qualifiers of the reached methods are read from `reused`.
+    pub(super) fn of(declared: &'a Declared, methods: &BTreeMap<String, LocalMethod>, spec: &'a TaintSpec, reused: Option<&'a Reused<'a>>) -> Self {
+        let mut followed: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for (index, method) in methods.values().enumerate() {
+            if reused.is_some_and(|reused| reused.at[index].is_some()) {
+                continue;
+            }
+            followed
+                .entry(LocalMethod::key_of(&method.name, method.arity))
+                .or_default()
+                .extend(method.qualifiers());
+        }
+        Self { declared, followed, reached: reused.map(|reused| &reused.facts.followed), spec }
+    }
+
+    /// The graph with each unfollowed call marked.
+    pub(super) fn apply(&self, graph: &ControlFlowGraph) -> ControlFlowGraph {
+        let blocks: Vec<BasicBlock> = graph
+            .blocks()
+            .iter()
+            .map(|block| BasicBlock {
+                sites: block.sites.iter().map(|site| self.marked(site)).collect(),
+                ..block.clone()
+            })
+            .collect();
+        ControlFlowGraph::new(
+            graph.body(),
+            graph.span(),
+            blocks,
+            graph.entry(),
+            graph.exit(),
+        )
+        .unwrap_or_else(|_| graph.clone())
+    }
+
+    fn marked(&self, site: &FlowSite) -> FlowSite {
+        if !self.is_unfollowed(site) {
+            return site.clone();
+        }
+        let mut annotations = site.annotations.clone();
+        annotations.push(MARK.to_owned());
+        FlowSite {
+            annotations,
+            ..site.clone()
+        }
+    }
+
+    fn is_unfollowed(&self, site: &FlowSite) -> bool {
+        if site.kind != FlowSiteKind::Call || site.annotations.iter().any(|a| a == MARK) {
+            return false;
+        }
+        let key = LocalMethod::key_of(&site.name, site.arguments.len());
+        self.declared.methods.contains(&key)
+            && site
+                .receiver_type
+                .as_deref()
+                .is_none_or(|type_| self.is_project_type(type_))
+                && !self.matched(site)
+                && ![Some(&self.followed), self.reached]
+                .into_iter()
+                .flatten()
+                .any(|followed| followed.get(&key).is_some_and(|qualifiers| qualifiers.contains(&site.qualifier)))
+    }
+
+    fn matched(&self, site: &FlowSite) -> bool {
+        [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators]
+            .into_iter()
+            .any(|entries| self.spec.first(entries, site).is_some())
+    }
+
+    fn is_project_type(&self, type_: &str) -> bool {
+        self.declared.owners.contains(type_) || self.declared.owners.contains(simple_name(type_))
+    }
+}
+
+fn simple_name(type_: &str) -> &str {
+    type_.rsplit('.').next().unwrap_or(type_)
+}

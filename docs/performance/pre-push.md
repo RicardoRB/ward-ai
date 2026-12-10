@@ -1,5 +1,8 @@
 # Pre-push speed
 
+> Historical note: this page describes Ward 0.12.x, the Java implementation built with Maven.
+> Since 0.13.0 Ward is one native Rust binary, built and tested with Cargo (see CONTRIBUTING.md).
+
 Measured 2026-11-18 on a 10-core Mac with other Claude sessions building at the same time
 (1-minute load average 14 to 47, never below 4). Seconds are therefore indicative only; compare
 ratios, not absolute values. Command: `./mvnw test jacoco:report` (the `tests` gate).
@@ -19,7 +22,7 @@ ratios, not absolute values. Command: `./mvnw test jacoco:report` (the `tests` g
 ## Changes
 
 1. `PresetDuplicatesTest` runs its cases concurrently (`@Execution(CONCURRENT)`, enabled by
-   `ward-cli/src/test/resources/junit-platform.properties`, whose default stays `same_thread`),
+   `testdata/junit-platform.properties`, whose default stays `same_thread`),
    and `PresetDuplicates.pairs` runs the fixtures of a language in parallel, each with its own
    engine and runner. Java is the longest language, so a per-language split alone leaves Java
    (about 190 s under load) as the wall time.

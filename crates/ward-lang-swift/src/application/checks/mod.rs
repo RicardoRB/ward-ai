@@ -1,0 +1,231 @@
+//! The declarative checks that only Swift rules use, and the providers a Swift run registers.
+pub mod taint;
+
+use crate::domain::checks::layout::{self, DeploymentTarget};
+use crate::domain::checks::{contents, documentation, redundant};
+use crate::domain::checks::support::{Find, FindCheck, ValueCheck, ValueFind};
+use crate::domain::checks::types::{self, FinalTestCase};
+use crate::domain::checks::expressions::{self, WeakRandom};
+use crate::domain::checks::asynchrony::AsyncWithoutAwait;
+use crate::domain::checks::magic::NoMagicNumbers;
+use crate::domain::checks::sequences::TypesafeArrayInit;
+use crate::domain::checks::scoped::{self, CaptureVariable, HiddenField, UnusedClosureParameter};
+use ward_analysis_engine::domain::check::{UnusedParameterCheck, VariableDistanceCheck};
+use crate::domain::checks::{access, accessors, comments, conditions, declarations, docs, members};
+use std::collections::BTreeMap;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_engine::application::rule::{
+    BodyError, BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider,
+};
+
+/// The checks that report the rule's message at each place one finder returns.
+const FINDERS: &[(&str, Find)] = &[
+    ("swift-unused-definition", whole_run),
+    ("swift-duplicate-imports", declarations::duplicate_imports),
+    (
+        "swift-duplicate-enum-cases",
+        declarations::duplicate_enum_cases,
+    ),
+    ("swift-for-where", declarations::for_where),
+    ("swift-missing-docs", docs::missing_docs),
+    ("swift-doc-summary", documentation::doc_summary),
+    ("swift-unneeded-override", redundant::unneeded_override),
+    ("swift-unneeded-synthesized-initializer", redundant::unneeded_synthesized_initializer),
+    ("swift-generic-type-name", declarations::generic_type_name),
+    (
+        "swift-switch-case-on-newline",
+        members::switch_case_on_newline,
+    ),
+    (
+        "swift-static-over-final-class",
+        members::static_over_final_class,
+    ),
+    ("swift-redundant-sendable", members::redundant_sendable),
+    (
+        "swift-redundant-void-return",
+        members::redundant_void_return,
+    ),
+    (
+        "swift-duplicate-conditions",
+        conditions::duplicate_conditions,
+    ),
+    (
+        "swift-duplicated-dictionary-key",
+        conditions::duplicated_dictionary_key,
+    ),
+    (
+        "swift-blanket-disable-command",
+        conditions::blanket_disable_command,
+    ),
+    ("swift-explicit-acl", access::explicit_acl),
+    ("swift-let-var-whitespace", access::let_var_whitespace),
+    ("swift-implicit-return", types::implicit_return),
+    (
+        "swift-nsobject-prefer-isequal",
+        types::nsobject_prefer_isequal,
+    ),
+    ("swift-sorted-enum-cases", layout::sorted_enum_cases),
+    ("swift-right-curly", layout::right_curly),
+    (
+        "swift-closure-parameter-position",
+        layout::closure_parameter_position,
+    ),
+    (
+        "swift-anonymous-argument-in-multiline-closure",
+        expressions::anonymous_argument,
+    ),
+    (
+        "swift-void-function-in-ternary",
+        expressions::void_function_in_ternary,
+    ),
+    ("swift-unused-setter-value", accessors::unused_setter_value),
+    ("swift-valid-ibinspectable", accessors::valid_ibinspectable),
+    ("swift-orphaned-doc-comment", comments::orphaned_doc_comment),
+    ("swift-parameter-alignment", layout::parameter_alignment),
+];
+
+/// The finders whose message names a value, with the placeholder that stands for it.
+const VALUE_FINDERS: &[(&str, &str, ValueFind)] = &[
+    ("swift-constructor-group", "{value}", documentation::constructor_group),
+    ("swift-import-sort", "{value}", documentation::import_sort),
+    ("swift-javadoc-method", "{value}", documentation::javadoc_method),
+    ("swift-type-contents-order", "{kind}", contents::type_contents_order),
+];
+
+/// `swift-unused-definition` reads every file's summary in the whole-run symbols pass, so over one
+/// file it finds nothing.
+fn whole_run(_root: &SyntaxNode) -> Vec<Span> {
+    Vec::new()
+}
+
+fn value_finder(mark: &'static str, find: ValueFind) -> CheckFactory {
+    CheckFactory::new(move |body| Ok(BuiltCheck::Unit(Box::new(ValueCheck::new(body.required("message")?, mark, find)))))
+}
+
+fn finder(find: Find) -> CheckFactory {
+    CheckFactory::new(move |body| {
+        Ok(BuiltCheck::Unit(Box::new(FindCheck::new(
+            body.required("message")?,
+            find,
+        ))))
+    })
+}
+
+/// The checks of the Swift module.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SwiftCheckProvider;
+
+impl CheckProvider for SwiftCheckProvider {
+    fn name(&self) -> &str {
+        "swift"
+    }
+
+    fn checks(&self) -> BTreeMap<String, CheckFactory> {
+        let mut checks: BTreeMap<String, CheckFactory> = FINDERS
+            .iter()
+            .map(|(name, find)| ((*name).to_owned(), finder(*find)))
+            .chain(VALUE_FINDERS.iter().map(|(name, mark, find)| ((*name).to_owned(), value_finder(mark, *find))))
+            .collect();
+        checks.insert(
+            "swift-final-test-case".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Project(Box::new(FinalTestCase { message })))
+            }),
+        );
+        checks.insert(
+            "swift-unused-parameter".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(UnusedParameterCheck::new(message, scoped::plain_function))))
+            }),
+        );
+        checks.insert(
+            "swift-unused-closure-parameter".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(UnusedClosureParameter { message })))
+            }),
+        );
+        checks.insert(
+            "swift-async-without-await".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Project(Box::new(AsyncWithoutAwait { message })))
+            }),
+        );
+        checks.insert(
+            "swift-no-magic-numbers".to_owned(),
+            CheckFactory::new(|body| {
+                let mut ignore = Vec::new();
+                for entry in body.optional_strings("ignore-numbers")? {
+                    let number = entry.parse::<f64>().map_err(|_| BodyError::Invalid(format!("'ignore-numbers' entry '{entry}' is not a number")))?;
+                    ignore.push(number);
+                }
+                let parents = body.optional_strings("test-parent-classes")?;
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(NoMagicNumbers::new(&ignore, parents, message))))
+            }),
+        );
+        checks.insert(
+            "swift-typesafe-array-init".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(TypesafeArrayInit { message })))
+            }),
+        );
+        checks.insert(
+            "swift-hidden-field".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(HiddenField { message })))
+            }),
+        );
+        checks.insert(
+            "swift-capture-variable".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(CaptureVariable { message })))
+            }),
+        );
+        checks.insert(
+            "swift-variable-distance".to_owned(),
+            CheckFactory::new(|body| {
+                let max = body.integer("max")?;
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(VariableDistanceCheck::new(max, message))))
+            }),
+        );
+        checks.insert(
+            "swift-weak-random".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                Ok(BuiltCheck::Unit(Box::new(WeakRandom { message })))
+            }),
+        );
+        checks.insert(
+            "swift-deployment-target".to_owned(),
+            CheckFactory::new(|body| {
+                let message = body.required("message")?;
+                let mut targets = BTreeMap::new();
+                for platform in ["iOS", "macOS", "tvOS", "watchOS"] {
+                    let key = format!("{}-deployment-target", platform.to_lowercase());
+                    if let Some(value) = body.string(&key)? {
+                        targets.insert(platform.to_owned(), value);
+                    }
+                }
+                Ok(BuiltCheck::Unit(Box::new(DeploymentTarget {
+                    message,
+                    targets,
+                })))
+            }),
+        );
+        checks
+    }
+}
+
+/// Every provider a run over Swift files registers: the shared checks, then the Swift ones.
+#[must_use]
+pub fn swift_providers() -> Vec<Box<dyn CheckProvider>> {
+    vec![Box::new(CoreCheckProvider), Box::new(SwiftCheckProvider), Box::new(taint::swift_taint_provider())]
+}

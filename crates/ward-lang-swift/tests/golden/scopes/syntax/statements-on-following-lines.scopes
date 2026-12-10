@@ -1,0 +1,53 @@
+module
+  class Cache @1:13
+  class @1:1
+    constant request @2:9
+    variable owner @3:14
+    variable name @4:9
+    function load @10:10
+    function check @19:10
+    block @4:22
+    function @6:5
+      parameter request @6:10
+      block @6:28
+    function @10:5
+      block @10:24
+        constant total @11:13
+        constant value @13:13
+        lambda @15:25 open
+    function @19:5
+      block @19:18
+        block @20:9
+          lambda @20:34 open
+          block @20:50
+        block @23:9
+          constant next @23:19
+          block @23:42
+        block @26:9
+          variable item @26:13
+          block @26:46
+references
+  4:24 request read -> class constant request @2:9
+  7:24 request read -> function parameter request @6:10
+  11:13 total write -> block constant total @11:13
+  11:21 request read -> class constant request @2:9
+  12:15 request read -> class constant request @2:9
+  13:13 value write -> block constant value @13:13
+  13:21 total read -> block constant total @11:13
+  14:10 owner read -> class variable owner @3:14
+  15:10 value read -> block constant value @13:13
+  15:27 print read -> unresolved open
+  15:33 $0 read -> unresolved open
+  16:16 value read -> block constant value @13:13
+  20:12 items read -> unresolved
+  20:36 $0 read -> unresolved open
+  21:13 print read -> unresolved
+  23:19 next write -> block constant next @23:19
+  23:26 iterator read -> unresolved
+  24:13 print read -> unresolved
+  24:19 next read -> block constant next @23:19
+  26:13 item write -> block variable item @26:13
+  26:21 items read -> unresolved
+  26:33 item read -> block variable item @26:13
+  27:13 print read -> unresolved
+  27:19 item read -> block variable item @26:13

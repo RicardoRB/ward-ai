@@ -1,0 +1,4 @@
+== Base#describe(0)
+graph Base#describe(0)
+B0 [expression@2] -> B1
+B1 [exit]

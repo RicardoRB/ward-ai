@@ -48,8 +48,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Use the runtime required by your project. This is not required by
-      # the Ward native binary itself.
+      # Use the runtime required by your project. The Ward binary itself
+      # needs no runtime.
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -347,9 +347,9 @@ build. Add a `branches` pipeline for pushes when quality gates should run outsid
   local checks, while `pre-push` is the cumulative local tier. Existing hand-authored configurations
   may still select multiple profiles, such as `default,ci`, when needed.
 - **Gate evaluation:** all selected gates run and the job gets one verdict. Add `--fail-fast` to stop
-  at the first failure. Set `WARD_JOBS: auto` in the job's `env`, or pass `--jobs auto`, to run the
-  checks that only read the sources next to the build and to analyze the files of the `ward` check
-  on every processor; see [Parallel checks](/commands/check/#parallel-checks).
+  at the first failure. The `ward` check analyzes its files on every processor by default; on a small
+  runner, set `WARD_JOBS` in the job's `env` to a lower number to use less memory; see
+  [Parallel analysis](/commands/check/#parallel-analysis).
 - **Exit codes:** `0` means all selected gates passed, `1` means a gate failed, and `2` means Ward
   could not run, for example because of invalid configuration. Non-zero exits fail the CI step.
 - **Reports:** `--format json` writes only the [JSON report](/reference/json-output/) to stdout, so it
@@ -382,8 +382,8 @@ code findings:
 | Every run downloads the vulnerability databases again | The cache is saved only when the job succeeds, and a gate failed | Restore and save `.ward/cache/vulnerabilities` in separate steps and run the save step on failure (`if: always()`) |
 | A gate reports `UNAVAILABLE` | Its tool is not installed on the runner | Install the tool in an earlier step; Ward never installs tools |
 
-Install Ward with the verified installer rather than building it from source in CI: the native
-binary needs no JDK and starts faster.
+Install Ward with the verified installer rather than building it from source in CI: the release
+binary needs no Rust toolchain and installs in seconds.
 
 ## Missing tools and JDK mismatch
 

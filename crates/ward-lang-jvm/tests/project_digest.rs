@@ -1,0 +1,62 @@
+//! The project digest of the Java and Kotlin type facts, which the cache key of every file that
+//! reads another file's declarations holds (#1201): it changes with a declaration and stays with an
+//! edit inside a method body.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::port::{LanguageFrontend, TypeFacts};
+use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_frontend::infrastructure::kotlin::KotlinFrontend;
+use ward_lang_jvm::domain::types::{JavaTypeFacts, JvmLibrary, KotlinTypeFacts};
+
+/// A library with no class: the digest reads only the project's own declarations.
+struct NoLibrary;
+
+impl JvmLibrary for NoLibrary {
+    fn class_bytes(&self, _: &str) -> Option<Vec<u8>> {
+        None
+    }
+
+    fn exists(&self, _: &str) -> bool {
+        false
+    }
+}
+
+fn trees(frontend: &dyn LanguageFrontend, language: AnalysisLanguage, path: &str, text: &str) -> BTreeMap<String, SyntaxNode> {
+    let unit = SourceUnit::new(path, language, text).expect("unit");
+    BTreeMap::from([(path.to_owned(), frontend.parse(&unit).tree)])
+}
+
+fn java_digest(text: &str) -> String {
+    let java = trees(&JavaFrontend, AnalysisLanguage::Java, "src/shop/Cart.java", text);
+    JavaTypeFacts::new(Arc::new(NoLibrary), Arc::new(KotlinFrontend)).of(java, &BTreeMap::new()).project_digest()
+}
+
+fn kotlin_digest(text: &str) -> String {
+    let kotlin = trees(&KotlinFrontend, AnalysisLanguage::Kotlin, "src/shop/Cart.kt", text);
+    KotlinTypeFacts::new(Arc::new(NoLibrary), Arc::new(JavaFrontend)).of(kotlin, &BTreeMap::new()).project_digest()
+}
+
+#[test]
+fn the_java_project_digest_changes_with_a_declaration_and_not_with_a_body() {
+    let base = java_digest("package shop;\nclass Cart {\n  int total() { return 1; }\n}\n");
+    assert!(!base.is_empty());
+    assert_eq!(java_digest("package shop;\nclass Cart {\n  int total() { return 2; }\n}\n"), base, "a body edit");
+    assert_ne!(java_digest("package shop;\nclass Cart {\n  long total() { return 1; }\n}\n"), base, "a return type");
+    assert_ne!(java_digest("package shop;\nclass Cart {\n  int total() { return 1; }\n  int size;\n}\n"), base, "a field");
+}
+
+#[test]
+fn the_kotlin_project_digest_changes_with_a_declaration_and_not_with_a_body() {
+    let base = kotlin_digest("package shop\nclass Cart {\n  fun total(): Int { return 1 }\n}\n");
+    assert!(!base.is_empty());
+    assert_eq!(kotlin_digest("package shop\nclass Cart {\n  fun total(): Int { return 2 }\n}\n"), base, "a body edit");
+    assert_ne!(kotlin_digest("package shop\nclass Cart {\n  fun total(): Long { return 1 }\n}\n"), base, "a return type");
+}
+
+#[test]
+fn facts_that_know_no_project_have_an_empty_digest() {
+    assert_eq!(JavaTypeFacts::new(Arc::new(NoLibrary), Arc::new(KotlinFrontend)).project_digest(), "");
+    assert_eq!(KotlinTypeFacts::new(Arc::new(NoLibrary), Arc::new(JavaFrontend)).project_digest(), "");
+}

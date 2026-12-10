@@ -22,3 +22,11 @@ ward_format = false
 # Fixtures are the inputs of tests and stay byte for byte as written.
 [**/src/test/resources/**]
 ward_format = false
+
+# The shared test data of the repository: fixtures, catalogs, corpora manifests and reports.
+[testdata/**]
+ward_format = false
+
+# The same holds for the fixtures and goldens of the Rust crates.
+[crates/*/tests/{fixtures,golden}/**]
+ward_format = false

@@ -1,0 +1,11 @@
+module
+  constant bar @1:5
+  constant sum @2:5
+  lambda @1:35 open
+references
+  1:5 bar write -> module constant bar @1:5
+  1:11 values read -> unresolved
+  1:37 $0 read -> unresolved open
+  1:37 $0 write -> unresolved open
+  2:5 sum write -> module constant sum @2:5
+  2:11 values read -> unresolved

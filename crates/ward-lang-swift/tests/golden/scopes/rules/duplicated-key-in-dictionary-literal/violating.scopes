@@ -1,0 +1,26 @@
+module
+  constant a @1:5
+  constant b @2:5
+  constant c @3:5
+  constant d @4:5
+  constant e @5:5
+  constant f @6:5
+  constant g @7:5
+  constant h @8:5
+references
+  1:5 a write -> module constant a @1:5
+  2:5 b write -> module constant b @2:5
+  3:5 c write -> module constant c @3:5
+  3:10 foo read -> unresolved
+  3:20 bar read -> unresolved
+  3:30 baz read -> unresolved
+  3:40 foo read -> unresolved
+  3:50 zaz read -> unresolved
+  4:5 d write -> module constant d @4:5
+  5:5 e write -> module constant e @5:5
+  6:5 f write -> module constant f @6:5
+  7:5 g write -> module constant g @7:5
+  8:5 h write -> module constant h @8:5
+  8:9 HTTPHeaders read -> unresolved
+  8:22 name read -> unresolved
+  8:33 name read -> unresolved
