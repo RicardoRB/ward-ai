@@ -1,0 +1,799 @@
+//! The program and its statements.
+
+use super::builder::{B, ch, field, named};
+use super::node::{J, r};
+use tree_sitter::Node;
+
+fn statement(inner: J) -> J {
+    r("statement", vec![inner])
+}
+
+impl B<'_, '_> {
+    /// `program`: `HashBangLine? sourceElements? EOF`.
+    pub(super) fn program(&self, root: Node) -> J {
+        let mut children = Vec::new();
+        let mut items = Vec::new();
+        for c in ch(root) {
+            if c.kind() == "hash_bang_line" {
+                children.push(self.tk("HashBangLine", c.start_byte(), c.end_byte()));
+            } else {
+                items.push(c);
+            }
+        }
+        if !items.is_empty() {
+            children.push(self.source_elements(&items));
+        }
+        children.push(J::T(self.eof_tok()));
+        r("program", children)
+    }
+
+    /// `sourceElements`: one `sourceElement` per statement.
+    pub(super) fn source_elements(&self, items: &[Node]) -> J {
+        r(
+            "sourceElements",
+            items.iter().map(|n| self.source_element(*n)).collect(),
+        )
+    }
+
+    fn source_element(&self, n: Node) -> J {
+        if self.ts() && n.kind() == "export_statement" && self.export_prefix(n) {
+            let parts = ch(n);
+            let export = parts.iter().find(|c| c.kind() == "export").copied();
+            let decl = field(n, "declaration");
+            if let (Some(export), Some(decl)) = (export, decl) {
+                return r(
+                    "sourceElement",
+                    vec![self.lit(export), self.statement(decl)],
+                );
+            }
+        }
+        r("sourceElement", vec![self.statement(n)])
+    }
+
+    /// Whether the `export` of a top-level statement is the prefix of `sourceElement`.
+    fn export_prefix(&self, n: Node) -> bool {
+        let parts = ch(n);
+        let decorated = parts.first().is_some_and(|c| c.kind() == "decorator");
+        !decorated
+            && field(n, "declaration").is_some()
+            && !parts
+                .iter()
+                .any(|c| matches!(c.kind(), "default" | "*" | "export_clause"))
+    }
+
+    /// `statementList`.
+    pub(super) fn statement_list(&self, items: &[Node]) -> J {
+        r(
+            "statementList",
+            items.iter().map(|n| self.statement(*n)).collect(),
+        )
+    }
+
+    /// `block`: `'{' statementList? '}'`.
+    pub(super) fn block(&self, n: Node) -> J {
+        let parts = ch(n);
+        let mut children = vec![self.lit(parts[0])];
+        let inner = &parts[1..parts.len().saturating_sub(1)];
+        if !inner.is_empty() {
+            children.push(self.statement_list(inner));
+        }
+        if parts.len() > 1 {
+            children.push(self.lit(parts[parts.len() - 1]));
+        }
+        r("block", children)
+    }
+
+    /// `eos` at the end of statement `n`: its `;`, the end of the file, or nothing.
+    pub(super) fn eos(&self, n: Node) -> J {
+        let last = ch(n).into_iter().last();
+        if let Some(semi) = last.filter(|c| self.is_semicolon(*c))
+            && !self.consumed.borrow().contains(&semi.start_byte())
+        {
+            return r("eos", vec![self.lit(semi)]);
+        }
+        self.eos_at(n.end_byte())
+    }
+
+    /// An `eos` that matched no `;` at `byte`: the end of the file, or an empty rule.
+    pub(super) fn eos_at(&self, byte: usize) -> J {
+        let i = self.leaves.partition_point(|&(s, _)| s < byte);
+        if i >= self.leaves.len() {
+            r("eos", vec![J::T(self.eof_tok())])
+        } else {
+            self.empty("eos", byte)
+        }
+    }
+
+    /// The `;` that ends `n`, if any, as an optional token.
+    pub(super) fn semi(&self, n: Node) -> Option<J> {
+        ch(n)
+            .into_iter()
+            .last()
+            .filter(|c| self.is_semicolon(*c) && !self.consumed.borrow().contains(&c.start_byte()))
+            .map(|c| self.lit(c))
+    }
+
+    /// Whether `c` is a `;` of the source, not one a repair put in the parse text (see
+    /// `separate_call_from_block`).
+    fn is_semicolon(&self, c: Node) -> bool {
+        c.kind() == ";" && self.src.text(c) == ";"
+    }
+
+    /// `statement`.
+    pub(super) fn statement(&self, n: Node) -> J {
+        match n.kind() {
+            "statement_block" => statement(self.block(n)),
+            "expression_statement" => self.expression_statement(n),
+            "lexical_declaration" | "variable_declaration" => {
+                statement(self.variable_statement(n, None))
+            }
+            "if_statement" => statement(self.if_statement(n)),
+            "for_statement" => statement(self.for_statement(n)),
+            "for_in_statement" => statement(self.for_in_statement(n)),
+            "while_statement" => statement(self.while_statement(n)),
+            "do_statement" => statement(self.do_statement(n)),
+            "return_statement" => statement(self.keyword_statement(n, "returnStatement")),
+            "throw_statement" => statement(self.keyword_statement(n, "throwStatement")),
+            "break_statement" => statement(self.jump(n, "breakStatement")),
+            "continue_statement" => statement(self.jump(n, "continueStatement")),
+            "debugger_statement" => {
+                let parts = ch(n);
+                statement(r(
+                    "debuggerStatement",
+                    vec![self.lit(parts[0]), self.eos(n)],
+                ))
+            }
+            "empty_statement" => statement(r("emptyStatement_", vec![self.lit(n)])),
+            "using_declaration" => statement(self.js_using(n)),
+            "labeled_statement" => statement(self.labelled(n)),
+            "switch_statement" => statement(self.switch_statement(n)),
+            "try_statement" => statement(self.try_statement(n)),
+            "with_statement" => statement(self.with_statement(n)),
+            "import_statement" => statement(self.import_statement(n)),
+            "export_statement" => self.export_statement(n),
+            "function_declaration" | "generator_function_declaration" => {
+                statement(self.function_declaration(n, false))
+            }
+            "function_signature" => statement(self.function_declaration(n, false)),
+            "class_declaration" | "abstract_class_declaration" => {
+                statement(self.class_declaration(n, &[]))
+            }
+            "interface_declaration" => statement(self.interface_declaration(n, None)),
+            "type_alias_declaration" => statement(self.type_alias(n, None)),
+            "enum_declaration" => statement(self.enum_declaration(n, &[])),
+            "internal_module" | "module" => statement(self.namespace(n, None)),
+            "ambient_declaration" => self.ambient(n),
+            "expression" => self.expression_statement(n),
+            _ => statement(self.expression_statement_of(n, None)),
+        }
+    }
+
+    fn expression_statement(&self, n: Node) -> J {
+        let parts = ch(n);
+        let Some(e) = parts.first().copied() else {
+            return statement(r("expressionStatement", Vec::new()));
+        };
+        if matches!(e.kind(), "internal_module" | "module") {
+            return statement(self.namespace(e, None));
+        }
+        if self.ts()
+            && e.kind() == "assignment_expression"
+            && let Some(left) =
+            field(e, "left").filter(|l| matches!(l.kind(), "array_pattern" | "object_pattern"))
+        {
+            return statement(self.binding_statement(n, e, left));
+        }
+        if let Some(using) = self.using_declaration(n, e) {
+            return statement(using);
+        }
+        if self.ts() && e.kind() == "yield_expression" {
+            // `yield x;` is a statement of its own.
+            return statement(self.yield_as_statement(n, e));
+        }
+        statement(self.expression_statement_of(e, Some(n)))
+    }
+
+    /// `using x = a, y = b;` and `await using x = a;`, which tree-sitter reads as an assignment
+    /// that starts with `using`: `usingDeclaration`.
+    fn using_declaration(&self, stmt: Node, e: Node) -> Option<J> {
+        let (awaited, inner) = if e.kind() == "await_expression" {
+            (ch(e).first().copied(), named(e).first().copied()?)
+        } else {
+            (None, e)
+        };
+        let assignments = if inner.kind() == "sequence_expression" {
+            named(inner)
+        } else {
+            vec![inner]
+        };
+        let first = assignments.first()?;
+        let using = first
+            .child(0)
+            .filter(|c| c.kind() == "using" && first.kind() == "assignment_expression")?;
+        if !assignments
+            .iter()
+            .all(|a| a.kind() == "assignment_expression")
+        {
+            return None;
+        }
+        let mut children = Vec::new();
+        children.extend(awaited.map(|a| self.lit(a)));
+        children.push(self.lit(using));
+        let mut list = Vec::new();
+        for c in ch(inner) {
+            if c.kind() == "," && inner.kind() == "sequence_expression" {
+                list.push(self.lit(c));
+            }
+        }
+        let mut declarations = Vec::new();
+        for a in &assignments {
+            let mut vd = Vec::new();
+            if let Some(left) = field(*a, "left") {
+                vd.push(self.identifier_or_keyword(left));
+            }
+            if let Some(eq) = ch(*a).into_iter().find(|c| c.kind() == "=") {
+                vd.push(self.lit(eq));
+            }
+            if let Some(right) = field(*a, "right") {
+                vd.push(self.expr(right));
+            }
+            declarations.push(r("variableDeclaration", vd));
+        }
+        let mut commas = list.into_iter();
+        let mut joined = Vec::new();
+        for (i, d) in declarations.into_iter().enumerate() {
+            if i > 0 {
+                joined.extend(commas.next());
+            }
+            joined.push(d);
+        }
+        children.push(r("variableDeclarationList", joined));
+        children.push(self.eos(stmt));
+        Some(r("usingDeclaration", children))
+    }
+
+    /// `usingDeclaration` of JavaScript: `Await? identifier variableDeclaration (',' ...)* eos`.
+    fn js_using(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "await" | "," => children.push(self.lit(c)),
+                "using" => children.push(r(
+                    "identifier",
+                    vec![self.tk("Identifier", c.start_byte(), c.end_byte())],
+                )),
+                "variable_declarator" => children.push(self.variable_declaration(c)),
+                _ => {}
+            }
+        }
+        children.push(self.eos(n));
+        r("usingDeclaration", children)
+    }
+
+    /// `[a, b] = c;`: the first alternative of `variableStatement`.
+    fn binding_statement(&self, stmt: Node, e: Node, left: Node) -> J {
+        let pattern = if left.kind() == "array_pattern" {
+            self.array_literal(left)
+        } else {
+            self.object_literal(left)
+        };
+        let mut children = vec![r("bindingPattern", vec![pattern])];
+        let mut init = Vec::new();
+        if let Some(eq) = ch(e).into_iter().find(|c| c.kind() == "=") {
+            init.push(self.lit(eq));
+        }
+        if let Some(v) = field(e, "right") {
+            init.push(self.expr(v));
+        }
+        children.push(r("initializer", init));
+        children.extend(self.semi(stmt));
+        r("variableStatement", children)
+    }
+
+    fn expression_statement_of(&self, e: Node, stmt: Option<Node>) -> J {
+        let mut children = vec![self.seq(e)];
+        let holder = stmt.unwrap_or(e);
+        if self.ts() {
+            children.extend(self.semi(holder));
+        } else {
+            children.push(self.eos(holder));
+        }
+        r("expressionStatement", children)
+    }
+
+    fn yield_as_statement(&self, stmt: Node, e: Node) -> J {
+        let parts = ch(e);
+        let (mut children, i) = self.yield_keyword(&parts);
+        if let Some(x) = parts.get(i).filter(|c| c.is_named()) {
+            children.push(self.seq(*x));
+        }
+        children.push(self.eos(stmt));
+        r("yieldStatement", children)
+    }
+
+    /// `variableStatement`. `declare` is the `declare` of an ambient declaration.
+    pub(super) fn variable_statement(&self, n: Node, declare: Option<Node>) -> J {
+        let parts = ch(n);
+        let modifier = parts
+            .iter()
+            .find(|c| matches!(c.kind(), "var" | "let" | "const"))
+            .copied();
+        let mut children = Vec::new();
+        if let Some(d) = declare {
+            children.push(self.lit(d));
+        }
+        let mut list = Vec::new();
+        if !self.ts() {
+            if let Some(m) = modifier {
+                list.push(self.var_modifier(m));
+            }
+        } else if let Some(m) = modifier {
+            children.push(self.var_modifier(m));
+        }
+        for c in &parts {
+            match c.kind() {
+                "," => list.push(self.lit(*c)),
+                "variable_declarator" => list.push(self.variable_declaration(*c)),
+                _ => {}
+            }
+        }
+        children.push(r("variableDeclarationList", list));
+        if self.ts() {
+            children.extend(self.semi(n));
+        } else {
+            children.push(self.eos(n));
+        }
+        r("variableStatement", children)
+    }
+
+    /// `varModifier`.
+    pub(super) fn var_modifier(&self, m: Node) -> J {
+        if !self.ts() && m.kind() == "let" {
+            let kind = if self.strict_words.contains(&m.start_byte()) {
+                "StrictLet"
+            } else {
+                "NonStrictLet"
+            };
+            return r(
+                "varModifier",
+                vec![r("let_", vec![self.tk(kind, m.start_byte(), m.end_byte())])],
+            );
+        }
+        r("varModifier", vec![self.lit(m)])
+    }
+
+    /// `variableDeclaration`.
+    pub(super) fn variable_declaration(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "!" | "=" => children.push(self.lit(c)),
+                "type_annotation" => children.push(self.type_annotation(c)),
+                _ if field(n, "name") == Some(c) => {
+                    if !self.ts() {
+                        children.push(self.assignable(c));
+                    } else {
+                        children.push(match c.kind() {
+                            "array_pattern" => self.array_literal(c),
+                            "object_pattern" => self.object_literal(c),
+                            _ => self.identifier_or_keyword(c),
+                        });
+                    }
+                }
+                _ if field(n, "value") == Some(c) => {
+                    // `= <T>(x: T) => x`: the rule takes the type parameters itself.
+                    let generic = self.ts()
+                        && c.kind() == "arrow_function"
+                        && field(c, "type_parameters").is_some();
+                    if generic {
+                        if let Some(tp) = field(c, "type_parameters") {
+                            children.push(self.type_parameters(tp));
+                        }
+                        children.push(r(
+                            "singleExpression",
+                            vec![self.anonymous_function_without_type_parameters(c)],
+                        ));
+                    } else if let Some(cast) = self.ts().then(|| leading_cast(c)).flatten() {
+                        children.extend(self.cast_initializer(c, cast));
+                    } else {
+                        children.push(self.expr(c));
+                    }
+                }
+                _ => {}
+            }
+        }
+        r("variableDeclaration", children)
+    }
+
+    /// `= <T>value`: when every type of the cast is a plain name the rule reads it as its type
+    /// parameters, and the expression after it whole.
+    fn cast_initializer(&self, value: Node, cast: Node) -> Vec<J> {
+        let mut items = std::collections::VecDeque::new();
+        self.flat(value, &mut items);
+        items.pop_front();
+        let parts = ch(ch(cast)[0]);
+        let mut list = Vec::new();
+        for c in &parts[1..parts.len() - 1] {
+            if c.kind() == "," {
+                list.push(self.lit(*c));
+            } else {
+                let word = self.word(c.start_byte(), c.end_byte());
+                list.push(r("typeParameter", vec![r("identifier", vec![word])]));
+            }
+        }
+        let parameters = r(
+            "typeParameters",
+            vec![
+                self.lit(parts[0]),
+                r("typeParameterList", list),
+                self.lit(parts[parts.len() - 1]),
+            ],
+        );
+        vec![parameters, self.climb_all(&mut items)]
+    }
+
+    fn if_statement(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "if" => children.push(self.lit(c)),
+                "parenthesized_expression" => children.extend(self.paren_seq(c)),
+                "else_clause" => {
+                    let parts = ch(c);
+                    children.push(self.lit(parts[0]));
+                    if let Some(s) = parts.get(1) {
+                        children.push(self.statement(*s));
+                    }
+                }
+                _ if c.is_named() => children.push(self.statement(c)),
+                _ => {}
+            }
+        }
+        r("ifStatement", children)
+    }
+
+    /// `'(' expressionSequence ')'` of a statement header.
+    pub(super) fn paren_seq(&self, n: Node) -> Vec<J> {
+        let mut v = Vec::new();
+        for c in ch(n) {
+            if c.is_named() {
+                v.push(self.seq(c));
+            } else {
+                v.push(self.lit(c));
+            }
+        }
+        v
+    }
+
+    fn while_statement(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "while" => children.push(self.lit(c)),
+                "parenthesized_expression" => children.extend(self.paren_seq(c)),
+                _ if c.is_named() => children.push(self.statement(c)),
+                _ => {}
+            }
+        }
+        r("iterationStatement", children)
+    }
+
+    fn do_statement(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "do" | "while" => children.push(self.lit(c)),
+                "parenthesized_expression" => children.extend(self.paren_seq(c)),
+                ";" => {}
+                _ if c.is_named() => children.push(self.statement(c)),
+                _ => {}
+            }
+        }
+        children.push(self.eos(n));
+        r("iterationStatement", children)
+    }
+
+    fn for_statement(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        let init = field(n, "initializer");
+        for c in ch(n) {
+            match c.kind() {
+                "for" | "(" | ")" | ";" => children.push(self.lit(c)),
+                "lexical_declaration" | "variable_declaration" if Some(c) == init => {
+                    children.push(self.for_declarations(c));
+                    if let Some(semi) = ch(c).into_iter().last().filter(|x| x.kind() == ";") {
+                        children.push(self.lit(semi));
+                    }
+                }
+                "expression_statement" => {
+                    let parts = ch(c);
+                    if let Some(e) = parts.first().filter(|x| x.is_named()) {
+                        children.push(self.seq(*e));
+                    }
+                    if let Some(semi) = parts.last().filter(|x| x.kind() == ";") {
+                        children.push(self.lit(*semi));
+                    }
+                }
+                "empty_statement" => children.push(self.lit(c)),
+                _ if field(n, "body") == Some(c) => children.push(self.statement(c)),
+                _ if c.is_named() => children.push(self.seq(c)),
+                _ => {}
+            }
+        }
+        r("iterationStatement", children)
+    }
+
+    /// The declarations of a classic for loop: `forVariableDeclarationList` (TypeScript) or
+    /// `variableDeclarationList` (JavaScript).
+    fn for_declarations(&self, n: Node) -> J {
+        let mut list = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "var" | "let" | "const" => list.push(self.var_modifier(c)),
+                "," => list.push(self.lit(c)),
+                "variable_declarator" => list.push(self.variable_declaration(c)),
+                _ => {}
+            }
+        }
+        r(
+            if self.ts() {
+                "forVariableDeclarationList"
+            } else {
+                "variableDeclarationList"
+            },
+            list,
+        )
+    }
+
+    fn for_in_statement(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        let kind = field(n, "kind");
+        let left = field(n, "left");
+        for c in ch(n) {
+            match c.kind() {
+                "for" | "(" | ")" | "await" | "in" | "of" => children.push(self.lit(c)),
+                _ if Some(c) == kind => {}
+                _ if Some(c) == left => match kind {
+                    Some(k) if self.ts() && names_only(c) => {
+                        children.push(self.keyword_index(k, c));
+                    }
+                    Some(k) => {
+                        let decl_name = match c.kind() {
+                            _ if !self.ts() => self.assignable(c),
+                            "array_pattern" => self.array_literal(c),
+                            "object_pattern" => self.object_literal(c),
+                            _ => self.identifier_or_keyword(c),
+                        };
+                        children.push(r(
+                            "singleVariableDeclaration",
+                            vec![
+                                self.var_modifier(k),
+                                r("variableDeclaration", vec![decl_name]),
+                            ],
+                        ));
+                    }
+                    None => children.push(self.pattern_expr_or_target(c)),
+                },
+                _ if field(n, "body") == Some(c) => children.push(self.statement(c)),
+                _ if field(n, "right") == Some(c) => children.push(self.seq(c)),
+                _ => {}
+            }
+        }
+        r("iterationStatement", children)
+    }
+
+    /// `const [a, b]` before `of` or `in` in TypeScript: the ANTLR grammar tries the expression
+    /// first, and reads the keyword indexed by the names, `singleExpression '[' expressionSequence
+    /// ']'`.
+    fn keyword_index(&self, keyword: Node, pattern: Node) -> J {
+        let mut children = vec![r("singleExpression", vec![self.identifier_name(keyword)])];
+        let mut names = Vec::new();
+        for c in ch(pattern) {
+            match c.kind() {
+                "[" | "]" if !names.is_empty() => {
+                    children.push(r("expressionSequence", std::mem::take(&mut names)));
+                    children.push(self.lit(c));
+                }
+                "[" | "]" => children.push(self.lit(c)),
+                "," => names.push(self.lit(c)),
+                _ => names.push(r("singleExpression", vec![self.identifier_name(c)])),
+            }
+        }
+        r("singleExpression", children)
+    }
+
+    fn pattern_expr_or_target(&self, n: Node) -> J {
+        match n.kind() {
+            "array_pattern" => r("singleExpression", vec![self.array_literal(n)]),
+            "object_pattern" => r("singleExpression", vec![self.object_literal(n)]),
+            _ => self.expr(n),
+        }
+    }
+
+    /// `return`, `throw`: a keyword, an optional expression sequence and `eos`.
+    fn keyword_statement(&self, n: Node, kind: &'static str) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                ";" => {}
+                _ if c.is_named() => children.push(self.seq(c)),
+                _ => children.push(self.lit(c)),
+            }
+        }
+        children.push(self.eos(n));
+        r(kind, children)
+    }
+
+    fn jump(&self, n: Node, kind: &'static str) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                ";" => {}
+                "statement_identifier" => children.push(self.identifier(c)),
+                _ => children.push(self.lit(c)),
+            }
+        }
+        children.push(self.eos(n));
+        r(kind, children)
+    }
+
+    fn labelled(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                ":" => children.push(self.lit(c)),
+                "statement_identifier" => children.push(self.identifier(c)),
+                _ if c.is_named() => children.push(self.statement(c)),
+                _ => {}
+            }
+        }
+        r("labelledStatement", children)
+    }
+
+    fn switch_statement(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "switch" => children.push(self.lit(c)),
+                "parenthesized_expression" => children.extend(self.paren_seq(c)),
+                "switch_body" => children.push(self.case_block(c)),
+                _ => {}
+            }
+        }
+        r("switchStatement", children)
+    }
+
+    fn case_block(&self, n: Node) -> J {
+        let parts = ch(n);
+        let mut children = vec![self.lit(parts[0])];
+        let mut clauses = Vec::new();
+        for c in &parts[1..parts.len() - 1] {
+            if c.kind() == "switch_default" {
+                if !clauses.is_empty() {
+                    children.push(r("caseClauses", std::mem::take(&mut clauses)));
+                }
+                children.push(self.case_clause(*c, "defaultClause"));
+            } else {
+                clauses.push(self.case_clause(*c, "caseClause"));
+            }
+        }
+        if !clauses.is_empty() {
+            children.push(r("caseClauses", clauses));
+        }
+        children.push(self.lit(parts[parts.len() - 1]));
+        r("caseBlock", children)
+    }
+
+    fn case_clause(&self, n: Node, kind: &'static str) -> J {
+        let mut children = Vec::new();
+        let mut body = Vec::new();
+        let value = field(n, "value");
+        let mut seen_colon = false;
+        for c in ch(n) {
+            match c.kind() {
+                "case" | "default" => children.push(self.lit(c)),
+                ":" if !seen_colon => {
+                    seen_colon = true;
+                    children.push(self.lit(c));
+                }
+                _ if Some(c) == value => children.push(self.seq(c)),
+                _ if seen_colon => body.push(c),
+                _ => {}
+            }
+        }
+        if !body.is_empty() {
+            children.push(self.statement_list(&body));
+        }
+        r(kind, children)
+    }
+
+    fn try_statement(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "try" => children.push(self.lit(c)),
+                "statement_block" => children.push(self.block(c)),
+                "catch_clause" => children.push(self.catch_production(c)),
+                "finally_clause" => {
+                    let parts = ch(c);
+                    let mut f = vec![self.lit(parts[0])];
+                    if let Some(b) = parts.get(1) {
+                        f.push(self.block(*b));
+                    }
+                    children.push(r("finallyProduction", f));
+                }
+                _ => {}
+            }
+        }
+        r("tryStatement", children)
+    }
+
+    fn catch_production(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "catch" | "(" | ")" => children.push(self.lit(c)),
+                "statement_block" => children.push(self.block(c)),
+                "type_annotation" => children.push(self.type_annotation(c)),
+                _ if field(n, "parameter") == Some(c) => {
+                    if !self.ts() {
+                        children.push(self.assignable(c));
+                    } else {
+                        children.push(match c.kind() {
+                            "array_pattern" => self.array_literal(c),
+                            "object_pattern" => self.object_literal(c),
+                            _ => self.identifier(c),
+                        });
+                    }
+                }
+                _ => {}
+            }
+        }
+        r("catchProduction", children)
+    }
+
+    fn with_statement(&self, n: Node) -> J {
+        let mut children = Vec::new();
+        for c in ch(n) {
+            match c.kind() {
+                "with" => children.push(self.lit(c)),
+                "parenthesized_expression" => children.extend(self.paren_seq(c)),
+                _ if c.is_named() => children.push(self.statement(c)),
+                _ => {}
+            }
+        }
+        r("withStatement", children)
+    }
+}
+
+/// The `type_assertion` that starts `value`, when each of its types is a plain name.
+fn leading_cast(value: Node) -> Option<Node> {
+    let mut n = value;
+    while n.kind() != "type_assertion" {
+        n = n
+            .child(0)
+            .filter(|c| c.start_byte() == value.start_byte() && c.is_named())?;
+    }
+    let arguments = ch(n)[0];
+    ch(arguments)
+        .iter()
+        .filter(|c| !matches!(c.kind(), "<" | ">" | ","))
+        .all(|c| matches!(c.kind(), "type_identifier" | "predefined_type"))
+        .then_some(n)
+}
+
+/// Whether `pattern` is an array pattern of one or more plain names, with no hole and no trailing
+/// comma.
+fn names_only(pattern: Node) -> bool {
+    let parts = ch(pattern);
+    pattern.kind() == "array_pattern"
+        && parts.len() > 2
+        && parts.len() % 2 == 1
+        && parts[1..parts.len() - 1].iter().enumerate().all(|(i, c)| {
+            if i % 2 == 0 {
+                c.kind() == "identifier"
+            } else {
+                c.kind() == ","
+            }
+        })
+}

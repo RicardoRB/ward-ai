@@ -763,6 +763,8 @@ the other gates.
 
 The gate skips hidden folders, build output (`target`, `build`, `dist`, `node_modules`, `mutants`),
 and Java or Kotlin files under a `src/<set>/resources` folder, which Maven and Gradle never compile.
+It also leaves out [minified JavaScript and TypeScript files](/commands/check/#minified-scripts) and
+lists each one in the report.
 
 Select rules with `rules`. Unknown rule ids and unknown keys are configuration errors:
 
@@ -785,12 +787,13 @@ produce an edge to the file that declares the type, with Java's name lookup orde
 source roots of each Maven and Gradle module from its build file and does not run the build. Types
 from the JDK or from jars produce no edge.
 
-Names in the source are enough for most code. A type that only type inference shows, such as the
-type of a `var`, of a chained call or of a lambda parameter, needs the classpath of the project.
-Name a file that lists the classpath entries with `java-classpath`, relative to the project root.
-The file holds entries separated by the platform path separator or by newlines. Ward reads the file
-and does not write it. A missing or unreadable file is a configuration error that names the key and
-the file:
+A type that only type inference shows, such as the type of a `var`, of a chained call or of a lambda
+parameter, produces no edge.
+
+The type-aware rules need the library types of the project. Name a file that lists the classpath
+entries with `java-classpath`, relative to the project root. The file holds entries separated by the
+platform path separator or by newlines. Ward reads the file and does not write it. A missing or
+unreadable file is a configuration error that names the key and the file:
 
 ```toml
 [checks.ward]
@@ -815,11 +818,9 @@ tasks.register("writeClasspath") {
 }
 ```
 
-Then run `./gradlew writeClasspath` and set `java-classpath = "build/classpath.txt"`. Binding
-resolution uses Eclipse JDT, which is part of the `ward` binary. It parses every Java file on each
-run, so it is slower than the default; the result cache still reuses unchanged results.
+Then run `./gradlew writeClasspath` and set `java-classpath = "build/classpath.txt"`.
 
-The same classpath file gives the type-aware rules their library types. Ward reads the class files
+Ward reads the class files
 of the jars and directories it lists, and the JDK's `lib/modules` image, without starting `javac`
 or any other process; an entry that is missing or unreadable makes its types unknown, not an error.
 It indexes each jar once and keeps the index under `.ward/cache/types/`, named by the SHA-256 of the
@@ -938,7 +939,7 @@ variables, redefinitions and shadowing build on it.
 ## Kotlin structural rules
 
 The `ward` gate runs seven Kotlin structural rules for `.kt` files, including files in Gradle Kotlin
-modules. They read the syntax tree from the ANTLR Kotlin frontend and use the same limits as the
+modules. They read the syntax tree from Ward's Kotlin frontend and use the same limits as the
 Java size and naming rules.
 
 | Rule | Limit or pattern |
@@ -964,7 +965,7 @@ Differences from the Java rules, by construction:
 ## Python structural rules
 
 The `ward` gate runs five Python structural rules for `.py` files. They read the syntax tree from
-the ANTLR Python frontend and use fixed limits. Init selects the Python rules of the preset in
+Ward's Python frontend and use fixed limits. Init selects the Python rules of the preset in
 `ward-rules.toml`.
 
 | Rule | Limit | Severity |
@@ -1073,7 +1074,7 @@ writes no external cycle or independence rule.
 ## Swift structural rules
 
 The `ward` gate runs six Swift structural rules for `.swift` files. They read the syntax tree from
-the ANTLR Swift frontend and use fixed limits. They are the Swift style and lint checks; no external linter gate runs beside them.
+Ward's Swift frontend and use fixed limits. They are the Swift style and lint checks; no external linter gate runs beside them.
 
 | Rule | Limit | Severity |
 |---|---|---|
@@ -1107,10 +1108,7 @@ rules = [
 
 The Swift frontend uses a Ward-owned Swift 5 grammar, not the Tree-sitter grammar. A file with a
 syntax error is not checked by these rules; it is reported as an execution error and the gate does
-not pass. To see which sources the grammar parses, compare your files with the parse report in the
-Ward repository (`ward-lang-swift/src/test/resources/corpus/parse-report.txt`). At the time of
-writing, the parse report lists `func run() async {` (first error at 6:18) and a freestanding macro
-declaration (2:8) as errors; the cause is not analyzed here. Limits are tuned in
+not pass. Limits are tuned in
 [`ward-rules.toml`](/configuration/ward-rules/), as for the Python rules.
 
 ## License gate
@@ -1240,7 +1238,7 @@ modules = ["core", "api"]   # optional: module directories to compare; default e
   class that becomes a struct (reported as `type-now-final`), attributes, `partial` members across
   files, extension blocks, `fixed` buffers, finalizers, explicit interface implementations and
   `const` values. The differences from Microsoft.DotNet.ApiCompat are listed with their reasons in
-  `ward-cli/src/test/resources/parity/dotnet-apicompat-report.txt`.
+  `testdata/parity/dotnet-apicompat-report.txt`.
 - **Execution errors, never a pass.** Not a Git repository, an unknown `base`, no release tag, a
   baseline that has no sources for the project, a syntax error in a source file at either revision
   (the message names the file and the revision), and an `include` prefix that matches no type at

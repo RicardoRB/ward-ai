@@ -1,0 +1,114 @@
+{
+  "6:5-6:25": {
+    "call": {
+      "declaring": {
+        "name": "java.util.concurrent.ExecutorService"
+      },
+      "name": "submit",
+      "params": [
+        {
+          "name": "java.lang.Runnable"
+        }
+      ],
+      "returns": {
+        "name": "java.util.concurrent.Future"
+      }
+    }
+  },
+  "7:5-7:36": {
+    "call": {
+      "declaring": {
+        "name": "java.util.concurrent.CompletableFuture"
+      },
+      "name": "runAsync",
+      "params": [
+        {
+          "name": "java.lang.Runnable"
+        }
+      ],
+      "returns": {
+        "name": "java.util.concurrent.CompletableFuture"
+      }
+    }
+  },
+  "6:30-6:50": {
+    "call": {
+      "declaring": {
+        "name": "java.util.concurrent.ExecutorService"
+      },
+      "name": "submit",
+      "params": [
+        {
+          "name": "java.lang.Runnable"
+        }
+      ],
+      "returns": {
+        "name": "java.util.concurrent.Future"
+      }
+    }
+  },
+  "7:5-7:26": {
+    "call": {
+      "declaring": {
+        "name": "java.util.concurrent.Executor"
+      },
+      "name": "execute",
+      "params": [
+        {
+          "name": "java.lang.Runnable"
+        }
+      ],
+      "returns": {
+        "name": "void"
+      }
+    }
+  },
+  "17:5-21:6": {
+    "call": {
+      "declaring": {
+        "name": "java.util.concurrent.CompletableFuture"
+      },
+      "name": "whenComplete",
+      "params": [],
+      "returns": {
+        "name": "java.util.concurrent.CompletableFuture"
+      }
+    }
+  },
+  "25:5-25:36": {
+    "call": {
+      "declaring": {
+        "name": "java.util.concurrent.CompletableFuture"
+      },
+      "name": "exceptionally",
+      "params": [],
+      "returns": {
+        "name": "java.util.concurrent.CompletableFuture"
+      }
+    }
+  },
+  "17:5-17:11": {
+    "call": {
+      "declaring": {
+        "name": "Dropped"
+      },
+      "name": "save",
+      "params": [],
+      "returns": {
+        "name": "java.util.concurrent.CompletableFuture"
+      }
+    }
+  },
+  "21:5-21:29": {
+    "call": {
+      "declaring": {
+        "name": "java.util.concurrent.CompletableFuture"
+      },
+      "name": "thenApply",
+      "params": [],
+      "returns": {
+        "name": "java.util.concurrent.CompletableFuture"
+      }
+    }
+  }
+}

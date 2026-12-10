@@ -1,0 +1,43 @@
+module
+  import Foundation @1:8 from Foundation
+  function token @3:6
+  class SeededRandomGenerator @10:8
+  function rand @26:6
+  function useOwn @30:6
+  function @3:1
+    block @3:21
+      variable generator @4:9
+      constant first @5:9
+      constant second @6:9
+  class @10:1 open
+    function next @15:10
+    function @11:5
+      parameter seed @11:10
+      block @11:21
+    function @15:5
+      block @15:27
+  class @20:1 open
+    function random @21:24
+    function @21:5
+      block @21:41
+  function @26:1
+    block @26:20
+  function @30:1
+    block @30:22
+references
+  4:9 generator write -> block variable generator @4:9
+  4:21 SystemRandomNumberGenerator read -> unresolved
+  5:9 first write -> block constant first @5:9
+  5:17 Int read -> unresolved
+  5:49 generator read -> block variable generator @4:9
+  6:9 second write -> block constant second @6:9
+  6:18 Int read -> unresolved
+  7:12 first read -> block constant first @5:9
+  7:20 second read -> block constant second @6:9
+  12:9 srand48 read -> unresolved open
+  12:17 seed read -> function parameter seed @11:10
+  16:9 UInt64 read -> unresolved open
+  16:16 drand48 read -> unresolved open
+  16:28 Double read -> unresolved open
+  16:35 UInt64 read -> unresolved open
+  31:12 rand read -> module function rand @26:6

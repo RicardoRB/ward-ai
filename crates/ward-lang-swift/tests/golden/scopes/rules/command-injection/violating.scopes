@@ -1,0 +1,62 @@
+module
+  import Foundation @1:8 from Foundation
+  function openLink @3:6
+  function runFromLink @12:6
+  function runFromRequest @17:6
+  function runWithOption @22:6
+  function @3:1
+    parameter url @3:17
+    block @3:34
+      constant components @4:7
+      constant target @5:7
+      constant process @6:7
+  function @12:1
+    parameter url @12:20
+    block @12:30
+      constant command @13:7
+  function @17:1
+    parameter req @17:23
+    block @17:44
+      constant tool @18:7
+  function @22:1
+    parameter url @22:22
+    block @22:39
+      variable option @23:7
+      constant process @27:7
+      block @24:3
+        constant given @24:10
+        block @24:81
+references
+  4:7 components write -> block constant components @4:7
+  4:20 URLComponents read -> unresolved
+  4:39 url read -> function parameter url @3:17
+  5:7 target write -> block constant target @5:7
+  5:16 components read -> block constant components @4:7
+  6:7 process write -> block constant process @6:7
+  6:17 Process read -> unresolved
+  7:3 process read -> block constant process @6:7
+  7:27 URL read -> unresolved
+  8:3 process read -> block constant process @6:7
+  8:24 target read -> block constant target @5:7
+  9:7 process read -> block constant process @6:7
+  13:7 command write -> block constant command @13:7
+  13:17 url read -> function parameter url @12:20
+  14:3 system read -> unresolved
+  14:10 command read -> block constant command @13:7
+  18:7 tool write -> block constant tool @18:7
+  18:14 req read -> function parameter req @17:23
+  19:7 Process read -> unresolved
+  19:19 URL read -> unresolved
+  19:40 tool read -> block constant tool @18:7
+  23:7 option write -> block variable option @23:7
+  24:10 given write -> block constant given @24:10
+  24:18 URLComponents read -> unresolved
+  24:37 url read -> function parameter url @22:22
+  25:5 option write -> block variable option @23:7
+  25:14 given read -> block constant given @24:10
+  27:7 process write -> block constant process @27:7
+  27:17 Process read -> unresolved
+  28:3 process read -> block constant process @27:7
+  29:3 process read -> block constant process @27:7
+  29:24 option read -> block variable option @23:7
+  30:7 process read -> block constant process @27:7

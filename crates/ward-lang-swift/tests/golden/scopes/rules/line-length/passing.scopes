@@ -1,0 +1,4 @@
+module
+  constant message @1:5
+references
+  1:5 message write -> module constant message @1:5

@@ -1,0 +1,40 @@
+== readSafely(2)
+graph readSafely(2)
+B0 [declaration@4, declaration@5, return_statement@6] -> B1
+  p:url p:base r:url w:name r:base r:name w:file r:file
+  s:call URLComponents(url:)(2)
+  s:member queryItems@URLComponents():URLComponents(1)
+  s:member first@URLComponents().queryItems(1)
+  s:member value@URLComponents().queryItems.first(1)
+  s:call URL(fileURLWithPath:)(1)
+  s:member lastPathComponent@URL():URL(1)
+  s:call appendingPathComponent@base:URL(1)
+  s:member default@FileManager:FileManager(1)
+  s:member path@file(1)
+  s:call contents@FileManager.default:FileManager(1)
+B1 [exit]
+== readFixed(1)
+graph readFixed(1)
+B0 [declaration@10, return_statement@11] -> B1
+  p:base r:base w:file r:file
+  s:call appendingPathComponent@base:URL(1)
+  s:member default@FileManager:FileManager(1)
+  s:member path@file(1)
+  s:call contents@FileManager.default:FileManager(1)
+B1 [exit]
+== printOnly(1)
+graph printOnly(1)
+B0 [declaration@15, expression@16] -> B1
+  p:url r:url w:name r:name
+  s:member query@url:URL(1)
+  s:call print(1)
+B1 [exit]
+== removeCache(1)
+graph removeCache(1)
+B0 [declaration@20, declaration@21, expression@22] -> B1
+  p:url r:url w:raw r:raw w:age r:age
+  s:member query@url:URL(1)
+  s:call Int(1)
+  s:member default@FileManager:FileManager(1)
+  s:call removeItem@FileManager.default:FileManager(1)
+B1 [exit]

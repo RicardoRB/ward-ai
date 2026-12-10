@@ -1,0 +1,18 @@
+module
+  import CommonCrypto @1:8 from CommonCrypto
+  import CryptoKit @2:8 from CryptoKit
+  function encrypt @4:6
+  function @4:1
+    parameter data @4:16
+    parameter key @4:28
+    block @4:63
+      constant algorithm @5:9
+references
+  5:9 algorithm write -> block constant algorithm @5:9
+  5:21 CCAlgorithm read -> unresolved
+  5:33 kCCAlgorithmAES read -> unresolved
+  6:5 _ write -> unresolved
+  6:9 algorithm read -> block constant algorithm @5:9
+  7:16 AES read -> unresolved
+  7:29 data read -> function parameter data @4:16
+  7:42 key read -> function parameter key @4:28

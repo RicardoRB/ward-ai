@@ -1,0 +1,29 @@
+module
+  class Holder @1:8
+  class @1:1
+    variable value @2:7
+    variable inline @6:7
+    variable split @9:7
+    block @3:18
+    function @4:5
+      parameter newValue @4:5
+      block @4:21
+    block @7:9
+    function @7:15
+      parameter newValue @7:15
+      block @7:19
+    block @10:9
+    function @12:7
+      parameter newer @12:11
+      block @12:18
+    function @16:3
+      parameter key @16:20
+      block @17:18
+      function @18:5
+        parameter newValue @18:5
+        block @18:21
+references
+  7:21 _ write -> unresolved
+  7:25 newValue read -> function parameter newValue @7:15
+  13:7 _ write -> unresolved
+  13:11 newer read -> function parameter newer @12:11

@@ -1,0 +1,10 @@
+module
+  constant a @1:5
+  constant b @2:5
+  constant c @3:5
+references
+  1:5 a write -> module constant a @1:5
+  1:9 Data read -> unresolved
+  2:5 b write -> module constant b @2:5
+  3:5 c write -> module constant c @3:5
+  3:9 string read -> unresolved

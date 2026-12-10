@@ -13,7 +13,7 @@ import { cleanupOwnedProcesses, run, SYSTEM_PATH } from "../src/process";
 // clean prompt must pass without output. Evidence level: deterministic.
 
 const SECRET = readFileSync(
-  join(REPO_ROOT, "ward-cli/src/test/resources/rules/secrets/github-pat/violating.txt"),
+  join(REPO_ROOT, "testdata/rules/secrets/github-pat/violating.txt"),
   "utf8"
 ).trim();
 const RULE = "ward:secrets/github-pat";

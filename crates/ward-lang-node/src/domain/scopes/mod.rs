@@ -1,0 +1,95 @@
+//! The lexical scopes of a TypeScript or JavaScript file. Imports are read from the tokens, so
+//! `import type` and type-only specifiers bind type-only names. A `with` statement and a call of
+//! `eval` make a scope open. The names of a `/* global */` comment, and in a test file the globals
+//! of the test frameworks, are builtins of the file.
+
+mod expressions;
+mod functions;
+mod globals;
+mod imports;
+mod names;
+mod statements;
+mod types;
+mod walk;
+
+pub use globals::{comment_globals, flow_declarations, test_globals};
+use imports::ImportScan;
+use std::collections::BTreeSet;
+use std::sync::Arc;
+use walk::Walk;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::port::{BuiltinNames, ScopeAnalysis};
+use ward_analysis_api::domain::scope::{
+    BUILTIN_ID, BindingFlag, BindingKind, ClassScopes, ImportOrigin, ScopeBuilder, UnitScopes,
+};
+
+/// The imported names of `tree` as `(local, member, module)`, as 0.12.x `NodeImportBindings` gives
+/// them.
+#[must_use]
+pub fn import_bindings(tree: &SyntaxNode) -> Vec<(String, String, String)> {
+    ImportScan::of(tree)
+        .bindings
+        .into_iter()
+        .map(|binding| (crate::domain::syntax::text(binding.local), binding.member, binding.specifier))
+        .collect()
+}
+
+/// The scopes of TypeScript and JavaScript files, over the globals of their environments.
+#[derive(Clone)]
+pub struct NodeScopes {
+    builtins: Arc<dyn BuiltinNames>,
+}
+
+impl NodeScopes {
+    /// The analysis over `builtins`.
+    #[must_use]
+    pub fn new(builtins: Arc<dyn BuiltinNames>) -> Self {
+        Self { builtins }
+    }
+}
+
+impl ScopeAnalysis for NodeScopes {
+    fn analyze(&self, unit: &SourceUnit, tree: &SyntaxNode) -> Arc<UnitScopes> {
+        let mut builder = ScopeBuilder::new(tree.span, ClassScopes::Visible);
+        let mut globals = comment_globals(unit.text());
+        globals.extend(test_globals(unit.path()));
+        if unit.language() == AnalysisLanguage::JavaScript {
+            globals.extend(flow_declarations(unit.text()));
+        }
+        for name in &globals {
+            builder.declare_in(
+                BUILTIN_ID,
+                name,
+                BindingKind::Builtin,
+                Span::NOWHERE,
+                BTreeSet::new(),
+            );
+        }
+        let imports = ImportScan::of(tree);
+        for binding in &imports.bindings {
+            let flags = if binding.type_only {
+                BTreeSet::from([BindingFlag::TypeOnly])
+            } else {
+                BTreeSet::new()
+            };
+            let origin = ImportOrigin {
+                specifier: binding.specifier.clone(),
+                member: binding.member.clone(),
+                site: binding.site,
+            };
+            builder.declare_import(
+                &crate::domain::syntax::text(binding.local),
+                binding.local.span,
+                origin,
+                flags,
+            );
+        }
+        let mut walk = Walk::new(builder, imports.sites);
+        walk.visit(tree);
+        Arc::new(walk.finish())
+    }
+
+    fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {
+        self.builtins.of(environments)
+    }
+}

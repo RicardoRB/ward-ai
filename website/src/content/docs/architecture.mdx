@@ -1,39 +1,51 @@
 ---
 title: Architecture
-description: Ward's layered Java architecture and extension points.
+description: Ward's Rust workspace, its layers and extension points.
 ---
 
-Ward follows a dependency direction of infrastructure adapters → application use cases → domain
-contracts and models:
+Ward is one Rust binary built from a Cargo workspace under `crates/`. Each crate follows a
+dependency direction of infrastructure adapters → application use cases → domain contracts and
+models:
 
 ```text
-dev.ward
-├── domain/<feature>/          Models, policies, outbound port contracts
+crates/ward-cli/src
+├── domain/<feature>/          Models, policies, outbound port traits
 ├── application/<feature>/     Use cases and orchestration
 ├── infrastructure/<feature>/  Outbound adapters
-├── infrastructure/cli/       Picocli inbound adapters and terminal I/O
-├── config/WardComponent    Explicit Dagger composition root
-└── WardApplication         Executable entry point
+├── infrastructure/cli/        Inbound adapters: argument parsing, help, text/JSON/SARIF output
+├── infrastructure/bootstrap.rs  Explicit composition root that wires the services
+└── main.rs                    Executable entry point
 ```
 
-CLI adapters must not perform filesystem/process work or depend on concrete outbound adapters.
-Domain models contain no I/O or framework implementations; outbound adapters implement domain
-ports. Raw-key terminal input is isolated behind the `RawTerminal` port and a POSIX adapter;
-`ArchitectureBoundaryTest` enforces these rules.
+| Crate | Holds |
+|---|---|
+| `ward-cli` | The `ward` binary: commands, gates, init, integrations, doctor. |
+| `ward-analysis-api` | The analysis contracts: the intermediate representation, frontends, type facts. |
+| `ward-analysis-engine` | The rule engine that runs the Ward rules. |
+| `ward-frontend` | The parsers of every engine language. |
+| `ward-lang-jvm`, `ward-lang-node`, `ward-lang-python`, `ward-lang-swift`, `ward-lang-rust`, `ward-lang-csharp`, `ward-lang-android`, `ward-lang-openapi` | The rules, checks and type facts of one language. |
+| `ward-native-gates` | The gates that need no external tool: secrets, vulnerabilities, licenses, build policy, coverage, API compatibility, and the dependency inventory. |
+| `ward-architecture` | The layer test of the workspace. |
 
-`QualityGate` is the gate extension point. Gate orchestration belongs in `application.gate`, supported
-IDs in the domain vocabulary, and the registry in `QualityGateFactory`; configuration examples and
-the [gate reference](/configuration/gates/) must stay in sync. Explicit constructor wiring also
-supports native-image builds. Picocli command reflection metadata is generated from command annotations
-by `picocli-codegen` at compile time, so adding a command or option does not require a manual metadata
-entry. Hand-written native metadata is reserved for non-Picocli requirements such as FFM downcalls.
+CLI adapters must not perform filesystem or process work or depend on concrete outbound adapters.
+Domain and application code performs no external effect (files, processes, network, environment);
+outbound adapters implement the domain ports. Raw-key terminal input is isolated behind the
+`RawTerminal` port and a POSIX adapter. The `ward-architecture` crate enforces these rules, the
+allowed edges between crates, and the toolchain slices (`<layer>/<feature>/<toolchain>/`), which
+must not depend on each other.
+
+`QualityGate` (`crates/ward-cli/src/domain/gate.rs`) is the gate extension point. Gate orchestration
+belongs in `application`, and `application/gates.rs` creates one gate per configured check: command
+gates directly, and the gates that run inside Ward through the `NativeGates` port. Configuration
+examples and the [gate reference](/configuration/gates/) must stay in sync.
 
 ## Dependency inventory
 
-Ward reads the packages a project resolves through one inventory, `DependencyInventoryService`,
-instead of each check resolving the project on its own. Node, Python and Swift projects are read
-from their lockfiles (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `uv.lock`,
-`poetry.lock`, pinned `requirements*.txt`, `Package.resolved`, `packages.lock.json`, `obj/project.assets.json`) without running a package manager.
+Ward reads the packages a project resolves through one inventory,
+instead of each check resolving the project on its own (`DependencyInventory`, with one reader per
+toolchain under `crates/ward-native-gates/src/infrastructure/dependency/`). Node, Python, Swift, Rust and C# projects
+are read from their lockfiles (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `uv.lock`,
+`poetry.lock`, pinned `requirements*.txt`, `Package.resolved`, `Cargo.lock`, `packages.lock.json`, `obj/project.assets.json`) without running a package manager.
 Maven and Gradle projects are resolved by the build tool, except a Gradle build that locks every
 configuration, which is read from its lockfiles. The graph a build tool resolves is stored under
 `.ward/cache/dependencies/`, keyed by the content of the build files, and reused for 24 hours. A

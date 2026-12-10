@@ -1,0 +1,28 @@
+module
+  function + @1:6
+  function == @2:13
+  function - @3:13
+  function ++ @4:14
+  function < @5:24
+  function @1:1
+    parameter lhs @1:8
+    parameter rhs @1:18
+    block @1:35
+  function @2:1
+    parameter lhs @2:17
+    parameter rhs @2:25
+    block @2:41
+  function @3:1
+    parameter value @3:16
+    block @3:31
+  function @4:1
+    parameter value @4:18
+    block @4:39
+  function @5:1
+    parameter lhs @5:42
+    parameter rhs @5:55
+    block @5:76
+references
+  1:37 lhs read -> function parameter lhs @1:8
+  3:33 value read -> function parameter value @3:16
+  4:41 value read -> function parameter value @4:18

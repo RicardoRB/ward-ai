@@ -1,0 +1,42 @@
+== scale(3)
+graph scale(3)
+B0 [declaration@2, declaration@3, declaration@4, declaration@5] -> B2
+  p:w p:items p:on r:w w:t r:items w:pick r:items w:both w:range
+B1 [exit]
+B2 [empty] -> B3:true B4:false
+B3 [for_header@6] -> B2
+  w:i
+B4 [declaration@7, declaration@8, condition@9] -> B7:true B6:false
+  r:w r:w w:packed r:on w:fade r:t
+  s:call Int(1)
+  s:call Int(1)
+B5 [return_statement@12] -> B1
+  r:t
+B6 [empty] -> B5
+B7 [return_statement@10] -> B1
+== corners(0)
+graph corners(0)
+B0 [return_statement@16] -> B1
+B1 [exit]
+== plain(0)
+graph plain(0)
+B0 [return_statement@20] -> B1
+B1 [exit]
+== plain(0)
+graph plain(0)
+B0 [return_statement@22] -> B1
+B1 [exit]
+== Gauge#read(1)
+graph Gauge#read(1)
+B0 [return_statement@26] -> B1
+  p:b r:b
+B1 [exit]
+== Gauge#twice(0)
+graph Gauge#twice(0)
+B0 [return_statement@30] -> B1
+  s:call Int(1)
+B1 [exit]
+== Unit#volume(0)
+graph Unit#volume(0)
+B0 [return_statement@34] -> B1
+B1 [exit]

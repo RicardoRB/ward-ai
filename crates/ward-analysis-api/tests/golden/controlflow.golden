@@ -1,0 +1,87 @@
+== empty-body
+graph m
+B0 [entry] -> B1
+B1 [exit]
+== return-in-try-runs-finally-first
+graph m
+B0 [call@1] -> B2
+B1 [exit]
+B2 [call@1] -> B1 B3
+B3 [empty] -> B1
+== throw-outside-try
+graph m
+B0 [throw@1] -> B1:exception
+B1 [exit]
+== throw-inside-try-reaches-handler
+graph m
+B0 [entry] -> B2:exception B3
+B1 [exit]
+B2 [empty] -> B4 B1:exception
+B3 [call@1] -> B2:exception B5
+B4 [empty] -> B5
+B5 [empty] -> B1
+== named-loop-continue
+graph m
+B0 [entry] -> B2
+B1 [exit]
+B2 [empty] -> B2
+== jump-without-target-leaves-body
+graph m
+B0 [entry] -> B1
+B1 [exit]
+== branch-true-false
+graph m
+B0 [condition@3] -> B2:true B3:false B1
+B1 [exit]
+B2 [empty]
+B3 [empty]
+== call-outside-try-no-exception-edge
+graph m
+B0 [call@1] -> B1
+B1 [exit]
+== exception-through-inner-finally
+graph m
+B0 [entry] -> B2:exception B3
+B1 [exit]
+B2 [empty] -> B6 B1:exception
+B3 [call@1] -> B4:exception B4
+B4 [cleanup@2] -> B2:exception B5
+B5 [empty] -> B7
+B6 [empty] -> B7
+B7 [empty] -> B1
+== break-runs-finally-on-the-way
+graph m
+B0 [entry] -> B3
+B1 [exit]
+B2 [empty] -> B1
+B3 [empty] -> B4
+B4 [empty] -> B2 B5
+B5 [empty]
+== yield-leaves-switch
+graph m
+B0 [yield@4] -> B2
+B1 [exit]
+B2 [empty] -> B1
+== label-break
+graph m
+B0 [entry] -> B2
+B1 [exit]
+B2 [empty]
+== unreachable-empty-blocks-are-dropped
+graph m
+B0 [x@1] -> B1
+B1 [exit]
+== accesses-and-sites
+graph m
+B0 [assign@7] -> B1
+  d:x w:x p:p r:x c:y
+  s:call executeQuery@st:java.sql.Statement(1)
+  s:member field(0)
+  s:write field@o(0)
+  s:param input @Untrusted @Tainted(2)
+  s:string concat(0)
+  s:literal text(0)
+  s:query part(0)
+  s:content-type header(0)
+  s:validated check(0)
+B1 [exit]

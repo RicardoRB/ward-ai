@@ -1,0 +1,45 @@
+module
+  import Foundation @1:8 from Foundation
+  class Sizes @3:8
+  class Child @18:7
+  class @3:1
+    variable base @4:9
+    function total @6:10
+    function @6:5
+      parameter items @6:16
+      parameter bound @6:30
+      block @6:49
+        variable sum @7:13
+        constant first @11:19
+        constant doubled @12:13
+        block @8:9
+          variable item @8:13
+          block @8:27
+        block @11:44
+        lambda @12:33 open
+  class @18:1 open
+    function read @19:10
+    function @19:5
+      block @19:17
+references
+  4:9 base write -> class variable base @4:9
+  7:13 sum write -> block variable sum @7:13
+  7:19 bound read -> function parameter bound @6:30
+  8:13 item write -> block variable item @8:13
+  8:21 items read -> function parameter items @6:16
+  9:13 sum read -> block variable sum @7:13
+  9:13 sum write -> block variable sum @7:13
+  9:20 item read -> block variable item @8:13
+  11:19 first write -> block constant first @11:19
+  11:27 items read -> function parameter items @6:16
+  11:53 sum read -> block variable sum @7:13
+  12:13 doubled write -> block constant doubled @12:13
+  12:23 items read -> function parameter items @6:16
+  12:35 $0 read -> unresolved open
+  13:9 print read -> unresolved
+  13:15 doubled read -> block constant doubled @12:13
+  13:24 first read -> block constant first @11:19
+  13:31 Date read -> unresolved
+  14:16 sum read -> block variable sum @7:13
+  14:22 base read -> class variable base @4:9
+  19:19 inherited read -> unresolved open

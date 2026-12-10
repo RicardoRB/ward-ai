@@ -1,0 +1,9 @@
+module
+  class A @1:7
+  class @1:1 open
+    function foo @2:17
+    function @2:3
+      parameter a @2:21
+      block @2:29
+references
+  3:18 a read -> function parameter a @2:21

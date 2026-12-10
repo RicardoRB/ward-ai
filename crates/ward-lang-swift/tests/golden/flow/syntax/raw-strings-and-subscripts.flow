@@ -1,0 +1,9 @@
+== S#init(0)
+graph S#init(0)
+B0 [entry] -> B1
+B1 [exit]
+== S#init(1)
+graph S#init(1)
+B0 [entry] -> B1
+  p:value
+B1 [exit]

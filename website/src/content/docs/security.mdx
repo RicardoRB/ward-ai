@@ -38,15 +38,15 @@ ecosystem, an `ETag` and the client name; `ward check --offline` skips it, and t
 enabled only when you choose it. The [`dependency-trust`](/configuration/dependency-trust/) check asks the public registry of each ecosystem (Maven Central, npm, PyPI, crates.io, nuget.org, and the GitHub tags of SwiftPM packages) whether each
 dependency exists and when its version was published; the request carries the package name and the
 client name, `ward check --offline` skips it, names listed as `internal` are never sent, and it is
-enabled only when you choose it. The update check is the other one: after an interactive command, at most once a day, it
-sends an HTTPS `HEAD` request to `https://github.com/RicardoRB/ward-ai/releases/latest` and
-reads the release tag from the redirect.
+enabled only when you choose it. The update check is the third: after an interactive command, at
+most once a day, it sends an HTTPS `HEAD` request to
+`https://github.com/RicardoRB/ward-ai/releases/latest` and reads the release tag from the redirect.
 
 The update check:
 
 - The request carries no project, configuration, or environment data.
 - `ward doctor` makes the same request every time it runs.
 - Ward only prints a notice. It never downloads or replaces itself.
-- Agent hooks, CI, and JSON or SARIF output never trigger the request.
+- Agent hooks, CI, `ward check --offline`, and JSON or SARIF output never trigger the request.
 - `WARD_NO_UPDATE_CHECK=1` turns it off everywhere, including in `doctor`. See
-  [Environment variables](/reference/environment-variables/).
+  [Environment variables](/reference/environment-variables/#update-check).

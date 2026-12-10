@@ -42,6 +42,10 @@ With an event payload:
   user as a `systemMessage`. This full check also catches files changed by shell commands, which send no edit
   event. The exit code is `0`.
 
+Every file a hook check names, the edited file of an event and at turn end the files the turn
+changed, is analysed even when it looks minified; see [minified scripts](/commands/check/#minified-scripts).
+This holds for the native adapter too.
+
 See [Claude Code](/integrations/claude-code/) and [learning](/configuration/learning/).
 
 ## Native adapter

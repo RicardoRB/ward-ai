@@ -1,0 +1,176 @@
+//! Lowers a Python file to one control-flow graph for the module and one for each definition.
+
+use super::super::syntax::{children, first_of_kind, text, tokens};
+use super::declarations::{declared_names, has_star_import};
+use super::facts::{
+    FileFacts, NeverFacts, callee_aliases, declared_never, inner_aliases, test_cases,
+    top_level_functions,
+};
+use super::imports::{self, module_name};
+use super::literals;
+use super::lowering::Lowering;
+use super::params::{Parameters, decorators_of};
+use std::collections::HashSet;
+use ward_analysis_api::domain::ir::{
+    AnalysisFinding, AnalysisSeverity, ControlFlowGraph, FindingDetail, SourceUnit, Span,
+    SyntaxNode,
+};
+use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult};
+
+const MODULE: &str = "<module>";
+const VARIADIC: &str = "(*)";
+const SELF_NEVER: [&str; 2] = ["self.fail", "self.skipTest"];
+
+/// The control-flow lowering of Python.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PythonControlFlow;
+
+impl ControlFlowLowering for PythonControlFlow {
+    fn lower(&self, unit: &SourceUnit, tree: &SyntaxNode) -> ControlFlowResult {
+        let mut graphs = Vec::new();
+        let mut failures = Vec::new();
+        let facts = file_facts(unit, tree);
+        let module = body(MODULE, tree, &Parameters::default(), tree.span, &facts);
+        keep(module, &mut graphs, &mut failures);
+        let mut definitions = Vec::new();
+        collect_definitions(tree, &mut definitions, &facts, &[], false);
+        for graph in definitions {
+            keep(graph, &mut graphs, &mut failures);
+        }
+        ControlFlowResult { graphs, failures }
+    }
+}
+
+fn keep(
+    graph: Result<ControlFlowGraph, ward_analysis_api::domain::error::InvalidArgument>,
+    graphs: &mut Vec<ControlFlowGraph>,
+    failures: &mut Vec<AnalysisFinding>,
+) {
+    match graph {
+        Ok(found) => graphs.push(found),
+        Err(error) => failures.extend(AnalysisFinding::new(
+            FindingDetail {
+                rule_id: "control-flow".to_owned(),
+                severity: AnalysisSeverity::Error,
+                message: error.to_string(),
+            },
+            None,
+            None,
+        )),
+    }
+}
+
+fn file_facts(unit: &SourceUnit, tree: &SyntaxNode) -> FileFacts {
+    let imports = imports::of(tree, None);
+    let project_imports = imports::of(tree, Some(unit.path()));
+    let owner = module_name(unit.path()).map_or_else(String::new, |module| format!("{module}#"));
+    FileFacts {
+        imports,
+        collections: literals::of(tree),
+        owner,
+        functions: top_level_functions(tree),
+        never: NeverFacts {
+            local: declared_never(tree, &project_imports),
+            callables: HashSet::new(),
+            test_cases: test_cases(tree, &project_imports, &HashSet::new()),
+            imports: project_imports,
+        },
+        aliases: callee_aliases(tree),
+    }
+}
+
+type Built = Result<ControlFlowGraph, ward_analysis_api::domain::error::InvalidArgument>;
+
+fn collect_definitions(
+    node: &SyntaxNode,
+    out: &mut Vec<Built>,
+    facts: &FileFacts,
+    decorators: &[&SyntaxNode],
+    test_case: bool,
+) {
+    let inherited: Vec<&SyntaxNode> = if node.kind == "decorated" {
+        decorators_of(node)
+    } else {
+        decorators.to_vec()
+    };
+    for child in &node.children {
+        let inside = if child.kind == "classdef" {
+            is_test_case(child, facts)
+        } else {
+            test_case
+        };
+        if child.kind == "funcdef" || child.kind == "classdef" {
+            let scoped = if test_case {
+                facts.plus_never(&SELF_NEVER)
+            } else {
+                facts.clone()
+            };
+            out.push(definition(child, &scoped, &inherited));
+        }
+        let passed: &[&SyntaxNode] = if child.kind == "funcdef" {
+            &[]
+        } else {
+            &inherited
+        };
+        collect_definitions(child, out, facts, passed, inside);
+    }
+}
+
+fn is_test_case(definition: &SyntaxNode, facts: &FileFacts) -> bool {
+    first_of_kind(definition, "name")
+        .and_then(|name| tokens(name).first().map(|token| text(token).to_owned()))
+        .is_some_and(|name| facts.never.test_cases.contains(&name))
+}
+
+fn definition(definition: &SyntaxNode, facts: &FileFacts, decorators: &[&SyntaxNode]) -> Built {
+    let Some(block) = children(definition, "block").first().copied() else {
+        return body(
+            MODULE,
+            definition,
+            &Parameters::default(),
+            definition.span,
+            facts,
+        );
+    };
+    let parameters = Parameters::of(definition, decorators);
+    let mut usable = facts.collections.clone();
+    for access in &parameters.accesses {
+        usable.remove(&access.name);
+    }
+    let aliases = inner_aliases(definition, &facts.aliases);
+    let name = first_of_kind(definition, "name")
+        .and_then(|name| tokens(name).first().map(|token| text(token).to_owned()))
+        .unwrap_or_else(|| MODULE.to_owned());
+    let suffix = if is_variadic(definition) {
+        VARIADIC
+    } else {
+        ""
+    };
+    body(
+        &format!("{}{name}{suffix}", facts.owner),
+        block,
+        &parameters,
+        definition.span,
+        &facts.with(usable, aliases),
+    )
+}
+
+fn is_variadic(definition: &SyntaxNode) -> bool {
+    definition
+        .children
+        .iter()
+        .filter(|child| child.kind != "block")
+        .flat_map(|child| tokens(child))
+        .any(|token| matches!(text(token), "*" | "**"))
+}
+
+fn body(
+    name: &str,
+    block: &SyntaxNode,
+    parameters: &Parameters,
+    span: Span,
+    facts: &FileFacts,
+) -> Built {
+    Lowering::new(declared_names(block), !has_star_import(block), facts)
+        .lower(name, block, parameters, span)
+}

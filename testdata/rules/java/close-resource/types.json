@@ -1,0 +1,278 @@
+{
+  "5:5": {
+    "type": {
+      "name": "java.io.FileInputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.InputStream"
+        },
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "14:5": {
+    "type": {
+      "name": "java.io.FileInputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.InputStream"
+        },
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "20:5": {
+    "type": {
+      "name": "java.io.FileInputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.InputStream"
+        },
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "31:5": {
+    "type": {
+      "name": "java.lang.String"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.Object"
+        }
+      ]
+    }
+  },
+  "36:11": {
+    "type": {
+      "name": "java.util.concurrent.ExecutorService"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.util.concurrent.Executor"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "47:7": {
+    "type": {
+      "name": "java.io.BufferedReader"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Reader"
+        },
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "54:5": {
+    "type": {
+      "name": "java.io.ByteArrayOutputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.OutputStream"
+        },
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "56:5": {
+    "type": {
+      "name": "java.io.ByteArrayInputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.InputStream"
+        },
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "58:5": {
+    "type": {
+      "name": "java.io.StringWriter"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Writer"
+        },
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "60:5": {
+    "type": {
+      "name": "java.io.StringReader"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Reader"
+        },
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "66:7": {
+    "type": {
+      "name": "java.sql.ResultSet"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.lang.AutoCloseable"
+        },
+        {
+          "name": "java.sql.ResultSet"
+        }
+      ]
+    }
+  },
+  "72:11": {
+    "type": {
+      "name": "java.util.stream.Stream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.util.stream.BaseStream"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "77:5": {
+    "type": {
+      "name": "java.io.InputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "10:5": {
+    "type": {
+      "name": "java.io.InputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "89:5": {
+    "type": {
+      "name": "java.io.InputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "15:5": {
+    "type": {
+      "name": "java.io.InputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  },
+  "24:5": {
+    "type": {
+      "name": "java.io.InputStream"
+    },
+    "members": {
+      "ancestors": [
+        {
+          "name": "java.io.Closeable"
+        },
+        {
+          "name": "java.lang.AutoCloseable"
+        }
+      ]
+    }
+  }
+}

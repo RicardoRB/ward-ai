@@ -1,0 +1,547 @@
+name: Rust compatibility
+
+# Runs the compatibility matrices, the native smoke tests and the live Spectral and oasdiff parity
+# runs against the Rust `ward` (#1082). The drivers are the ignored-by-default integration tests of
+# the `ward-compat` crate (`crates/ward-compat/tests`): each one is skipped unless an environment
+# variable names what it runs on, and it reads the cells from `testdata/*-matrix/*.csv`. The binary
+# comes from rust-package.yml, the release build users install, and each driver gets it through
+# WARD_BINARY. No job needs a JVM to drive Ward; the Java matrix installs the JDK of its cell only
+# because the cell builds a Java project.
+#
+# The install scenarios of #1057 share the same build: each target installs its artifact with the
+# current install script from a local HTTP server (WARD_BASE_URL) and prints `ward --version`; the
+# Linux binaries also run in Alpine, which has no glibc; the artifact names equal those of 0.12.x.
+# They run on pull requests into every branch, the matrices only on those into main.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "crates/**"
+      - "testdata/**-matrix/**"
+      - "testdata/fixtures/**-matrix/**"
+      - "testdata/parity/**"
+      - "testdata/rules/openapi/**"
+      - "testdata/breaking-rules/openapi/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "install.sh"
+      - "install.ps1"
+      - ".github/workflows/rust-package.yml"
+      - ".github/workflows/rust-compatibility.yml"
+  push:
+    branches: [main]
+    paths:
+      - "crates/**"
+      - "testdata/**-matrix/**"
+      - "testdata/fixtures/**-matrix/**"
+      - "testdata/parity/**"
+      - "testdata/rules/openapi/**"
+      - "testdata/breaking-rules/openapi/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "install.sh"
+      - "install.ps1"
+      - ".github/workflows/rust-package.yml"
+      - ".github/workflows/rust-compatibility.yml"
+
+# A newer push to the same pull request or branch replaces its run, so stale matrices do not hold the runners.
+concurrency:
+  group: rust-compatibility-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    uses: ./.github/workflows/rust-package.yml
+
+  # One job per distinct cell group of each matrix, read from the same CSV files the drivers read.
+  cells:
+    name: Matrix cells
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
+    runs-on: ubuntu-24.04
+    outputs:
+      python: ${{ steps.cells.outputs.python }}
+      node: ${{ steps.cells.outputs.node }}
+      swift: ${{ steps.cells.outputs.swift }}
+      java: ${{ steps.cells.outputs.java }}
+      rust: ${{ steps.cells.outputs.rust }}
+      csharp: ${{ steps.cells.outputs.csharp }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read the cells
+        id: cells
+        run: |
+          set -eu
+          d=testdata
+          python=$(tail -n +2 $d/python-matrix/cells.csv | cut -d, -f1,4 | sort -u \
+            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {python: .[0], fixture: .[1]})')
+          node=$(tail -n +2 $d/node-matrix/cells.csv | cut -d, -f1,2 | sort -u \
+            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {node: .[0], fixture: .[1]})')
+          swift=$(tail -n +2 $d/swift-matrix/cells.csv | cut -d, -f1,4 | sort -u \
+            | awk -F, 'NR == FNR { runner[$1] = $2; next } { print $1 "," $2 "," runner[$1] }' \
+                $d/swift-matrix/xcodes.csv - \
+            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {xcode: .[0], fixture: .[1], runner: .[2]})')
+          java=$(tail -n +2 $d/java-matrix/jdks.csv \
+            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {jdk: .[0], gradle: .[1]})')
+          rust=$(tail -n +2 $d/rust-matrix/cells.csv | cut -d, -f1 | sort -u \
+            | jq -R -sc 'split("\n") | map(select(length > 0) | {toolchain: .})')
+          csharp=$(tail -n +2 $d/csharp-matrix/cells.csv | cut -d, -f1,3 | sort -u \
+            | jq -R -sc 'split("\n") | map(select(length > 0) | split(",") | {dotnet: .[0], fixture: .[1]})')
+          {
+            echo "python=$python"
+            echo "node=$node"
+            echo "swift=$swift"
+            echo "java=$java"
+            echo "rust=$rust"
+            echo "csharp=$csharp"
+          } >> "$GITHUB_OUTPUT"
+
+  python-matrix:
+    name: Python ${{ matrix.cell.python }} ${{ matrix.cell.fixture }} on the Rust binary
+    needs: [package, cells]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: ${{ fromJSON(needs.cells.outputs.python) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: compat-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.cell.python }}
+      - uses: astral-sh/setup-uv@v7
+      - run: pipx install poetry
+      - uses: actions/download-artifact@v7
+        with:
+          name: rust-ward-linux-x86_64
+          path: ${{ runner.temp }}/package
+      - name: Unpack the Rust binary
+        run: tar -xzf "$RUNNER_TEMP/package/ward-linux-x86_64.tar.gz" -C "$RUNNER_TEMP" ward
+      - name: Run ${{ matrix.cell.fixture }} cells for Python ${{ matrix.cell.python }}
+        env:
+          WARD_BINARY: ${{ runner.temp }}/ward
+          WARD_MATRIX_PYTHON: ${{ matrix.cell.python }}
+          WARD_MATRIX_FIXTURE: ${{ matrix.cell.fixture }}
+        run: cargo test -p ward-compat --test python_matrix -- --nocapture
+
+  node-matrix:
+    name: Node ${{ matrix.cell.node }} ${{ matrix.cell.fixture }} on the Rust binary
+    needs: [package, cells]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: ${{ fromJSON(needs.cells.outputs.node) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: compat-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.cell.node }}
+      # npm 10.9 crashes installing vitest 4.1.11 (npm/cli#9787).
+      - name: Upgrade npm for Vitest 4.1.11
+        if: matrix.cell.fixture == 'vue' || matrix.cell.fixture == 'svelte'
+        run: npm install -g npm@11.21.1
+      - uses: actions/download-artifact@v7
+        with:
+          name: rust-ward-linux-x86_64
+          path: ${{ runner.temp }}/package
+      - name: Unpack the Rust binary
+        run: tar -xzf "$RUNNER_TEMP/package/ward-linux-x86_64.tar.gz" -C "$RUNNER_TEMP" ward
+      - name: Run ${{ matrix.cell.fixture }} cells for Node ${{ matrix.cell.node }}
+        env:
+          WARD_BINARY: ${{ runner.temp }}/ward
+          WARD_MATRIX_NODE: ${{ matrix.cell.node }}
+          WARD_MATRIX_FIXTURE: ${{ matrix.cell.fixture }}
+        run: cargo test -p ward-compat --test node_matrix -- --nocapture
+
+  swift-matrix:
+    name: Xcode ${{ matrix.cell.xcode }} ${{ matrix.cell.fixture }} on the Rust binary
+    needs: [package, cells]
+    runs-on: ${{ matrix.cell.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: ${{ fromJSON(needs.cells.outputs.swift) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: compat-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      # Every runner of xcodes.csv is Apple silicon.
+      - uses: actions/download-artifact@v7
+        with:
+          name: rust-ward-macos-aarch64
+          path: ${{ runner.temp }}/package
+      - name: Unpack the Rust binary
+        run: tar -xzf "$RUNNER_TEMP/package/ward-macos-aarch64.tar.gz" -C "$RUNNER_TEMP" ward
+      - name: Run ${{ matrix.cell.fixture }} cells for Xcode ${{ matrix.cell.xcode }}
+        env:
+          WARD_BINARY: ${{ runner.temp }}/ward
+          WARD_MATRIX_SWIFT: ${{ matrix.cell.xcode }}
+          WARD_MATRIX_FIXTURE: ${{ matrix.cell.fixture }}
+        run: cargo test -p ward-compat --test swift_matrix -- --nocapture
+
+  java-matrix:
+    name: JDK ${{ matrix.cell.jdk }} on the Rust binary
+    needs: [package, cells]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: ${{ fromJSON(needs.cells.outputs.java) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: compat-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Set up JDK ${{ matrix.cell.jdk }}
+        id: cell-jdk
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.cell.jdk }}
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: ${{ matrix.cell.gradle }}
+          cache-read-only: false
+      # setup-gradle caches ~/.gradle only. This keeps what the Maven cells resolve: the Maven
+      # distribution that the fixture's wrapper fetches (init reads `./mvnw --version`) and the
+      # plugins the gates run (JaCoCo, PIT, Surefire). Without it every cell downloads them from
+      # Maven Central, which refuses a busy runner (429), and init then cannot read the Maven
+      # version. A key that exists is never saved again, so it covers the fixtures, the seeded
+      # violations and the catalog of pinned plugins; a change starts from the last cache of the
+      # JDK, the 0.12.x Java matrix's included. Every run, a failed one too, saves under a new key and
+      # restores the newest by prefix: a pull request cannot read the branch's caches, and saving only
+      # on success left the release pull request cold whenever its first run was throttled. The
+      # *.lastUpdated markers of refused downloads are deleted first, so Maven retries them.
+      - name: Restore the fixture plugins and the Maven Wrapper
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: java-matrix-repo-${{ matrix.cell.jdk }}-${{ hashFiles('crates/ward-cli/src/domain/init/compatibility.rs', 'crates/ward-cli/src/infrastructure/init/jvm/**', 'testdata/java-matrix/**', 'testdata/fixtures/java-matrix/**') }}-${{ github.run_id }}
+          restore-keys: |
+            java-matrix-repo-${{ matrix.cell.jdk }}-${{ hashFiles('crates/ward-cli/src/domain/init/compatibility.rs', 'crates/ward-cli/src/infrastructure/init/jvm/**', 'testdata/java-matrix/**', 'testdata/fixtures/java-matrix/**') }}-
+            java-matrix-repo-${{ matrix.cell.jdk }}-
+      - uses: actions/download-artifact@v7
+        with:
+          name: rust-ward-linux-x86_64
+          path: ${{ runner.temp }}/package
+      - name: Unpack the Rust binary
+        run: tar -xzf "$RUNNER_TEMP/package/ward-linux-x86_64.tar.gz" -C "$RUNNER_TEMP" ward
+      - name: Run matrix cells for JDK ${{ matrix.cell.jdk }}
+        env:
+          WARD_BINARY: ${{ runner.temp }}/ward
+          WARD_MATRIX_JAVA: ${{ matrix.cell.jdk }}
+          WARD_MATRIX_JAVA_HOME: ${{ steps.cell-jdk.outputs.path }}
+        run: cargo test -p ward-compat --test java_matrix -- --nocapture
+
+      - name: Drop the markers of refused downloads
+        if: always()
+        run: find ~/.m2 \( -name '*.lastUpdated' -o -name '*.part' \) -delete 2>/dev/null || true
+      - name: Save the fixture plugins and the Maven Wrapper
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: java-matrix-repo-${{ matrix.cell.jdk }}-${{ hashFiles('crates/ward-cli/src/domain/init/compatibility.rs', 'crates/ward-cli/src/infrastructure/init/jvm/**', 'testdata/java-matrix/**', 'testdata/fixtures/java-matrix/**') }}-${{ github.run_id }}
+  rust-matrix:
+    name: Rust ${{ matrix.cell.toolchain }} on the Rust binary
+    needs: [package, cells]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: ${{ fromJSON(needs.cells.outputs.rust) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: compat-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Install the cell's toolchain
+        run: rustup toolchain install "${{ matrix.cell.toolchain }}" --profile minimal --component clippy --component llvm-tools-preview
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov,cargo-mutants
+      - uses: actions/download-artifact@v7
+        with:
+          name: rust-ward-linux-x86_64
+          path: ${{ runner.temp }}/package
+      - name: Unpack the Rust binary
+        run: tar -xzf "$RUNNER_TEMP/package/ward-linux-x86_64.tar.gz" -C "$RUNNER_TEMP" ward
+      - name: Run the cells for Rust ${{ matrix.cell.toolchain }}
+        env:
+          WARD_BINARY: ${{ runner.temp }}/ward
+          WARD_MATRIX_RUST: ${{ matrix.cell.toolchain }}
+        run: cargo test -p ward-compat --test rust_matrix -- --nocapture
+
+  csharp-matrix:
+    name: .NET ${{ matrix.cell.dotnet }} ${{ matrix.cell.fixture }} on the Rust binary
+    needs: [package, cells]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: ${{ fromJSON(needs.cells.outputs.csharp) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: compat-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: ${{ matrix.cell.dotnet }}.0.x
+      - uses: actions/download-artifact@v7
+        with:
+          name: rust-ward-linux-x86_64
+          path: ${{ runner.temp }}/package
+      - name: Unpack the Rust binary
+        run: tar -xzf "$RUNNER_TEMP/package/ward-linux-x86_64.tar.gz" -C "$RUNNER_TEMP" ward
+      - name: Run ${{ matrix.cell.fixture }} cells for .NET ${{ matrix.cell.dotnet }}
+        env:
+          WARD_BINARY: ${{ runner.temp }}/ward
+          WARD_MATRIX_CSHARP: ${{ matrix.cell.dotnet }}
+          WARD_MATRIX_FIXTURE: ${{ matrix.cell.fixture }}
+        run: cargo test -p ward-compat --test csharp_matrix -- --nocapture
+
+  native-smoke:
+    name: Native smoke tests on the Rust binary (${{ matrix.os }})
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, platform: linux-x86_64 }
+          - { os: macos-15, platform: macos-aarch64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: compat-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: rust-ward-${{ matrix.platform }}
+          path: ${{ runner.temp }}/package
+      - name: Unpack the Rust binary
+        run: tar -xzf "$RUNNER_TEMP/package/ward-${{ matrix.platform }}.tar.gz" -C "$RUNNER_TEMP" ward
+      - name: Drive init through a pseudo-terminal, run the ward gate, format and api-compat
+        env:
+          WARD_BINARY: ${{ runner.temp }}/ward
+          WARD_SMOKE: "1"
+        run: cargo test -p ward-compat --test native_smoke -- --nocapture
+      # The binary against the Spectral and oasdiff results recorded in the fixtures; no tool needed.
+      - name: Replay the recorded parity results
+        env:
+          WARD_BINARY: ${{ runner.temp }}/ward
+          WARD_PARITY_RECORDED: "1"
+        run: cargo test -p ward-compat --test live_parity -- --nocapture
+
+  # The binary's openapi-lint check on every implemented OpenAPI rule fixture must give the
+  # committed Spectral report (testdata/parity/spectral-report.txt).
+  spectral-parity:
+    name: OpenAPI lint parity of the Rust binary with Spectral
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
+    needs: package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: compat-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install Spectral
+        run: >-
+          npm install --prefix "$RUNNER_TEMP/spectral"
+          @stoplight/spectral-cli@6.17.1
+          @stoplight/spectral-owasp-ruleset@2.0.1
+      - uses: actions/download-artifact@v7
+        with:
+          name: rust-ward-linux-x86_64
+          path: ${{ runner.temp }}/package
+      - name: Unpack the Rust binary
+        run: tar -xzf "$RUNNER_TEMP/package/ward-linux-x86_64.tar.gz" -C "$RUNNER_TEMP" ward
+      - name: Compare the binary's lint rules with Spectral
+        env:
+          WARD_BINARY: ${{ runner.temp }}/ward
+          WARD_SPECTRAL_DIR: ${{ runner.temp }}/spectral
+        run: cargo test -p ward-compat --test live_parity the_binary_gives_the_committed_spectral_parity_report -- --nocapture
+
+  # The binary's openapi-diff check on every breaking-change fixture may differ from oasdiff only as
+  # testdata/parity/oasdiff-approximations.txt lists.
+  oasdiff-parity:
+    name: OpenAPI breaking-change parity of the Rust binary with oasdiff
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
+    needs: package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: compat-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Install oasdiff
+        run: |
+          curl -sSfL "https://github.com/oasdiff/oasdiff/releases/download/v1.37.0/oasdiff_1.37.0_linux_amd64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" oasdiff
+      - uses: actions/download-artifact@v7
+        with:
+          name: rust-ward-linux-x86_64
+          path: ${{ runner.temp }}/package
+      - name: Unpack the Rust binary
+        run: tar -xzf "$RUNNER_TEMP/package/ward-linux-x86_64.tar.gz" -C "$RUNNER_TEMP" ward
+      - name: Compare the binary's breaking-change rules with oasdiff
+        env:
+          WARD_BINARY: ${{ runner.temp }}/ward
+          WARD_OASDIFF: ${{ runner.temp }}/oasdiff
+        run: cargo test -p ward-compat --test live_parity the_binary_has_only_the_listed_differences_from_oasdiff -- --nocapture
+
+  names:
+    name: artifact names equal those of 0.12.x
+    needs: package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: rust-ward-*
+          path: assets
+          merge-multiple: true
+      - name: Compare with the 0.12.x names
+        run: |
+          set -euo pipefail
+          printf '%s\n' \
+            ward-linux-aarch64.tar.gz ward-linux-aarch64.tar.gz.sha256 \
+            ward-linux-x86_64.tar.gz ward-linux-x86_64.tar.gz.sha256 \
+            ward-macos-aarch64.tar.gz ward-macos-aarch64.tar.gz.sha256 \
+            ward-macos-x86_64.tar.gz ward-macos-x86_64.tar.gz.sha256 \
+            ward-windows-aarch64.zip ward-windows-aarch64.zip.sha256 \
+            ward-windows-x86_64.zip ward-windows-x86_64.zip.sha256 | sort > expected.txt
+          ls assets | sort > actual.txt
+          diff expected.txt actual.txt
+          # The checksum files read `<hash>  <archive name>`, as shasum writes them (CRLF on Windows, as in 0.12.x).
+          for sum in assets/*.sha256; do
+            test "$(cut -d ' ' -f 3 "$sum" | tr -d '\r')" = "$(basename "$sum" .sha256)"
+          done
+
+  install:
+    name: install (${{ matrix.platform }})
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, platform: linux-x86_64, alpine: true }
+          - { os: ubuntu-24.04-arm, platform: linux-aarch64, alpine: true }
+          - { os: macos-15, platform: macos-aarch64, alpine: false }
+          - { os: macos-15-intel, platform: macos-x86_64, alpine: false }
+          - { os: windows-2025, platform: windows-x86_64, alpine: false }
+          - { os: windows-11-arm, platform: windows-aarch64, alpine: false }
+    runs-on: ${{ matrix.os }}
+    env:
+      WARD_BASE_URL: http://127.0.0.1:8099
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            Cargo.toml
+            install.sh
+            install.ps1
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: rust-ward-${{ matrix.platform }}
+          path: assets
+
+      - name: Serve the artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          py="$(command -v python3 || command -v python)"
+          nohup "$py" -m http.server 8099 --bind 127.0.0.1 --directory assets >"$RUNNER_TEMP/server.log" 2>&1 &
+          # Python starts in seconds on most runners but took longer than a fixed 2 s on windows-11-arm.
+          for _ in $(seq 60); do curl -fsS -o /dev/null "$WARD_BASE_URL/" && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/server.log" >&2; echo "the archive server did not answer in 60 s" >&2; exit 1
+
+      - name: Install with install.sh
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          export WARD_INSTALL_DIR="$RUNNER_TEMP/ward-sh/bin"
+          sh install.sh
+          exe=ward
+          [ "${{ runner.os }}" = Windows ] && exe=ward.exe
+          out="$("$WARD_INSTALL_DIR/$exe" --version)"
+          echo "$out"
+          case "$out" in *"$expected"*) ;; *) echo "expected version $expected" >&2; exit 1 ;; esac
+          test -f "$RUNNER_TEMP/ward-sh/share/doc/ward/LICENSE"
+
+      - name: Install with install.ps1 (Windows PowerShell 5.1, as irm | iex)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:WARD_INSTALL_DIR = "$env:RUNNER_TEMP\ward-ps\bin"
+          Get-Content install.ps1 -Raw | Invoke-Expression
+          & "$env:WARD_INSTALL_DIR\ward.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw 'ward --version failed' }
+
+      - name: Run in Alpine, which has no glibc
+        if: matrix.alpine
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$RUNNER_TEMP/ward-sh/bin:/w:ro" alpine:3.22.2 /w/ward --version

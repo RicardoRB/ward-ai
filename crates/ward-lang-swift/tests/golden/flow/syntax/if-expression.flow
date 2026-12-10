@@ -1,0 +1,5 @@
+== grade(1)
+graph grade(1)
+B0 [return_statement@4] -> B1
+  p:score r:score r:score
+B1 [exit]

@@ -1,0 +1,56 @@
+//! Reports a local binding that one module exports under two or more names, as knip reports
+//! duplicate exports: `export { a, a as b }` or `export default a` beside `export { a }`. The first
+//! export of a binding is kept; each later export under another name is reported.
+//!
+//! shortcut: groups exports by local name within one module, so a declared export (`export const
+//! a`) that is also listed under another name is not reported; upgrade by resolving declarations
+//! into the same binding.
+
+use super::reported;
+use crate::domain::project::aliases::{ExportAlias, export_aliases};
+use std::collections::BTreeMap;
+use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_engine::domain::check::ProjectCheck;
+use ward_analysis_engine::domain::rule::ProjectMatch;
+
+/// The check; `{value}` of the message is the local name.
+#[derive(Debug, Clone)]
+pub struct DuplicateExportCheck {
+    message: String,
+}
+
+impl DuplicateExportCheck {
+    /// The check with its message.
+    #[must_use]
+    pub const fn new(message: String) -> Self {
+        Self { message }
+    }
+
+    fn duplicates(&self, path: &str, tree: &SyntaxNode, found: &mut Vec<ProjectMatch>) {
+        let mut by_local: Vec<(String, Vec<ExportAlias>)> = Vec::new();
+        for alias in export_aliases(tree) {
+            match by_local.iter_mut().find(|(local, _)| *local == alias.local) {
+                Some((_, group)) => group.push(alias),
+                None => by_local.push((alias.local.clone(), vec![alias])),
+            }
+        }
+        for (_, exports) in by_local {
+            let first = &exports[0];
+            for later in exports.iter().skip(1) {
+                if later.exported != first.exported {
+                    found.push(reported(path, later.span, &self.message, &later.local));
+                }
+            }
+        }
+    }
+}
+
+impl ProjectCheck for DuplicateExportCheck {
+    fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
+        let mut found = Vec::new();
+        for (path, tree) in trees {
+            self.duplicates(path, tree, &mut found);
+        }
+        found
+    }
+}

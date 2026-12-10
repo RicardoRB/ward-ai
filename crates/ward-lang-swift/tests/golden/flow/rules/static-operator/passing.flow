@@ -1,0 +1,25 @@
+== Vec#+(2)
+graph Vec#+(2)
+B0 [expression@2] -> B1
+  p:lhs p:rhs r:lhs
+B1 [exit]
+== add(1)
+graph add(1)
+B0 [expression@4] -> B1
+  p:a r:a
+B1 [exit]
+== Box#==(2)
+graph Box#==(2)
+B0 [expression@7] -> B1
+  p:lhs p:rhs
+B1 [exit]
+== Box#<(2)
+graph Box#<(2)
+B0 [expression@10] -> B1
+  p:lhs p:rhs
+B1 [exit]
+== visible(1)
+graph visible(1)
+B0 [expression@12] -> B1
+  p:a r:a
+B1 [exit]

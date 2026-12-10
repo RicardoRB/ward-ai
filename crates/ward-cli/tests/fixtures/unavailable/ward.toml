@@ -1,0 +1,9 @@
+version = 2
+
+[checks.ok]
+uses = "command"
+command = ["echo", "hello"]
+
+[checks.missing]
+uses = "command"
+command = ["no-such-binary-xyz"]

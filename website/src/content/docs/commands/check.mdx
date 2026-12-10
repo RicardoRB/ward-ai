@@ -6,7 +6,7 @@ description: Run configured quality gates.
 `ward check` runs the quality gates configured in `ward.toml` and reports the result.
 
 ```sh
-ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info] [--output <path>] [--profile <name>[,...]] [--gate <name>[,...]] [--path <path>] [--fail-fast] [--jobs <n>|auto] [--learn-after <n>] [--max-findings <n>]
+ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info] [--output <path>] [--profile <name>[,...]] [--gate <name>[,...]] [--path <path>] [--fail-fast] [--offline] [--jobs <n>|auto] [--learn-after <n>] [--max-findings <n>] [--timings] [--trace-file <path>]
 ```
 
 ## Options
@@ -21,10 +21,12 @@ ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info]
 | `--output <path>` | Write the JSON or SARIF report to a file. See [Writing the report to a file](#writing-the-report-to-a-file). | stdout |
 | `--path <path>` | Run a [partial check](#partial-checks) for an edited file. Repeat for several. | no partial check |
 | `--fail-fast` | Stop after the first gate that does not pass. | off |
-| `--jobs <n>\|auto` | Work on up to `n` threads at once: checks, and the files that the `ward` check analyzes; `auto` is one per processor. See [Parallel checks](#parallel-checks). | `WARD_JOBS`, or `1` |
+| `--jobs <n>\|auto` | Analyze the files of the `ward` check on up to `n` threads at once; `auto` is one per processor. See [Parallel analysis](#parallel-analysis). | `WARD_JOBS`, or `auto` |
 | `--max-findings <n>` | List at most `n` findings per gate, in every format; `0` lists all. A negative value is a usage error. Overrides `max-findings` in [ward.toml](/configuration/ward-toml/#listed-findings). The full count stays in the summary. | `50` |
 | `--learn-after <n>` | Record recurring rule findings after `n` occurrences. Must be at least `1`. See [Learning](#learning). | off |
-| `--offline` | Make no network request. The [`vulnerabilities`](/configuration/vulnerabilities/) check then reads its stored databases, and ends with an execution error that names `ward vulnerabilities update` when one is missing, stale or corrupt. Other gates are not affected. The [`dependency-trust`](/configuration/dependency-trust/) check asks no registry and is reported as not verified. | off |
+| `--offline` | Make no network request. The [`vulnerabilities`](/configuration/vulnerabilities/) check then reads its stored databases, and ends with an execution error that names `ward vulnerabilities update` when one is missing, stale or corrupt. Other gates are not affected. The [`dependency-trust`](/configuration/dependency-trust/) check asks no registry and is reported as not verified. The [update check](/reference/environment-variables/#update-check) is skipped too. | off |
+| `--timings` | At the end, print on stderr the time per phase of the `ward` check, its slowest rules and its slowest files. See [Where the time goes](#where-the-time-goes). | off |
+| `--trace-file <path>` | Write a trace of the `ward` check to `<path>`, relative to the current directory. See [Where the time goes](#where-the-time-goes). | off |
 | `--verbose` | Print diagnostics to stderr. See [Verbose diagnostics](#verbose-diagnostics). | off |
 
 An invalid option value is a usage error and produces no partial report.
@@ -58,54 +60,125 @@ ward check --gate ward --path src/Foo.java
   `ward.toml`. A member that does not define it is skipped.
 - The JSON, SARIF and text reports have the same shape as for a profile run.
 
-### Parallel checks
+### Minified scripts
 
-By default the checks run one after another, and the `ward` check analyzes one file at a time.
-`--jobs <n>` lets up to `n` threads work at once, and `--jobs auto` uses one per processor. The
-environment variable `WARD_JOBS` sets the same value for a caller whose command line you do not
-want to change, such as a Git hook or a CI workflow; the option wins.
+The `ward` gate leaves minified JavaScript and TypeScript files out before it parses them: a bundle
+or a vendored library is build output that nobody edits, and parsing it costs a lot of memory. A
+script is minified when either holds:
+
+- Its name ends in `.min.js`, `.min.mjs` or `.min.cjs`.
+- Most of it is long lines of code: the lines of 1,000 characters or more hold at least half of the
+  file, and they contain at least 3 code words (`function`, `return`, `=>`, `var`, `let`, `const`,
+  `this.`) per 1,000 characters. A hand-written file with one long string, data URL or table of
+  numbers has almost no code words in its long lines, so it is still analysed.
+
+Each file left out is listed: the gate summary counts them (`2 minified file(s) skipped`), the text
+report ends with a `not analysed` block that names each file and its reason and shows the command
+that brings one back, and the JSON report lists them in `skippedFiles`. The coverage gate's CRAP
+scores leave the same files out.
+
+Only minified files that nobody named or edited are left out. A file is always analysed, even when
+it looks minified, when:
+
+- `--path` names it: `ward check --gate ward --path public/app.js` is an explicit request for that
+  file.
+- An agent edited it. The [`ward hook`](/commands/hook/) runs treat the file of each edit event, and
+  at the end of the turn every file the turn changed (as `git status` lists it), as named, so a dense
+  one-line file is no way past the gate.
+
+There is no setting that brings such files back in every run: rename the file so it no longer ends
+in `.min.js`, or keep it in its readable form.
+
+### Parallel analysis
+
+The checks run one after another, in the order of `ward.toml`. The `ward` check analyzes its files
+on one thread per processor by default. `--jobs <n>` limits it to `n` threads, and `--jobs 1`
+analyzes one file at a time. The environment variable `WARD_JOBS` sets the same value for a caller
+whose command line you do not want to change, such as a Git hook or a CI workflow; the option wins.
 
 ```sh
-ward check --profile pre-push --jobs auto
-WARD_JOBS=auto git push
+ward check --profile pre-push --jobs 4
+WARD_JOBS=2 git push
 ```
 
-Ward decides which checks may overlap; `ward.toml` needs no change:
+The `ward` check parses the files and runs the per-file rules on several threads; type facts, the
+rules that read the whole project (architecture, duplicate code, unused definitions) and the
+`.ward` cache stay on one thread. `secrets` and `ward-format` read one file at a time.
 
-- `ward-format`, `secrets`, and `ward` without `java-classpath` read the sources and write only
-  under `.ward`. They run next to any other check.
-- Every other check runs one at a time, in the order of `ward.toml`. This covers every check with a
-  `command`, and `coverage`, `crap`, `license`, `vulnerabilities`, `dependency-trust` and `build-policy`, which read
-  the reports of a command or may start the build tool. So `coverage` still runs after `tests`.
+With more than one thread, the syntax trees of every file under analysis are in memory at the same
+time, and they are dropped when the rules of the file are done. A Java module of about 2,300
+files took about 6 GB with 10 threads. If a machine, such as a small CI runner, runs short of
+memory, set a lower number.
 
-`--jobs` is one limit for the whole command. A running check counts as one job, and so does each
-file that the `ward` check analyzes, so `--jobs 8` never has more than 8 threads at work: while
-`secrets` and `ward-format` run, the `ward` check analyzes up to 6 files at once, and up to 8 when
-they have ended. The `ward` check parses the files and runs the per-file rules on several threads;
-type facts, the rules that read the whole project (architecture, duplicate code, unused
-definitions) and the `.ward` cache stay on one thread. `secrets` and `ward-format` read one file
-at a time.
+Measured on that module on a 10-core machine, a cold `ward` check took 181 s with `auto` against
+508 s with `--jobs 1`.
 
-With more than one job the syntax trees of every file under analysis are in memory at the same
-time, and they are dropped when the rules of the file are done. If a machine runs short of memory,
-use a lower number instead of `auto`.
+### Progress and slow files
 
-Measured on Ward's own repository on a 10-core machine, a cold `ward` check takes about 2.4 to 3.4
-times less wall time with 4 jobs than with 1. More jobs still help, less: 10 jobs take another 16 to
-20 % off, for about 30 % more CPU time. So `--jobs 4` is a good choice where the machine is shared,
-and `auto` where the check should end as soon as possible.
+When stderr is a terminal, the `ward` check shows how many of its files are done
+(`ward: 1200 of 5164 files analysed`) and clears the line when it ends. A script that redirects
+stderr gets no progress line.
 
-The findings of the `ward` check, their order and its `.ward` cache are the same for every `--jobs`
-value, and a cache written with one value is read with any other.
+When one rule takes more than 30 s on one file, Ward names the file and the rule on stderr, once,
+whether or not stderr is a terminal and without `--verbose`:
 
-The report is the same for every `--jobs` value: the checks are listed in the order of `ward.toml`,
-with the same findings and exit code, and the progress lines of two checks are never mixed. Only
-the durations differ. With `--fail-fast`, a check that has not started does not start after a
-failure, a running check runs to its end, and every check after the first one that did not pass is
-listed as `not run (fail-fast)`, also when it had already run.
+```text
+[WARNING] ward_cli::infrastructure::analysis::file_watch: event=slow-file path=src/main/java/shop/Orders.java rule=ward:java/sql-injection seconds=31
+```
 
-Do not use `--jobs` with a profile in which a command check rewrites source files, such as a
-formatter that writes: a check that runs next to it could read a file while it changes.
+The warning comes while the rule still runs, as soon as another file is done, so a run that seems
+stuck names where it is. It holds no source text.
+
+### Where the time goes
+
+`--timings` ends stderr with a table of where the `ward` check spent its time:
+
+```text
+ward: timings
+   seconds  phase
+      0.00  type facts
+      0.08  discovery
+      0.86  project index
+      1.39  taint preparation
+     26.09  rules
+      0.48    parse (summed over threads)
+      0.10  project rules
+      0.00  report
+  files: 1156 analysed, 0 from the cache, on 4 threads
+   seconds  files  slowest rules
+      6.40   1046  ward:java/command-injection
+      2.15   1046  ward:java/path-injection
+   seconds  slowest files
+      1.37  src/main/java/shop/Orders.java
+      0.79  src/main/java/shop/Payments.java (cached)
+```
+
+A phase is wall time: `discovery` lists and reads the source files, `type facts` reads the
+project's classes, `project index` builds what each language knows of the other files,
+`taint preparation` reads the graphs of the files that taint rules follow calls into, `rules` runs
+the rules on every file over `--jobs` threads, `project rules` runs the rules over the whole project
+(unused code, cycles, duplicates) and `report` writes the report. `parse` is the parse time of the
+files summed over the threads, and a rule's time is summed over the files it ran on. A file read
+from the `.ward` cache counts as `from the cache` and is marked `(cached)`, so a cold run and a
+cached one can be compared. When several `ward` checks run, their phases add up.
+
+`--trace-file <path>` writes the same run as a trace in the Chrome trace event format, which
+[ui.perfetto.dev](https://ui.perfetto.dev) and `chrome://tracing` open: one span per phase, per
+file and per rule on a file, on the thread that ran it, so the trace shows how the work spreads over
+`--jobs`. A file span names the path and whether the file came from the cache (`"cached": true`); the parse and rule spans of a file lie inside it. Ward exits with
+`2` when it cannot write the file.
+
+```console
+ward check --gate ward --timings --trace-file ward-trace.json
+```
+
+Both options leave stdout alone (with `--format json` it stays pure JSON) and hold paths, rule ids
+and times only: no source text, configuration, environment or process output. Without them Ward
+records nothing.
+
+The findings of the `ward` check, their order, the report and its `.ward` cache are the same for
+every `--jobs` value, and a cache written with one value is read with any other. Only the
+durations differ.
 
 For Maven and Gradle projects, built-in test commands prefer the project wrapper (`./mvnw` or
 `./gradlew`) and fall back to `mvn` or `gradle`. Commands configured explicitly in `ward.toml` are
@@ -320,6 +393,6 @@ lists the CI steps that prevent these failures.
 |---|---|
 | `0` | All selected gates passed. |
 | `1` | At least one gate failed. |
-| `2` | Ward could not run, for example because of invalid usage, invalid configuration, or an unwritable `--output` file. |
+| `2` | Ward could not run, for example because of invalid usage, invalid configuration, an unwritable `--output` file, or a `--trace-file` that cannot be written. |
 
 See [exit codes](/reference/exit-codes/) for every command.

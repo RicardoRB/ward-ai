@@ -1,0 +1,22 @@
+== check(1)
+graph check(1)
+B0 [condition@2] -> B4:true B3:false
+  p:flag r:flag
+B1 [exit]
+B2 [empty] -> B1
+B3 [empty] -> B2
+B4 [expression@3] -> B2
+  r:flag
+  s:call print(1)
+== compare(2)
+graph compare(2)
+B0 [expression@8] -> B3:true B4:true
+  p:left p:right r:left r:right
+B1 [exit]
+B2 [empty] -> B1
+B3 [case_label@9, expression@9] -> B2
+  r:left
+  s:call print(1)
+B4 [default_label@10, expression@10] -> B2
+  r:right
+  s:call print(1)

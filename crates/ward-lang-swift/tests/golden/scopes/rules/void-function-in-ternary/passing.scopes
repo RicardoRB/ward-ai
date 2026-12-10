@@ -1,0 +1,26 @@
+module
+  variable price @1:5
+  function compute @8:6
+  variable a @11:5
+  block @1:19
+  lambda @5:11
+    parameter elem @5:13
+  function @8:1
+    parameter data @8:14
+    block @8:34
+references
+  2:12 hasDiscount read -> unresolved
+  2:26 calculatePriceWithDiscount read -> unresolved
+  2:57 calculateRegularPrice read -> unresolved
+  4:1 chevronView read -> unresolved
+  4:21 collapsed read -> unresolved
+  5:1 array read -> unresolved
+  6:5 elem read -> lambda parameter elem @5:13
+  6:46 elem read -> lambda parameter elem @5:13
+  9:5 data read -> function parameter data @8:14
+  9:24 expensiveComputation read -> unresolved
+  9:45 data read -> function parameter data @8:14
+  11:5 a write -> module variable a @11:5
+  11:9 b read -> unresolved
+  11:13 c read -> unresolved
+  11:19 d read -> unresolved

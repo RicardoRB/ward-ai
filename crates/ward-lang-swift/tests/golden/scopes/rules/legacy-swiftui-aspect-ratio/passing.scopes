@@ -1,0 +1,5 @@
+module
+  constant image @1:5
+references
+  1:5 image write -> module constant image @1:5
+  1:13 view read -> unresolved

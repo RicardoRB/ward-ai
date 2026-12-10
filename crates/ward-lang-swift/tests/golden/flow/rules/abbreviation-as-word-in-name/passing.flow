@@ -1,0 +1,10 @@
+== place(2)
+graph place(2)
+B0 [entry] -> B1
+  p:bounds p:task
+B1 [exit]
+== Sales#<(2)
+graph Sales#<(2)
+B0 [expression@4] -> B1
+  p:lhs p:rhs
+B1 [exit]

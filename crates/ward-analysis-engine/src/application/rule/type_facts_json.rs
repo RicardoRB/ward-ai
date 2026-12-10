@@ -1,0 +1,232 @@
+//! Reads the `types.json` of a rule fixture: the fact objects of the resolver protocol, keyed by
+//! `line:column` or `line:column-line:column`, so type-aware rules are tested without a resolver.
+//! A fact left out is unknown; a field of the wrong shape rejects the whole file.
+use serde_json::{Map, Value};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use ward_analysis_api::domain::ir::{SourceUnit, Span};
+use ward_analysis_api::domain::port::TypeFacts;
+use ward_analysis_api::domain::types::{
+    CallTarget, ConstantValue, FactKind, FieldRef, SpanFacts, TypeComponent, TypeKind, TypeMembers,
+    TypeRef, TypeShape, UnitTypeFacts,
+};
+
+type Parsed<T> = Result<T, String>;
+
+/// Facts that come from a fixture, the same for every unit and span.
+#[derive(Debug, Clone, Default)]
+pub struct FixtureTypeFacts(Arc<UnitTypeFacts>);
+
+impl FixtureTypeFacts {
+    /// The facts `json` holds.
+    ///
+    /// # Errors
+    /// Fails when `json` is not well-formed facts.
+    pub fn parse(json: &str) -> Parsed<Self> {
+        parse_type_facts(json).map(|facts| Self(Arc::new(facts)))
+    }
+}
+
+impl TypeFacts for FixtureTypeFacts {
+    fn facts_of(
+        &self,
+        _unit: &SourceUnit,
+        _spans: &[Span],
+        _kinds: &std::collections::BTreeSet<FactKind>,
+    ) -> Arc<UnitTypeFacts> {
+        Arc::clone(&self.0)
+    }
+}
+
+/// The facts of a `types.json`.
+///
+/// # Errors
+/// Fails when the text is not JSON or a fact has the wrong shape.
+pub fn parse_type_facts(json: &str) -> Parsed<UnitTypeFacts> {
+    let root: Value = serde_json::from_str(json).map_err(|error| error.to_string())?;
+    let object = object(&root)?;
+    let mut facts = BTreeMap::new();
+    for (key, value) in object {
+        facts.insert(key.clone(), span_facts(object_of(value)?)?);
+    }
+    Ok(UnitTypeFacts::new(facts))
+}
+
+fn object(value: &Value) -> Parsed<&Map<String, Value>> {
+    value
+        .as_object()
+        .ok_or_else(|| "expected an object".to_owned())
+}
+
+fn object_of(value: &Value) -> Parsed<&Map<String, Value>> {
+    object(value)
+}
+
+fn text(value: Option<&Value>) -> Parsed<String> {
+    value
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .ok_or_else(|| "expected a string".to_owned())
+}
+
+fn strings(value: Option<&Value>) -> Parsed<Vec<String>> {
+    list(value)?.iter().map(|item| text(Some(item))).collect()
+}
+
+fn list(value: Option<&Value>) -> Parsed<&[Value]> {
+    match value {
+        None | Some(Value::Null) => Ok(&[]),
+        Some(Value::Array(items)) => Ok(items),
+        Some(_) => Err("expected a list".to_owned()),
+    }
+}
+
+fn flag(value: Option<&Value>) -> bool {
+    value.and_then(Value::as_bool).unwrap_or(false)
+}
+
+fn optional<T>(
+    map: &Map<String, Value>,
+    key: &str,
+    read: impl Fn(&Value) -> Parsed<T>,
+) -> Parsed<Option<T>> {
+    map.get(key).map(read).transpose()
+}
+
+fn many<T>(value: Option<&Value>, read: impl Fn(&Value) -> Parsed<T>) -> Parsed<Vec<T>> {
+    list(value)?.iter().map(read).collect()
+}
+
+fn span_facts(fact: &Map<String, Value>) -> Parsed<SpanFacts> {
+    Ok(SpanFacts {
+        ty: optional(fact, "type", type_ref)?,
+        shape: optional(fact, "shape", shape)?,
+        call: optional(fact, "call", call)?,
+        annotations: strings(fact.get("annotations"))?,
+        scopes: strings(fact.get("scopes"))?,
+        overrides: many(fact.get("overrides"), call)?,
+        thrown: many(fact.get("thrown"), type_ref)?,
+        constant: fact.get("constant").map(constant).transpose()?,
+        members: optional(fact, "members", members)?.map(std::sync::Arc::new),
+    })
+}
+
+fn constant(value: &Value) -> Parsed<ConstantValue> {
+    match value {
+        Value::String(text) => Ok(ConstantValue::Text(text.clone())),
+        Value::Bool(flag) => Ok(ConstantValue::Bool(*flag)),
+        Value::Number(number) => Ok(number.as_i64().map_or_else(
+            || ConstantValue::Double(number.as_f64().unwrap_or(0.0)),
+            ConstantValue::Long,
+        )),
+        _ => Err("expected a constant".to_owned()),
+    }
+}
+
+fn members(value: &Value) -> Parsed<TypeMembers> {
+    let members = object(value)?;
+    Ok(TypeMembers {
+        methods: many(members.get("methods"), call)?,
+        unresolved_methods: 0,
+        fields: many(members.get("fields"), field)?,
+        ancestors: many(members.get("ancestors"), type_ref)?,
+        annotations: strings(members.get("annotations"))?,
+        inherited_methods: many(members.get("inheritedMethods"), call)?,
+        inherited_fields: many(members.get("inheritedFields"), field)?,
+        annotation_values: values(members.get("annotationValues"))?,
+        components: many(members.get("components"), component)?,
+    })
+}
+
+fn component(value: &Value) -> Parsed<TypeComponent> {
+    let part = object(value)?;
+    Ok(TypeComponent {
+        ty: optional(part, "type", type_ref)?,
+        shape: optional(part, "shape", shape)?,
+        members: optional(part, "members", members)?,
+    })
+}
+
+/// `{"<annotation>#<element>": [values]}`; a single value may be written bare.
+fn values(value: Option<&Value>) -> Parsed<BTreeMap<String, Vec<String>>> {
+    let Some(value) = value else {
+        return Ok(BTreeMap::new());
+    };
+    object(value)?
+        .iter()
+        .map(|(key, item)| {
+            let items = match item {
+                Value::Array(_) => strings(Some(item))?,
+                other => vec![text(Some(other))?],
+            };
+            Ok((key.clone(), items))
+        })
+        .collect()
+}
+
+fn field(value: &Value) -> Parsed<FieldRef> {
+    let field = object(value)?;
+    Ok(FieldRef {
+        name: text(field.get("name"))?,
+        ty: optional(field, "type", type_ref)?,
+        is_static: flag(field.get("static")),
+        annotations: strings(field.get("annotations"))?,
+    })
+}
+
+fn shape(value: &Value) -> Parsed<TypeShape> {
+    let shape = object(value)?;
+    Ok(TypeShape {
+        kind: kind(&text(shape.get("kind"))?)?,
+        is_abstract: flag(shape.get("abstract")),
+        is_final: flag(shape.get("final")),
+        is_sealed: flag(shape.get("sealed")),
+        supertypes: many(shape.get("supertypes"), type_ref)?,
+    })
+}
+
+fn kind(name: &str) -> Parsed<TypeKind> {
+    match name.to_ascii_uppercase().as_str() {
+        "CLASS" => Ok(TypeKind::Class),
+        "INTERFACE" => Ok(TypeKind::Interface),
+        "ENUM" => Ok(TypeKind::Enum),
+        "RECORD" => Ok(TypeKind::Record),
+        "ANNOTATION" => Ok(TypeKind::Annotation),
+        other => Err(format!("unknown type kind {other}")),
+    }
+}
+
+fn call(value: &Value) -> Parsed<CallTarget> {
+    let call = object(value)?;
+    Ok(CallTarget {
+        declaring_type: Some(type_ref(call.get("declaring").ok_or("a call needs a declaring type")?)?),
+        name: text(call.get("name"))?,
+        parameters: many(call.get("params"), type_ref)?,
+        return_type: optional(call, "returns", type_ref)?,
+        is_static: flag(call.get("static")),
+        is_varargs: flag(call.get("varargs")),
+        annotations: strings(call.get("annotations"))?,
+        parameter_annotations: many(call.get("paramAnnotations"), |item| {
+            strings(Some(item))
+        })?,
+        declaring_annotations: strings(call.get("declaringAnnotations"))?,
+        compatible_with: strings(call.get("compatibleWith"))?,
+        type_parameters: strings(call.get("typeParameters"))?,
+        declaring_type_parameters: strings(call.get("declaringTypeParameters"))?,
+        is_final: call.get("final").map(|item| flag(Some(item))),
+        annotation_values: values(call.get("annotationValues"))?,
+        declaring_annotation_values: values(call.get("declaringAnnotationValues"))?,
+        is_abstract: call.get("abstract").map(|item| flag(Some(item))),
+    })
+}
+
+fn type_ref(value: &Value) -> Parsed<TypeRef> {
+    let ty = object(value)?;
+    let depth = ty.get("array").and_then(Value::as_u64).unwrap_or(0);
+    Ok(TypeRef {
+        name: text(ty.get("name"))?,
+        arguments: many(ty.get("args"), type_ref)?,
+        array_depth: usize::try_from(depth).map_err(|error| error.to_string())?,
+        primitive: flag(ty.get("primitive")),
+    })
+}

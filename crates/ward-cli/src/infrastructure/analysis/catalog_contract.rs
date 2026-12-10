@@ -1,0 +1,790 @@
+//! The contract of the rule catalog under `testdata/catalog` with the bundled rule definitions, the
+//! pinned upstream lists and the pinned CWE list, and the format checks of the catalog reader of
+//! `rule_reference`. Ported from the Java `RuleCatalogContractTest`, `RuleCatalogReaderTest`,
+//! `RuleCatalogRejectionTest`, `CatalogStatusFilesTest`, `CatalogModelTest`, `SecurityCatalogTest`
+//! and `UpstreamCoverageTest`.
+
+use super::rule_reference::{
+    Row, Status, TOOLS, UNLISTED_REASON, catalog, check_unique, definitions, pages, parse, parse_with,
+    read, status_files, testdata,
+};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+use toml::{Table, Value};
+use ward_analysis_api::domain::ir::AnalysisLanguage;
+use ward_analysis_engine::domain::language::{all as all_languages, key};
+use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
+
+const FIRST_STYLE_ISSUE: u32 = 283;
+const LAST_STYLE_ISSUE: u32 = 301;
+const FIRST_TOOL_ISSUE: u32 = 308;
+const LAST_TOOL_ISSUE: u32 = 341;
+/// Per-language issues split from the multi-language ones when the roadmaps were split.
+const FIRST_SPLIT_ISSUE: u32 = 446;
+const LAST_SPLIT_ISSUE: u32 = 453;
+/// The C# rules that story C4 left planned.
+const FIRST_CSHARP_ISSUE: u32 = 677;
+const LAST_CSHARP_ISSUE: u32 = 680;
+/// The Java rules that upstream tool upgrades added after the Java roadmaps closed.
+const UPSTREAM_UPGRADE_ISSUE: u32 = 932;
+/// Issues split out of roadmaps #455 and #457, the OpenAPI lint (#522) and breaking-change (#523)
+/// rules, and the Rust rules that story R4 left planned (#681 types, #682 syntax, #683 Cargo.toml).
+const ENGINE_ISSUES: [u32; 9] = [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE];
+
+/// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
+const OPT_IN_ONLY: [&str; 7] = [
+    // the formatter puts every annotation on its own line
+    "ward:java/annotation-on-same-line",
+    // declaring a variable near its use is the usual style, and PMD's quickstart omits it
+    "ward:java/local-variable-declaration-should-be-at-start-of-block",
+    // redundant-modifier reports the modifiers these two rules demand
+    "ward:java/class-member-implied-modifier",
+    "ward:java/interface-member-implied-modifier",
+    // the formatter closes an array initializer on its own line, which array-trailing-comma wants
+    "ward:java/no-array-trailing-comma",
+    // call-super-in-constructor demands the super() call this rule forbids (#701)
+    "ward:java/avoid-no-argument-super-constructor-call",
+    // an Android-only compatibility rule must not run on every JVM project (#686)
+    "ward:java/static-or-default-interface-method",
+];
+
+const SECURITY_PAGE: &str = "security";
+const CWE_LIST: &str = "catalog/security/cwe-5.0.txt";
+const OUT_OF_SCOPE: &str = "-out-of-scope.toml";
+
+fn planned_issue(status: &Status) -> Option<u32> {
+    match status {
+        Status::Planned(issue) => Some(issue[1..].parse().expect("issue number")),
+        _ => None,
+    }
+}
+
+fn roadmap_issue(number: u32) -> bool {
+    (FIRST_STYLE_ISSUE..=LAST_STYLE_ISSUE).contains(&number)
+        || (FIRST_TOOL_ISSUE..=LAST_TOOL_ISSUE).contains(&number)
+        || (FIRST_SPLIT_ISSUE..=LAST_SPLIT_ISSUE).contains(&number)
+        || (FIRST_CSHARP_ISSUE..=LAST_CSHARP_ISSUE).contains(&number)
+        || ENGINE_ISSUES.contains(&number)
+}
+
+fn implemented(status: &Status) -> bool {
+    *status == Status::Implemented
+}
+
+fn planned(status: &Status) -> bool {
+    matches!(status, Status::Planned(_))
+}
+
+fn opt_in_only() -> BTreeSet<String> {
+    let mut ids: BTreeSet<String> = OPT_IN_ONLY.iter().map(|id| (*id).to_owned()).collect();
+    let dropped = read(&testdata().join("presets/duplicates-dropped.txt"));
+    ids.extend(
+        dropped
+            .lines()
+            .filter(|line| line.starts_with("ward:"))
+            .map(|line| line.split(" | ").next().unwrap_or(line).to_owned()),
+    );
+    ids
+}
+
+fn extension(language: AnalysisLanguage) -> &'static str {
+    match language {
+        AnalysisLanguage::Java => "java",
+        AnalysisLanguage::Kotlin => "kt",
+        AnalysisLanguage::TypeScript => "ts",
+        AnalysisLanguage::JavaScript => "js",
+        AnalysisLanguage::Python => "py",
+        AnalysisLanguage::Swift => "swift",
+        AnalysisLanguage::Rust => "rs",
+        AnalysisLanguage::CSharp => "cs",
+        AnalysisLanguage::OpenApi => "yaml",
+        AnalysisLanguage::Android => "xml",
+    }
+}
+
+/// Whether `directory` holds the `<base>` source: any extension for a text rule, `.tsx` or `.d.ts`
+/// as well as `.ts` for TypeScript, the language's extension otherwise.
+fn has_source(directory: &Path, base: &str, language: Option<AnalysisLanguage>) -> bool {
+    match language {
+        None => fs::read_dir(directory).is_ok_and(|entries| {
+            entries
+                .flatten()
+                .any(|entry| entry.file_name().to_string_lossy().starts_with(&format!("{base}.")))
+        }),
+        Some(AnalysisLanguage::TypeScript) => ["ts", "tsx", "d.ts"]
+            .iter()
+            .any(|ext| directory.join(format!("{base}.{ext}")).is_file()),
+        Some(language) => directory.join(format!("{base}.{}", extension(language))).is_file(),
+    }
+}
+
+/// Whether the fixture directory holds the default violating and passing sources and `expected.txt`.
+fn fixtures_complete(directory: &Path, language: Option<AnalysisLanguage>) -> bool {
+    has_source(directory, "violating", language)
+        && has_source(directory, "passing", language)
+        && directory.join("expected.txt").is_file()
+}
+
+fn fixture_directory(row: &Row, language: AnalysisLanguage) -> PathBuf {
+    let id = row.id_for(language);
+    let name = id.rsplit('/').next().unwrap_or(&id);
+    testdata().join("rules").join(key(language)).join(name)
+}
+
+#[test]
+fn every_rule_definition_that_ships_belongs_to_exactly_one_implemented_row() {
+    let rows = catalog();
+    let mut owners: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    for row in rows.iter().filter(|row| !row.breaking()) {
+        for id in row.implemented_ids() {
+            owners.entry(id).or_default().push(&row.name);
+        }
+    }
+    let definitions = definitions();
+    let ids: BTreeSet<&str> = definitions.iter().map(RuleDefinition::id).collect();
+    let mut problems: Vec<String> = definitions
+        .iter()
+        .filter(|rule| owners.get(rule.id()).map_or(0, Vec::len) != 1)
+        .map(|rule| format!("{} is in rows {:?}", rule.id(), owners.get(rule.id())))
+        .collect();
+    problems.extend(
+        owners
+            .keys()
+            .filter(|id| !ids.contains(id.as_str()))
+            .map(|id| format!("{id} is implemented without a rule definition")),
+    );
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn every_implemented_pair_has_a_category_presets_fixtures_and_a_reference_entry() {
+    let rows = catalog();
+    let definitions = definitions();
+    let reference: String = pages(&rows, &definitions).into_iter().map(|(_, text)| text).collect();
+    let by_id: BTreeMap<&str, &RuleDefinition> =
+        definitions.iter().map(|rule| (rule.id(), rule)).collect();
+    let opt_in_only = opt_in_only();
+    let mut problems = Vec::new();
+    for row in rows.iter().filter(|row| !row.breaking()) {
+        if row.text.is_some() {
+            let rule = by_id[row.text_id().as_str()];
+            if rule.category() != "secrets" || !rule.presets().is_empty() {
+                problems.push(format!("{} must be of category secrets in no preset", rule.id()));
+            }
+            if !fixtures_complete(&testdata().join("rules/secrets").join(&row.name), None) {
+                problems.push(format!("{} has incomplete fixtures", rule.id()));
+            }
+        }
+        for language in row.languages(implemented) {
+            let rule = by_id[row.id_for(language).as_str()];
+            if rule.category().trim().is_empty() {
+                problems.push(format!("{} has no category", rule.id()));
+            }
+            if !row.category.is_empty() && row.category != rule.category() {
+                problems.push(format!("row {} has category {}, its rule {}", row.name, row.category, rule.category()));
+            }
+            if !opt_in_only.contains(rule.id()) && rule.presets().is_empty() {
+                problems.push(format!("{} is in no preset", rule.id()));
+            }
+            if !fixtures_complete(&fixture_directory(row, language), Some(language)) {
+                problems.push(format!("{} has incomplete fixtures", rule.id()));
+            }
+            if !reference.contains(&format!("`{}`", rule.id())) {
+                problems.push(format!("{} has no reference entry", rule.id()));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn every_planned_pair_names_an_issue_of_a_roadmap() {
+    let mut problems = Vec::new();
+    for row in catalog() {
+        for language in row.languages(planned) {
+            let issue = planned_issue(row.status(language)).expect("planned");
+            if !roadmap_issue(issue) {
+                problems.push(format!("{} in {} names #{issue}", row.name, key(language)));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn a_planned_pair_has_no_rule_definition_yet() {
+    let definitions = definitions();
+    let ids: BTreeSet<&str> = definitions.iter().map(RuleDefinition::id).collect();
+    let shipped: Vec<String> = catalog()
+        .iter()
+        .flat_map(|row| row.languages(planned).into_iter().map(|language| row.id_for(language)))
+        .filter(|id| ids.contains(id.as_str()))
+        .collect();
+    assert!(shipped.is_empty(), "planned but shipped: {shipped:#?}");
+}
+
+#[test]
+fn every_row_without_an_implemented_rule_has_a_category_and_a_planned_language() {
+    let problems: Vec<String> = catalog()
+        .iter()
+        .filter(|row| !row.breaking() && row.text.is_none() && row.languages(implemented).is_empty())
+        .filter(|row| row.category.trim().is_empty() || row.languages(planned).is_empty())
+        .map(|row| row.name.clone())
+        .collect();
+    assert!(problems.is_empty(), "rows without category or planned language: {problems:#?}");
+}
+
+#[test]
+fn a_planned_row_generated_from_a_checkstyle_check_goes_to_a_style_issue() {
+    let mut problems = Vec::new();
+    for row in catalog().iter().filter(|row| row.counterparts.contains_key("checkstyle")) {
+        for language in row.languages(planned) {
+            let issue = planned_issue(row.status(language)).expect("planned");
+            if issue != UPSTREAM_UPGRADE_ISSUE && !(FIRST_STYLE_ISSUE..=LAST_STYLE_ISSUE).contains(&issue) {
+                problems.push(format!("{} in {} names #{issue}", row.name, key(language)));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn the_catalog_covers_every_engine_language_somewhere() {
+    let rows = catalog();
+    for language in all_languages() {
+        assert!(
+            rows.iter().any(|row| implemented(row.status(language))),
+            "no implemented rule in {}",
+            key(language)
+        );
+    }
+}
+
+// The catalog format, from RuleCatalogReaderTest.
+
+const VALID: &str = r##"
+[[rule]]
+name = "method-length"
+category = "sizes"
+presets = ["standard", "strict"]
+status = { java = "planned", kotlin = "implemented", python = "not-applicable" }
+issues = { java = "#284" }
+not-applicable = { python = "no methods" }
+ids = { kotlin = "ward:kotlin/function-length" }
+checkstyle = ["MethodLength"]
+eslint = ["max-lines-per-function"]
+"##;
+
+#[test]
+fn a_row_gives_its_status_ids_presets_and_counterparts() {
+    let rows = parse("test.toml", VALID);
+    let row = &rows[0];
+    assert_eq!(row.name, "method-length");
+    assert_eq!(row.category, "sizes");
+    assert_eq!(row.presets, BTreeSet::from([RulePreset::Standard, RulePreset::Strict]));
+    assert_eq!(*row.status(AnalysisLanguage::Java), Status::Planned("#284".to_owned()));
+    assert_eq!(row.reason(AnalysisLanguage::Python), "no methods");
+    assert_eq!(row.languages(implemented), vec![AnalysisLanguage::Kotlin]);
+    assert_eq!(row.id_for(AnalysisLanguage::Kotlin), "ward:kotlin/function-length");
+    assert_eq!(row.id_for(AnalysisLanguage::Java), "ward:java/method-length");
+    assert_eq!(row.counterparts["checkstyle"], vec!["MethodLength".to_owned()]);
+    assert_eq!(row.page, "test");
+}
+
+#[test]
+fn a_language_that_a_row_omits_does_not_apply() {
+    let rows = parse("test.toml", VALID);
+    assert_eq!(*rows[0].status(AnalysisLanguage::Swift), Status::NotApplicable);
+    assert_eq!(rows[0].reason(AnalysisLanguage::Swift), UNLISTED_REASON);
+    assert_eq!(
+        rows[0].languages(|status| *status == Status::NotApplicable),
+        vec![
+            AnalysisLanguage::TypeScript,
+            AnalysisLanguage::JavaScript,
+            AnalysisLanguage::Python,
+            AnalysisLanguage::Swift,
+            AnalysisLanguage::Rust,
+            AnalysisLanguage::CSharp,
+            AnalysisLanguage::OpenApi,
+            AnalysisLanguage::Android,
+        ]
+    );
+}
+
+#[test]
+fn the_shipped_catalog_loads_every_row_and_finds_rows_by_name() {
+    let headers: usize = read(&testdata().join("catalog/files.txt"))
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .map(|stem| {
+            read(&testdata().join(format!("catalog/{stem}.toml")))
+                .lines()
+                .filter(|line| line.trim() == "[[rule]]")
+                .count()
+        })
+        .sum();
+    let rows = catalog();
+    assert_eq!(rows.len(), headers);
+    assert!(rows.iter().any(|row| row.name == "method-length"));
+    assert!(!rows.iter().any(|row| row.name == "no-such-rule"));
+}
+
+#[test]
+fn every_tool_of_the_roadmaps_is_listed_once() {
+    let tools: BTreeSet<&str> = TOOLS.iter().map(|(tool, _)| *tool).collect();
+    assert_eq!(tools.len(), TOOLS.len());
+}
+
+// What makes a row or a catalog unusable, from RuleCatalogRejectionTest and CatalogModelTest.
+
+#[test]
+#[should_panic(expected = "a planned rule must name its issue")]
+fn a_planned_row_without_an_issue_fails() {
+    parse("test.toml", "[[rule]]\nname = \"x\"\ncategory = \"c\"\nstatus = { java = \"planned\" }\n");
+}
+
+#[test]
+#[should_panic(expected = "a planned rule must name its issue")]
+fn a_planned_row_whose_issue_is_not_a_number_fails() {
+    parse("test.toml", "[[rule]]\nname = \"x\"\nstatus = { java = \"planned\" }\nissues = { java = \"12\" }\n");
+}
+
+#[test]
+#[should_panic(expected = "a not-applicable rule must give a reason")]
+fn a_not_applicable_row_without_a_reason_fails() {
+    parse("test.toml", "[[rule]]\nname = \"x\"\nstatus = { java = \"not-applicable\" }\n");
+}
+
+#[test]
+#[should_panic(expected = "a not-applicable rule must give a reason")]
+fn a_not_applicable_row_with_a_blank_reason_fails() {
+    parse(
+        "test.toml",
+        "[[rule]]\nname = \"x\"\nstatus = { java = \"not-applicable\" }\nnot-applicable = { java = \" \" }\n",
+    );
+}
+
+#[test]
+#[should_panic(expected = "only a not-applicable rule gives a reason")]
+fn a_planned_row_with_a_reason_fails() {
+    parse(
+        "test.toml",
+        "[[rule]]\nname = \"x\"\nstatus = { java = \"planned\" }\nissues = { java = \"#1\" }\nnot-applicable = { java = \"why\" }\n",
+    );
+}
+
+#[test]
+#[should_panic(expected = "only a planned rule names an issue")]
+fn an_implemented_row_that_names_an_issue_fails() {
+    parse("test.toml", "[[rule]]\nname = \"x\"\nstatus = { java = \"implemented\" }\nissues = { java = \"#1\" }\n");
+}
+
+#[test]
+#[should_panic(expected = "'issues' names kotlin with no status")]
+fn an_issue_for_a_language_without_a_status_fails() {
+    parse("test.toml", "[[rule]]\nname = \"x\"\nstatus = { java = \"implemented\" }\nissues = { kotlin = \"#1\" }\n");
+}
+
+#[test]
+#[should_panic(expected = "unknown status for java")]
+fn an_unknown_status_fails() {
+    parse("test.toml", "[[rule]]\nname = \"x\"\nstatus = { java = \"done\" }\n");
+}
+
+#[test]
+#[should_panic(expected = "not an engine language")]
+fn an_unknown_language_fails() {
+    parse("test.toml", "[[rule]]\nname = \"x\"\nstatus = { cobol = \"planned\" }\n");
+}
+
+#[test]
+#[should_panic(expected = "unknown key 'sonar'")]
+fn a_counterpart_of_an_unknown_tool_fails() {
+    parse("test.toml", "[[rule]]\nname = \"x\"\nsonar = [\"S1\"]\n");
+}
+
+#[test]
+#[should_panic(expected = "is not standard or strict")]
+fn an_unknown_preset_fails() {
+    parse("test.toml", "[[rule]]\nname = \"x\"\npresets = [\"loose\"]\n");
+}
+
+#[test]
+#[should_panic(expected = "must be lower-case words")]
+fn a_bad_name_fails() {
+    parse("test.toml", "[[rule]]\nname = \"Bad_Name\"\n");
+}
+
+#[test]
+#[should_panic(expected = "must be ward:java/<name>")]
+fn an_id_of_another_language_fails() {
+    parse("test.toml", "[[rule]]\nname = \"x\"\nids = { java = \"ward:kotlin/x\" }\n");
+}
+
+#[test]
+#[should_panic(expected = "'name' must be a non-blank string")]
+fn a_blank_name_fails() {
+    parse("test.toml", "[[rule]]\nname = \"\"\n");
+}
+
+#[test]
+#[should_panic(expected = "is not valid TOML")]
+fn an_invalid_file_fails() {
+    parse("test.toml", "[[rule]\n");
+}
+
+#[test]
+#[should_panic(expected = "must be a list of strings")]
+fn a_counterpart_that_is_not_a_list_fails() {
+    parse("test.toml", "[[rule]]\nname = \"x\"\neslint = \"max-len\"\n");
+}
+
+const PLANNED_ROW: &str = "[[rule]]\nname = \"method-length\"\ncategory = \"sizes\"\nstatus = { java = \"planned\" }\nissues = { java = \"#284\" }\ncheckstyle = [\"MethodLength\"]\n";
+
+#[test]
+#[should_panic(expected = "Rule name 'method-length' is in the catalog twice")]
+fn two_rows_with_the_same_name_fail() {
+    check_unique(&parse("test.toml", &format!("{PLANNED_ROW}\n{PLANNED_ROW}")));
+}
+
+#[test]
+#[should_panic(expected = "The checkstyle rule 'MethodLength' is in the catalog twice")]
+fn two_rows_with_the_same_upstream_rule_fail() {
+    let text = format!("{PLANNED_ROW}\n[[rule]]\nname = \"other\"\ncheckstyle = [\"MethodLength\"]\n");
+    check_unique(&parse("test.toml", &text));
+}
+
+// The status files, from CatalogStatusFilesTest.
+
+fn entry(status: &str, issue: &str) -> (String, String) {
+    (status.to_owned(), issue.to_owned())
+}
+
+fn with_statuses(row: &str, statuses: &[(AnalysisLanguage, (String, String))]) -> Vec<Row> {
+    let external = BTreeMap::from([("x".to_owned(), statuses.iter().cloned().collect())]);
+    parse_with("test.toml", &format!("[[rule]]\nname = \"x\"\n{row}\n"), &external, &BTreeMap::new())
+}
+
+#[test]
+fn status_files_give_the_status_of_each_language() {
+    let rows = with_statuses(
+        "not-applicable = { swift = \"no\" }",
+        &[
+            (AnalysisLanguage::Java, entry("implemented", "")),
+            (AnalysisLanguage::Python, entry("planned", "#12")),
+            (AnalysisLanguage::Swift, entry("not-applicable", "")),
+        ],
+    );
+    assert_eq!(*rows[0].status(AnalysisLanguage::Java), Status::Implemented);
+    assert_eq!(*rows[0].status(AnalysisLanguage::Python), Status::Planned("#12".to_owned()));
+    assert_eq!(rows[0].reason(AnalysisLanguage::Swift), "no");
+}
+
+#[test]
+#[should_panic(expected = "the status of java is in the row and in a status file")]
+fn a_language_in_the_row_and_in_a_status_file_is_rejected() {
+    with_statuses("status = { java = \"implemented\" }", &[(AnalysisLanguage::Java, entry("implemented", ""))]);
+}
+
+#[test]
+#[should_panic(expected = "'not-applicable' names swift with no status")]
+fn a_reason_for_a_language_without_status_is_rejected() {
+    with_statuses("not-applicable = { swift = \"no\" }", &[(AnalysisLanguage::Java, entry("implemented", ""))]);
+}
+
+#[test]
+#[should_panic(expected = "has no row 'missing' but a status file names it")]
+fn a_status_file_that_names_an_unknown_row_is_rejected() {
+    let external = BTreeMap::from([(
+        "missing".to_owned(),
+        BTreeMap::from([(AnalysisLanguage::Java, entry("implemented", ""))]),
+    )]);
+    parse_with("test.toml", PLANNED_ROW, &external, &BTreeMap::new());
+}
+
+#[test]
+#[should_panic(expected = "'scope' must be \"text\" and the row needs a status")]
+fn a_text_row_without_a_text_status_is_rejected() {
+    parse("test.toml", "[[rule]]\nname = \"x\"\nscope = \"text\"\n");
+}
+
+#[test]
+fn a_missing_status_file_says_nothing() {
+    assert!(status_files("no-such-catalog-file").is_empty());
+}
+
+#[test]
+fn the_status_files_of_a_catalog_file_are_read() {
+    let statuses = status_files("checkstyle-sizes");
+    assert_eq!(statuses["file-length"][&AnalysisLanguage::Java], entry("implemented", ""));
+}
+
+// The security catalog, from SecurityCatalogTest.
+
+fn pinned_cwe_ids() -> BTreeSet<String> {
+    read(&testdata().join(CWE_LIST))
+        .lines()
+        .filter(|line| !line.starts_with('#') && !line.trim().is_empty())
+        .map(|line| line.split('\t').next().unwrap_or(line).to_owned())
+        .collect()
+}
+
+/// What is wrong with the security rows and with the rules of category security.
+fn security_problems(rows: &[Row], cwe_ids: &BTreeSet<String>, rules: &[RuleDefinition]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for row in rows.iter().filter(|row| row.page == SECURITY_PAGE) {
+        if row.cwe.is_empty() {
+            problems.push(format!("row {} has no cwe", row.name));
+        }
+        if row.sources.is_empty() {
+            problems.push(format!("row {} has no sources", row.name));
+        }
+        problems.extend(
+            row.cwe
+                .iter()
+                .filter(|id| !cwe_ids.contains(*id))
+                .map(|id| format!("row {} names {id}, which is not in the pinned list", row.name)),
+        );
+        problems.extend(
+            row.sources
+                .iter()
+                .filter(|source| !source.starts_with("https://"))
+                .map(|source| format!("row {} has a source that is not an https URL: {source}", row.name)),
+        );
+    }
+    let owned: BTreeSet<String> = rows.iter().flat_map(Row::implemented_ids).collect();
+    problems.extend(
+        rules
+            .iter()
+            .filter(|rule| rule.category() == "security" && !owned.contains(rule.id()))
+            .map(|rule| format!("rule {} has no catalog row", rule.id())),
+    );
+    problems
+}
+
+fn security_row(source: &str, cwe: &str, sources: &str) -> Vec<Row> {
+    parse(source, &format!("[[rule]]\nname = \"xss\"\nstatus = {{ java = \"implemented\" }}\ncwe = [{cwe}]\nsources = [{sources}]\n"))
+}
+
+fn two_cwe_ids() -> BTreeSet<String> {
+    BTreeSet::from(["CWE-79".to_owned(), "CWE-89".to_owned()])
+}
+
+#[test]
+fn the_catalog_satisfies_every_security_condition() {
+    let problems = security_problems(&catalog(), &pinned_cwe_ids(), &definitions());
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn a_security_row_without_cwe_or_sources_is_rejected() {
+    let rows = security_row("catalog/security.toml", "", "");
+    assert_eq!(security_problems(&rows, &two_cwe_ids(), &[]), ["row xss has no cwe", "row xss has no sources"]);
+}
+
+#[test]
+fn a_cwe_id_outside_the_pinned_list_is_rejected() {
+    let rows = security_row("catalog/security.toml", "\"CWE-79\", \"CWE-99999\"", "\"https://x\"");
+    assert_eq!(
+        security_problems(&rows, &two_cwe_ids(), &[]),
+        ["row xss names CWE-99999, which is not in the pinned list"]
+    );
+}
+
+#[test]
+fn a_source_that_is_not_an_https_url_is_rejected() {
+    let rows = security_row("catalog/security.toml", "\"CWE-79\"", "\"notes.txt\"");
+    assert_eq!(
+        security_problems(&rows, &two_cwe_ids(), &[]),
+        ["row xss has a source that is not an https URL: notes.txt"]
+    );
+}
+
+#[test]
+fn a_row_of_another_file_needs_no_cwe() {
+    let rows = security_row("catalog/pmd.toml", "", "");
+    assert!(security_problems(&rows, &two_cwe_ids(), &[]).is_empty());
+}
+
+#[test]
+fn a_security_rule_without_a_row_is_rejected() {
+    let orphan = definitions().into_iter().find(|rule| rule.category() == "security").expect("a security rule");
+    assert_eq!(
+        security_problems(&[], &two_cwe_ids(), std::slice::from_ref(&orphan)),
+        [format!("rule {} has no catalog row", orphan.id())]
+    );
+}
+
+// The pinned upstream lists, from UpstreamCoverageTest.
+
+/// The files of `catalog/upstream`, sorted by name, without the Semgrep-derived ones.
+fn upstream_files() -> Vec<(String, PathBuf)> {
+    let mut files: Vec<(String, PathBuf)> = fs::read_dir(testdata().join("catalog/upstream"))
+        .expect("upstream lists")
+        .map(|entry| entry.expect("entry"))
+        .map(|entry| (entry.file_name().to_string_lossy().into_owned(), entry.path()))
+        // clean-room: never open a file derived from a Semgrep rule
+        .filter(|(name, _)| !name.contains("semgrep"))
+        .collect();
+    files.sort();
+    files
+}
+
+/// The tool of a pinned list `<tool>-<version>.txt`.
+fn pinned_tool(name: &str) -> Option<&str> {
+    let (tool, version) = name.strip_suffix(".txt")?.rsplit_once('-')?;
+    let pinned = version.starts_with(|c: char| c.is_ascii_digit()) && version.chars().all(|c| c.is_ascii_digit() || c == '.');
+    pinned.then_some(tool)
+}
+
+/// The pinned list of each tool: its header lines and its rule ids.
+fn pinned_lists() -> BTreeMap<String, (Vec<String>, BTreeSet<String>)> {
+    upstream_files()
+        .into_iter()
+        .filter_map(|(name, path)| {
+            let tool = pinned_tool(&name)?.to_owned();
+            let text = read(&path);
+            let header = text.lines().filter(|line| line.starts_with('#')).map(str::to_owned).collect();
+            let ids = text
+                .lines()
+                .filter(|line| !line.starts_with('#') && !line.trim().is_empty())
+                .map(|line| line.split('\t').next().unwrap_or(line).to_owned())
+                .collect();
+            Some((tool, (header, ids)))
+        })
+        .collect()
+}
+
+fn pinned() -> BTreeMap<String, BTreeSet<String>> {
+    pinned_lists().into_iter().map(|(tool, (_, ids))| (tool, ids)).collect()
+}
+
+/// The out-of-scope rules of each tool, each with its reason.
+fn out_of_scope() -> BTreeMap<String, BTreeMap<String, String>> {
+    upstream_files()
+        .into_iter()
+        .filter_map(|(name, path)| {
+            let tool = name.strip_suffix(OUT_OF_SCOPE)?.to_owned();
+            let toml: Table = read(&path).parse().unwrap_or_else(|error| panic!("{name} is not valid TOML: {error}"));
+            let mut reasons = BTreeMap::new();
+            for group in toml.get("group").and_then(Value::as_array).into_iter().flatten() {
+                let reason = group.get("reason").and_then(Value::as_str).unwrap_or_default();
+                for rule in group.get("rules").and_then(Value::as_array).into_iter().flatten() {
+                    reasons.insert(rule.as_str().unwrap_or_default().to_owned(), reason.to_owned());
+                }
+            }
+            Some((tool, reasons))
+        })
+        .collect()
+}
+
+/// Every pinned rule must be in exactly one row or out of scope with a reason, and every rule a row
+/// or an out-of-scope file names must be pinned.
+fn upstream_problems(
+    rows: &[Row],
+    pinned: &BTreeMap<String, BTreeSet<String>>,
+    out_of_scope: &BTreeMap<String, BTreeMap<String, String>>,
+) -> Vec<String> {
+    let empty = BTreeMap::new();
+    let mut problems = Vec::new();
+    for (tool, rules) in pinned {
+        let mapped: BTreeSet<&String> = rows.iter().filter_map(|row| row.counterparts.get(tool)).flatten().collect();
+        let excluded = out_of_scope.get(tool).unwrap_or(&empty);
+        for rule in rules {
+            match (mapped.contains(rule), excluded.contains_key(rule)) {
+                (false, false) => problems.push(format!("{tool} rule '{rule}' is neither in a catalog row nor out of scope")),
+                (true, true) => problems.push(format!("{tool} rule '{rule}' is in a catalog row and out of scope")),
+                _ => {}
+            }
+        }
+        for row in rows {
+            for rule in row.counterparts.get(tool).into_iter().flatten().filter(|rule| !rules.contains(*rule)) {
+                problems.push(format!("row '{}' names the {tool} rule '{rule}', which is not in the pinned list", row.name));
+            }
+        }
+        for (rule, reason) in excluded {
+            if !rules.contains(rule) {
+                problems.push(format!("{tool} out-of-scope rule '{rule}' is not in the pinned list"));
+            }
+            if reason.trim().is_empty() {
+                problems.push(format!("{tool} out-of-scope rule '{rule}' has no reason"));
+            }
+        }
+    }
+    problems
+}
+
+const UPSTREAM_ROWS: &str = "[[rule]]\nname = \"method-length\"\ncategory = \"sizes\"\nstatus = { java = \"planned\" }\nissues = { java = \"#284\" }\ncheckstyle = [\"MethodLength\"]\nruff = [\"PLR0915\"]\n";
+
+fn upstream_rows() -> Vec<Row> {
+    let rows = parse("test.toml", UPSTREAM_ROWS);
+    check_unique(&rows);
+    rows
+}
+
+fn tool_rules(tool: &str, rules: &[&str]) -> BTreeMap<String, BTreeSet<String>> {
+    BTreeMap::from([(tool.to_owned(), rules.iter().map(|rule| (*rule).to_owned()).collect())])
+}
+
+fn reasons(tool: &str, rule: &str, reason: &str) -> BTreeMap<String, BTreeMap<String, String>> {
+    BTreeMap::from([(tool.to_owned(), BTreeMap::from([(rule.to_owned(), reason.to_owned())]))])
+}
+
+#[test]
+fn every_pinned_rule_of_every_tool_is_classified() {
+    let problems = upstream_problems(&catalog(), &pinned(), &out_of_scope());
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn every_tool_of_the_roadmaps_has_a_pinned_list() {
+    let pinned = pinned();
+    let missing: Vec<&str> = TOOLS.iter().map(|(tool, _)| *tool).filter(|tool| !pinned.contains_key(*tool)).collect();
+    assert!(missing.is_empty(), "tools without a pinned list: {missing:?}");
+}
+
+#[test]
+fn every_pinned_list_names_its_generating_command() {
+    for (tool, (header, _)) in pinned_lists() {
+        assert!(
+            header.iter().any(|line| line.contains("Generated") || line.contains("generated")),
+            "the pinned list of {tool} does not name its generating command"
+        );
+    }
+}
+
+#[test]
+fn a_checkstyle_check_that_is_neither_mapped_nor_excluded_fails_and_is_named() {
+    let problems = upstream_problems(&upstream_rows(), &tool_rules("checkstyle", &["MethodLength", "NewCheck"]), &BTreeMap::new());
+    assert_eq!(problems, ["checkstyle rule 'NewCheck' is neither in a catalog row nor out of scope"]);
+}
+
+#[test]
+fn a_ruff_rule_missing_from_the_pinned_list_fails_and_names_the_row_and_the_rule() {
+    let problems = upstream_problems(&upstream_rows(), &tool_rules("ruff", &["PLR0913"]), &BTreeMap::new());
+    assert!(problems.contains(&"row 'method-length' names the ruff rule 'PLR0915', which is not in the pinned list".to_owned()));
+    assert!(problems.contains(&"ruff rule 'PLR0913' is neither in a catalog row nor out of scope".to_owned()));
+}
+
+#[test]
+fn a_rule_in_a_row_and_in_the_out_of_scope_file_fails() {
+    let problems = upstream_problems(
+        &upstream_rows(),
+        &tool_rules("checkstyle", &["MethodLength"]),
+        &reasons("checkstyle", "MethodLength", "formatting"),
+    );
+    assert_eq!(problems, ["checkstyle rule 'MethodLength' is in a catalog row and out of scope"]);
+}
+
+#[test]
+fn an_out_of_scope_rule_needs_a_reason_and_a_pinned_name() {
+    let problems = upstream_problems(&upstream_rows(), &tool_rules("checkstyle", &["MethodLength"]), &reasons("checkstyle", "Gone", " "));
+    assert_eq!(
+        problems,
+        [
+            "checkstyle out-of-scope rule 'Gone' is not in the pinned list",
+            "checkstyle out-of-scope rule 'Gone' has no reason",
+        ]
+    );
+}

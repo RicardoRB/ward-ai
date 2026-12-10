@@ -1,0 +1,4 @@
+== Counter#reset(0)
+graph Counter#reset(0)
+B0 [expression@4] -> B1
+B1 [exit]

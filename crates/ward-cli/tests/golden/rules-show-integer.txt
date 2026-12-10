@@ -1,0 +1,7 @@
+ward:java/cyclomatic-complexity
+  description: cyclomatic complexity is {value}; the limit is {max}
+  languages: java
+  category: complexity
+  presets: standard, strict
+  options:
+    max  integer  default 10  min 1

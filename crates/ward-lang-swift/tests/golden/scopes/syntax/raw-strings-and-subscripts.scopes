@@ -1,0 +1,33 @@
+module
+  constant payload @1:5
+  constant nested @2:5
+  constant types @4:5
+  constant info @4:22
+  constant count @4:47
+  constant all @5:5
+  constant tail @6:5
+  constant escaped @7:5
+  class S @8:8
+  class @8:1
+    function @8:12
+      block @8:19
+    function @8:23
+      parameter value @8:30
+      block @8:42
+references
+  1:5 payload write -> module constant payload @1:5
+  2:5 nested write -> module constant nested @2:5
+  3:1 check read -> unresolved
+  3:7 body read -> unresolved
+  4:5 types write -> module constant types @4:5
+  4:14 Key read -> unresolved
+  4:22 info write -> module constant info @4:22
+  4:30 InfoKey read -> unresolved
+  4:47 count write -> module constant count @4:47
+  5:5 all write -> module constant all @5:5
+  5:11 chain read -> unresolved
+  5:17 items read -> unresolved
+  5:25 items read -> unresolved
+  6:5 tail write -> module constant tail @6:5
+  6:12 name read -> unresolved
+  7:5 escaped write -> module constant escaped @7:5

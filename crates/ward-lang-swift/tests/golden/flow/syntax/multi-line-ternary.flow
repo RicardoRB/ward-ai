@@ -1,0 +1,11 @@
+== price(3)
+graph price(3)
+B0 [return_statement@6] -> B1
+  p:isNil p:x p:y r:isNil r:x r:y
+  s:member cost@x:Item(1)
+B1 [exit]
+== label(2)
+graph label(2)
+B0 [expression@12] -> B1
+  p:flag p:name r:flag r:name
+B1 [exit]

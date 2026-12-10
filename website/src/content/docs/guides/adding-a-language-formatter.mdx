@@ -3,35 +3,37 @@ title: Adding a language formatter
 description: How to add a native formatter for a language to the ward-format gate, and the tests that hold it to the same bar as the others.
 ---
 
-The `ward-format` gate and `ward format` run one native formatter per language. A new language needs
-a formatter class, a parser for its syntax, one registry row, and fixtures. The tests that cover every
-formatter run on the new one without any new test code.
+The `ward-format` gate and `ward format` run one native formatter per language. Ward is a Rust
+workspace; a new language needs a formatter type, a parser for its syntax, one registry row, fixtures,
+and a test that runs them.
 
 ## The pieces
 
-1. **Formatter** (`SourceFormatter`, `ward-analysis-api`). Implement `language()`, which names the
-   `AnalysisLanguage` constant, `options()`, which declares the options the formatter reads, and
-   `format(source, options)`, which returns a `FormatResult`. Put it in the language's package under
-   `ward-frontend-antlr/src/main/java/dev/ward/analysis/frontend/antlr/format/<language>/`, next to
-   its syntax. Keep it stateless.
-2. **Syntax** (`FormatSyntax`). `parse(source)` returns a `FormatSyntaxTree` from the vendored
-   grammar. `FormatSafety` parses the input, the output and the second format with it, so a file the
-   grammar cannot parse is refused and never written. Name the class `<Language>FormatSyntax`.
-3. **Registry row.** Add one `FormatterEntry(formatter, syntax)` to `formatterRegistry()` in
-   `ward-cli/src/main/java/dev/ward/config/FormatterBindingsModule.java`. A new `AnalysisLanguage`
-   constant has no formatter until this row exists, and `FormatterRegistryContractTest` fails the
-   build until it does.
+1. **Formatter** (the `SourceFormatter` trait, `crates/ward-analysis-api/src/domain/format/`).
+   Implement `language()`, which names the `AnalysisLanguage` variant, `options()`, which declares
+   the options the formatter reads, and `format(source, options)`, which returns a `FormatResult`.
+   Put it in `crates/ward-frontend/src/infrastructure/format/<language>/formatter.rs`, next to its
+   syntax. Keep it stateless.
+2. **Syntax** (the `FormatSyntax` trait). `parse(source)` returns a `FormatSyntaxTree` from the
+   language's parser. `FormatSafety` (`ward-analysis-engine`) parses the input, the output and the
+   second format with it, so a file the parser cannot parse is refused and never written. Name the
+   type `<Language>FormatSyntax` and put it in `syntax.rs` of the same folder.
+3. **Registry row.** Add one `FormatterEntry { formatter, syntax }` to the `FormatterRegistry` that
+   `crates/ward-cli/src/infrastructure/bootstrap.rs` builds. A new `AnalysisLanguage` variant has no
+   formatter until this row exists, and `crates/ward-cli/tests/formatter_registry_contract.rs` fails
+   the build until it does: add the language's unformatted sample to its `unformatted` match.
 4. **Declared options.** Each option the formatter reads is a `FormatOption` with its type. An
    `.editorconfig` key that the formatter does not declare is ignored, and only `ward_` keys are
    validated. See [.editorconfig](/configuration/editorconfig/) for the keys Ward reads.
-5. **Fixtures.** Add cases under `format/<language>/<case>/` in the analysis test resources, each
-   with `input.<ext>` and `expected.<ext>`. `FormatterFixturesTest` reads every case of every
-   registered language.
+5. **Fixtures.** Add cases under `testdata/frontend-antlr/format/<language>/<case>/`, each with
+   `input.<ext>` and `expected.<ext>`, and a test file
+   `crates/ward-frontend/tests/<language>_format.rs` that runs every case. Follow
+   `ecma_format.rs`, which runs the TypeScript and JavaScript cases.
 
 ## Required cases
 
-Every language has these cases. `FormatterFixturesTest` checks each one for golden output,
-idempotence, the safety checks, kept comments, and that an already formatted file reports `Unchanged`.
+Every language has these cases. The fixture test checks each one for golden output, idempotence,
+the safety checks, kept comments, and that an already formatted file reports `Unchanged`.
 
 - declarations and nested blocks;
 - long call and argument lists that must break;
@@ -43,8 +45,8 @@ idempotence, the safety checks, kept comments, and that an already formatted fil
 ## Check it
 
 ```bash
-./mvnw -q -pl ward-analysis-engine,ward-frontend-antlr,ward-cli -am test \
-  -Dtest='Formatter*Test,FormatterRegistryContractTest,*FormatSyntaxTest'
+cargo test -p ward-frontend --test <language>_format
+cargo test -p ward-cli --test formatter_registry_contract
 ```
 
 Then run the gate on a project that has the language, and check that a second run is clean:
@@ -62,4 +64,5 @@ last `--check` must pass.
 
 `ward init` uses the registry only through the `ward-format` gate, so a new language needs no init
 change to be formatted. Ward runs no external formatter, so init never generates one: extend the
-`.editorconfig` defaults in `EditorConfigTemplate` if the language has its own indent.
+`.editorconfig` defaults that `editorconfig` in `crates/ward-cli/src/application/init/templates.rs`
+writes if the language has its own indent.

@@ -1,0 +1,266 @@
+//! Every implemented C# rule runs on its `violating` and `passing` fixtures (the files under
+//! `testdata/rules/csharp/<rule>/`) and reports exactly the positions of
+//! `expected.txt`, as `RuleCatalogFixturesTest` checks them on the Java side.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use toml::Value;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::port::LanguageFrontend;
+use ward_analysis_engine::application::rule::{
+    CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
+    parse_modifier_table,
+};
+use ward_analysis_engine::domain::check::ModifierTable;
+use ward_analysis_engine::domain::rule::{OptionValue, RuleDefinition, apply_options};
+use ward_frontend::infrastructure::csharp::CSharpFrontend;
+use ward_lang_csharp::application::checks::csharp_providers;
+use ward_lang_csharp::infrastructure::support::csharp_support;
+use ward_lang_csharp::application::CSHARP_RULE_FILES;
+
+const ROOT: &str = env!("CARGO_MANIFEST_DIR");
+
+fn repository() -> PathBuf {
+    Path::new(ROOT).join("../..")
+}
+
+fn resources() -> PathBuf {
+    repository().join("crates/ward-lang-csharp/resources")
+}
+
+fn rules() -> Vec<RuleDefinition> {
+    CSHARP_RULE_FILES
+        .iter()
+        .map(|(name, _)| *name)
+        .flat_map(|name| {
+            let file = resources().join(name);
+            let text = fs::read_to_string(&file).expect("rule file");
+            RuleFile::read(&file.display().to_string(), &text).expect("valid rule file")
+        })
+        .filter(|rule| rule.languages().contains(&AnalysisLanguage::CSharp))
+        .collect()
+}
+
+struct CSharpModifiers(ModifierTable);
+
+impl ModifierTables for CSharpModifiers {
+    fn for_language(&self, _language: AnalysisLanguage) -> ModifierTable {
+        self.0.clone()
+    }
+}
+
+fn engine() -> (RuleEngine, Vec<FrontendSupport>) {
+    let registry = CheckRegistry::new(csharp_providers()).expect("registry");
+    let path = resources().join("rules/modifiers/csharp.toml");
+    let text = fs::read_to_string(&path).expect("the modifier table");
+    let table = parse_modifier_table("csharp.toml", &text).expect("modifier table");
+    let matcher =
+        DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(CSharpModifiers(table)));
+    let frontend = Arc::new(CSharpFrontend) as Arc<dyn LanguageFrontend>;
+    (
+        RuleEngine::new(Arc::new(matcher)),
+        vec![
+            csharp_support(frontend),
+        ],
+    )
+}
+
+fn option_value(value: &Value) -> OptionValue {
+    match value {
+        Value::Integer(n) => OptionValue::Integer(*n),
+        Value::Float(f) => OptionValue::Float(*f),
+        Value::Boolean(b) => OptionValue::Boolean(*b),
+        Value::Array(items) => OptionValue::List(items.iter().map(option_value).collect()),
+        other => OptionValue::Text(other.as_str().unwrap_or_default().to_owned()),
+    }
+}
+
+fn options_of(directory: &Path, suffix: &str) -> Vec<(String, OptionValue)> {
+    let Ok(text) = fs::read_to_string(directory.join(format!("options{suffix}.toml"))) else {
+        return Vec::new();
+    };
+    let table: toml::Table = text.parse().expect("options");
+    table.iter().map(|(k, v)| (k.clone(), option_value(v))).collect()
+}
+
+fn positions(
+    engine: &(RuleEngine, Vec<FrontendSupport>),
+    rule: &RuleDefinition,
+    file: &Path,
+) -> Result<Vec<String>, String> {
+    let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+    let name = file.file_name().expect("name").to_string_lossy().into_owned();
+    let units = [SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit")];
+    let rules = std::slice::from_ref(rule);
+    let result = engine.0.run(&units, &engine.1, rules);
+    if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
+        return Err(format!(
+            "not run: {:?} {:?}",
+            result.execution_errors(),
+            result.not_run()
+        ));
+    }
+    let duplicates = engine.0.run_duplicates(&units, &engine.1, rules);
+    Ok(result
+        .findings()
+        .iter()
+        .chain(duplicates.iter())
+        .filter(|f| f.rule_id() == rule.id())
+        .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
+        .collect())
+}
+
+fn cases(directory: &Path) -> Vec<String> {
+    let mut found: Vec<String> = fs::read_dir(directory)
+        .expect("fixture folder")
+        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+        .filter_map(|name| Some(name.strip_prefix("violating-")?.strip_suffix(".cs")?.to_owned()))
+        .collect();
+    found.sort();
+    found.insert(0, String::new());
+    found
+}
+
+fn expected(directory: &Path, suffix: &str) -> Vec<String> {
+    fs::read_to_string(directory.join(format!("expected{suffix}.txt")))
+        .unwrap_or_default()
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// `None` when the case passes, else what differed.
+fn run_case(
+    engine: &(RuleEngine, Vec<FrontendSupport>),
+    rule: &RuleDefinition,
+    directory: &Path,
+    case: &str,
+) -> Option<String> {
+    let suffix = if case.is_empty() { String::new() } else { format!("-{case}") };
+    let configured = apply_options(rule, &options_of(directory, &suffix)).expect("options");
+    let violating = directory.join(format!("violating{suffix}.cs"));
+    match positions(engine, &configured, &violating) {
+        Err(reason) => return Some(reason),
+        Ok(found) if found != expected(directory, &suffix) => {
+            return Some(format!(
+                "violating{suffix}: {found:?} != {:?}",
+                expected(directory, &suffix)
+            ));
+        }
+        Ok(_) => {}
+    }
+    let passing = directory.join(format!("passing{suffix}.cs"));
+    if !passing.is_file() {
+        return None;
+    }
+    match positions(engine, &configured, &passing) {
+        Ok(found) if found.is_empty() => None,
+        Ok(found) => Some(format!("passing{suffix}: {found:?}")),
+        Err(reason) => Some(reason),
+    }
+}
+
+#[test]
+fn every_csharp_rule_matches_its_fixtures() {
+    let engine = engine();
+    let mut failures = Vec::new();
+    let mut ran = 0;
+    for rule in rules() {
+        let name = rule.id().strip_prefix("ward:").expect("ward id");
+        let directory = repository().join("testdata/rules").join(name);
+        assert!(directory.is_dir(), "{} has no fixtures", rule.id());
+        ran += 1;
+        if let Some(why) = cases(&directory)
+            .iter()
+            .find_map(|c| run_case(&engine, &rule, &directory, c))
+        {
+            failures.push(format!("{}: {why}", rule.id()));
+        }
+    }
+    assert_eq!(ran, 37, "every C# rule has fixtures");
+    assert!(failures.is_empty(), "{} failing:\n{}", failures.len(), failures.join("\n"));
+}
+
+/// The `.cs` files below `root`, as units named by their path from it.
+fn corpus_units(root: &Path) -> Vec<SourceUnit> {
+    let mut files = Vec::new();
+    let mut pending = vec![root.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        for entry in fs::read_dir(&dir).expect("corpus folder").flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                pending.push(path);
+            } else if path.extension().is_some_and(|e| e == "cs") {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    files
+        .iter()
+        .map(|file| {
+            let name = file.strip_prefix(root).expect("below root").to_string_lossy().replace('\\', "/");
+            let text = fs::read_to_string(file).expect("utf-8 source");
+            SourceUnit::new(&name, AnalysisLanguage::CSharp, &text).expect("unit")
+        })
+        .collect()
+}
+
+/// Every C# rule over the eShop and Newtonsoft.Json corpora gives the committed per-rule counts
+/// (distinct lines)
+/// and file counts of `benchmark/csharp-corpus-report.txt` (`CSharpCorpusSmokeTest`). Skipped
+/// unless `WARD_CORPUS_CSHARP` is set; the sources sit in `target/corpus/out/csharp` of the
+/// repository, filled by `testdata/corpus/fetch-corpora.sh`:
+///
+/// ```text
+/// WARD_CORPUS_CSHARP=1 cargo test --release -p ward-lang-csharp --test csharp_fixtures corpora
+/// ```
+#[test]
+fn the_corpora_give_the_committed_counts() {
+    if std::env::var_os("WARD_CORPUS_CSHARP").is_none() {
+        return;
+    }
+    let report = fs::read_to_string(
+        repository().join("testdata/benchmark/csharp-corpus-report.txt"),
+    )
+    .expect("report");
+    let projects = [
+        ("newtonsoft-json", "Newtonsoft.Json-13.0.4"),
+        ("eshop", "eShop-ab10e4c68fd26369578ebfb3fd1ccf3b867d0444"),
+    ];
+    let engine = engine();
+    let rules = rules();
+    let mut counts: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+    let mut lines = Vec::new();
+    for (name, folder) in projects {
+        let units = corpus_units(&repository().join("target/corpus/out/csharp").join(folder));
+        let result = engine.0.run(&units, &engine.1, &rules);
+        // `CorpusRun` calls `run` only, so the clone detector of `duplicate-code` reports nothing.
+        assert!(result.execution_errors().is_empty(), "{name}: {:?}", result.execution_errors());
+        assert!(result.not_run().is_empty(), "{name}: {:?}", result.not_run());
+        let syntax = result.findings().iter().filter(|f| f.rule_id() == "syntax").count();
+        lines.push(format!("{name} | files {} | not analysed {syntax}", units.len()));
+        // As `CorpusRun`: one finding per rule and line.
+        let places: std::collections::BTreeSet<(&str, &str, usize)> = result
+            .findings()
+            .iter()
+            .map(|f| (f.rule_id(), f.file().unwrap_or(""), f.line().unwrap_or(0)))
+            .collect();
+        for (rule, _, _) in places {
+            *counts.entry(rule.to_owned()).or_default() += 1;
+        }
+    }
+    for rule in &rules {
+        lines.push(format!("{} | findings {}", rule.id(), counts.get(rule.id()).copied().unwrap_or(0)));
+    }
+    let committed: Vec<String> = report
+        .lines()
+        .filter(|line| !line.starts_with('#') && !line.starts_with("rules "))
+        .map(|line| line.split(" | labelled").next().unwrap_or(line).to_owned())
+        .collect();
+    let mut ours = lines;
+    ours[2..].sort();
+    assert_eq!(ours, committed);
+}

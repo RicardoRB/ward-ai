@@ -1,0 +1,211 @@
+//! Checks of repeated conditions, dictionary keys and SwiftLint commands.
+use super::trees::{child, compact, descendants, token};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::LazyLock;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
+use ward_analysis_engine::domain::regex::JavaRegex;
+
+/// `swift-duplicate-conditions`: links of one `if`/`else if` chain with the same set of
+/// conditions, and switch case items with the same pattern and `where` clause.
+#[must_use]
+pub fn duplicate_conditions(root: &SyntaxNode) -> Vec<Span> {
+    let mut found = Vec::new();
+    chains(root, false, &mut found);
+    found
+}
+
+fn chains(node: &SyntaxNode, else_if: bool, found: &mut Vec<Span>) {
+    if node.kind == "if_statement" && !else_if {
+        let mut groups: Vec<(BTreeSet<String>, Vec<Span>)> = Vec::new();
+        let mut link = Some(node);
+        while let Some(current) = link {
+            if let Some(list) = child(current, "condition_list") {
+                let key: BTreeSet<String> = list
+                    .children
+                    .iter()
+                    .filter(|c| c.kind == "condition")
+                    .map(compact)
+                    .collect();
+                push_group(&mut groups, key, list.span);
+            }
+            link = child(current, "else_clause").and_then(|clause| child(clause, "if_statement"));
+        }
+        report(groups, found);
+    }
+    if node.kind == "switch_statement" {
+        let mut groups: Vec<(String, Vec<Span>)> = Vec::new();
+        node.children
+            .iter()
+            .for_each(|child| case_items(child, &mut groups));
+        report(groups, found);
+    }
+    for child in &node.children {
+        chains(
+            child,
+            node.kind == "else_clause" && child.kind == "if_statement",
+            found,
+        );
+    }
+}
+
+fn push_group<K: PartialEq>(groups: &mut Vec<(K, Vec<Span>)>, key: K, span: Span) {
+    match groups.iter_mut().find(|(k, _)| *k == key) {
+        Some((_, spans)) => spans.push(span),
+        None => groups.push((key, vec![span])),
+    }
+}
+
+fn report<K>(groups: Vec<(K, Vec<Span>)>, found: &mut Vec<Span>) {
+    found.extend(
+        groups
+            .into_iter()
+            .filter(|(_, s)| s.len() > 1)
+            .flat_map(|(_, s)| s),
+    );
+}
+
+fn case_items(node: &SyntaxNode, groups: &mut Vec<(String, Vec<Span>)>) {
+    let container = matches!(
+        node.kind.as_str(),
+        "switch_cases" | "switch_case" | "case_label" | "case_item_list" | "switch_statement"
+    );
+    if !container {
+        return;
+    }
+    if node.kind == "case_item_list"
+        && let Some(pattern) = child(node, "pattern")
+    {
+        let key = compact(pattern) + &child(node, "where_clause").map(compact).unwrap_or_default();
+        push_group(groups, key, node.span);
+    }
+    node.children
+        .iter()
+        .for_each(|child| case_items(child, groups));
+}
+
+static SIMPLE_KEY: LazyLock<Option<JavaRegex>> = LazyLock::new(|| {
+    JavaRegex::new(r#""[^"]*"|[-+]?[0-9][0-9._]*|\.?[A-Za-z_][A-Za-z0-9_.]*"#).ok()
+});
+
+/// `swift-duplicated-dictionary-key`: a simple key written twice in one dictionary literal, unless
+/// the literal initializes a binding annotated with another type.
+#[must_use]
+pub fn duplicated_dictionary_key(root: &SyntaxNode) -> Vec<Span> {
+    let retyped: Vec<Span> = descendants(root, "pattern_initializer")
+        .into_iter()
+        .filter(|binding| annotated_as_other_type(binding))
+        .filter_map(|binding| {
+            let expression = child(child(binding, "initializer")?, "expression")?;
+            only_literal(expression).map(|literal| literal.span)
+        })
+        .collect();
+    let mut found = Vec::new();
+    for literal in descendants(root, "dictionary_literal") {
+        if retyped.contains(&literal.span) {
+            continue;
+        }
+        let mut keys = Vec::new();
+        dictionary_keys(literal, &mut keys);
+        let mut seen = BTreeSet::new();
+        for key in keys {
+            let text = compact(key);
+            let simple = SIMPLE_KEY.as_ref().is_some_and(|r| r.is_whole_match(&text));
+            if simple && !seen.insert(text) {
+                found.push(key.span);
+            }
+        }
+    }
+    found
+}
+
+fn only_literal(expression: &SyntaxNode) -> Option<&SyntaxNode> {
+    let mut node = expression;
+    while node.kind != "dictionary_literal" && node.children.len() == 1 {
+        node = &node.children[0];
+    }
+    (node.kind == "dictionary_literal").then_some(node)
+}
+
+fn annotated_as_other_type(binding: &SyntaxNode) -> bool {
+    let Some(annotation) = child(binding, "pattern").and_then(|p| child(p, "type_annotation"))
+    else {
+        return false;
+    };
+    if descendants(annotation, "type_identifier").is_empty() {
+        return false;
+    }
+    let text = compact(annotation);
+    !text.starts_with(":[")
+        && !text.starts_with(":Dictionary<")
+        && !text.starts_with(":Dictionary?")
+        && text != ":Dictionary"
+}
+
+fn dictionary_keys<'a>(node: &'a SyntaxNode, keys: &mut Vec<&'a SyntaxNode>) {
+    for node in &node.children {
+        if node.kind == "dictionary_literal_item" {
+            keys.extend(child(node, "expression"));
+        } else if node.kind == "dictionary_literal_items" {
+            dictionary_keys(node, keys);
+        }
+    }
+}
+
+static COMMAND: LazyLock<Option<JavaRegex>> = LazyLock::new(|| {
+    JavaRegex::new(r"^//\s*swiftlint:(disable|enable)(:(this|next|previous))?\s+(.*)$").ok()
+});
+static IDENTIFIER: LazyLock<Option<JavaRegex>> =
+    LazyLock::new(|| JavaRegex::new("[A-Za-z0-9_]+").ok());
+
+/// `swift-blanket-disable-command`: a rule disabled twice, enabled without being disabled, or
+/// disabled and never enabled again.
+#[must_use]
+pub fn blanket_disable_command(root: &SyntaxNode) -> Vec<Span> {
+    let mut comments = descendants(root, "comment");
+    comments.sort_by_key(|comment| comment.span.start_offset());
+    let mut disabled: BTreeMap<String, Span> = BTreeMap::new();
+    let mut found = Vec::new();
+    let (Some(command), Some(identifier)) = (COMMAND.as_ref(), IDENTIFIER.as_ref()) else {
+        return found;
+    };
+    for comment in comments {
+        let text = token(comment).unwrap_or_default();
+        let Some(captures) = command.whole_captures(text) else {
+            continue;
+        };
+        if captures.get(3).is_some() {
+            continue;
+        }
+        let disable = captures.text(1) == "disable";
+        let (rules_start, _) = captures.range(4).unwrap_or((text.len(), text.len()));
+        for (start, end) in identifier.find_all(&text[rules_start..]) {
+            let rule = text[rules_start + start..rules_start + end].to_owned();
+            let index = text[..rules_start + start].encode_utf16().count();
+            let span = written(comment.span, index);
+            if disable {
+                if disabled.contains_key(&rule) {
+                    found.push(span);
+                }
+                disabled.insert(rule, span);
+            } else if disabled.remove(&rule).is_none() {
+                found.push(span);
+            }
+        }
+    }
+    found.extend(disabled.into_values());
+    found
+}
+
+fn written(start: Span, index: usize) -> Span {
+    let column = start.start_column() + index;
+    let offset = start.start_offset() + index;
+    Span::new(
+        start.start_line(),
+        column,
+        start.start_line(),
+        column,
+        offset,
+        offset,
+    )
+    .unwrap_or(start)
+}

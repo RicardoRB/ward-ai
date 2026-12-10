@@ -1,0 +1,300 @@
+//! The JSON document of `ward check --format json`, schema version 2: the field order and the
+//! omitted empty fields of the 0.12.x report.
+
+use crate::domain::finding::{Finding, FindingStep};
+use crate::domain::gate::{CheckReport, GateResult, OutputVisibility};
+use crate::domain::finding::SeverityThreshold;
+use crate::domain::learning::LearningOutcome;
+use serde_json::{json, Map, Value};
+
+const SCHEMA_VERSION: u32 = 2;
+/// Lines of `output` kept per check.
+const OUTPUT_TAIL_LINES: usize = 200;
+
+/// The report; `learning` adds the repeated failures and the `--learn-after` count that found them.
+pub fn render(report: &CheckReport, strict: bool, fail_fast: bool, threshold: SeverityThreshold, learning: Option<(&LearningOutcome, u32)>) -> String {
+    let mut root = Map::new();
+    root.insert("schemaVersion".to_owned(), json!(SCHEMA_VERSION));
+    root.insert("status".to_owned(), json!(report.status_name()));
+    root.insert("failFast".to_owned(), json!(fail_fast));
+    root.insert("severity".to_owned(), json!(threshold.id()));
+    root.insert("project".to_owned(), project(report));
+    root.insert("checks".to_owned(), Value::Array(report.results.iter().map(|r| check(r, threshold)).collect()));
+    root.insert("policies".to_owned(), json!([policy(report, strict)]));
+    if let Some((outcome, threshold)) = learning {
+        let prompts: Vec<Value> = outcome.prompts.iter().map(|prompt| json!({ "key": prompt.key, "gate": prompt.gate, "occurrences": prompt.occurrences, "summary": prompt.summary, "instruction": prompt.instruction() })).collect();
+        root.insert("learning".to_owned(), json!({ "threshold": threshold, "prompts": prompts }));
+    }
+    if !report.partial_paths.is_empty() {
+        root.insert("partial".to_owned(), json!({ "paths": report.partial_paths }));
+    }
+    Value::Object(root).to_string()
+}
+
+/// The document printed instead of a report when the check could not run.
+pub fn error(message: &str) -> String {
+    json!({ "status": "ERROR", "error": message }).to_string()
+}
+
+fn project(report: &CheckReport) -> Value {
+    let project = &report.project;
+    let mut map = Map::new();
+    map.insert("language".to_owned(), json!(project.language.name()));
+    map.insert("buildTool".to_owned(), json!(project.build_tool.name()));
+    map.insert("framework".to_owned(), json!(project.framework.name()));
+    map.insert("root".to_owned(), json!(project.root.to_string_lossy()));
+    if !project.language_version.is_empty() {
+        map.insert("languageVersion".to_owned(), json!(project.language_version));
+    }
+    Value::Object(map)
+}
+
+fn policy(report: &CheckReport, strict: bool) -> Value {
+    let message = if report.passed() { "Policy passed." } else { "One or more quality gates failed." };
+    json!({ "name": if strict { "strict" } else { "all-gates-pass" }, "passed": report.passed(), "message": message })
+}
+
+fn check(result: &GateResult, threshold: SeverityThreshold) -> Value {
+    let visibility = OutputVisibility::of(result, threshold);
+    let mut map = Map::new();
+    map.insert("name".to_owned(), json!(result.name));
+    map.insert("type".to_owned(), json!(result.gate_type));
+    map.insert("status".to_owned(), json!(result.status.name()));
+    map.insert("command".to_owned(), json!(result.command.join(" ")));
+    map.insert("exitCode".to_owned(), json!(result.exit_code));
+    map.insert("durationMs".to_owned(), json!(u64::try_from(result.duration.as_millis()).unwrap_or(u64::MAX)));
+    if visibility == OutputVisibility::Full {
+        map.insert("stdout".to_owned(), json!(result.stdout));
+        map.insert("stderr".to_owned(), json!(result.stderr));
+    }
+    let summary = result.summary.clone().unwrap_or_else(|| result.status.name().to_owned());
+    map.insert("summary".to_owned(), json!(summary));
+    if matches!(visibility, OutputVisibility::Tail | OutputVisibility::Full) {
+        let source = if result.stdout.trim().is_empty() { &result.stderr } else { &result.stdout };
+        map.insert("output".to_owned(), json!(tail(source)));
+    }
+    if let Some(errors) = result.errors {
+        map.insert("errors".to_owned(), json!(errors));
+    }
+    if let Some(warnings) = result.warnings {
+        map.insert("warnings".to_owned(), json!(warnings));
+    }
+    let visible = result.visible_findings(threshold);
+    map.insert("findings".to_owned(), Value::Array(visible.items.iter().map(|finding| finding_json(finding)).collect()));
+    map.insert("findingsTotal".to_owned(), json!(visible.total));
+    map.insert("findingsHidden".to_owned(), json!(visible.hidden));
+    map.insert("findingsTruncated".to_owned(), json!(visible.truncated));
+    if !result.skipped_files.is_empty() {
+        let skipped: Vec<Value> = result.skipped_files.iter().map(|file| json!({ "file": file.path, "reason": file.reason })).collect();
+        map.insert("skippedFiles".to_owned(), Value::Array(skipped));
+    }
+    if let Some(scope) = result.scope {
+        map.insert("scope".to_owned(), json!(scope.label()));
+    }
+    if let Some(prerequisite) = &result.prerequisite {
+        let dto = json!({ "kind": "executable", "executable": prerequisite.executable, "remediation": prerequisite.remediation });
+        map.insert("prerequisite".to_owned(), dto);
+    }
+    Value::Object(map)
+}
+
+fn finding_json(finding: &Finding) -> Value {
+    let mut map = Map::new();
+    map.insert("tool".to_owned(), json!(finding.tool));
+    map.insert("rule".to_owned(), json!(finding.rule_id));
+    map.insert("severity".to_owned(), json!(finding.severity.label()));
+    map.insert("message".to_owned(), json!(finding.message));
+    for (key, value) in [("file", finding.file.as_ref().map(|f| json!(f))), ("line", finding.line.map(|l| json!(l))), ("column", finding.column.map(|c| json!(c))), ("helpUri", finding.help_uri.as_ref().map(|u| json!(u)))] {
+        if let Some(value) = value {
+            map.insert(key.to_owned(), value);
+        }
+    }
+    if !finding.path.is_empty() {
+        map.insert("path".to_owned(), Value::Array(finding.path.iter().map(step_json).collect()));
+    }
+    if let Some(confidence) = &finding.confidence {
+        map.insert("confidence".to_owned(), json!(confidence));
+    }
+    if !finding.assumptions.is_empty() {
+        map.insert("assumptions".to_owned(), json!(finding.assumptions));
+    }
+    Value::Object(map)
+}
+
+fn step_json(step: &FindingStep) -> Value {
+    json!({ "file": step.file, "line": step.line, "column": step.column, "message": step.message })
+}
+
+/// The last lines of `text`; shorter text stays as it is.
+fn tail(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    if lines.len() <= OUTPUT_TAIL_LINES {
+        return text.to_owned();
+    }
+    lines[lines.len() - OUTPUT_TAIL_LINES..].join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::gate::{GateScope, GateStatus, Prerequisite};
+    use crate::domain::project::{BuildTool, Framework, Language, Project};
+    use std::path::PathBuf;
+
+    fn report(results: Vec<GateResult>) -> CheckReport {
+        let project = Project { language_version: "3.12".to_owned(), ..Project::new(PathBuf::from("/p"), Language::Python, BuildTool::Uv, Framework::FastApi) };
+        CheckReport::new(project, results)
+    }
+
+    #[test]
+    fn learning_follows_the_policies_with_its_threshold() {
+        let prompt = crate::domain::learning::LearningPrompt { key: "k".to_owned(), gate: "g".to_owned(), rule: "r".to_owned(), occurrences: 2, summary: "s".to_owned() };
+        let outcome = LearningOutcome { prompts: vec![prompt.clone()], ..LearningOutcome::default() };
+        let json = render(&report(vec![GateResult::new("ok", GateStatus::Passed)]), false, false, SeverityThreshold::Warning, Some((&outcome, 2)));
+        let expected = format!("\"learning\":{{\"threshold\":2,\"prompts\":[{{\"key\":\"k\",\"gate\":\"g\",\"occurrences\":2,\"summary\":\"s\",\"instruction\":{}}}]}}}}", serde_json::to_string(&prompt.instruction()).unwrap_or_default());
+        assert!(json.ends_with(&expected), "{json}");
+    }
+
+    #[test]
+    fn a_passed_gate_shows_no_output_and_the_report_follows_the_schema_order() {
+        let json = render(&report(vec![GateResult::new("ok", GateStatus::Passed)]), false, false, SeverityThreshold::Warning, None);
+        assert_eq!(
+            json,
+            "{\"schemaVersion\":2,\"status\":\"PASSED\",\"failFast\":false,\"severity\":\"warning\",\
+             \"project\":{\"language\":\"PYTHON\",\"buildTool\":\"UV\",\"framework\":\"FASTAPI\",\"root\":\"/p\",\"languageVersion\":\"3.12\"},\
+             \"checks\":[{\"name\":\"ok\",\"type\":\"ok\",\"status\":\"PASSED\",\"command\":\"\",\"exitCode\":0,\"durationMs\":0,\
+             \"summary\":\"PASSED\",\"findings\":[],\"findingsTotal\":0,\"findingsHidden\":0,\"findingsTruncated\":false}],\
+             \"policies\":[{\"name\":\"all-gates-pass\",\"passed\":true,\"message\":\"Policy passed.\"}]}"
+        );
+    }
+
+    #[test]
+    fn the_files_a_gate_skipped_are_listed_with_their_reason() {
+        let skipped = vec![crate::domain::gate::SkippedFile { path: "dist/app.min.js".to_owned(), reason: "minified" }];
+        let passed = GateResult { skipped_files: skipped, ..GateResult::new("ward", GateStatus::Passed) };
+        let json = render(&report(vec![passed]), false, false, SeverityThreshold::Warning, None);
+        assert!(json.contains("\"findingsTruncated\":false,\"skippedFiles\":[{\"file\":\"dist/app.min.js\",\"reason\":\"minified\"}]}"), "{json}");
+    }
+
+    #[test]
+    fn a_failed_gate_has_output_scope_prerequisite_and_the_strict_policy_name() {
+        let failed = GateResult {
+            stderr: "boom\n".to_owned(),
+            prerequisite: Some(Prerequisite { executable: "t".to_owned(), remediation: "Install t or add it to PATH.".to_owned() }),
+            ..GateResult::new("g", GateStatus::Unavailable).with_scope(GateScope::Narrowed)
+        };
+        let mut report = report(vec![failed]);
+        report.partial_paths = vec!["a.py".to_owned()];
+        let json = render(&report, true, true, SeverityThreshold::Info, None);
+        assert!(json.contains("\"stdout\":\"\",\"stderr\":\"boom\\n\",\"summary\":\"UNAVAILABLE\",\"output\":\"boom\\n\""), "{json}");
+        assert!(json.contains("\"scope\":\"narrowed\",\"prerequisite\":{\"kind\":\"executable\",\"executable\":\"t\""), "{json}");
+        assert!(json.contains("\"policies\":[{\"name\":\"strict\",\"passed\":false"));
+        assert!(json.ends_with("\"partial\":{\"paths\":[\"a.py\"]}}"));
+    }
+
+    #[test]
+    fn findings_are_listed_with_their_optional_fields_and_counted() {
+        use crate::domain::finding::{FindingSeverity, GateFindings};
+        let plain = Finding {
+            tool: "ward".to_owned(),
+            rule_id: "ward:python/x".to_owned(),
+            severity: FindingSeverity::Warning,
+            message: "m".to_owned(),
+            file: Some("a.py".to_owned()),
+            line: Some(2),
+            column: None,
+            help_uri: None,
+            path: Vec::new(),
+            confidence: None,
+            assumptions: Vec::new(),
+        };
+        let flow = Finding {
+            help_uri: Some("https://x".to_owned()),
+            path: vec![FindingStep { file: "a.py".to_owned(), line: 1, column: 2, message: "source".to_owned() }],
+            confidence: Some("possible".to_owned()),
+            assumptions: vec!["assumed".to_owned()],
+            ..plain.clone()
+        };
+        let result = GateResult {
+            errors: Some(0),
+            warnings: Some(2),
+            findings: GateFindings::of(vec![plain, flow]).with_limit(1),
+            ..GateResult::new("ward", GateStatus::Failed)
+        };
+        let json = render(&report(vec![result]), false, false, SeverityThreshold::Warning, None);
+        assert!(json.contains("\"errors\":0,\"warnings\":2,\"findings\":[{\"tool\":\"ward\",\"rule\":\"ward:python/x\",\"severity\":\"warning\",\"message\":\"m\",\"file\":\"a.py\",\"line\":2}],\"findingsTotal\":2,\"findingsHidden\":0,\"findingsTruncated\":true"), "{json}");
+        let all = GateResult { findings: GateFindings::of(vec![Finding { path: vec![FindingStep { file: "a.py".to_owned(), line: 1, column: 2, message: "source".to_owned() }], confidence: Some("possible".to_owned()), assumptions: vec!["assumed".to_owned()], help_uri: Some("https://x".to_owned()), ..finding_of("a.py") }]), ..GateResult::new("g", GateStatus::Failed) };
+        let flow_json = render(&report(vec![all]), false, false, SeverityThreshold::Warning, None);
+        assert!(flow_json.contains("\"helpUri\":\"https://x\",\"path\":[{\"file\":\"a.py\",\"line\":1,\"column\":2,\"message\":\"source\"}],\"confidence\":\"possible\",\"assumptions\":[\"assumed\"]"), "{flow_json}");
+    }
+
+    fn finding_of(file: &str) -> Finding {
+        Finding {
+            tool: "ward".to_owned(),
+            rule_id: "r".to_owned(),
+            severity: crate::domain::finding::FindingSeverity::Error,
+            message: "m".to_owned(),
+            file: Some(file.to_owned()),
+            line: Some(1),
+            column: Some(1),
+            help_uri: None,
+            path: Vec::new(),
+            confidence: None,
+            assumptions: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn output_keeps_the_last_two_hundred_lines() {
+        let text: String = (1..=250).map(|n| format!("{n}\n")).collect();
+        let kept = tail(&text);
+        assert!(kept.starts_with("51\n") && kept.ends_with("\n250") && kept.lines().count() == 200);
+        assert_eq!(tail("a\n"), "a\n");
+    }
+
+    #[test]
+    fn an_error_is_a_two_field_document() {
+        assert_eq!(error("no \"x\""), "{\"status\":\"ERROR\",\"error\":\"no \\\"x\\\"\"}");
+    }
+}
+
+/// The report against the committed contract fixtures of 0.12.x (`LearningJsonContractTest`).
+#[cfg(test)]
+mod learning_contract_tests {
+    use super::*;
+    use crate::domain::gate::{GateResult, GateStatus};
+    use crate::domain::learning::LearningPrompt;
+    use crate::domain::project::{BuildTool, Framework, Language, Project};
+    use std::path::{Path, PathBuf};
+    use std::time::Duration;
+
+    fn fixture(name: &str) -> String {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/fixtures/learning-contracts").join(name);
+        std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+    }
+
+    fn report() -> CheckReport {
+        let project = Project::new(PathBuf::from("/project"), Language::Java, BuildTool::Maven, Framework::SpringBoot);
+        let tests = GateResult { command: vec!["./mvnw".to_owned(), "test".to_owned()], duration: Duration::from_millis(3847), ..GateResult::new("tests", GateStatus::Passed) };
+        CheckReport::new(project, vec![tests])
+    }
+
+    #[test]
+    fn a_report_with_learning_matches_its_contract_fixture() {
+        let prompt = LearningPrompt { key: "pmd:UnusedLocalVariable".to_owned(), gate: "pmd".to_owned(), rule: "UnusedLocalVariable".to_owned(), occurrences: 2, summary: "Avoid unused local variables such as 'x'.".to_owned() };
+        let outcome = LearningOutcome { prompts: vec![prompt], ..LearningOutcome::default() };
+        assert_eq!(render(&report(), false, false, SeverityThreshold::Warning, Some((&outcome, 2))), fixture("report-with-learning.json").trim_end());
+    }
+
+    #[test]
+    fn a_report_without_learning_omits_the_learning_object_and_the_optional_fields() {
+        let json = render(&report(), false, false, SeverityThreshold::Warning, None);
+        assert_eq!(json, fixture("report-no-learning.json").trim_end());
+        assert!(!json.contains("learning") && !json.contains("errors") && !json.contains("warnings"));
+    }
+
+    #[test]
+    fn an_error_report_matches_its_contract_fixture() {
+        assert_eq!(error("bad config"), fixture("report-error.json").trim_end());
+    }
+}

@@ -1,0 +1,16 @@
+== Settings#total(1)
+graph Settings#total(1)
+B0 [declaration@9, declaration@10, declaration@11, condition@12] -> B4:true B3:false
+  p:items w:base w:low w:high r:items w:_ r:items w:first
+  s:member count@items:Int(1)
+  s:member first@items:Int(1)
+B1 [exit]
+B2 [empty] -> B5
+B3 [empty] -> B2
+B4 [return_statement@13] -> B1
+  r:first r:base r:low r:high
+B5 [empty] -> B6:true B7:false
+B6 [for_header@15, expression@16] -> B5
+  r:items w:item r:item
+  s:call print(1)
+B7 [return_statement@18] -> B1

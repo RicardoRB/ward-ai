@@ -1,0 +1,7 @@
+version = 2
+
+[checks.fixed]
+enabled = true
+uses = "command"
+command = ["test", "-f", "fixed"]
+profiles = ["default"]

@@ -1,0 +1,516 @@
+//! The `check` use case: detect the project, select the gates, run them and report.
+
+use crate::application::member_checks;
+use crate::application::gates::{GateFactory, GatePreflight, SkippedQualityGate, TypedQualityGate};
+use crate::application::run_mode::RunMode;
+use crate::application::runner::{self, CheckProgress};
+use crate::application::selection;
+use crate::domain::config::{ConfigurationReader, GateConfiguration, WardConfiguration, WardError, EDIT_PROFILE, FILE_NAME};
+use crate::domain::gate::{CheckReport, GateResult, GateScope, QualityGate};
+use crate::domain::partial::{GatePlan, PartialCheckPlan, PathExistence, Scope};
+use crate::domain::paths;
+use crate::domain::project::{Project, ProjectDiscovery, ProjectInspection, TaskRunner};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+/// What a caller chooses for one run.
+#[derive(Debug, Clone, Default)]
+pub struct CheckRunOptions {
+    pub profiles: Vec<String>,
+    pub fail_fast: bool,
+    pub gates: Vec<String>,
+    /// `--max-findings`; without it `max-findings` of `ward.toml` decides.
+    pub max_findings: Option<usize>,
+    /// `--offline`: no network request.
+    pub offline: bool,
+    /// The files an agent edited: analysed even when they look minified, as `--path` names them.
+    pub named: Vec<PathBuf>,
+}
+
+/// `selected` with `files` named in every check, relative to `root`.
+fn naming(selected: WardConfiguration, root: &Path, files: &[PathBuf]) -> WardConfiguration {
+    if files.is_empty() {
+        return selected;
+    }
+    let named: Vec<String> = files.iter().map(|file| paths::reported(root, &paths::normalize(file))).collect();
+    let checks = selected.checks.into_iter().map(|mut check| {
+        check.analysis.named.extend(named.iter().cloned());
+        check
+    });
+    WardConfiguration { checks: checks.collect(), ..selected }
+}
+
+/// Caps the findings each gate lists; 0 lists all.
+fn limited(results: Vec<GateResult>, limit: usize) -> Vec<GateResult> {
+    results.into_iter().map(|result| GateResult { findings: result.findings.clone().with_limit(limit), ..result }).collect()
+}
+
+const NOT_AFFECTED: &str = "Not affected by the edited files";
+
+pub struct CheckService {
+    inspection: Box<dyn ProjectInspection>,
+    reader: Box<dyn ConfigurationReader>,
+    factory: GateFactory,
+    existence: Box<dyn PathExistence>,
+    mode: Rc<RunMode>,
+    preflight: Option<Box<dyn GatePreflight>>,
+    members: Option<Rc<dyn ProjectDiscovery>>,
+}
+
+impl CheckService {
+    pub fn new(
+        inspection: Box<dyn ProjectInspection>,
+        reader: Box<dyn ConfigurationReader>,
+        factory: GateFactory,
+        existence: Box<dyn PathExistence>,
+    ) -> CheckService {
+        CheckService { inspection, reader, factory, existence, mode: Rc::new(RunMode::default()), preflight: None, members: None }
+    }
+
+    /// Checks the enabled gates against the project before any of them is created.
+    pub fn with_preflight(mut self, preflight: Box<dyn GatePreflight>) -> CheckService {
+        self.preflight = Some(preflight);
+        self
+    }
+
+    /// Finds the own-language members of a Turborepo root, which are checked as projects of their own.
+    pub fn with_members(mut self, discovery: Rc<dyn ProjectDiscovery>) -> CheckService {
+        self.members = Some(discovery);
+        self
+    }
+
+    /// The directories of the own-language members of `project`, none unless it is a Turborepo root.
+    fn member_directories(&self, project: &Project) -> Vec<PathBuf> {
+        match &self.members {
+            Some(discovery) if project.task_runner == TaskRunner::Turbo => discovery.own_language_members(&project.root).into_iter().map(|member| member.root).collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Runs `run` in a member with the named gates it defines; a member that defines none of them
+    /// is skipped, because only the root must know the name.
+    fn member_options(&self, directory: &Path, options: &CheckRunOptions) -> Result<Option<CheckRunOptions>, WardError> {
+        if options.gates.is_empty() {
+            return Ok(Some(options.clone()));
+        }
+        let project = self.detect(directory)?;
+        let defined = self.reader.read(&project.root.join(FILE_NAME))?;
+        let own: Vec<String> = options.gates.iter().filter(|gate| defined.checks.iter().any(|check| &check.name == *gate)).cloned().collect();
+        Ok((!own.is_empty()).then(|| CheckRunOptions { gates: own, ..options.clone() }))
+    }
+
+    fn verify<'a>(&self, project: &Project, checks: impl Iterator<Item = &'a GateConfiguration>) -> Result<(), WardError> {
+        let Some(preflight) = &self.preflight else {
+            return Ok(());
+        };
+        checks.filter(|check| check.enabled).try_for_each(|check| preflight.verify(check, project))
+    }
+
+    /// Shares the mode that the gates read with the service, which sets it from the options.
+    pub fn with_run_mode(mut self, mode: Rc<RunMode>) -> CheckService {
+        self.mode = mode;
+        self
+    }
+
+    /// Runs the gates the options select. The `edit` profile runs as a partial check without paths.
+    /// The project that contains `start`.
+    pub fn find_project(&self, start: &Path) -> Option<Project> {
+        self.inspection.detect(start)
+    }
+
+    pub fn check(&self, start: &Path, options: &CheckRunOptions, progress: &mut dyn CheckProgress) -> Result<CheckReport, WardError> {
+        self.mode.use_offline(options.offline);
+        if options.profiles.iter().any(|profile| profile == EDIT_PROFILE) {
+            return self.check_partial(start, &[], options, progress);
+        }
+        let project = self.detect(start)?;
+        let own = self.check_own(&project, options, progress)?;
+        let mut nested = Vec::new();
+        for directory in self.member_directories(&project) {
+            if options.fail_fast && !member_checks::passed(&own, &nested) {
+                break;
+            }
+            let report = match self.member_options(&directory, options)? {
+                Some(named) => self.check(&directory, &named, progress)?,
+                None => CheckReport::new(self.detect(&directory)?, Vec::new()),
+            };
+            nested.push(report);
+        }
+        Ok(member_checks::merge(own, nested))
+    }
+
+    fn check_own(&self, project: &Project, options: &CheckRunOptions, progress: &mut dyn CheckProgress) -> Result<CheckReport, WardError> {
+        let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &options.profiles, &options.gates)? else {
+            return Ok(CheckReport::new(project.clone(), Vec::new()));
+        };
+        let selected = naming(selected, &project.root, &options.named);
+        self.verify(project, selected.checks.iter())?;
+        let gates = self.factory.create(&selected, &[]);
+        let results = runner::run(project, &gates, options.fail_fast, progress);
+        Ok(CheckReport::new(project.clone(), limited(results, options.max_findings.unwrap_or(selected.max_findings))))
+    }
+
+    /// Runs the selected gates for the edited `paths`, by default the `edit` profile. A check with
+    /// a `paths` table is skipped, narrowed to the paths or run in full, as the plan decides.
+    pub fn check_partial(
+        &self,
+        start: &Path,
+        paths: &[PathBuf],
+        options: &CheckRunOptions,
+        progress: &mut dyn CheckProgress,
+    ) -> Result<CheckReport, WardError> {
+        self.mode.use_offline(options.offline);
+        let project = self.detect(start)?;
+        let directories = self.member_directories(&project);
+        if directories.is_empty() {
+            return self.partial_of(&project, paths, options, progress);
+        }
+        let root_paths: Vec<PathBuf> = paths.iter().filter(|path| !member_checks::inside_any(path, &directories)).cloned().collect();
+        let own = if paths.is_empty() || !root_paths.is_empty() {
+            self.partial_of(&project, &root_paths, options, progress)?
+        } else {
+            CheckReport::new(project.clone(), Vec::new())
+        };
+        let mut nested = Vec::new();
+        for directory in &directories {
+            let member_paths: Vec<PathBuf> = paths.iter().filter(|path| member_checks::inside(path, directory)).cloned().collect();
+            if !paths.is_empty() && member_paths.is_empty() {
+                continue;
+            }
+            let report = match self.member_options(directory, options)? {
+                Some(named) => self.check_partial(directory, &member_paths, &named, progress)?,
+                None => CheckReport::new(self.detect(directory)?, Vec::new()),
+            };
+            nested.push(report);
+        }
+        Ok(member_checks::merge(own, nested))
+    }
+
+    fn partial_of(&self, project: &Project, paths: &[PathBuf], options: &CheckRunOptions, progress: &mut dyn CheckProgress) -> Result<CheckReport, WardError> {
+        let project = project.clone();
+        let profiles = if options.profiles.is_empty() { vec![EDIT_PROFILE.to_owned()] } else { options.profiles.clone() };
+        let Some(selected) = selection::select(self.reader.as_ref(), &project.root, &profiles, &options.gates)? else {
+            return Ok(CheckReport::new(project, Vec::new()));
+        };
+        let plan = if paths.is_empty() {
+            PartialCheckPlan::without_paths(&selected.checks)
+        } else {
+            PartialCheckPlan::create(&project.root, &selected.checks, paths, self.existence.as_ref())
+        };
+        let named: Vec<PathBuf> = paths.iter().chain(&options.named).cloned().collect();
+        let selected = naming(selected, &project.root, &named);
+        self.verify(&project, selected.checks.iter().filter(|check| !skipped(check, &plan)))?;
+        let gates = self.partial_gates(&selected, &plan);
+        let results = runner::run(&project, &gates, options.fail_fast, progress);
+        let results = limited(results, options.max_findings.unwrap_or(selected.max_findings));
+        Ok(scoped(CheckReport::new(project, results), &plan, paths))
+    }
+
+    fn detect(&self, start: &Path) -> Result<Project, WardError> {
+        self.inspection
+            .detect(start)
+            .ok_or_else(|| WardError::new(format!("No supported project detected in {}.", start.display())))
+    }
+
+    /// The selected gates in order: a gate the plan skips runs nothing, a narrowed one runs its
+    /// command followed by the plan's arguments.
+    fn partial_gates(&self, selected: &WardConfiguration, plan: &PartialCheckPlan) -> Vec<Box<dyn QualityGate>> {
+        let executed = WardConfiguration {
+            checks: selected.checks.iter().filter(|check| !skipped(check, plan)).map(|check| narrowed(check, plan)).collect(),
+            max_findings: selected.max_findings,
+        };
+        let focus: Vec<(String, Vec<String>)> =
+            plan.gates.iter().filter(|gate| !gate.focus.is_empty()).map(|gate| (gate.gate.clone(), gate.focus.clone())).collect();
+        let mut created = self.factory.create(&executed, &focus).into_iter();
+        let mut gates: Vec<Box<dyn QualityGate>> = Vec::with_capacity(selected.checks.len());
+        for check in &selected.checks {
+            if skipped(check, plan) {
+                let gate = SkippedQualityGate::new(&check.name, NOT_AFFECTED);
+                gates.push(Box::new(TypedQualityGate::new(&check.gate_type, Box::new(gate))));
+            } else if let Some(gate) = created.next() {
+                gates.push(gate);
+            }
+        }
+        gates
+    }
+}
+
+fn plan_of<'a>(check: &GateConfiguration, plan: &'a PartialCheckPlan) -> Option<&'a GatePlan> {
+    plan.plan_of(&check.name)
+}
+
+fn skipped(check: &GateConfiguration, plan: &PartialCheckPlan) -> bool {
+    check.enabled && plan_of(check, plan).is_some_and(|gate| gate.scope == Scope::Skip)
+}
+
+fn narrowed(check: &GateConfiguration, plan: &PartialCheckPlan) -> GateConfiguration {
+    let Some(gate) = plan_of(check, plan).filter(|gate| gate.scope == Scope::Narrow) else {
+        return check.clone();
+    };
+    if check.gate_type == "secrets" {
+        return check.clone();
+    }
+    let base = check.partial.as_ref().filter(|partial| !partial.command.is_empty()).map_or(&check.command, |partial| &partial.command);
+    GateConfiguration { command: base.iter().chain(&gate.args).cloned().collect(), ..check.clone() }
+}
+
+/// Labels each result with the plan's decision and records the edited paths.
+fn scoped(report: CheckReport, plan: &PartialCheckPlan, edited: &[PathBuf]) -> CheckReport {
+    let root = report.project.root.clone();
+    let results = report
+        .results
+        .into_iter()
+        .map(|result| {
+            let scope = plan.plan_of(&result.name).map(|gate| match gate.scope {
+                Scope::Skip => GateScope::Skipped,
+                Scope::Narrow => GateScope::Narrowed,
+                Scope::Full => GateScope::Full,
+            });
+            match scope {
+                Some(scope) => result.with_scope(scope),
+                None => result,
+            }
+        })
+        .collect();
+    let mut reported: Vec<String> = Vec::new();
+    for path in edited {
+        let text = paths::reported(&root, &paths::normalize(path));
+        if !reported.contains(&text) {
+            reported.push(text);
+        }
+    }
+    CheckReport { results, partial_paths: reported, ..report }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn limited_caps_what_each_gate_lists_and_zero_lists_all() {
+        use crate::domain::finding::{Finding, FindingSeverity, GateFindings};
+        use crate::domain::finding::SeverityThreshold;
+        let finding = Finding {
+            tool: "ward".to_owned(),
+            rule_id: "r".to_owned(),
+            severity: FindingSeverity::Error,
+            message: "m".to_owned(),
+            file: None,
+            line: None,
+            column: None,
+            help_uri: None,
+            path: Vec::new(),
+            confidence: None,
+            assumptions: Vec::new(),
+        };
+        let gate = GateResult { findings: GateFindings::of(vec![finding; 3]), ..GateResult::new("ward", GateStatus::Failed) };
+        let listed = |limit: usize| limited(vec![gate.clone()], limit)[0].findings.visible(SeverityThreshold::Info).items.len();
+        assert_eq!((listed(2), listed(0)), (2, 3));
+    }
+
+    use super::*;
+    use crate::application::gates::NativeGates;
+    use crate::application::runner::NoProgress;
+    use crate::domain::config::PartialGateConfiguration;
+    use crate::domain::gate::{GateResult, GateStatus};
+    use crate::domain::process::{CommandExecutor, CommandResult};
+    use crate::domain::project::{BuildTool, Framework, Language};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::time::Duration;
+
+    struct Inspect(Option<Project>);
+
+    impl ProjectInspection for Inspect {
+        fn detect(&self, _: &Path) -> Option<Project> {
+            self.0.clone()
+        }
+    }
+
+    struct Fixed(WardConfiguration);
+
+    impl ConfigurationReader for Fixed {
+        fn read(&self, file: &Path) -> Result<WardConfiguration, WardError> {
+            // The real reader takes the file, not its directory.
+            assert!(file.ends_with(FILE_NAME), "read a configuration from {}", file.display());
+            Ok(self.0.clone())
+        }
+    }
+
+    struct Everything;
+
+    impl PathExistence for Everything {
+        fn exists(&self, _: &Path) -> bool {
+            true
+        }
+        fn canonical(&self, path: &Path) -> PathBuf {
+            paths::normalize(path)
+        }
+    }
+
+    struct Commands(Rc<RefCell<Vec<Vec<String>>>>);
+
+    impl CommandExecutor for Commands {
+        fn execute(&self, command: &[String], _: &Path) -> CommandResult {
+            self.0.borrow_mut().push(command.to_vec());
+            CommandResult::finished(0, "", "", Duration::ZERO)
+        }
+    }
+
+    struct Focused(Rc<RefCell<Vec<Vec<String>>>>);
+
+    impl NativeGates for Focused {
+        fn create(&self, check: &GateConfiguration, focus: &[String]) -> Box<dyn QualityGate> {
+            self.0.borrow_mut().push(focus.to_vec());
+            Box::new(Named(check.name.clone()))
+        }
+    }
+
+    struct Named(String);
+
+    impl QualityGate for Named {
+        fn name(&self) -> &str {
+            &self.0
+        }
+        fn execute(&self, _: &Project) -> GateResult {
+            GateResult::new(&self.0, GateStatus::Passed)
+        }
+    }
+
+    struct Setup {
+        service: CheckService,
+        commands: Rc<RefCell<Vec<Vec<String>>>>,
+        focus: Rc<RefCell<Vec<Vec<String>>>>,
+    }
+
+    fn project() -> Project {
+        Project::new(PathBuf::from("/p"), Language::Python, BuildTool::Pip, Framework::None)
+    }
+
+    fn check(name: &str, gate_type: &str, profiles: &[&str], paths: Option<&[&str]>) -> GateConfiguration {
+        let partial = paths.map(|matches| PartialGateConfiguration {
+            matches: matches.iter().map(|m| (*m).to_owned()).collect(),
+            full: Vec::new(),
+            args: vec!["{paths}".to_owned()],
+            item: "{path}".to_owned(),
+            separator: None,
+            command: Vec::new(),
+        });
+        GateConfiguration {
+            gate_type: gate_type.to_owned(),
+            profiles: profiles.iter().map(|p| (*p).to_owned()).collect(),
+            partial,
+            ..GateConfiguration::simple(name, true, &["tool"])
+        }
+    }
+
+    fn setup(found: Option<Project>, checks: Vec<GateConfiguration>) -> Setup {
+        let commands = Rc::new(RefCell::new(Vec::new()));
+        let focus = Rc::new(RefCell::new(Vec::new()));
+        let factory = GateFactory::new(Rc::new(Commands(Rc::clone(&commands))), Box::new(Focused(Rc::clone(&focus))));
+        let configuration = WardConfiguration { checks, max_findings: 50 };
+        let service = CheckService::new(Box::new(Inspect(found)), Box::new(Fixed(configuration)), factory, Box::new(Everything));
+        Setup { service, commands, focus }
+    }
+
+    fn options(profiles: &[&str]) -> CheckRunOptions {
+        CheckRunOptions { profiles: profiles.iter().map(|p| (*p).to_owned()).collect(), ..CheckRunOptions::default() }
+    }
+
+    struct Turbo;
+
+    impl ProjectInspection for Turbo {
+        fn detect(&self, start: &Path) -> Option<Project> {
+            let member = Project::new(start.to_path_buf(), Language::Python, BuildTool::Pip, Framework::None);
+            Some(if start == Path::new("/p") { Project { task_runner: TaskRunner::Turbo, ..member } } else { member })
+        }
+    }
+
+    struct OneMember;
+
+    impl ProjectDiscovery for OneMember {
+        fn nested(&self, _: &Path) -> Vec<Project> {
+            Vec::new()
+        }
+        fn own_language_members(&self, root: &Path) -> Vec<Project> {
+            vec![Project::new(root.join("api"), Language::Python, BuildTool::Pip, Framework::None)]
+        }
+    }
+
+    #[test]
+    fn a_named_gate_runs_in_a_turborepo_member_that_defines_it() {
+        let setup = setup(None, vec![check("a", "command", &["default"], None)]);
+        let service = CheckService { inspection: Box::new(Turbo), ..setup.service }.with_members(Rc::new(OneMember));
+        let named = CheckRunOptions { gates: vec!["a".to_owned()], ..options(&[]) };
+        let report = service.check(Path::new("/p"), &named, &mut NoProgress).unwrap();
+        assert!(report.passed());
+        assert_eq!(setup.commands.borrow().len(), 2);
+    }
+
+    #[test]
+    fn a_directory_without_a_project_is_an_error_that_names_it() {
+        let setup = setup(None, Vec::new());
+        let error = setup.service.check(Path::new("/x"), &options(&[]), &mut NoProgress).unwrap_err();
+        assert_eq!(error.0, "No supported project detected in /x.");
+    }
+
+    #[test]
+    fn the_offline_option_reaches_the_shared_run_mode_for_full_and_partial_runs() {
+        let mode = Rc::new(RunMode::default());
+        let setup = setup(Some(project()), vec![check("a", "command", &["default", "edit"], None)]);
+        let service = setup.service.with_run_mode(Rc::clone(&mode));
+        let offline = CheckRunOptions { offline: true, ..options(&[]) };
+        service.check(Path::new("/p"), &offline, &mut NoProgress).unwrap();
+        assert!(mode.offline());
+        service.check_partial(Path::new("/p"), &[], &options(&[]), &mut NoProgress).unwrap();
+        assert!(!mode.offline());
+        service.check_partial(Path::new("/p"), &[], &offline, &mut NoProgress).unwrap();
+        assert!(mode.offline());
+    }
+
+    #[test]
+    fn a_full_run_executes_the_selected_command_gates() {
+        let setup = setup(Some(project()), vec![check("a", "command", &["default"], None), check("b", "command", &["ci"], None)]);
+        let report = setup.service.check(Path::new("/p"), &options(&[]), &mut NoProgress).unwrap();
+        assert_eq!(report.results.len(), 1);
+        assert_eq!(setup.commands.borrow().as_slice(), [vec!["tool".to_owned()]]);
+    }
+
+    #[test]
+    fn an_edit_run_without_edit_checks_passes_without_running_anything() {
+        let setup = setup(Some(project()), vec![check("a", "command", &["default"], None)]);
+        let report = setup.service.check(Path::new("/p"), &options(&["edit"]), &mut NoProgress).unwrap();
+        assert!(report.passed() && report.results.is_empty());
+        assert!(setup.commands.borrow().is_empty());
+        let partial = setup.service.check_partial(Path::new("/p"), &[], &options(&[]), &mut NoProgress).unwrap();
+        assert!(partial.results.is_empty());
+    }
+
+    #[test]
+    fn the_edit_profile_without_paths_skips_the_checks_that_have_a_paths_table() {
+        let checks = vec![check("plain", "command", &["edit"], None), check("narrow", "command", &["edit"], Some(&["**/*.py"]))];
+        let setup = setup(Some(project()), checks);
+        let report = setup.service.check(Path::new("/p"), &options(&["edit"]), &mut NoProgress).unwrap();
+        let statuses: Vec<GateStatus> = report.results.iter().map(|r| r.status).collect();
+        assert_eq!(statuses, [GateStatus::Passed, GateStatus::Skipped]);
+        assert_eq!(report.results[1].scope, Some(GateScope::Skipped));
+        assert_eq!(report.results[0].scope, Some(GateScope::Full));
+    }
+
+    #[test]
+    fn edited_paths_narrow_the_command_and_the_focus_of_a_native_gate() {
+        let checks = vec![
+            check("lint", "command", &["edit"], Some(&["**/*.py"])),
+            check("secrets", "secrets", &["edit"], Some(&["**"])),
+            check("docs", "command", &["edit"], Some(&["docs/**"])),
+        ];
+        let setup = setup(Some(project()), checks);
+        let edited = [PathBuf::from("/p/src/a.py"), PathBuf::from("/p/src/../src/a.py"), PathBuf::from("/elsewhere/x")];
+        let report = setup.service.check_partial(Path::new("/p"), &edited, &options(&[]), &mut NoProgress).unwrap();
+        assert_eq!(setup.commands.borrow().as_slice(), [vec!["tool".to_owned(), "src/a.py".to_owned()]]);
+        assert_eq!(setup.focus.borrow().as_slice(), [vec!["src/a.py".to_owned()]]);
+        let scopes: Vec<Option<GateScope>> = report.results.iter().map(|r| r.scope).collect();
+        assert_eq!(scopes, [Some(GateScope::Narrowed), Some(GateScope::Narrowed), Some(GateScope::Skipped)]);
+        // A path outside the project is reported as the platform writes it.
+        let outside = crate::domain::paths::normalize(Path::new("/elsewhere/x")).to_string_lossy().into_owned();
+        assert_eq!(report.partial_paths, ["src/a.py".to_owned(), outside]);
+    }
+}

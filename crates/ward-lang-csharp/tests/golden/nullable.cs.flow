@@ -1,0 +1,93 @@
+module
+  class Node @8:14
+  class Guard @24:21
+  class @8:8
+    type T @8:19
+    variable Value @10:15
+    variable Next @11:21
+    variable Label @12:20
+    function Describe @14:19 [hoisted]
+    function @10:23
+      variable field @10:23
+    function @10:28
+      parameter value @10:28
+      variable field @10:28
+    function @11:28
+      variable field @11:28
+    function @11:33
+      parameter value @11:33
+      variable field @11:33
+    function @12:28
+      variable field @12:28
+    function @12:33
+      parameter value @12:33
+      variable field @12:33
+    function @14:12
+      parameter hint @14:36
+      parameter counts @14:68
+      block @15:5
+        variable length @16:13
+        variable first @17:13
+  class @24:15
+    function NotNull @26:21 [hoisted]
+    function Try @27:24 [hoisted]
+    function @26:19
+      parameter value @26:35
+    function @27:19
+      parameter text @27:88
+references
+  16:13 length write -> block variable length @16:13
+  16:22 hint read -> function parameter hint @14:36
+  17:13 first write -> block variable first @17:13
+  17:21 counts read -> function parameter counts @14:68
+  18:9 ArgumentNullException read -> unresolved
+  18:43 Value read -> class variable Value @10:15
+  19:9 Label read -> class variable Label @12:20
+  19:9 Label write -> class variable Label @12:20
+  20:19 length read -> block variable length @16:13
+  20:27 first read -> block variable first @17:13
+  20:34 Label read -> class variable Label @12:20
+  26:62 value read -> function parameter value @26:35
+  27:97 text read -> function parameter text @27:88
+== Node#.get(0)
+graph Node#.get(0)
+B0 [entry] -> B1
+B1 [exit]
+== Node#.set(0)
+graph Node#.set(0)
+B0 [entry] -> B1
+B1 [exit]
+== Node#.get(0)
+graph Node#.get(0)
+B0 [entry] -> B1
+B1 [exit]
+== Node#.set(0)
+graph Node#.set(0)
+B0 [entry] -> B1
+B1 [exit]
+== Node#.get(0)
+graph Node#.get(0)
+B0 [entry] -> B1
+B1 [exit]
+== Node#.init(0)
+graph Node#.init(0)
+B0 [entry] -> B1
+B1 [exit]
+== Node#Describe(2)
+graph Node#Describe(2)
+B0 [declaration_statement@16, declaration_statement@17, expression_statement@18, expression_statement@19, return_statement@20] -> B1
+  p:hint p:counts r:hint w:length r:counts w:first r:length r:first
+  s:member Length@hint(1)
+  s:member ]@counts:Dictionary(1)
+  s:call ThrowIfNull@ArgumentNullException:ArgumentNullException(1)
+B1 [exit]
+== Guard#NotNull<T>(1)
+graph Guard#NotNull<T>(1)
+B0 [expression@26] -> B1
+  p:value r:value
+B1 [exit]
+== Guard#Try(1)
+graph Guard#Try(1)
+B0 [expression@27] -> B1
+  p:text r:text
+B1 [exit]

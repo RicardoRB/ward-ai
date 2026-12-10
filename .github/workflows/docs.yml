@@ -5,18 +5,24 @@ on:
     branches: [main]
     paths:
       - 'website/**'
-      - 'ward-cli/src/test/resources/catalog/**'
+      - 'testdata/catalog/**'
+      - 'crates/*/resources/rules/**'
+      - 'crates/ward-cli/src/infrastructure/analysis/rule_reference.rs'
       - '.github/workflows/docs.yml'
   pull_request:
     paths:
       - 'website/**'
-      - 'ward-cli/src/test/resources/catalog/**'
+      - 'testdata/catalog/**'
+      - 'crates/*/resources/rules/**'
+      - 'crates/ward-cli/src/infrastructure/analysis/rule_reference.rs'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
+# Deploys queue on one group and never cancel each other; a pull request's build only checks the
+# site, so a newer push to it replaces the older run instead of waiting behind every deploy.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('docs-pr-{0}', github.event.pull_request.number) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -26,29 +32,21 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      # A version bump changes every POM, so an exact-key cache misses and every plugin comes from
-      # Maven Central, which answers a busy run with 429. Fall back to the last docs cache, then to
-      # the shared repository that the verify workflow keeps.
-      - name: Cache the Maven repository
-        uses: actions/cache@v5
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/cache@v4
         with:
           path: |
-            ~/.m2/repository
-            ~/.m2/wrapper
-          key: maven-docs-${{ runner.os }}-${{ hashFiles('pom.xml', 'ward-*/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: |
-            maven-docs-${{ runner.os }}-
-            maven-shared-${{ runner.os }}-
-      # The rule reference pages are generated from the catalog and are not committed.
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-docs-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      # The rule reference pages are generated from the catalog and the bundled rules and are not
+      # committed.
       - name: Generate the rule reference
-        run: >
-          ./mvnw -B -q -pl ward-cli -am test
-          -Dtest=RuleReferenceTest -Dward.rules.reference.write=true
-          -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true
+        env:
+          WARD_RULES_REFERENCE_WRITE: '1'
+        run: cargo test --locked -p ward-cli --lib rule_reference
       - uses: actions/setup-node@v5
         with:
           node-version-file: website/.nvmrc

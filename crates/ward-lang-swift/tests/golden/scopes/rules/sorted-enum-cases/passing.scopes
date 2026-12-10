@@ -1,0 +1,24 @@
+module
+  class Direction @1:6
+  class Folded @7:6
+  class Frozen @12:6
+  class Letters @17:6
+  class Single @22:6
+  class @1:1
+    constant east @2:8
+    constant north @2:14
+    constant south @3:8
+    constant west @4:8
+  class @7:1
+    constant apple @8:8
+    constant Banana @8:15
+    constant cherry @8:23
+  class @12:1
+    constant b @13:8
+    constant a @14:8
+  class @17:1 open
+    constant a @18:8
+    constant b @19:8
+  class @22:1
+    constant only @23:8
+references

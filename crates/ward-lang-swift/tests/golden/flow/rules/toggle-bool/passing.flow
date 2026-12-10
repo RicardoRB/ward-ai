@@ -1,0 +1,5 @@
+== flip(0)
+graph flip(0)
+B0 [expression@2] -> B1
+  s:call toggle@flag(0)
+B1 [exit]

@@ -1,0 +1,13 @@
+module
+  function load @1:6
+  function @1:1
+    block @1:26
+      constant first @2:13
+      constant second @3:13
+references
+  2:13 first write -> block constant first @2:13
+  2:21 fetchFirst read -> unresolved
+  3:13 second write -> block constant second @3:13
+  3:22 fetchSecond read -> unresolved
+  4:16 first read -> block constant first @2:13
+  4:24 second read -> block constant second @3:13

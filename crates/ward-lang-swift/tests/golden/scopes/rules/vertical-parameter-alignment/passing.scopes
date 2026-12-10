@@ -1,0 +1,7 @@
+module
+  function configure @1:6
+  function @1:1
+    parameter first @1:16
+    parameter second @2:16
+    block @2:29
+references

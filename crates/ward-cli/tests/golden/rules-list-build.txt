@@ -1,0 +1,6 @@
+ward:build/plugin-version-pinned		build	strict	Every build plugin names a version.
+ward:build/no-dynamic-version		build	strict	No dependency or plugin uses a dynamic version range.
+ward:build/minimum-build-tool-version		build	strict	The build tool is at least the minimum version.
+ward:build/duplicate-dependency-declaration		build	strict	No dependency is declared twice in one build file.
+ward:build/dependency-convergence		build		Every dependency resolves to one version across the dependency tree.
+ward:build/require-upper-bound		build		No transitive dependency asks for a higher version than the one resolved.

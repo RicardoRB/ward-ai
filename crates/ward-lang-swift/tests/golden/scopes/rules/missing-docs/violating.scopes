@@ -1,0 +1,43 @@
+module
+  function a @1:13
+  function b @3:13
+  class C @5:14
+  class E @13:13
+  class P @17:17
+  class O @25:12
+  class T @26:15
+  class Plain @29:8
+  function @1:1
+    block @1:17
+  function @3:1
+    block @3:17
+  class @5:1
+    constant i @6:23
+    variable j @8:16
+    type Id @10:22 [type_only]
+    function @7:5
+      parameter argument @7:17
+      block @7:35
+    block @8:23
+    function @9:5
+      parameter index @9:22
+      block @9:41
+  class @13:8
+    constant a @14:10
+  class @17:1 open
+  class @22:1 open
+    function g @23:10
+    function @23:5
+      block @23:14
+  class @25:1
+  class @26:1 open
+    function skipped @27:17
+    function @27:5
+      block @27:27
+  class @29:1
+    function exposed @30:17
+    function @30:5
+      block @30:27
+references
+  6:23 i write -> class constant i @6:23
+  9:43 index read -> function parameter index @9:22

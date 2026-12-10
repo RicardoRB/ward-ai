@@ -1,0 +1,201 @@
+//! The engine's view of a type, a member and a constant, as 0.12.x `TypeRefs`, `ShapeFacts`,
+//! `MemberFacts` and `ConstantFacts` give it.
+
+use super::instantiate::{Subst, apply};
+use super::model::{Decl, DeclKind, Member, Sig, TsType, needs_parentheses};
+use super::program::{Located, Lookup, Sym};
+use ward_analysis_api::domain::types::{CallTarget, ConstantValue, FieldRef, TypeKind, TypeMembers, TypeRef, TypeShape};
+
+const MAX_DEPTH: usize = 8;
+
+/// The reference of a known type: an array prints its element and counts its depth.
+pub fn type_ref(ty: &TsType) -> Option<TypeRef> {
+    if !ty.is_known() {
+        return None;
+    }
+    let mut current = ty;
+    let mut depth = 0;
+    while let TsType::Arr(element) = current {
+        if needs_parentheses(element) {
+            break;
+        }
+        depth += 1;
+        current = element;
+    }
+    Some(TypeRef { name: current.print(), arguments: Vec::new(), array_depth: depth, primitive: current.is_primitive() })
+}
+
+/// The call target of `name` on `owner` with `sig`; its parameters are left out when one is not
+/// known.
+pub fn target(owner: &str, name: &str, sig: &Sig, is_static: bool) -> CallTarget {
+    let parameters: Option<Vec<TypeRef>> = sig.params.iter().map(|param| type_ref(&param.ty)).collect();
+    CallTarget {
+        declaring_type: TypeRef::of(owner).ok(),
+        name: name.to_owned(),
+        parameters: parameters.unwrap_or_default(),
+        return_type: type_ref(&sig.returns),
+        is_static,
+        is_varargs: sig.is_varargs(),
+        ..CallTarget::default()
+    }
+}
+
+/// The declarations of a named type.
+pub fn sym_of_type(ty: &TsType) -> Option<Sym> {
+    match ty {
+        TsType::Named(_, _, Some(reference)) => reference.sym(),
+        _ => None,
+    }
+}
+
+/// The shape of the first class, interface or enum of `sym`.
+pub fn shape_of(sym: &Sym) -> Option<TypeShape> {
+    sym.types().into_iter().find_map(|located| {
+        let kind = match located.decl.kind {
+            DeclKind::Class => TypeKind::Class,
+            DeclKind::Interface => TypeKind::Interface,
+            DeclKind::Enum => TypeKind::Enum,
+            _ => return None,
+        };
+        let is_abstract = located.decl.has(Decl::ABSTRACT) || kind == TypeKind::Interface;
+        Some(TypeShape { kind, is_abstract, is_final: false, is_sealed: false, supertypes: supertypes(&located.decl, &located.scope) })
+    })
+}
+
+fn supertypes(decl: &Decl, scope: &Lookup) -> Vec<TypeRef> {
+    bases(decl, scope).iter().filter(|base| sym_of_type(base).is_some()).filter_map(type_ref).collect()
+}
+
+/// The extended and implemented types of `decl`, bound to `scope`.
+pub fn bases(decl: &Decl, scope: &Lookup) -> Vec<TsType> {
+    decl.header.extends_types.iter().chain(&decl.header.implements_types).map(|base| apply(base, &Subst::new(), Some(scope))).collect()
+}
+
+/// The constant value of a literal type.
+pub fn constant(ty: &TsType) -> Option<ConstantValue> {
+    let TsType::Named(name, args, _) = ty else {
+        return None;
+    };
+    if !args.is_empty() {
+        return None;
+    }
+    if let Some(inner) = name.strip_prefix('"') {
+        let mut chars = inner.chars();
+        chars.next_back()?;
+        return Some(ConstantValue::Text(chars.as_str().to_owned()));
+    }
+    match name.as_str() {
+        "true" => Some(ConstantValue::Bool(true)),
+        "false" => Some(ConstantValue::Bool(false)),
+        _ => number(&name.replace('_', "")),
+    }
+}
+
+fn number(cleaned: &str) -> Option<ConstantValue> {
+    let (negative, digits) = cleaned.strip_prefix('-').map_or((false, cleaned), |rest| (true, rest));
+    if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
+        return cleaned.parse::<i64>().ok().map(ConstantValue::Long);
+    }
+    if let Some(hex) = digits.strip_prefix("0x").or_else(|| digits.strip_prefix("0X")) {
+        if hex.is_empty() || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return None;
+        }
+        let magnitude = i64::from_str_radix(hex, 16).ok()?;
+        return Some(ConstantValue::Long(if negative { -magnitude } else { magnitude }));
+    }
+    is_decimal(digits).then(|| cleaned.parse::<f64>().ok().map(ConstantValue::Double)).flatten()
+}
+
+/// `\d+\.?\d*|\.\d+` with an optional exponent.
+fn is_decimal(text: &str) -> bool {
+    let (mantissa, exponent) = match text.find(['e', 'E']) {
+        Some(at) => (&text[..at], Some(&text[at + 1..])),
+        None => (text, None),
+    };
+    let exponent_ok = exponent.is_none_or(|exponent| {
+        let digits = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
+        !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+    });
+    let mantissa_ok = match mantissa.split_once('.') {
+        Some((whole, fraction)) => (!whole.is_empty() || !fraction.is_empty()) && whole.bytes().all(|b| b.is_ascii_digit()) && fraction.bytes().all(|b| b.is_ascii_digit()),
+        None => !mantissa.is_empty() && mantissa.bytes().all(|b| b.is_ascii_digit()),
+    };
+    exponent_ok && mantissa_ok
+}
+
+struct Own {
+    methods: Vec<CallTarget>,
+    fields: Vec<FieldRef>,
+}
+
+/// The members of a type: its own, and those its bases add; none when a base is not known.
+pub fn members_of(ty: &TsType) -> Option<TypeMembers> {
+    let own = declared(ty)?;
+    let mut ancestors = Vec::new();
+    let mut methods = Vec::new();
+    let mut fields = Vec::new();
+    for base in type_bases(ty) {
+        let inherited = flattened(&base, 1)?;
+        ancestors.extend(type_ref(&base));
+        methods.extend(inherited.methods);
+        fields.extend(inherited.fields);
+    }
+    Some(TypeMembers { methods: own.methods, fields: own.fields, ancestors, inherited_methods: methods, inherited_fields: fields, ..TypeMembers::default() })
+}
+
+fn flattened(ty: &TsType, depth: usize) -> Option<Own> {
+    if depth > MAX_DEPTH {
+        return None;
+    }
+    let mut own = declared(ty)?;
+    for base in type_bases(ty) {
+        let inherited = flattened(&base, depth + 1)?;
+        own.methods.extend(inherited.methods);
+        own.fields.extend(inherited.fields);
+    }
+    Some(own)
+}
+
+fn declared(ty: &TsType) -> Option<Own> {
+    if let TsType::Obj(members) = ty {
+        return type_ref(ty).map(|me| own(members, &me.name));
+    }
+    declaration_of(ty).map(|located| own(&located.decl.members, &located.decl.name))
+}
+
+fn own(members: &[Member], owner: &str) -> Own {
+    let mut methods = Vec::new();
+    let mut fields = Vec::new();
+    for member in members {
+        if member.is_method() {
+            methods.push(target(owner, &member.name, &member.sigs[0], member.has(Member::STATIC)));
+        } else {
+            fields.push(FieldRef { name: member.name.clone(), ty: type_ref(&member.ty), is_static: member.has(Member::STATIC), annotations: Vec::new() });
+        }
+    }
+    Own { methods, fields }
+}
+
+fn type_bases(ty: &TsType) -> Vec<TsType> {
+    declaration_of(ty).map(|located| bases(&located.decl, &located.scope)).unwrap_or_default()
+}
+
+fn declaration_of(ty: &TsType) -> Option<Located> {
+    sym_of_type(ty)?.types().into_iter().find(|located| matches!(located.decl.kind, DeclKind::Class | DeclKind::Interface | DeclKind::Enum)).cloned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn literal_types_give_their_constant() {
+        assert_eq!(constant(&TsType::named("\"a b\"")), Some(ConstantValue::Text("a b".to_owned())));
+        assert_eq!(constant(&TsType::named("1_000")), Some(ConstantValue::Long(1000)));
+        assert_eq!(constant(&TsType::named("-0x1F")), Some(ConstantValue::Long(-31)));
+        assert_eq!(constant(&TsType::named("1.5e3")), Some(ConstantValue::Double(1500.0)));
+        assert_eq!(constant(&TsType::named(".5")), Some(ConstantValue::Double(0.5)));
+        assert_eq!(constant(&TsType::named("99999999999999999999")), None);
+        assert_eq!(constant(&TsType::named("string")), None);
+    }
+}

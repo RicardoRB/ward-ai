@@ -1,0 +1,6 @@
+# Pairs of rules that contradict each other: no code can pass both (#685, #695). No preset enables
+# both, and a ward-rules.toml selection that holds both is rejected (#711). Add a pair when a
+# report shows one. One pair per line: first id | second id | why no code passes both.
+ward:java/interface-member-implied-modifier | ward:java/redundant-modifier | one asks for the modifier the other calls redundant
+ward:java/array-trailing-comma | ward:java/no-array-trailing-comma | one requires the trailing comma, the other forbids it
+ward:java/call-super-in-constructor | ward:java/avoid-no-argument-super-constructor-call | one requires an explicit super() call, the other forbids it

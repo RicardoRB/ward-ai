@@ -1,0 +1,327 @@
+//! The naming checks of functions, members and properties.
+use super::{child, fill, words_of};
+use crate::domain::checks::kotlin::support::children_of;
+use std::collections::BTreeSet;
+use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_engine::domain::check::{
+    RuleCheck, Visit, first_descendant, spaced_text, text, visits,
+};
+use ward_analysis_engine::domain::regex::JavaRegex;
+use ward_analysis_engine::domain::rule::RuleMatch;
+
+const FUNCTION: &str = "functionDeclaration";
+const PROPERTY: &str = "propertyDeclaration";
+const SIMPLE: &str = "simpleIdentifier";
+const TYPE: &str = "type";
+const CLASS_BODY: &str = "classBody";
+const MEMBER: &str = "classMemberDeclaration";
+const VARIABLE: &str = "variableDeclaration";
+const MODIFIERS: &str = "modifierList";
+const OBJECTS: [&str; 2] = ["objectDeclaration", "companionObject"];
+const FUNCTION_SKIP: [&str; 7] = [
+    "modifierList",
+    "functionModifierList",
+    "annotation",
+    "typeParameters",
+    "receiverType",
+    TYPE,
+    "contextParameters",
+];
+const PROPERTY_SKIP: [&str; 7] = [
+    "modifierList",
+    "annotation",
+    "type",
+    "typeParameters",
+    "typeConstraints",
+    "getter",
+    "setter",
+];
+const FILE_LEVEL: [&str; 3] = ["kotlinFile", "topLevelObject", "declaration"];
+
+fn owned(kinds: &[&str]) -> BTreeSet<String> {
+    kinds.iter().map(|k| (*k).to_owned()).collect()
+}
+
+/// Whether the declaration has the `override` modifier.
+pub(crate) fn is_override(declaration: &SyntaxNode) -> bool {
+    declaration
+        .children
+        .iter()
+        .filter(|c| c.kind == MODIFIERS || c.kind == "functionModifierList")
+        .any(|c| text(c).contains("override"))
+}
+
+/// Checks the name of each function against a pattern, as detekt's `FunctionNaming` does. A
+/// factory function, named after the type it returns or builds, is allowed as the Kotlin
+/// conventions say, and so is an `override`, whose name the supertype fixes.
+pub struct KotlinFunctionNameCheck {
+    /// The regular expression the whole name must match.
+    pub pattern: JavaRegex,
+    /// The message; `{value}` is the name.
+    pub message: String,
+}
+
+impl RuleCheck for KotlinFunctionNameCheck {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        let skip = owned(&FUNCTION_SKIP);
+        let mut found = Vec::new();
+        for visit in visits(root, &|kind| kind == FUNCTION) {
+            let Some(name) = first_descendant(visit.node, SIMPLE, &skip) else {
+                continue;
+            };
+            let text = text(name);
+            if !self.pattern.is_whole_match(&text)
+                && !is_override(visit.node)
+                && !is_factory(visit.node, &text)
+            {
+                found.push(RuleMatch::at(name.span, fill(&self.message, &text, "")));
+            }
+        }
+        found
+    }
+}
+
+/// A factory returns the type of its name, declared or built by its expression body.
+fn is_factory(function: &SyntaxNode, name: &str) -> bool {
+    returns_its_name(function, name) || builds_its_name(function, name)
+}
+
+/// Whether the body reads `= name(`, spaces allowed.
+fn builds_its_name(function: &SyntaxNode, name: &str) -> bool {
+    children_of(function, "functionBody").iter().any(|body| {
+        spaced_text(body)
+            .strip_prefix('=')
+            .map(str::trim_start)
+            .and_then(|rest| rest.strip_prefix(name))
+            .is_some_and(|rest| rest.trim_start().starts_with('('))
+    })
+}
+
+/// Whether the declared result type, without arguments or nullability, is the name.
+fn returns_its_name(function: &SyntaxNode, name: &str) -> bool {
+    let parts = &function.children;
+    (1..parts.len())
+        .find(|&i| parts[i].kind == TYPE && text(&parts[i - 1]) == ":")
+        .is_some_and(|i| {
+            let declared = text(&parts[i]);
+            let end = declared
+                .find(|c: char| c == '<' || c == '?' || c.is_whitespace())
+                .unwrap_or(declared.len());
+            declared[..end] == *name
+        })
+}
+
+/// Reports a function or property named like its class or object, ignoring case, as detekt's
+/// `member-name-equals-class-name` does. A companion object's function that builds the class
+/// (its return type is the class, or it has an expression body) is a factory and is not reported.
+pub struct KotlinMemberNameCheck {
+    /// Whether an `override` member is skipped.
+    pub ignore_overridden: bool,
+    /// The message reported at the member name.
+    pub message: String,
+}
+
+impl RuleCheck for KotlinMemberNameCheck {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        let mut out = Vec::new();
+        for visit in visits(root, &|kind| {
+            kind == "classDeclaration" || kind == "objectDeclaration"
+        }) {
+            let owner = visit.node;
+            let is_interface = owner.children.iter().any(|c| c.kind == "'interface'");
+            if let Some(name) = child(owner, SIMPLE).filter(|_| !is_interface) {
+                self.check_body(owner, &text(name), &mut out);
+            }
+        }
+        out
+    }
+}
+
+impl KotlinMemberNameCheck {
+    fn check_body(&self, owner: &SyntaxNode, name: &str, out: &mut Vec<RuleMatch>) {
+        let Some(class_body) = child(owner, CLASS_BODY) else {
+            return;
+        };
+        for member in children_of(class_body, MEMBER) {
+            self.check_member(member, name, false, out);
+        }
+        if owner.kind == "classDeclaration" {
+            let companions = children_of(class_body, MEMBER)
+                .into_iter()
+                .filter_map(|member| child(member, "companionObject"))
+                .filter_map(|companion| child(companion, CLASS_BODY));
+            for body in companions {
+                for member in children_of(body, MEMBER) {
+                    self.check_member(member, name, true, out);
+                }
+            }
+        }
+    }
+
+    fn check_member(
+        &self,
+        member: &SyntaxNode,
+        class_name: &str,
+        companion: bool,
+        out: &mut Vec<RuleMatch>,
+    ) {
+        let Some(declaration) = member
+            .children
+            .iter()
+            .find(|c| c.kind == FUNCTION || c.kind == PROPERTY)
+        else {
+            return;
+        };
+        if self.ignore_overridden && is_override(declaration) {
+            return;
+        }
+        let Some(name) = member_name(declaration) else {
+            return;
+        };
+        let factory =
+            companion && declaration.kind == FUNCTION && builds_class(declaration, class_name);
+        if text(name).to_lowercase() == class_name.to_lowercase() && !factory {
+            out.push(RuleMatch::at(name.span, self.message.clone()));
+        }
+    }
+}
+
+fn member_name(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
+    if declaration.kind == FUNCTION {
+        return child(declaration, "identifier");
+    }
+    child(declaration, VARIABLE).and_then(|variable| child(variable, SIMPLE))
+}
+
+fn builds_class(function: &SyntaxNode, class_name: &str) -> bool {
+    let mut return_type = None;
+    let mut after_parameters = false;
+    for c in &function.children {
+        after_parameters = after_parameters || c.kind == "functionValueParameters";
+        if after_parameters && c.kind == TYPE {
+            return_type = Some(c);
+        }
+    }
+    match return_type {
+        Some(declared) => text(declared) == class_name,
+        None => child(function, "functionBody")
+            .and_then(|body| child(body, "block"))
+            .is_none(),
+    }
+}
+
+/// Reports a property of an `object` or a companion object whose name does not match the pattern
+/// of its kind, as detekt's `object-property-naming` does: constants (`const val`), private
+/// properties and other properties each have their own pattern.
+pub struct KotlinObjectPropertyCheck {
+    /// The pattern of a constant.
+    pub constant: JavaRegex,
+    /// The pattern of any other property.
+    pub property: JavaRegex,
+    /// The pattern of a private property.
+    pub private: JavaRegex,
+    /// The message; `{value}` is the name.
+    pub message: String,
+}
+
+impl RuleCheck for KotlinObjectPropertyCheck {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        visits(root, &|kind| OBJECTS.contains(&kind))
+            .into_iter()
+            .filter_map(|visit| child(visit.node, CLASS_BODY))
+            .flat_map(|body| children_of(body, MEMBER))
+            .filter_map(|member| self.check_property(member))
+            .collect()
+    }
+}
+
+impl KotlinObjectPropertyCheck {
+    fn check_property(&self, member: &SyntaxNode) -> Option<RuleMatch> {
+        let property = child(member, PROPERTY)?;
+        let name = child(property, VARIABLE).and_then(|v| child(v, SIMPLE))?;
+        let words = words_of(property, |kind| kind == MODIFIERS);
+        let pattern = if words.iter().any(|w| w == "const") {
+            &self.constant
+        } else if words.iter().any(|w| w == "private") {
+            &self.private
+        } else {
+            &self.property
+        };
+        let text = text(name);
+        (!pattern.is_whole_match(&text))
+            .then(|| RuleMatch::at(name.span, fill(&self.message, &text, "")))
+    }
+}
+
+/// Checks the name of a property that is not in an object, as detekt's naming rules and ktlint
+/// do: a constant and an `override` keep their name, a private property may be a conventional
+/// `_backing` name, and a private top-level property may also start with a capital letter.
+pub struct KotlinPropertyNameCheck {
+    /// The regular expression the whole name must match.
+    pub pattern: JavaRegex,
+    /// The message; `{value}` is the name.
+    pub message: String,
+}
+
+impl RuleCheck for KotlinPropertyNameCheck {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        let skip = owned(&PROPERTY_SKIP);
+        visits(root, &|kind| kind == PROPERTY)
+            .into_iter()
+            .filter(|visit| {
+                visit
+                    .ancestors
+                    .iter()
+                    .all(|a| !OBJECTS.contains(&a.kind.as_str()))
+            })
+            .filter_map(|visit| self.check(&visit, &skip))
+            .collect()
+    }
+}
+
+impl KotlinPropertyNameCheck {
+    fn check(&self, visit: &Visit, skip: &BTreeSet<String>) -> Option<RuleMatch> {
+        let words = words_of(visit.node, |kind| kind == MODIFIERS);
+        let has = |word: &str| words.iter().any(|w| w == word);
+        let name = first_descendant(visit.node, SIMPLE, skip)?;
+        if has("const") || has("override") {
+            return None;
+        }
+        let text = text(name);
+        let top_level = visit
+            .ancestors
+            .iter()
+            .all(|a| FILE_LEVEL.contains(&a.kind.as_str()));
+        (!self.accepts(&text, has("private"), top_level))
+            .then(|| RuleMatch::at(name.span, fill(&self.message, &text, "")))
+    }
+
+    fn accepts(&self, name: &str, is_private: bool, top_level: bool) -> bool {
+        if self.pattern.is_whole_match(name) {
+            return true;
+        }
+        if !is_private {
+            return false;
+        }
+        if top_level {
+            is_capitalized(name)
+        } else {
+            is_backing(name)
+        }
+    }
+}
+
+/// `[A-Z][A-Za-z0-9_]*`.
+fn is_capitalized(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars.next().is_some_and(|c| c.is_ascii_uppercase())
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// `_[a-z][a-zA-Z0-9]*`.
+fn is_backing(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars.next() == Some('_')
+        && chars.next().is_some_and(|c| c.is_ascii_lowercase())
+        && chars.all(|c| c.is_ascii_alphanumeric())
+}

@@ -1,0 +1,135 @@
+//! The packages that the files of a project import, by the manifest directory that owns each file.
+
+use super::manifests::nearest_entry;
+use super::modules::scan;
+use std::collections::{BTreeMap, BTreeSet};
+use ward_analysis_api::domain::ir::SyntaxNode;
+
+const NODE_TYPES: &str = "@types/node";
+const NODE_PREFIX: &str = "node:";
+
+/// The Node built-in module names that an import may name without a package.
+const BUILTINS: [&str; 43] = [
+    "assert",
+    "async_hooks",
+    "buffer",
+    "child_process",
+    "cluster",
+    "console",
+    "constants",
+    "crypto",
+    "dgram",
+    "diagnostics_channel",
+    "dns",
+    "domain",
+    "events",
+    "fs",
+    "http",
+    "http2",
+    "https",
+    "inspector",
+    "module",
+    "net",
+    "os",
+    "path",
+    "perf_hooks",
+    "process",
+    "punycode",
+    "querystring",
+    "readline",
+    "repl",
+    "stream",
+    "string_decoder",
+    "sys",
+    "timers",
+    "tls",
+    "trace_events",
+    "tty",
+    "url",
+    "util",
+    "v8",
+    "vm",
+    "wasi",
+    "worker_threads",
+    "zlib",
+    "test",
+];
+
+/// Whether a specifier names a Node built-in module, with or without the `node:` prefix.
+#[must_use]
+pub fn is_node_builtin(specifier: &str) -> bool {
+    specifier.starts_with(NODE_PREFIX) || BUILTINS.contains(&first_segment(specifier))
+}
+
+fn first_segment(specifier: &str) -> &str {
+    specifier.split('/').next().unwrap_or(specifier)
+}
+
+/// The package a bare specifier names, such as `@scope/pkg` for `@scope/pkg/sub`; empty for a
+/// relative, absolute, subpath or Node built-in import.
+#[must_use]
+pub fn package_name(specifier: &str) -> String {
+    if specifier.starts_with(['.', '/', '#']) || is_node_builtin(specifier) {
+        return String::new();
+    }
+    let mut parts = specifier.split('/');
+    let first = parts.next().unwrap_or_default();
+    if !specifier.starts_with('@') {
+        return first.to_owned();
+    }
+    parts
+        .next()
+        .map_or_else(String::new, |second| format!("{first}/{second}"))
+}
+
+/// The packages that each directory's files import: a file counts toward the nearest manifest, so
+/// a file under no manifest counts for none.
+#[must_use]
+pub fn imports_by_directory<T>(
+    trees: &BTreeMap<String, SyntaxNode>,
+    manifests: &BTreeMap<String, T>,
+) -> BTreeMap<String, BTreeSet<String>> {
+    let mut imports: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (path, tree) in trees {
+        let Some((directory, _)) = nearest_entry(path, manifests) else {
+            continue;
+        };
+        let packages = imports.entry(directory.clone()).or_default();
+        packages.extend(
+            scan(tree)
+                .specifiers
+                .iter()
+                .map(|module| package_of(&module.specifier))
+                .filter(|name| !name.is_empty()),
+        );
+    }
+    imports
+}
+
+/// The package a specifier uses: a built-in uses `@types/node`, a bare specifier its package.
+fn package_of(specifier: &str) -> String {
+    if is_node_builtin(specifier) {
+        NODE_TYPES.to_owned()
+    } else {
+        package_name(specifier)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_package_of_a_bare_specifier() {
+        assert_eq!(package_name("react"), "react");
+        assert_eq!(package_name("lodash/fp"), "lodash");
+        assert_eq!(package_name("@scope/pkg/sub"), "@scope/pkg");
+        assert_eq!(package_name("@scope"), "");
+        assert_eq!(package_name("./a"), "");
+        assert_eq!(package_name("#internal"), "");
+        assert_eq!(package_name("node:fs"), "");
+        assert_eq!(package_name("fs/promises"), "");
+        assert!(is_node_builtin("node:anything"));
+        assert_eq!(package_of("path"), NODE_TYPES);
+    }
+}

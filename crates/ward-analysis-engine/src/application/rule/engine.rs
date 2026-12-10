@@ -1,0 +1,309 @@
+//! Runs analysis rules over source units.
+use super::cache::{self, CachedRun};
+use super::collector::RuleRunCollector;
+use super::frontend::FrontendSupport;
+use super::prepared::{PreparedRule, Support, prepare_all};
+use super::related::{ReadKeys, Related};
+use super::unit_run::analyze_unit;
+use crate::domain::rule::{ProjectFiles, RuleDefinition, RuleExecutionError, RuleMatcher, RuleRunResult};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::time::Instant;
+use ward_analysis_api::domain::ir::{AnalysisFinding, SourceUnit};
+use ward_analysis_api::domain::port::{
+    AnalysisCache, DependencySupport, FileWork, UntimedFileWork, WorkLimit, phase,
+};
+
+/// Runs rules only where the frontend of their language provides the capability. A unit or rule
+/// that fails is recorded as an execution error and the run goes on. Findings come back sorted, so
+/// the same input gives the same output, whatever the work limit.
+#[derive(Clone)]
+pub struct RuleEngine {
+    matcher: Arc<dyn RuleMatcher>,
+    limit: Arc<WorkLimit>,
+    file_work: Arc<dyn FileWork>,
+    dependencies: Arc<Vec<DependencySupport>>,
+}
+
+impl RuleEngine {
+    /// An engine that builds its rules with `matcher` and analyses a unit at a time.
+    #[must_use]
+    pub fn new(matcher: Arc<dyn RuleMatcher>) -> Self {
+        Self::with_limit(matcher, Arc::new(WorkLimit::serial()))
+    }
+
+    /// An engine that analyses as many units at once as `limit` allows.
+    #[must_use]
+    pub fn with_limit(matcher: Arc<dyn RuleMatcher>, limit: Arc<WorkLimit>) -> Self {
+        Self {
+            matcher,
+            limit,
+            file_work: Arc::new(UntimedFileWork),
+            dependencies: Arc::new(Vec::new()),
+        }
+    }
+
+    /// The same engine, analysing as many units at once as `limit` allows.
+    #[must_use]
+    pub fn with_work_limit(mut self, limit: Arc<WorkLimit>) -> Self {
+        self.limit = limit;
+        self
+    }
+
+    /// The same engine, telling `file_work` the time of each rule on each unit.
+    #[must_use]
+    pub fn with_file_work(mut self, file_work: Arc<dyn FileWork>) -> Self {
+        self.file_work = file_work;
+        self
+    }
+
+    /// The same engine, giving the rules that read dependency bodies (taint) the graphs of the
+    /// files each unit depends on, resolved by `dependencies`.
+    #[must_use]
+    pub fn with_dependencies(mut self, dependencies: Vec<DependencySupport>) -> Self {
+        self.dependencies = Arc::new(dependencies);
+        self
+    }
+
+    /// Runs `work` as the phase `name` of the run, timed like the files when the caller wants it.
+    pub fn phase<T>(&self, name: &str, work: impl FnOnce() -> T) -> T {
+        phase(self.file_work.as_ref(), name, work)
+    }
+
+    /// The limit of the threads that analyse units.
+    #[must_use]
+    pub fn limit(&self) -> &WorkLimit {
+        &self.limit
+    }
+
+    /// Runs `rules` over `units`. A rule whose language has no frontend, or whose frontend lacks the
+    /// rule's capability, is reported as not run.
+    #[must_use]
+    pub fn run(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        rules: &[RuleDefinition],
+    ) -> RuleRunResult {
+        log::debug!("event=run units={} rules={}", units.len(), rules.len());
+        let support = by_language(frontends);
+        let mut collector = RuleRunCollector::default();
+        let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
+        let related = self.related(units, frontends, rules);
+        self.prepare_project(&prepared, &related);
+        self.file_work.begin(units.len());
+        let runs = phase(self.file_work.as_ref(), "rules", || {
+            self.limit.map(units, |unit| {
+                let started = Instant::now();
+                let run = analyze_unit(unit, &support, &prepared, self.file_work.as_ref(), &related);
+                self.file_work.done(unit.path(), started, false);
+                run
+            })
+        });
+        runs.into_iter().for_each(|run| collector.add_all(run));
+        let result = collector.result();
+        let findings = Self::without_declared(result.findings().to_vec(), units, frontends);
+        RuleRunResult::new(findings, result.execution_errors().to_vec(), result.not_run().to_vec())
+    }
+
+    /// `findings` without those that the units of their language declare hidden together (see
+    /// `FindingSuppression::project`), such as a file a parent module declares as test code. A
+    /// cached run leaves this to the caller, which applies it once over every finding it gathers.
+    #[must_use]
+    pub fn without_declared(
+        findings: Vec<AnalysisFinding>,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+    ) -> Vec<AnalysisFinding> {
+        let hides: Vec<_> = frontends
+            .iter()
+            .map(|support| {
+                let own: Vec<SourceUnit> = units
+                    .iter()
+                    .filter(|unit| unit.language() == support.language())
+                    .cloned()
+                    .collect();
+                support.suppression().project(&own)
+            })
+            .collect();
+        findings
+            .into_iter()
+            .filter(|finding| !hides.iter().any(|hidden| hidden(finding)))
+            .collect()
+    }
+
+    /// Like [`Self::run`] (without [`Self::without_declared`]), reading each unit's outcome from `cache` when neither the unit, the rules
+    /// nor `version` changed, and writing what it analyses.
+    #[must_use]
+    pub fn run_cached(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        rules: &[RuleDefinition],
+        cache: &dyn AnalysisCache,
+        version: &str,
+    ) -> CachedRun {
+        let support = by_language(frontends);
+        let mut collector = RuleRunCollector::default();
+        let prepared = prepare_all(rules, &support, self.matcher.as_ref(), &mut collector);
+        let rules_key = cache::rules_digest(rules);
+        // The key of a unit covers what it reads from the files it follows calls into, so a
+        // dependency whose read surface changed is analysed again.
+        let related = self.related(units, frontends, rules);
+        self.prepare_project(&prepared, &related);
+        let reads = self.read_keys(&prepared, &related);
+        self.file_work.begin(units.len());
+        let outcomes = phase(self.file_work.as_ref(), "rules", || self.limit.map(units, |unit| {
+            let started = Instant::now();
+            let analyse = || {
+                analyze_unit(
+                    unit,
+                    &support,
+                    &prepared,
+                    self.file_work.as_ref(),
+                    &related,
+                )
+            };
+            let key = cache::unit_key(version, &rules_key, unit, &related.read_key(&reads, unit.path()));
+            let outcome = cache::through(cache, &key, analyse);
+            self.file_work.done(unit.path(), started, outcome.1);
+            outcome
+        }));
+        let cached = outcomes.iter().filter(|(_, hit)| *hit).count();
+        let analyzed = outcomes.len() - cached;
+        log::debug!("event=cache-run analyzed={analyzed} cached={cached}");
+        outcomes
+            .into_iter()
+            .for_each(|(run, _)| collector.add_all(run));
+        CachedRun {
+            result: collector.result(),
+            analyzed,
+            cached,
+        }
+    }
+
+    /// The read surface of every file, after the project summaries, which it holds; none when no
+    /// taint rule reads other files.
+    fn read_keys(&self, prepared: &[PreparedRule], related: &Related) -> ReadKeys {
+        if related.is_empty() {
+            return ReadKeys::default();
+        }
+        phase(self.file_work.as_ref(), "taint read keys", || {
+            let calls = related.calls();
+            let files: Vec<usize> = (0..related.len()).collect();
+            let surfaces = self.limit.map(&files, |file| related.surface_of(*file, &calls, prepared));
+            related.read_keys(surfaces)
+        })
+    }
+
+    /// Lets each taint rule read the graphs of every file of its languages before the units run,
+    /// one rule per worker.
+    fn prepare_project(&self, prepared: &[PreparedRule], related: &Related) {
+        let taint: Vec<&PreparedRule> = prepared
+            .iter()
+            .filter(|rule| rule.rule.as_ref().is_some_and(|rule| rule.definition().capability() == crate::domain::rule::RuleCapability::Taint))
+            .collect();
+        if taint.is_empty() || related.is_empty() {
+            return;
+        }
+        phase(self.file_work.as_ref(), "taint summaries", || {
+            self.limit.map(&taint, |rule| {
+                if let Some(compiled) = &rule.rule {
+                    compiled.prepare_project(&related.graphs_in(&rule.runnable));
+                }
+            })
+        });
+    }
+
+    /// The graphs of the related files, read only when a taint rule is among `rules`.
+    fn related(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        rules: &[RuleDefinition],
+    ) -> Related {
+        let taint = rules
+            .iter()
+            .any(|rule| rule.capability() == crate::domain::rule::RuleCapability::Taint);
+        if taint {
+            phase(self.file_work.as_ref(), "taint preparation", || {
+                Related::build(units, frontends, &self.dependencies)
+            })
+        } else {
+            Related::default()
+        }
+    }
+
+    /// The findings of the whole-project rules among `rules`, run once over all of `units`. A project
+    /// rule is a fact about several files, so it runs after the per-unit rules.
+    #[must_use]
+    pub fn run_project(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        rules: &[RuleDefinition],
+    ) -> Vec<AnalysisFinding> {
+        self.run_project_with_files(units, frontends, rules, &ProjectFiles::empty())
+    }
+
+    /// Like [`Self::run_project`], handing every project check the manifest files of the project.
+    #[must_use]
+    pub fn run_project_with_files(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        rules: &[RuleDefinition],
+        files: &ProjectFiles,
+    ) -> Vec<AnalysisFinding> {
+        let support = by_language(frontends);
+        super::project::run_project(self.matcher.as_ref(), units, &support, rules, files)
+    }
+
+    /// The findings of the rules that read the summaries of the whole project (unused
+    /// definitions and import cycles) among `rules`; `files` are the other files of the project,
+    /// such as templates, by path.
+    #[must_use]
+    pub fn run_symbols(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        dependencies: &[DependencySupport],
+        rules: &[RuleDefinition],
+        files: &BTreeMap<String, String>,
+    ) -> Vec<AnalysisFinding> {
+        super::symbols::run(units, frontends, dependencies, rules, files).0
+    }
+
+    /// `run_symbols`, and why a general architecture rule of `ward-architecture.toml` cannot be
+    /// evaluated (it selects no file, or a file it relates has no dependency edges).
+    #[must_use]
+    pub fn run_symbols_checked(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        dependencies: &[DependencySupport],
+        rules: &[RuleDefinition],
+        files: &BTreeMap<String, String>,
+    ) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>) {
+        super::symbols::run(units, frontends, dependencies, rules, files)
+    }
+
+    /// The findings of the duplicate-code rules among `rules`: each is compared over the tokens of
+    /// every unit of its language, on this engine's work limit.
+    #[must_use]
+    pub fn run_duplicates(
+        &self,
+        units: &[SourceUnit],
+        frontends: &[FrontendSupport],
+        rules: &[RuleDefinition],
+    ) -> Vec<AnalysisFinding> {
+        super::duplicates::run(rules, units, frontends, &self.limit)
+    }
+}
+
+fn by_language(frontends: &[FrontendSupport]) -> Support {
+    frontends
+        .iter()
+        .map(|support| (support.language(), support.clone()))
+        .collect()
+}

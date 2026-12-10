@@ -1,0 +1,6 @@
+module
+  class Level @1:6
+  class @1:1 open
+    constant low @2:10
+    constant high @3:10
+references

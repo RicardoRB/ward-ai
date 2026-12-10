@@ -1,0 +1,5 @@
+CHANGED: Created Ward amp native hook integration.
+Capabilities: [FEEDBACK, POST_EDIT, TURN_END]
+<ROOT>/.amp/plugins/ward.ts
+<ROOT>/.amp/plugins/ward.sh
+exit 0

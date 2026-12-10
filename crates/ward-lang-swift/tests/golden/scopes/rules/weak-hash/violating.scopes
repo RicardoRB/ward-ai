@@ -1,0 +1,30 @@
+module
+  import CryptoKit @1:8 from CryptoKit
+  import CommonCrypto @2:8 from CommonCrypto
+  function digests @4:6
+  function @4:1
+    parameter data @4:16
+    block @4:28
+      constant first @5:9
+      constant second @6:9
+      variable out @7:9
+references
+  5:9 first write -> block constant first @5:9
+  5:17 Insecure read -> unresolved
+  5:41 data read -> function parameter data @4:16
+  6:9 second write -> block constant second @6:9
+  6:18 Insecure read -> unresolved
+  6:43 data read -> function parameter data @4:16
+  7:9 out write -> block variable out @7:9
+  7:16 UInt8 read -> unresolved
+  7:44 Int read -> unresolved
+  7:48 CC_MD5_DIGEST_LENGTH read -> unresolved
+  8:5 CC_MD5 read -> unresolved
+  8:13 UInt8 read -> unresolved
+  8:20 data read -> function parameter data @4:16
+  8:27 CC_LONG read -> unresolved
+  8:35 data read -> function parameter data @4:16
+  8:49 out read -> block variable out @7:9
+  9:5 _ write -> unresolved
+  9:10 first read -> block constant first @5:9
+  9:17 second read -> block constant second @6:9

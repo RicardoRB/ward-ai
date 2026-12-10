@@ -1,0 +1,7 @@
+module
+  class Remote @1:8
+  class @1:1
+    variable value @2:9
+    block @3:26
+references
+  4:23 load read -> unresolved

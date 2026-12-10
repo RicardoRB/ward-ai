@@ -1,0 +1,62 @@
+module
+  function scale @1:6
+  function corners @15:6
+  function plain @20:6
+  function plain @22:6
+  class Gauge @25:7
+  class Unit @33:8
+  function @1:1
+    parameter w @1:14
+    parameter items @1:27
+    parameter on @1:43
+    block @1:63
+      constant t @2:7
+      constant pick @3:7
+      constant both @4:7
+      constant range @5:7
+      constant packed @7:7
+      constant fade @8:7
+      block @6:3
+        variable i @6:7
+        block @6:20
+      block @9:3
+        block @9:18
+  function @15:1
+    block @15:35
+  function @20:1
+    block @20:24
+  function @22:1
+    block @22:24
+  class @25:1 open
+    function read @26:8
+    function @26:3
+      parameter b @26:15
+      block @26:36
+  class @29:1 open
+    function twice @30:8
+    function @30:3
+      block @30:23
+  class @33:1
+    function volume @34:8
+    function @34:3
+      block @34:24
+references
+  2:7 t write -> block constant t @2:7
+  2:11 w read -> function parameter w @1:14
+  3:7 pick write -> block constant pick @3:7
+  3:14 items read -> function parameter items @1:27
+  4:7 both write -> block constant both @4:7
+  4:14 items read -> function parameter items @1:27
+  5:7 range write -> block constant range @5:7
+  6:7 i write -> block variable i @6:7
+  7:7 packed write -> block constant packed @7:7
+  7:16 Int read -> unresolved
+  7:20 w read -> function parameter w @1:14
+  7:37 Int read -> unresolved
+  7:41 w read -> function parameter w @1:14
+  8:7 fade write -> block constant fade @8:7
+  8:14 on read -> function parameter on @1:43
+  9:6 t read -> block constant t @2:7
+  12:11 t read -> block constant t @2:7
+  26:45 b read -> function parameter b @26:15
+  30:32 Int read -> unresolved open

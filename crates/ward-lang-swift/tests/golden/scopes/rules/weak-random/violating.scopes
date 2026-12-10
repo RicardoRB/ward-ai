@@ -1,0 +1,24 @@
+module
+  import Foundation @1:8 from Foundation
+  function token @3:6
+  function clockSeeded @10:6
+  function @3:1
+    block @3:21
+      constant first @5:9
+      constant second @6:9
+  function @10:1
+    block @10:30
+references
+  4:5 srand read -> unresolved
+  5:9 first write -> block constant first @5:9
+  5:17 rand read -> unresolved
+  6:9 second write -> block constant second @6:9
+  6:18 random read -> unresolved
+  7:12 Int read -> unresolved
+  7:16 first read -> block constant first @5:9
+  7:25 Int read -> unresolved
+  7:29 second read -> block constant second @6:9
+  11:5 srand48 read -> unresolved
+  11:13 Int read -> unresolved
+  11:17 time read -> unresolved
+  12:12 drand48 read -> unresolved

@@ -1,0 +1,4 @@
+8:1-10:1 | shape=class [java.lang.Object] | members=anc=[java.lang.Object] m=[<init>, hook] f=[] im=11 if=0 comp=[]
+12:1-14:1 | shape=class [Hooked] | members=anc=[Hooked,java.lang.Object] m=[<init>, hook] f=[] im=12 if=0 comp=[]
+26:1-32:1 | shape=interface abstract [java.lang.Object] | members=anc=[java.lang.Object] m=[load, clear] f=[] im=11 if=0 comp=[]
+28:16-28:16 | type=int | ann=[dev.ward.kotlin.NonNull] | const=1

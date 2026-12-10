@@ -1,0 +1,61 @@
+version = 2
+
+[checks.compile]
+enabled = true
+profiles = ["pre-push", "ci"]
+uses = "compile"
+command = "./gradlew classes"
+
+[checks.tests]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "./gradlew test"
+
+[checks.build-policy]
+enabled = true
+profiles = ["pre-push", "ci"]
+uses = "build-policy"
+
+[checks.mutation]
+enabled = true
+profiles = ["ci"]
+command = "./gradlew pitest"
+minimum = 60
+
+[checks.android-lint]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "./gradlew lintDebug"
+
+[checks.android-unit-test]
+enabled = true
+profiles = ["pre-push", "ci"]
+command = "./gradlew testDebugUnitTest"
+
+[checks.android-coverage]
+enabled = true
+profiles = ["pre-push", "ci"]
+uses = "android-coverage"
+command = "./gradlew createDebugUnitTestCoverageReport"
+minimum = 80
+
+[checks.ward-format]
+enabled = true
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward-format"
+
+[checks.ward-format.paths]
+match = ["**/*.java", "**/*.kt", "**/*.kts"]
+full = [".editorconfig"]
+
+[checks.ward]
+enabled = true
+profiles = ["default", "pre-commit", "pre-push", "ci", "edit"]
+uses = "ward"
+
+[[checks.ward.layers]]
+from = ["controller"]
+forbidden = ["repository"]
+
+[checks.ward.cycles]
+roots = ["src/main/java/com/example"]

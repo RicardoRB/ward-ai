@@ -1,0 +1,227 @@
+//! One rule as the rule files declare it.
+use super::{RuleCapability, RuleOption, RulePreset};
+use crate::domain::language;
+use std::collections::BTreeSet;
+use std::fmt;
+use ward_analysis_api::domain::error::InvalidArgument;
+use ward_analysis_api::domain::ir::{AnalysisLanguage, AnalysisSeverity};
+
+/// A rule or a rule body that cannot be used; the text says why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RuleConfigurationError(String);
+
+impl RuleConfigurationError {
+    /// An error with `message`.
+    #[must_use]
+    pub fn new(message: impl Into<String>) -> Self {
+        Self(message.into())
+    }
+}
+
+impl fmt::Display for RuleConfigurationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for RuleConfigurationError {}
+
+/// The id prefix of a rule that covers several languages.
+const CROSS_LANGUAGE: &str = "architecture";
+/// The id prefix of a rule with capability `Text`.
+const TEXT_PREFIX: &str = "secrets";
+
+/// One analysis rule as declared in data. Only the matcher reads the `body`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RuleDefinition {
+    id: String,
+    languages: BTreeSet<AnalysisLanguage>,
+    capability: RuleCapability,
+    severity: AnalysisSeverity,
+    body: String,
+    category: String,
+    presets: BTreeSet<RulePreset>,
+    options: Vec<RuleOption>,
+    min_java_release: u32,
+}
+
+fn prefix_of(languages: &BTreeSet<AnalysisLanguage>, text: bool) -> &'static str {
+    if text {
+        TEXT_PREFIX
+    } else if languages.len() > 1 {
+        CROSS_LANGUAGE
+    } else {
+        languages.iter().next().map_or("", |l| language::key(*l))
+    }
+}
+
+/// Whether `id` is `ward:<prefix>/<rule>` with a rule name of `[a-z0-9][a-z0-9-]*`.
+fn id_matches(id: &str, prefix: &str) -> bool {
+    let Some(rest) = id.strip_prefix("ward:") else {
+        return false;
+    };
+    let Some((group, name)) = rest.split_once('/') else {
+        return false;
+    };
+    let mut chars = name.chars();
+    group == prefix
+        && chars
+            .next()
+            .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+            && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+impl RuleDefinition {
+    /// A rule with no category, preset or option.
+    ///
+    /// # Errors
+    /// Fails when a text rule names a language, another rule names none, or the id is not
+    /// `ward:<language>/<rule>` for the languages (`ward:architecture/<rule>` for several,
+    /// `ward:secrets/<rule>` for text).
+    pub fn new(
+        id: &str,
+        languages: impl IntoIterator<Item = AnalysisLanguage>,
+        capability: RuleCapability,
+        severity: AnalysisSeverity,
+        body: impl Into<String>,
+    ) -> Result<Self, InvalidArgument> {
+        let languages: BTreeSet<AnalysisLanguage> = languages.into_iter().collect();
+        let text = capability == RuleCapability::Text;
+        if languages.is_empty() != text {
+            return Err(InvalidArgument::new(if text {
+                format!("rule '{id}' reads text and must name no language")
+            } else {
+                format!("rule '{id}' must name at least one language")
+            }));
+        }
+        let prefix = prefix_of(&languages, text);
+        if !id_matches(id, prefix) {
+            return Err(InvalidArgument::new(format!(
+                "rule id must be ward:{prefix}/<rule>, found '{id}'"
+            )));
+        }
+        Ok(Self {
+            id: id.to_owned(),
+            languages,
+            capability,
+            severity,
+            body: body.into(),
+            category: String::new(),
+            presets: BTreeSet::new(),
+            options: Vec::new(),
+            min_java_release: 0,
+        })
+    }
+
+    /// The same rule with a category, presets, options and a lowest Java release (0 for none).
+    #[must_use]
+    pub fn with_metadata(
+        mut self,
+        category: &str,
+        presets: impl IntoIterator<Item = RulePreset>,
+        options: impl IntoIterator<Item = RuleOption>,
+        min_java_release: u32,
+    ) -> Self {
+        category.clone_into(&mut self.category);
+        self.presets = presets.into_iter().collect();
+        self.options = options.into_iter().collect();
+        self.min_java_release = min_java_release;
+        self
+    }
+
+    /// The same rule with another body.
+    #[must_use]
+    pub fn with_body(mut self, body: String) -> Self {
+        self.body = body;
+        self
+    }
+
+    /// The same rule with another severity.
+    #[must_use]
+    pub const fn with_severity(mut self, severity: AnalysisSeverity) -> Self {
+        self.severity = severity;
+        self
+    }
+
+    /// The stable id.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The languages the rule applies to; empty exactly for a text rule.
+    #[must_use]
+    pub const fn languages(&self) -> &BTreeSet<AnalysisLanguage> {
+        &self.languages
+    }
+
+    /// The capability the rule requires.
+    #[must_use]
+    pub const fn capability(&self) -> RuleCapability {
+        self.capability
+    }
+
+    /// The severity of the findings.
+    #[must_use]
+    pub const fn severity(&self) -> AnalysisSeverity {
+        self.severity
+    }
+
+    /// The severity as the rule files write it: `error`, `warning` or `note`.
+    #[must_use]
+    pub const fn severity_key(&self) -> &'static str {
+        match self.severity {
+            AnalysisSeverity::Error => "error",
+            AnalysisSeverity::Warning => "warning",
+            AnalysisSeverity::Note => "note",
+        }
+    }
+
+    /// The declarative body.
+    #[must_use]
+    pub fn body(&self) -> &str {
+        &self.body
+    }
+
+    /// The group of the rule, empty for none.
+    #[must_use]
+    pub fn category(&self) -> &str {
+        &self.category
+    }
+
+    /// The presets that select the rule.
+    #[must_use]
+    pub const fn presets(&self) -> &BTreeSet<RulePreset> {
+        &self.presets
+    }
+
+    /// The options `ward-rules.toml` may set.
+    #[must_use]
+    pub fn options(&self) -> &[RuleOption] {
+        &self.options
+    }
+
+    /// The lowest Java release the rule suggests; 0 when it does not depend on the release.
+    #[must_use]
+    pub const fn min_java_release(&self) -> u32 {
+        self.min_java_release
+    }
+
+    /// Whether a project on `release` runs the rule; 0 means the release is unknown.
+    #[must_use]
+    pub const fn runs_on(&self, release: u32) -> bool {
+        release == 0 || release >= self.min_java_release
+    }
+
+    /// The option called `name`.
+    #[must_use]
+    pub fn option(&self, name: &str) -> Option<&RuleOption> {
+        self.options.iter().find(|option| option.name() == name)
+    }
+
+    /// Whether the rule applies to `language`.
+    #[must_use]
+    pub fn covers(&self, language: AnalysisLanguage) -> bool {
+        self.languages.contains(&language)
+    }
+}

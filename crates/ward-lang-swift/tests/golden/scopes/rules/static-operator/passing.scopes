@@ -1,0 +1,33 @@
+module
+  class Vec @1:8
+  function add @4:6
+  class Box @6:15
+  function visible @12:13
+  class @1:1
+    function + @2:17
+    function @2:5
+      parameter lhs @2:19
+      parameter rhs @2:29
+      block @2:46
+  function @4:1
+    parameter a @4:10
+    block @4:25
+  class @6:1
+    function == @7:24
+    function @7:5
+      parameter lhs @7:28
+      parameter rhs @7:38
+      block @7:56
+  class @9:1 open
+    function < @10:24
+    function @10:5
+      parameter lhs @10:27
+      parameter rhs @10:37
+      block @10:55
+  function @12:1
+    parameter a @12:21
+    block @12:36
+references
+  2:48 lhs read -> function parameter lhs @2:19
+  4:27 a read -> function parameter a @4:10
+  12:38 a read -> function parameter a @12:21

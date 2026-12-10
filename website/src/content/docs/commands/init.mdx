@@ -10,7 +10,7 @@ Gradle, TypeScript, and JavaScript projects; see [Node projects](#node-projects)
 in a Node project.
 
 ```sh
-ward init [-C <dir>] [--project <dir>]... [--preset <standard|strict|agent>] [--integration <none|agent>[,...]] [--prompt-hook] [--quality-hooks] [--shared-hooks[=<dir>]] [--remove-quality-hooks] [--ci github] [--agent-rules] [--gate <id>[,...]] [--install-tool <gate>[,...]] [--architecture <style>] [--overwrite] [--dry-run] [--accept-compatibility-updates] [--replace-scripts] [--yes]
+ward init [-C <dir>] [--project <dir>]... [--preset <standard|strict|agent>] [--integration <none|agent>[,...]] [--prompt-hook] [--quality-hooks] [--shared-hooks[=<dir>]] [--remove-quality-hooks] [--ci github] [--agent-rules] [--gate <id>[,...]] [--install-tool <gate>[,...]] [--architecture <style>] [--scheme <name>] [--overwrite] [--dry-run] [--accept-compatibility-updates] [--replace-scripts] [--yes]
 ```
 
 <Aside type="tip">
@@ -46,7 +46,7 @@ each choice for this codebase, and runs `init` with explicit options after you a
 | `--verbose` | Print initialization diagnostics to stderr. See [Troubleshooting](#troubleshooting-with-verbose-diagnostics). |
 
 `agent` accepts the IDs documented for [`integrate`](/commands/integrate/), including `codex`,
-`cursor`, `copilot`, `gemini`, `windsurf`, `cline`, `factory-droid`, and `amp`.
+`cursor`, `copilot`, `gemini`, `windsurf`, `cline`, `factory-droid`, `amp`, and `junie`.
 
 ## Presets and gates
 
@@ -226,7 +226,7 @@ stay in the root script.
 ### Java compatibility
 
 Ward supports Java 8 to 25. Init chooses every plugin and engine version for the JDK that runs
-your build, not for the JVM that runs Ward:
+your build (Ward itself needs no JVM):
 
 - **Maven:** the `Java version` that `mvn --version` (or `./mvnw --version`) reports.
 - **Gradle:** the `Launcher JVM` that `gradle --version` (or `./gradlew --version`) reports. Init

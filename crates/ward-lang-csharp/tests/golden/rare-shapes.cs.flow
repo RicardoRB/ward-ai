@@ -1,0 +1,231 @@
+module
+  block @4:1
+    class Shapes @6:25
+    class @6:19
+      function Casts @8:23 [hoisted]
+      function Keywords @18:20 [hoisted]
+      function Patterns @41:23 [hoisted]
+      function @8:16
+        parameter o @8:36
+        parameter x @8:43
+        block @9:9
+          variable a @10:17
+          variable b @11:17
+          variable c @12:17
+          variable d @13:17
+          variable e @14:18
+          lambda @10:33
+      function @18:16
+        parameter x @18:33
+        block @19:9
+          variable size @20:17
+          variable y @21:17
+          variable z @22:17
+          variable w @23:17
+          variable v @24:17
+          variable s @25:23
+          variable t @26:23
+          variable p @27:18
+          variable r @28:28
+          variable q @29:18
+          variable n @30:17
+          variable f @31:28
+          variable g @32:20
+          variable items @33:19
+          variable anon @34:17
+          variable list @35:17
+          variable map @36:17
+          variable obj @37:17
+          lambda @31:32
+            parameter i @31:46
+            block @31:49
+          lambda @32:24
+            block @32:39
+      function @41:16
+        parameter o @41:39
+        parameter xs @41:48
+        parameter pair @41:63
+        block @42:9
+          block @43:13
+            variable a @43:27 [destructured]
+            variable b @43:30 [destructured]
+            block @43:34
+          block @44:13
+            variable m @44:27 [destructured]
+            block @44:34
+          block @45:13
+            variable pt @45:49 [destructured]
+            block @45:53
+          block @46:13
+            block @46:35
+          block @47:13
+            block @47:49
+          block @48:13
+            variable last @48:35 [destructured]
+            block @48:42
+          block @49:13
+            variable rest @49:34 [destructured]
+            variable all @49:40 [destructured]
+            block @49:45
+          block @50:13
+            block @50:60
+          block @51:13
+            block @51:33
+          block @52:13
+            block @52:37
+          block @53:13
+            block @53:33
+          block @56:17
+            variable i @56:21 [destructured]
+          block @57:17
+            variable len @57:38 [destructured]
+          block @58:17
+          block @59:17
+          block @60:17
+references
+  10:17 a write -> block variable a @10:17
+  10:22 Func read -> unresolved
+  10:39 x read -> function parameter x @8:43
+  11:17 b write -> block variable b @11:17
+  11:22 System read -> unresolved
+  11:36 x read -> function parameter x @8:43
+  12:17 c write -> block variable c @12:17
+  12:45 o read -> function parameter o @8:36
+  13:17 d write -> block variable d @13:17
+  13:22 List read -> unresolved
+  13:33 o read -> function parameter o @8:36
+  13:36 x read -> function parameter x @8:43
+  14:18 e write -> block variable e @14:18
+  14:23 o read -> function parameter o @8:36
+  14:28 Dictionary read -> unresolved
+  14:39 A read -> unresolved
+  14:42 B read -> unresolved
+  14:45 k read -> unresolved
+  15:21 T read -> unresolved
+  15:24 x read -> function parameter x @8:43
+  20:17 size write -> block variable size @20:17
+  21:17 y write -> block variable y @21:17
+  21:29 x read -> function parameter x @18:33
+  22:17 z write -> block variable z @22:17
+  22:31 x read -> function parameter x @18:33
+  23:17 w write -> block variable w @23:17
+  24:17 v write -> block variable v @24:17
+  25:23 s write -> block variable s @25:23
+  26:23 t write -> block variable t @26:23
+  27:18 p write -> block variable p @27:18
+  28:28 r write -> block variable r @28:28
+  28:42 x read -> function parameter x @18:33
+  29:18 q write -> block variable q @29:18
+  29:32 r read -> block variable r @28:28
+  30:17 n write -> block variable n @30:17
+  30:32 r read -> block variable r @28:28
+  31:28 f write -> block variable f @31:28
+  31:58 i read -> lambda parameter i @31:46
+  32:20 g write -> block variable g @32:20
+  32:47 Task read -> unresolved
+  33:19 items write -> block variable items @33:19
+  33:34 s read -> block variable s @25:23
+  34:17 anon write -> block variable anon @34:17
+  34:42 x read -> function parameter x @18:33
+  34:45 o read -> unresolved
+  35:17 list write -> block variable list @35:17
+  36:17 map write -> block variable map @36:17
+  37:17 obj write -> block variable obj @37:17
+  37:45 Field write -> unresolved
+  38:20 size read -> block variable size @20:17
+  38:27 y read -> block variable y @21:17
+  38:31 z read -> block variable z @22:17
+  38:35 w read -> block variable w @23:17
+  38:39 v read -> block variable v @24:17
+  38:43 n read -> block variable n @30:17
+  43:17 o read -> function parameter o @41:39
+  43:27 a write -> block variable a @43:27
+  43:30 b write -> block variable b @43:30
+  44:17 o read -> function parameter o @41:39
+  44:27 m write -> block variable m @44:27
+  45:17 o read -> function parameter o @41:39
+  45:49 pt write -> block variable pt @45:49
+  46:17 o read -> function parameter o @41:39
+  47:17 o read -> function parameter o @41:39
+  48:17 xs read -> function parameter xs @41:48
+  48:35 last write -> block variable last @48:35
+  49:17 xs read -> function parameter xs @41:48
+  49:34 rest write -> block variable rest @49:34
+  49:40 all write -> block variable all @49:40
+  50:17 o read -> function parameter o @41:39
+  51:17 o read -> function parameter o @41:39
+  51:22 List read -> unresolved
+  52:17 o read -> function parameter o @41:39
+  52:22 System read -> unresolved
+  53:17 o read -> function parameter o @41:39
+  54:20 o read -> function parameter o @41:39
+  56:21 i write -> block variable i @56:21
+  56:28 i read -> block variable i @56:21
+  57:38 len write -> block variable len @57:38
+  57:47 len read -> block variable len @57:38
+== Shapes#Casts(2)
+graph Shapes#Casts(2)
+B0 [declaration_statement@10, declaration_statement@11, declaration_statement@12, declaration_statement@13, declaration_statement@14, return_statement@15] -> B1
+  p:o p:x r:x w:a r:x w:b r:o w:c r:o r:x w:d r:o w:e r:x
+  s:member Int32@System:System(1)
+  s:member Object@global::System(1)
+  s:call ToString@(T)()(0)
+B1 [exit]
+== Shapes#Keywords(1)
+graph Shapes#Keywords(1)
+B0 [declaration_statement@20, declaration_statement@21, declaration_statement@22, declaration_statement@23, declaration_statement@24, declaration_statement@25, declaration_statement@26, declaration_statement@27, declaration_statement@28, declaration_statement@29, declaration_statement@30, declaration_statement@31, declaration_statement@32, declaration_statement@33, declaration_statement@34, declaration_statement@35, declaration_statement@36, declaration_statement@37, return_statement@38] -> B1
+  p:x w:size r:x w:y r:x w:z w:w w:v w:s w:t w:p r:x w:r r:r w:q r:r w:n r:i w:f w:g r:s w:items r:x w:anon w:list w:map w:obj r:size r:y r:z r:w r:v r:n
+  s:call Yield@Task:Task(0)
+  s:call ToArray@s:Span(0)
+B1 [exit]
+== Shapes#Patterns(3)
+graph Shapes#Patterns(3)
+B0 [boolean_expression@43] -> B2:true B3:false
+  p:o p:xs p:pair r:o w:a w:b
+B1 [exit]
+B2 [empty] -> B4
+B3 [empty] -> B4
+B4 [boolean_expression@44] -> B5:true B6:false
+  r:o w:m
+B5 [empty] -> B7
+B6 [empty] -> B7
+B7 [boolean_expression@45] -> B8:true B9:false
+  r:o w:pt
+B8 [empty] -> B10
+B9 [empty] -> B10
+B10 [boolean_expression@46] -> B11:true B12:false
+  r:o
+B11 [empty] -> B13
+B12 [empty] -> B13
+B13 [boolean_expression@47] -> B14:true B15:false
+  r:o
+B14 [empty] -> B16
+B15 [empty] -> B16
+B16 [boolean_expression@48] -> B17:true B18:false
+  r:xs w:last
+B17 [empty] -> B19
+B18 [empty] -> B19
+B19 [boolean_expression@49] -> B20:true B21:false
+  r:xs w:rest w:all
+B20 [empty] -> B22
+B21 [empty] -> B22
+B22 [boolean_expression@50] -> B23:true B24:false
+  r:o
+B23 [empty] -> B25
+B24 [empty] -> B25
+B25 [boolean_expression@51] -> B26:true B27:false
+  r:o
+B26 [empty] -> B28
+B27 [empty] -> B28
+B28 [boolean_expression@52] -> B29:true B30:false
+  r:o
+  s:member String@System:System(1)
+B29 [empty] -> B31
+B30 [empty] -> B31
+B31 [boolean_expression@53] -> B32:true B33:false
+  r:o
+B32 [empty] -> B34
+B33 [empty] -> B34
+B34 [return_statement@54] -> B1
+  r:o w:i r:i w:len r:len
+  s:call ToString@len(0)

@@ -1,0 +1,6 @@
+module
+  constant g @1:5
+  lambda @1:9
+    parameter x @1:11
+references
+  1:5 g write -> module constant g @1:5

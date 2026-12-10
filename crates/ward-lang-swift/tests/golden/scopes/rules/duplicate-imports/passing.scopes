@@ -1,0 +1,5 @@
+module
+  import Foo @1:8 from Foo
+  import Bar @2:8 from Bar
+  import Baz @3:18 from Baz
+references

@@ -1,0 +1,11 @@
+== Hasher2#async(1)
+graph Hasher2#async(1)
+B0 [entry] -> B1
+  p:work
+B1 [exit]
+== Hasher2#run(0)
+graph Hasher2#run(0)
+B0 [expression@5, expression@6] -> B1
+  s:call setup(1)
+  s:call configure(2)
+B1 [exit]

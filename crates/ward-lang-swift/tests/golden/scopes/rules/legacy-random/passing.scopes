@@ -1,0 +1,5 @@
+module
+  constant n @1:5
+references
+  1:5 n write -> module constant n @1:5
+  1:9 Int read -> unresolved

@@ -1,0 +1,215 @@
+//! The unused-definition rules of Python and Swift, over the summaries of the whole project. A definition is unused
+//! only if no file spells its name, so the rules need every summary and run once per run.
+//!
+//! shortcut: the checks are by name and by file name, with no entry-point tables or string
+//! lookups, so a definition reached only through `getattr` or a packaging entry point is
+//! reported; upgrade by reading `pyproject.toml` entry points.
+
+use crate::domain::rule::RuleDefinition;
+use std::collections::{BTreeMap, BTreeSet};
+use ward_analysis_api::domain::ir::{
+    AnalysisFinding, AnalysisLanguage, FileSummary, FindingDetail, Symbol,
+};
+
+const PYTHON_SUFFIX: &str = ".py";
+const DUNDER: &str = "__";
+const TEST_PREFIX: &str = "test";
+const ENTRY_FUNCTION: &str = "main";
+// Django calls clean_<field> of a form by name.
+const FORM_CLEANER: &str = "clean_";
+const TEMPLATE_SUFFIXES: [&str; 5] = [".html", ".jinja", ".jinja2", ".j2", ".txt"];
+// Files whose definitions are found by name: package roots, test discovery and setup scripts.
+const DISCOVERED_FILES: [&str; 4] = ["__init__.py", "__main__.py", "conftest.py", "setup.py"];
+
+// A name a Swift file spells only in an inheritance clause, so a protocol only conformed to is
+// told apart from one used as a type.
+const CONFORMANCE_PREFIX: &str = "conformance:";
+const SWIFT_SUFFIX: &str = ".swift";
+
+/// What a rule reports about a declaration nobody reads, as `UnusedDefinitionKind.Mode`.
+#[derive(Clone, Copy)]
+enum Mode {
+    Unused,
+    AssignedOnly,
+    ConformanceOnly,
+}
+
+/// The language an unused-definition rule reads, as `UnusedDefinitionStrategy`.
+#[derive(Clone, Copy)]
+enum Strategy {
+    Python,
+    Swift,
+}
+
+/// The strategy, the symbol kind and the mode of an unused-definition rule.
+fn binding(rule_id: &str) -> Option<(Strategy, &'static str, Mode)> {
+    let python = |kind| Some((Strategy::Python, kind, Mode::Unused));
+    match rule_id {
+        "ward:python/unused-function" => python("function"),
+        "ward:python/unused-class" => python("class"),
+        "ward:python/unused-method" => python("method"),
+        "ward:python/unused-property" => python("property"),
+        "ward:python/unused-attribute" => python("attribute"),
+        "ward:swift/unused-declaration" => Some((Strategy::Swift, "function", Mode::Unused)),
+        "ward:swift/assign-only-property" => Some((Strategy::Swift, "property", Mode::AssignedOnly)),
+        "ward:swift/redundant-protocol" => Some((Strategy::Swift, "protocol", Mode::ConformanceOnly)),
+        _ => None,
+    }
+}
+
+/// Whether `rule` is one of the unused-definition rules of Python or Swift.
+pub(super) fn is_rule(rule: &RuleDefinition) -> bool {
+    binding(rule.id()).is_some_and(|(strategy, _, _)| match strategy {
+        Strategy::Python => rule.covers(AnalysisLanguage::Python),
+        Strategy::Swift => rule.covers(AnalysisLanguage::Swift),
+    })
+}
+
+/// The names read, assigned and only conformed to, over every summary.
+struct Names {
+    used: BTreeSet<String>,
+    assigned: BTreeSet<String>,
+    conformance: BTreeSet<String>,
+}
+
+/// The findings of the unused-definition `rules` over `summaries`; the words of the template files
+/// count as used names, since a template reads the members of the objects it renders by name.
+pub(super) fn findings(
+    rules: &[&RuleDefinition],
+    summaries: &BTreeMap<String, FileSummary>,
+    files: &BTreeMap<String, String>,
+) -> Vec<AnalysisFinding> {
+    let mut used: BTreeSet<String> = summaries
+        .values()
+        .flat_map(|summary| summary.used_names.iter().cloned())
+        .collect();
+    used.extend(template_words(files));
+    let assigned = summaries
+        .values()
+        .flat_map(|summary| summary.assigned_names.iter().cloned())
+        .collect();
+    let conformance = used
+        .iter()
+        .filter_map(|name| name.strip_prefix(CONFORMANCE_PREFIX).map(str::to_owned))
+        .collect();
+    let names = Names { used, assigned, conformance };
+    rules
+        .iter()
+        .flat_map(|rule| rule_findings(rule, summaries, &names))
+        .collect()
+}
+
+fn rule_findings(
+    rule: &RuleDefinition,
+    summaries: &BTreeMap<String, FileSummary>,
+    names: &Names,
+) -> Vec<AnalysisFinding> {
+    let Some((strategy, kind, mode)) = binding(rule.id()) else {
+        return Vec::new();
+    };
+    summaries
+        .values()
+        .filter(|summary| scans(strategy, &summary.path))
+        .flat_map(|summary| {
+            summary
+                .declared
+                .iter()
+                .filter(|symbol| symbol.kind == kind && reports(mode, &symbol.name, names) && !exempt(strategy, symbol))
+                .filter_map(|symbol| finding(rule, &summary.path, symbol, message(mode, kind, &symbol.name)))
+        })
+        .collect()
+}
+
+fn reports(mode: Mode, name: &str, names: &Names) -> bool {
+    !names.used.contains(name)
+        && match mode {
+            Mode::Unused => true,
+            Mode::AssignedOnly => names.assigned.contains(name),
+            Mode::ConformanceOnly => names.conformance.contains(name),
+        }
+}
+
+fn message(mode: Mode, kind: &str, name: &str) -> String {
+    match mode {
+        Mode::Unused => format!("unused {kind} '{name}' is not used in any file"),
+        Mode::AssignedOnly => format!("property '{name}' is assigned but never read in any file"),
+        Mode::ConformanceOnly => format!("protocol '{name}' is only used to conform to, never as a type"),
+    }
+}
+
+fn scans(strategy: Strategy, path: &str) -> bool {
+    match strategy {
+        Strategy::Python => scans_python(path),
+        Strategy::Swift => path.ends_with(SWIFT_SUFFIX),
+    }
+}
+
+fn exempt(strategy: Strategy, symbol: &Symbol) -> bool {
+    matches!(strategy, Strategy::Python) && exempt_python(symbol)
+}
+
+/// Whether the Python rules scan the file at `path`.
+fn scans_python(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    path.ends_with(PYTHON_SUFFIX)
+        && !DISCOVERED_FILES.contains(&name)
+        && !name.starts_with(&format!("{TEST_PREFIX}_"))
+        && !name.ends_with(&format!("_{TEST_PREFIX}{PYTHON_SUFFIX}"))
+}
+
+/// Whether `symbol` is exempt from every unused-definition rule: a dunder, a test, a Django form
+/// cleaner, or the `main` entry point.
+fn exempt_python(symbol: &Symbol) -> bool {
+    let name = symbol.name.as_str();
+    (name.starts_with(DUNDER) && name.ends_with(DUNDER))
+        || name.starts_with(TEST_PREFIX)
+        || (name.starts_with(FORM_CLEANER) && symbol.kind == "method")
+        || name == ENTRY_FUNCTION
+}
+
+fn finding(
+    rule: &RuleDefinition,
+    path: &str,
+    symbol: &Symbol,
+    message: String,
+) -> Option<AnalysisFinding> {
+    let detail = FindingDetail {
+        rule_id: rule.id().to_owned(),
+        severity: rule.severity(),
+        message,
+    };
+    let position = (symbol.span.start_line(), symbol.span.start_column());
+    AnalysisFinding::new(detail, Some(path.to_owned()), Some(position)).ok()
+}
+
+/// The identifiers that the template files spell, such as the `get_n_down` of
+/// `{{ project.get_n_down }}`.
+fn template_words(files: &BTreeMap<String, String>) -> BTreeSet<String> {
+    let mut words = BTreeSet::new();
+    for (path, text) in files {
+        if TEMPLATE_SUFFIXES.iter().any(|suffix| path.ends_with(suffix)) {
+            collect_words(text, &mut words);
+        }
+    }
+    words
+}
+
+fn collect_words(text: &str, words: &mut BTreeSet<String>) {
+    let mut current = String::new();
+    for character in text.chars().chain(std::iter::once(' ')) {
+        if character.is_ascii_alphanumeric() || character == '_' {
+            current.push(character);
+        } else {
+            push_word(&mut current, words);
+        }
+    }
+}
+
+/// A word starts with a letter or an underscore; digits only continue it.
+fn push_word(current: &mut String, words: &mut BTreeSet<String>) {
+    let word = std::mem::take(current);
+    let start = word.find(|c: char| c.is_ascii_alphabetic() || c == '_');
+    if let Some(start) = start {
+        words.insert(word[start..].to_owned());
+    }
+}

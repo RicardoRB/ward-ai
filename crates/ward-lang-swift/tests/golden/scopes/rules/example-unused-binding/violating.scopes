@@ -1,0 +1,12 @@
+module
+  function work @1:6
+  function @1:1
+    parameter path @1:11
+    block @1:35
+      constant unused @2:9
+      variable counter @3:9
+references
+  2:9 unused write -> block constant unused @2:9
+  3:9 counter write -> block variable counter @3:9
+  4:5 counter write -> block variable counter @3:9
+  5:12 path read -> function parameter path @1:11

@@ -11,5 +11,9 @@
   "scripts": {
     "test": "env -i HOME=\"$HOME\" JAVA_HOME=\"$JAVA_HOME\" WARD_COMPAT_WARD=\"$WARD_COMPAT_WARD\" PATH=\"$PWD/.stub-bin:/usr/bin:/bin\" \"$(command -v bun)\" test --timeout 20000 opencode-v2.test.ts",
     "smoke": "bun run ../src/cli.ts live opencode"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "tar": "8.1.5"
   }
 }

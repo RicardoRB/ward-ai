@@ -1,0 +1,215 @@
+//! The ports of the analysis: parse, summarize, resolve and look up.
+
+use crate::domain::ir::{
+    AnalysisFinding, AnalysisLanguage, ControlFlowGraph, DependencyEdge, ExpressionTypes,
+    FileSummary, SourceUnit, Span, SyntaxNode,
+};
+use crate::domain::scope::UnitScopes;
+use crate::domain::types::{FactKind, SpanFacts, UnitTypeFacts};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+/// A key-value store that keeps analysis results between runs.
+pub trait AnalysisCache: Send + Sync {
+    /// The value stored under `key`.
+    fn read(&self, key: &str) -> Option<String>;
+
+    /// Stores `value` under `key`.
+    fn write(&self, key: &str, value: &str);
+}
+
+/// The builtin names of a language for each environment.
+pub trait BuiltinNames: Send + Sync {
+    /// The names of `environments`.
+    fn of(&self, environments: &BTreeSet<String>) -> BTreeSet<String>;
+}
+
+impl<F: Fn(&BTreeSet<String>) -> BTreeSet<String> + Send + Sync> BuiltinNames for F {
+    fn of(&self, environments: &BTreeSet<String>) -> BTreeSet<String> {
+        self(environments)
+    }
+}
+
+/// The tree and the diagnostics of one parsed file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParseResult {
+    /// The syntax tree, also when the file has errors.
+    pub tree: SyntaxNode,
+    /// The syntax problems found.
+    pub diagnostics: Vec<AnalysisFinding>,
+}
+
+/// Parses the files of one language.
+pub trait LanguageFrontend: Send + Sync {
+    /// The tree and diagnostics of `unit`.
+    fn parse(&self, unit: &SourceUnit) -> ParseResult;
+}
+
+/// The files of a project and the frontend that parses them.
+#[derive(Clone)]
+pub struct ProjectContext {
+    /// The source files.
+    pub units: Vec<SourceUnit>,
+    /// The other files of the project, by path.
+    pub files: BTreeMap<String, String>,
+    /// The frontend of the language.
+    pub frontend: Arc<dyn LanguageFrontend>,
+}
+
+/// Builds the scopes of a file.
+pub trait ScopeAnalysis: Send + Sync {
+    /// The scopes of `unit`, whose tree is `tree`.
+    fn analyze(&self, unit: &SourceUnit, tree: &SyntaxNode) -> Arc<UnitScopes>;
+
+    /// The builtin names of `environments`.
+    fn builtins(&self, environments: &BTreeSet<String>) -> BTreeSet<String>;
+
+    /// The analysis that knows `project`, or none when this one is already the one to use.
+    fn for_project(&self, _project: &ProjectContext) -> Option<Arc<dyn ScopeAnalysis>> {
+        None
+    }
+
+    /// A digest of what the project adds to the analysis, empty when it adds nothing.
+    fn project_digest(&self) -> String {
+        String::new()
+    }
+
+    /// The base classes of the classes of the project, by class name.
+    fn project_class_bases(&self) -> BTreeMap<String, Vec<String>> {
+        BTreeMap::new()
+    }
+}
+
+/// A [`ScopeAnalysis`] for a language without scopes: every unit is empty.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoScopes;
+
+impl ScopeAnalysis for NoScopes {
+    fn analyze(&self, _unit: &SourceUnit, _tree: &SyntaxNode) -> Arc<UnitScopes> {
+        Arc::new(UnitScopes::empty())
+    }
+
+    fn builtins(&self, _environments: &BTreeSet<String>) -> BTreeSet<String> {
+        BTreeSet::new()
+    }
+}
+
+/// The graphs of a file and the findings of the bodies that could not be lowered.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ControlFlowResult {
+    /// One graph for each body.
+    pub graphs: Vec<ControlFlowGraph>,
+    /// The bodies that failed.
+    pub failures: Vec<AnalysisFinding>,
+}
+
+/// Lowers the bodies of a file to control-flow graphs.
+pub trait ControlFlowLowering: Send + Sync {
+    /// The graphs of `unit`, whose tree is `tree`.
+    fn lower(&self, unit: &SourceUnit, tree: &SyntaxNode) -> ControlFlowResult;
+
+    /// The lowering that knows `project`, or none when this one is already the one to use.
+    fn for_project(&self, _project: &ProjectContext) -> Option<Arc<dyn ControlFlowLowering>> {
+        None
+    }
+
+    /// A digest of what the project adds to the lowering, empty when it adds nothing.
+    fn project_digest(&self) -> String {
+        String::new()
+    }
+}
+
+/// Summarizes a parsed file.
+pub trait FileSummarizer: Send + Sync {
+    /// The summary of `unit`, whose tree is `tree`.
+    fn summarize(&self, unit: &SourceUnit, tree: &SyntaxNode) -> FileSummary;
+}
+
+/// Links the summaries of a project into dependency edges.
+pub trait DependencyResolver: Send + Sync {
+    /// The edges between `summaries`.
+    fn resolve(&self, summaries: &[FileSummary]) -> Vec<DependencyEdge>;
+
+    /// The files that start the program, none by default.
+    fn entry_files(&self) -> BTreeSet<String> {
+        BTreeSet::new()
+    }
+
+    /// The module a file belongs to, none by default.
+    fn module_of(&self, _path: &str) -> Option<String> {
+        None
+    }
+}
+
+/// What the dependency analysis of one language needs.
+#[derive(Clone)]
+pub struct DependencySupport {
+    /// The language.
+    pub language: AnalysisLanguage,
+    /// Summarizes the files of the language.
+    pub summarizer: Arc<dyn FileSummarizer>,
+    /// Resolves the dependencies of the language.
+    pub resolver: Arc<dyn DependencyResolver>,
+}
+
+/// Tells which findings the source hides with a comment or another marker.
+pub trait SuppressionDeclared {
+    /// Whether the file hides rule `rule_id` at `span`.
+    fn hides(&self, rule_id: &str, span: &Span) -> bool;
+}
+
+/// Reads the suppressions of a file.
+pub trait FindingSuppression: Send + Sync {
+    /// The suppressions `unit` declares, whose tree is `tree`.
+    fn read(&self, unit: &SourceUnit, tree: &SyntaxNode) -> Box<dyn SuppressionDeclared>;
+
+    /// What the files of the whole run declare about each other, such as a parent module that
+    /// declares a file as test code, which no per-file run sees: true for a finding the project
+    /// hides. `units` are every unit of the run in this language; nothing is hidden by default.
+    fn project(&self, _units: &[SourceUnit]) -> ProjectHides {
+        Box::new(|_| false)
+    }
+}
+
+/// Whether the project hides a finding; see [`FindingSuppression::project`].
+pub type ProjectHides = Box<dyn Fn(&AnalysisFinding) -> bool + Send + Sync>;
+
+/// Answers the type of expressions.
+pub trait TypeResolver: Send + Sync {
+    /// The type of each of `expressions` that is known.
+    fn types_of(&self, unit: &SourceUnit, expressions: &[Span]) -> ExpressionTypes;
+}
+
+/// Answers type facts for the spans of a file.
+pub trait TypeFacts: Send + Sync {
+    /// The facts of `kinds` for `spans` of `unit`.
+    fn facts_of(
+        &self,
+        unit: &SourceUnit,
+        spans: &[Span],
+        kinds: &BTreeSet<FactKind>,
+    ) -> Arc<UnitTypeFacts>;
+
+    /// The facts that know `project`, or none when these are already the ones to use.
+    fn for_project(&self, _project: &ProjectContext) -> Option<Arc<dyn TypeFacts>> {
+        None
+    }
+
+    /// A digest of what the project adds to the facts, empty when it adds nothing.
+    fn project_digest(&self) -> String {
+        String::new()
+    }
+
+    /// The display type of each of `expressions`, from the [`FactKind::Type`] facts.
+    fn types_of(&self, unit: &SourceUnit, expressions: &[Span]) -> ExpressionTypes {
+        let facts = self.facts_of(unit, expressions, &BTreeSet::from([FactKind::Type]));
+        let types = expressions
+            .iter()
+            .filter_map(|span| {
+                let known: &SpanFacts = facts.at(span);
+                known.ty.as_ref().map(|ty| (*span, ty.display()))
+            })
+            .collect();
+        ExpressionTypes { types }
+    }
+}

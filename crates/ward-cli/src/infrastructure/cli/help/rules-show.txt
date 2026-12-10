@@ -1,0 +1,9 @@
+Usage: ward rules show [-hV] [--verbose] [--format=<format>] <id>
+Show one analysis rule with its options and presets.
+      <id>                The rule id, such as ward:java/method-length.
+      --format=<format>   Output format: text or json (default: text).
+  -h, --help              Show this help message and exit.
+  -V, --version           Print version information and exit.
+      --verbose           Enable diagnostic logs on stderr.
+
+Exit codes: 0 = shown, 2 = error (unknown rule id)

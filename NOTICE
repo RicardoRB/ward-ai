@@ -7,250 +7,115 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 Third-party software
 ================================================================
 
-Ward's distributed JAR and native binaries include the following
-third-party software. Each component remains under its own license.
+Ward's native binaries are built from Rust and include the Rust crates
+below. Each crate remains under its own license; where a crate offers a
+choice, Ward uses it under the first license named. The list is the runtime
+scope of compliance/THIRD-PARTY-LICENSES in the source repository, which
+`ward licenses --scopes runtime` generates with the crate versions and the
+license texts. The copyright notice of each crate is in its published
+source on crates.io.
 
 Apache License, Version 2.0 (see LICENSE):
 
-  * Dagger (https://github.com/google/dagger)
-  * JSR-330 javax.inject (https://github.com/javax-inject/javax-inject)
-  * Jakarta Dependency Injection (https://github.com/jakartaee/inject)
-  * JSpecify (https://github.com/jspecify/jspecify)
-  * Picocli (https://github.com/remkop/picocli)
-  * tomlj (https://github.com/tomlj/tomlj)
-  * Apache Fory (https://fory.apache.org/)
-  * Plexus Common Utilities (https://codehaus-plexus.github.io/plexus-utils/)
-  * OSGi service prefs and annotations (https://docs.osgi.org/)
-  * Java Native Access (https://github.com/java-native-access/jna), which is
-    dual-licensed under Apache-2.0 or LGPL-2.1-or-later; Ward uses it under
-    Apache-2.0
+  * zopfli
+  * ring (Apache-2.0 AND ISC)
 
-BSD 3-Clause License (license texts below):
+Apache License, Version 2.0, or MIT License (Ward uses them under
+Apache-2.0):
 
-  * Janino and commons-compiler (https://github.com/janino-compiler/janino)
-  * Kryo, portions included in Apache Fory
-    (https://github.com/EsotericSoftware/kryo)
+  arbitrary, base64, bit-set, bit-vec, bitflags, block-buffer, bumpalo, cc,
+  cfg-if, cpufeatures, crc32fast, crossbeam-utils, crypto-common,
+  derive_arbitrary, digest, equivalent, errno, find-msvc-tools, flate2,
+  getrandom, hashbrown, http, httparse, indexmap, itoa, libc, log,
+  once_cell, percent-encoding, proc-macro2, quote, regex, regex-automata,
+  regex-syntax, rustls-pki-types, serde, serde_core, serde_derive,
+  serde_json, serde_spanned, sha2, shlex, streaming-iterator, syn, toml,
+  toml_datetime, toml_parser, toml_writer, typenum, ureq, ureq-proto,
+  utf8-zero, version_check, windows-sys, windows-targets,
+  windows_aarch64_gnullvm, windows_aarch64_msvc, windows_i686_gnu,
+  windows_i686_gnullvm, windows_i686_msvc, windows_x86_64_gnu,
+  windows_x86_64_gnullvm, windows_x86_64_msvc, zeroize
 
-Eclipse Public License, Version 2.0 (https://www.eclipse.org/legal/epl-2.0/):
+  and, with further alternatives, adler2 (0BSD OR MIT OR Apache-2.0),
+  rustls (Apache-2.0 OR ISC OR MIT), linux-raw-sys, rustix and wasi
+  (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), miniz_oxide
+  (MIT OR Zlib OR Apache-2.0), and unicode-ident ((MIT OR Apache-2.0)
+  AND Unicode-3.0, https://www.unicode.org/license.txt).
 
-  * Eclipse Compiler for Java (ecj) and Java Development Tools Core
-    (https://github.com/eclipse-jdt/eclipse.jdt.core/)
-  * Eclipse Platform core, text and runtime bundles:
-    org.eclipse.core.commands, contenttype, expressions, filesystem, jobs,
-    resources and runtime, org.eclipse.text
-    (https://github.com/eclipse-platform/eclipse.platform/ and
-    https://github.com/eclipse-platform/eclipse.platform.ui/)
-  * Eclipse Equinox bundles: app, common, preferences, registry and osgi
-    (https://github.com/eclipse-equinox/equinox/)
+MIT License (the license text is the one printed below for the secret
+detection rules):
 
-  These components are distributed unmodified. Their source code is available
-  at the URLs above.
+  bytes, fancy-regex, generic-array, quick-xml, simd-adler32, tree-sitter,
+  tree-sitter-c-sharp, tree-sitter-java, tree-sitter-javascript,
+  tree-sitter-language, tree-sitter-python, tree-sitter-rust,
+  tree-sitter-typescript, winnow, zip, zmij (a port of
+  https://github.com/vitaut/zmij, Copyright (c) 2025 Victor Zverovich)
 
-MIT License (license text below):
+  and, under the MIT License of a dual license, aho-corasick and memchr
+  (Unlicense OR MIT).
 
-  * zmij, portions included in Apache Fory JSON
-    (https://github.com/vitaut/zmij)
-  * Gitleaks default configuration, as Ward's secret detection rules
-    (https://github.com/gitleaks/gitleaks)
+  The tree-sitter grammar crates hold the parsers of C#, Java, JavaScript,
+  Python, Rust and TypeScript that Ward uses.
 
-----------------------------------------------------------------
-Apache Fory NOTICE
-----------------------------------------------------------------
+BSD 3-Clause License (the license text is the one printed below for the
+Swift grammar):
 
-Apache Fory(TM)
-Copyright 2023-2026 The Apache Software Foundation
+  * subtle, Copyright (c) 2016-2024 Isis Agora Lovecruft and
+    Copyright (c) 2016-2017 Isis Agora Lovecruft, Henry de Valence.
+    All rights reserved.
 
-This product includes software developed at
-The Apache Software Foundation (http://www.apache.org/).
+ISC License:
 
-This product includes a number of Dependencies/Code with separate copyright
-notices and license terms. Your use of these submodules is subject to the
-terms and conditions of the following licenses.
+  * rustls-webpki, Copyright 2015 Brian Smith
+  * untrusted, Copyright 2015-2016 Brian Smith
 
-Apache Spark (https://github.com/apache/spark)
-Copyright 2014 and onwards The Apache Software Foundation.
+  Permission to use, copy, modify, and/or distribute this software for any
+  purpose with or without fee is hereby granted, provided that the above
+  copyright notice and this permission notice appear in all copies.
 
-Apache Commons IO (https://github.com/apache/commons-io)
-Copyright 2002-2025 The Apache Software Foundation
+  THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+  WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+  MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+  ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+  ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+  OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-Apache Commons Lang (https://github.com/apache/commons-lang)
-Copyright 2002-2025 The Apache Software Foundation
+zlib License:
 
-----------------------------------------------------------------
-Jakarta Dependency Injection NOTICE
-----------------------------------------------------------------
+  * foldhash, Copyright (c) 2024 Orson Peters
+  * zlib-rs
 
-This content is produced and maintained by the Eclipse Jakarta Dependency
-Injection project. Jakarta Dependency Injection is a trademark of the
-Eclipse Foundation. All content is the property of the respective authors
-or their employers. Source code: https://github.com/eclipse-ee4j/injection-api
+  This software is provided 'as-is', without any express or implied
+  warranty. In no event will the authors be held liable for any damages
+  arising from the use of this software.
 
-----------------------------------------------------------------
-Janino license (BSD 3-Clause)
-----------------------------------------------------------------
+  Permission is granted to anyone to use this software for any purpose,
+  including commercial applications, and to alter it and redistribute it
+  freely, subject to the following restrictions:
 
-Janino - An embedded Java[TM] compiler
+  1. The origin of this software must not be misrepresented; you must not
+     claim that you wrote the original software. If you use this software
+     in a product, an acknowledgment in the product documentation would be
+     appreciated but is not required.
+  2. Altered source versions must be plainly marked as such, and must not
+     be misrepresented as being the original software.
+  3. This notice may not be removed or altered from any source distribution.
 
-Copyright (c) 2001-2016, Arno Unkrig
-Copyright (c) 2015-2016  TIBCO Software Inc.
-All rights reserved.
+Community Data License Agreement - Permissive, Version 2.0
+(https://cdla.dev/permissive-2-0/):
 
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions
-are met:
-
-   1. Redistributions of source code must retain the above copyright
-      notice, this list of conditions and the following disclaimer.
-   2. Redistributions in binary form must reproduce the above
-      copyright notice, this list of conditions and the following
-      disclaimer in the documentation and/or other materials
-      provided with the distribution.
-   3. Neither the name of JANINO nor the names of its contributors
-      may be used to endorse or promote products derived from this
-      software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE
-LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
-SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
-IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
-OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
-IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  * webpki-roots
 
 ----------------------------------------------------------------
-Kryo license (BSD 3-Clause)
+Grammars Ward's parsers are derived from
 ----------------------------------------------------------------
-
-Copyright (c) 2008-2023, Nathan Sweet
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-* Redistributions of source code must retain the above copyright notice,
-  this list of conditions and the following disclaimer.
-* Redistributions in binary form must reproduce the above copyright notice,
-  this list of conditions and the following disclaimer in the documentation
-  and/or other materials provided with the distribution.
-* Neither the name of Esoteric Software nor the names of its contributors
-  may be used to endorse or promote products derived from this software
-  without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
-LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
-SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
-CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
-ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
-POSSIBILITY OF SUCH DAMAGE.
-
-----------------------------------------------------------------
-zmij license (MIT)
-----------------------------------------------------------------
-
-Copyright (c) 2025 Victor Zverovich
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-----------------------------------------------------------------
-ward-frontend-antlr: ANTLR runtime and vendored grammars
-----------------------------------------------------------------
-
-Ward's ward-frontend-antlr module includes the following third-party
-software. Parsers generated from the grammars are part of the distributed
-JAR and native binaries. See ward-frontend-antlr/GRAMMARS.md for the pinned
-commit of each grammar.
-
-ANTLR 4 runtime 4.13.2, BSD 3-Clause License (https://www.antlr.org/),
-source: https://github.com/antlr/antlr4/blob/4.13.2/LICENSE.txt
-
-  Copyright (c) 2012-2022 The ANTLR Project. All rights reserved.
-
-  Redistribution and use in source and binary forms, with or without
-  modification, are permitted provided that the following conditions
-  are met:
-
-  1. Redistributions of source code must retain the above copyright
-  notice, this list of conditions and the following disclaimer.
-
-  2. Redistributions in binary form must reproduce the above copyright
-  notice, this list of conditions and the following disclaimer in the
-  documentation and/or other materials provided with the distribution.
-
-  3. Neither name of copyright holders nor the names of its contributors
-  may be used to endorse or promote products derived from this software
-  without specific prior written permission.
-
-  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-  ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-  LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-  A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR
-  CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-  EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
-  PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
-  LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
-  NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-  SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-Java grammar (grammars-v4/java/java), BSD 3-Clause License:
-
-  Copyright (c) 2013 Terence Parr, Sam Harwell
-  Copyright (c) 2017 Ivan Kochurkin (upgrade to Java 8)
-  Copyright (c) 2021 Michał Lorek (upgrade to Java 11)
-  Copyright (c) 2022 Michał Lorek (upgrade to Java 17)
-  All rights reserved.
-
-  [The "BSD licence"]
-  Redistribution and use in source and binary forms, with or without
-  modification, are permitted provided that the following conditions
-  are met:
-  1. Redistributions of source code must retain the above copyright
-     notice, this list of conditions and the following disclaimer.
-  2. Redistributions in binary form must reproduce the above copyright
-     notice, this list of conditions and the following disclaimer in the
-     documentation and/or other materials provided with the distribution.
-  3. The name of the author may not be used to endorse or promote products
-     derived from this software without specific prior written permission.
-
-  THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
-  IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
-  OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
-  IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
-  INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
-  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-  DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
-  THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Swift grammar (derived from grammars-v4/swift/swift3, Ward modification),
-BSD 3-Clause License:
+BSD 3-Clause License. The Swift lexer and parser of ward-frontend follow
+its rules, and the binary embeds the derived grammar file
+crates/ward-frontend/src/infrastructure/swift/SwiftParser.g4, which keeps
+the original header and is marked as a Ward modification.
 
   Copyright (c) 2014 Terence Parr
   All rights reserved.
@@ -278,49 +143,15 @@ BSD 3-Clause License:
   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
   THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-  The derived file ward-frontend-antlr/src/main/antlr4/dev/ward/analysis/frontend/antlr/swift/Swift.g4
-  keeps the original header and is marked as a Ward modification.
-
-JavaScript, TypeScript and Python grammars (grammars-v4), MIT License:
-
-  JavaScript (javascript/javascript) and TypeScript (javascript/typescript):
-  Copyright (c) 2014 by Bart Kiers (original author) and Alexandre Vitorelli (contributor -> ported to CSharp)
-  Copyright (c) 2017-2020 by Ivan Kochurkin (Positive Technologies) (JavaScript)
-  Copyright (c) 2017 by Ivan Kochurkin (Positive Technologies) (TypeScript)
-  Copyright (c) 2018 by Juan Alvarez (contributor -> ported to Go)
-  Copyright (c) 2019 by Student Main (contributor -> ES2020) (JavaScript)
-  Copyright (c) 2019 by Andrii Artiushok (contributor -> added TypeScript support) (TypeScript)
-  Copyright (c) 2024 by Andrew Leppard (www.wegrok.review) (TypeScript)
-
-  Python (python/python3):
-  Copyright (c) 2014 by Bart Kiers
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to deal
-  in the Software without restriction, including without limitation the rights
-  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-  copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in all
-  copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-  SOFTWARE.
-
-  The base classes that these grammars use (JavaScript, TypeScript and Python
-  lexer and parser base classes, and the Java parser base class) come from the
-  same grammars-v4 folders and carry the license of their grammar.
-
 Kotlin grammar (grammars-v4/kotlin/kotlin), Apache License, Version 2.0:
 
-  The grammar is licensed under the Apache License, Version 2.0, the license
-  that applies to Ward (see LICENSE). No separate notice text is required.
+  The Kotlin lexer and parser of ward-frontend are ports of this grammar.
+  It is licensed under the Apache License, Version 2.0, the license that
+  applies to Ward (see LICENSE). No separate notice text is required.
+
+----------------------------------------------------------------
+Rule data derived from other projects
+----------------------------------------------------------------
 
 Secret detection rules (derived from the Gitleaks 8.30.1 default configuration,
 https://github.com/gitleaks/gitleaks), MIT License:
@@ -345,16 +176,17 @@ https://github.com/gitleaks/gitleaks), MIT License:
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
 
-  The rules are in ward-cli/src/main/resources/rules/secrets/, generated from
-  the Gitleaks configuration by
-  ward-cli/src/test/resources/catalog/upstream/gitleaks-rules-generator.py.
+  The rules are in crates/ward-native-gates/resources/secrets/ and
+  crates/ward-cli/resources/rules/secrets/, generated from the Gitleaks
+  configuration by
+  testdata/catalog/upstream/gitleaks-rules-generator.py.
 
 ================================================================
 Rules, messages and data from other projects
 ================================================================
 
-Besides the libraries above, Ward's distributed JAR and native binaries
-include rules, messages and data files that come from the projects below.
+Besides the crates above, Ward's native binaries include rules, messages
+and data files that come from the projects below.
 Ward's own code implements the rules.
 
 Apache License, Version 2.0 (see LICENSE):
@@ -362,11 +194,11 @@ Apache License, Version 2.0 (see LICENSE):
   * Spectral 6.17.1 (https://github.com/stoplightio/spectral). The OpenAPI lint
     rules in ward-lang-openapi follow the spectral:oas ruleset: they keep its
     rule ids and reproduce its messages. The files stoplight-2020-12*.json in
-    ward-lang-openapi/src/main/resources/openapi/schemas are copied from
+    crates/ward-lang-openapi/resources/openapi/schemas are copied from
     @stoplight/spectral-rulesets 1.23.1.
   * OpenAPI Specification schemas (https://github.com/OAI/OpenAPI-Specification),
     by the OpenAPI Initiative: oas-3.0.json and oas-3.1*.json in the same
-    folder. See ward-lang-openapi/BUNDLED-SCHEMAS.md.
+    folder. See crates/ward-lang-openapi/BUNDLED-SCHEMAS.md.
   * Android Lint (https://developer.android.com/studio/write/lint), part of the
     Android Open Source Project. The Android rules in ward-lang-android follow
     the ids and the documented behavior of its ExportedService,
@@ -393,7 +225,7 @@ copyright notice given for each project):
     reproduce its messages. The project publishes no copyright line.
   * Ajv 8.20.0 and ajv-draft-04 1.0.0 (https://github.com/ajv-validator/ajv).
     The files json-schema-2020-12*.json and json-schema-draft-04.json in
-    ward-lang-openapi/src/main/resources/openapi/schemas are the JSON Schema
+    crates/ward-lang-openapi/resources/openapi/schemas are the JSON Schema
     meta-schemas as these packages ship them, and Ward's schema messages
     follow the wording of Ajv.
 
@@ -405,7 +237,7 @@ copyright notice given for each project):
 
 Biome 2.5.15 (https://github.com/biomejs/biome), MIT License or Apache
 License, Version 2.0; Ward uses it under the MIT License. The ARIA data in
-ward-lang-node/src/main/resources/aria is generated from the ARIA metadata of
+crates/ward-lang-node/resources/aria is generated from the ARIA metadata of
 Biome, which derives from the W3C WAI-ARIA specifications:
 
   Copyright (c) 2023-present Biome Developers and Contributors.
@@ -431,7 +263,7 @@ Biome, which derives from the W3C WAI-ARIA specifications:
 
 SPDX License List 3.29.0 (https://spdx.org/licenses/), by the Linux
 Foundation and its contributors: the license identifiers, names and texts
-under ward-cli/src/main/resources/dev/ward/license.
+under crates/ward-native-gates/resources/license.
 
 Ward's style and bug rules for Java, Kotlin, JavaScript, TypeScript, Python
 and Swift follow the documented behaviour of Checkstyle, PMD, SpotBugs, Error
@@ -445,7 +277,7 @@ MITRE CWE
 ================================================================
 
 Ward's security rules, the rule reference and the pinned list
-ward-cli/src/test/resources/catalog/security/cwe-5.0.txt name weaknesses by
+testdata/catalog/security/cwe-5.0.txt name weaknesses by
 their Common Weakness Enumeration (CWE) ids and names.
 
 Copyright (c) 2006-2026, The MITRE Corporation. All rights reserved.

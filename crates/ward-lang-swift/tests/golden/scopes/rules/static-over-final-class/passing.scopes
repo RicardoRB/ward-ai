@@ -1,0 +1,19 @@
+module
+  class C @1:7
+  class C2 @6:13
+  class @1:1
+    function ok @2:16
+    function f @3:17
+    variable i @4:16
+    function @2:5
+      block @2:21
+    function @3:5
+      block @3:21
+    block @4:23
+  class @6:1
+    function g @7:17
+    variable i @8:16
+    function @7:5
+      block @7:21
+    block @8:23
+references

@@ -1,0 +1,11 @@
+module
+  import SwiftUI @1:8 from SwiftUI
+  class Panel @3:8
+  class @3:1 open
+    variable dismiss @4:41
+    variable count @5:21
+    variable level @6:36
+    variable body @8:9
+    block @8:25
+references
+  9:9 Text read -> unresolved open

@@ -1,0 +1,17 @@
+[package]
+name = "ward-compat"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "Compatibility matrix drivers, native smoke tests and live parity runs that drive a built Ward binary (#1082)"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+# The init wizard smoke test needs a pseudo-terminal.
+rustix = { version = "1", default-features = false, features = ["std", "fs", "pty", "termios"] }
+
+[dev-dependencies]
+# The parity run reads the rule catalog and its status files.
+toml = "1"

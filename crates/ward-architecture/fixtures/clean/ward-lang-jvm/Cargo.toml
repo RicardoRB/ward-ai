@@ -1,0 +1,6 @@
+[package]
+name = "ward-lang-jvm"
+
+[dependencies]
+ward-analysis-api = { path = "../ward-analysis-api" }
+serde = "1"

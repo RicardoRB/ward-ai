@@ -1,0 +1,16 @@
+Selected quality gate 'compile': AVAILABLE
+Selected quality gate 'tests': AVAILABLE
+Selected quality gate 'coverage': AVAILABLE
+Selected quality gate 'build-policy': AVAILABLE
+Selected quality gate 'mutation': AVAILABLE
+Created ROOT/ward.toml
+Updated the Gradle build with tools:
+- info.solidsoft.pitest
+- jacoco
+- jacoco-coverage-data
+- jacoco-xml-report
+- pitest-junit5
+Warning: These modules are left out of the gates that init places per module, because they have no Java sources or apply no Java or Kotlin JVM plugin: conventions.
+Wrote Ward section: ROOT/.gitignore
+Wrote Ward section: ROOT/.editorconfig
+No agent integration installed.

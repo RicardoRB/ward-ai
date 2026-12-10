@@ -1,0 +1,13 @@
+version = 2
+
+[checks.ward]
+uses = "ward"
+
+[checks.format]
+uses = "ward-format"
+
+[checks.secrets]
+uses = "secrets"
+
+[checks.trust]
+uses = "dependency-trust"
