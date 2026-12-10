@@ -13,6 +13,11 @@ on:
     paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "install.sh", "install.ps1", ".github/workflows/rust-package.yml", ".github/workflows/rust-install.yml"]
   workflow_dispatch:
 
+# A newer push to the same pull request or branch replaces its run, so stale installs do not hold the runners.
+concurrency:
+  group: rust-install-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
