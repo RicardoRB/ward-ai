@@ -22,7 +22,9 @@ impl Run {
     }
 }
 
-/// Runs `program` with `args` in `dir` with `env` added; standard input is empty.
+/// Runs `program` with `args` in `dir` with `env` added; standard input is empty. `CARGO`, which
+/// `cargo test` sets to the workspace's own cargo, is removed: a cargo subcommand such as
+/// `cargo llvm-cov` would otherwise build with that cargo instead of the cell's toolchain.
 ///
 /// # Panics
 /// When the process cannot start, such as a toolchain that is not installed.
@@ -30,6 +32,7 @@ pub fn exec(program: &Path, args: &[&str], dir: &Path, env: &Env) -> Run {
     let output = Command::new(program)
         .args(args)
         .current_dir(dir)
+        .env_remove("CARGO")
         .envs(env)
         .stdin(Stdio::null())
         .output()
@@ -64,5 +67,13 @@ mod tests {
     fn exec_reports_the_exit_code_and_both_streams() {
         let run = exec(Path::new("/bin/sh"), &["-c", "echo out; echo err >&2; exit 3"], Path::new("/"), &Env::new());
         assert_eq!((run.status, run.stdout.trim(), run.stderr.trim()), (3, "out", "err"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn exec_does_not_pass_on_the_cargo_of_the_test_run() {
+        assert!(std::env::var_os("CARGO").is_some(), "cargo test sets CARGO");
+        let run = exec(Path::new("/bin/sh"), &["-c", "echo ${CARGO-unset}"], Path::new("/"), &Env::new());
+        assert_eq!(run.stdout.trim(), "unset");
     }
 }
