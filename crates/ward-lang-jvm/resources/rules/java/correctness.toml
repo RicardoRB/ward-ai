@@ -989,8 +989,10 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["methodDeclaration"]
-text = '^(?:java\.util\.)?Optional(?:Int|Long|Double)?(?:<[^(]*>)?\w+\([^)]*\)(?:throws[\w.,]+)?\{.*returnnull;'
+kinds = ["statement"]
+text = '^returnnull;$'
+ancestor-kinds = ["methodDeclaration", "lambdaExpression"]
+not-ancestor-text = '^(?!(?:java\.util\.)?Optional(?:Int|Long|Double)?(?:<[^(]*>)?\w+\([^)]*\)(?:throws[\w.,]+)?\{)'
 message = "method returns Optional but returns null; return Optional.empty()"
 '''
 
