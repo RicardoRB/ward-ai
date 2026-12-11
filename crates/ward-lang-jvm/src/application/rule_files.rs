@@ -99,8 +99,11 @@ pub const JVM_RULE_FILES: &[(&str, &str)] = &[
     ("rules/kotlin/naming.toml", include_str!("../../resources/rules/kotlin/naming.toml")),
     ("rules/kotlin/performance.toml", include_str!("../../resources/rules/kotlin/performance.toml")),
     ("rules/kotlin/potential-bugs.toml", include_str!("../../resources/rules/kotlin/potential-bugs.toml")),
+    ("rules/kotlin/security-config.toml", include_str!("../../resources/rules/kotlin/security-config.toml")),
+    ("rules/kotlin/security-crypto.toml", include_str!("../../resources/rules/kotlin/security-crypto.toml")),
     ("rules/kotlin/security-taint.toml", include_str!("../../resources/rules/kotlin/security-taint.toml")),
     ("rules/kotlin/size.toml", include_str!("../../resources/rules/kotlin/size.toml")),
     ("rules/kotlin/style-checkstyle.toml", include_str!("../../resources/rules/kotlin/style-checkstyle.toml")),
     ("rules/kotlin/style.toml", include_str!("../../resources/rules/kotlin/style.toml")),
+    ("rules/kotlin/syntax-style.toml", include_str!("../../resources/rules/kotlin/syntax-style.toml")),
 ];

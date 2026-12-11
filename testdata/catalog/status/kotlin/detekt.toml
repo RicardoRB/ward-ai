@@ -19,7 +19,7 @@ complex-interface = { status = "planned", issue = "#294" }
 constructor-parameter-naming = "implemented"
 could-be-sequence = { status = "planned", issue = "#324" }
 data-class-contains-functions = { status = "planned", issue = "#294" }
-data-class-should-be-immutable = { status = "planned", issue = "#294" }
+data-class-should-be-immutable = "implemented"
 deprecated-block-tag = { status = "planned", issue = "#294" }
 deprecation = { status = "planned", issue = "#324" }
 destructuring-declaration-with-too-many-entries = "implemented"
@@ -78,7 +78,7 @@ lambda-parameter-naming = { status = "planned", issue = "#294" }
 large-class = "implemented"
 lateinit-usage = "implemented"
 loop-with-too-many-jump-statements = "implemented"
-mandatory-braces-loops = { status = "planned", issue = "#294" }
+mandatory-braces-loops = "implemented"
 map-get-with-not-null-assertion-operator = "implemented"
 matching-declaration-name = "implemented"
 max-chained-calls-on-same-line = { status = "planned", issue = "#294" }
@@ -103,9 +103,9 @@ object-extends-throwable = "implemented"
 object-literal-to-lambda = "implemented"
 object-property-naming = "implemented"
 optional-abstract-keyword = "implemented"
-optional-unit = { status = "planned", issue = "#294" }
+optional-unit = "implemented"
 outdated-documentation = { status = "planned", issue = "#294" }
-prefer-to-over-pair-syntax = { status = "planned", issue = "#294" }
+prefer-to-over-pair-syntax = "implemented"
 print-stack-trace = "implemented"
 property-used-before-declaration = { status = "planned", issue = "#324" }
 redundant-explicit-type = { status = "planned", issue = "#294" }
@@ -133,7 +133,7 @@ too-many-functions = "implemented"
 trailing-whitespace = "implemented"
 trim-multiline-raw-string = { status = "planned", issue = "#294" }
 unconditional-jump-statement-in-loop = { status = "planned", issue = "#324" }
-underscores-in-numeric-literals = { status = "planned", issue = "#294" }
+underscores-in-numeric-literals = "implemented"
 undocumented-public-property = "implemented"
 unnecessary-abstract-class = "implemented"
 unnecessary-annotation-use-site-target = { status = "planned", issue = "#294" }
@@ -153,7 +153,7 @@ unreachable-catch-block = "implemented"
 unreachable-code = "implemented"
 unsafe-call-on-nullable-type = "implemented"
 unsafe-cast = "implemented"
-until-instead-of-range-to = { status = "planned", issue = "#294" }
+until-instead-of-range-to = "implemented"
 unused-parameter = "implemented"
 unused-private-class = "implemented"
 unused-private-member = "implemented"
@@ -163,9 +163,9 @@ use-array-literals-in-annotations = "implemented"
 use-check-not-null = "implemented"
 use-check-or-error = "implemented"
 use-data-class = { status = "planned", issue = "#294" }
-use-empty-counterpart = { status = "planned", issue = "#294" }
+use-empty-counterpart = "implemented"
 use-if-empty-or-if-blank = { status = "planned", issue = "#294" }
-use-if-instead-of-when = { status = "planned", issue = "#294" }
+use-if-instead-of-when = "implemented"
 use-is-null-or-empty = "implemented"
 use-let = { status = "planned", issue = "#294" }
 use-or-empty = "implemented"

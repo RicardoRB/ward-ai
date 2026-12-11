@@ -106,7 +106,7 @@ not-applicable = { java = "the Django settings module exists only in Python", ko
 name = "dom-xss"
 cwe = ["CWE-79"]
 sources = ["https://developer.mozilla.org/en-US/docs/Web/API/Element/innerHTML#security_considerations", "https://developer.mozilla.org/en-US/docs/Web/API/Document/write", "https://cwe.mitre.org/data/definitions/79.html"]
-not-applicable = { java = "the language has no browser DOM API", python = "the language has no browser DOM API", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "the language has no browser DOM API" }
+not-applicable = { kotlin = "Ward analyses Kotlin on the JVM, which has no browser DOM API", java = "the language has no browser DOM API", python = "the language has no browser DOM API", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "the language has no browser DOM API" }
 
 [[rule]]
 name = "ecb-mode"
@@ -451,7 +451,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 name = "wildcard-post-message"
 cwe = ["CWE-345", "CWE-346"]
 sources = ["https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage#security_concerns", "https://cwe.mitre.org/data/definitions/345.html", "https://cwe.mitre.org/data/definitions/346.html"]
-not-applicable = { java = "window.postMessage is a browser API and the language has no equivalent", python = "window.postMessage is a browser API and the language has no equivalent", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "the language has no browser postMessage API" }
+not-applicable = { kotlin = "Ward analyses Kotlin on the JVM, which has no browser postMessage API", java = "window.postMessage is a browser API and the language has no equivalent", python = "window.postMessage is a browser API and the language has no equivalent", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "the language has no browser postMessage API" }
 
 [[rule]]
 name = "xml-external-entities"
