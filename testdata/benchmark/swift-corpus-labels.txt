@@ -5,6 +5,8 @@
 # (tests/support/precision.rs of ward-analysis-engine), so the same 20 on every run. A security rule is labelled in full.
 # For a rule about a convention (a name pattern, a length, a documentation tag) tp means that the code breaks the
 # convention as the rule states it; where the default convention is not the one of Swift the label is fp and the reason says so.
+ward:swift/abbreviation-as-word-in-name | alamofire/Tests/ParameterEncoderTests.swift:991 | tp | the name holds the five-letter abbreviation ASCII followed by a word, longer than the four letters the rule allows
+ward:swift/abbreviation-as-word-in-name | alamofire/Tests/ParameterEncodingTests.swift:337 | tp | the name holds the five-letter abbreviation ASCII followed by a word, longer than the four letters the rule allows
 ward:swift/accessibility-trait-for-button | sample-food-truck/App/Orders/OrderCompleteView.swift:30 | tp | a tap gesture on a view stands in for a button and carries no button trait
 ward:swift/accessibility-trait-for-button | sample-food-truck/App/Store/SubscriptionStoreView.swift:239 | tp | a tap gesture on a view stands in for a button and carries no button trait
 ward:swift/accessibility-trait-for-button | sample-food-truck/App/Store/UnlockFeatureView.swift:42 | tp | a tap gesture on a view stands in for a button and carries no button trait
@@ -313,6 +315,21 @@ ward:swift/force-unwrapping | sample-food-truck/App/Truck/Cards/TruckWeatherCard
 ward:swift/force-unwrapping | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:203 | tp | a force unwrap with !
 ward:swift/force-unwrapping | sample-food-truck/App/Truck/SalesHistoryView.swift:120 | tp | a force unwrap with !
 ward:swift/force-unwrapping | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:80 | tp | a force unwrap with !
+ward:swift/function-default-parameter-at-end | alamofire/Source/Core/DataRequest.swift:243 | tp | queue has a default and responseSerializer, which has none and is no closure, follows it
+ward:swift/function-default-parameter-at-end | alamofire/Source/Core/DataRequest.swift:322 | tp | queue has a default and responseSerializer, which has none and is no closure, follows it
+ward:swift/function-default-parameter-at-end | alamofire/Source/Core/DataRequest.swift:339 | tp | queue has a default and responseSerializer, which has none and is no closure, follows it
+ward:swift/function-default-parameter-at-end | alamofire/Source/Core/DataRequest.swift:54 | tp | the initializer puts id with a default first and required parameters after it
+ward:swift/function-default-parameter-at-end | alamofire/Source/Core/DataStreamRequest.swift:125 | tp | the initializer puts id with a default first and required parameters after it
+ward:swift/function-default-parameter-at-end | alamofire/Source/Core/DownloadRequest.swift:149 | tp | the initializer puts id with a default first and required parameters after it
+ward:swift/function-default-parameter-at-end | alamofire/Source/Core/DownloadRequest.swift:372 | tp | queue has a default and responseSerializer, which has none and is no closure, follows it
+ward:swift/function-default-parameter-at-end | alamofire/Source/Core/DownloadRequest.swift:454 | tp | queue has a default and responseSerializer, which has none and is no closure, follows it
+ward:swift/function-default-parameter-at-end | alamofire/Source/Core/DownloadRequest.swift:473 | tp | queue has a default and responseSerializer, which has none and is no closure, follows it
+ward:swift/function-default-parameter-at-end | alamofire/Source/Core/Request.swift:276 | tp | the initializer puts id with a default first and required parameters after it
+ward:swift/function-default-parameter-at-end | alamofire/Source/Core/UploadRequest.swift:68 | tp | the initializer puts id with a default first and required parameters after it
+ward:swift/function-default-parameter-at-end | alamofire/Source/Core/WebSocketRequest.swift:150 | tp | the initializer puts id with a default first and required parameters after it
+ward:swift/function-default-parameter-at-end | alamofire/Source/Features/EventMonitor.swift:331 | tp | queue has a default and monitors, which has none, follows it
+ward:swift/function-default-parameter-at-end | alamofire/Source/Features/ServerTrustEvaluation.swift:49 | tp | allHostsMustBeEvaluated has a default and evaluators, which has none, follows it
+ward:swift/function-default-parameter-at-end | alamofire/Source/Features/URLEncodedFormEncoder.swift:493 | tp | codingPath has a default and boolEncoding, which has none, follows it
 ward:swift/function-length | alamofire/Source/Core/DataRequest.swift:243 | tp | the function spans more lines than the limit of 60
 ward:swift/function-length | alamofire/Source/Core/DownloadRequest.swift:372 | tp | the function spans more lines than the limit of 60
 ward:swift/function-length | alamofire/Source/Core/Request.swift:1179 | tp | the function body is longer than the limit
@@ -333,6 +350,13 @@ ward:swift/function-length | alamofire/Tests/ValidationTests.swift:262 | tp | th
 ward:swift/function-length | alamofire/Tests/WebSocketTests.swift:380 | tp | the function spans more lines than the limit of 60
 ward:swift/function-length | alamofire/Tests/WebSocketTests.swift:565 | tp | the function spans more lines than the limit of 60
 ward:swift/function-length | sample-food-truck/FoodTruckKit/Sources/Brand/BrandHeader.swift:99 | tp | the function body is longer than the limit
+ward:swift/google-method-name | alamofire/Tests/AuthenticationTests.swift:151 | tp | the method name has an underscore inside it, which the name pattern forbids
+ward:swift/google-method-name | alamofire/Tests/AuthenticationTests.swift:178 | tp | the method name has an underscore inside it, which the name pattern forbids
+ward:swift/google-method-name | alamofire/Tests/SessionTests.swift:398 | tp | the method name has an underscore inside it, which the name pattern forbids
+ward:swift/google-method-name | alamofire/Tests/TLSEvaluationTests.swift:160 | tp | the method name has an underscore inside it, which the name pattern forbids
+ward:swift/google-method-name | alamofire/Tests/TLSEvaluationTests.swift:95 | tp | the method name has an underscore inside it, which the name pattern forbids
+ward:swift/google-method-name | alamofire/Tests/UploadTests.swift:668 | tp | the method name has an underscore inside it, which the name pattern forbids
+ward:swift/google-non-constant-field-name | alamofire/Source/Alamofire.swift:37 | tp | the name AF is all capitals, not lower camel case
 ward:swift/google-right-curly | sample-food-truck/FoodTruckKit/Sources/Store/StoreActor.swift:84 | tp | the else does not follow the closing brace on the same line
 ward:swift/hard-coded-credential | alamofire/Tests/AuthenticationTests.swift:181 | tp | a literal user name and password are written in the code, here in a test
 ward:swift/hard-coded-credential | alamofire/Tests/AuthenticationTests.swift:61 | tp | a literal user name and password are written in the code, here in a test
@@ -679,6 +703,26 @@ ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources
 ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Store/StoreActor.swift:146 | tp | the extension carries an access modifier instead of its members
 ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Store/StoreMessagesManager.swift:88 | tp | the extension carries an access modifier instead of its members
 ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Truck.swift:15 | tp | the access level is written on the extension instead of its members
+ward:swift/no-grouping-extension | alamofire/Example/Source/DetailViewController.swift:148 | tp | the extension adds no conformance and only groups methods of a class declared in the same file
+ward:swift/no-grouping-extension | alamofire/Example/Source/DetailViewController.swift:180 | tp | the extension adds no conformance and only groups methods of a class declared in the same file
+ward:swift/no-grouping-extension | alamofire/Source/Core/AFError.swift:368 | tp | the extension adds no conformance and only groups members of an enum declared in the same file
+ward:swift/no-grouping-extension | alamofire/Source/Core/HTTPHeaders.swift:212 | tp | the extension adds no conformance and only groups members of a struct declared in the same file
+ward:swift/no-grouping-extension | alamofire/Source/Core/HTTPHeaders.swift:346 | tp | the extension adds no conformance and only groups members of a struct declared in the same file
+ward:swift/no-grouping-extension | alamofire/Source/Core/HTTPHeaders.swift:354 | tp | the extension adds no conformance and only groups members of a struct declared in the same file
+ward:swift/no-grouping-extension | alamofire/Source/Core/Request.swift:1130 | tp | the extension adds no conformance and only groups nested types of a class declared in the same file
+ward:swift/no-grouping-extension | alamofire/Source/Core/Response.swift:126 | tp | the extension adds no conformance and only groups methods of a struct declared in the same file
+ward:swift/no-grouping-extension | alamofire/Source/Core/Response.swift:307 | tp | the extension adds no conformance and only groups methods of a struct declared in the same file
+ward:swift/no-grouping-extension | alamofire/Source/Features/RequestInterceptor.swift:78 | tp | the extension adds no conformance and only groups a property of an enum declared in the same file
+ward:swift/no-grouping-extension | alamofire/Source/Features/URLEncodedFormEncoder.swift:657 | tp | the extension adds no conformance and only groups nested types of a struct declared in the same file
+ward:swift/no-grouping-extension | alamofire/Source/Features/URLEncodedFormEncoder.swift:815 | tp | the extension adds no conformance and only groups nested types of a struct declared in the same file
+ward:swift/no-grouping-extension | alamofire/Source/Features/URLEncodedFormEncoder.swift:959 | tp | the extension adds no conformance and only groups nested types of a struct declared in the same file
+ward:swift/no-grouping-extension | sample-food-truck/FoodTruckKit/Sources/Brand/BrandHeader.swift:168 | tp | the extension adds no conformance and only groups a nested type of a struct declared in the same file
+ward:swift/no-grouping-extension | sample-food-truck/FoodTruckKit/Sources/Brand/BrandHeader.swift:91 | tp | the extension adds no conformance and only groups members of a struct declared in the same file
+ward:swift/no-grouping-extension | sample-food-truck/FoodTruckKit/Sources/City/City.swift:17 | tp | the extension adds no conformance and only groups static values of a type declared in the same file
+ward:swift/no-grouping-extension | sample-food-truck/FoodTruckKit/Sources/Donut/DonutSales.swift:29 | tp | the extension adds no conformance and only groups static values of a type declared in the same file
+ward:swift/no-grouping-extension | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:208 | tp | the extension adds no conformance and only groups a static value of a class declared in the same file
+ward:swift/no-grouping-extension | sample-food-truck/FoodTruckKit/Sources/Order/Order.swift:135 | tp | the extension adds no conformance and only groups static values of a struct declared in the same file
+ward:swift/no-grouping-extension | sample-food-truck/FoodTruckKit/Sources/Truck.swift:15 | tp | the extension adds no conformance and only groups a static value of a struct declared in the same file
 ward:swift/no-magic-numbers | alamofire/Source/Features/MultipartFormData.swift:129 | tp | a bare numeric literal is used where a named constant is wanted
 ward:swift/no-magic-numbers | alamofire/Tests/AuthenticationInterceptorTests.swift:1119 | tp | a bare numeric literal is used where a named constant is wanted
 ward:swift/no-magic-numbers | alamofire/Tests/AuthenticationInterceptorTests.swift:1382 | tp | a bare numeric literal is used where a named constant is wanted
@@ -916,6 +960,26 @@ ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/O
 ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:95 | tp | an optional binding repeats the name where the short form is wanted
 ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/Store/StoreProductController.swift:28 | tp | an optional binding repeats the name where the short form is wanted
 ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/Store/StoreSubscriptionController.swift:103 | tp | the binding repeats the name where the shorthand form is available
+ward:swift/simplify-boolean-expression | alamofire/Source/Features/ResponseSerialization.swift:149 | fp | the operands are calls of functions that return an optional Bool, so the comparison with true is needed; the syntax does not show the result type
+ward:swift/simplify-boolean-expression | alamofire/Tests/OfflineRetrierTests.swift:118 | tp | isSuccess is a plain Bool, so the comparison with true can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/OfflineRetrierTests.swift:120 | tp | isSuccess is a plain Bool, so the comparison with true can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/OfflineRetrierTests.swift:122 | tp | the value of a Protected Bool is a plain Bool, so the comparison with true can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/OfflineRetrierTests.swift:151 | tp | isSuccess is a plain Bool, so the comparison with true can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/OfflineRetrierTests.swift:152 | tp | isSuccess is a plain Bool, so the comparison with true can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/OfflineRetrierTests.swift:153 | tp | isSuccess is a plain Bool, so the comparison with true can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/OfflineRetrierTests.swift:163 | tp | isSuccess is a plain Bool, so the comparison with true can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/OfflineRetrierTests.swift:167 | tp | the value of a Protected Bool is a plain Bool, so the comparison with true can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/OfflineRetrierTests.swift:196 | tp | isSuccess is a plain Bool, so the comparison with false can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/OfflineRetrierTests.swift:220 | tp | the value of a Protected Bool is a plain Bool, so the comparison with false can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/OfflineRetrierTests.swift:222 | tp | the value of a Protected Bool is a plain Bool, so the comparison with false can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/OfflineRetrierTests.swift:28 | tp | isSuccess is a plain Bool, so the comparison with true can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/OfflineRetrierTests.swift:55 | tp | isSuccess is a plain Bool, so the comparison with false can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/RequestInterceptorTests.swift:46 | tp | retryRequired is a plain Bool property, so the comparison with true can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/RequestInterceptorTests.swift:47 | tp | retryRequired is a plain Bool property, so the comparison with false can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/RequestInterceptorTests.swift:48 | tp | retryRequired is a plain Bool property, so the comparison with false can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/RequestInterceptorTests.swift:521 | tp | the operand is a local var Bool, so the comparison with false can go
+ward:swift/simplify-boolean-expression | alamofire/Tests/RequestInterceptorTests.swift:544 | tp | the operand is a local var Bool, so the comparison with false can go
+ward:swift/simplify-boolean-expression | sample-food-truck/FoodTruckKit/Sources/Store/StoreMessagesManager.swift:53 | tp | the property is declared with the value false, so it is a plain Bool and the comparison can go
 ward:swift/sorted-enum-cases | alamofire/Source/Core/AFError.swift:102 | tp | the enum cases are not in alphabetical order
 ward:swift/sorted-enum-cases | alamofire/Source/Core/AFError.swift:104 | tp | the enum cases are not in alphabetical order
 ward:swift/sorted-enum-cases | alamofire/Source/Core/AFError.swift:172 | tp | the enum case is not in alphabetical order
@@ -988,6 +1052,26 @@ ward:swift/todo-comment | alamofire/Source/Core/WebSocketRequest.swift:225 | tp 
 ward:swift/todo-comment | alamofire/Source/Core/WebSocketRequest.swift:266 | tp | a TODO comment
 ward:swift/todo-comment | alamofire/Source/Core/WebSocketRequest.swift:293 | tp | a TODO comment
 ward:swift/todo-comment | alamofire/Source/Core/WebSocketRequest.swift:355 | tp | a TODO comment
+ward:swift/trailing-closure | alamofire/Tests/CacheTests.swift:119 | tp | the last argument completion is a closure and the call has no trailing closure
+ward:swift/trailing-closure | alamofire/Tests/ConcurrencyTests.swift:223 | tp | the only argument is a closure in parentheses and the call has no trailing closure
+ward:swift/trailing-closure | alamofire/Tests/ConcurrencyTests.swift:248 | tp | the only argument is a closure in parentheses and the call has no trailing closure
+ward:swift/trailing-closure | alamofire/Tests/ConcurrencyTests.swift:422 | tp | the only argument is a closure in parentheses and the call has no trailing closure
+ward:swift/trailing-closure | alamofire/Tests/ConcurrencyTests.swift:447 | tp | the only argument is a closure in parentheses and the call has no trailing closure
+ward:swift/trailing-closure | alamofire/Tests/DownloadTests.swift:333 | tp | the last argument labelled to is a closure and the call has no trailing closure
+ward:swift/trailing-closure | alamofire/Tests/DownloadTests.swift:363 | tp | the last argument labelled to is a closure and the call has no trailing closure
+ward:swift/trailing-closure | alamofire/Tests/DownloadTests.swift:395 | tp | the last argument labelled to is a closure and the call has no trailing closure
+ward:swift/trailing-closure | alamofire/Tests/NetworkReachabilityManagerTests.swift:143 | tp | the only argument is a closure in parentheses and the call has no trailing closure
+ward:swift/trailing-closure | alamofire/Tests/NetworkReachabilityManagerTests.swift:163 | tp | the only argument is a closure in parentheses and the call has no trailing closure
+ward:swift/trailing-closure | alamofire/Tests/RequestModifierTests.swift:128 | tp | the last argument requestModifier is a closure and the call has no trailing closure
+ward:swift/trailing-closure | alamofire/Tests/RequestTests.swift:1195 | tp | the only argument is a closure in parentheses and the call has no trailing closure
+ward:swift/trailing-closure | alamofire/Tests/RequestTests.swift:1335 | tp | the only argument is a closure in parentheses and the call has no trailing closure
+ward:swift/trailing-closure | sample-food-truck/App/City/CityView.swift:131 | tp | the only argument is a closure in parentheses and the call has no trailing closure
+ward:swift/trailing-closure | sample-food-truck/App/Orders/OrdersTable.swift:20 | tp | the only argument is a closure in parentheses and the call has no trailing closure
+ward:swift/trailing-closure | sample-food-truck/App/Orders/OrdersView.swift:34 | tp | the only argument is a closure in parentheses and the call has no trailing closure
+ward:swift/trailing-closure | sample-food-truck/App/Store/SubscriptionStoreView.swift:19 | tp | the alert call at the end of the view chain passes its last argument actions as an empty closure in parentheses
+ward:swift/trailing-closure | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:203 | tp | the only argument is a closure in parentheses and the call has no trailing closure
+ward:swift/trailing-closure | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:206 | tp | the only argument is a closure in parentheses and the call has no trailing closure
+ward:swift/trailing-closure | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:213 | tp | the only argument is a closure in parentheses and the call has no trailing closure
 ward:swift/trailing-comment | alamofire/Source/Core/DownloadRequest.swift:119 | tp | a comment follows code on the same line
 ward:swift/trailing-comment | alamofire/Source/Core/Instant.swift:46 | tp | a comment follows code on the same line
 ward:swift/trailing-comment | alamofire/Source/Core/Session.swift:519 | tp | a comment follows code on the same line
@@ -1115,6 +1199,9 @@ ward:swift/variable-declaration-usage-distance | alamofire/Tests/WebSocketTests.
 ward:swift/variable-declaration-usage-distance | alamofire/Tests/WebSocketTests.swift:582 | tp | the variable is declared far from its first use
 ward:swift/variable-declaration-usage-distance | alamofire/Tests/WebSocketTests.swift:70 | tp | the variable is declared far from its first use
 ward:swift/variable-declaration-usage-distance | sample-food-truck/App/General/FlowLayout.swift:54 | tp | the variable is declared far from its first use
+ward:swift/vertical-parameter-alignment-on-call | sample-food-truck/App/Orders/OrderDetailView.swift:104 | tp | pushType on the second line does not start in the column of the first argument
+ward:swift/vertical-parameter-alignment-on-call | sample-food-truck/App/Orders/OrderDetailView.swift:133 | tp | content on the second line does not start in the column of the first argument
+ward:swift/xct-specific-matcher | alamofire/Tests/ResponseSerializationTests.swift:922 | tp | XCTAssertEqual compares a plain Bool with false, which XCTAssertFalse states
 ward:swift/xctfail-message | alamofire/Tests/DownloadTests.swift:1076 | tp | XCTFail is called without a message
 ward:swift/xctfail-message | alamofire/Tests/DownloadTests.swift:958 | tp | XCTFail is called without a message
 ward:swift/xctfail-message | alamofire/Tests/ResponseTests.swift:585 | tp | XCTFail is called without a message

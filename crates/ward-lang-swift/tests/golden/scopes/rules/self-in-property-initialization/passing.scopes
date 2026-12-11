@@ -1,10 +1,23 @@
 module
   class Holder @1:7
   constant ward1032_0 @6:5
+  class Computed @7:7
   class @1:1
     variable y @2:14
     variable w @3:9
     block @3:16
+  class @7:1
+    variable a @8:9
+    variable c @12:9
+    block @8:16
+      constant b @9:13
+    block @12:16
+      constant d @13:19
+      block @13:35
 references
   2:14 y write -> class variable y @2:14
   6:5 ward1032_0 write -> module constant ward1032_0 @6:5
+  9:13 b write -> block constant b @9:13
+  10:16 b read -> block constant b @9:13
+  13:19 d write -> block constant d @13:19
+  14:16 d read -> block constant d @13:19

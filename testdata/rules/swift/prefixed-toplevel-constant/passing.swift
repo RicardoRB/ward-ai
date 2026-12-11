@@ -10,3 +10,5 @@ struct Config {
 var counter = 0
 // let maxRetries = 3
 let kNote = "let maxRetries = 3"
+
+let package = Package(name: "Tool", targets: [.target(name: "Tool")])

@@ -51,12 +51,13 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "correctness"
+presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
 not-inside = ["code_block", "closure_expression"]
 shape = [
-  "(variable_declaration .. (^ (initializer '=' (^ (postfix_expression 'self' '.' _)))) ..)",
+  "(variable_declaration .. (pattern_initializer_list (pattern_initializer .. (initializer '=' (^ (postfix_expression 'self' '.' _))) ..)) ..)",
 ]
 not-shape = [
   "(variable_declaration (variable_declaration_head (^ 'lazy') ..) ..)",

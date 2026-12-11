@@ -6,6 +6,7 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
+presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["binary_expression"]
@@ -14,6 +15,10 @@ shape = [
   "(binary_expression (binary_operator (operator_ '!' '=')) boolean_literal)",
   "(binary_expression (binary_operator (operator_ '&' '&')) boolean_literal)",
   "(binary_expression (binary_operator (operator_ '|' '|')) boolean_literal)",
+]
+ancestor-kinds = ["expression"]
+not-ancestor-shape = [
+  "(expression .. (^ (postfix_operator '?')) ..)",
 ]
 message = "simplify the boolean expression; do not compare or combine with a boolean literal"
 '''

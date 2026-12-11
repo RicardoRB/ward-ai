@@ -5,3 +5,13 @@ struct Account {
 extension Account {
     func close() {}
 }
+
+class Meter {
+    var value = 0
+}
+
+extension Meter {
+    init(text: String) {
+        self.value = 1
+    }
+}

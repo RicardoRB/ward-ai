@@ -5,3 +5,8 @@ func testIt() {
     let text = "XCTAssertEqual(flag, true)"
     // XCTAssertEqual(flag, true)
 }
+func testOptional() {
+    XCTAssertEqual(response?.result.isSuccess, true)
+    XCTAssertEqual(false, manager?.isReachable)
+    XCTAssertNotEqual(error?.isCancelled, false)
+}

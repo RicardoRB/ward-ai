@@ -144,6 +144,7 @@ fn the_corpora_give_the_committed_report() {
     }));
     let mut problems = Vec::new();
     report.push(format_line(&units, &mut problems));
+    fs::write(repository().join("target/swift-corpus-report.txt"), report.join("\n") + "\n").expect("write the report");
     let committed: Vec<String> =
         benchmark("swift-corpus-report.txt").lines().filter(|line| !line.starts_with('#')).map(str::to_owned).collect();
     let differing: Vec<String> = report
