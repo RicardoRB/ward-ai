@@ -74,6 +74,7 @@ name = "unnecessary-fully-qualified-type"
 not-applicable = { python = "Java-only construct with no counterpart in this language" }
 ids = { java = "ward:java/unnecessary-fully-qualified-type" }
 checkstyle = ["UnnecessaryFullyQualifiedType"]
+errorprone = ["UnnecessarilyFullyQualified"]
 
 [[rule]]
 name = "unused-imports"

@@ -33,3 +33,34 @@ pub fn is_doc(item: &SyntaxNode) -> bool {
         && ((text.starts_with("///") && !text.starts_with("////"))
             || (text.starts_with("/**") && !text.starts_with("/***")))
 }
+
+/// `swift-trailing-comment`: a comment that follows code on its line.
+#[must_use]
+pub fn trailing_comment(root: &SyntaxNode) -> Vec<Span> {
+    let code = leaves(root);
+    descendants(root, "comment")
+        .into_iter()
+        .filter(|comment| {
+            let at = code.partition_point(|leaf| leaf.span.start_offset() < comment.span.start_offset());
+            at.checked_sub(1)
+                .and_then(|index| code.get(index))
+                .is_some_and(|before| before.span.end_line() == comment.span.start_line())
+        })
+        .map(|comment| comment.span)
+        .collect()
+}
+
+/// `swift-local-doc-comment`: a documentation comment inside the body of a function.
+#[must_use]
+pub fn local_doc_comment(root: &SyntaxNode) -> Vec<Span> {
+    let mut found: Vec<Span> = ["function_body", "initializer_body"]
+        .iter()
+        .flat_map(|kind| descendants(root, kind))
+        .flat_map(|body| descendants(body, "comment"))
+        .filter(|comment| is_doc(comment))
+        .map(|comment| comment.span)
+        .collect();
+    found.sort_by_key(Span::start_offset);
+    found.dedup();
+    found
+}

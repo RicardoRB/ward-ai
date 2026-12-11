@@ -4,6 +4,9 @@
 //! `target/corpus/out` of the repository, like the other corpus tests. A rule whose check is not registered yet is listed as not run and left out
 //! of the comparison; every other rule must report the committed count.
 
+#[path = "../../../ward-analysis-engine/tests/support/precision.rs"]
+mod precision;
+use precision::{found_places, label_problems, read_corpus, rule_line};
 use super::common::{check_of, dependencies, engine, repository, rules};
 use std::collections::BTreeMap;
 use std::fs;
@@ -146,13 +149,8 @@ fn verify(folder: &str, report: &str) {
             eprintln!("  message {}: {}", finding.rule_id(), finding.message());
         }
     }
-    for finding in result
-        .findings()
-        .iter()
-        .chain(&project)
-        .chain(&symbols)
-        .chain(&duplicates)
-    {
+    let all = || result.findings().iter().chain(&project).chain(&symbols).chain(&duplicates);
+    for finding in all() {
         found
             .entry(finding.rule_id().to_owned())
             .or_default()
@@ -232,6 +230,15 @@ fn verify(folder: &str, report: &str) {
         .iter()
         .filter(|error| error.path.is_none())
         .for_each(|error| eprintln!("  not compiled: {error:?}"));
+    // The labels of a rule that did not run, or of rules left out by `WARD_CORPUS_RULES`, name no finding.
+    let (labels, approximations) = read_corpus(&repository().join("testdata/benchmark"), report.trim_end_matches("-report.txt"));
+    let (places, low) = found_places(all());
+    rules.iter().for_each(|rule| eprintln!("{}", rule_line(rule, &places, &low, &labels)));
+    let unmet = if std::env::var_os("WARD_CORPUS_RULES").is_some() {
+        Vec::new()
+    } else {
+        label_problems(&rules, &places, &low, &labels, &approximations, |_| true)
+    };
     assert_eq!(units.len(), files, "files analysed");
     assert!(
         result
@@ -246,6 +253,7 @@ fn verify(folder: &str, report: &str) {
             .take(5)
             .collect::<Vec<_>>()
     );
+    assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");
     assert!(differing.is_empty(), "rules that differ: {differing:?}");
 }
 

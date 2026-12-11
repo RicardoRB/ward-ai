@@ -1,6 +1,8 @@
 module
   class Box @1:8
   class Holder @5:8
+  constant ward1032_0 @19:5
+  constant ward1032Block @27:5
   class @1:1
     variable size @2:9
     block @2:19
@@ -21,3 +23,5 @@ module
       parameter newValue @15:19
       block @15:32
 references
+  19:5 ward1032_0 write -> module constant ward1032_0 @19:5
+  27:5 ward1032Block write -> module constant ward1032Block @27:5

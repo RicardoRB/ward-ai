@@ -1,6 +1,8 @@
 module
   constant overlap @1:5
+  constant ward1032_0 @3:5
 references
   1:5 overlap write -> module constant overlap @1:5
   1:15 left read -> unresolved
   1:37 right read -> unresolved
+  3:5 ward1032_0 write -> module constant ward1032_0 @3:5

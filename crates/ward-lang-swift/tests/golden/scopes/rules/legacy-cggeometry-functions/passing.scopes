@@ -1,8 +1,10 @@
 module
   constant w @1:5
   constant x @2:5
+  constant ward1032_0 @4:5
 references
   1:5 w write -> module constant w @1:5
   1:9 rect read -> unresolved
   2:5 x write -> module constant x @2:5
   2:9 rect read -> unresolved
+  4:5 ward1032_0 write -> module constant ward1032_0 @4:5

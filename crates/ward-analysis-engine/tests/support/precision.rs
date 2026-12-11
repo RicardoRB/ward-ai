@@ -4,6 +4,9 @@
 //! tests it offline. A corpus test uses every item, so none is dead code.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::Path;
+use ward_analysis_api::domain::ir::{AnalysisFinding, Certainty};
 use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
 
 /// A finding's rule and its `file:line`.
@@ -134,7 +137,7 @@ pub fn rule_line(rule: &RuleDefinition, found: &BTreeSet<Place>, low: &BTreeSet<
 
 /// Every problem of the labels against the findings: a label without a finding, a finding of the
 /// sample without a label, a false positive that `listed` leaves out, and a rule below its minimum
-/// precision. `needs_label` leaves out the findings a human reads in another way.
+/// precision. A finding of the sample without a label is the row to write, `rule | file:line | ? | `: replace `?` by tp, fp or un and add the reason. `needs_label` leaves out the findings a human reads in another way.
 pub fn label_problems(
     rules: &[RuleDefinition],
     found: &BTreeSet<Place>,
@@ -153,7 +156,7 @@ pub fn label_problems(
                 sample(rule, &eligible)
                     .into_iter()
                     .filter(|place| !labels.contains_key(&(rule.id().to_owned(), place.clone())))
-                    .map(|place| format!("{} | {place}: in the sample and not labelled", rule.id())),
+                    .map(|place| format!("{} | {place} | ? | ", rule.id())),
             );
         }
         problems.extend(
@@ -169,4 +172,36 @@ pub fn label_problems(
         }
     }
     problems
+}
+
+/// The places an approximation lists with a reason and an issue number; a row without one is not a listing.
+pub fn approximations(text: &str) -> BTreeSet<Place> {
+    text.lines()
+        .filter(|line| !line.starts_with('#'))
+        .map(|line| line.splitn(4, " | ").map(str::trim).collect::<Vec<_>>())
+        .filter(|row| row.len() == 4 && row[3].split('#').skip(1).any(|n| n.starts_with(|c: char| c.is_ascii_digit())))
+        .map(|row| (row[0].to_owned(), row[1].to_owned()))
+        .collect()
+}
+
+/// The labels and the approximations of a corpus, from `<prefix>-labels.txt` and
+/// `<prefix>-approximations.txt` in `folder`. A missing file reads as empty, so the first run lists
+/// every finding to label; a label that is not valid fails.
+pub fn read_corpus(folder: &Path, prefix: &str) -> (BTreeMap<Place, String>, BTreeSet<Place>) {
+    let read = |kind: &str| fs::read_to_string(folder.join(format!("{prefix}-{kind}.txt"))).unwrap_or_default();
+    let labels = parse_labels(&read("labels")).unwrap_or_else(|error| panic!("{prefix}-labels.txt: {error}"));
+    (labels, approximations(&read("approximations")))
+}
+
+/// The places of the findings, one per rule, file and line, and among them those of low confidence.
+pub fn found_places<'a>(findings: impl IntoIterator<Item = &'a AnalysisFinding>) -> (BTreeSet<Place>, BTreeSet<Place>) {
+    let (mut found, mut low) = (BTreeSet::new(), BTreeSet::new());
+    for finding in findings {
+        let place = (finding.rule_id().to_owned(), format!("{}:{}", finding.file().unwrap_or_default(), finding.line().unwrap_or(0)));
+        if finding.certainty() == Certainty::Low {
+            low.insert(place.clone());
+        }
+        found.insert(place);
+    }
+    (found, low)
 }

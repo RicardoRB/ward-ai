@@ -1,5 +1,7 @@
 module
+  constant ward1032_0 @3:5
   block @1:1
     block @1:26
 references
   1:28 print read -> unresolved
+  3:5 ward1032_0 write -> module constant ward1032_0 @3:5

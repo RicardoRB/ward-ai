@@ -15,7 +15,7 @@ checkstyle = ["AvoidEscapedUnicodeCharacters"]
 name = "descendant-token"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java token-tree check; Python has no equivalent token tree" }
+not-applicable = { python = "Java token-tree check; Python has no equivalent token tree", swift = "The row reports token kinds that a project lists in its own configuration and has no list that applies to Swift code" }
 checkstyle = ["DescendantToken"]
 
 [[rule]]

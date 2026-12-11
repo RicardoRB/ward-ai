@@ -19,11 +19,11 @@ final-pattern-variable = "not-applicable"
 hidden-field = "implemented"
 illegal-catch = "not-applicable"
 illegal-instantiation = "not-applicable"
-illegal-symbol = { status = "planned", issue = "#298" }
+illegal-symbol = "not-applicable"
 illegal-throws = "not-applicable"
-illegal-token = { status = "planned", issue = "#298" }
+illegal-token = "not-applicable"
 illegal-token-text = "not-applicable"
-illegal-type = { status = "planned", issue = "#298" }
+illegal-type = "not-applicable"
 inner-assignment = "not-applicable"
 magic-number = "implemented"
 missing-ctor = "not-applicable"

@@ -2,7 +2,7 @@
 
 array-type-style = "not-applicable"
 avoid-escaped-unicode-characters = "not-applicable"
-descendant-token = { status = "planned", issue = "#298" }
+descendant-token = "not-applicable"
 final-parameters = "not-applicable"
 hex-literal-case = "implemented"
 line-ending = { status = "planned", issue = "#298" }
@@ -12,6 +12,6 @@ no-code-in-file = "implemented"
 numerical-prefixes-infixes-suffixes-character-case = "implemented"
 outer-type-filename = "not-applicable"
 todo-comment = "implemented"
-trailing-comment = { status = "planned", issue = "#298" }
+trailing-comment = "implemented"
 uncommented-main = "not-applicable"
 upper-ell = "not-applicable"

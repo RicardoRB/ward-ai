@@ -1,0 +1,340 @@
+# Rules of epic #1092 (batch 3) that read a shape of the syntax tree of a Swift file.
+
+[[rules]]
+id = "ward:swift/redundant-final"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["declaration_modifier"]
+shape = [
+  "(declaration_modifier 'final')",
+]
+ancestor-kinds = ["class_declaration"]
+ancestor-shape = [
+  "(class_declaration .. 'final' ..)",
+]
+message = "a member of a final class cannot be overridden; remove the redundant final"
+'''
+
+[[rules]]
+id = "ward:swift/optional-enum-case-matching"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression (postfix_expression (primary_expression implicit_member_expression)) (postfix_operator (operator_ (operator_head '?'))))",
+]
+inside = ["case_label"]
+message = "match the enum case of an optional without the question mark"
+'''
+
+[[rules]]
+id = "ward:swift/return-value-from-void-function"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["return_statement"]
+shape = [
+  "(return_statement 'return' expression)",
+]
+ancestor-kinds = ["function_declaration", "closure_expression"]
+ancestor-shape = [
+  "(& function_declaration (! (function_declaration .. (function_signature .. function_result ..) ..)))",
+]
+message = "a function without a result type returns a value; remove the value or declare the result"
+'''
+
+[[rules]]
+id = "ward:swift/required-deinit"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["class_declaration"]
+not-shape = [
+  "(^ deinitializer_declaration)",
+]
+message = "the class has no deinit; add one that releases what the instance owns"
+'''
+
+[[rules]]
+id = "ward:swift/avoid-nested-blocks"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["do_statement"]
+shape = [
+  "(do_statement 'do' code_block)",
+]
+message = "a do block without a catch only opens a scope; move its statements into a function"
+'''
+
+[[rules]]
+id = "ward:swift/one-declaration-per-file"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-one-declaration-per-file"
+message = "the file declares more than one type; give each type its own file"
+'''
+
+[[rules]]
+id = "ward:swift/single-test-class"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-single-test-class"
+message = "the file declares more than one test class; give each test class its own file"
+'''
+
+[[rules]]
+id = "ward:swift/lower-acl-than-parent"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["access_level_modifier"]
+shape = [
+  "(access_level_modifier (| 'public' 'open' 'internal' 'package'))",
+]
+not-parent-shape = [
+  "(| class_declaration struct_declaration enum_declaration protocol_declaration)",
+]
+ancestor-kinds = ["class_declaration", "struct_declaration", "enum_declaration"]
+ancestor-shape = [
+  "(| (class_declaration (access_level_modifier (| 'private' 'fileprivate')) ..) (struct_declaration (access_level_modifier (| 'private' 'fileprivate')) ..) (enum_declaration (access_level_modifier (| 'private' 'fileprivate')) ..))",
+]
+message = "the member has a higher access level than the private type that declares it"
+'''
+
+[[rules]]
+id = "ward:swift/raw-value-for-camel-cased-codable-enum"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["raw_value_style_enum_case"]
+shape = [
+  "(raw_value_style_enum_case (enum_case_name (declaration_identifier Identifier/^[a-z][a-z0-9]*[A-Z]/)))",
+]
+ancestor-kinds = ["raw_value_style_enum"]
+ancestor-shape = [
+  "(raw_value_style_enum .. (type_inheritance_clause ':' (^ #Codable|Decodable|Encodable)) ..)",
+]
+message = "give the camel-cased case of a Codable enum an explicit raw value, so a renamed case keeps its encoded name"
+'''
+
+[[rules]]
+id = "ward:swift/unsafe-reflection"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression #NSClassFromString|NSSelectorFromString (function_call_argument_clause '(' (function_call_argument_list (function_call_argument (| (& expression (! (^ string_literal))) (expression .. binary_expressions ..))) ..) ')'))",
+]
+certainty = "low"
+message = "a class or selector is looked up from a name that is not a literal; check the name against a fixed list"
+'''
+
+[[rules]]
+id = "ward:swift/conditional-returns-on-newline"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-conditional-returns-on-newline"
+message = "put the return of a conditional on its own line"
+'''
+
+[[rules]]
+id = "ward:swift/vertical-parameter-alignment-on-call"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-vertical-parameter-alignment-on-call"
+message = "align an argument on a later line with the first argument of the call"
+'''
+
+[[rules]]
+id = "ward:swift/no-grouping-extension"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-no-grouping-extension"
+message = "the extension groups code of a type declared in this file; move its members into the type"
+'''
+
+[[rules]]
+id = "ward:swift/convenience-type"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-convenience-type"
+message = "a type with only static members is a namespace; declare it as a caseless enum"
+'''
+
+[[rules]]
+id = "ward:swift/operator-usage-whitespace"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-operator-usage-whitespace"
+message = "put one space before and one space after the operator"
+'''
+
+[[rules]]
+id = "ward:swift/trailing-comment"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-trailing-comment"
+message = "the comment follows code on its line; put it on the line before"
+'''
+
+[[rules]]
+id = "ward:swift/local-doc-comment"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "swift-local-doc-comment"
+message = "a documentation comment inside a function documents nothing; use a plain comment"
+'''
+
+[[rules]]
+id = "ward:swift/boolean-expression-complexity"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = "measure=decision-points; node=binary_expressions; max=3; nested=binary_expressions; base=0; decisions=binary_operator#&&,binary_operator#||; message=boolean expression has {value} logical operators, the limit is {max}"
+
+[[rules]]
+id = "ward:swift/hard-coded-password"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_call_argument", "expression"]
+shape = [
+  "(function_call_argument Identifier/(?i)^[a-z0-9_]*(?:password|passwd|pwd)$/ ':' Static_string_literal/^\"[^\"\\s]+\"$/)",
+  "(expression (postfix_expression _ '.' Identifier/(?i)^[a-z0-9_]*(?:password|passwd|pwd)$/) (binary_expressions (binary_expression (binary_operator '=') Static_string_literal/^\"[^\"\\s]+\"$/)))",
+  "(expression Identifier/(?i)^[a-z0-9_]*(?:password|passwd|pwd)$/ (binary_expressions (binary_expression (binary_operator '=') Static_string_literal/^\"[^\"\\s]+\"$/)))",
+]
+message = "a password is passed or assigned as a literal; read it from the Keychain or the environment"
+'''
+
+[[rules]]
+id = "ward:swift/hard-coded-secret"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_call_argument", "expression"]
+shape = [
+  "(function_call_argument Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ ':' Static_string_literal/^\"[^\"\\s]+\"$/)",
+  "(expression (postfix_expression _ '.' Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/) (binary_expressions (binary_expression (binary_operator '=') Static_string_literal/^\"[^\"\\s]+\"$/)))",
+  "(expression Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ (binary_expressions (binary_expression (binary_operator '=') Static_string_literal/^\"[^\"\\s]+\"$/)))",
+]
+message = "a secret key or token is passed or assigned as a literal; read it from the Keychain or the environment"
+'''
+
+[[rules]]
+id = "ward:swift/test-case-accessibility"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_declaration", "variable_declaration", "constant_declaration"]
+parent-path = "declaration>class_member>class_body"
+not-shape = [
+  "(function_declaration .. (function_name (declaration_identifier Identifier/^test/)) ..)",
+  "(function_declaration (function_head .. (^ (| 'private' 'fileprivate' 'override')) ..) ..)",
+  "(variable_declaration (variable_declaration_head .. (^ (| 'private' 'fileprivate' 'override')) ..) ..)",
+  "(constant_declaration .. (^ (| 'private' 'fileprivate' 'override')) ..)",
+]
+ancestor-kinds = ["class_declaration"]
+ancestor-shape = [
+  "(class_declaration .. (type_inheritance_clause ':' (^ (declaration_identifier #XCTestCase))) ..)",
+]
+message = "a member of a test case that is not a test belongs to the test case alone; make it private"
+'''
+
+[[rules]]
+id = "ward:swift/multiline-call-arguments"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "swift-multiline-call-arguments"
+message = "a call that spans several lines puts each argument on its own line"
+'''

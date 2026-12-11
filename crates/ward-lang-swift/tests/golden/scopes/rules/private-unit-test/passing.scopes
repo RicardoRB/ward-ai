@@ -1,6 +1,7 @@
 module
   class ParserTests @1:7
   class T @6:13
+  constant ward1032_0 @11:5
   class @1:1
     function testParses @2:10
     function helper @3:18
@@ -18,3 +19,4 @@ module
       block @8:40
 references
   7:37 URL read -> unresolved open
+  11:5 ward1032_0 write -> module constant ward1032_0 @11:5

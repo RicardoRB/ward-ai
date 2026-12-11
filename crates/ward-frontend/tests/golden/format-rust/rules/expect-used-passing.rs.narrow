@@ -27,3 +27,6 @@ pub mod inner {
     let n: u32 = "7".parse().expect("a number");
   }
 }
+
+// o.expect("a value")
+pub const WARD_1032_IN_A_STRING: &str = r##"o.expect("a value")"##;

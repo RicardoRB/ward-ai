@@ -17,8 +17,6 @@ static PARAM: LazyLock<JavaRegex> = LazyLock::new(|| {
 });
 static RETURN: LazyLock<JavaRegex> =
     LazyLock::new(|| JavaRegex::new("@returns?\\b").expect("the return pattern"));
-static VALUE_RETURN: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new("return[^;}]").expect("the value return pattern"));
 
 const METHODS: [&str; 3] = [
     "functionDeclaration",
@@ -114,9 +112,17 @@ fn return_annotation(method: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 /// Whether the function returns a value: a return type other than void, or a return in its body.
+/// A `return` statement with a value anywhere in the body; a `return` in a string is no statement.
+fn has_value_return(node: &SyntaxNode) -> bool {
+    node.children.iter().any(|child| {
+        (child.kind == "returnStatement" && child.children.iter().any(|part| part.kind == "expressionSequence"))
+            || has_value_return(child)
+    })
+}
+
 fn returns_value(method: &SyntaxNode) -> bool {
     return_annotation(method).map_or_else(
-        || VALUE_RETURN.is_match(&text(method)),
+        || has_value_return(method),
         |annotation| text(annotation).replace(':', "") != "void",
     )
 }

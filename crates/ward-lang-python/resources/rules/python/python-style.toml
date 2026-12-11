@@ -172,13 +172,28 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
-text = "(?:==|!=)(?:\\[\\]|\\{\\}|\\(\\)|''|\"\"|list\\(\\)|dict\\(\\)|tuple\\(\\)|set\\(\\)|str\\(\\))|^(?:\\[\\]|\\{\\}|\\(\\)|''|\"\")(?:==|!=)"
+shape = [
+  "(comparison $n@chain (comp_op '=='|'!=') (| (atom '[' ']') (atom '{' '}') (atom '(' ')') STRING/^(''|\"\")$/ (atom_expr #list|dict|tuple|set|str (trailer '(' ')'))))",
+]
 # A value read with .get and no default, or annotated as optional, may be None: None and "" differ.
-not-scope-text = '(?:(?<![\w.])|(?<=if|elif|while|and|or|not|return|assert))%name%=[\w.]+\.get\([^,()]+\)|(?:(?<![\w.])|(?<=if|elif|while|and|or|not|return|assert))%name%:[^,)=]*(?:Optional|None)|(?:(?<![\w.])|(?<=if|elif|while|and|or|not|return|assert))%name%(?:isNone|isnotNone|==None|!=None)'
+not-scope-shape = [
+  "(^ (expr_stmt $n@chain '=' (atom_expr .. (trailer '.' #get) (trailer '(' (& _ (! (arglist ..))) ')'))))",
+  "(^ (tfpdef $n ':' (^ (| #Optional 'None'))))",
+  "(^ (expr_stmt $n@chain (annassign ':' (^ (| #Optional 'None')) ..)))",
+  "(^ (comparison $n@chain (comp_op ..) (^ 'None')))",
+]
 # Only a name known to be a list, dict, set, tuple or str: a literal or constructor assignment, an
 # annotation, a .get with an empty default, or a loop over .split. Other operands (a queryset, an
 # array, a call result) are not equivalent to a truthiness test.
-scope-text = '(?<![\w.])%name%(?::[^=,)]*)?=(?:\[|\{|\(|""|\x27\x27|(?:list|dict|set|tuple|str)\()|(?<![\w.])%name%:(?:list|dict|set|frozenset|tuple|str)\b|(?<![\w.])%name%=[\w.]+\.get\([^()]+,(?:""|\x27\x27|\[\]|\{\})\)|for%name%in[\w.]+\.split\('
+scope-shape = [
+  "(^ (expr_stmt $n@chain '=' (| (atom '['|'{'|'(' ..) STRING/^(''|\"\")$/ (atom_expr #list|dict|set|tuple|str (trailer '(' ..)))))",
+  "(^ (expr_stmt $n@chain (annassign ':' _ '=' (| (atom '['|'{'|'(' ..) STRING/^(''|\"\")$/ (atom_expr #list|dict|set|tuple|str (trailer '(' ..))))))",
+  "(^ (expr_stmt $n@chain (annassign ':' (| #list|dict|set|frozenset|tuple|str (atom_expr #list|dict|set|frozenset|tuple|str (trailer '[' ..))) ..)))",
+  "(^ (tfpdef $n ':' (| #list|dict|set|frozenset|tuple|str (atom_expr #list|dict|set|frozenset|tuple|str (trailer '[' ..)))))",
+  "(^ (expr_stmt $n@chain '=' (atom_expr .. (trailer '.' #get) (trailer '(' (arglist _ ',' (| STRING/^(''|\"\")$/ (atom '[' ']') (atom '{' '}'))) ')'))))",
+  "(^ (for_stmt 'for' $n@chain 'in' (atom_expr .. (trailer '.' #split) (trailer '(' ..) ..) ..))",
+  "(^ (comp_for 'for' $n@chain 'in' (atom_expr .. (trailer '.' #split) (trailer '(' ..) ..) ..))",
+]
 message = "comparison to an empty literal; test the value's truth instead"
 '''
 

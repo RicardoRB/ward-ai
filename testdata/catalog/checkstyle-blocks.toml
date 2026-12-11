@@ -43,6 +43,7 @@ checkstyle = ["NeedBraces"]
 ktlint = ["if-else-bracing"]
 eslint = ["curly"]
 biome = ["useBlockStatements"]
+errorprone = ["MissingBraces"]
 
 [[rule]]
 name = "right-curly"

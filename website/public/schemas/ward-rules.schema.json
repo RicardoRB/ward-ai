@@ -2719,6 +2719,25 @@
         }
       }
     },
+    "ward:java/almost-javadoc": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/always-throws": {
       "type": "object",
       "additionalProperties": false,
@@ -3434,6 +3453,25 @@
         }
       }
     },
+    "ward:java/at-least-one-constructor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/at-nonatomic-64-bit-primitive": {
       "type": "object",
       "additionalProperties": false,
@@ -3799,6 +3837,25 @@
       }
     },
     "ward:java/avoid-escaped-unicode-characters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/avoid-field-name-matching-method-name": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -5261,6 +5318,25 @@
         }
       }
     },
+    "ward:java/catch-fail": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/catch-parameter-name": {
       "type": "object",
       "additionalProperties": false,
@@ -5997,6 +6073,25 @@
         }
       }
     },
+    "ward:java/comment-default-access-modifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/comment-size": {
       "type": "object",
       "additionalProperties": false,
@@ -6192,6 +6287,25 @@
       }
     },
     "ward:java/compile-time-constant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/complex-boolean-constant": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -8453,6 +8567,25 @@
       }
     },
     "ward:java/do-not-throw-exception-in-finally": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/do-not-use-threads": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -11165,6 +11298,25 @@
         }
       }
     },
+    "ward:java/hash-code-in-objects-hash": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/hashtable-contains": {
       "type": "object",
       "additionalProperties": false,
@@ -13197,6 +13349,25 @@
         }
       }
     },
+    "ward:java/interface-with-only-statics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/internal-api-usage": {
       "type": "object",
       "additionalProperties": false,
@@ -14216,6 +14387,25 @@
       }
     },
     "ward:java/jcip-field-isnt-final-in-immutable-class": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/jdk-obsolete": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -15705,6 +15895,25 @@
         }
       }
     },
+    "ward:java/missing-null-case-in-switch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/missing-override": {
       "type": "object",
       "additionalProperties": false,
@@ -15972,6 +16181,25 @@
       }
     },
     "ward:java/mockito-usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/modified-control-variable": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -16888,6 +17116,25 @@
         }
       }
     },
+    "ward:java/newline-at-end-of-file": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/nm-bad-equal": {
       "type": "object",
       "additionalProperties": false,
@@ -17503,6 +17750,25 @@
       }
     },
     "ward:java/non-final-compile-time-constant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/non-final-static-field": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -18607,6 +18873,25 @@
         }
       }
     },
+    "ward:java/operator-precedence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/optimizable-to-array-call": {
       "type": "object",
       "additionalProperties": false,
@@ -19200,6 +19485,25 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:java/pattern-matching-instanceof": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -20360,6 +20664,25 @@
       }
     },
     "ward:java/redundant-modifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/redundant-override": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -21969,6 +22292,25 @@
         }
       }
     },
+    "ward:java/self-set": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/server-side-request-forgery": {
       "type": "object",
       "additionalProperties": false,
@@ -23209,6 +23551,25 @@
         }
       }
     },
+    "ward:java/string-concat-to-text-block": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/string-instantiation": {
       "type": "object",
       "additionalProperties": false,
@@ -23768,6 +24129,25 @@
         }
       }
     },
+    "ward:java/thread-local-usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/thread-priority-check": {
       "type": "object",
       "additionalProperties": false,
@@ -23845,6 +24225,25 @@
       }
     },
     "ward:java/throw-null": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/throw-specific-exceptions": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -24210,6 +24609,44 @@
       }
     },
     "ward:java/tq-unknown-value-used-where-always-strictly-required": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/traditional-switch-expression": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/trailing-comment": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -25175,6 +25612,25 @@
         }
       }
     },
+    "ward:java/unnecessary-final": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/unnecessary-fully-qualified-name": {
       "type": "object",
       "additionalProperties": false,
@@ -25271,6 +25727,25 @@
       }
     },
     "ward:java/unnecessary-parentheses": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/unnecessary-permits-clause": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -26149,6 +26624,25 @@
         }
       }
     },
+    "ward:java/use-concurrent-hash-map": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/use-correct-assert-in-tests": {
       "type": "object",
       "additionalProperties": false,
@@ -26188,6 +26682,25 @@
       }
     },
     "ward:java/use-diamond-operator": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/use-enhanced-switch": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -27039,6 +27552,25 @@
       }
     },
     "ward:java/weak-tls-protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:java/when-should-be-used": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -63990,6 +64522,25 @@
         }
       }
     },
+    "ward:swift/avoid-nested-blocks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/balanced-xctest-lifecycle": {
       "type": "object",
       "additionalProperties": false,
@@ -64044,6 +64595,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:swift/boolean-expression-complexity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -64332,6 +64906,25 @@
         }
       }
     },
+    "ward:swift/conditional-returns-on-newline": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/constant-gcm-nonce": {
       "type": "object",
       "additionalProperties": false,
@@ -64470,6 +65063,25 @@
       }
     },
     "ward:swift/control-statement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/convenience-type": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -65640,6 +66252,44 @@
         }
       }
     },
+    "ward:swift/hard-coded-password": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/hard-coded-secret": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/hex-literal-case": {
       "type": "object",
       "additionalProperties": false,
@@ -66306,6 +66956,25 @@
         }
       }
     },
+    "ward:swift/local-doc-comment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/local-final-variable-name": {
       "type": "object",
       "additionalProperties": false,
@@ -66349,6 +67018,25 @@
         "pattern": {
           "type": "string",
           "description": "A regular expression."
+        }
+      }
+    },
+    "ward:swift/lower-acl-than-parent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -66521,6 +67209,25 @@
       }
     },
     "ward:swift/modifier-order": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/multiline-call-arguments": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -66844,6 +67551,25 @@
         }
       }
     },
+    "ward:swift/no-grouping-extension": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/no-magic-numbers": {
       "type": "object",
       "additionalProperties": false,
@@ -67065,6 +67791,25 @@
         }
       }
     },
+    "ward:swift/one-declaration-per-file": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/one-statement-per-line": {
       "type": "object",
       "additionalProperties": false,
@@ -67084,7 +67829,45 @@
         }
       }
     },
+    "ward:swift/operator-usage-whitespace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/optional-data-string-conversion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/optional-enum-case-matching": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -67669,6 +68452,25 @@
         }
       }
     },
+    "ward:swift/raw-value-for-camel-cased-codable-enum": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/reduce-boolean": {
       "type": "object",
       "additionalProperties": false,
@@ -67708,6 +68510,25 @@
       }
     },
     "ward:swift/redundant-discardable-let": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/redundant-final": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -67935,6 +68756,25 @@
         }
       }
     },
+    "ward:swift/required-deinit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/return-count": {
       "type": "object",
       "additionalProperties": false,
@@ -67955,6 +68795,25 @@
         "max": {
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    "ward:swift/return-value-from-void-function": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -68111,6 +68970,25 @@
       }
     },
     "ward:swift/simplify-boolean-return": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/single-test-class": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -68406,6 +69284,25 @@
         }
       }
     },
+    "ward:swift/test-case-accessibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/tls-verification-disabled": {
       "type": "object",
       "additionalProperties": false,
@@ -68464,6 +69361,25 @@
       }
     },
     "ward:swift/trailing-closure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/trailing-comment": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -68794,6 +69710,25 @@
         }
       }
     },
+    "ward:swift/unsafe-reflection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/untrusted-deserialization": {
       "type": "object",
       "additionalProperties": false,
@@ -69042,6 +69977,25 @@
       }
     },
     "ward:swift/vertical-parameter-alignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/vertical-parameter-alignment-on-call": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -78971,6 +79925,7 @@
               "java.accessor-class-generation",
               "java.accessor-method-generation",
               "java.add-empty-string",
+              "java.almost-javadoc",
               "java.always-throws",
               "java.am-creates-empty-jar-file-entry",
               "java.am-creates-empty-zip-file-entry",
@@ -79006,6 +79961,7 @@
               "java.assisted-inject-and-inject-on-same-constructor",
               "java.async-callable-returns-null",
               "java.async-function-returns-null",
+              "java.at-least-one-constructor",
               "java.at-nonatomic-64-bit-primitive",
               "java.at-nonatomic-operations-on-shared-variable",
               "java.at-operation-sequence-on-concurrent-abstraction",
@@ -79025,6 +79981,7 @@
               "java.avoid-deeply-nested-if-stmts",
               "java.avoid-dollar-signs",
               "java.avoid-escaped-unicode-characters",
+              "java.avoid-field-name-matching-method-name",
               "java.avoid-field-name-matching-type-name",
               "java.avoid-file-stream",
               "java.avoid-inline-conditionals",
@@ -79099,6 +80056,7 @@
               "java.call-super-last",
               "java.cast-to-nonnull-arg-nonnull",
               "java.catch-and-print-stack-trace",
+              "java.catch-fail",
               "java.catch-parameter-name",
               "java.chaining-constructor-ignores-parameter",
               "java.character-get-numeric-value",
@@ -79135,6 +80093,7 @@
               "java.collection-type-mismatch",
               "java.command-injection",
               "java.comment-content",
+              "java.comment-default-access-modifier",
               "java.comment-size",
               "java.comparable-and-comparator",
               "java.comparable-type",
@@ -79146,6 +80105,7 @@
               "java.comparison-with-na-n",
               "java.compatible-with-annotation-misuse",
               "java.compile-time-constant",
+              "java.complex-boolean-constant",
               "java.compute-if-absent-ambiguous-reference",
               "java.conditional-expression-numeric-promotion",
               "java.confusing-argument-to-varargs-method",
@@ -79262,6 +80222,7 @@
               "java.do-not-mock",
               "java.do-not-terminate-vm",
               "java.do-not-throw-exception-in-finally",
+              "java.do-not-use-threads",
               "java.dont-call-thread-run",
               "java.dont-use-float-type-for-loop-indices",
               "java.double-brace-initialization",
@@ -79398,6 +80359,7 @@
               "java.hard-coded-crypto-key",
               "java.hard-coded-password",
               "java.hard-coded-sd-card-path",
+              "java.hash-code-in-objects-hash",
               "java.hashtable-contains",
               "java.he-equals-use-hashcode",
               "java.he-hashcode-no-equals",
@@ -79498,6 +80460,7 @@
               "java.interface-is-type",
               "java.interface-member-implied-modifier",
               "java.interface-type-parameter-name",
+              "java.interface-with-only-statics",
               "java.internal-api-usage",
               "java.invalid-inline-tag",
               "java.invalid-java-bean",
@@ -79551,6 +80514,7 @@
               "java.javadoc-tag-continuation-indentation",
               "java.javax-inject-on-abstract-method",
               "java.jcip-field-isnt-final-in-immutable-class",
+              "java.jdk-obsolete",
               "java.jlm-jsr166-lock-monitorenter",
               "java.jlm-jsr166-utilconcurrent-monitorenter",
               "java.jml-jsr166-calling-wait-rather-than-await",
@@ -79622,6 +80586,7 @@
               "java.missing-deprecated",
               "java.missing-javadoc",
               "java.missing-javadoc-type",
+              "java.missing-null-case-in-switch",
               "java.missing-override",
               "java.missing-override-on-record-accessor",
               "java.missing-runtime-retention",
@@ -79637,6 +80602,7 @@
               "java.ml-sync-on-field-to-guard-changing-that-field",
               "java.ml-sync-on-updated-field",
               "java.mockito-usage",
+              "java.modified-control-variable",
               "java.modifier-order",
               "java.modify-collection-in-enhanced-for-loop",
               "java.modifying-collection-with-itself",
@@ -79681,6 +80647,7 @@
               "java.nested-for-depth",
               "java.nested-if-depth",
               "java.nested-try-depth",
+              "java.newline-at-end-of-file",
               "java.nm-bad-equal",
               "java.nm-class-naming-convention",
               "java.nm-class-not-exception",
@@ -79714,6 +80681,7 @@
               "java.non-empty-atclause-description",
               "java.non-exhaustive-switch",
               "java.non-final-compile-time-constant",
+              "java.non-final-static-field",
               "java.non-runtime-annotation",
               "java.non-serializable-class",
               "java.non-static-initializer",
@@ -79771,6 +80739,7 @@
               "java.one-statement-per-line",
               "java.one-top-level-class",
               "java.openjdk-annotation-location",
+              "java.operator-precedence",
               "java.optimizable-to-array-call",
               "java.optional-equality",
               "java.optional-map-unused-value",
@@ -79801,6 +80770,7 @@
               "java.pass-nullable",
               "java.pass-nullable-generic",
               "java.path-injection",
+              "java.pattern-matching-instanceof",
               "java.pattern-variable-assignment",
               "java.pattern-variable-name",
               "java.period-from",
@@ -79862,6 +80832,7 @@
               "java.redundant-control-flow",
               "java.redundant-import",
               "java.redundant-modifier",
+              "java.redundant-override",
               "java.redundant-setter-call",
               "java.redundant-this",
               "java.refers-to-dagger-codegen",
@@ -79944,6 +80915,7 @@
               "java.self-assignment",
               "java.self-comparison",
               "java.self-equals",
+              "java.self-set",
               "java.server-side-request-forgery",
               "java.session-attribute-injection",
               "java.set-unrecognized",
@@ -80007,6 +80979,7 @@
               "java.string-builder-init-with-char",
               "java.string-case-locale-usage",
               "java.string-charset",
+              "java.string-concat-to-text-block",
               "java.string-instantiation",
               "java.string-join",
               "java.string-literal-equality",
@@ -80036,11 +81009,13 @@
               "java.text-block-google-style-formatting",
               "java.theory-but-no-theories",
               "java.thread-builder-name-with-placeholder",
+              "java.thread-local-usage",
               "java.thread-priority-check",
               "java.thread-safe",
               "java.three-letter-time-zone-id",
               "java.throw-if-unchecked-known-checked",
               "java.throw-null",
+              "java.throw-specific-exceptions",
               "java.throws-count",
               "java.throws-method-throws-clause-basic-exception",
               "java.throws-method-throws-clause-throwable",
@@ -80059,6 +81034,8 @@
               "java.tq-maybe-source-value-reaches-never-sink",
               "java.tq-never-value-used-where-always-required",
               "java.tq-unknown-value-used-where-always-strictly-required",
+              "java.traditional-switch-expression",
+              "java.trailing-comment",
               "java.tree-to-string",
               "java.trust-all-certificates",
               "java.try-fail-throwable",
@@ -80108,12 +81085,14 @@
               "java.unnecessary-check-not-null",
               "java.unnecessary-constructor",
               "java.unnecessary-conversion-temporary",
+              "java.unnecessary-final",
               "java.unnecessary-fully-qualified-name",
               "java.unnecessary-fully-qualified-type",
               "java.unnecessary-interface-declaration",
               "java.unnecessary-lambda",
               "java.unnecessary-null-check-with-instance-of",
               "java.unnecessary-parentheses",
+              "java.unnecessary-permits-clause",
               "java.unnecessary-return",
               "java.unnecessary-semicolon",
               "java.unnecessary-semicolon-after-outer-type-declaration",
@@ -80158,9 +81137,11 @@
               "java.usc-potential-security-check-based-on-untrusted-source",
               "java.use-arrays-as-list",
               "java.use-collection-is-empty",
+              "java.use-concurrent-hash-map",
               "java.use-correct-assert-in-tests",
               "java.use-correct-exception-logging",
               "java.use-diamond-operator",
+              "java.use-enhanced-switch",
               "java.use-enum-collections",
               "java.use-equals-to-compare-strings",
               "java.use-explicit-types",
@@ -80204,6 +81185,7 @@
               "java.weak-hash",
               "java.weak-key-size",
               "java.weak-tls-protocol",
+              "java.when-should-be-used",
               "java.while-loop-with-literal-boolean",
               "java.wl-using-getclass-rather-than-class-literal",
               "java.wmi-wrong-map-iterator",
@@ -82063,9 +83045,11 @@
               "swift.assign-only-property",
               "swift.async-without-await",
               "swift.avoid-inline-conditionals",
+              "swift.avoid-nested-blocks",
               "swift.balanced-xctest-lifecycle",
               "swift.blanket-disable-command",
               "swift.block-based-kvo",
+              "swift.boolean-expression-complexity",
               "swift.capture-variable",
               "swift.catch-parameter-name",
               "swift.class-delegate-protocol",
@@ -82080,6 +83064,7 @@
               "swift.compiler-protocol-init",
               "swift.complexity",
               "swift.computed-accessors-order",
+              "swift.conditional-returns-on-newline",
               "swift.constant-gcm-nonce",
               "swift.constant-name",
               "swift.constructors-declaration-grouping",
@@ -82088,6 +83073,7 @@
               "swift.contains-over-first-not-nil",
               "swift.contains-over-range-nil-comparison",
               "swift.control-statement",
+              "swift.convenience-type",
               "swift.cookie-broad-scope",
               "swift.cookie-missing-http-only",
               "swift.cookie-missing-same-site",
@@ -82146,6 +83132,8 @@
               "swift.google-non-constant-field-name",
               "swift.google-right-curly",
               "swift.hard-coded-credential",
+              "swift.hard-coded-password",
+              "swift.hard-coded-secret",
               "swift.hex-literal-case",
               "swift.hidden-field",
               "swift.hostname-verification-disabled",
@@ -82180,8 +83168,10 @@
               "swift.legacy-uigraphics-function",
               "swift.let-var-whitespace",
               "swift.line-length",
+              "swift.local-doc-comment",
               "swift.local-final-variable-name",
               "swift.local-variable-name",
+              "swift.lower-acl-than-parent",
               "swift.magic-number",
               "swift.mark",
               "swift.member-name",
@@ -82191,6 +83181,7 @@
               "swift.missing-docs",
               "swift.missing-javadoc-type",
               "swift.modifier-order",
+              "swift.multiline-call-arguments",
               "swift.multiline-comment-leading-asterisk-presence",
               "swift.multiple-closures-with-trailing-closure",
               "swift.multiple-string-literals",
@@ -82206,6 +83197,7 @@
               "swift.no-empty-block",
               "swift.no-extension-access-modifier",
               "swift.no-fallthrough-only",
+              "swift.no-grouping-extension",
               "swift.no-magic-numbers",
               "swift.non-empty-atclause-description",
               "swift.non-optional-string-data-conversion",
@@ -82217,8 +83209,11 @@
               "swift.nsobject-prefer-isequal",
               "swift.number-separator",
               "swift.numerical-prefixes-infixes-suffixes-character-case",
+              "swift.one-declaration-per-file",
               "swift.one-statement-per-line",
+              "swift.operator-usage-whitespace",
               "swift.optional-data-string-conversion",
+              "swift.optional-enum-case-matching",
               "swift.orphaned-doc-comment",
               "swift.overload-methods-declaration-order",
               "swift.overridden-super-call",
@@ -82248,9 +83243,11 @@
               "swift.protocol-property-accessors-order",
               "swift.quick-discouraged-focused-test",
               "swift.quick-discouraged-pending-test",
+              "swift.raw-value-for-camel-cased-codable-enum",
               "swift.reduce-boolean",
               "swift.reduce-into",
               "swift.redundant-discardable-let",
+              "swift.redundant-final",
               "swift.redundant-modifier",
               "swift.redundant-nil-coalescing",
               "swift.redundant-objc-attribute",
@@ -82262,7 +83259,9 @@
               "swift.redundant-type-annotation",
               "swift.redundant-void-return",
               "swift.regexp-singleline",
+              "swift.required-deinit",
               "swift.return-count",
+              "swift.return-value-from-void-function",
               "swift.rsa-without-padding",
               "swift.script-injection",
               "swift.self-binding",
@@ -82272,6 +83271,7 @@
               "swift.shorthand-optional-binding",
               "swift.simplify-boolean-expression",
               "swift.simplify-boolean-return",
+              "swift.single-test-class",
               "swift.sorted-enum-cases",
               "swift.sorted-first-last",
               "swift.sql-injection",
@@ -82286,10 +83286,12 @@
               "swift.superfluous-else",
               "swift.switch-case-on-newline",
               "swift.syntactic-sugar",
+              "swift.test-case-accessibility",
               "swift.tls-verification-disabled",
               "swift.todo-comment",
               "swift.toggle-bool",
               "swift.trailing-closure",
+              "swift.trailing-comment",
               "swift.trailing-semicolon",
               "swift.type-body-length",
               "swift.type-contents-order",
@@ -82306,6 +83308,7 @@
               "swift.unneeded-throws-rethrows",
               "swift.unowned-variable-capture",
               "swift.unsafe-deserialization-settings",
+              "swift.unsafe-reflection",
               "swift.untrusted-deserialization",
               "swift.untyped-error-in-catch",
               "swift.unused-closure-parameter",
@@ -82320,6 +83323,7 @@
               "swift.valid-ibinspectable",
               "swift.variable-declaration-usage-distance",
               "swift.vertical-parameter-alignment",
+              "swift.vertical-parameter-alignment-on-call",
               "swift.void-function-in-ternary",
               "swift.void-return",
               "swift.weak-cipher",
@@ -82944,6 +83948,7 @@
               "java.accessor-class-generation",
               "java.accessor-method-generation",
               "java.add-empty-string",
+              "java.almost-javadoc",
               "java.always-throws",
               "java.am-creates-empty-jar-file-entry",
               "java.am-creates-empty-zip-file-entry",
@@ -82979,6 +83984,7 @@
               "java.assisted-inject-and-inject-on-same-constructor",
               "java.async-callable-returns-null",
               "java.async-function-returns-null",
+              "java.at-least-one-constructor",
               "java.at-nonatomic-64-bit-primitive",
               "java.at-nonatomic-operations-on-shared-variable",
               "java.at-operation-sequence-on-concurrent-abstraction",
@@ -82998,6 +84004,7 @@
               "java.avoid-deeply-nested-if-stmts",
               "java.avoid-dollar-signs",
               "java.avoid-escaped-unicode-characters",
+              "java.avoid-field-name-matching-method-name",
               "java.avoid-field-name-matching-type-name",
               "java.avoid-file-stream",
               "java.avoid-inline-conditionals",
@@ -83072,6 +84079,7 @@
               "java.call-super-last",
               "java.cast-to-nonnull-arg-nonnull",
               "java.catch-and-print-stack-trace",
+              "java.catch-fail",
               "java.catch-parameter-name",
               "java.chaining-constructor-ignores-parameter",
               "java.character-get-numeric-value",
@@ -83108,6 +84116,7 @@
               "java.collection-type-mismatch",
               "java.command-injection",
               "java.comment-content",
+              "java.comment-default-access-modifier",
               "java.comment-size",
               "java.comparable-and-comparator",
               "java.comparable-type",
@@ -83119,6 +84128,7 @@
               "java.comparison-with-na-n",
               "java.compatible-with-annotation-misuse",
               "java.compile-time-constant",
+              "java.complex-boolean-constant",
               "java.compute-if-absent-ambiguous-reference",
               "java.conditional-expression-numeric-promotion",
               "java.confusing-argument-to-varargs-method",
@@ -83235,6 +84245,7 @@
               "java.do-not-mock",
               "java.do-not-terminate-vm",
               "java.do-not-throw-exception-in-finally",
+              "java.do-not-use-threads",
               "java.dont-call-thread-run",
               "java.dont-use-float-type-for-loop-indices",
               "java.double-brace-initialization",
@@ -83371,6 +84382,7 @@
               "java.hard-coded-crypto-key",
               "java.hard-coded-password",
               "java.hard-coded-sd-card-path",
+              "java.hash-code-in-objects-hash",
               "java.hashtable-contains",
               "java.he-equals-use-hashcode",
               "java.he-hashcode-no-equals",
@@ -83471,6 +84483,7 @@
               "java.interface-is-type",
               "java.interface-member-implied-modifier",
               "java.interface-type-parameter-name",
+              "java.interface-with-only-statics",
               "java.internal-api-usage",
               "java.invalid-inline-tag",
               "java.invalid-java-bean",
@@ -83524,6 +84537,7 @@
               "java.javadoc-tag-continuation-indentation",
               "java.javax-inject-on-abstract-method",
               "java.jcip-field-isnt-final-in-immutable-class",
+              "java.jdk-obsolete",
               "java.jlm-jsr166-lock-monitorenter",
               "java.jlm-jsr166-utilconcurrent-monitorenter",
               "java.jml-jsr166-calling-wait-rather-than-await",
@@ -83595,6 +84609,7 @@
               "java.missing-deprecated",
               "java.missing-javadoc",
               "java.missing-javadoc-type",
+              "java.missing-null-case-in-switch",
               "java.missing-override",
               "java.missing-override-on-record-accessor",
               "java.missing-runtime-retention",
@@ -83610,6 +84625,7 @@
               "java.ml-sync-on-field-to-guard-changing-that-field",
               "java.ml-sync-on-updated-field",
               "java.mockito-usage",
+              "java.modified-control-variable",
               "java.modifier-order",
               "java.modify-collection-in-enhanced-for-loop",
               "java.modifying-collection-with-itself",
@@ -83654,6 +84670,7 @@
               "java.nested-for-depth",
               "java.nested-if-depth",
               "java.nested-try-depth",
+              "java.newline-at-end-of-file",
               "java.nm-bad-equal",
               "java.nm-class-naming-convention",
               "java.nm-class-not-exception",
@@ -83687,6 +84704,7 @@
               "java.non-empty-atclause-description",
               "java.non-exhaustive-switch",
               "java.non-final-compile-time-constant",
+              "java.non-final-static-field",
               "java.non-runtime-annotation",
               "java.non-serializable-class",
               "java.non-static-initializer",
@@ -83744,6 +84762,7 @@
               "java.one-statement-per-line",
               "java.one-top-level-class",
               "java.openjdk-annotation-location",
+              "java.operator-precedence",
               "java.optimizable-to-array-call",
               "java.optional-equality",
               "java.optional-map-unused-value",
@@ -83774,6 +84793,7 @@
               "java.pass-nullable",
               "java.pass-nullable-generic",
               "java.path-injection",
+              "java.pattern-matching-instanceof",
               "java.pattern-variable-assignment",
               "java.pattern-variable-name",
               "java.period-from",
@@ -83835,6 +84855,7 @@
               "java.redundant-control-flow",
               "java.redundant-import",
               "java.redundant-modifier",
+              "java.redundant-override",
               "java.redundant-setter-call",
               "java.redundant-this",
               "java.refers-to-dagger-codegen",
@@ -83917,6 +84938,7 @@
               "java.self-assignment",
               "java.self-comparison",
               "java.self-equals",
+              "java.self-set",
               "java.server-side-request-forgery",
               "java.session-attribute-injection",
               "java.set-unrecognized",
@@ -83980,6 +85002,7 @@
               "java.string-builder-init-with-char",
               "java.string-case-locale-usage",
               "java.string-charset",
+              "java.string-concat-to-text-block",
               "java.string-instantiation",
               "java.string-join",
               "java.string-literal-equality",
@@ -84009,11 +85032,13 @@
               "java.text-block-google-style-formatting",
               "java.theory-but-no-theories",
               "java.thread-builder-name-with-placeholder",
+              "java.thread-local-usage",
               "java.thread-priority-check",
               "java.thread-safe",
               "java.three-letter-time-zone-id",
               "java.throw-if-unchecked-known-checked",
               "java.throw-null",
+              "java.throw-specific-exceptions",
               "java.throws-count",
               "java.throws-method-throws-clause-basic-exception",
               "java.throws-method-throws-clause-throwable",
@@ -84032,6 +85057,8 @@
               "java.tq-maybe-source-value-reaches-never-sink",
               "java.tq-never-value-used-where-always-required",
               "java.tq-unknown-value-used-where-always-strictly-required",
+              "java.traditional-switch-expression",
+              "java.trailing-comment",
               "java.tree-to-string",
               "java.trust-all-certificates",
               "java.try-fail-throwable",
@@ -84081,12 +85108,14 @@
               "java.unnecessary-check-not-null",
               "java.unnecessary-constructor",
               "java.unnecessary-conversion-temporary",
+              "java.unnecessary-final",
               "java.unnecessary-fully-qualified-name",
               "java.unnecessary-fully-qualified-type",
               "java.unnecessary-interface-declaration",
               "java.unnecessary-lambda",
               "java.unnecessary-null-check-with-instance-of",
               "java.unnecessary-parentheses",
+              "java.unnecessary-permits-clause",
               "java.unnecessary-return",
               "java.unnecessary-semicolon",
               "java.unnecessary-semicolon-after-outer-type-declaration",
@@ -84131,9 +85160,11 @@
               "java.usc-potential-security-check-based-on-untrusted-source",
               "java.use-arrays-as-list",
               "java.use-collection-is-empty",
+              "java.use-concurrent-hash-map",
               "java.use-correct-assert-in-tests",
               "java.use-correct-exception-logging",
               "java.use-diamond-operator",
+              "java.use-enhanced-switch",
               "java.use-enum-collections",
               "java.use-equals-to-compare-strings",
               "java.use-explicit-types",
@@ -84177,6 +85208,7 @@
               "java.weak-hash",
               "java.weak-key-size",
               "java.weak-tls-protocol",
+              "java.when-should-be-used",
               "java.while-loop-with-literal-boolean",
               "java.wl-using-getclass-rather-than-class-literal",
               "java.wmi-wrong-map-iterator",
@@ -86036,9 +87068,11 @@
               "swift.assign-only-property",
               "swift.async-without-await",
               "swift.avoid-inline-conditionals",
+              "swift.avoid-nested-blocks",
               "swift.balanced-xctest-lifecycle",
               "swift.blanket-disable-command",
               "swift.block-based-kvo",
+              "swift.boolean-expression-complexity",
               "swift.capture-variable",
               "swift.catch-parameter-name",
               "swift.class-delegate-protocol",
@@ -86053,6 +87087,7 @@
               "swift.compiler-protocol-init",
               "swift.complexity",
               "swift.computed-accessors-order",
+              "swift.conditional-returns-on-newline",
               "swift.constant-gcm-nonce",
               "swift.constant-name",
               "swift.constructors-declaration-grouping",
@@ -86061,6 +87096,7 @@
               "swift.contains-over-first-not-nil",
               "swift.contains-over-range-nil-comparison",
               "swift.control-statement",
+              "swift.convenience-type",
               "swift.cookie-broad-scope",
               "swift.cookie-missing-http-only",
               "swift.cookie-missing-same-site",
@@ -86119,6 +87155,8 @@
               "swift.google-non-constant-field-name",
               "swift.google-right-curly",
               "swift.hard-coded-credential",
+              "swift.hard-coded-password",
+              "swift.hard-coded-secret",
               "swift.hex-literal-case",
               "swift.hidden-field",
               "swift.hostname-verification-disabled",
@@ -86153,8 +87191,10 @@
               "swift.legacy-uigraphics-function",
               "swift.let-var-whitespace",
               "swift.line-length",
+              "swift.local-doc-comment",
               "swift.local-final-variable-name",
               "swift.local-variable-name",
+              "swift.lower-acl-than-parent",
               "swift.magic-number",
               "swift.mark",
               "swift.member-name",
@@ -86164,6 +87204,7 @@
               "swift.missing-docs",
               "swift.missing-javadoc-type",
               "swift.modifier-order",
+              "swift.multiline-call-arguments",
               "swift.multiline-comment-leading-asterisk-presence",
               "swift.multiple-closures-with-trailing-closure",
               "swift.multiple-string-literals",
@@ -86179,6 +87220,7 @@
               "swift.no-empty-block",
               "swift.no-extension-access-modifier",
               "swift.no-fallthrough-only",
+              "swift.no-grouping-extension",
               "swift.no-magic-numbers",
               "swift.non-empty-atclause-description",
               "swift.non-optional-string-data-conversion",
@@ -86190,8 +87232,11 @@
               "swift.nsobject-prefer-isequal",
               "swift.number-separator",
               "swift.numerical-prefixes-infixes-suffixes-character-case",
+              "swift.one-declaration-per-file",
               "swift.one-statement-per-line",
+              "swift.operator-usage-whitespace",
               "swift.optional-data-string-conversion",
+              "swift.optional-enum-case-matching",
               "swift.orphaned-doc-comment",
               "swift.overload-methods-declaration-order",
               "swift.overridden-super-call",
@@ -86221,9 +87266,11 @@
               "swift.protocol-property-accessors-order",
               "swift.quick-discouraged-focused-test",
               "swift.quick-discouraged-pending-test",
+              "swift.raw-value-for-camel-cased-codable-enum",
               "swift.reduce-boolean",
               "swift.reduce-into",
               "swift.redundant-discardable-let",
+              "swift.redundant-final",
               "swift.redundant-modifier",
               "swift.redundant-nil-coalescing",
               "swift.redundant-objc-attribute",
@@ -86235,7 +87282,9 @@
               "swift.redundant-type-annotation",
               "swift.redundant-void-return",
               "swift.regexp-singleline",
+              "swift.required-deinit",
               "swift.return-count",
+              "swift.return-value-from-void-function",
               "swift.rsa-without-padding",
               "swift.script-injection",
               "swift.self-binding",
@@ -86245,6 +87294,7 @@
               "swift.shorthand-optional-binding",
               "swift.simplify-boolean-expression",
               "swift.simplify-boolean-return",
+              "swift.single-test-class",
               "swift.sorted-enum-cases",
               "swift.sorted-first-last",
               "swift.sql-injection",
@@ -86259,10 +87309,12 @@
               "swift.superfluous-else",
               "swift.switch-case-on-newline",
               "swift.syntactic-sugar",
+              "swift.test-case-accessibility",
               "swift.tls-verification-disabled",
               "swift.todo-comment",
               "swift.toggle-bool",
               "swift.trailing-closure",
+              "swift.trailing-comment",
               "swift.trailing-semicolon",
               "swift.type-body-length",
               "swift.type-contents-order",
@@ -86279,6 +87331,7 @@
               "swift.unneeded-throws-rethrows",
               "swift.unowned-variable-capture",
               "swift.unsafe-deserialization-settings",
+              "swift.unsafe-reflection",
               "swift.untrusted-deserialization",
               "swift.untyped-error-in-catch",
               "swift.unused-closure-parameter",
@@ -86293,6 +87346,7 @@
               "swift.valid-ibinspectable",
               "swift.variable-declaration-usage-distance",
               "swift.vertical-parameter-alignment",
+              "swift.vertical-parameter-alignment-on-call",
               "swift.void-function-in-ternary",
               "swift.void-return",
               "swift.weak-cipher",
@@ -87194,6 +88248,9 @@
             "add-empty-string": {
               "$ref": "#/$defs/ward:java~1add-empty-string"
             },
+            "almost-javadoc": {
+              "$ref": "#/$defs/ward:java~1almost-javadoc"
+            },
             "always-throws": {
               "$ref": "#/$defs/ward:java~1always-throws"
             },
@@ -87299,6 +88356,9 @@
             "async-function-returns-null": {
               "$ref": "#/$defs/ward:java~1async-function-returns-null"
             },
+            "at-least-one-constructor": {
+              "$ref": "#/$defs/ward:java~1at-least-one-constructor"
+            },
             "at-nonatomic-64-bit-primitive": {
               "$ref": "#/$defs/ward:java~1at-nonatomic-64-bit-primitive"
             },
@@ -87355,6 +88415,9 @@
             },
             "avoid-escaped-unicode-characters": {
               "$ref": "#/$defs/ward:java~1avoid-escaped-unicode-characters"
+            },
+            "avoid-field-name-matching-method-name": {
+              "$ref": "#/$defs/ward:java~1avoid-field-name-matching-method-name"
             },
             "avoid-field-name-matching-type-name": {
               "$ref": "#/$defs/ward:java~1avoid-field-name-matching-type-name"
@@ -87578,6 +88641,9 @@
             "catch-and-print-stack-trace": {
               "$ref": "#/$defs/ward:java~1catch-and-print-stack-trace"
             },
+            "catch-fail": {
+              "$ref": "#/$defs/ward:java~1catch-fail"
+            },
             "catch-parameter-name": {
               "$ref": "#/$defs/ward:java~1catch-parameter-name"
             },
@@ -87686,6 +88752,9 @@
             "comment-content": {
               "$ref": "#/$defs/ward:java~1comment-content"
             },
+            "comment-default-access-modifier": {
+              "$ref": "#/$defs/ward:java~1comment-default-access-modifier"
+            },
             "comment-size": {
               "$ref": "#/$defs/ward:java~1comment-size"
             },
@@ -87718,6 +88787,9 @@
             },
             "compile-time-constant": {
               "$ref": "#/$defs/ward:java~1compile-time-constant"
+            },
+            "complex-boolean-constant": {
+              "$ref": "#/$defs/ward:java~1complex-boolean-constant"
             },
             "compute-if-absent-ambiguous-reference": {
               "$ref": "#/$defs/ward:java~1compute-if-absent-ambiguous-reference"
@@ -88066,6 +89138,9 @@
             },
             "do-not-throw-exception-in-finally": {
               "$ref": "#/$defs/ward:java~1do-not-throw-exception-in-finally"
+            },
+            "do-not-use-threads": {
+              "$ref": "#/$defs/ward:java~1do-not-use-threads"
             },
             "dont-call-thread-run": {
               "$ref": "#/$defs/ward:java~1dont-call-thread-run"
@@ -88475,6 +89550,9 @@
             "hard-coded-sd-card-path": {
               "$ref": "#/$defs/ward:java~1hard-coded-sd-card-path"
             },
+            "hash-code-in-objects-hash": {
+              "$ref": "#/$defs/ward:java~1hash-code-in-objects-hash"
+            },
             "hashtable-contains": {
               "$ref": "#/$defs/ward:java~1hashtable-contains"
             },
@@ -88775,6 +89853,9 @@
             "interface-type-parameter-name": {
               "$ref": "#/$defs/ward:java~1interface-type-parameter-name"
             },
+            "interface-with-only-statics": {
+              "$ref": "#/$defs/ward:java~1interface-with-only-statics"
+            },
             "internal-api-usage": {
               "$ref": "#/$defs/ward:java~1internal-api-usage"
             },
@@ -88933,6 +90014,9 @@
             },
             "jcip-field-isnt-final-in-immutable-class": {
               "$ref": "#/$defs/ward:java~1jcip-field-isnt-final-in-immutable-class"
+            },
+            "jdk-obsolete": {
+              "$ref": "#/$defs/ward:java~1jdk-obsolete"
             },
             "jlm-jsr166-lock-monitorenter": {
               "$ref": "#/$defs/ward:java~1jlm-jsr166-lock-monitorenter"
@@ -89147,6 +90231,9 @@
             "missing-javadoc-type": {
               "$ref": "#/$defs/ward:java~1missing-javadoc-type"
             },
+            "missing-null-case-in-switch": {
+              "$ref": "#/$defs/ward:java~1missing-null-case-in-switch"
+            },
             "missing-override": {
               "$ref": "#/$defs/ward:java~1missing-override"
             },
@@ -89191,6 +90278,9 @@
             },
             "mockito-usage": {
               "$ref": "#/$defs/ward:java~1mockito-usage"
+            },
+            "modified-control-variable": {
+              "$ref": "#/$defs/ward:java~1modified-control-variable"
             },
             "modifier-order": {
               "$ref": "#/$defs/ward:java~1modifier-order"
@@ -89324,6 +90414,9 @@
             "nested-try-depth": {
               "$ref": "#/$defs/ward:java~1nested-try-depth"
             },
+            "newline-at-end-of-file": {
+              "$ref": "#/$defs/ward:java~1newline-at-end-of-file"
+            },
             "nm-bad-equal": {
               "$ref": "#/$defs/ward:java~1nm-bad-equal"
             },
@@ -89422,6 +90515,9 @@
             },
             "non-final-compile-time-constant": {
               "$ref": "#/$defs/ward:java~1non-final-compile-time-constant"
+            },
+            "non-final-static-field": {
+              "$ref": "#/$defs/ward:java~1non-final-static-field"
             },
             "non-runtime-annotation": {
               "$ref": "#/$defs/ward:java~1non-runtime-annotation"
@@ -89594,6 +90690,9 @@
             "openjdk-annotation-location": {
               "$ref": "#/$defs/ward:java~1openjdk-annotation-location"
             },
+            "operator-precedence": {
+              "$ref": "#/$defs/ward:java~1operator-precedence"
+            },
             "optimizable-to-array-call": {
               "$ref": "#/$defs/ward:java~1optimizable-to-array-call"
             },
@@ -89683,6 +90782,9 @@
             },
             "path-injection": {
               "$ref": "#/$defs/ward:java~1path-injection"
+            },
+            "pattern-matching-instanceof": {
+              "$ref": "#/$defs/ward:java~1pattern-matching-instanceof"
             },
             "pattern-variable-assignment": {
               "$ref": "#/$defs/ward:java~1pattern-variable-assignment"
@@ -89866,6 +90968,9 @@
             },
             "redundant-modifier": {
               "$ref": "#/$defs/ward:java~1redundant-modifier"
+            },
+            "redundant-override": {
+              "$ref": "#/$defs/ward:java~1redundant-override"
             },
             "redundant-setter-call": {
               "$ref": "#/$defs/ward:java~1redundant-setter-call"
@@ -90113,6 +91218,9 @@
             "self-equals": {
               "$ref": "#/$defs/ward:java~1self-equals"
             },
+            "self-set": {
+              "$ref": "#/$defs/ward:java~1self-set"
+            },
             "server-side-request-forgery": {
               "$ref": "#/$defs/ward:java~1server-side-request-forgery"
             },
@@ -90302,6 +91410,9 @@
             "string-charset": {
               "$ref": "#/$defs/ward:java~1string-charset"
             },
+            "string-concat-to-text-block": {
+              "$ref": "#/$defs/ward:java~1string-concat-to-text-block"
+            },
             "string-instantiation": {
               "$ref": "#/$defs/ward:java~1string-instantiation"
             },
@@ -90389,6 +91500,9 @@
             "thread-builder-name-with-placeholder": {
               "$ref": "#/$defs/ward:java~1thread-builder-name-with-placeholder"
             },
+            "thread-local-usage": {
+              "$ref": "#/$defs/ward:java~1thread-local-usage"
+            },
             "thread-priority-check": {
               "$ref": "#/$defs/ward:java~1thread-priority-check"
             },
@@ -90403,6 +91517,9 @@
             },
             "throw-null": {
               "$ref": "#/$defs/ward:java~1throw-null"
+            },
+            "throw-specific-exceptions": {
+              "$ref": "#/$defs/ward:java~1throw-specific-exceptions"
             },
             "throws-count": {
               "$ref": "#/$defs/ward:java~1throws-count"
@@ -90457,6 +91574,12 @@
             },
             "tq-unknown-value-used-where-always-strictly-required": {
               "$ref": "#/$defs/ward:java~1tq-unknown-value-used-where-always-strictly-required"
+            },
+            "traditional-switch-expression": {
+              "$ref": "#/$defs/ward:java~1traditional-switch-expression"
+            },
+            "trailing-comment": {
+              "$ref": "#/$defs/ward:java~1trailing-comment"
             },
             "tree-to-string": {
               "$ref": "#/$defs/ward:java~1tree-to-string"
@@ -90605,6 +91728,9 @@
             "unnecessary-conversion-temporary": {
               "$ref": "#/$defs/ward:java~1unnecessary-conversion-temporary"
             },
+            "unnecessary-final": {
+              "$ref": "#/$defs/ward:java~1unnecessary-final"
+            },
             "unnecessary-fully-qualified-name": {
               "$ref": "#/$defs/ward:java~1unnecessary-fully-qualified-name"
             },
@@ -90622,6 +91748,9 @@
             },
             "unnecessary-parentheses": {
               "$ref": "#/$defs/ward:java~1unnecessary-parentheses"
+            },
+            "unnecessary-permits-clause": {
+              "$ref": "#/$defs/ward:java~1unnecessary-permits-clause"
             },
             "unnecessary-return": {
               "$ref": "#/$defs/ward:java~1unnecessary-return"
@@ -90755,6 +91884,9 @@
             "use-collection-is-empty": {
               "$ref": "#/$defs/ward:java~1use-collection-is-empty"
             },
+            "use-concurrent-hash-map": {
+              "$ref": "#/$defs/ward:java~1use-concurrent-hash-map"
+            },
             "use-correct-assert-in-tests": {
               "$ref": "#/$defs/ward:java~1use-correct-assert-in-tests"
             },
@@ -90763,6 +91895,9 @@
             },
             "use-diamond-operator": {
               "$ref": "#/$defs/ward:java~1use-diamond-operator"
+            },
+            "use-enhanced-switch": {
+              "$ref": "#/$defs/ward:java~1use-enhanced-switch"
             },
             "use-enum-collections": {
               "$ref": "#/$defs/ward:java~1use-enum-collections"
@@ -90892,6 +92027,9 @@
             },
             "weak-tls-protocol": {
               "$ref": "#/$defs/ward:java~1weak-tls-protocol"
+            },
+            "when-should-be-used": {
+              "$ref": "#/$defs/ward:java~1when-should-be-used"
             },
             "while-loop-with-literal-boolean": {
               "$ref": "#/$defs/ward:java~1while-loop-with-literal-boolean"
@@ -96512,6 +97650,9 @@
             "avoid-inline-conditionals": {
               "$ref": "#/$defs/ward:swift~1avoid-inline-conditionals"
             },
+            "avoid-nested-blocks": {
+              "$ref": "#/$defs/ward:swift~1avoid-nested-blocks"
+            },
             "balanced-xctest-lifecycle": {
               "$ref": "#/$defs/ward:swift~1balanced-xctest-lifecycle"
             },
@@ -96520,6 +97661,9 @@
             },
             "block-based-kvo": {
               "$ref": "#/$defs/ward:swift~1block-based-kvo"
+            },
+            "boolean-expression-complexity": {
+              "$ref": "#/$defs/ward:swift~1boolean-expression-complexity"
             },
             "capture-variable": {
               "$ref": "#/$defs/ward:swift~1capture-variable"
@@ -96563,6 +97707,9 @@
             "computed-accessors-order": {
               "$ref": "#/$defs/ward:swift~1computed-accessors-order"
             },
+            "conditional-returns-on-newline": {
+              "$ref": "#/$defs/ward:swift~1conditional-returns-on-newline"
+            },
             "constant-gcm-nonce": {
               "$ref": "#/$defs/ward:swift~1constant-gcm-nonce"
             },
@@ -96586,6 +97733,9 @@
             },
             "control-statement": {
               "$ref": "#/$defs/ward:swift~1control-statement"
+            },
+            "convenience-type": {
+              "$ref": "#/$defs/ward:swift~1convenience-type"
             },
             "cookie-broad-scope": {
               "$ref": "#/$defs/ward:swift~1cookie-broad-scope"
@@ -96761,6 +97911,12 @@
             "hard-coded-credential": {
               "$ref": "#/$defs/ward:swift~1hard-coded-credential"
             },
+            "hard-coded-password": {
+              "$ref": "#/$defs/ward:swift~1hard-coded-password"
+            },
+            "hard-coded-secret": {
+              "$ref": "#/$defs/ward:swift~1hard-coded-secret"
+            },
             "hex-literal-case": {
               "$ref": "#/$defs/ward:swift~1hex-literal-case"
             },
@@ -96863,11 +98019,17 @@
             "line-length": {
               "$ref": "#/$defs/ward:swift~1line-length"
             },
+            "local-doc-comment": {
+              "$ref": "#/$defs/ward:swift~1local-doc-comment"
+            },
             "local-final-variable-name": {
               "$ref": "#/$defs/ward:swift~1local-final-variable-name"
             },
             "local-variable-name": {
               "$ref": "#/$defs/ward:swift~1local-variable-name"
+            },
+            "lower-acl-than-parent": {
+              "$ref": "#/$defs/ward:swift~1lower-acl-than-parent"
             },
             "magic-number": {
               "$ref": "#/$defs/ward:swift~1magic-number"
@@ -96895,6 +98057,9 @@
             },
             "modifier-order": {
               "$ref": "#/$defs/ward:swift~1modifier-order"
+            },
+            "multiline-call-arguments": {
+              "$ref": "#/$defs/ward:swift~1multiline-call-arguments"
             },
             "multiline-comment-leading-asterisk-presence": {
               "$ref": "#/$defs/ward:swift~1multiline-comment-leading-asterisk-presence"
@@ -96941,6 +98106,9 @@
             "no-fallthrough-only": {
               "$ref": "#/$defs/ward:swift~1no-fallthrough-only"
             },
+            "no-grouping-extension": {
+              "$ref": "#/$defs/ward:swift~1no-grouping-extension"
+            },
             "no-magic-numbers": {
               "$ref": "#/$defs/ward:swift~1no-magic-numbers"
             },
@@ -96974,11 +98142,20 @@
             "numerical-prefixes-infixes-suffixes-character-case": {
               "$ref": "#/$defs/ward:swift~1numerical-prefixes-infixes-suffixes-character-case"
             },
+            "one-declaration-per-file": {
+              "$ref": "#/$defs/ward:swift~1one-declaration-per-file"
+            },
             "one-statement-per-line": {
               "$ref": "#/$defs/ward:swift~1one-statement-per-line"
             },
+            "operator-usage-whitespace": {
+              "$ref": "#/$defs/ward:swift~1operator-usage-whitespace"
+            },
             "optional-data-string-conversion": {
               "$ref": "#/$defs/ward:swift~1optional-data-string-conversion"
+            },
+            "optional-enum-case-matching": {
+              "$ref": "#/$defs/ward:swift~1optional-enum-case-matching"
             },
             "orphaned-doc-comment": {
               "$ref": "#/$defs/ward:swift~1orphaned-doc-comment"
@@ -97067,6 +98244,9 @@
             "quick-discouraged-pending-test": {
               "$ref": "#/$defs/ward:swift~1quick-discouraged-pending-test"
             },
+            "raw-value-for-camel-cased-codable-enum": {
+              "$ref": "#/$defs/ward:swift~1raw-value-for-camel-cased-codable-enum"
+            },
             "reduce-boolean": {
               "$ref": "#/$defs/ward:swift~1reduce-boolean"
             },
@@ -97075,6 +98255,9 @@
             },
             "redundant-discardable-let": {
               "$ref": "#/$defs/ward:swift~1redundant-discardable-let"
+            },
+            "redundant-final": {
+              "$ref": "#/$defs/ward:swift~1redundant-final"
             },
             "redundant-modifier": {
               "$ref": "#/$defs/ward:swift~1redundant-modifier"
@@ -97109,8 +98292,14 @@
             "regexp-singleline": {
               "$ref": "#/$defs/ward:swift~1regexp-singleline"
             },
+            "required-deinit": {
+              "$ref": "#/$defs/ward:swift~1required-deinit"
+            },
             "return-count": {
               "$ref": "#/$defs/ward:swift~1return-count"
+            },
+            "return-value-from-void-function": {
+              "$ref": "#/$defs/ward:swift~1return-value-from-void-function"
             },
             "rsa-without-padding": {
               "$ref": "#/$defs/ward:swift~1rsa-without-padding"
@@ -97138,6 +98327,9 @@
             },
             "simplify-boolean-return": {
               "$ref": "#/$defs/ward:swift~1simplify-boolean-return"
+            },
+            "single-test-class": {
+              "$ref": "#/$defs/ward:swift~1single-test-class"
             },
             "sorted-enum-cases": {
               "$ref": "#/$defs/ward:swift~1sorted-enum-cases"
@@ -97181,6 +98373,9 @@
             "syntactic-sugar": {
               "$ref": "#/$defs/ward:swift~1syntactic-sugar"
             },
+            "test-case-accessibility": {
+              "$ref": "#/$defs/ward:swift~1test-case-accessibility"
+            },
             "tls-verification-disabled": {
               "$ref": "#/$defs/ward:swift~1tls-verification-disabled"
             },
@@ -97192,6 +98387,9 @@
             },
             "trailing-closure": {
               "$ref": "#/$defs/ward:swift~1trailing-closure"
+            },
+            "trailing-comment": {
+              "$ref": "#/$defs/ward:swift~1trailing-comment"
             },
             "trailing-semicolon": {
               "$ref": "#/$defs/ward:swift~1trailing-semicolon"
@@ -97241,6 +98439,9 @@
             "unsafe-deserialization-settings": {
               "$ref": "#/$defs/ward:swift~1unsafe-deserialization-settings"
             },
+            "unsafe-reflection": {
+              "$ref": "#/$defs/ward:swift~1unsafe-reflection"
+            },
             "untrusted-deserialization": {
               "$ref": "#/$defs/ward:swift~1untrusted-deserialization"
             },
@@ -97282,6 +98483,9 @@
             },
             "vertical-parameter-alignment": {
               "$ref": "#/$defs/ward:swift~1vertical-parameter-alignment"
+            },
+            "vertical-parameter-alignment-on-call": {
+              "$ref": "#/$defs/ward:swift~1vertical-parameter-alignment-on-call"
             },
             "void-function-in-ternary": {
               "$ref": "#/$defs/ward:swift~1void-function-in-ternary"

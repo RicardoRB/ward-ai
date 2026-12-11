@@ -1,5 +1,6 @@
 module
   function run @1:6
+  constant ward1032_0 @4:5
   function @1:1
     parameter first @1:10
     parameter second @1:29
@@ -8,3 +9,4 @@ module
   lambda @2:25 open
 references
   2:1 run read -> module function run @1:6
+  4:5 ward1032_0 write -> module constant ward1032_0 @4:5

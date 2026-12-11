@@ -372,7 +372,7 @@ not-applicable = { java = "the language has no unsafe keyword or unchecked-memor
 [[rule]]
 name = "unsafe-reflection"
 cwe = ["CWE-470"]
-sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html#forName(java.lang.String)", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ClassLoader.html", "https://cwe.mitre.org/data/definitions/470.html", "https://learn.microsoft.com/en-us/dotnet/api/system.type.gettype", "https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assembly.load"]
+sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html#forName(java.lang.String)", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ClassLoader.html", "https://cwe.mitre.org/data/definitions/470.html", "https://learn.microsoft.com/en-us/dotnet/api/system.type.gettype", "https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assembly.load", "https://developer.apple.com/documentation/foundation/nsclassfromstring(_:)", "https://developer.apple.com/documentation/foundation/nsselectorfromstring(_:)"]
 not-applicable = { rust = "Rust has no runtime reflection by name", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
