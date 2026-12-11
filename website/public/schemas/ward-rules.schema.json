@@ -58317,6 +58317,25 @@
         }
       }
     },
+    "ward:rust/almost-complete-range": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/almost-swapped": {
       "type": "object",
       "additionalProperties": false,
@@ -58393,6 +58412,63 @@
         }
       }
     },
+    "ward:rust/assertions-on-constants": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/big-endian-bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/bool-assert-comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/bool-comparison": {
       "type": "object",
       "additionalProperties": false,
@@ -58413,6 +58489,25 @@
       }
     },
     "ward:rust/bool-to-int-with-if": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/borrow-as-ptr": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -58526,6 +58621,25 @@
         }
       }
     },
+    "ward:rust/byte-char-slices": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/bytes-count-to-len": {
       "type": "object",
       "additionalProperties": false,
@@ -58546,6 +58660,25 @@
       }
     },
     "ward:rust/bytes-nth": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/cast-nan-to-int": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -58621,6 +58754,44 @@
         }
       }
     },
+    "ward:rust/cmp-null": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/cmp-owned": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/collapsible-else-if": {
       "type": "object",
       "additionalProperties": false,
@@ -58641,6 +58812,25 @@
       }
     },
     "ward:rust/collapsible-if": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/collapsible-str-replace": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -58685,6 +58875,63 @@
         }
       }
     },
+    "ward:rust/comparison-to-empty": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/const-is-empty": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/create-dir": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/dbg-macro": {
       "type": "object",
       "additionalProperties": false,
@@ -58723,7 +58970,45 @@
         }
       }
     },
+    "ward:rust/declare-interior-mutable-const": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/default-union-representation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/deprecated-cfg-attr": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -58762,6 +59047,25 @@
       }
     },
     "ward:rust/deref-addrof": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/deref-by-slicing": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -58932,6 +59236,25 @@
         }
       }
     },
+    "ward:rust/empty-drop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/empty-enum-variants-with-brackets": {
       "type": "object",
       "additionalProperties": false,
@@ -59084,6 +59407,25 @@
         }
       }
     },
+    "ward:rust/error-impl-error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/exhaustive-enums": {
       "type": "object",
       "additionalProperties": false,
@@ -59160,7 +59502,45 @@
         }
       }
     },
+    "ward:rust/explicit-into-iter-loop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/explicit-outlives-requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/extend-with-drain": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -59312,7 +59692,45 @@
         }
       }
     },
+    "ward:rust/format-push-string": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/four-forward-slashes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/from-over-into": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -59407,6 +59825,25 @@
         }
       }
     },
+    "ward:rust/host-endian-bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/identity-op": {
       "type": "object",
       "additionalProperties": false,
@@ -59445,6 +59882,44 @@
         }
       }
     },
+    "ward:rust/if-same-then-else": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/if-then-some-else-none": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/ifs-same-cond": {
       "type": "object",
       "additionalProperties": false,
@@ -59465,6 +59940,25 @@
       }
     },
     "ward:rust/ignore-without-reason": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/impl-trait-in-params": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -59540,7 +60034,83 @@
         }
       }
     },
+    "ward:rust/inherent-to-string": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/init-numbered-fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/inline-always": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/inline-asm-x86-att-syntax": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/inline-fn-without-body": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -59617,6 +60187,44 @@
       }
     },
     "ward:rust/invisible-characters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/io-other-error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/ip-constant": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -59730,6 +60338,44 @@
         }
       }
     },
+    "ward:rust/iter-filter-is-ok": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/iter-filter-is-some": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/iter-next-loop": {
       "type": "object",
       "additionalProperties": false,
@@ -59769,6 +60415,44 @@
       }
     },
     "ward:rust/iter-nth-zero": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/iter-on-empty-collections": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/iter-on-single-items": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -59882,6 +60566,44 @@
         }
       }
     },
+    "ward:rust/legacy-numeric-constants": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/len-without-is-empty": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/len-zero": {
       "type": "object",
       "additionalProperties": false,
@@ -59939,7 +60661,45 @@
         }
       }
     },
+    "ward:rust/lines-filter-map-ok": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/linkedlist": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/little-endian-bytes": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -59997,6 +60757,25 @@
       }
     },
     "ward:rust/manual-abs-diff": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/manual-bits": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -60091,7 +60870,64 @@
         }
       }
     },
+    "ward:rust/manual-ignore-case-cmp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/manual-instant-elapsed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/manual-is-ascii-check": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/manual-is-power-of-two": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -60490,6 +61326,25 @@
         }
       }
     },
+    "ward:rust/map-err-ignore": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/map-flatten": {
       "type": "object",
       "additionalProperties": false,
@@ -60510,6 +61365,25 @@
       }
     },
     "ward:rust/map-identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/map-with-unused-argument-over-ranges": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -60661,7 +61535,45 @@
         }
       }
     },
+    "ward:rust/mem-replace-option-with-some": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/mem-replace-with-default": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/misrefactored-assign-op": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -60700,6 +61612,25 @@
       }
     },
     "ward:rust/missing-docs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/missing-spin-loop": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -60813,7 +61744,45 @@
         }
       }
     },
+    "ward:rust/multi-assignments": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/multiple-inherent-impl": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/must-use-unit": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -60966,6 +61935,25 @@
       }
     },
     "ward:rust/needless-borrowed-reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/needless-character-iteration": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -61212,6 +62200,44 @@
         }
       }
     },
+    "ward:rust/needless-raw-string-hashes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/needless-raw-strings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/needless-return": {
       "type": "object",
       "additionalProperties": false,
@@ -61232,6 +62258,25 @@
       }
     },
     "ward:rust/needless-return-with-question-mark": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/needless-splitn": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -61288,6 +62333,25 @@
         }
       }
     },
+    "ward:rust/no-effect-replace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/no-mangle-const-items": {
       "type": "object",
       "additionalProperties": false,
@@ -61307,7 +62371,45 @@
         }
       }
     },
+    "ward:rust/no-mangle-with-rust-abi": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/non-ascii-idents": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/non-ascii-literal": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -61429,6 +62531,25 @@
         }
       }
     },
+    "ward:rust/non-std-lazy-statics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/non-upper-case-globals": {
       "type": "object",
       "additionalProperties": false,
@@ -61490,6 +62611,25 @@
         }
       }
     },
+    "ward:rust/obfuscated-if-else": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/octal-escapes": {
       "type": "object",
       "additionalProperties": false,
@@ -61510,6 +62650,82 @@
       }
     },
     "ward:rust/ok-expect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/op-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/option-as-ref-cloned": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/option-env-unwrap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/option-filter-map": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -61585,7 +62801,45 @@
         }
       }
     },
+    "ward:rust/or-then-unwrap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/overly-complex-bool-expr": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/owned-cow": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -61839,6 +63093,44 @@
         }
       }
     },
+    "ward:rust/ptr-eq": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/pub-underscore-fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/pub-use": {
       "type": "object",
       "additionalProperties": false,
@@ -61934,6 +63226,25 @@
         }
       }
     },
+    "ward:rust/range-zip-with-len": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/rc-buffer": {
       "type": "object",
       "additionalProperties": false,
@@ -61954,6 +63265,63 @@
       }
     },
     "ward:rust/rc-mutex": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/redundant-allocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/redundant-as-str": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/redundant-async-block": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -62143,6 +63511,25 @@
         }
       }
     },
+    "ward:rust/ref-option-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/ref-patterns": {
       "type": "object",
       "additionalProperties": false,
@@ -62182,6 +63569,63 @@
       }
     },
     "ward:rust/repeated-reprs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/repr-packed-without-abi": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/result-filter-map": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/result-unit-err": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -62296,6 +63740,25 @@
       }
     },
     "ward:rust/separated-literal-suffix": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/short-circuit-statement": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -62485,6 +63948,25 @@
         }
       }
     },
+    "ward:rust/sliced-string-as-bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/some-filter": {
       "type": "object",
       "additionalProperties": false,
@@ -62549,6 +64031,63 @@
         }
       }
     },
+    "ward:rust/str-split-at-newline": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/str-to-string": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/string-from-utf8-as-bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/string-lit-as-bytes": {
       "type": "object",
       "additionalProperties": false,
@@ -62607,6 +64146,25 @@
       }
     },
     "ward:rust/tabs-in-doc-comments": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/temporary-assignment": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -62701,6 +64259,44 @@
         }
       }
     },
+    "ward:rust/to-digit-is-some": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/to-string-trait-impl": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/todo": {
       "type": "object",
       "additionalProperties": false,
@@ -62767,6 +64363,44 @@
       }
     },
     "ward:rust/toplevel-ref-arg": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/trim-split-whitespace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/trivial-regex": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -62880,7 +64514,121 @@
         }
       }
     },
+    "ward:rust/uninit-assumed-init": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/unit-cmp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/unnecessary-filter-map": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/unnecessary-find-map": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/unnecessary-first-then-check": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/unnecessary-join": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/unnecessary-lazy-evaluations": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -62918,7 +64666,83 @@
         }
       }
     },
+    "ward:rust/unnecessary-map-on-constructor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/unnecessary-map-or": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/unnecessary-owned-empty-strings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/unnecessary-self-imports": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/unnecessary-sort-by": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -63184,6 +65008,25 @@
         }
       }
     },
+    "ward:rust/unused-enumerate-index": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/unused-import-braces": {
       "type": "object",
       "additionalProperties": false,
@@ -63280,6 +65123,25 @@
       }
     },
     "ward:rust/unused-result-ok": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/unused-rounding": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -63469,6 +65331,63 @@
         }
       }
     },
+    "ward:rust/useless-nonzero-new-unchecked": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/vec-resize-to-zero": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/waker-clone-wake": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/while-let-loop": {
       "type": "object",
       "additionalProperties": false,
@@ -63621,6 +65540,25 @@
         }
       }
     },
+    "ward:rust/zero-divided-by-zero": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:rust/zero-prefixed-literal": {
       "type": "object",
       "additionalProperties": false,
@@ -63641,6 +65579,25 @@
       }
     },
     "ward:rust/zero-ptr": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:rust/zero-sized-map-values": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -87915,30 +89872,46 @@
               "python.zip-without-explicit-strict",
               "rust.allow-attributes",
               "rust.allow-attributes-without-reason",
+              "rust.almost-complete-range",
               "rust.almost-swapped",
               "rust.approx-constant",
               "rust.as-pointer-underscore",
               "rust.as-underscore",
+              "rust.assertions-on-constants",
+              "rust.big-endian-bytes",
+              "rust.bool-assert-comparison",
               "rust.bool-comparison",
               "rust.bool-to-int-with-if",
+              "rust.borrow-as-ptr",
               "rust.borrowed-box",
               "rust.box-collection",
               "rust.box-default",
               "rust.break-with-label-and-loop",
               "rust.builtin-type-shadow",
+              "rust.byte-char-slices",
               "rust.bytes-count-to-len",
               "rust.bytes-nth",
+              "rust.cast-nan-to-int",
               "rust.char-lit-as-u8",
               "rust.chars-last-cmp",
               "rust.chars-next-cmp",
+              "rust.cmp-null",
+              "rust.cmp-owned",
               "rust.collapsible-else-if",
               "rust.collapsible-if",
+              "rust.collapsible-str-replace",
               "rust.command-injection",
+              "rust.comparison-to-empty",
+              "rust.const-is-empty",
+              "rust.create-dir",
               "rust.dbg-macro",
               "rust.dead-code",
+              "rust.declare-interior-mutable-const",
               "rust.default-union-representation",
+              "rust.deprecated-cfg-attr",
               "rust.deprecated-semver",
               "rust.deref-addrof",
+              "rust.deref-by-slicing",
               "rust.doc-link-with-quotes",
               "rust.double-comparisons",
               "rust.double-negations",
@@ -87947,6 +89920,7 @@
               "rust.duplicate-underscore-argument",
               "rust.duplicated-attributes",
               "rust.else-if-without-else",
+              "rust.empty-drop",
               "rust.empty-enum-variants-with-brackets",
               "rust.empty-enums",
               "rust.empty-loop",
@@ -87955,11 +89929,14 @@
               "rust.eq-op",
               "rust.erasing-op",
               "rust.err-expect",
+              "rust.error-impl-error",
               "rust.exhaustive-enums",
               "rust.exit",
               "rust.expect-fun-call",
               "rust.expect-used",
+              "rust.explicit-into-iter-loop",
               "rust.explicit-outlives-requirements",
+              "rust.extend-with-drain",
               "rust.extra-unused-lifetimes",
               "rust.extra-unused-type-parameters",
               "rust.filter-map-identity",
@@ -87967,48 +89944,72 @@
               "rust.filter-next",
               "rust.flat-map-identity",
               "rust.for-kv-map",
+              "rust.format-push-string",
               "rust.four-forward-slashes",
+              "rust.from-over-into",
               "rust.from-str-radix-10",
               "rust.get-first",
               "rust.get-last-with-len",
               "rust.get-unwrap",
+              "rust.host-endian-bytes",
               "rust.identity-op",
               "rust.if-not-else",
+              "rust.if-same-then-else",
+              "rust.if-then-some-else-none",
               "rust.ifs-same-cond",
               "rust.ignore-without-reason",
+              "rust.impl-trait-in-params",
               "rust.implicit-saturating-add",
               "rust.implicit-saturating-sub",
               "rust.inconsistent-digit-grouping",
+              "rust.inherent-to-string",
+              "rust.init-numbered-fields",
               "rust.inline-always",
+              "rust.inline-asm-x86-att-syntax",
+              "rust.inline-fn-without-body",
               "rust.inline-modules",
               "rust.inspect-for-each",
               "rust.int-plus-one",
               "rust.invisible-characters",
+              "rust.io-other-error",
+              "rust.ip-constant",
               "rust.irrefutable-let-patterns",
               "rust.is-digit-ascii-radix",
               "rust.items-after-statements",
               "rust.iter-cloned-collect",
               "rust.iter-count",
+              "rust.iter-filter-is-ok",
+              "rust.iter-filter-is-some",
               "rust.iter-next-loop",
               "rust.iter-nth",
               "rust.iter-nth-zero",
+              "rust.iter-on-empty-collections",
+              "rust.iter-on-single-items",
               "rust.iter-skip-next",
               "rust.iter-skip-zero",
               "rust.iterator-step-by-zero",
               "rust.just-underscores-and-digits",
               "rust.large-digit-groups",
+              "rust.legacy-numeric-constants",
+              "rust.len-without-is-empty",
               "rust.len-zero",
               "rust.let-and-return",
               "rust.let-with-type-underscore",
+              "rust.lines-filter-map-ok",
               "rust.linkedlist",
+              "rust.little-endian-bytes",
               "rust.macro-use-extern-crate",
               "rust.macro-use-imports",
               "rust.manual-abs-diff",
+              "rust.manual-bits",
               "rust.manual-c-str-literals",
               "rust.manual-clamp",
               "rust.manual-div-ceil",
               "rust.manual-flatten",
+              "rust.manual-ignore-case-cmp",
+              "rust.manual-instant-elapsed",
               "rust.manual-is-ascii-check",
+              "rust.manual-is-power-of-two",
               "rust.manual-isolate-lowest-one",
               "rust.manual-let-else",
               "rust.manual-main-separator-str",
@@ -88029,8 +90030,10 @@
               "rust.manual-unwrap-or-default",
               "rust.manual-while-let-some",
               "rust.map-clone",
+              "rust.map-err-ignore",
               "rust.map-flatten",
               "rust.map-identity",
+              "rust.map-with-unused-argument-over-ranges",
               "rust.match-bool",
               "rust.match-like-matches-macro",
               "rust.match-result-ok",
@@ -88038,15 +90041,20 @@
               "rust.match-wild-err-arm",
               "rust.mem-forget",
               "rust.mem-replace-option-with-none",
+              "rust.mem-replace-option-with-some",
               "rust.mem-replace-with-default",
+              "rust.misrefactored-assign-op",
               "rust.missing-assert-message",
               "rust.missing-docs",
+              "rust.missing-spin-loop",
               "rust.mistyped-literal-suffixes",
               "rust.mixed-attributes-style",
               "rust.mixed-case-hex-literals",
               "rust.module-inception",
               "rust.modulo-one",
+              "rust.multi-assignments",
               "rust.multiple-inherent-impl",
+              "rust.must-use-unit",
               "rust.mut-mut",
               "rust.mutex-atomic",
               "rust.mutex-integer",
@@ -88055,6 +90063,7 @@
               "rust.needless-bool",
               "rust.needless-bool-assign",
               "rust.needless-borrowed-reference",
+              "rust.needless-character-iteration",
               "rust.needless-continue",
               "rust.needless-doctest-main",
               "rust.needless-else",
@@ -88067,26 +90076,40 @@
               "rust.needless-pub-self",
               "rust.needless-question-mark",
               "rust.needless-range-loop",
+              "rust.needless-raw-string-hashes",
+              "rust.needless-raw-strings",
               "rust.needless-return",
               "rust.needless-return-with-question-mark",
+              "rust.needless-splitn",
               "rust.neg-multiply",
               "rust.never-loop",
+              "rust.no-effect-replace",
               "rust.no-mangle-const-items",
+              "rust.no-mangle-with-rust-abi",
               "rust.non-ascii-idents",
+              "rust.non-ascii-literal",
               "rust.non-camel-case-types",
               "rust.non-minimal-cfg",
               "rust.non-octal-unix-permissions",
               "rust.non-shorthand-field-patterns",
               "rust.non-snake-case",
+              "rust.non-std-lazy-statics",
               "rust.non-upper-case-globals",
               "rust.nonminimal-bool",
               "rust.nonsensical-open-options",
+              "rust.obfuscated-if-else",
               "rust.octal-escapes",
               "rust.ok-expect",
+              "rust.op-ref",
+              "rust.option-as-ref-cloned",
+              "rust.option-env-unwrap",
+              "rust.option-filter-map",
               "rust.option-map-or-none",
               "rust.option-option",
               "rust.option-zip-none",
+              "rust.or-then-unwrap",
               "rust.overly-complex-bool-expr",
+              "rust.owned-cow",
               "rust.panic",
               "rust.partialeq-ne-impl",
               "rust.partialeq-to-none",
@@ -88099,13 +90122,19 @@
               "rust.print-stdout",
               "rust.print-with-newline",
               "rust.println-empty-string",
+              "rust.ptr-eq",
+              "rust.pub-underscore-fields",
               "rust.pub-use",
               "rust.pub-with-shorthand",
               "rust.pub-without-shorthand",
               "rust.question-mark",
               "rust.question-mark-used",
+              "rust.range-zip-with-len",
               "rust.rc-buffer",
               "rust.rc-mutex",
+              "rust.redundant-allocation",
+              "rust.redundant-as-str",
+              "rust.redundant-async-block",
               "rust.redundant-at-rest-pattern",
               "rust.redundant-closure",
               "rust.redundant-closure-call",
@@ -88115,15 +90144,20 @@
               "rust.redundant-pattern-matching",
               "rust.redundant-semicolons",
               "rust.redundant-static-lifetimes",
+              "rust.ref-option-ref",
               "rust.ref-patterns",
               "rust.repeat-once",
               "rust.repeated-reprs",
+              "rust.repr-packed-without-abi",
+              "rust.result-filter-map",
+              "rust.result-unit-err",
               "rust.same-item-push",
               "rust.search-is-some",
               "rust.seek-from-current",
               "rust.seek-to-start-instead-of-rewind",
               "rust.self-assignment",
               "rust.separated-literal-suffix",
+              "rust.short-circuit-statement",
               "rust.should-panic-without-expect",
               "rust.single-char-add-str",
               "rust.single-char-lifetime-names",
@@ -88133,29 +90167,48 @@
               "rust.single-match-else",
               "rust.single-use-lifetimes",
               "rust.skip-while-next",
+              "rust.sliced-string-as-bytes",
               "rust.some-filter",
               "rust.special-module-name",
               "rust.sql-injection",
+              "rust.str-split-at-newline",
+              "rust.str-to-string",
+              "rust.string-from-utf8-as-bytes",
               "rust.string-lit-as-bytes",
               "rust.suspicious-doc-comments",
               "rust.suspicious-xor-used-as-pow",
               "rust.tabs-in-doc-comments",
+              "rust.temporary-assignment",
               "rust.test-attr-in-doctest",
               "rust.text-direction-codepoint-in-comment",
               "rust.text-direction-codepoint-in-literal",
               "rust.tls-verification-disabled",
+              "rust.to-digit-is-some",
+              "rust.to-string-trait-impl",
               "rust.todo",
               "rust.too-many-arguments",
               "rust.too-many-lines",
               "rust.toplevel-ref-arg",
+              "rust.trim-split-whitespace",
+              "rust.trivial-regex",
               "rust.try-err",
               "rust.type-alias-bounds",
               "rust.unconditional-recursion",
               "rust.undocumented-unsafe-blocks",
               "rust.unimplemented",
+              "rust.uninit-assumed-init",
+              "rust.unit-cmp",
+              "rust.unnecessary-filter-map",
+              "rust.unnecessary-find-map",
               "rust.unnecessary-first-then-check",
+              "rust.unnecessary-join",
+              "rust.unnecessary-lazy-evaluations",
               "rust.unnecessary-literal-unwrap",
+              "rust.unnecessary-map-on-constructor",
+              "rust.unnecessary-map-or",
+              "rust.unnecessary-owned-empty-strings",
               "rust.unnecessary-self-imports",
+              "rust.unnecessary-sort-by",
               "rust.unneeded-field-pattern",
               "rust.unneeded-struct-pattern",
               "rust.unneeded-wildcard-pattern",
@@ -88169,12 +90222,14 @@
               "rust.unused-assignments",
               "rust.unused-braces",
               "rust.unused-doc-comments",
+              "rust.unused-enumerate-index",
               "rust.unused-import-braces",
               "rust.unused-imports",
               "rust.unused-labels",
               "rust.unused-lifetimes",
               "rust.unused-parens",
               "rust.unused-result-ok",
+              "rust.unused-rounding",
               "rust.unused-unit",
               "rust.unused-variables",
               "rust.unused-visibilities",
@@ -88184,6 +90239,9 @@
               "rust.upper-case-acronyms",
               "rust.useless-concat",
               "rust.useless-format",
+              "rust.useless-nonzero-new-unchecked",
+              "rust.vec-resize-to-zero",
+              "rust.waker-clone-wake",
               "rust.while-let-loop",
               "rust.while-let-on-iterator",
               "rust.while-true",
@@ -88192,8 +90250,10 @@
               "rust.with-capacity-zero",
               "rust.write-with-newline",
               "rust.writeln-empty-string",
+              "rust.zero-divided-by-zero",
               "rust.zero-prefixed-literal",
               "rust.zero-ptr",
+              "rust.zero-sized-map-values",
               "secrets.1password-secret-key",
               "secrets.1password-service-account-token",
               "secrets.adafruit-api-key",
@@ -92206,30 +94266,46 @@
               "python.zip-without-explicit-strict",
               "rust.allow-attributes",
               "rust.allow-attributes-without-reason",
+              "rust.almost-complete-range",
               "rust.almost-swapped",
               "rust.approx-constant",
               "rust.as-pointer-underscore",
               "rust.as-underscore",
+              "rust.assertions-on-constants",
+              "rust.big-endian-bytes",
+              "rust.bool-assert-comparison",
               "rust.bool-comparison",
               "rust.bool-to-int-with-if",
+              "rust.borrow-as-ptr",
               "rust.borrowed-box",
               "rust.box-collection",
               "rust.box-default",
               "rust.break-with-label-and-loop",
               "rust.builtin-type-shadow",
+              "rust.byte-char-slices",
               "rust.bytes-count-to-len",
               "rust.bytes-nth",
+              "rust.cast-nan-to-int",
               "rust.char-lit-as-u8",
               "rust.chars-last-cmp",
               "rust.chars-next-cmp",
+              "rust.cmp-null",
+              "rust.cmp-owned",
               "rust.collapsible-else-if",
               "rust.collapsible-if",
+              "rust.collapsible-str-replace",
               "rust.command-injection",
+              "rust.comparison-to-empty",
+              "rust.const-is-empty",
+              "rust.create-dir",
               "rust.dbg-macro",
               "rust.dead-code",
+              "rust.declare-interior-mutable-const",
               "rust.default-union-representation",
+              "rust.deprecated-cfg-attr",
               "rust.deprecated-semver",
               "rust.deref-addrof",
+              "rust.deref-by-slicing",
               "rust.doc-link-with-quotes",
               "rust.double-comparisons",
               "rust.double-negations",
@@ -92238,6 +94314,7 @@
               "rust.duplicate-underscore-argument",
               "rust.duplicated-attributes",
               "rust.else-if-without-else",
+              "rust.empty-drop",
               "rust.empty-enum-variants-with-brackets",
               "rust.empty-enums",
               "rust.empty-loop",
@@ -92246,11 +94323,14 @@
               "rust.eq-op",
               "rust.erasing-op",
               "rust.err-expect",
+              "rust.error-impl-error",
               "rust.exhaustive-enums",
               "rust.exit",
               "rust.expect-fun-call",
               "rust.expect-used",
+              "rust.explicit-into-iter-loop",
               "rust.explicit-outlives-requirements",
+              "rust.extend-with-drain",
               "rust.extra-unused-lifetimes",
               "rust.extra-unused-type-parameters",
               "rust.filter-map-identity",
@@ -92258,48 +94338,72 @@
               "rust.filter-next",
               "rust.flat-map-identity",
               "rust.for-kv-map",
+              "rust.format-push-string",
               "rust.four-forward-slashes",
+              "rust.from-over-into",
               "rust.from-str-radix-10",
               "rust.get-first",
               "rust.get-last-with-len",
               "rust.get-unwrap",
+              "rust.host-endian-bytes",
               "rust.identity-op",
               "rust.if-not-else",
+              "rust.if-same-then-else",
+              "rust.if-then-some-else-none",
               "rust.ifs-same-cond",
               "rust.ignore-without-reason",
+              "rust.impl-trait-in-params",
               "rust.implicit-saturating-add",
               "rust.implicit-saturating-sub",
               "rust.inconsistent-digit-grouping",
+              "rust.inherent-to-string",
+              "rust.init-numbered-fields",
               "rust.inline-always",
+              "rust.inline-asm-x86-att-syntax",
+              "rust.inline-fn-without-body",
               "rust.inline-modules",
               "rust.inspect-for-each",
               "rust.int-plus-one",
               "rust.invisible-characters",
+              "rust.io-other-error",
+              "rust.ip-constant",
               "rust.irrefutable-let-patterns",
               "rust.is-digit-ascii-radix",
               "rust.items-after-statements",
               "rust.iter-cloned-collect",
               "rust.iter-count",
+              "rust.iter-filter-is-ok",
+              "rust.iter-filter-is-some",
               "rust.iter-next-loop",
               "rust.iter-nth",
               "rust.iter-nth-zero",
+              "rust.iter-on-empty-collections",
+              "rust.iter-on-single-items",
               "rust.iter-skip-next",
               "rust.iter-skip-zero",
               "rust.iterator-step-by-zero",
               "rust.just-underscores-and-digits",
               "rust.large-digit-groups",
+              "rust.legacy-numeric-constants",
+              "rust.len-without-is-empty",
               "rust.len-zero",
               "rust.let-and-return",
               "rust.let-with-type-underscore",
+              "rust.lines-filter-map-ok",
               "rust.linkedlist",
+              "rust.little-endian-bytes",
               "rust.macro-use-extern-crate",
               "rust.macro-use-imports",
               "rust.manual-abs-diff",
+              "rust.manual-bits",
               "rust.manual-c-str-literals",
               "rust.manual-clamp",
               "rust.manual-div-ceil",
               "rust.manual-flatten",
+              "rust.manual-ignore-case-cmp",
+              "rust.manual-instant-elapsed",
               "rust.manual-is-ascii-check",
+              "rust.manual-is-power-of-two",
               "rust.manual-isolate-lowest-one",
               "rust.manual-let-else",
               "rust.manual-main-separator-str",
@@ -92320,8 +94424,10 @@
               "rust.manual-unwrap-or-default",
               "rust.manual-while-let-some",
               "rust.map-clone",
+              "rust.map-err-ignore",
               "rust.map-flatten",
               "rust.map-identity",
+              "rust.map-with-unused-argument-over-ranges",
               "rust.match-bool",
               "rust.match-like-matches-macro",
               "rust.match-result-ok",
@@ -92329,15 +94435,20 @@
               "rust.match-wild-err-arm",
               "rust.mem-forget",
               "rust.mem-replace-option-with-none",
+              "rust.mem-replace-option-with-some",
               "rust.mem-replace-with-default",
+              "rust.misrefactored-assign-op",
               "rust.missing-assert-message",
               "rust.missing-docs",
+              "rust.missing-spin-loop",
               "rust.mistyped-literal-suffixes",
               "rust.mixed-attributes-style",
               "rust.mixed-case-hex-literals",
               "rust.module-inception",
               "rust.modulo-one",
+              "rust.multi-assignments",
               "rust.multiple-inherent-impl",
+              "rust.must-use-unit",
               "rust.mut-mut",
               "rust.mutex-atomic",
               "rust.mutex-integer",
@@ -92346,6 +94457,7 @@
               "rust.needless-bool",
               "rust.needless-bool-assign",
               "rust.needless-borrowed-reference",
+              "rust.needless-character-iteration",
               "rust.needless-continue",
               "rust.needless-doctest-main",
               "rust.needless-else",
@@ -92358,26 +94470,40 @@
               "rust.needless-pub-self",
               "rust.needless-question-mark",
               "rust.needless-range-loop",
+              "rust.needless-raw-string-hashes",
+              "rust.needless-raw-strings",
               "rust.needless-return",
               "rust.needless-return-with-question-mark",
+              "rust.needless-splitn",
               "rust.neg-multiply",
               "rust.never-loop",
+              "rust.no-effect-replace",
               "rust.no-mangle-const-items",
+              "rust.no-mangle-with-rust-abi",
               "rust.non-ascii-idents",
+              "rust.non-ascii-literal",
               "rust.non-camel-case-types",
               "rust.non-minimal-cfg",
               "rust.non-octal-unix-permissions",
               "rust.non-shorthand-field-patterns",
               "rust.non-snake-case",
+              "rust.non-std-lazy-statics",
               "rust.non-upper-case-globals",
               "rust.nonminimal-bool",
               "rust.nonsensical-open-options",
+              "rust.obfuscated-if-else",
               "rust.octal-escapes",
               "rust.ok-expect",
+              "rust.op-ref",
+              "rust.option-as-ref-cloned",
+              "rust.option-env-unwrap",
+              "rust.option-filter-map",
               "rust.option-map-or-none",
               "rust.option-option",
               "rust.option-zip-none",
+              "rust.or-then-unwrap",
               "rust.overly-complex-bool-expr",
+              "rust.owned-cow",
               "rust.panic",
               "rust.partialeq-ne-impl",
               "rust.partialeq-to-none",
@@ -92390,13 +94516,19 @@
               "rust.print-stdout",
               "rust.print-with-newline",
               "rust.println-empty-string",
+              "rust.ptr-eq",
+              "rust.pub-underscore-fields",
               "rust.pub-use",
               "rust.pub-with-shorthand",
               "rust.pub-without-shorthand",
               "rust.question-mark",
               "rust.question-mark-used",
+              "rust.range-zip-with-len",
               "rust.rc-buffer",
               "rust.rc-mutex",
+              "rust.redundant-allocation",
+              "rust.redundant-as-str",
+              "rust.redundant-async-block",
               "rust.redundant-at-rest-pattern",
               "rust.redundant-closure",
               "rust.redundant-closure-call",
@@ -92406,15 +94538,20 @@
               "rust.redundant-pattern-matching",
               "rust.redundant-semicolons",
               "rust.redundant-static-lifetimes",
+              "rust.ref-option-ref",
               "rust.ref-patterns",
               "rust.repeat-once",
               "rust.repeated-reprs",
+              "rust.repr-packed-without-abi",
+              "rust.result-filter-map",
+              "rust.result-unit-err",
               "rust.same-item-push",
               "rust.search-is-some",
               "rust.seek-from-current",
               "rust.seek-to-start-instead-of-rewind",
               "rust.self-assignment",
               "rust.separated-literal-suffix",
+              "rust.short-circuit-statement",
               "rust.should-panic-without-expect",
               "rust.single-char-add-str",
               "rust.single-char-lifetime-names",
@@ -92424,29 +94561,48 @@
               "rust.single-match-else",
               "rust.single-use-lifetimes",
               "rust.skip-while-next",
+              "rust.sliced-string-as-bytes",
               "rust.some-filter",
               "rust.special-module-name",
               "rust.sql-injection",
+              "rust.str-split-at-newline",
+              "rust.str-to-string",
+              "rust.string-from-utf8-as-bytes",
               "rust.string-lit-as-bytes",
               "rust.suspicious-doc-comments",
               "rust.suspicious-xor-used-as-pow",
               "rust.tabs-in-doc-comments",
+              "rust.temporary-assignment",
               "rust.test-attr-in-doctest",
               "rust.text-direction-codepoint-in-comment",
               "rust.text-direction-codepoint-in-literal",
               "rust.tls-verification-disabled",
+              "rust.to-digit-is-some",
+              "rust.to-string-trait-impl",
               "rust.todo",
               "rust.too-many-arguments",
               "rust.too-many-lines",
               "rust.toplevel-ref-arg",
+              "rust.trim-split-whitespace",
+              "rust.trivial-regex",
               "rust.try-err",
               "rust.type-alias-bounds",
               "rust.unconditional-recursion",
               "rust.undocumented-unsafe-blocks",
               "rust.unimplemented",
+              "rust.uninit-assumed-init",
+              "rust.unit-cmp",
+              "rust.unnecessary-filter-map",
+              "rust.unnecessary-find-map",
               "rust.unnecessary-first-then-check",
+              "rust.unnecessary-join",
+              "rust.unnecessary-lazy-evaluations",
               "rust.unnecessary-literal-unwrap",
+              "rust.unnecessary-map-on-constructor",
+              "rust.unnecessary-map-or",
+              "rust.unnecessary-owned-empty-strings",
               "rust.unnecessary-self-imports",
+              "rust.unnecessary-sort-by",
               "rust.unneeded-field-pattern",
               "rust.unneeded-struct-pattern",
               "rust.unneeded-wildcard-pattern",
@@ -92460,12 +94616,14 @@
               "rust.unused-assignments",
               "rust.unused-braces",
               "rust.unused-doc-comments",
+              "rust.unused-enumerate-index",
               "rust.unused-import-braces",
               "rust.unused-imports",
               "rust.unused-labels",
               "rust.unused-lifetimes",
               "rust.unused-parens",
               "rust.unused-result-ok",
+              "rust.unused-rounding",
               "rust.unused-unit",
               "rust.unused-variables",
               "rust.unused-visibilities",
@@ -92475,6 +94633,9 @@
               "rust.upper-case-acronyms",
               "rust.useless-concat",
               "rust.useless-format",
+              "rust.useless-nonzero-new-unchecked",
+              "rust.vec-resize-to-zero",
+              "rust.waker-clone-wake",
               "rust.while-let-loop",
               "rust.while-let-on-iterator",
               "rust.while-true",
@@ -92483,8 +94644,10 @@
               "rust.with-capacity-zero",
               "rust.write-with-newline",
               "rust.writeln-empty-string",
+              "rust.zero-divided-by-zero",
               "rust.zero-prefixed-literal",
               "rust.zero-ptr",
+              "rust.zero-sized-map-values",
               "secrets.1password-secret-key",
               "secrets.1password-service-account-token",
               "secrets.adafruit-api-key",
@@ -102460,6 +104623,9 @@
             "allow-attributes-without-reason": {
               "$ref": "#/$defs/ward:rust~1allow-attributes-without-reason"
             },
+            "almost-complete-range": {
+              "$ref": "#/$defs/ward:rust~1almost-complete-range"
+            },
             "almost-swapped": {
               "$ref": "#/$defs/ward:rust~1almost-swapped"
             },
@@ -102472,11 +104638,23 @@
             "as-underscore": {
               "$ref": "#/$defs/ward:rust~1as-underscore"
             },
+            "assertions-on-constants": {
+              "$ref": "#/$defs/ward:rust~1assertions-on-constants"
+            },
+            "big-endian-bytes": {
+              "$ref": "#/$defs/ward:rust~1big-endian-bytes"
+            },
+            "bool-assert-comparison": {
+              "$ref": "#/$defs/ward:rust~1bool-assert-comparison"
+            },
             "bool-comparison": {
               "$ref": "#/$defs/ward:rust~1bool-comparison"
             },
             "bool-to-int-with-if": {
               "$ref": "#/$defs/ward:rust~1bool-to-int-with-if"
+            },
+            "borrow-as-ptr": {
+              "$ref": "#/$defs/ward:rust~1borrow-as-ptr"
             },
             "borrowed-box": {
               "$ref": "#/$defs/ward:rust~1borrowed-box"
@@ -102493,11 +104671,17 @@
             "builtin-type-shadow": {
               "$ref": "#/$defs/ward:rust~1builtin-type-shadow"
             },
+            "byte-char-slices": {
+              "$ref": "#/$defs/ward:rust~1byte-char-slices"
+            },
             "bytes-count-to-len": {
               "$ref": "#/$defs/ward:rust~1bytes-count-to-len"
             },
             "bytes-nth": {
               "$ref": "#/$defs/ward:rust~1bytes-nth"
+            },
+            "cast-nan-to-int": {
+              "$ref": "#/$defs/ward:rust~1cast-nan-to-int"
             },
             "char-lit-as-u8": {
               "$ref": "#/$defs/ward:rust~1char-lit-as-u8"
@@ -102508,14 +104692,32 @@
             "chars-next-cmp": {
               "$ref": "#/$defs/ward:rust~1chars-next-cmp"
             },
+            "cmp-null": {
+              "$ref": "#/$defs/ward:rust~1cmp-null"
+            },
+            "cmp-owned": {
+              "$ref": "#/$defs/ward:rust~1cmp-owned"
+            },
             "collapsible-else-if": {
               "$ref": "#/$defs/ward:rust~1collapsible-else-if"
             },
             "collapsible-if": {
               "$ref": "#/$defs/ward:rust~1collapsible-if"
             },
+            "collapsible-str-replace": {
+              "$ref": "#/$defs/ward:rust~1collapsible-str-replace"
+            },
             "command-injection": {
               "$ref": "#/$defs/ward:rust~1command-injection"
+            },
+            "comparison-to-empty": {
+              "$ref": "#/$defs/ward:rust~1comparison-to-empty"
+            },
+            "const-is-empty": {
+              "$ref": "#/$defs/ward:rust~1const-is-empty"
+            },
+            "create-dir": {
+              "$ref": "#/$defs/ward:rust~1create-dir"
             },
             "dbg-macro": {
               "$ref": "#/$defs/ward:rust~1dbg-macro"
@@ -102523,14 +104725,23 @@
             "dead-code": {
               "$ref": "#/$defs/ward:rust~1dead-code"
             },
+            "declare-interior-mutable-const": {
+              "$ref": "#/$defs/ward:rust~1declare-interior-mutable-const"
+            },
             "default-union-representation": {
               "$ref": "#/$defs/ward:rust~1default-union-representation"
+            },
+            "deprecated-cfg-attr": {
+              "$ref": "#/$defs/ward:rust~1deprecated-cfg-attr"
             },
             "deprecated-semver": {
               "$ref": "#/$defs/ward:rust~1deprecated-semver"
             },
             "deref-addrof": {
               "$ref": "#/$defs/ward:rust~1deref-addrof"
+            },
+            "deref-by-slicing": {
+              "$ref": "#/$defs/ward:rust~1deref-by-slicing"
             },
             "doc-link-with-quotes": {
               "$ref": "#/$defs/ward:rust~1doc-link-with-quotes"
@@ -102556,6 +104767,9 @@
             "else-if-without-else": {
               "$ref": "#/$defs/ward:rust~1else-if-without-else"
             },
+            "empty-drop": {
+              "$ref": "#/$defs/ward:rust~1empty-drop"
+            },
             "empty-enum-variants-with-brackets": {
               "$ref": "#/$defs/ward:rust~1empty-enum-variants-with-brackets"
             },
@@ -102580,6 +104794,9 @@
             "err-expect": {
               "$ref": "#/$defs/ward:rust~1err-expect"
             },
+            "error-impl-error": {
+              "$ref": "#/$defs/ward:rust~1error-impl-error"
+            },
             "exhaustive-enums": {
               "$ref": "#/$defs/ward:rust~1exhaustive-enums"
             },
@@ -102592,8 +104809,14 @@
             "expect-used": {
               "$ref": "#/$defs/ward:rust~1expect-used"
             },
+            "explicit-into-iter-loop": {
+              "$ref": "#/$defs/ward:rust~1explicit-into-iter-loop"
+            },
             "explicit-outlives-requirements": {
               "$ref": "#/$defs/ward:rust~1explicit-outlives-requirements"
+            },
+            "extend-with-drain": {
+              "$ref": "#/$defs/ward:rust~1extend-with-drain"
             },
             "extra-unused-lifetimes": {
               "$ref": "#/$defs/ward:rust~1extra-unused-lifetimes"
@@ -102616,8 +104839,14 @@
             "for-kv-map": {
               "$ref": "#/$defs/ward:rust~1for-kv-map"
             },
+            "format-push-string": {
+              "$ref": "#/$defs/ward:rust~1format-push-string"
+            },
             "four-forward-slashes": {
               "$ref": "#/$defs/ward:rust~1four-forward-slashes"
+            },
+            "from-over-into": {
+              "$ref": "#/$defs/ward:rust~1from-over-into"
             },
             "from-str-radix-10": {
               "$ref": "#/$defs/ward:rust~1from-str-radix-10"
@@ -102631,17 +104860,29 @@
             "get-unwrap": {
               "$ref": "#/$defs/ward:rust~1get-unwrap"
             },
+            "host-endian-bytes": {
+              "$ref": "#/$defs/ward:rust~1host-endian-bytes"
+            },
             "identity-op": {
               "$ref": "#/$defs/ward:rust~1identity-op"
             },
             "if-not-else": {
               "$ref": "#/$defs/ward:rust~1if-not-else"
             },
+            "if-same-then-else": {
+              "$ref": "#/$defs/ward:rust~1if-same-then-else"
+            },
+            "if-then-some-else-none": {
+              "$ref": "#/$defs/ward:rust~1if-then-some-else-none"
+            },
             "ifs-same-cond": {
               "$ref": "#/$defs/ward:rust~1ifs-same-cond"
             },
             "ignore-without-reason": {
               "$ref": "#/$defs/ward:rust~1ignore-without-reason"
+            },
+            "impl-trait-in-params": {
+              "$ref": "#/$defs/ward:rust~1impl-trait-in-params"
             },
             "implicit-saturating-add": {
               "$ref": "#/$defs/ward:rust~1implicit-saturating-add"
@@ -102652,8 +104893,20 @@
             "inconsistent-digit-grouping": {
               "$ref": "#/$defs/ward:rust~1inconsistent-digit-grouping"
             },
+            "inherent-to-string": {
+              "$ref": "#/$defs/ward:rust~1inherent-to-string"
+            },
+            "init-numbered-fields": {
+              "$ref": "#/$defs/ward:rust~1init-numbered-fields"
+            },
             "inline-always": {
               "$ref": "#/$defs/ward:rust~1inline-always"
+            },
+            "inline-asm-x86-att-syntax": {
+              "$ref": "#/$defs/ward:rust~1inline-asm-x86-att-syntax"
+            },
+            "inline-fn-without-body": {
+              "$ref": "#/$defs/ward:rust~1inline-fn-without-body"
             },
             "inline-modules": {
               "$ref": "#/$defs/ward:rust~1inline-modules"
@@ -102666,6 +104919,12 @@
             },
             "invisible-characters": {
               "$ref": "#/$defs/ward:rust~1invisible-characters"
+            },
+            "io-other-error": {
+              "$ref": "#/$defs/ward:rust~1io-other-error"
+            },
+            "ip-constant": {
+              "$ref": "#/$defs/ward:rust~1ip-constant"
             },
             "irrefutable-let-patterns": {
               "$ref": "#/$defs/ward:rust~1irrefutable-let-patterns"
@@ -102682,6 +104941,12 @@
             "iter-count": {
               "$ref": "#/$defs/ward:rust~1iter-count"
             },
+            "iter-filter-is-ok": {
+              "$ref": "#/$defs/ward:rust~1iter-filter-is-ok"
+            },
+            "iter-filter-is-some": {
+              "$ref": "#/$defs/ward:rust~1iter-filter-is-some"
+            },
             "iter-next-loop": {
               "$ref": "#/$defs/ward:rust~1iter-next-loop"
             },
@@ -102690,6 +104955,12 @@
             },
             "iter-nth-zero": {
               "$ref": "#/$defs/ward:rust~1iter-nth-zero"
+            },
+            "iter-on-empty-collections": {
+              "$ref": "#/$defs/ward:rust~1iter-on-empty-collections"
+            },
+            "iter-on-single-items": {
+              "$ref": "#/$defs/ward:rust~1iter-on-single-items"
             },
             "iter-skip-next": {
               "$ref": "#/$defs/ward:rust~1iter-skip-next"
@@ -102706,6 +104977,12 @@
             "large-digit-groups": {
               "$ref": "#/$defs/ward:rust~1large-digit-groups"
             },
+            "legacy-numeric-constants": {
+              "$ref": "#/$defs/ward:rust~1legacy-numeric-constants"
+            },
+            "len-without-is-empty": {
+              "$ref": "#/$defs/ward:rust~1len-without-is-empty"
+            },
             "len-zero": {
               "$ref": "#/$defs/ward:rust~1len-zero"
             },
@@ -102715,8 +104992,14 @@
             "let-with-type-underscore": {
               "$ref": "#/$defs/ward:rust~1let-with-type-underscore"
             },
+            "lines-filter-map-ok": {
+              "$ref": "#/$defs/ward:rust~1lines-filter-map-ok"
+            },
             "linkedlist": {
               "$ref": "#/$defs/ward:rust~1linkedlist"
+            },
+            "little-endian-bytes": {
+              "$ref": "#/$defs/ward:rust~1little-endian-bytes"
             },
             "macro-use-extern-crate": {
               "$ref": "#/$defs/ward:rust~1macro-use-extern-crate"
@@ -102726,6 +105009,9 @@
             },
             "manual-abs-diff": {
               "$ref": "#/$defs/ward:rust~1manual-abs-diff"
+            },
+            "manual-bits": {
+              "$ref": "#/$defs/ward:rust~1manual-bits"
             },
             "manual-c-str-literals": {
               "$ref": "#/$defs/ward:rust~1manual-c-str-literals"
@@ -102739,8 +105025,17 @@
             "manual-flatten": {
               "$ref": "#/$defs/ward:rust~1manual-flatten"
             },
+            "manual-ignore-case-cmp": {
+              "$ref": "#/$defs/ward:rust~1manual-ignore-case-cmp"
+            },
+            "manual-instant-elapsed": {
+              "$ref": "#/$defs/ward:rust~1manual-instant-elapsed"
+            },
             "manual-is-ascii-check": {
               "$ref": "#/$defs/ward:rust~1manual-is-ascii-check"
+            },
+            "manual-is-power-of-two": {
+              "$ref": "#/$defs/ward:rust~1manual-is-power-of-two"
             },
             "manual-isolate-lowest-one": {
               "$ref": "#/$defs/ward:rust~1manual-isolate-lowest-one"
@@ -102802,11 +105097,17 @@
             "map-clone": {
               "$ref": "#/$defs/ward:rust~1map-clone"
             },
+            "map-err-ignore": {
+              "$ref": "#/$defs/ward:rust~1map-err-ignore"
+            },
             "map-flatten": {
               "$ref": "#/$defs/ward:rust~1map-flatten"
             },
             "map-identity": {
               "$ref": "#/$defs/ward:rust~1map-identity"
+            },
+            "map-with-unused-argument-over-ranges": {
+              "$ref": "#/$defs/ward:rust~1map-with-unused-argument-over-ranges"
             },
             "match-bool": {
               "$ref": "#/$defs/ward:rust~1match-bool"
@@ -102829,14 +105130,23 @@
             "mem-replace-option-with-none": {
               "$ref": "#/$defs/ward:rust~1mem-replace-option-with-none"
             },
+            "mem-replace-option-with-some": {
+              "$ref": "#/$defs/ward:rust~1mem-replace-option-with-some"
+            },
             "mem-replace-with-default": {
               "$ref": "#/$defs/ward:rust~1mem-replace-with-default"
+            },
+            "misrefactored-assign-op": {
+              "$ref": "#/$defs/ward:rust~1misrefactored-assign-op"
             },
             "missing-assert-message": {
               "$ref": "#/$defs/ward:rust~1missing-assert-message"
             },
             "missing-docs": {
               "$ref": "#/$defs/ward:rust~1missing-docs"
+            },
+            "missing-spin-loop": {
+              "$ref": "#/$defs/ward:rust~1missing-spin-loop"
             },
             "mistyped-literal-suffixes": {
               "$ref": "#/$defs/ward:rust~1mistyped-literal-suffixes"
@@ -102853,8 +105163,14 @@
             "modulo-one": {
               "$ref": "#/$defs/ward:rust~1modulo-one"
             },
+            "multi-assignments": {
+              "$ref": "#/$defs/ward:rust~1multi-assignments"
+            },
             "multiple-inherent-impl": {
               "$ref": "#/$defs/ward:rust~1multiple-inherent-impl"
+            },
+            "must-use-unit": {
+              "$ref": "#/$defs/ward:rust~1must-use-unit"
             },
             "mut-mut": {
               "$ref": "#/$defs/ward:rust~1mut-mut"
@@ -102879,6 +105195,9 @@
             },
             "needless-borrowed-reference": {
               "$ref": "#/$defs/ward:rust~1needless-borrowed-reference"
+            },
+            "needless-character-iteration": {
+              "$ref": "#/$defs/ward:rust~1needless-character-iteration"
             },
             "needless-continue": {
               "$ref": "#/$defs/ward:rust~1needless-continue"
@@ -102916,11 +105235,20 @@
             "needless-range-loop": {
               "$ref": "#/$defs/ward:rust~1needless-range-loop"
             },
+            "needless-raw-string-hashes": {
+              "$ref": "#/$defs/ward:rust~1needless-raw-string-hashes"
+            },
+            "needless-raw-strings": {
+              "$ref": "#/$defs/ward:rust~1needless-raw-strings"
+            },
             "needless-return": {
               "$ref": "#/$defs/ward:rust~1needless-return"
             },
             "needless-return-with-question-mark": {
               "$ref": "#/$defs/ward:rust~1needless-return-with-question-mark"
+            },
+            "needless-splitn": {
+              "$ref": "#/$defs/ward:rust~1needless-splitn"
             },
             "neg-multiply": {
               "$ref": "#/$defs/ward:rust~1neg-multiply"
@@ -102928,11 +105256,20 @@
             "never-loop": {
               "$ref": "#/$defs/ward:rust~1never-loop"
             },
+            "no-effect-replace": {
+              "$ref": "#/$defs/ward:rust~1no-effect-replace"
+            },
             "no-mangle-const-items": {
               "$ref": "#/$defs/ward:rust~1no-mangle-const-items"
             },
+            "no-mangle-with-rust-abi": {
+              "$ref": "#/$defs/ward:rust~1no-mangle-with-rust-abi"
+            },
             "non-ascii-idents": {
               "$ref": "#/$defs/ward:rust~1non-ascii-idents"
+            },
+            "non-ascii-literal": {
+              "$ref": "#/$defs/ward:rust~1non-ascii-literal"
             },
             "non-camel-case-types": {
               "$ref": "#/$defs/ward:rust~1non-camel-case-types"
@@ -102949,6 +105286,9 @@
             "non-snake-case": {
               "$ref": "#/$defs/ward:rust~1non-snake-case"
             },
+            "non-std-lazy-statics": {
+              "$ref": "#/$defs/ward:rust~1non-std-lazy-statics"
+            },
             "non-upper-case-globals": {
               "$ref": "#/$defs/ward:rust~1non-upper-case-globals"
             },
@@ -102958,11 +105298,26 @@
             "nonsensical-open-options": {
               "$ref": "#/$defs/ward:rust~1nonsensical-open-options"
             },
+            "obfuscated-if-else": {
+              "$ref": "#/$defs/ward:rust~1obfuscated-if-else"
+            },
             "octal-escapes": {
               "$ref": "#/$defs/ward:rust~1octal-escapes"
             },
             "ok-expect": {
               "$ref": "#/$defs/ward:rust~1ok-expect"
+            },
+            "op-ref": {
+              "$ref": "#/$defs/ward:rust~1op-ref"
+            },
+            "option-as-ref-cloned": {
+              "$ref": "#/$defs/ward:rust~1option-as-ref-cloned"
+            },
+            "option-env-unwrap": {
+              "$ref": "#/$defs/ward:rust~1option-env-unwrap"
+            },
+            "option-filter-map": {
+              "$ref": "#/$defs/ward:rust~1option-filter-map"
             },
             "option-map-or-none": {
               "$ref": "#/$defs/ward:rust~1option-map-or-none"
@@ -102973,8 +105328,14 @@
             "option-zip-none": {
               "$ref": "#/$defs/ward:rust~1option-zip-none"
             },
+            "or-then-unwrap": {
+              "$ref": "#/$defs/ward:rust~1or-then-unwrap"
+            },
             "overly-complex-bool-expr": {
               "$ref": "#/$defs/ward:rust~1overly-complex-bool-expr"
+            },
+            "owned-cow": {
+              "$ref": "#/$defs/ward:rust~1owned-cow"
             },
             "panic": {
               "$ref": "#/$defs/ward:rust~1panic"
@@ -103012,6 +105373,12 @@
             "println-empty-string": {
               "$ref": "#/$defs/ward:rust~1println-empty-string"
             },
+            "ptr-eq": {
+              "$ref": "#/$defs/ward:rust~1ptr-eq"
+            },
+            "pub-underscore-fields": {
+              "$ref": "#/$defs/ward:rust~1pub-underscore-fields"
+            },
             "pub-use": {
               "$ref": "#/$defs/ward:rust~1pub-use"
             },
@@ -103027,11 +105394,23 @@
             "question-mark-used": {
               "$ref": "#/$defs/ward:rust~1question-mark-used"
             },
+            "range-zip-with-len": {
+              "$ref": "#/$defs/ward:rust~1range-zip-with-len"
+            },
             "rc-buffer": {
               "$ref": "#/$defs/ward:rust~1rc-buffer"
             },
             "rc-mutex": {
               "$ref": "#/$defs/ward:rust~1rc-mutex"
+            },
+            "redundant-allocation": {
+              "$ref": "#/$defs/ward:rust~1redundant-allocation"
+            },
+            "redundant-as-str": {
+              "$ref": "#/$defs/ward:rust~1redundant-as-str"
+            },
+            "redundant-async-block": {
+              "$ref": "#/$defs/ward:rust~1redundant-async-block"
             },
             "redundant-at-rest-pattern": {
               "$ref": "#/$defs/ward:rust~1redundant-at-rest-pattern"
@@ -103060,6 +105439,9 @@
             "redundant-static-lifetimes": {
               "$ref": "#/$defs/ward:rust~1redundant-static-lifetimes"
             },
+            "ref-option-ref": {
+              "$ref": "#/$defs/ward:rust~1ref-option-ref"
+            },
             "ref-patterns": {
               "$ref": "#/$defs/ward:rust~1ref-patterns"
             },
@@ -103068,6 +105450,15 @@
             },
             "repeated-reprs": {
               "$ref": "#/$defs/ward:rust~1repeated-reprs"
+            },
+            "repr-packed-without-abi": {
+              "$ref": "#/$defs/ward:rust~1repr-packed-without-abi"
+            },
+            "result-filter-map": {
+              "$ref": "#/$defs/ward:rust~1result-filter-map"
+            },
+            "result-unit-err": {
+              "$ref": "#/$defs/ward:rust~1result-unit-err"
             },
             "same-item-push": {
               "$ref": "#/$defs/ward:rust~1same-item-push"
@@ -103086,6 +105477,9 @@
             },
             "separated-literal-suffix": {
               "$ref": "#/$defs/ward:rust~1separated-literal-suffix"
+            },
+            "short-circuit-statement": {
+              "$ref": "#/$defs/ward:rust~1short-circuit-statement"
             },
             "should-panic-without-expect": {
               "$ref": "#/$defs/ward:rust~1should-panic-without-expect"
@@ -103114,6 +105508,9 @@
             "skip-while-next": {
               "$ref": "#/$defs/ward:rust~1skip-while-next"
             },
+            "sliced-string-as-bytes": {
+              "$ref": "#/$defs/ward:rust~1sliced-string-as-bytes"
+            },
             "some-filter": {
               "$ref": "#/$defs/ward:rust~1some-filter"
             },
@@ -103122,6 +105519,15 @@
             },
             "sql-injection": {
               "$ref": "#/$defs/ward:rust~1sql-injection"
+            },
+            "str-split-at-newline": {
+              "$ref": "#/$defs/ward:rust~1str-split-at-newline"
+            },
+            "str-to-string": {
+              "$ref": "#/$defs/ward:rust~1str-to-string"
+            },
+            "string-from-utf8-as-bytes": {
+              "$ref": "#/$defs/ward:rust~1string-from-utf8-as-bytes"
             },
             "string-lit-as-bytes": {
               "$ref": "#/$defs/ward:rust~1string-lit-as-bytes"
@@ -103135,6 +105541,9 @@
             "tabs-in-doc-comments": {
               "$ref": "#/$defs/ward:rust~1tabs-in-doc-comments"
             },
+            "temporary-assignment": {
+              "$ref": "#/$defs/ward:rust~1temporary-assignment"
+            },
             "test-attr-in-doctest": {
               "$ref": "#/$defs/ward:rust~1test-attr-in-doctest"
             },
@@ -103147,6 +105556,12 @@
             "tls-verification-disabled": {
               "$ref": "#/$defs/ward:rust~1tls-verification-disabled"
             },
+            "to-digit-is-some": {
+              "$ref": "#/$defs/ward:rust~1to-digit-is-some"
+            },
+            "to-string-trait-impl": {
+              "$ref": "#/$defs/ward:rust~1to-string-trait-impl"
+            },
             "todo": {
               "$ref": "#/$defs/ward:rust~1todo"
             },
@@ -103158,6 +105573,12 @@
             },
             "toplevel-ref-arg": {
               "$ref": "#/$defs/ward:rust~1toplevel-ref-arg"
+            },
+            "trim-split-whitespace": {
+              "$ref": "#/$defs/ward:rust~1trim-split-whitespace"
+            },
+            "trivial-regex": {
+              "$ref": "#/$defs/ward:rust~1trivial-regex"
             },
             "try-err": {
               "$ref": "#/$defs/ward:rust~1try-err"
@@ -103174,14 +105595,44 @@
             "unimplemented": {
               "$ref": "#/$defs/ward:rust~1unimplemented"
             },
+            "uninit-assumed-init": {
+              "$ref": "#/$defs/ward:rust~1uninit-assumed-init"
+            },
+            "unit-cmp": {
+              "$ref": "#/$defs/ward:rust~1unit-cmp"
+            },
+            "unnecessary-filter-map": {
+              "$ref": "#/$defs/ward:rust~1unnecessary-filter-map"
+            },
+            "unnecessary-find-map": {
+              "$ref": "#/$defs/ward:rust~1unnecessary-find-map"
+            },
             "unnecessary-first-then-check": {
               "$ref": "#/$defs/ward:rust~1unnecessary-first-then-check"
+            },
+            "unnecessary-join": {
+              "$ref": "#/$defs/ward:rust~1unnecessary-join"
+            },
+            "unnecessary-lazy-evaluations": {
+              "$ref": "#/$defs/ward:rust~1unnecessary-lazy-evaluations"
             },
             "unnecessary-literal-unwrap": {
               "$ref": "#/$defs/ward:rust~1unnecessary-literal-unwrap"
             },
+            "unnecessary-map-on-constructor": {
+              "$ref": "#/$defs/ward:rust~1unnecessary-map-on-constructor"
+            },
+            "unnecessary-map-or": {
+              "$ref": "#/$defs/ward:rust~1unnecessary-map-or"
+            },
+            "unnecessary-owned-empty-strings": {
+              "$ref": "#/$defs/ward:rust~1unnecessary-owned-empty-strings"
+            },
             "unnecessary-self-imports": {
               "$ref": "#/$defs/ward:rust~1unnecessary-self-imports"
+            },
+            "unnecessary-sort-by": {
+              "$ref": "#/$defs/ward:rust~1unnecessary-sort-by"
             },
             "unneeded-field-pattern": {
               "$ref": "#/$defs/ward:rust~1unneeded-field-pattern"
@@ -103222,6 +105673,9 @@
             "unused-doc-comments": {
               "$ref": "#/$defs/ward:rust~1unused-doc-comments"
             },
+            "unused-enumerate-index": {
+              "$ref": "#/$defs/ward:rust~1unused-enumerate-index"
+            },
             "unused-import-braces": {
               "$ref": "#/$defs/ward:rust~1unused-import-braces"
             },
@@ -103239,6 +105693,9 @@
             },
             "unused-result-ok": {
               "$ref": "#/$defs/ward:rust~1unused-result-ok"
+            },
+            "unused-rounding": {
+              "$ref": "#/$defs/ward:rust~1unused-rounding"
             },
             "unused-unit": {
               "$ref": "#/$defs/ward:rust~1unused-unit"
@@ -103267,6 +105724,15 @@
             "useless-format": {
               "$ref": "#/$defs/ward:rust~1useless-format"
             },
+            "useless-nonzero-new-unchecked": {
+              "$ref": "#/$defs/ward:rust~1useless-nonzero-new-unchecked"
+            },
+            "vec-resize-to-zero": {
+              "$ref": "#/$defs/ward:rust~1vec-resize-to-zero"
+            },
+            "waker-clone-wake": {
+              "$ref": "#/$defs/ward:rust~1waker-clone-wake"
+            },
             "while-let-loop": {
               "$ref": "#/$defs/ward:rust~1while-let-loop"
             },
@@ -103291,11 +105757,17 @@
             "writeln-empty-string": {
               "$ref": "#/$defs/ward:rust~1writeln-empty-string"
             },
+            "zero-divided-by-zero": {
+              "$ref": "#/$defs/ward:rust~1zero-divided-by-zero"
+            },
             "zero-prefixed-literal": {
               "$ref": "#/$defs/ward:rust~1zero-prefixed-literal"
             },
             "zero-ptr": {
               "$ref": "#/$defs/ward:rust~1zero-ptr"
+            },
+            "zero-sized-map-values": {
+              "$ref": "#/$defs/ward:rust~1zero-sized-map-values"
             }
           }
         },
