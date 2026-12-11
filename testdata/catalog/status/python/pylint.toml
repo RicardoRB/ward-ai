@@ -187,8 +187,7 @@ unsupported-delete-operation = "implemented"
 unsupported-membership-test = "implemented"
 unused-argument = "implemented"
 use-implicit-booleaness-not-comparison = "implemented"
-use-implicit-booleaness-not-comparison-to-string = { status = "planned", issue = "#297" }
-use-implicit-booleaness-not-comparison-to-zero = { status = "planned", issue = "#297" }
+use-implicit-booleaness-not-comparison-to-zero = "implemented"
 use-implicit-booleaness-not-len = "implemented"
 use-maxsplit-arg = "implemented"
 use-sequence-for-iteration = "implemented"

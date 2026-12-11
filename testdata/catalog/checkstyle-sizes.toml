@@ -21,6 +21,7 @@ biome = ["noExcessiveLinesPerFile"]
 [[rule]]
 name = "lambda-body-length"
 checkstyle = ["LambdaBodyLength"]
+not-applicable = { python = "A Python lambda holds one expression and no statements, so its body cannot grow past what line-length limits" }
 
 [[rule]]
 name = "line-length"

@@ -6,7 +6,7 @@ avoid-no-argument-super-constructor-call = "not-applicable"
 constructors-declaration-grouping = "not-applicable"
 covariant-equals = "not-applicable"
 declaration-order = "not-applicable"
-default-comes-last = { status = "planned", issue = "#297" }
+default-comes-last = "not-applicable"
 empty-statement = { status = "planned", issue = "#297" }
 equals-avoid-null = "not-applicable"
 equals-hash-code = "not-applicable"
@@ -24,11 +24,11 @@ illegal-throws = "not-applicable"
 illegal-token = "not-applicable"
 illegal-token-text = "not-applicable"
 illegal-type = "not-applicable"
-inner-assignment = { status = "planned", issue = "#297" }
+inner-assignment = "not-applicable"
 magic-number = "implemented"
 missing-ctor = "not-applicable"
 missing-null-case-in-switch = "not-applicable"
-missing-switch-default = { status = "planned", issue = "#297" }
+missing-switch-default = "implemented"
 modified-control-variable = { status = "planned", issue = "#297" }
 multiple-string-literals = { status = "planned", issue = "#297" }
 multiple-variable-declarations = "not-applicable"
