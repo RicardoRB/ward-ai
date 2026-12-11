@@ -11,7 +11,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
-text = '^(System\s*\.\s*gc|Runtime\s*\.\s*getRuntime\s*\(\s*\)\s*\.\s*gc)\s*\(\s*\)$'
+shape = [
+  "(postfixUnaryExpression #System (postfixUnaryOperation '.' (postfixUnaryExpression #gc (valueArguments '(' RPAREN))))",
+  "(postfixUnaryExpression #Runtime (postfixUnaryOperation '.' (postfixUnaryExpression #getRuntime (valueArguments '(' RPAREN) (postfixUnaryOperation '.' (postfixUnaryExpression #gc (valueArguments '(' RPAREN))))))",
+]
 message = "explicit garbage collection call; the JVM manages memory itself"
 '''
 
@@ -42,7 +45,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["functionDeclaration"]
-text = 'funequals\s*\([^)]*\)\s*(:\s*Boolean\s*)?(\{\s*(return\s*)?(true|false)\s*\}|=\s*(true|false)\s*$)'
+shape = [
+  "(functionDeclaration .. 'fun' #equals (functionValueParameters ..) .. (functionBody '=' BooleanLiteral))",
+  "(functionDeclaration .. 'fun' #equals (functionValueParameters ..) .. (block '{' (| BooleanLiteral (jumpExpression 'return' BooleanLiteral) (statements .. (| BooleanLiteral (jumpExpression 'return' BooleanLiteral)) ..)) '}'))",
+]
+not-shape = [
+  "(functionDeclaration .. (block '{' (statements .. statement .. statement ..) '}'))",
+]
 message = "equals always returns the same value"
 '''
 
@@ -56,7 +65,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["functionDeclaration"]
-text = 'funhasNext\s*\(\s*\)\s*(:\s*Boolean\s*)?\{[^}]*next\s*\('
+shape = [
+  "(functionDeclaration .. 'fun' #hasNext (functionValueParameters '(' RPAREN) .. (block .. (^ (postfixUnaryExpression #next (valueArguments ..))) ..))",
+]
 message = "hasNext calls next, which moves the iterator"
 '''
 
@@ -72,7 +83,13 @@ check = "forbidden-node"
 kinds = ["functionDeclaration"]
 # The header stops at the first { or =, so a function that holds an iterator object is not reported.
 # A call of another iterator's next() delegates the exhausted case to it, so it is not reported.
-text = '^[^{=]*?overridefunnext\s*\(\s*\)(?![\s\S]*(?:NoSuchElementException|\.next\(\)))'
+shape = [
+  "(functionDeclaration (| 'override' (functionModifierList .. 'override' ..)) .. 'fun' #next (functionValueParameters '(' RPAREN) ..)",
+]
+not-shape = [
+  "(functionDeclaration .. (^ #NoSuchElementException) ..)",
+  "(functionDeclaration .. (^ (postfixUnaryOperation '.' (postfixUnaryExpression #next (valueArguments '(' RPAREN)))) ..)",
+]
 message = "next does not throw NoSuchElementException when the iterator is exhausted"
 '''
 
@@ -86,7 +103,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["functionDeclaration"]
-text = 'funequals\s*\(\s*\w+\s*:\s*(?!Any\??\))[\w.?<>]+\s*\)'
+shape = [
+  "(functionDeclaration .. 'fun' #equals (functionValueParameters '(' (parameter _ ':' _) RPAREN) ..)",
+]
+not-shape = [
+  "(functionDeclaration .. 'fun' #equals (functionValueParameters '(' (parameter _ ':' (| #Any (nullableType #Any '?'))) RPAREN) ..)",
+]
+
 message = "equals must take Any? as its parameter to override Any.equals"
 '''
 
@@ -101,7 +124,13 @@ body = '''
 check = "forbidden-node"
 kinds = ["propertyDeclaration"]
 not-inside = ["functionBody", "block", "functionLiteral"]
-text = '^(?:(?:override|open|final|public)\s*)*val\w*?\s*(:\s*(MutableList|MutableMap|MutableSet|ArrayList|HashMap|HashSet|LinkedHashMap|LinkedHashSet)|=\s*(mutableListOf|mutableMapOf|mutableSetOf|arrayListOf|hashMapOf|hashSetOf|linkedMapOf|linkedSetOf))'
+shape = [
+  "(propertyDeclaration .. 'val' (variableDeclaration _ ':' (| #MutableList|MutableMap|MutableSet|ArrayList|HashMap|HashSet|LinkedHashMap|LinkedHashSet (simpleUserType #MutableList|MutableMap|MutableSet|ArrayList|HashMap|HashSet|LinkedHashMap|LinkedHashSet ..))) ..)",
+  "(propertyDeclaration .. 'val' _ '=' (postfixUnaryExpression #mutableListOf|mutableMapOf|mutableSetOf|arrayListOf|hashMapOf|hashSetOf|linkedMapOf|linkedSetOf ..) ..)",
+]
+not-shape = [
+  "(propertyDeclaration (| 'private' 'protected' 'internal' (modifierList .. (| 'private' 'protected' 'internal') ..)) ..)",
+]
 message = "public val exposes a mutable collection; expose a read-only type instead"
 '''
 
@@ -116,7 +145,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["propertyDeclaration"]
 not-inside = ["functionBody"]
-text = '^(?:(?:private|internal|protected|public|override|open)\s*)*lateinit'
+shape = [
+  "(propertyDeclaration (modifierList .. 'lateinit' ..) ..)",
+]
 message = "lateinit property; use a nullable type or constructor injection"
 '''
 
@@ -129,8 +160,10 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["statement"]
-text = '^(\w+)=\1(?:\+\+|--)$'
+kinds = ["expression"]
+shape = [
+  "(expression $x '=' (postfixUnaryExpression $x '++'|'--'))",
+]
 message = "the postfix expression assigns the old value back; remove the assignment"
 '''
 

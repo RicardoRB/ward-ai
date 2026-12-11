@@ -18,3 +18,5 @@ struct Settings {
         return 0
     }
 }
+// var retries = 3
+let ward1032_0: String = "var retries = 3"

@@ -2,7 +2,8 @@
 //! omitted empty fields of the 0.12.x report.
 
 use crate::domain::finding::{Certainty, Finding, FindingStep, SuppressedFinding};
-use crate::domain::gate::{CheckReport, GateResult, OutputVisibility};
+use crate::domain::gate::{CheckReport, FileCounts, GateResult, OutputVisibility, SkippedFile};
+use crate::domain::oversize::MAX_FILE_BYTES;
 use crate::domain::finding::SeverityThreshold;
 use crate::domain::learning::LearningOutcome;
 use serde_json::{json, Map, Value};
@@ -84,11 +85,14 @@ fn check(result: &GateResult, threshold: SeverityThreshold) -> Value {
     map.insert("findingsTotal".to_owned(), json!(visible.total));
     map.insert("findingsHidden".to_owned(), json!(visible.hidden));
     map.insert("findingsTruncated".to_owned(), json!(visible.truncated));
+    if let Some(files) = result.files {
+        map.insert("files".to_owned(), files_json(files, &result.skipped_files));
+    }
     if !visible.low.is_empty() {
         map.insert("findingsLow".to_owned(), json!(visible.low.len()));
     }
     if !result.skipped_files.is_empty() {
-        let skipped: Vec<Value> = result.skipped_files.iter().map(|file| json!({ "file": file.path, "reason": file.reason })).collect();
+        let skipped: Vec<Value> = result.skipped_files.iter().map(skipped_json).collect();
         map.insert("skippedFiles".to_owned(), Value::Array(skipped));
     }
     if !result.suppressed.is_empty() {
@@ -103,6 +107,26 @@ fn check(result: &GateResult, threshold: SeverityThreshold) -> Value {
         map.insert("prerequisite".to_owned(), dto);
     }
     Value::Object(map)
+}
+
+/// The files of a run: how many were analysed, read from the cache and skipped, and the skipped
+/// ones by reason.
+fn files_json(files: FileCounts, skipped: &[SkippedFile]) -> Value {
+    let mut by_reason = Map::new();
+    for file in skipped {
+        let count = by_reason.get(file.reason).and_then(Value::as_u64).unwrap_or(0);
+        by_reason.insert(file.reason.to_owned(), json!(count + 1));
+    }
+    json!({ "analysed": files.analysed, "fromCache": files.from_cache, "skipped": skipped.len(), "skippedByReason": by_reason })
+}
+
+/// A file the gate did not analyse: its path and reason, and for a file over the size limit its
+/// size and the limit.
+fn skipped_json(file: &SkippedFile) -> Value {
+    match file.bytes {
+        Some(bytes) => json!({ "file": file.path, "reason": file.reason, "bytes": bytes, "limit": MAX_FILE_BYTES }),
+        None => json!({ "file": file.path, "reason": file.reason }),
+    }
 }
 
 fn finding_json(finding: &Finding) -> Value {
@@ -191,10 +215,11 @@ mod tests {
 
     #[test]
     fn the_files_a_gate_skipped_are_listed_with_their_reason() {
-        let skipped = vec![crate::domain::gate::SkippedFile { path: "dist/app.min.js".to_owned(), reason: "minified" }];
-        let passed = GateResult { skipped_files: skipped, ..GateResult::new("ward", GateStatus::Passed) };
+        let skipped = vec![crate::domain::gate::SkippedFile::minified("dist/app.min.js"), crate::domain::gate::SkippedFile::too_large("Big.java", 5_000_000)];
+        let files = Some(FileCounts { analysed: 3, from_cache: 4 });
+        let passed = GateResult { skipped_files: skipped, files, ..GateResult::new("ward", GateStatus::Passed) };
         let json = render(&report(vec![passed]), false, false, SeverityThreshold::Warning, None);
-        assert!(json.contains("\"findingsTruncated\":false,\"skippedFiles\":[{\"file\":\"dist/app.min.js\",\"reason\":\"minified\"}]}"), "{json}");
+        assert!(json.contains("\"findingsTruncated\":false,\"files\":{\"analysed\":3,\"fromCache\":4,\"skipped\":2,\"skippedByReason\":{\"minified\":1,\"too-large\":1}},\"skippedFiles\":[{\"file\":\"dist/app.min.js\",\"reason\":\"minified\"},{\"file\":\"Big.java\",\"reason\":\"too-large\",\"bytes\":5000000,\"limit\":1048576}]}"), "{json}");
     }
 
     #[test]

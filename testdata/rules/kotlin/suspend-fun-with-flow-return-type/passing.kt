@@ -14,3 +14,5 @@ suspend fun Flow<Int>.sum(): Int = 0
 suspend fun <T> first(source: Flow<T>, other: Flow<T>): T? = null
 
 suspend fun lambdas(block: () -> Flow<Int>): Int = 0
+// suspend fun numbers(): Flow<Int> = flowOf(1, 2)
+val ward1032_0 = "suspend fun numbers(): Flow<Int> = flowOf(1, 2)"

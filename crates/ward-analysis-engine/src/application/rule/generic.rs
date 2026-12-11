@@ -5,13 +5,15 @@ use crate::domain::check::{
     Sources,
 };
 use crate::domain::regex::JavaRegex;
+use ward_analysis_api::domain::ir::Certainty;
 
 /// The id of the check.
 pub const FORBIDDEN_NODE: &str = "forbidden-node";
 
 /// The keys every generic kind accepts: the node kinds, the shared filters and the message.
-const SHARED: [&str; 8] = [
+const SHARED: [&str; 9] = [
     "check",
+    "certainty",
     "kinds",
     "message",
     "modifiers",
@@ -72,11 +74,15 @@ pub fn forbidden_node(
             )),
         ));
     }
+    let certainty = body.string_or("certainty", "high")?;
+    let certainty = Certainty::by_key(&certainty)
+        .ok_or_else(|| BodyError::Invalid(format!("certainty must be high or low, not {certainty}")))?;
     Ok(ForbiddenNodeCheck::new(
         filter(body, table)?,
         condition(body)?,
         body.required("message")?,
-    ))
+    )
+    .with_certainty(certainty))
 }
 
 pub fn filter(body: &RuleBody, table: ModifierTable) -> Result<NodeFilter, BodyError> {
