@@ -12,3 +12,8 @@ export function guard(list, target) {
   ;(target)[key] = list.length
   ;[list.length, 2].forEach(() => undefined)
 }
+
+const first = 1
+;['a', 'b'].forEach((item) => item)
+const second = 2
+;(() => second)()

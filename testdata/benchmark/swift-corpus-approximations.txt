@@ -4,3 +4,4 @@ ward:swift/implicitly-unwrapped-optional | alamofire/Example/Source/MasterViewCo
 ward:swift/local-final-variable-name | alamofire/Tests/WebSocketTests.swift:210 | the name is a keyword quoted with backticks and is plain lower case | #1031
 ward:swift/magic-number | alamofire/Tests/UploadTests.swift:258 | the literal 1.0 is the value 1, which the rule leaves alone | #1031
 ward:swift/overload-methods-declaration-order | alamofire/Source/Core/Session.swift:336 | the reported line is a type declaration, not a method | #1031
+ward:swift/simplify-boolean-expression | alamofire/Source/Features/ResponseSerialization.swift:149 | the operands are calls whose result type, an optional Bool, the syntax does not show | #1031

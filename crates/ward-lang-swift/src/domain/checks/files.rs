@@ -1,5 +1,5 @@
 //! Checks of what a file declares and of how a statement or a call is laid out over its lines.
-use super::trees::{child, compact, descendants, has_token, leaves};
+use super::trees::{child, compact, descendants, end_line, has_token, leaves};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
@@ -83,8 +83,8 @@ pub fn vertical_parameter_alignment_on_call(root: &SyntaxNode) -> Vec<Span> {
             continue;
         };
         for pair in arguments.windows(2) {
-            let (previous, argument) = (pair[0].span, pair[1].span);
-            if argument.start_line() != previous.end_line() && argument.start_column() != first {
+            let (previous, argument) = (end_line(pair[0]), pair[1].span);
+            if argument.start_line() != previous && argument.start_column() != first {
                 found.push(argument);
             }
         }
@@ -138,21 +138,39 @@ fn declared_name(declaration: &SyntaxNode) -> Option<String> {
     Some(compact(node))
 }
 
-/// `swift-no-grouping-extension`: an extension of a type that the same file declares.
+/// `swift-no-grouping-extension`: an extension of a type that the same file declares. An extension
+/// that adds a conformance or has a `where` clause is not grouping, an extension of a protocol is
+/// the only way to give it a default implementation, and an extension of a struct that holds only
+/// initializers keeps the memberwise initializer of the struct.
 #[must_use]
 pub fn no_grouping_extension(root: &SyntaxNode) -> Vec<Span> {
     let declarations = top_declarations(root);
-    let names: BTreeSet<String> = declarations
-        .iter()
-        .filter(|declaration| TYPE_KINDS.contains(&declaration.kind.as_str()))
-        .filter_map(|declaration| declared_name(declaration))
-        .collect();
+    let names = |kinds: &[&str]| -> BTreeSet<String> {
+        declarations
+            .iter()
+            .filter(|declaration| kinds.contains(&declaration.kind.as_str()))
+            .filter_map(|declaration| declared_name(declaration))
+            .collect()
+    };
+    let grouped = names(&["class_declaration", "struct_declaration", "enum_declaration"]);
+    let structs = names(&["struct_declaration"]);
     declarations
         .into_iter()
         .filter(|declaration| declaration.kind == "extension_declaration")
-        .filter(|extension| declared_name(extension).is_some_and(|name| names.contains(&name)))
+        .filter(|extension| child(extension, "type_inheritance_clause").is_none() && child(extension, "generic_where_clause").is_none())
+        .filter(|extension| declared_name(extension).is_some_and(|name| grouped.contains(&name) && !(structs.contains(&name) && only_initializers(extension))))
         .map(|extension| extension.span)
         .collect()
+}
+
+/// Whether every member of the extension is an initializer.
+fn only_initializers(extension: &SyntaxNode) -> bool {
+    let Some(body) = child(extension, "extension_body") else {
+        return false;
+    };
+    let members: Vec<&SyntaxNode> = body.children.iter().filter(|part| part.kind == "extension_member").collect();
+    !members.is_empty()
+        && members.iter().all(|member| member.children.iter().filter(|part| part.kind == "declaration").all(|declaration| child(declaration, "initializer_declaration").is_some()))
 }
 
 /// `swift-convenience-type`: a struct or class with no supertype whose members are all static.

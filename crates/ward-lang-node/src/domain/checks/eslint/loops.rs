@@ -1,7 +1,7 @@
 //! The eslint checks of loops: an await in a loop body and a loop that cannot run twice.
 
 use super::tree::{NESTED_BODIES, child_of};
-use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -35,20 +35,21 @@ fn repeats(node: &SyntaxNode, index: usize) -> bool {
 #[derive(Debug, Clone)]
 pub struct AwaitInLoopCheck {
     message: String,
+    certainty: Certainty,
 }
 
 impl AwaitInLoopCheck {
     /// The check.
     #[must_use]
-    pub const fn new(message: String) -> Self {
-        Self { message }
+    pub const fn new(message: String, certainty: Certainty) -> Self {
+        Self { message, certainty }
     }
 
     fn collect(&self, node: &SyntaxNode, in_loop: bool, matches: &mut Vec<RuleMatch>) {
         let awaiting = node.kind == SINGLE
             && node.children.first().is_some_and(|first| first.kind == "'await'");
         if in_loop && awaiting {
-            matches.push(RuleMatch::at(node.span, self.message.clone()));
+            matches.push(RuleMatch::at(node.span, self.message.clone()).with_certainty(self.certainty));
         }
         let nested = NESTED_BODIES.contains(&node.kind.as_str());
         for (index, child) in node.children.iter().enumerate() {

@@ -631,6 +631,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["identifier"]
+not-parent-shape = ["(singleExpression ..)"]
 every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod"]
 every-ancestor-not-shape = [
   "(formalParameterArg ..)",
@@ -655,6 +656,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["identifier"]
+not-parent-shape = ["(singleExpression ..)"]
 every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod"]
 every-ancestor-not-shape = [
   "(formalParameterArg ..)",
@@ -1005,7 +1007,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["propertyAssignment"]
 shape = [
-  "(propertyAssignment (propertyName $k) ':' $k)",
+  "(propertyAssignment (propertyName $k:Identifier) ':' $k:Identifier)",
 ]
 not-shape = [
   "(propertyAssignment (propertyName StringLiteral|numericLiteral) ..)",

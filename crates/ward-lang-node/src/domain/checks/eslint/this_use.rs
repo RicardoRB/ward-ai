@@ -51,7 +51,7 @@ impl ClassMethodsUseThisCheck {
         let inner = child_of(element, "propertyMemberDeclaration").or_else(|| child_of(element, "methodDefinition"))?;
         let base = child_of(inner, "propertyMemberBase");
         let is_static = base.is_some_and(|base| has_child(base, "'static'"))
-            || element.children.iter().any(|child| child.kind == "identifier" && leaf_text(child) == "static");
+            || element.children.iter().any(|child| child.kind == "'static'" || (child.kind == "identifier" && leaf_text(child) == "static"));
         let constructor = child_of(inner, "classElementName").is_some_and(|name| leaf_text(name) == "constructor");
         if is_static || constructor || base.is_some_and(|base| has_child(base, "overrideModifier")) {
             return None;

@@ -326,19 +326,13 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["elementList"]
-parent-path = "arrayLiteral>singleExpression"
-not-parent-path = "arrayLiteral>singleExpression>arrayElement>elementList>arrayLiteral>variableDeclaration"
-every-ancestor-kinds = ["assignable", "bindingPattern"]
-every-ancestor-not-shape = [
-  "(assignable ..)",
-  "(bindingPattern ..)",
-]
+kinds = ["singleExpression"]
 shape = [
-  "(elementList ',' ..)",
-  "(elementList .. ',' ',' ..)",
-  "(elementList .. (arrayElement _ ',') ',' ..)",
+  "(singleExpression (arrayLiteral '[' (elementList ',' ..) ']'))",
+  "(singleExpression (arrayLiteral '[' (elementList .. ',' ',' ..) ']'))",
+  "(singleExpression (arrayLiteral '[' (elementList .. (arrayElement _ ',') ',' ..) ']'))",
 ]
+not-parent-shape = ["(singleExpression (singleExpression (arrayLiteral ..)) '=' _)"]
 message = "unexpected comma in middle of array"
 '''
 

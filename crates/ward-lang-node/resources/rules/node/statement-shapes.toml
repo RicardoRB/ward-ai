@@ -103,6 +103,8 @@ shape = [
   "(singleExpression '!' BooleanLiteral)",
   "(singleExpression (singleExpression '!' _) '&&'|'||' BooleanLiteral)",
   "(singleExpression (singleExpression _ '=='|'==='|'!='|'!=='|'<'|'>'|'<='|'>='|'instanceof'|'in' _) '&&'|'||' BooleanLiteral)",
+  "(singleExpression _ '&&' BooleanLiteral/false/)",
+  "(singleExpression _ '||' BooleanLiteral/true/)",
   "(singleExpression BooleanLiteral '&&'|'||' _)",
 ]
 message = "drop the boolean literal from the expression"

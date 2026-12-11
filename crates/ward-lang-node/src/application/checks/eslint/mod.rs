@@ -1,5 +1,6 @@
 //! The factories of the eslint checks.
 
+use ward_analysis_api::domain::ir::Certainty;
 use crate::domain::checks::eslint::accessors::{AccessorPairsCheck, GroupedAccessorPairsCheck};
 use crate::domain::checks::eslint::caught::{CaughtErrorMessages, PreserveCaughtErrorCheck};
 use crate::domain::checks::eslint::empty::EmptyFunctionCheck;
@@ -30,6 +31,17 @@ fn message_only<C: RuleCheck + 'static>(build: fn(String) -> C) -> CheckFactory 
     CheckFactory::new(move |body: &RuleBody| {
         Ok(BuiltCheck::Unit(Box::new(build(body.required(MESSAGE)?))))
     })
+}
+
+/// The await-in-loop check; `certainty = "low"` reports it as a guess, because whether the calls
+/// are independent is not in the syntax.
+fn await_in_loop(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let certainty = match body.string_or("certainty", "high")?.as_str() {
+        "high" => Certainty::High,
+        "low" => Certainty::Low,
+        other => return Err(BodyError::Invalid(format!("certainty must be high or low, not {other}"))),
+    };
+    unit(AwaitInLoopCheck::new(body.required(MESSAGE)?, certainty))
 }
 
 fn unit(check: impl RuleCheck + 'static) -> Result<BuiltCheck, BodyError> {
@@ -153,7 +165,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ),
         (
             "node-no-await-in-loop".to_owned(),
-            message_only(AwaitInLoopCheck::new),
+            CheckFactory::new(await_in_loop),
         ),
         (
             "node-no-unreachable-loop".to_owned(),

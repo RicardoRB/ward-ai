@@ -3,3 +3,10 @@ func place(in bounds: CGRect, for task: URLSessionTask) {}
 struct Sales {
     static func < (lhs: URLSales, rhs: URLSales) -> Bool { true }
 }
+let testDirectoryURL = 1
+let groupID = 1
+func updateUIViewController() {}
+let userURLString = 1
+let onHTTPResponse = 1
+let retryableHTTPMethods = 1
+struct JSONEncoding {}

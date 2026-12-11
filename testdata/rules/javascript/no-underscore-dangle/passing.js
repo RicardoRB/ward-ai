@@ -12,3 +12,8 @@ function toPath(_path) {
   return _path.map((seg) => seg.trim());
 }
 const single = _only => _only + 1;
+
+// A plain read of a name declared elsewhere is not a declaration or a member name.
+function readOnly(count) {
+  return _hidden + count;
+}

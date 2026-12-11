@@ -227,7 +227,12 @@ fn corpus_gives_the_committed_report(corpus: &Corpus) {
     report.extend(rules.iter().map(|rule| rule_line(rule, &found, &low, &labels)));
     let committed: Vec<String> = benchmark(&format!("{}-report.txt", corpus.prefix)).lines().filter(|line| !line.starts_with('#')).map(str::to_owned).collect();
     fs::write(repository().join(format!("target/{}-report.txt", corpus.prefix)), report.join("\n") + "\n").expect("write the report");
-    let key = |line: &str| line.split(" | ").next().unwrap_or_default().to_owned();
+    // a security row is `security | <rule> | ...`: the rule names it, the first field is the same for all
+    let key = |line: &str| {
+        let mut fields = line.split(" | ");
+        let first = fields.next().unwrap_or_default();
+        if first == "security" { format!("{first} | {}", fields.next().unwrap_or_default()) } else { first.to_owned() }
+    };
     let theirs: BTreeMap<String, &String> = committed.iter().map(|line| (key(line), line)).collect();
     let differing: Vec<String> = report
         .iter()

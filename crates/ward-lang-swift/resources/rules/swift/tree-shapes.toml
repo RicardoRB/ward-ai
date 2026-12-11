@@ -194,12 +194,13 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
+presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
 shape = [
-  "(postfix_expression #XCTAssertEqual|XCTAssertNotEqual (function_call_argument_clause '(' (function_call_argument_list _ ',' (function_call_argument boolean_literal|nil_literal) ..) ..))",
-  "(postfix_expression #XCTAssertEqual|XCTAssertNotEqual (function_call_argument_clause '(' (function_call_argument_list (function_call_argument boolean_literal|nil_literal) ',' ..) ..))",
+  "(postfix_expression #XCTAssertEqual|XCTAssertNotEqual (function_call_argument_clause '(' (function_call_argument_list (& function_call_argument (! (^ (postfix_operator '?')))) ',' (function_call_argument boolean_literal|nil_literal) ..) ..))",
+  "(postfix_expression #XCTAssertEqual|XCTAssertNotEqual (function_call_argument_clause '(' (function_call_argument_list (function_call_argument boolean_literal|nil_literal) ',' (& function_call_argument (! (^ (postfix_operator '?')))) ..) ..))",
 ]
 message = "use XCTAssertTrue, XCTAssertFalse, XCTAssertNil or XCTAssertNotNil instead of comparing with a literal"
 '''

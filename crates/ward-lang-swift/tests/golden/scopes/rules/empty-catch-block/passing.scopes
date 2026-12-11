@@ -3,6 +3,7 @@ module
   function load @3:6
   constant ward1032_0 @11:5
   constant ward1032Block @26:5
+  function tolerate @41:6
   function @1:1
     block @1:19
   function @3:1
@@ -11,6 +12,16 @@ module
       block @6:7
         constant error @6:17
         block @6:23
+  function @41:1
+    block @41:17
+      block @42:8
+      block @44:7
+        parameter error @44:7
+        block @44:13
+      block @47:8
+      block @49:7
+        constant error @49:17
+        block @49:23
 references
   5:13 run read -> module function run @1:6
   6:17 error write -> block constant error @6:17
@@ -18,3 +29,6 @@ references
   7:15 error read -> block constant error @6:17
   11:5 ward1032_0 write -> module constant ward1032_0 @11:5
   26:5 ward1032Block write -> module constant ward1032Block @26:5
+  43:13 run read -> module function run @1:6
+  48:13 run read -> module function run @1:6
+  49:17 error write -> block constant error @49:17

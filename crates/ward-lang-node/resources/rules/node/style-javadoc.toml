@@ -146,7 +146,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = '^/\*\*(?:(?!\n[ \t]*\*[ \t]*@)[\s\S])*?\n[ \t]*\*[ \t]*[^\s*@][^\n]*\n[ \t]*\*[ \t]*@[a-zA-Z]'
+pattern = '^(?:(?!\n[ \t]*\*[ \t]*@)[\s\S])*?\n[ \t]*\*[ \t]*[^\s*@][^\n]*\n[ \t]*\*[ \t]*@[a-zA-Z]'
 message = "block tags must follow an empty line"
 '''
 
@@ -255,6 +255,7 @@ category = "docs"
 presets = ["standard", "strict"]
 body = '''
 check = "node-javadoc-position"
+low-outside-body = true
 message = "javadoc comment is not placed before a declaration"
 '''
 
