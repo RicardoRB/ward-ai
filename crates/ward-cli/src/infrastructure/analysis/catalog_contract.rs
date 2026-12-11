@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 43] = [
+const OPT_IN_ONLY: [&str; 41] = [
     // a Spring Boot main is the entry point of the application, which a leftover main cannot be told from
     "ward:java/uncommented-main",
     // the value read in a nested conditional is not seen as read; opt in until the flow reads it (#1031)
@@ -65,8 +65,6 @@ const OPT_IN_ONLY: [&str; 43] = [
     "ward:rust/multiple-inherent-impl",
     "ward:rust/single-use-lifetimes",
     // below the precision of its preset on the pinned corpora, and no root-cause fix yet (#1031)
-    "ward:csharp/cleartext-url",
-    "ward:csharp/untrusted-deserialization",
     "ward:swift/abbreviation-as-word-in-name",
     "ward:swift/accessibility-label-for-image",
     "ward:swift/empty-catch-block",

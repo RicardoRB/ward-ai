@@ -6,7 +6,7 @@
 # Regenerate: ./mvnw -pl ward-cli -am -Dtest=CSharpCorpusSmokeTest -Dward.corpus.csharp=<dir> -Djacoco.skip=true -Dward.benchmark.write=true -Dsurefire.failIfNoSpecifiedTests=false test
 newtonsoft-json | files 944 | not analysed 0
 eshop | files 547 | not analysed 0
-rules 154 | not run (need type facts) 0 | findings 27417
+rules 154 | not run (need type facts) 0 | findings 27281
 ward:csharp/access-modifier-declared | findings 79
 ward:csharp/accessible-field-name-pascal-case | findings 135
 ward:csharp/alias-using-last | findings 4
@@ -21,7 +21,7 @@ ward:csharp/cdk-public-bucket | findings 0
 ward:csharp/cdk-unencrypted-storage | findings 0
 ward:csharp/cdk-wildcard-iam-policy | findings 0
 ward:csharp/cleartext-transport | findings 3
-ward:csharp/cleartext-url | findings 91
+ward:csharp/cleartext-url | findings 5
 ward:csharp/code-injection | findings 0
 ward:csharp/combined-field-declaration | findings 0
 ward:csharp/command-injection | findings 0
@@ -144,7 +144,7 @@ ward:csharp/type-parameter-name-prefix | findings 15
 ward:csharp/unauthenticated-cbc | findings 0
 ward:csharp/unsafe-framework-trust | findings 0
 ward:csharp/unsafe-reflection | findings 0
-ward:csharp/untrusted-deserialization | findings 104
+ward:csharp/untrusted-deserialization | findings 54
 ward:csharp/untrusted-redirect | findings 0
 ward:csharp/using-alias-alphabetical | findings 1
 ward:csharp/using-namespace-alphabetical | findings 378

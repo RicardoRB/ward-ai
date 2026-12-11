@@ -26,7 +26,14 @@ const KEYWORDS: [&str; 14] = [
     "super",
 ];
 /// The node kinds that are functions, the scope of `scope-text`.
-const FUNCTIONS: [&str; 4] = ["funcdef", "methodDeclaration", "constructorDeclaration", "functionBody"];
+const FUNCTIONS: [&str; 6] = [
+    "funcdef",
+    "methodDeclaration",
+    "constructorDeclaration",
+    "functionBody",
+    "method_declaration",
+    "constructor_declaration",
+];
 const NAME_PLACEHOLDER: &str = "%name%";
 
 /// An ancestor that stands directly in the body of a declaration of kind `in_kind` passes when its
