@@ -126,7 +126,6 @@ language = "csharp"
 capability = "SYNTAX"
 severity = "warning"
 category = "security"
-presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
