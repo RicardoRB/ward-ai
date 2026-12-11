@@ -441,6 +441,53 @@ pub(super) mod tests {
         }
     }
 
+    /// A call of a method of the related class `lib`.
+    fn lib(name: &str) -> FlowSite {
+        FlowSite { receiver_type: Some("lib".to_owned()), ..site(FlowSiteKind::Call, name, "lib") }
+    }
+
+    /// A chain of `count` files, each a method that passes its parameter to a sink and calls the
+    /// next file's: the closure of a file is the files after it, so every closure differs.
+    fn chain(count: usize) -> Vec<ControlFlowGraph> {
+        (0..count)
+            .map(|at| {
+                let mut sites = vec![call("exec")];
+                sites.extend((at + 1 < count).then(|| lib(&format!("g{}", at + 1))));
+                graph(&format!("lib#g{at}(1)"), sites, vec![access("p", AccessKind::Parameter), access("p", AccessKind::Read)])
+            })
+            .collect()
+    }
+
+    /// The entries that the effective specifications of the files of a chain hold, summed.
+    fn stored_in(chain: &[ControlFlowGraph], alone: bool) -> usize {
+        let spec = TaintSpec::new(vec![entry("load", Vec::new())], vec![entry("exec", vec![0])], Vec::new(), Vec::new());
+        let project = ProjectSummaries::of(chain, &spec);
+        (0..chain.len())
+            .map(|at| {
+                let related = RelatedGraphs::new(chain[at + 1..].to_vec());
+                let own = &chain[at..=at];
+                let prepared = if alone {
+                    prepare_alone(own, &related, Some(&project), &spec, true)
+                } else {
+                    prepare_shared(own, &related, &FileShared::default(), Some(&project), &spec, true)
+                };
+                prepared.1.stored()
+            })
+            .sum()
+    }
+
+    /// The derived entries of the methods a file reads from the project are shared, so what a file
+    /// stores does not grow with its closure; building them per file (as `prepare_alone` does)
+    /// grows with the square of the chain.
+    #[test]
+    fn the_entries_a_file_stores_do_not_grow_with_the_closure_of_a_chain() {
+        let sizes = [100, 200, 400];
+        let alone: Vec<usize> = sizes.iter().map(|size| stored_in(&chain(*size), true)).collect();
+        let shared: Vec<usize> = sizes.iter().map(|size| stored_in(&chain(*size), false)).collect();
+        assert!(alone[2] > alone[0] * 12, "the per-file build is quadratic, the measure sees it: {alone:?}");
+        assert!(shared[2] <= shared[0] * 5, "the shared build is linear in the files: {shared:?}");
+    }
+
     #[test]
     fn a_call_that_names_a_reached_method_by_its_class_is_followed() {
         let (own, related) = file();

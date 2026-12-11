@@ -122,6 +122,12 @@ impl Overlay {
         }
     }
 
+    #[cfg(test)]
+    /// How many entries the overlay holds itself, not read from the base.
+    pub(super) fn own_len(&self) -> usize {
+        self.layer.iter().map(Vec::len).sum::<usize>() + self.last.len()
+    }
+
     /// Adds source entries after all the others.
     pub(super) fn add_last(&mut self, sources: impl IntoIterator<Item = TaintEntry>) {
         self.last.extend(sources);
@@ -136,6 +142,7 @@ impl Overlay {
         Matches { site, side, members: &self.members, layer, base_next: None, layer_next: None, last }
     }
 
+    #[cfg(any(test, feature = "verify-shared"))]
     /// The entries of one list in its order.
     pub(super) fn entries(&self, entries: Entries) -> Vec<&TaintEntry> {
         let at = entries as usize;
