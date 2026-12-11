@@ -14,5 +14,13 @@
       "args": [],
       "array": 0
     }
+  },
+  "38:10-38:10": {
+    "type": {
+      "name": "any",
+      "primitive": false,
+      "args": [],
+      "array": 0
+    }
   }
 }

@@ -188,6 +188,10 @@ shape = [
   "(variableStatement (varModifier 'let'|'var') (variableDeclarationList .. (variableDeclaration .. '=' 'undefined') ..) ..)",
   "(returnStatement 'return' 'undefined' ..)",
 ]
+scope-shape-for = ["returnStatement"]
+not-scope-shape = [
+  "(^ (& (returnStatement 'return' expressionSequence ..) (! (returnStatement 'return' 'undefined' ..))))",
+]
 message = "undefined is the default; leave the value out"
 '''
 
@@ -204,6 +208,10 @@ kinds = ["variableDeclarationList", "returnStatement"]
 shape = [
   "(variableDeclarationList (varModifier 'var'|NonStrictLet) .. (variableDeclaration .. '=' #undefined) ..)",
   "(returnStatement 'return' #undefined ..)",
+]
+scope-shape-for = ["returnStatement"]
+not-scope-shape = [
+  "(^ (& (returnStatement 'return' expressionSequence ..) (! (returnStatement 'return' #undefined ..))))",
 ]
 message = "undefined is the default; leave the value out"
 '''

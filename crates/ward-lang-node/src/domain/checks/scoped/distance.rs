@@ -1,19 +1,22 @@
-//! The check of variables declared far from their first read.
+//! The check of variables declared far from their first use, a read or an assignment, as in
+//! Checkstyle: a variable that the next statement assigns is used there.
 
 use super::support::{ViewedCheck, fill, holds_offset, sort_by_start};
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
-use ward_analysis_api::domain::scope::{
-    Binding, BindingKind, ReferenceAccess, ScopeKind, UnitScopes,
-};
+use ward_analysis_api::domain::scope::{Binding, BindingKind, ScopeKind, UnitScopes};
 use ward_analysis_engine::domain::check::ScopeView;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const WRAPPERS: [&str; 4] = ["statements", "statements_impl", "stmt", "statementList"];
 
-/// The children of a node, with the statement-list wrappers replaced by the statements they hold.
+/// The children of a node, with the statement-list wrappers replaced by the statements they hold;
+/// a comment is not a statement.
 fn items(node: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut found = Vec::new();
     for child in &node.children {
+        if child.kind == "comment" {
+            continue;
+        }
         if WRAPPERS.contains(&child.kind.as_str()) {
             found.extend(items(child));
         } else {
@@ -48,12 +51,12 @@ fn first_use(binding: &Binding, scopes: &UnitScopes) -> Option<Span> {
     scopes
         .uses_of(binding)
         .iter()
-        .filter(|usage| usage.access != ReferenceAccess::Write)
         .map(|usage| usage.span)
+        .filter(|usage| usage.start_offset() != binding.declaration.start_offset())
         .min_by_key(Span::start_offset)
 }
 
-/// Reports a variable first read more than `max` statements after the one that declares it;
+/// Reports a variable first used more than `max` statements after the one that declares it;
 /// `{value}` in the message is the name and `{max}` the limit.
 #[derive(Debug, Clone)]
 pub struct VariableDistanceCheck {

@@ -4,87 +4,87 @@
 # A finding is true (tp), false (fp) or undetermined (un), as read from the code at its line; the labels are in juice-shop-labels.txt and the categories in juice-shop-categories.txt.
 # Regenerate: ./mvnw -pl ward-cli -am -Dtest=JuiceShopBenchmarkSmokeTest -Dward.benchmark.juice-shop=<dir> -Dward.benchmark.write=true -Dsurefire.failIfNoSpecifiedTests=false test
 files 679 | not analysed (syntax errors) 30
-ward:javascript/cleartext-transport | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/cookie-broad-scope | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/cookie-missing-http-only | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/cookie-missing-same-site | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/cookie-missing-secure | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/dom-xss | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/ecb-mode | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/hard-coded-secret | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/header-injection | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/insecure-cookie | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/insecure-random | findings 1 | tp 0 | fp 0 | un 1
-ward:javascript/jwt-without-verification | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/log-forging | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/missing-frame-protection | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/no-blank-target | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/no-dangerously-set-inner-html | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/nosql-injection | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/path-traversal | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/permissive-cors | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/prototype-pollution | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/regex-injection | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/script-injection | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/server-side-request-forgery | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/shell-option | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/sql-injection | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/static-iv | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/template-injection | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/tls-verification-disabled | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/unfinished-aead | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/unsafe-framework-trust | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/untrusted-deserialization | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/untrusted-redirect | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/weak-argon2-parameters | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/weak-cipher | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/weak-gcm-tag-length | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/weak-hash | findings 1 | tp 0 | fp 0 | un 1
-ward:javascript/weak-key-size | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/wildcard-post-message | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/xml-external-entities | findings 0 | tp 0 | fp 0 | un 0
-ward:javascript/xss | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/cdk-open-security-group | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/cdk-public-bucket | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/cdk-unencrypted-storage | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/cdk-wildcard-iam-policy | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/cleartext-transport | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/cookie-broad-scope | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/cookie-missing-http-only | findings 2 | tp 2 | fp 0 | un 0
-ward:typescript/cookie-missing-same-site | findings 2 | tp 2 | fp 0 | un 0
-ward:typescript/cookie-missing-secure | findings 2 | tp 2 | fp 0 | un 0
-ward:typescript/dom-xss | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/ecb-mode | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/hard-coded-secret | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/header-injection | findings 1 | tp 1 | fp 0 | un 0
-ward:typescript/insecure-cookie | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/insecure-random | findings 1 | tp 1 | fp 0 | un 0
-ward:typescript/jwt-without-verification | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/log-forging | findings 1 | tp 1 | fp 0 | un 0
-ward:typescript/missing-frame-protection | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/no-blank-target | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/no-dangerously-set-inner-html | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/nosql-injection | findings 4 | tp 4 | fp 0 | un 0
-ward:typescript/path-traversal | findings 4 | tp 4 | fp 0 | un 0
-ward:typescript/permissive-cors | findings 2 | tp 2 | fp 0 | un 0
-ward:typescript/prototype-pollution | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/regex-injection | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/script-injection | findings 1 | tp 1 | fp 0 | un 0
-ward:typescript/server-side-request-forgery | findings 1 | tp 1 | fp 0 | un 0
-ward:typescript/shell-option | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/sql-injection | findings 6 | tp 6 | fp 0 | un 0
-ward:typescript/static-iv | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/template-injection | findings 1 | tp 1 | fp 0 | un 0
-ward:typescript/tls-verification-disabled | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/unfinished-aead | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/unsafe-framework-trust | findings 13 | tp 11 | fp 0 | un 2
-ward:typescript/untrusted-deserialization | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/untrusted-redirect | findings 1 | tp 1 | fp 0 | un 0
-ward:typescript/weak-argon2-parameters | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/weak-cipher | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/weak-gcm-tag-length | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/weak-hash | findings 1 | tp 1 | fp 0 | un 0
-ward:typescript/weak-key-size | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/wildcard-post-message | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/xml-external-entities | findings 0 | tp 0 | fp 0 | un 0
-ward:typescript/xss | findings 3 | tp 2 | fp 1 | un 0
+security | ward:javascript/cleartext-transport | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/cookie-broad-scope | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/cookie-missing-http-only | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/cookie-missing-same-site | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/cookie-missing-secure | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/dom-xss | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/ecb-mode | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/hard-coded-secret | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/header-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/insecure-cookie | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/insecure-random | findings 1 | labelled 1 | tp 0 | fp 0 | un 1 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/jwt-without-verification | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/log-forging | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/missing-frame-protection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/no-blank-target | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/no-dangerously-set-inner-html | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/nosql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/path-traversal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/permissive-cors | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/prototype-pollution | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/regex-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/script-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/server-side-request-forgery | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/shell-option | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/sql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/static-iv | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/template-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/tls-verification-disabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/unfinished-aead | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/unsafe-framework-trust | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/untrusted-deserialization | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/untrusted-redirect | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/weak-argon2-parameters | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/weak-cipher | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/weak-gcm-tag-length | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/weak-hash | findings 1 | labelled 1 | tp 0 | fp 0 | un 1 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/weak-key-size | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/wildcard-post-message | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/xml-external-entities | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/xss | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/cdk-open-security-group | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/cdk-public-bucket | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/cdk-unencrypted-storage | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/cdk-wildcard-iam-policy | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/cleartext-transport | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/cookie-broad-scope | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/cookie-missing-http-only | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/cookie-missing-same-site | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/cookie-missing-secure | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/dom-xss | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/ecb-mode | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/hard-coded-secret | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/header-injection | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/insecure-cookie | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/insecure-random | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/jwt-without-verification | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/log-forging | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/missing-frame-protection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/no-blank-target | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/no-dangerously-set-inner-html | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/nosql-injection | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/path-traversal | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/permissive-cors | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/prototype-pollution | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/regex-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/script-injection | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/server-side-request-forgery | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/shell-option | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/sql-injection | findings 6 | labelled 6 | tp 6 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/static-iv | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/template-injection | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/tls-verification-disabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/unfinished-aead | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/unsafe-framework-trust | findings 13 | labelled 13 | tp 11 | fp 0 | un 2 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/untrusted-deserialization | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/untrusted-redirect | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/weak-argon2-parameters | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/weak-cipher | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/weak-gcm-tag-length | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/weak-hash | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/weak-key-size | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/wildcard-post-message | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/xml-external-entities | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:typescript/xss | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

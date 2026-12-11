@@ -8,3 +8,10 @@ function empty() {
 function other() {
   return undefinedValue;
 }
+
+function pick(list) {
+  if (list.length === 0) {
+    return undefined;
+  }
+  return list[0];
+}

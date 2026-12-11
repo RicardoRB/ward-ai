@@ -46,6 +46,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["block"]
+without-child = ["comment"]
 parent = ["catchProduction"]
 shape = [
   "(block '{' '}')",
@@ -63,6 +64,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["block"]
+without-child = ["comment"]
 parent = ["catchProduction"]
 shape = [
   "(block '{' '}')",

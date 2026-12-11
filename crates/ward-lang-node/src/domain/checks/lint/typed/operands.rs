@@ -3,13 +3,13 @@
 
 use super::{
     ARGUMENTS, EXPRESSION, SEQUENCE, TEMPLATE, TypedFind, ValueKind, children, is_any,
-    is_primitive, type_of, value_kind,
+    is_primitive, is_untyped, type_of, value_kind,
 };
 use crate::domain::checks::lint::text::{
     TYPED_DECLARATION_PARTS, children_of, has_token, is_token, last, nodes_of, text_of,
 };
 use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Certainty, SyntaxNode};
 use ward_analysis_api::domain::types::{TypeRef, UnitTypeFacts};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -299,20 +299,75 @@ fn is_any_value(types: &UnitTypeFacts, node: &SyntaxNode) -> bool {
     type_of(types, node).is_some_and(is_any)
 }
 
-fn returns<'a>(types: &UnitTypeFacts, root: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
-    nodes_of(root, "returnStatement")
-        .into_iter()
-        .flat_map(|statement| children(statement, SEQUENCE))
-        .filter(|value| is_any_value(types, value))
-        .collect()
+/// Whether a function node declares `any` or `unknown` as its return type: its returns are then
+/// intentional, whatever they return.
+fn declares_untyped_return(node: &SyntaxNode) -> bool {
+    let owner = children_of(node, "callSignature").into_iter().next().unwrap_or(node);
+    children_of(owner, "typeAnnotation")
+        .first()
+        .is_some_and(|annotation| matches!(text_of(annotation).replace(':', "").trim(), "any" | "unknown"))
 }
 
-fn arguments<'a>(types: &UnitTypeFacts, root: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
-    nodes_of(root, "argument")
-        .into_iter()
-        .filter_map(|argument| children(argument, EXPRESSION).next())
-        .filter(|value| is_any_value(types, value))
-        .collect()
+fn is_function_node(node: &SyntaxNode) -> bool {
+    matches!(node.kind.as_str(), "arrowFunctionDeclaration" | "anonymousFunction" | "generatorMethod")
+        || !children_of(node, "callSignature").is_empty()
+}
+
+fn collect_returns<'a>(types: &UnitTypeFacts, node: &'a SyntaxNode, exempt: bool, found: &mut Vec<&'a SyntaxNode>) {
+    let exempt = if is_function_node(node) { declares_untyped_return(node) } else { exempt };
+    if node.kind == "returnStatement" && !exempt {
+        found.extend(children(node, SEQUENCE).filter(|value| is_any_value(types, value)));
+    }
+    for child in &node.children {
+        collect_returns(types, child, exempt, found);
+    }
+}
+
+fn returns<'a>(types: &UnitTypeFacts, root: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
+    let mut found = Vec::new();
+    collect_returns(types, root, false, &mut found);
+    found
+}
+
+/// Whether a parameter takes an `any` value safely: it is `any` or `unknown`, or a rest parameter
+/// of `any` or `unknown` elements.
+fn accepts_any(parameter: &TypeRef) -> bool {
+    is_untyped(parameter) || parameter.array_depth == 1 && matches!(parameter.name.as_str(), "any" | "unknown")
+}
+
+/// Whether a callee is `any`, or a member read from an `any` value, which reads as `any` too.
+fn callee_is_any(types: &UnitTypeFacts, node: &SyntaxNode) -> bool {
+    is_any_value(types, node)
+        || matches!(node.children.as_slice(), [object, dot, _] if is_token(Some(dot), ".") && callee_is_any(types, object))
+}
+
+/// The `any` arguments of the calls whose callee has a typed parameter for them: a callee that is
+/// itself `any` has none to violate, and a parameter typed `any` or `unknown` accepts it safely.
+/// An argument is `low` when the callee's signature is not known, as its parameter may take `any`.
+fn arguments<'a>(types: &UnitTypeFacts, root: &'a SyntaxNode) -> Vec<(&'a SyntaxNode, Certainty)> {
+    let mut found = Vec::new();
+    for call in nodes_of(root, EXPRESSION) {
+        let [.., callee, list] = call.children.as_slice() else { continue };
+        if list.kind != ARGUMENTS || callee_is_any(types, callee) {
+            continue;
+        }
+        let values = children(list, "argumentList").flat_map(|list| children(list, "argument")).filter_map(|argument| children(argument, EXPRESSION).next());
+        let loose: Vec<(usize, &SyntaxNode)> = values.enumerate().filter(|(_, value)| is_any_value(types, value)).collect();
+        if loose.is_empty() {
+            continue;
+        }
+        let Some(target) = types.call_target(&call.span) else {
+            found.extend(loose.into_iter().map(|(_, value)| (value, Certainty::Low)));
+            continue;
+        };
+        for (index, value) in loose {
+            let parameter = target.parameters.get(index).or_else(|| target.is_varargs.then(|| target.parameters.last()).flatten());
+            if !parameter.is_some_and(accepts_any) {
+                found.push((value, Certainty::High));
+            }
+        }
+    }
+    found
 }
 
 fn declarations<'a>(types: &UnitTypeFacts, root: &'a SyntaxNode) -> Vec<&'a SyntaxNode> {
@@ -331,17 +386,21 @@ fn declarations<'a>(types: &UnitTypeFacts, root: &'a SyntaxNode) -> Vec<&'a Synt
         .collect()
 }
 
+fn sure(nodes: Vec<&SyntaxNode>) -> Vec<(&SyntaxNode, Certainty)> {
+    nodes.into_iter().map(|node| (node, Certainty::High)).collect()
+}
+
 impl TypedFind for UnsafeAnyCheck {
     fn find(&self, root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<RuleMatch> {
-        let found = match self.site {
-            UnsafeSite::Return => returns(types, root),
+        let found: Vec<(&SyntaxNode, Certainty)> = match self.site {
+            UnsafeSite::Return => sure(returns(types, root)),
             UnsafeSite::Argument => arguments(types, root),
-            UnsafeSite::Assignment => declarations(types, root),
-            UnsafeSite::Call | UnsafeSite::Member => self.expressions(types, root),
+            UnsafeSite::Assignment => sure(declarations(types, root)),
+            UnsafeSite::Call | UnsafeSite::Member => sure(self.expressions(types, root)),
         };
         found
             .into_iter()
-            .map(|node| RuleMatch::at(node.span, self.message.clone()))
+            .map(|(node, certainty)| RuleMatch::at(node.span, self.message.clone()).with_certainty(certainty))
             .collect()
     }
 }

@@ -144,7 +144,7 @@ check = "identifier-pattern"
 kinds = ["requiredParameter", "optionalParameter", "formalParameterArg"]
 name = "identifier"
 skip = ["arrayLiteral", "objectLiteral", "singleExpression", "typeAnnotation", "callSignature", "functionBody", "decoratorList", "decorator", "block", "bindingPattern", "initializer"]
-pattern = '^_*[a-z$][A-Za-z0-9$]*_*$'
+pattern = '^(_+|_*[a-z$][A-Za-z0-9$]*_*)$'
 message = "parameter name '{value}' must be camelCase"
 '''
 
@@ -224,7 +224,7 @@ check = "identifier-pattern"
 kinds = ["formalParameterArg"]
 name = "identifier"
 skip = ["arrayLiteral", "objectLiteral", "singleExpression", "typeAnnotation", "callSignature", "functionBody", "decoratorList", "decorator", "block", "bindingPattern", "initializer"]
-pattern = '^_*[a-z$][A-Za-z0-9$]*_*$'
+pattern = '^(_+|_*[a-z$][A-Za-z0-9$]*_*)$'
 message = "parameter name '{value}' must be camelCase"
 '''
 

@@ -627,6 +627,13 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["identifier"]
+every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters"]
+every-ancestor-not-shape = [
+  "(formalParameterArg ..)",
+  "(requiredParameter ..)",
+  "(optionalParameter ..)",
+  "(arrowFunctionParameters ..)",
+]
 shape = [
   "Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
 ]
@@ -643,6 +650,13 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["identifier"]
+every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters"]
+every-ancestor-not-shape = [
+  "(formalParameterArg ..)",
+  "(requiredParameter ..)",
+  "(optionalParameter ..)",
+  "(arrowFunctionParameters ..)",
+]
 shape = [
   "Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
 ]

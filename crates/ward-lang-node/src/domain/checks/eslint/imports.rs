@@ -7,17 +7,21 @@ use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 /// What two imports of one module must share to be merged: the module, whether the import is
-/// type-only, and whether it is a namespace import (`import * as ns`), which cannot be merged with
-/// named imports.
-type Key = (String, bool, bool);
+/// type-only, whether it is a namespace import (`import * as ns`), which cannot be merged with
+/// named imports, and whether it is a type-only default import (`import type X from`), which
+/// TypeScript cannot merge with a type-only named import either.
+type Key = (String, bool, bool, bool);
 
 fn key_of(statement: &SyntaxNode) -> Option<Key> {
     let block = child_of(statement, "importFromBlock")?;
     let module = leaf_text(child_of(block, "importFrom")?.children.last()?);
+    let type_only = has_child(block, "typeOnlyModifier");
+    let default = child_of(block, "importNamespace").is_some_and(|namespace| !has_child(namespace, "'*'"));
     Some((
         module.trim_matches(['"', '\'']).to_owned(),
-        has_child(block, "typeOnlyModifier"),
+        type_only,
         child_of(block, "importNamespace").is_some_and(|namespace| has_child(namespace, "'*'")),
+        type_only && default,
     ))
 }
 
