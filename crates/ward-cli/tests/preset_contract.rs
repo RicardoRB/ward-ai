@@ -71,7 +71,8 @@ fn names_android_without_android_types(rule: &RuleDefinition) -> bool {
         .replace("\\.", ".")
         .replace("androidsupportinjection", "")
         .replace("androidinjection", "");
-    body.contains("android") && !body.contains("android.") && !body.contains("androidx.")
+    // a shape names the import as `#android|androidx '.'` (#1032) instead of the text `android.`
+    body.contains("android") && !body.contains("android.") && !body.contains("androidx.") && !body.contains("#android")
 }
 
 #[test]
