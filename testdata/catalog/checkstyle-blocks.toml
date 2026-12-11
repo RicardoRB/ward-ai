@@ -9,7 +9,7 @@ eslint = ["no-lone-blocks"]
 [[rule]]
 name = "empty-block"
 ids = { swift = "ward:swift/empty-control-block" }
-not-applicable = { python = "Python requires a statement in every block, and pass is one; there is no empty block to report" }
+not-applicable = { kotlin = "Kotlin reports each empty block through its own row (empty-if-block, empty-else-block, empty-try-block, empty-finally-block, empty-for-block, empty-while-block, empty-do-while-block, empty-when-block, empty-class-block and empty-init-block), and an empty function body is the idiom for a no-op override", python = "Python requires a statement in every block, and pass is one; there is no empty block to report" }
 detekt = ["EmptyFunctionBlock"]
 pmd = ["EmptyControlStatement"]
 checkstyle = ["EmptyBlock"]

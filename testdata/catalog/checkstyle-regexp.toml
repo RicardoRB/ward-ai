@@ -2,18 +2,21 @@
 
 [[rule]]
 name = "regexp"
+not-applicable = { kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["Regexp"]
 
 [[rule]]
 name = "regexp-multiline"
+not-applicable = { kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["RegexpMultiline"]
 
 [[rule]]
 name = "regexp-on-filename"
+not-applicable = { kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["RegexpOnFilename"]
@@ -26,5 +29,5 @@ checkstyle = ["RegexpSingleline"]
 name = "regexp-singleline-java"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java-specific regexp check over Java source; the generic regexp-singleline covers Python", swift = "Java-specific regexp check over Java source; the generic regexp-singleline covers Swift" }
+not-applicable = { kotlin = "Java-specific regexp check over Java source; the generic regexp-singleline covers Kotlin", python = "Java-specific regexp check over Java source; the generic regexp-singleline covers Python", swift = "Java-specific regexp check over Java source; the generic regexp-singleline covers Swift" }
 checkstyle = ["RegexpSinglelineJava"]

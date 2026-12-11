@@ -66,12 +66,6 @@ detekt = ["ClassOrdering"]
 # operator; detekt also counts labeled jumps and recursion and nests inside run/let/apply/also/with/use
 # lambdas, and Ward does neither. The fixtures of the Ward rule show the first and last difference.
 [[rule]]
-name = "cognitive-complex-method"
-presets = ["strict"]
-category = "complexity"
-detekt = ["CognitiveComplexMethod"]
-
-[[rule]]
 name = "comment-over-private-function"
 presets = ["strict"]
 category = "docs"
@@ -254,12 +248,6 @@ name = "explicit-it-lambda-parameter"
 detekt = ["ExplicitItLambdaParameter"]
 
 [[rule]]
-name = "expression-body-syntax"
-presets = ["strict"]
-category = "style"
-detekt = ["ExpressionBodySyntax"]
-
-[[rule]]
 name = "for-each-on-range"
 detekt = ["ForEachOnRange"]
 
@@ -276,22 +264,10 @@ category = "naming"
 detekt = ["ForbiddenClassName"]
 
 [[rule]]
-name = "forbidden-import"
-presets = ["strict"]
-category = "style"
-detekt = ["ForbiddenImport"]
-
-[[rule]]
 name = "forbidden-method-call"
 presets = ["strict"]
 category = "style"
 detekt = ["ForbiddenMethodCall"]
-
-[[rule]]
-name = "forbidden-suppress"
-presets = ["strict"]
-category = "style"
-detekt = ["ForbiddenSuppress"]
 
 [[rule]]
 name = "forbidden-void"
@@ -372,12 +348,6 @@ category = "complexity"
 detekt = ["LabeledExpression"]
 
 [[rule]]
-name = "lambda-parameter-naming"
-presets = ["strict"]
-category = "naming"
-detekt = ["LambdaParameterNaming"]
-
-[[rule]]
 name = "large-class"
 detekt = ["LargeClass"]
 
@@ -456,10 +426,6 @@ name = "nested-scope-functions"
 presets = ["strict"]
 category = "complexity"
 detekt = ["NestedScopeFunctions"]
-
-[[rule]]
-name = "new-line-at-end-of-file"
-detekt = ["NewLineAtEndOfFile"]
 
 [[rule]]
 name = "no-name-shadowing"
@@ -864,10 +830,6 @@ detekt = ["UselessPostfixExpression"]
 [[rule]]
 name = "utility-class-with-public-constructor"
 detekt = ["UtilityClassWithPublicConstructor"]
-
-[[rule]]
-name = "var-could-be-val"
-detekt = ["VarCouldBeVal"]
 
 [[rule]]
 name = "variable-max-length"

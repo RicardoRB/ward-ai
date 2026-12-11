@@ -103,6 +103,7 @@ biome = ["noFallthroughSwitchClause"]
 
 [[rule]]
 name = "final-local-variable"
+ids = { kotlin = "ward:kotlin/var-could-be-val" }
 category = "style"
 presets = ["strict"]
 not-applicable = { python = "Java final local variables; Python has no final modifier", swift = "Swift declares a local constant with let, and the compiler warns about a var that is never mutated" }
@@ -110,6 +111,7 @@ pmd = ["LocalVariableCouldBeFinal"]
 checkstyle = ["FinalLocalVariable"]
 
 # Swift (#596): the parameters of any initializer, with modifiers, are left alone; `self.value = value` is the Swift idiom.
+detekt = ["VarCouldBeVal"]
 [[rule]]
 name = "hidden-field"
 typescript-eslint = ["no-shadow"]
@@ -138,7 +140,7 @@ checkstyle = ["IllegalInstantiation"]
 name = "illegal-symbol"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "The row reports names that a project lists in its own configuration and has no list that applies to Swift code" }
+not-applicable = { kotlin = "The row reports names that a project lists in its own configuration and has no list that applies to Kotlin code", python = "Java-only construct with no counterpart in this language", swift = "The row reports names that a project lists in its own configuration and has no list that applies to Swift code" }
 checkstyle = ["IllegalSymbol"]
 
 [[rule]]
@@ -153,7 +155,7 @@ checkstyle = ["IllegalThrows"]
 name = "illegal-token"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "The row reports tokens that a project lists in its own configuration and has no list that applies to Swift code" }
+not-applicable = { kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code", python = "Java-only construct with no counterpart in this language", swift = "The row reports tokens that a project lists in its own configuration and has no list that applies to Swift code" }
 checkstyle = ["IllegalToken"]
 
 [[rule]]
@@ -165,7 +167,7 @@ checkstyle = ["IllegalTokenText"]
 name = "illegal-type"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "The row reports type names that a project lists in its own configuration; its default list names Java collection classes with no Swift counterpart" }
+not-applicable = { kotlin = "The row reports type names that a project lists in its own configuration; its default list names Java collection classes whose Kotlin counterparts are the read-only interfaces", python = "Java-only construct with no counterpart in this language", swift = "The row reports type names that a project lists in its own configuration; its default list names Java collection classes with no Swift counterpart" }
 checkstyle = ["IllegalType"]
 
 [[rule]]
@@ -201,7 +203,7 @@ checkstyle = ["MissingNullCaseInSwitch"]
 
 [[rule]]
 name = "missing-switch-default"
-not-applicable = { swift = "The Swift compiler rejects a switch that is not exhaustive, so a missing default is not a defect and adding one hides new enumeration cases (#596)" }
+not-applicable = { kotlin = "A Kotlin when that yields a value must be exhaustive, which the compiler checks, and a default branch on an enum or sealed subject hides the cases added later", swift = "The Swift compiler rejects a switch that is not exhaustive, so a missing default is not a defect and adding one hides new enumeration cases (#596)" }
 ids = { java = "ward:java/missing-switch-default" }
 pmd = ["SwitchStmtsShouldHaveDefault"]
 checkstyle = ["MissingSwitchDefault"]
@@ -302,7 +304,7 @@ checkstyle = ["PatternVariableAssignment"]
 name = "require-this"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java this. qualifier; Python uses self, which is a parameter" }
+not-applicable = { kotlin = "Kotlin code reads members without a this qualifier by convention, and the shadowing the qualifier guards against is reported by hidden-field and no-name-shadowing", python = "Java this. qualifier; Python uses self, which is a parameter" }
 checkstyle = ["RequireThis"]
 swiftlint = ["explicit_self"]
 

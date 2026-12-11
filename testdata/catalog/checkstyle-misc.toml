@@ -15,7 +15,7 @@ checkstyle = ["AvoidEscapedUnicodeCharacters"]
 name = "descendant-token"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java token-tree check; Python has no equivalent token tree", swift = "The row reports token kinds that a project lists in its own configuration and has no list that applies to Swift code" }
+not-applicable = { kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code", python = "Java token-tree check; Python has no equivalent token tree", swift = "The row reports token kinds that a project lists in its own configuration and has no list that applies to Swift code" }
 checkstyle = ["DescendantToken"]
 
 [[rule]]
@@ -45,9 +45,11 @@ checkstyle = ["MultilineCommentLeadingAsteriskPresence"]
 
 [[rule]]
 name = "newline-at-end-of-file"
+ids = { kotlin = "ward:kotlin/new-line-at-end-of-file" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["NewlineAtEndOfFile"]
+detekt = ["NewLineAtEndOfFile"]
 
 [[rule]]
 name = "no-code-in-file"

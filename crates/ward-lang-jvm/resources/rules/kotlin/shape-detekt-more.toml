@@ -1,0 +1,114 @@
+# Naming, lambda and loop rules for Kotlin that read the shape of the syntax tree alone.
+
+[[rules]]
+id = "ward:kotlin/function-min-length"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionDeclaration"]
+shape = ["(functionDeclaration .. (identifier Identifier/^[A-Za-z_][A-Za-z0-9_]?$/) ..)"]
+not-shape = ["(functionDeclaration (functionModifierList .. 'override' ..) ..)"]
+message = "the function name is shorter than three characters; give it a name that says what it does"
+'''
+
+[[rules]]
+id = "ward:kotlin/function-max-length"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionDeclaration"]
+shape = ["(functionDeclaration .. (identifier Identifier/^[A-Za-z_][A-Za-z0-9_]{30,}$/) ..)"]
+not-shape = ["(functionDeclaration (functionModifierList .. 'override' ..) ..)"]
+message = "the function name is longer than 30 characters; shorten it"
+'''
+
+[[rules]]
+id = "ward:kotlin/variable-max-length"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+shape = ["(variableDeclaration (simpleIdentifier Identifier/^[A-Za-z_][A-Za-z0-9_]{64,}$/) ..)"]
+message = "the variable name is longer than 64 characters; shorten it"
+'''
+
+[[rules]]
+id = "ward:kotlin/unnecessary-braces-around-trailing-lambda"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["callSuffix"]
+shape = [
+  "(callSuffix (valueArguments '(' (valueArgument functionLiteral) RPAREN))",
+  "(callSuffix (valueArguments '(' .. ',' (valueArgument functionLiteral) RPAREN))",
+]
+message = "the last argument is a lambda inside the parentheses; write it after them as a trailing lambda"
+'''
+
+[[rules]]
+id = "ward:kotlin/unconditional-jump-statement-in-loop"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["forExpression", "whileExpression", "doWhileExpression"]
+shape = [
+  "(forExpression .. (controlStructureBody (block '{' (statements .. (statement (jumpExpression 'break'|'return' ..)) (anysemi ..)*) '}')))",
+  "(whileExpression .. (controlStructureBody (block '{' (statements .. (statement (jumpExpression 'break'|'return' ..)) (anysemi ..)*) '}')))",
+  "(doWhileExpression 'do' (controlStructureBody (block '{' (statements .. (statement (jumpExpression 'break'|'return' ..)) (anysemi ..)*) '}')) ..)",
+]
+message = "the last statement of the loop body always leaves the loop, so the loop runs at most once; use an if or restructure it"
+'''
+
+[[rules]]
+id = "ward:kotlin/double-negative-lambda"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #filterNot|takeUnless (functionLiteral '{' (statements (statement (prefixUnaryExpression '!' _))) '}'))",
+  "(postfixUnaryExpression #filterNot|takeUnless (functionLiteral '{' (statements (statement (equalityComparison _ (equalityOperation '!=') _))) '}'))",
+]
+message = "the lambda negates its condition inside a function that already negates it; use filter or takeIf with the plain condition"
+'''
+
+[[rules]]
+id = "ward:kotlin/use-sum-of-instead-of-flat-map-size"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #flatMap (functionLiteral ..) (postfixUnaryOperation '.' (postfixUnaryExpression #size)))",
+  "(postfixUnaryExpression #flatMap (functionLiteral ..) (postfixUnaryOperation '.' (postfixUnaryExpression #count (valueArguments '(' RPAREN))))",
+]
+message = "flatMap builds a list only to count it; use sumOf with the size of each element"
+'''

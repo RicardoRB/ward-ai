@@ -14,21 +14,21 @@ exception-throw-should-use-context = "not-applicable"
 explicit-initialization = "not-applicable"
 expression-over-block-lambda = { status = "planned", issue = "#294" }
 fall-through = "not-applicable"
-final-local-variable = { status = "planned", issue = "#294" }
+final-local-variable = "implemented"
 final-pattern-variable = "not-applicable"
 hidden-field = "implemented"
 illegal-catch = "implemented"
 illegal-instantiation = "not-applicable"
-illegal-symbol = { status = "planned", issue = "#294" }
+illegal-symbol = "not-applicable"
 illegal-throws = "implemented"
-illegal-token = { status = "planned", issue = "#294" }
+illegal-token = "not-applicable"
 illegal-token-text = "implemented"
-illegal-type = { status = "planned", issue = "#294" }
+illegal-type = "not-applicable"
 inner-assignment = "not-applicable"
 magic-number = "implemented"
 missing-ctor = "not-applicable"
 missing-null-case-in-switch = "not-applicable"
-missing-switch-default = { status = "planned", issue = "#294" }
+missing-switch-default = "not-applicable"
 modified-control-variable = "not-applicable"
 multiple-string-literals = { status = "planned", issue = "#294" }
 multiple-variable-declarations = "implemented"
@@ -45,13 +45,13 @@ overload-methods-declaration-order = "implemented"
 package-declaration = "not-applicable"
 parameter-assignment = "not-applicable"
 pattern-variable-assignment = "not-applicable"
-require-this = { status = "planned", issue = "#294" }
+require-this = "not-applicable"
 return-count = "implemented"
 simplify-boolean-expression = "implemented"
 simplify-boolean-return = "implemented"
 string-literal-equality = "implemented"
-super-clone = { status = "planned", issue = "#294" }
-super-finalize = { status = "planned", issue = "#294" }
+super-clone = "implemented"
+super-finalize = "implemented"
 text-block-google-style-formatting = "not-applicable"
 unnecessary-null-check-with-instance-of = "implemented"
 unnecessary-parentheses = "implemented"

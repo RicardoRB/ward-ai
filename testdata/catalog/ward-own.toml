@@ -5,6 +5,7 @@ name = "cognitive-complexity"
 pmd = ["CognitiveComplexity"]
 
 # Swift (#596): `case NAME:` in a switch reads a constant and declares nothing.
+detekt = ["CognitiveComplexMethod"]
 [[rule]]
 name = "naming"
 eslint = ["camelcase"]

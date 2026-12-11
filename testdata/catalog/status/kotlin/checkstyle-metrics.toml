@@ -1,6 +1,6 @@
 # Status of the checkstyle-metrics rows in kotlin: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-boolean-expression-complexity = { status = "planned", issue = "#294" }
+boolean-expression-complexity = "implemented"
 class-data-abstraction-coupling = { status = "planned", issue = "#294" }
 class-fan-out-complexity = { status = "planned", issue = "#294" }
 coupling-between-objects = { status = "planned", issue = "#294" }

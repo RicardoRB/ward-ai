@@ -1,5 +1,6 @@
 //! The Kotlin checks of the `text` family: they read the file text, not the tree, since the tree
 //! drops whitespace.
+use super::support::tokens;
 use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::RuleCheck;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -76,4 +77,44 @@ fn blank_start(line: &[char], content_end: usize) -> usize {
         start -= 1;
     }
     start
+}
+
+/// Reports the first tab of each line that lies between tokens, as detekt's `NoTabs` does: a tab
+/// inside a string, a raw string or a comment is part of that token and is not reported.
+pub struct NoTabsCheck {
+    /// The message of each finding.
+    pub message: String,
+}
+
+impl RuleCheck for NoTabsCheck {
+    fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        let covered: Vec<(usize, usize)> = tokens(root)
+            .into_iter()
+            .map(|t| (t.span.start_offset(), t.span.end_offset()))
+            .collect();
+        let inside_token = |offset: usize| {
+            let at = covered.partition_point(|&(start, _)| start <= offset);
+            at.checked_sub(1).is_some_and(|i| offset < covered[i].1)
+        };
+        let mut found = Vec::new();
+        let (mut line, mut line_start, mut reported) = (1, 0, 0);
+        for (offset, c) in unit.text().chars().enumerate() {
+            if c == '\n' {
+                line += 1;
+                line_start = offset + 1;
+            } else if c == '\t' && reported != line && !inside_token(offset) {
+                reported = line;
+                found.push(self.tab_at(line, offset - line_start + 1, offset));
+            }
+        }
+        found
+    }
+}
+
+impl NoTabsCheck {
+    fn tab_at(&self, line: usize, column: usize, offset: usize) -> RuleMatch {
+        let span = Span::new(line, column, line, column + 1, offset, offset + 1)
+            .unwrap_or(Span::NOWHERE);
+        RuleMatch::at(span, self.message.clone())
+    }
 }

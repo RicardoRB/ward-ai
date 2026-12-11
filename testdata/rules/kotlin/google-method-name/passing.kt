@@ -1,0 +1,20 @@
+package fixture
+
+fun getHttpResponse() {}
+
+fun xmlParser() {}
+
+fun `a test with spaces`() {}
+
+class Foo
+
+fun Foo(): Foo = Foo()
+
+class B : Runnable {
+    override fun getHTTPResponse() {}
+
+    fun run2() {}
+}
+
+// fun foo_bar() {}
+val text = "fun foo_bar() {}"
