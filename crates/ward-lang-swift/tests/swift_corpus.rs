@@ -22,12 +22,12 @@ use common::{engine, repository, rules};
 
 #[path = "../../ward-analysis-engine/tests/support/precision.rs"]
 mod precision;
-use precision::{Place, label_problems, parse_labels, rule_line};
-use std::collections::{BTreeMap, BTreeSet};
+use precision::{found_places, label_problems, read_corpus, rule_line};
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use ward_analysis_api::domain::format::{FormatOptions, FormatResult, SourceFormatter};
-use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::CheckRegistry;
 use ward_analysis_engine::domain::format::FormatSafety;
@@ -88,28 +88,6 @@ fn benchmark(name: &str) -> String {
     fs::read_to_string(repository().join(BENCHMARK).join(name)).unwrap_or_default()
 }
 
-/// The rows of a `rule | file:line | ...` file, `#` lines left out.
-fn rows(text: &str) -> Vec<Vec<String>> {
-    text.lines()
-        .filter(|line| !line.starts_with('#') && !line.trim().is_empty())
-        .map(|line| line.splitn(4, " | ").map(|part| part.trim().to_owned()).collect())
-        .collect()
-}
-
-/// The label of each labelled place; a label without a reason, or with another verdict, fails.
-fn labels() -> BTreeMap<Place, String> {
-    parse_labels(&benchmark("swift-corpus-labels.txt")).unwrap_or_else(|error| panic!("swift-corpus-labels.txt: {error}"))
-}
-
-/// The places an approximation lists with a reason and an issue number.
-fn approximated() -> BTreeSet<Place> {
-    rows(&benchmark("swift-corpus-approximations.txt"))
-        .into_iter()
-        .filter(|row| row.len() == 4 && row[3].split('#').skip(1).any(|n| n.starts_with(|c: char| c.is_ascii_digit())))
-        .map(|row| (row[0].clone(), row[1].clone()))
-        .collect()
-}
-
 /// The formatter line: every file formatted through the safety checks, its output parsed again.
 fn format_line(units: &[SourceUnit], problems: &mut Vec<String>) -> String {
     let formatter = SwiftFormatter;
@@ -142,26 +120,14 @@ fn the_corpora_give_the_committed_report() {
     let (runner, frontends) = engine(CheckRegistry::new(swift_providers()).expect("registry"));
     let result = runner.run(&units, &frontends, &rules);
     let project = runner.run_project(&units, &frontends, &rules);
-    let found: BTreeSet<Place> = result
-        .findings()
-        .iter()
-        .chain(&project)
-        .map(|f| (f.rule_id().to_owned(), format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0))))
-        .collect();
-    let low: BTreeSet<Place> = result
-        .findings()
-        .iter()
-        .chain(&project)
-        .filter(|f| f.certainty() == Certainty::Low)
-        .map(|f| (f.rule_id().to_owned(), format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0))))
-        .collect();
+    let (found, low) = found_places(result.findings().iter().chain(&project));
     // `WARD_CORPUS_RULE=<id>` prints the places of one rule, to label them.
     if let Ok(wanted) = std::env::var("WARD_CORPUS_RULE") {
         found.iter().filter(|place| place.0 == wanted).for_each(|place| eprintln!("FINDING {} | {}", place.0, place.1));
     }
     let failed: Vec<String> =
         result.execution_errors().iter().filter_map(|error| error.path.clone()).collect::<BTreeSet<_>>().into_iter().collect();
-    let labels = labels();
+    let (labels, approximations) = read_corpus(&repository().join(BENCHMARK), "swift-corpus");
     let not_run: BTreeSet<&str> = result.not_run().iter().map(|rule| rule.rule_id.as_str()).collect();
     let mut report: Vec<String> = CORPORA
         .iter()
@@ -187,7 +153,7 @@ fn the_corpora_give_the_committed_report() {
         .map(|(ours, theirs)| format!("ours {ours} | committed {theirs}"))
         .collect();
     differing.iter().for_each(|line| eprintln!("  differs: {line}"));
-    let unmet = label_problems(&rules, &found, &low, &labels, &approximated(), |_| true);
+    let unmet = label_problems(&rules, &found, &low, &labels, &approximations, |_| true);
     assert!(failed.is_empty(), "files left without analysis: {failed:?}");
     assert!(problems.is_empty(), "files the formatter refuses or breaks: {problems:?}");
     assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");
