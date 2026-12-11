@@ -9,8 +9,9 @@
 //! node    = "(" kinds item* ")"      the node has these direct children, in order
 //!         | "(|" shape+ ")"          one of the shapes
 //!         | "(^" shape ")"           the node or a node below it has the shape
-//! item    = ".." | node | atom       ".." stands for any number of children
-//! atom    = ["$" ["\""] name] ( "_" | "@chain" | "#" names | kinds ["/" regex "/"] )
+//! item    = ".." | (node | atom) ["*"]   ".." stands for any number of children; a trailing "*" lets
+//!                                    the item repeat zero or more times
+//! atom    = ["$" ["\""] name] ( "_" | "@chain" | ["!"] "#" names | kinds ["/" regex "/"] )
 //! kinds   = kind ("|" kind)*         a node kind; a token kind is quoted, as in '=='
 //! ```
 //!
@@ -27,7 +28,8 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The token kinds a `@chain` may hold besides `'.'`.
-const CHAIN_KINDS: [&str; 7] = [
+const CHAIN_KINDS: [&str; 8] = [
+    "NAME",
     "NON_KEYWORD_IDENTIFIER",
     "RAW_IDENTIFIER",
     "IDENTIFIER",
@@ -61,6 +63,8 @@ struct Capture {
 enum Item {
     Gap,
     Pattern(Pattern),
+    /// The pattern, repeated zero or more times (`item*`).
+    Repeated(Pattern),
 }
 
 #[derive(Debug, Clone)]
@@ -68,6 +72,8 @@ enum Test {
     Any,
     Kinds(Vec<String>, Option<Box<JavaRegex>>),
     Names(BTreeSet<String>),
+    /// An identifier that is not spelled as one of these names (`!#a|b`).
+    NotNames(BTreeSet<String>),
     Chain,
 }
 
@@ -159,7 +165,15 @@ impl Parser {
                     }
                     items.push(Item::Gap);
                 }
-                Some(_) => items.push(Item::Pattern(self.pattern()?)),
+                Some(_) => {
+                    let pattern = self.pattern()?;
+                    if self.peek() == Some('*') {
+                        self.at += 1;
+                        items.push(Item::Repeated(pattern));
+                    } else {
+                        items.push(Item::Pattern(pattern));
+                    }
+                }
             }
         }
     }
@@ -226,12 +240,21 @@ impl Parser {
             }
             Some('#') => {
                 self.at += 1;
-                let names = self.take_while(|c| c.is_alphanumeric() || c == '_' || c == '|');
-                Test::Names(names.split('|').map(str::to_owned).collect())
+                Test::Names(self.names())
+            }
+            Some('!') if self.chars.get(self.at + 1) == Some(&'#') => {
+                self.at += 2;
+                Test::NotNames(self.names())
             }
             Some(_) => self.kinds_test()?,
         };
         Ok(Pattern::Leaf { capture, test })
+    }
+
+    /// The names `a|b` after a `#`.
+    fn names(&mut self) -> BTreeSet<String> {
+        let names = self.take_while(|c| c.is_alphanumeric() || c == '_' || c == '|');
+        names.split('|').map(str::to_owned).collect()
     }
 
     fn kinds_test(&mut self) -> Result<Test, String> {
@@ -393,6 +416,12 @@ fn sequence(items: &[Item], children: &[&SyntaxNode], captures: &mut Captures) -
         Some((Item::Pattern(pattern), rest)) => children.split_first().is_some_and(|(first, tail)| {
             pattern.matches(first, false, captures) && sequence(rest, tail, captures)
         }),
+        Some((Item::Repeated(pattern), rest)) => {
+            sequence(rest, children, captures)
+                || children.split_first().is_some_and(|(first, tail)| {
+                    pattern.matches(first, false, captures) && sequence(items, tail, captures)
+                })
+        }
     };
     if !fits {
         captures.truncate(mark);
@@ -416,6 +445,11 @@ impl Test {
                 bottom.children.is_empty()
                     && !bottom.kind.starts_with('\'')
                     && names.contains(leaf_text(bottom))
+            }
+            Self::NotNames(names) => {
+                bottom.children.is_empty()
+                    && CHAIN_KINDS.contains(&bottom.kind.as_str())
+                    && !names.contains(leaf_text(bottom))
             }
             Self::Chain => is_chain(node),
         }
@@ -588,6 +622,35 @@ mod tests {
         let wrapper = node("statement", vec![outer]);
         assert!(!holds("(expression 'true')", &wrapper));
         assert!(Shape::parse("(expression 'true')").expect("shape").matches_through_wrappers(&wrapper));
+    }
+
+    #[test]
+    fn a_repeated_item_stands_for_any_number_of_siblings() {
+        let member = |text: &str| node("trailer", vec![token("'.'", "."), token("NAME", text)]);
+        let call = node("trailer", vec![token("'('", "("), token("')'", ")")]);
+        let chain = |members: Vec<SyntaxNode>| {
+            let mut children = vec![token("NAME", "os")];
+            children.extend(members);
+            children.push(call.clone());
+            node("atom_expr", children)
+        };
+        let shape = "(atom_expr #os (trailer '.' _)* (trailer '(' ')'))";
+        assert!(holds(shape, &chain(vec![])));
+        assert!(holds(shape, &chain(vec![member("path")])));
+        assert!(holds(shape, &chain(vec![member("path"), member("join")])));
+        let bare = node("atom_expr", vec![token("NAME", "os"), member("path")]);
+        assert!(!holds(shape, &bare));
+    }
+
+    #[test]
+    fn a_negated_name_is_an_identifier_with_another_spelling() {
+        let call = |callee: SyntaxNode| node("call", vec![callee, token("'('", "("), token("')'", ")")]);
+        let shape = "(call !#tuple|frozenset '(' ')')";
+        assert!(holds(shape, &call(name("dict"))));
+        assert!(!holds(shape, &call(name("tuple"))));
+        assert!(!holds(shape, &call(name("frozenset"))));
+        let literal = node("expression", vec![token("STRING", "\"dict\"")]);
+        assert!(!holds(shape, &call(literal)));
     }
 
     #[test]

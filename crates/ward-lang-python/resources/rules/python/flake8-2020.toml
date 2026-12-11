@@ -11,7 +11,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^sys\.version\[:3\]'
+shape = [
+  "(atom_expr #sys (trailer '.' #version) (trailer '[' (subscript_ ':' NUMBER/^3$/) ']') ..)",
+]
 message = "sys.version[:3] is wrong from Python 3.10; use sys.version_info"
 '''
 
@@ -25,7 +27,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^sys\.version\[2\]'
+shape = [
+  "(atom_expr #sys (trailer '.' #version) (trailer '[' NUMBER/^2$/ ']') ..)",
+]
 message = "sys.version[2] is wrong from Python 3.10; use sys.version_info"
 '''
 
@@ -39,7 +43,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^sys\.version\[0\]'
+shape = [
+  "(atom_expr #sys (trailer '.' #version) (trailer '[' NUMBER/^0$/ ']') ..)",
+]
 message = "sys.version[0] is wrong from Python 10; use sys.version_info"
 '''
 
@@ -53,7 +59,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^sys\.version\[:1\]'
+shape = [
+  "(atom_expr #sys (trailer '.' #version) (trailer '[' (subscript_ ':' NUMBER/^1$/) ']') ..)",
+]
 message = "sys.version[:1] is wrong from Python 10; use sys.version_info"
 '''
 
@@ -67,7 +75,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
-text = "sys\\.version(<|<=|>|>=|==|!=)[\"'][^\"']{2,}[\"']"
+shape = [
+  "(comparison (atom_expr #sys (trailer '.' #version)) (comp_op '<'|'<='|'>'|'>='|'=='|'!=') STRING/^[rRuUbB]*[\"'][^\"']{2,}[\"']$/ ..)",
+]
 message = "sys.version compared to a string of several characters; use sys.version_info"
 '''
 
@@ -81,7 +91,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
-text = "sys\\.version(<|<=|>|>=|==|!=)[\"'][^\"'][\"']"
+shape = [
+  "(comparison (atom_expr #sys (trailer '.' #version)) (comp_op '<'|'<='|'>'|'>='|'=='|'!=') STRING/^[rRuUbB]*[\"'][^\"'][\"']$/ ..)",
+]
 message = "sys.version compared to a one-character string; use sys.version_info"
 '''
 
@@ -95,7 +107,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
-text = "sys\\.version_info\\[0\\](==|!=)3(?!\\d)"
+shape = [
+  "(comparison (atom_expr #sys (trailer '.' #version_info) (trailer '[' NUMBER/^0$/ ']')) (comp_op '=='|'!=') NUMBER/^3(?!\\d)/ ..)",
+]
 message = "sys.version_info[0] compared to 3; use a tuple comparison"
 '''
 
@@ -109,7 +123,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^six\.PY3(?!\w)'
+shape = [
+  "(atom_expr #six (trailer '.' #PY3) ..)",
+]
 message = "six.PY3 is removed; the Python 3 check is always true"
 '''
 
@@ -123,7 +139,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
-text = "sys\\.version_info\\[1\\](<|<=|>|>=|==|!=)\\d"
+shape = [
+  "(comparison (atom_expr #sys (trailer '.' #version_info) (trailer '[' NUMBER/^1$/ ']')) (comp_op '<'|'<='|'>'|'>='|'=='|'!=') NUMBER ..)",
+]
 message = "sys.version_info[1] compared to an integer; compare sys.version_info to a tuple"
 '''
 
@@ -137,6 +155,8 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
-text = "sys\\.version_info\\.minor(<|<=|>|>=|==|!=)\\d"
+shape = [
+  "(comparison (atom_expr #sys (trailer '.' #version_info) (trailer '.' #minor)) (comp_op '<'|'<='|'>'|'>='|'=='|'!=') NUMBER ..)",
+]
 message = "sys.version_info.minor compared to an integer; compare sys.version_info to a tuple"
 '''
