@@ -386,8 +386,6 @@ ward:python/consider-using-with | CTFd/utils/initialization/__init__.py:164 | tp
 ward:python/dict-get-with-none-default | CTFd/auth.py:261 | tp | dict.get with an explicit None default
 ward:python/dict-get-with-none-default | CTFd/teams.py:231 | tp | dict.get with an explicit None default
 ward:python/dict-get-with-none-default | CTFd/utils/csv/__init__.py:515 | tp | dict.get with an explicit None default
-ward:python/django-insecure-settings | CTFd/config.py:308 | tp | a fixed secret key in a configuration class
-ward:python/django-insecure-settings | CTFd/config.py:311 | tp | DEBUG is switched on in a configuration class; the class is named for testing, so the risk depends on which configuration the app loads
 ward:python/dot-format-in-exception | CTFd/constants/__init__.py:49 | tp | the exception message is built with str.format
 ward:python/dot-format-in-exception | CTFd/constants/__init__.py:62 | tp | the exception message is built with str.format
 ward:python/dot-format-in-exception | CTFd/utils/exports/__init__.py:421 | tp | the exception message is built with str.format
@@ -624,7 +622,6 @@ ward:python/local-variable-name | CTFd/utils/email/providers/smtp.py:23 | tp | T
 ward:python/local-variable-name | CTFd/utils/email/providers/smtp.py:24 | tp | local named SSL is uppercase, not snake_case
 ward:python/local-variable-name | CTFd/utils/email/providers/smtp.py:31 | tp | TLS is an upper-case name given to a plain local read from configuration
 ward:python/local-variable-name | CTFd/utils/email/providers/smtp.py:32 | tp | SSL is an upper-case name given to a plain local read from configuration
-ward:python/local-variable-name | CTFd/utils/plugins/__init__.py:54 | tp | Plugin is a capitalised local name that holds a namedtuple class built in the function
 ward:python/local-variable-name | CTFd/utils/scores/__init__.py:22 | tp | Model is a capitalised local name that holds a class returned by a function
 ward:python/local-variable-name | CTFd/utils/social/__init__.py:146 | tp | WIDTH is an upper-case constant-style name assigned inside a function
 ward:python/local-variable-name | CTFd/utils/social/__init__.py:148 | tp | BG_COLOR is an upper-case constant-style name assigned inside a function
@@ -809,7 +806,6 @@ ward:python/naming | CTFd/forms/teams.py:240 | tp | function TeamCreateForm is C
 ward:python/naming | CTFd/forms/teams.py:256 | tp | function TeamEditForm is CapWords although it is a function
 ward:python/naming | CTFd/forms/users.py:194 | tp | function UserEditForm is CapWords although it is a function
 ward:python/naming | CTFd/forms/users.py:222 | tp | function UserCreateForm is CapWords although it is a function
-ward:python/naming | CTFd/plugins/__init__.py:22 | tp | Menu namedtuple binding is CapWords, not snake or upper case
 ward:python/naming | CTFd/plugins/challenges/decay.py:10 | tp | local Model from get_model is CapWords
 ward:python/naming | CTFd/utils/challenges/__init__.py:77 | tp | local Model from get_model is CapWords
 ward:python/naming | CTFd/utils/email/__init__.py:31 | tp | local EmailProvider looked up from PROVIDERS is CapWords
@@ -1489,3 +1485,5 @@ ward:python/zip-without-explicit-strict | CTFd/forms/setup.py:79 | tp | zip with
 ward:python/zip-without-explicit-strict | CTFd/plugins/flags/__init__.py:40 | tp | zip without strict=
 ward:python/zip-without-explicit-strict | CTFd/plugins/flags/__init__.py:43 | tp | zip without strict=
 ward:python/zip-without-explicit-strict | CTFd/utils/csv/__init__.py:28 | tp | zip without strict=
+ward:python/local-variable-name | CTFd/share.py:13 | tp | SocialShare is a capitalised local name holding a class returned by get_social_share
+ward:python/naming | CTFd/api/v1/statistics/challenges.py:105 | tp | the local Model is CapWords, not snake case or upper case

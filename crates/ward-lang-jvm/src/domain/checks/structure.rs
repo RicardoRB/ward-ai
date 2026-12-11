@@ -10,7 +10,13 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 
 const STATEMENT: &str = "statement";
 const SEMICOLON: &str = "';'";
-const NOT_ENTERED: [&str; 3] = ["block", "classBody", "interfaceBody"];
+const NOT_ENTERED: [&str; 5] = [
+    "block",
+    "classBody",
+    "interfaceBody",
+    "enumBodyDeclarations",
+    "recordBody",
+];
 
 fn skip() -> BTreeSet<String> {
     NOT_ENTERED.into_iter().map(str::to_owned).collect()

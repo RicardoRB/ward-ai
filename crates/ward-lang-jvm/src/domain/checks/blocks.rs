@@ -218,6 +218,18 @@ fn terminators<'a>(
                 out.push(node);
             }
         }
+        // an empty statement (a stray `;`) is no statement
+        _ if matches!(node.children.as_slice(), [only] if only.kind == SEMICOLON) => {}
+        "lambdaExpression" => {
+            // the only statement of a lambda body belongs to the line of the statement around it
+            let mut inner = Vec::new();
+            for child in &node.children {
+                terminators(child, in_resources, treat_resources, &mut inner);
+            }
+            if inner.len() > 1 {
+                out.extend(inner);
+            }
+        }
         kind => {
             let resources = in_resources || matches!(kind, "resourceSpecification" | "resources");
             let members = matches!(

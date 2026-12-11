@@ -101,6 +101,15 @@ pub fn lines(rule: &str, source: &str) -> Vec<usize> {
 /// The `path:line` places `ward:python/<rule>` reports over the Python `sources` (path, text) with
 /// the other project `files`, through the whole-run symbols pass.
 pub fn symbol_places(rule: &str, sources: &[(&str, &str)], files: &[(&str, &str)]) -> Vec<String> {
+    symbol_certainties(rule, sources, files).into_iter().map(|(place, _)| place).collect()
+}
+
+/// The `path:line` places and the certainty of what `symbol_places` reports.
+pub fn symbol_certainties(
+    rule: &str,
+    sources: &[(&str, &str)],
+    files: &[(&str, &str)],
+) -> Vec<(String, ward_analysis_api::domain::ir::Certainty)> {
     let registry = CheckRegistry::new(python_providers()).expect("registry");
     let (runner, frontends) = engine(registry);
     let units: Vec<SourceUnit> = sources
@@ -118,7 +127,7 @@ pub fn symbol_places(rule: &str, sources: &[(&str, &str)], files: &[(&str, &str)
     runner
         .run_symbols(&units, &frontends, &dependencies(), &chosen, &others)
         .iter()
-        .map(|f| format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0)))
+        .map(|f| (format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0)), f.certainty()))
         .collect()
 }
 
@@ -144,9 +153,11 @@ pub fn project_lines(rule: &str, sources: &[(&str, &str)]) -> Vec<String> {
         .collect();
     let result = runner.run(&units, &frontends, &chosen);
     assert!(result.execution_errors().is_empty());
+    let whole_project = runner.run_project(&units, &frontends, &chosen);
     result
         .findings()
         .iter()
+        .chain(whole_project.iter())
         .map(|f| format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0)))
         .collect()
 }

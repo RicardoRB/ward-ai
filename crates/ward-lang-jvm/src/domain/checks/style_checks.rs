@@ -70,6 +70,7 @@ pub fn cause_message_in_constructor() -> FindBoxed {
                             .and_then(|arguments| kid(arguments, "expressionList"))
                             .is_some_and(|list| list.children.len() == 1 && text(list) == call)
                     })
+                    .filter(|n| !cause_attached_later(catch, n))
                     .map(|n| Hit::at(n.span)),
             );
         }
@@ -94,6 +95,25 @@ fn unfinal_pattern(target: &SyntaxNode) -> bool {
         "typeType" => binds_variable(&tokens),
         _ => false,
     }
+}
+
+/// Whether the created exception is kept in a variable that gets its cause by `initCause`.
+fn cause_attached_later(catch: &SyntaxNode, created: &SyntaxNode) -> bool {
+    all_descendants(catch)
+        .into_iter()
+        .filter(|d| d.kind == "variableDeclarator")
+        .filter(|d| {
+            d.children
+                .last()
+                .is_some_and(|init| init.span.start_offset() == created.span.start_offset())
+        })
+        .filter_map(|d| d.children.first().map(text))
+        .any(|name| {
+            let attach = format!("{name}.initCause(");
+            all_descendants(catch)
+                .into_iter()
+                .any(|n| n.kind == EXPRESSION && text(n).starts_with(&attach))
+        })
 }
 
 /// A type pattern after `instanceof` whose variable is not declared `final`.

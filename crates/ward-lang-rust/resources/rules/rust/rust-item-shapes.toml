@@ -195,6 +195,9 @@ shape = [
   "(function_ .. (blockExpression '{' (statements .. (expression (expression #Some|Ok) '(' (callParams (expression (expression ..) '?')) ')')) '}'))",
   "(function_ .. (blockExpression '{' (statements .. (statement (expressionStatement (expression 'return' (expression (expression #Some|Ok) '(' (callParams (expression (expression ..) '?')) ')')) ';'))) '}'))",
 ]
+not-shape = [
+  "(function_ .. (functionReturnType '->' (typePathSegment #Result (genericArgs '<' (genericArgsTypes _) '>'))) ..)",
+]
 certainty = "low"
 message = "the value is unwrapped with ? and wrapped again at once; return it as it is"
 '''

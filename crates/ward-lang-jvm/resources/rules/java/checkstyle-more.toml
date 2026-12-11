@@ -184,7 +184,7 @@ presets = ["strict"]
 body = '''
 check = "required-node"
 kinds = ["compilationunit", "compactCompilationUnit"]
-child = ["typeDeclaration", "packageDeclaration", "importDeclaration", "moduleDeclaration", "classBodyDeclaration"]
+child = ["typeDeclaration", "packageDeclaration", "importDeclaration", "moduleDeclaration", "modularCompulationUnit", "classBodyDeclaration"]
 message = "file holds no code, only comments or nothing"
 '''
 

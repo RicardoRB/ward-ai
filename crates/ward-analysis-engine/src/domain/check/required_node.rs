@@ -17,12 +17,15 @@ pub struct Requirement {
     pub sibling: BTreeSet<String>,
     /// Kind paths (`a>b`) of body nodes that, when empty, exempt the node from the other parts.
     pub empty_body: BTreeSet<String>,
+    /// Kinds of which a direct child exempts the node from every other part.
+    pub exempt_child: BTreeSet<String>,
 }
 
 impl Requirement {
     fn met(&self, visit: &Visit) -> bool {
         let node = visit.node;
-        self.has_empty_body(node)
+        node.children.iter().any(|c| self.exempt_child.contains(&c.kind))
+            || self.has_empty_body(node)
             || (self.child_met(node) && self.descendant_met(node) && self.sibling_met(visit))
     }
 

@@ -59,14 +59,7 @@ severity = "warning"
 category = "security"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expr_stmt"]
-shape = [
-  "(expr_stmt #DEBUG '=' 'True')",
-  "(expr_stmt #SECRET_KEY '=' STRING/^[\"'][^\"']+[\"']$/)",
-  "(expr_stmt #ALLOWED_HOSTS '=' (atom '[' STRING/^[\"']\\*[\"']$/ ']'))",
-  "(expr_stmt #SESSION_COOKIE_SECURE|CSRF_COOKIE_SECURE|SESSION_COOKIE_HTTPONLY|CSRF_COOKIE_HTTPONLY|SECURE_SSL_REDIRECT '=' 'False')",
-]
+check = "django-insecure-settings"
 message = "this Django setting is unsafe in production; read the secret from the environment and keep debug off and cookies secure"
 '''
 

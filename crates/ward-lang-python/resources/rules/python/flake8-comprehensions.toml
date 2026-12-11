@@ -44,7 +44,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
 shape = [
-  "(atom_expr #dict (trailer '(' (argument _ comp_for) ')'))",
+  "(atom_expr #dict (trailer '(' (argument (atom '(' (testlist_comp _ ',' _) ')') comp_for) ')'))",
 ]
 message = "dict() around a generator; use a dict comprehension"
 '''

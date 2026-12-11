@@ -381,6 +381,8 @@ not-shape = [
   "(expr_stmt STRING)",
   "(expr_stmt (atom STRING STRING*))",
   "(expr_stmt (atom_expr _ (trailer '.' _) ..))",
+  "(expr_stmt (atom_expr _ (trailer '[' ..) ..))",
+  "(expr_stmt (atom '[' (testlist_comp _ (comp_for 'async' ..)) ']'))",
 ]
 message = "useless expression; assign it or remove it"
 '''

@@ -1,1 +1,2 @@
 # False positives of the Java corpus run that are known and open: rule | file:line | reason | #issue (#698).
+ward:java/log-forging | spring-petclinic-microservices/spring-petclinic-visits-service/src/main/java/org/springframework/samples/petclinic/visits/web/VisitResource.java:63 | the logged request body entity has no toString, so only a default object name can reach the log; the taint analysis does not read the declaration of a project class, so the rule cannot tell | #1031

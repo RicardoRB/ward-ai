@@ -151,7 +151,10 @@ pub fn slots_declare(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
                 };
                 let name = text(target);
                 let note = text(annotation);
+                // with a value the name is a class variable, which `class-variable-slots-conflict` covers
+                let has_value = annotation.children.iter().any(|c| text(c) == "=");
                 (note.starts_with(':')
+                    && !has_value
                     && !note.contains("ClassVar")
                     && !slots.names.contains(&name)
                     && WORD.is_whole_match(&name))
@@ -272,41 +275,84 @@ fn layout(class: &SyntaxNode) -> Layout<'_> {
     found
 }
 
-/// A `self.x = ...` outside the initializers, when `x` is defined nowhere they reach.
-#[must_use]
-pub fn attribute_outside_init(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
-    let mut found = Vec::new();
-    for class in of_kinds(root, &["classdef"]) {
-        let found_layout = layout(class.node);
-        let mut names = found_layout.class_level.clone();
-        let mut defining_text = String::new();
-        let mut assignments = Vec::new();
-        for (method, accessor) in &found_layout.methods {
-            let name = definition_name(method).unwrap_or_default();
-            let defining = DEFINING.contains(&name.as_str()) || *accessor;
-            if defining {
-                defining_text.push_str(&text(method));
+struct ClassFacts<'t> {
+    name: String,
+    bases: Vec<String>,
+    names: BTreeSet<String>,
+    defining_text: String,
+    assignments: Vec<Assignment<'t>>,
+}
+
+fn class_facts(class: &SyntaxNode) -> ClassFacts<'_> {
+    let found_layout = layout(class);
+    let source = text(class);
+    let mut facts = ClassFacts {
+        name: super::shapes::class_name_of(&source),
+        bases: super::class_index::bases_of(&source),
+        names: found_layout.class_level.clone(),
+        defining_text: String::new(),
+        assignments: Vec::new(),
+    };
+    for (method, accessor) in &found_layout.methods {
+        let name = definition_name(method).unwrap_or_default();
+        let defining = DEFINING.contains(&name.as_str()) || *accessor;
+        if defining {
+            facts.defining_text.push_str(&text(method));
+        }
+        for visit in visits(method, &|k| k == "expr_stmt") {
+            if in_scope(&visit.ancestors, 1) {
+                continue;
             }
-            for visit in visits(method, &|k| k == "expr_stmt") {
-                if in_scope(&visit.ancestors, 1) {
-                    continue;
+            if let Some(assignment) = assignment_of(visit.node, &name, defining) {
+                if defining {
+                    facts.names.insert(assignment.attribute.clone());
                 }
-                if let Some(assignment) = assignment_of(visit.node, &name, defining) {
-                    if defining {
-                        names.insert(assignment.attribute.clone());
-                    }
-                    assignments.push(assignment);
-                }
+                facts.assignments.push(assignment);
             }
         }
-        found.extend(assignments.iter().filter_map(|a| {
-            let accounted = a.defining
-                || names.contains(&a.attribute)
-                || defining_text.contains(&format!("self.{}(", a.method));
-            (!accounted).then(|| Hit::with(a.node.span, a.attribute.clone()))
-        }));
     }
-    found
+    facts
+}
+
+/// Whether a base declared in this file, or one of its own bases, holds the name.
+fn base_holds(
+    classes: &[ClassFacts<'_>],
+    bases: &[String],
+    attribute: &str,
+    seen: &mut BTreeSet<String>,
+) -> bool {
+    bases.iter().any(|base| {
+        let base = base.split('[').next().unwrap_or(base);
+        let base = base.rsplit('.').next().unwrap_or(base);
+        classes.iter().find(|c| c.name == base).is_some_and(|parent| {
+            seen.insert(base.to_owned())
+                && (parent.names.contains(attribute)
+                    || base_holds(classes, &parent.bases, attribute, seen))
+        })
+    })
+}
+
+/// A `self.x = ...` outside the initializers, when `x` is defined nowhere they reach, in the
+/// class or in a base declared in the same file. A base from another file is not read, so the
+/// rule has low certainty.
+#[must_use]
+pub fn attribute_outside_init(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
+    let classes: Vec<ClassFacts<'_>> = of_kinds(root, &["classdef"])
+        .into_iter()
+        .map(|class| class_facts(class.node))
+        .collect();
+    classes
+        .iter()
+        .flat_map(|class| {
+            class.assignments.iter().filter_map(|a| {
+                let accounted = a.defining
+                    || class.names.contains(&a.attribute)
+                    || class.defining_text.contains(&format!("self.{}(", a.method))
+                    || base_holds(&classes, &class.bases, &a.attribute, &mut BTreeSet::new());
+                (!accounted).then(|| Hit::with(a.node.span, a.attribute.clone()))
+            })
+        })
+        .collect()
 }
 
 // ---- redefined-slots-in-subclass ----

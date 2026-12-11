@@ -1,0 +1,3 @@
+class ModuleHolder {
+  String module;
+}

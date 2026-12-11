@@ -366,6 +366,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "attribute-outside-init"
 message = "attribute {value} defined outside __init__"
+certainty = "low"
 '''
 
 [[rules]]

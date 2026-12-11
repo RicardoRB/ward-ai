@@ -33,6 +33,7 @@ kinds = ["methodCall"]
 shape = [
   "(methodCall #append (arguments '(' (expressionList STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.)\"$/) ')'))",
 ]
+not-parent-shape = ["(expression methodCall)"]
 message = "appending a one-character string; pass a char to append instead"
 '''
 

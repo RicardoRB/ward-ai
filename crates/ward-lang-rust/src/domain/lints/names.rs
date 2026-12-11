@@ -19,6 +19,10 @@ const TRAITS_FOR_METHODS: [&str; 28] = [
     "Any",
 ];
 
+/// Traits that a file imports and then reaches only through their method names, with the methods they add.
+const TRAIT_METHODS: [(&str, &[&str]); 2] =
+    [("Context", &["context", "with_context"]), ("WrapErr", &["wrap_err", "wrap_err_with"])];
+
 pub(super) fn dead_code(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
     if !declares_files(root) {
@@ -86,7 +90,14 @@ pub(super) fn unused_imports(root: &SyntaxNode) -> Vec<Found> {
             for (spelled, place) in imported {
                 let elsewhere = count_tokens(root, IDENTIFIER, &spelled)
                     - declarations.iter().map(|d| count_tokens(d.declaration, IDENTIFIER, &spelled)).sum::<usize>();
-                if elsewhere == 0 && !TRAITS_FOR_METHODS.contains(&spelled.as_str()) && !spelled.ends_with("Ext") {
+                let by_method = TRAIT_METHODS
+                    .iter()
+                    .any(|(t, methods)| *t == spelled && methods.iter().any(|m| count_tokens(root, IDENTIFIER, m) > 0));
+                if elsewhere == 0
+                    && !by_method
+                    && !TRAITS_FOR_METHODS.contains(&spelled.as_str())
+                    && !spelled.ends_with("Ext")
+                {
                     found.push(unused_import(&spelled, place.span));
                 }
             }

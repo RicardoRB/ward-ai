@@ -123,16 +123,20 @@ fn within(outer: &Span, inner: &Span) -> bool {
     outer.start_offset() <= inner.start_offset() && inner.end_offset() <= outer.end_offset()
 }
 
-/// A closure that reads the target of the `for` loop around it, which the loop rebinds.
+/// A closure defined inside a `for` loop that reads the target of that loop, which the loop
+/// rebinds. A function defined before the loop is not a closure of one iteration.
 pub fn loop_closure(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
     let scopes = view.scopes_in(&BTreeSet::new());
-    let targets: Vec<Span> = visits(root, &|kind| kind == "for_stmt")
+    let loops: Vec<(Span, Span)> = visits(root, &|kind| kind == "for_stmt")
         .iter()
-        .map(|visit| visit.node.children[1].span)
+        .map(|visit| (visit.node.children[1].span, visit.node.span))
         .collect();
-    let closure = |id: usize| {
+    let closure_in = |id: usize, target: &Span, whole: &Span| {
         scopes.scopes().iter().any(|scope| {
-            scope.id == id && matches!(scope.kind, ScopeKind::Function | ScopeKind::Lambda)
+            scope.id == id
+                && matches!(scope.kind, ScopeKind::Function | ScopeKind::Lambda)
+                && within(whole, &scope.span)
+                && target.end_offset() <= scope.span.start_offset()
         })
     };
     scopes
@@ -140,11 +144,11 @@ pub fn loop_closure(root: &SyntaxNode, view: &ScopeView) -> Vec<Hit> {
         .iter()
         .filter(|reference| {
             reference.resolved.as_ref().is_some_and(|binding| {
-                targets
-                    .iter()
-                    .any(|target| within(target, &binding.declaration))
-                    && reference.scope != binding.scope
-                    && closure(reference.scope)
+                reference.scope != binding.scope
+                    && loops.iter().any(|(target, whole)| {
+                        within(target, &binding.declaration)
+                            && closure_in(reference.scope, target, whole)
+                    })
             })
         })
         .map(|reference| Hit::with(reference.span, reference.name.clone()))

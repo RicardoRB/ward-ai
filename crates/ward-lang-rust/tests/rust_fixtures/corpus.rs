@@ -1,4 +1,4 @@
-//! The Rust rules of the `strict` preset and every Rust security rule over the pinned ripgrep and tokio sources, as
+//! The Rust rules of the `strict` preset and every Rust security rule over the pinned ripgrep, tokio, fd and zoxide sources, as
 //! `RustCorpusSmokeTest` runs them in 0.12.x. The extracted archives are read from `target/corpus/out/rust`, which
 //! `fetch-corpora.sh` fills; the findings are written to `target/rust-corpus-findings.txt` in the form of the Java
 //! run's `rust-corpus-findings.txt`, so the two files can be compared with `diff`. Skipped unless `WARD_CORPUS_RUST`
@@ -22,7 +22,8 @@ use ward_lang_rust::application::checks::rust_providers;
 use ward_lang_rust::domain::dependency::{RustCrate, RustDependencyResolver, RustFileSummarizer, RustProjectLayout};
 
 /// The report name and the archive folder of each corpus, in report order.
-const CORPORA: [(&str, &str); 2] = [("ripgrep", "ripgrep-15.2.0"), ("tokio", "tokio-tokio-1.54.1")];
+const CORPORA: [(&str, &str); 4] =
+    [("ripgrep", "ripgrep-15.2.0"), ("tokio", "tokio-tokio-1.54.1"), ("fd", "fd-10.5.2"), ("zoxide", "zoxide-0.11.0")];
 
 fn line_of(f: &AnalysisFinding) -> String {
     let line = f.line().map_or("null".to_owned(), |l| l.to_string());

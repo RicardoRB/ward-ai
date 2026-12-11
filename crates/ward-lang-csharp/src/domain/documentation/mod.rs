@@ -124,7 +124,9 @@ fn file_name_mismatch(root: &SyntaxNode, path: &str) -> Vec<Span> {
     let Some(first) = first else {
         return Vec::new();
     };
-    let name = first.type_name();
+    // The comparison ignores letter case, as the StyleCop file-name rule does: `FooDTO.cs` names `FooDto`.
+    let name = first.type_name().to_lowercase();
+    let stem = stem.to_lowercase();
     let matches_name = |sep: char| stem.strip_prefix(name.as_str()).is_some_and(|rest| rest.starts_with(sep));
     let named = name.is_empty() || stem == name || matches_name('.') || matches_name('{');
     if named {
