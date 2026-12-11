@@ -6,6 +6,7 @@ cdk-open-security-group = { status = "planned", issue = "#1089" }
 cdk-public-bucket = { status = "planned", issue = "#1089" }
 cdk-unencrypted-storage = { status = "planned", issue = "#1089" }
 cdk-wildcard-iam-policy = { status = "planned", issue = "#1089" }
+certificate-revocation-check-disabled = "not-applicable"
 cleartext-transport = "implemented"
 cleartext-url = "implemented"
 code-injection = "not-applicable"
@@ -18,6 +19,7 @@ csrf-protection-disabled = "implemented"
 debuggable-application = "not-applicable"
 django-insecure-settings = "not-applicable"
 dom-xss = "not-applicable"
+dsa-signature-algorithm = { status = "planned", issue = "#1085" }
 ecb-mode = "implemented"
 environment-injection = "implemented"
 exported-content-provider = "not-applicable"
@@ -28,6 +30,8 @@ flask-insecure-config = "not-applicable"
 hard-coded-credential = { status = "planned", issue = "#1089" }
 hard-coded-password = "implemented"
 hard-coded-secret = "implemented"
+hard-coded-security-protocol = "not-applicable"
+hard-coded-ssl-protocols = "not-applicable"
 header-injection = "not-applicable"
 header-splitting = "implemented"
 hostname-verification-disabled = "implemented"
@@ -40,6 +44,7 @@ ldap-injection = "implemented"
 log-forging = "implemented"
 missing-frame-protection = "implemented"
 nosql-injection = { status = "planned", issue = "#1089" }
+obsolete-key-derivation = "not-applicable"
 path-injection = "not-applicable"
 permissive-cors = "implemented"
 prototype-pollution = "not-applicable"
@@ -55,6 +60,7 @@ static-iv = "implemented"
 template-autoescape-disabled = "implemented"
 template-injection = { status = "planned", issue = "#1089" }
 tls-verification-disabled = "not-applicable"
+token-validation-disabled = "not-applicable"
 trust-all-certificates = "implemented"
 unauthenticated-cbc = "implemented"
 unfinished-aead = { status = "planned", issue = "#1089" }

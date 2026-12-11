@@ -6,6 +6,7 @@ cdk-open-security-group = "not-applicable"
 cdk-public-bucket = "not-applicable"
 cdk-unencrypted-storage = "not-applicable"
 cdk-wildcard-iam-policy = "not-applicable"
+certificate-revocation-check-disabled = "not-applicable"
 cleartext-transport = { status = "planned", issue = "#1084" }
 cleartext-url = { status = "planned", issue = "#1084" }
 code-injection = { status = "planned", issue = "#1084" }
@@ -18,6 +19,7 @@ csrf-protection-disabled = { status = "planned", issue = "#1084" }
 debuggable-application = "not-applicable"
 django-insecure-settings = "not-applicable"
 dom-xss = { status = "planned", issue = "#1084" }
+dsa-signature-algorithm = { status = "planned", issue = "#1085" }
 ecb-mode = { status = "planned", issue = "#1084" }
 environment-injection = { status = "planned", issue = "#1084" }
 exported-content-provider = "not-applicable"
@@ -28,6 +30,8 @@ flask-insecure-config = "not-applicable"
 hard-coded-credential = { status = "planned", issue = "#1084" }
 hard-coded-password = { status = "planned", issue = "#1084" }
 hard-coded-secret = { status = "planned", issue = "#1084" }
+hard-coded-security-protocol = "not-applicable"
+hard-coded-ssl-protocols = "not-applicable"
 header-injection = { status = "planned", issue = "#1084" }
 header-splitting = "not-applicable"
 hostname-verification-disabled = { status = "planned", issue = "#1084" }
@@ -40,6 +44,7 @@ ldap-injection = { status = "planned", issue = "#1084" }
 log-forging = { status = "planned", issue = "#1084" }
 missing-frame-protection = { status = "planned", issue = "#1084" }
 nosql-injection = { status = "planned", issue = "#1084" }
+obsolete-key-derivation = "not-applicable"
 path-injection = "implemented"
 permissive-cors = { status = "planned", issue = "#1084" }
 prototype-pollution = "not-applicable"
@@ -55,6 +60,7 @@ static-iv = { status = "planned", issue = "#1084" }
 template-autoescape-disabled = { status = "planned", issue = "#1084" }
 template-injection = { status = "planned", issue = "#1084" }
 tls-verification-disabled = "implemented"
+token-validation-disabled = "not-applicable"
 trust-all-certificates = "not-applicable"
 unauthenticated-cbc = { status = "planned", issue = "#1084" }
 unfinished-aead = { status = "planned", issue = "#1084" }

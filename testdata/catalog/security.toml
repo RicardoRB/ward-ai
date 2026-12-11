@@ -467,3 +467,45 @@ cwe = ["CWE-643"]
 dotnet-analyzers = ["CA3008"]
 sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.xml/javax/xml/xpath/XPath.html", "https://dom4j.github.io/javadoc/2.1.4/org/dom4j/Node.html", "https://cwe.mitre.org/data/definitions/643.html", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlnode.selectnodes"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
+
+[[rule]]
+name = "dsa-signature-algorithm"
+dotnet-analyzers = ["CA5384"]
+cwe = ["CWE-327"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5384", "https://cwe.mitre.org/data/definitions/327.html"]
+not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
+
+[[rule]]
+name = "obsolete-key-derivation"
+dotnet-analyzers = ["CA5373"]
+cwe = ["CWE-916"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5373", "https://cwe.mitre.org/data/definitions/916.html"]
+not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", java = "the check names a .NET API that this language does not have", javascript = "the check names a .NET API that this language does not have", kotlin = "the check names a .NET API that this language does not have", python = "the check names a .NET API that this language does not have", rust = "the check names a .NET API that this language does not have", swift = "the check names a .NET API that this language does not have", typescript = "the check names a .NET API that this language does not have" }
+
+[[rule]]
+name = "hard-coded-security-protocol"
+dotnet-analyzers = ["CA5386"]
+cwe = ["CWE-327"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5386", "https://cwe.mitre.org/data/definitions/327.html"]
+not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", java = "the check names a .NET API that this language does not have", javascript = "the check names a .NET API that this language does not have", kotlin = "the check names a .NET API that this language does not have", python = "the check names a .NET API that this language does not have", rust = "the check names a .NET API that this language does not have", swift = "the check names a .NET API that this language does not have", typescript = "the check names a .NET API that this language does not have" }
+
+[[rule]]
+name = "hard-coded-ssl-protocols"
+dotnet-analyzers = ["CA5398"]
+cwe = ["CWE-327"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5398", "https://cwe.mitre.org/data/definitions/327.html"]
+not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", java = "the check names a .NET API that this language does not have", javascript = "the check names a .NET API that this language does not have", kotlin = "the check names a .NET API that this language does not have", python = "the check names a .NET API that this language does not have", rust = "the check names a .NET API that this language does not have", swift = "the check names a .NET API that this language does not have", typescript = "the check names a .NET API that this language does not have" }
+
+[[rule]]
+name = "certificate-revocation-check-disabled"
+dotnet-analyzers = ["CA5399", "CA5400"]
+cwe = ["CWE-299"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5399", "https://cwe.mitre.org/data/definitions/299.html"]
+not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", java = "the check names a .NET API that this language does not have", javascript = "the check names a .NET API that this language does not have", kotlin = "the check names a .NET API that this language does not have", python = "the check names a .NET API that this language does not have", rust = "the check names a .NET API that this language does not have", swift = "the check names a .NET API that this language does not have", typescript = "the check names a .NET API that this language does not have" }
+
+[[rule]]
+name = "token-validation-disabled"
+dotnet-analyzers = ["CA5404"]
+cwe = ["CWE-345"]
+sources = ["https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca5404", "https://cwe.mitre.org/data/definitions/345.html"]
+not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", java = "the check names the .NET TokenValidationParameters settings; the jwt-without-verification row covers signature checks in this language", javascript = "the check names the .NET TokenValidationParameters settings; the jwt-without-verification row covers signature checks in this language", kotlin = "the check names the .NET TokenValidationParameters settings; the jwt-without-verification row covers signature checks in this language", python = "the check names the .NET TokenValidationParameters settings; the jwt-without-verification row covers signature checks in this language", rust = "the check names the .NET TokenValidationParameters settings; the jwt-without-verification row covers signature checks in this language", swift = "the check names the .NET TokenValidationParameters settings; the jwt-without-verification row covers signature checks in this language", typescript = "the check names the .NET TokenValidationParameters settings; the jwt-without-verification row covers signature checks in this language" }
