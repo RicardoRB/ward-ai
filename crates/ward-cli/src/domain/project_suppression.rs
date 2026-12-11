@@ -42,7 +42,7 @@ const RENAMED: [(&str, &str); 29] = [
     ("max-params", "parameter-count"),
     ("max-statements", "executable-statement-count"),
     ("member-ordering", "declaration-order"),
-    ("no-cond-assign", "inner-assignment"),
+    ("no-cond-assign", "no-assign-in-expressions"),
     ("no-empty", "empty-block"),
     ("no-fallthrough", "fall-through"),
     ("no-inline-comments", "trailing-comment"),

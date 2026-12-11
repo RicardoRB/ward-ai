@@ -87,10 +87,13 @@ checkstyle = ["ExplicitInitialization"]
 
 [[rule]]
 name = "expression-over-block-lambda"
+ids = { typescript = "ward:typescript/arrow-body-style", javascript = "ward:javascript/arrow-body-style" }
 category = "style"
 presets = ["strict"]
 not-applicable = { python = "Java block lambdas; Python lambdas are expressions only" }
 checkstyle = ["ExpressionOverBlockLambda"]
+eslint = ["arrow-body-style"]
+biome = ["useConsistentArrowReturn"]
 
 [[rule]]
 name = "fall-through"
@@ -104,7 +107,7 @@ biome = ["noFallthroughSwitchClause"]
 
 [[rule]]
 name = "final-local-variable"
-ids = { kotlin = "ward:kotlin/var-could-be-val" }
+ids = { kotlin = "ward:kotlin/var-could-be-val", typescript = "ward:typescript/prefer-const", javascript = "ward:javascript/prefer-const" }
 category = "style"
 presets = ["strict"]
 not-applicable = { python = "Java final local variables; Python has no final modifier", swift = "Swift declares a local constant with let, and the compiler warns about a var that is never mutated" }
@@ -113,6 +116,9 @@ checkstyle = ["FinalLocalVariable"]
 
 # Swift (#596): the parameters of any initializer, with modifiers, are left alone; `self.value = value` is the Swift idiom.
 detekt = ["VarCouldBeVal"]
+eslint = ["prefer-const"]
+biome = ["useConst"]
+
 [[rule]]
 name = "hidden-field"
 typescript-eslint = ["no-shadow"]
@@ -141,13 +147,13 @@ checkstyle = ["IllegalInstantiation"]
 name = "illegal-symbol"
 category = "style"
 presets = ["strict"]
-not-applicable = { kotlin = "The row reports names that a project lists in its own configuration and has no list that applies to Kotlin code", python = "Java-only construct with no counterpart in this language", swift = "The row reports names that a project lists in its own configuration and has no list that applies to Swift code" }
+not-applicable = { typescript = "The row reports names that a project lists in its own configuration and has no list that applies to TypeScript or JavaScript code", javascript = "The row reports names that a project lists in its own configuration and has no list that applies to TypeScript or JavaScript code", kotlin = "The row reports names that a project lists in its own configuration and has no list that applies to Kotlin code", python = "Java-only construct with no counterpart in this language", swift = "The row reports names that a project lists in its own configuration and has no list that applies to Swift code" }
 checkstyle = ["IllegalSymbol"]
 
 [[rule]]
 name = "illegal-throws"
 ids = { java = "ward:java/illegal-throws" }
-not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "a Swift function throws any Error value and names no exception class in its signature" }
+not-applicable = { typescript = "TypeScript and JavaScript signatures name no exception types, and any value can be thrown", javascript = "TypeScript and JavaScript signatures name no exception types, and any value can be thrown", python = "Java-only construct with no counterpart in this language", swift = "a Swift function throws any Error value and names no exception class in its signature" }
 detekt = ["TooGenericExceptionThrown"]
 pmd = ["AvoidThrowingRawExceptionTypes"]
 checkstyle = ["IllegalThrows"]
@@ -156,7 +162,7 @@ checkstyle = ["IllegalThrows"]
 name = "illegal-token"
 category = "style"
 presets = ["strict"]
-not-applicable = { kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code", python = "Java-only construct with no counterpart in this language", swift = "The row reports tokens that a project lists in its own configuration and has no list that applies to Swift code" }
+not-applicable = { typescript = "The row reports tokens that a project lists in its own configuration and has no list that applies to TypeScript or JavaScript code", javascript = "The row reports tokens that a project lists in its own configuration and has no list that applies to TypeScript or JavaScript code", kotlin = "The row reports text that a project lists in its own configuration and has no list that applies to Kotlin code", python = "Java-only construct with no counterpart in this language", swift = "The row reports tokens that a project lists in its own configuration and has no list that applies to Swift code" }
 checkstyle = ["IllegalToken"]
 
 [[rule]]
@@ -168,17 +174,19 @@ checkstyle = ["IllegalTokenText"]
 name = "illegal-type"
 category = "style"
 presets = ["strict"]
-not-applicable = { kotlin = "The row reports type names that a project lists in its own configuration; its default list names Java collection classes whose Kotlin counterparts are the read-only interfaces", python = "Java-only construct with no counterpart in this language", swift = "The row reports type names that a project lists in its own configuration; its default list names Java collection classes with no Swift counterpart" }
+not-applicable = { typescript = "The row reports type names that a project lists in its own configuration; its default list names Java collection classes with no counterpart in TypeScript or JavaScript", javascript = "The row reports type names that a project lists in its own configuration; its default list names Java collection classes with no counterpart in TypeScript or JavaScript", kotlin = "The row reports type names that a project lists in its own configuration; its default list names Java collection classes whose Kotlin counterparts are the read-only interfaces", python = "Java-only construct with no counterpart in this language", swift = "The row reports type names that a project lists in its own configuration; its default list names Java collection classes with no Swift counterpart" }
 checkstyle = ["IllegalType"]
 
 [[rule]]
 name = "inner-assignment"
+ids = { typescript = "ward:typescript/no-assign-in-expressions", javascript = "ward:javascript/no-assign-in-expressions" }
 not-applicable = { kotlin = "Kotlin assignments are statements, not expressions, and cannot be nested in another expression", swift = "An assignment is a statement in Swift, not an expression, so it cannot sit inside a condition or another expression", python = "An assignment is a statement in Python and cannot sit inside another expression, except the walrus operator that the language provides for it and that named-expr-without-context checks" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["InnerAssignment"]
 eslint = ["no-cond-assign"]
 errorprone = ["AssignmentExpression"]
+biome = ["noAssignInExpressions"]
 
 [[rule]]
 name = "magic-number"
@@ -263,7 +271,7 @@ checkstyle = ["NoClone"]
 name = "no-enum-trailing-comma"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "Swift does not allow a trailing comma after the last case of an enum case list" }
+not-applicable = { javascript = "JavaScript has no enum declarations", python = "Java-only construct with no counterpart in this language", swift = "Swift does not allow a trailing comma after the last case of an enum case list" }
 checkstyle = ["NoEnumTrailingComma"]
 
 [[rule]]
@@ -293,6 +301,7 @@ presets = ["strict"]
 pmd = ["AvoidReassigningParameters"]
 checkstyle = ["ParameterAssignment"]
 eslint = ["no-param-reassign"]
+biome = ["noParameterAssign"]
 
 [[rule]]
 name = "pattern-variable-assignment"
@@ -305,7 +314,7 @@ checkstyle = ["PatternVariableAssignment"]
 name = "require-this"
 category = "style"
 presets = ["strict"]
-not-applicable = { kotlin = "Kotlin code reads members without a this qualifier by convention, and the shadowing the qualifier guards against is reported by hidden-field and no-name-shadowing", python = "Java this. qualifier; Python uses self, which is a parameter" }
+not-applicable = { typescript = "A member of a TypeScript or JavaScript class can only be read through this, so there is no unqualified member access to report", javascript = "A member of a TypeScript or JavaScript class can only be read through this, so there is no unqualified member access to report", kotlin = "Kotlin code reads members without a this qualifier by convention, and the shadowing the qualifier guards against is reported by hidden-field and no-name-shadowing", python = "Java this. qualifier; Python uses self, which is a parameter" }
 checkstyle = ["RequireThis"]
 swiftlint = ["explicit_self"]
 
@@ -449,12 +458,16 @@ vulture = ["V107"]
 
 [[rule]]
 name = "unused-private-field"
+ids = { typescript = "ward:typescript/no-unused-private-class-members", javascript = "ward:javascript/no-unused-private-class-members" }
 category = "style"
 presets = ["strict"]
 not-applicable = { python = "Java private fields; Python has no private field modifier" }
 detekt = ["UnusedPrivateProperty"]
 pmd = ["UnusedPrivateField"]
 checkstyle = ["UnusedPrivateField"]
+typescript-eslint = ["no-unused-private-class-members"]
+eslint = ["no-unused-private-class-members"]
+biome = ["noUnusedPrivateClassMembers"]
 
 [[rule]]
 name = "unused-try-resource-should-be-unnamed"

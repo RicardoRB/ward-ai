@@ -7,8 +7,7 @@ no-ambiguous-anchor-text = "implemented"
 no-approximative-numeric-constant = "implemented"
 no-aria-hidden-on-focusable = "implemented"
 no-aria-unsupported-elements = "implemented"
-no-array-index-key = { status = "planned", issue = "#329" }
-no-assign-in-expressions = "implemented"
+no-array-index-key = "implemented"
 no-autofocus = "implemented"
 no-banned-types = "not-applicable"
 no-barrel-file = "implemented"
@@ -40,11 +39,10 @@ no-duplicate-test-hooks = { status = "planned", issue = "#329" }
 no-duplicated-spread-props = "implemented"
 no-dynamic-namespace-import-access = "implemented"
 no-empty-interface = "not-applicable"
-no-empty-source = "implemented"
 no-empty-type-parameters = "not-applicable"
 no-enum = "not-applicable"
 no-evolving-types = { status = "planned", issue = "#329" }
-no-excessive-cognitive-complexity = { status = "planned", issue = "#329" }
+no-excessive-cognitive-complexity = "implemented"
 no-excessive-nested-test-suites = { status = "planned", issue = "#329" }
 no-exported-imports = { status = "planned", issue = "#296" }
 no-exports-in-test = { status = "planned", issue = "#329" }
@@ -69,12 +67,12 @@ no-interactive-element-to-noninteractive-role = "implemented"
 no-invalid-builtin-instantiation = "implemented"
 no-invalid-file-input-accept = { status = "planned", issue = "#329" }
 no-js-restricted-properties = { status = "planned", issue = "#329" }
-no-jsx-leaked-dollar = { status = "planned", issue = "#329" }
+no-jsx-leaked-dollar = "implemented"
 no-jsx-literals = { status = "planned", issue = "#296" }
 no-jsx-namespace = "implemented"
 no-jsx-props-bind = "implemented"
 no-label-without-control = "implemented"
-no-leaked-render = { status = "planned", issue = "#329" }
+no-leaked-render = "implemented"
 no-misleading-instantiator = "not-applicable"
 no-misleading-return-type = { status = "planned", issue = "#329" }
 no-misplaced-assertion = { status = "planned", issue = "#329" }
@@ -84,15 +82,14 @@ no-multiline-string = { status = "planned", issue = "#296" }
 no-namespace-import = "implemented"
 no-negation-in-equality-check = "implemented"
 no-nested-component-definitions = { status = "planned", issue = "#329" }
-no-nested-promises = { status = "planned", issue = "#329" }
+no-nested-promises = "implemented"
 no-next-async-client-component = { status = "planned", issue = "#329" }
 no-nodejs-modules = "implemented"
-no-non-scalable-viewport = { status = "planned", issue = "#329" }
+no-non-scalable-viewport = "implemented"
 no-noninteractive-element-interactions = "implemented"
 no-noninteractive-element-to-interactive-role = "implemented"
 no-noninteractive-tabindex = "implemented"
 no-obsolete-tags = "implemented"
-no-parameter-assign = { status = "planned", issue = "#296" }
 no-parameters-only-used-in-recursion = { status = "planned", issue = "#329" }
 no-playwright-element-handle = "implemented"
 no-playwright-eval = "implemented"
@@ -143,7 +140,6 @@ no-tailwind-raw-colors = { status = "planned", issue = "#329" }
 no-then-property = "implemented"
 no-this-in-static = "implemented"
 no-this-outside-of-class = { status = "planned", issue = "#329" }
-no-unassigned-variables = { status = "planned", issue = "#329" }
 no-undeclared-classes = { status = "planned", issue = "#329" }
 no-undeclared-custom-properties = { status = "planned", issue = "#329" }
 no-undeclared-dependencies = { status = "planned", issue = "#329" }
@@ -156,7 +152,7 @@ no-unsafe-iframe-sandbox = "implemented"
 no-unused-function-parameters = "implemented"
 no-unused-instantiation = "implemented"
 no-unused-template-literal = "implemented"
-no-unwanted-polyfillio = { status = "planned", issue = "#329" }
+no-unwanted-polyfillio = "implemented"
 no-useless-catch-binding = "implemented"
 no-useless-continue = "implemented"
 no-useless-fragments = "implemented"
@@ -189,7 +185,6 @@ use-better-dom-traversing = { status = "planned", issue = "#329" }
 use-button-type = "implemented"
 use-component-export-only-modules = { status = "planned", issue = "#296" }
 use-consistent-array-type = "not-applicable"
-use-consistent-arrow-return = { status = "planned", issue = "#296" }
 use-consistent-builtin-instantiation = "implemented"
 use-consistent-curly-braces = { status = "planned", issue = "#296" }
 use-consistent-member-accessibility = { status = "planned", issue = "#296" }
@@ -227,7 +222,7 @@ use-index-of = "implemented"
 use-inline-script-id = { status = "planned", issue = "#329" }
 use-is-array = "implemented"
 use-json-import-attributes = "implemented"
-use-jsx-key-in-iterable = { status = "planned", issue = "#329" }
+use-jsx-key-in-iterable = "implemented"
 use-key-with-click-events = "implemented"
 use-key-with-mouse-events = "implemented"
 use-math-min-max = "implemented"

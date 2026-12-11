@@ -2,7 +2,6 @@
 
 accessor-pairs = "implemented"
 array-callback-return = "implemented"
-arrow-body-style = "implemented"
 block-scoped-var = { status = "planned", issue = "#296" }
 capitalized-comments = { status = "planned", issue = "#296" }
 class-methods-use-this = "implemented"
@@ -124,7 +123,6 @@ no-unsafe-negation = "implemented"
 no-unsafe-optional-chaining = "implemented"
 no-unused-expressions = "implemented"
 no-unused-labels = "implemented"
-no-unused-private-class-members = "implemented"
 no-use-before-define = "implemented"
 no-useless-backreference = "implemented"
 no-useless-call = "implemented"
@@ -142,7 +140,6 @@ object-shorthand = "implemented"
 one-var = { status = "planned", issue = "#296" }
 operator-assignment = "implemented"
 prefer-arrow-callback = "implemented"
-prefer-const = "implemented"
 prefer-destructuring = "implemented"
 prefer-exponentiation-operator = "implemented"
 prefer-named-capture-group = "implemented"

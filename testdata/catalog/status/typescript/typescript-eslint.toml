@@ -54,7 +54,7 @@ no-unnecessary-template-expression = "implemented"
 no-unnecessary-type-arguments = { status = "planned", issue = "#327" }
 no-unnecessary-type-assertion = "implemented"
 no-unnecessary-type-constraint = "implemented"
-no-unnecessary-type-conversion = { status = "planned", issue = "#327" }
+no-unnecessary-type-conversion = "implemented"
 no-unnecessary-type-parameters = { status = "planned", issue = "#327" }
 no-unsafe-argument = "implemented"
 no-unsafe-assignment = "implemented"
@@ -67,7 +67,7 @@ no-unsafe-member-access = "implemented"
 no-unsafe-return = "implemented"
 no-unsafe-type-assertion = { status = "planned", issue = "#327" }
 no-unsafe-unary-minus = "implemented"
-no-useless-default-assignment = { status = "planned", issue = "#327" }
+no-useless-default-assignment = "implemented"
 no-useless-empty-export = "implemented"
 no-wrapper-object-types = "implemented"
 non-nullable-type-assertion-style = { status = "planned", issue = "#327" }
@@ -77,10 +77,10 @@ prefer-as-const = "implemented"
 prefer-enum-initializers = "implemented"
 prefer-for-of = { status = "planned", issue = "#296" }
 prefer-function-type = "implemented"
-prefer-includes = { status = "planned", issue = "#327" }
+prefer-includes = "implemented"
 prefer-literal-enum-member = "implemented"
 prefer-namespace-keyword = "implemented"
-prefer-nullish-coalescing = { status = "planned", issue = "#296" }
+prefer-nullish-coalescing = "implemented"
 prefer-optional-chain = "implemented"
 prefer-readonly = { status = "planned", issue = "#296" }
 prefer-readonly-parameter-types = { status = "planned", issue = "#327" }
@@ -90,7 +90,7 @@ prefer-return-this-type = { status = "planned", issue = "#327" }
 prefer-string-starts-ends-with = { status = "planned", issue = "#327" }
 promise-function-async = { status = "planned", issue = "#327" }
 related-getter-setter-pairs = { status = "planned", issue = "#327" }
-require-array-sort-compare = { status = "planned", issue = "#327" }
+require-array-sort-compare = "implemented"
 restrict-plus-operands = "implemented"
 restrict-template-expressions = "implemented"
 return-await = { status = "planned", issue = "#327" }

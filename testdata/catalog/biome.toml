@@ -43,10 +43,6 @@ category = "correctness"
 biome = ["noArrayIndexKey"]
 
 [[rule]]
-name = "no-assign-in-expressions"
-biome = ["noAssignInExpressions"]
-
-[[rule]]
 name = "no-autofocus"
 presets = ["standard", "strict"]
 category = "accessibility"
@@ -218,12 +214,6 @@ biome = ["noDynamicNamespaceImportAccess"]
 name = "no-empty-interface"
 not-applicable = { javascript = "TypeScript interface declarations have no JavaScript counterpart" }
 biome = ["noEmptyInterface"]
-
-[[rule]]
-name = "no-empty-source"
-presets = ["strict"]
-category = "correctness"
-biome = ["noEmptySource"]
 
 [[rule]]
 name = "no-empty-type-parameters"
@@ -512,12 +502,6 @@ category = "experimental"
 biome = ["noObsoleteTags"]
 
 [[rule]]
-name = "no-parameter-assign"
-presets = ["strict"]
-category = "style"
-biome = ["noParameterAssign"]
-
-[[rule]]
 name = "no-parameters-only-used-in-recursion"
 presets = ["strict"]
 category = "correctness"
@@ -798,12 +782,6 @@ category = "experimental"
 biome = ["noThisOutsideOfClass"]
 
 [[rule]]
-name = "no-unassigned-variables"
-presets = ["strict"]
-category = "correctness"
-biome = ["noUnassignedVariables"]
-
-[[rule]]
 name = "no-undeclared-classes"
 presets = ["strict"]
 category = "experimental"
@@ -1053,12 +1031,6 @@ not-applicable = { javascript = "TypeScript array types have no JavaScript count
 presets = ["strict"]
 category = "style"
 biome = ["useConsistentArrayType"]
-
-[[rule]]
-name = "use-consistent-arrow-return"
-presets = ["strict"]
-category = "style"
-biome = ["useConsistentArrowReturn"]
 
 [[rule]]
 name = "use-consistent-builtin-instantiation"
@@ -1570,4 +1542,3 @@ biome = ["useVueNextTickPromise"]
 [[rule]]
 name = "use-while"
 biome = ["useWhile"]
-
