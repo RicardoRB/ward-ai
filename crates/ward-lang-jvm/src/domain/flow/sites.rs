@@ -25,6 +25,13 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 const OPAQUE: [&str; 2] = ["lambdaExpression", "classBody"];
 const MEMBER_PARTS: usize = 3;
 const CREATED_AS: &str = "ward:created-as:";
+const YAML: &str = "org.yaml.snakeyaml.Yaml";
+const SAFE_CONSTRUCTOR: &str = "org.yaml.snakeyaml.constructor.SafeConstructor";
+/// What a `Yaml` made with a `SafeConstructor` is created as: it only builds plain data.
+const SAFE_YAML: &str = "org.yaml.snakeyaml.Yaml#safe-constructor";
+/// The name of the site that marks a load of a `Yaml` made with a `SafeConstructor`.
+const SAFE_YAML_LOAD: &str = "<safe-yaml-load>";
+const YAML_LOADS: [&str; 3] = ["load", "loadAll", "loadAs"];
 
 fn regex(source: &str) -> JavaRegex {
     JavaRegex::new(source).unwrap_or_else(|error| panic!("invalid built-in pattern: {error}"))
@@ -162,11 +169,25 @@ impl JavaSites {
             node = inner[0];
         }
         let creation = parts(unwrap(node));
-        if is_creation(&creation) {
-            created_type(&self.types, creation[1])
-        } else {
-            None
+        if !is_creation(&creation) {
+            return None;
         }
+        let created = created_type(&self.types, creation[1])?;
+        Some(if created == YAML && self.has_safe_constructor(creation[1]) { SAFE_YAML.to_owned() } else { created })
+    }
+
+    /// Whether a constructor argument of the creator is `new SafeConstructor(...)`.
+    fn has_safe_constructor(&self, creator: &SyntaxNode) -> bool {
+        creation_arguments(creator).into_iter().any(|argument| {
+            let inner = parts(unwrap(argument));
+            is_creation(&inner) && created_type(&self.types, inner[1]).is_some_and(|created| created == SAFE_CONSTRUCTOR)
+        })
+    }
+
+    /// Whether the receiver of a call is a `Yaml` that was made with a `SafeConstructor`.
+    fn is_safe_yaml(&self, receiver: &SyntaxNode, qualifier: &str) -> bool {
+        let safe = format!("{CREATED_AS}{SAFE_YAML}");
+        self.creation_annotations(receiver, qualifier).contains(&safe)
     }
 
     fn creation_annotations(&self, receiver: &SyntaxNode, qualifier: &str) -> Vec<String> {
@@ -388,6 +409,9 @@ impl JavaSites {
         ));
         if receiver.is_some() {
             found.extend(queries::format(&name, qualifier, &arguments, call.span));
+        }
+        if receiver.is_some_and(|r| YAML_LOADS.contains(&name.as_str()) && self.is_safe_yaml(r, qualifier)) {
+            found.push(synthetic(SAFE_YAML_LOAD, qualifier, spans_of(&arguments), call.span));
         }
         let json = self.state.borrow().json;
         if json && responses::writes_body(&name, qualifier, receiver_type.as_deref()) {
