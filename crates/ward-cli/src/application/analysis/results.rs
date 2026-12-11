@@ -1,7 +1,7 @@
 //! Turns a run of the `ward` gate into its gate result: status, summary, details, sections and
 //! findings.
 
-use crate::domain::finding::{Finding, FindingSeverity, FindingStep, GateFindings, GateSection};
+use crate::domain::finding::{Certainty, Finding, FindingSeverity, FindingStep, GateFindings, GateSection};
 use crate::domain::gate::{GateResult, GateStatus, SkippedFile};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity};
@@ -70,7 +70,8 @@ fn summary(run: &RuleRunResult, rules: usize, findings: &[Finding]) -> String {
     syntax_files.sort_unstable();
     syntax_files.dedup();
     let syntax = findings.iter().filter(|finding| finding.rule_id == SYNTAX_RULE_ID).count();
-    let counted = format!("{rules} rule(s), {} finding(s)", findings.len() - syntax);
+    let confident = findings.iter().filter(|finding| finding.certainty == Certainty::High).count();
+    let counted = format!("{rules} rule(s), {} finding(s)", confident - syntax);
     if syntax_files.is_empty() { counted } else { format!("{counted}, {} file(s) without analysis", syntax_files.len()) }
 }
 
@@ -108,7 +109,7 @@ fn sections(findings: &[AnalysisFinding], rules: &[RuleDefinition]) -> Vec<GateS
         categories.entry(rule.id()).or_insert(category);
     }
     let mut sections: BTreeMap<String, (u32, u32)> = categories.values().map(|name| ((*name).to_owned(), (0, 0))).collect();
-    for finding in findings {
+    for finding in findings.iter().filter(|finding| finding.certainty() == Certainty::High) {
         let name = categories.get(finding.rule_id()).copied().unwrap_or(NO_CATEGORY);
         let (errors, warnings) = sections.entry(name.to_owned()).or_default();
         match finding.severity() {
@@ -121,7 +122,7 @@ fn sections(findings: &[AnalysisFinding], rules: &[RuleDefinition]) -> Vec<GateS
 }
 
 fn count(findings: &[Finding], severity: FindingSeverity) -> u32 {
-    u32::try_from(findings.iter().filter(|finding| finding.severity == severity).count()).unwrap_or(u32::MAX)
+    u32::try_from(findings.iter().filter(|finding| finding.certainty == Certainty::High && finding.severity == severity).count()).unwrap_or(u32::MAX)
 }
 
 fn to_finding(finding: &AnalysisFinding) -> Finding {
@@ -135,8 +136,9 @@ fn to_finding(finding: &AnalysisFinding) -> Finding {
         column: finding.column().and_then(|column| u32::try_from(column).ok()),
         help_uri: finding.help_uri().map(str::to_owned),
         path: finding.path().iter().map(|step| step_of(finding, step)).collect(),
-        confidence: finding.confidence().map(|confidence| confidence.key().to_owned()),
+        flow_confidence: finding.confidence().map(|confidence| confidence.key().to_owned()),
         assumptions: finding.assumptions().to_vec(),
+        certainty: finding.certainty(),
     }
 }
 
@@ -202,6 +204,17 @@ mod tests {
     }
 
     #[test]
+    fn a_low_confidence_error_finding_never_fails_the_gate_and_is_not_counted() {
+        let rules = [rule("ward:python/a", "naming")];
+        let guess = finding("ward:python/a", AnalysisSeverity::Error, "x.py", 1).with_certainty(Certainty::Low);
+        let result = result("ward", &run(vec![guess]), &rules);
+        assert_eq!((result.status, result.errors, result.warnings), (GateStatus::Passed, Some(0), Some(0)));
+        assert_eq!(result.summary.as_deref(), Some("1 rule(s), 0 finding(s)"));
+        assert_eq!((result.sections[0].errors, result.findings.low().count(), result.findings.confident().count()), (0, 1, 0));
+        assert_eq!(result.findings.items()[0].certainty, Certainty::Low);
+    }
+
+    #[test]
     fn a_run_without_findings_passes_and_files_without_analysis_are_counted_apart() {
         let rules = [rule("ward:python/a", "naming")];
         assert_eq!(result("ward", &run(Vec::new()), &rules).status, GateStatus::Passed);
@@ -248,7 +261,7 @@ mod tests {
             .with_flow(vec![step, other], Some(Confidence::Possible), vec!["assumed".to_owned()]);
         let mapped = to_finding(&flow);
         assert_eq!(mapped.severity, FindingSeverity::Note);
-        assert_eq!((mapped.help_uri.as_deref(), mapped.confidence.as_deref()), (Some("https://help"), Some("possible")));
+        assert_eq!((mapped.help_uri.as_deref(), mapped.flow_confidence.as_deref()), (Some("https://help"), Some("possible")));
         assert_eq!(mapped.path[0], FindingStep { file: "x.py".to_owned(), line: 1, column: 3, message: "source".to_owned() });
         assert_eq!(mapped.path[1].file, "lib.py");
         assert_eq!(mapped.assumptions, ["assumed"]);

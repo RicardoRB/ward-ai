@@ -1,4 +1,5 @@
 import java.io.File;
+import java.util.Set;
 import org.apache.commons.io.FilenameUtils;
 import java.sql.Connection;
 import java.sql.Statement;
@@ -80,5 +81,168 @@ class StoredService {
   File target(String name) {
     Stored stored = mapper.selectByName(name);
     return new File(stored.getGenPath());
+  }
+}
+
+// A request value that is compared for equality with constants only reaches the path on a branch
+// where it is one of them.
+class Allowed {
+  private static final Set<String> FOLDERS = Set.of("bill", "invoice");
+
+  File orEquals(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if ("bill".equals(biz) || "invoice".equals(biz)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File reversed(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (biz.equals("bill") || biz.equalsIgnoreCase("invoice")) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File exitUnlessListed(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (!"bill".equals(biz) && !"invoice".equals(biz)) {
+      throw new IllegalArgumentException("folder");
+    }
+    return new File("/data/upload/" + biz);
+  }
+
+  File withElse(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (!"bill".equals(biz) && !"invoice".equals(biz)) {
+      return null;
+    } else {
+      return new File("/data/upload/" + biz);
+    }
+  }
+
+  File listedInline(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (Set.of("bill", "invoice").contains(biz)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File listedField(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (FOLDERS.contains(biz)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File withAnotherCondition(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if ("bill".equals(biz) && request.isSecure()) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File switchStatement(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    switch (biz) {
+      case "bill":
+      case "invoice":
+        return new File("/data/upload/" + biz);
+      default:
+        return null;
+    }
+  }
+
+  File switchRule(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    switch (biz) {
+      case "bill", "invoice" -> {
+        return new File("/data/upload/" + biz);
+      }
+      default -> {
+        return null;
+      }
+    }
+  }
+}
+
+class Names {
+  static final String BILL = "bill";
+}
+
+// Named constants, enum labels, a switch expression and a ternary also fix the value.
+class Constants {
+  static final String BILL = "bill";
+  static final String INVOICE = "invoice";
+
+  enum Kind { FIRST, SECOND }
+
+  File named(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (BILL.equals(biz) || biz.equals(INVOICE)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File qualified(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (Names.BILL.equals(biz)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File listed(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    if (Set.of(BILL, INVOICE, "other").contains(biz)) {
+      return new File("/data/upload/" + biz);
+    }
+    return null;
+  }
+
+  File switchOnNames(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    switch (biz) {
+      case BILL:
+      case INVOICE:
+        return new File("/data/upload/" + biz);
+      default:
+        return null;
+    }
+  }
+
+  File switchOnEnum(HttpServletRequest request) {
+    Kind kind = Kind.valueOf(request.getParameter("kind"));
+    switch (kind) {
+      case FIRST:
+        return new File("/data/upload/" + kind);
+      default:
+        return null;
+    }
+  }
+
+  File switchValue(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    return switch (biz) {
+      case "bill", "invoice" -> new File("/data/upload/" + biz);
+      default -> null;
+    };
+  }
+
+  File ternary(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    return "bill".equals(biz) ? new File("/data/upload", biz) : null;
+  }
+
+  File assignedTernary(HttpServletRequest request) {
+    String biz = request.getParameter("biz");
+    File found = null;
+    found = BILL.equals(biz) ? new File("/data/upload", biz) : null;
+    return found;
   }
 }

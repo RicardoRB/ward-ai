@@ -20,3 +20,11 @@ final class Passwords {
     return encoder.matches("?", "x");
   }
 }
+
+final class Literals {
+  Object test() {
+    Pattern.compile("${name}", Pattern.LITERAL);
+    Pattern.compile("\\", Pattern.LITERAL | Pattern.CASE_INSENSITIVE);
+    return Pattern.compile("a{1,2}b{3}c{4,}[{]\\{\\p{Alpha}\\Q{\\E");
+  }
+}

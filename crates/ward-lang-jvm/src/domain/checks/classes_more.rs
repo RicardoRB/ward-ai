@@ -1,5 +1,6 @@
 //! Java checks on test classes, regex literals, boxed locks and static assignments.
 use super::jnodes::{field_names, kid, members_of, name, simple_name};
+use super::literal_argument::{compiles, literal_flag};
 use super::members;
 use super::support::{FindBoxed, Hit, TypedFind, all_descendants};
 use std::collections::{BTreeMap, BTreeSet};
@@ -96,7 +97,7 @@ const REGEX_OWNERS: [&str; 2] = ["java.lang.String", "java.util.regex.Pattern"];
 /// receiver whose type is unknown, is not judged.
 pub fn invalid_regex_literal() -> TypedFind {
     let call = pattern(
-        "^(compile|matches|split|replaceAll|replaceFirst)\\((\"(?:[^\"\\\\]|\\\\.)*+\")\\s*+[,)]",
+        "^(compile|matches|split|replaceAll|replaceFirst)\\((\"(?:[^\"\\\\]|\\\\.)*+\")\\s*+([,)])(.*)",
     );
     Box::new(move |root, types| {
         visits(root, &|k| k == "expression")
@@ -110,7 +111,10 @@ pub fn invalid_regex_literal() -> TypedFind {
                         .is_some_and(|owner| REGEX_OWNERS.contains(&owner.name.as_str()))
                 }) && call
                     .captures(&text(method))
-                    .is_some_and(|found| JavaRegex::new(&unescape(found.text(2))).is_err())
+                    .is_some_and(|found| {
+                        !literal_flag(found.text(3), found.text(4))
+                            && !compiles(&unescape(found.text(2)))
+                    })
             })
             .map(|(_, method)| method.span)
             .collect()

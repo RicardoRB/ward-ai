@@ -196,7 +196,7 @@ fn finish(check: &CheckArgs, report: &CheckReport, shows_text: bool, services: &
     }
     let learning = learning.as_ref().map(|(outcome, threshold)| (outcome, *threshold));
     if shows_text {
-        emit(out, &text::summary(report, check.severity, learning.map(|(outcome, _)| outcome)));
+        emit(out, &text::summary(report, check.severity, check.show_low_confidence, learning.map(|(outcome, _)| outcome)));
     }
     if check.format != Format::Text {
         let document = document(check, report, learning);

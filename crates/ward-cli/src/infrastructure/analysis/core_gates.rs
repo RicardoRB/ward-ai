@@ -102,7 +102,7 @@ fn finding(found: NativeFinding) -> Finding {
         column: found.column,
         help_uri: None,
         path: Vec::new(),
-        confidence: None,
+        flow_confidence: None, certainty: crate::domain::finding::Certainty::High,
         assumptions: Vec::new(),
     }
 }

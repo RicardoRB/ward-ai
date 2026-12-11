@@ -3,7 +3,7 @@ use super::collector::RuleRunCollector;
 use crate::domain::rule::{RuleDefinition, RuleExecutionError, RuleRunResult};
 use serde_json::{Value, json};
 use ward_analysis_api::application::sha256;
-use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, Confidence, FindingDetail, FlowStep, SourceUnit, Span};
+use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, Certainty, Confidence, FindingDetail, FlowStep, SourceUnit, Span};
 use ward_analysis_api::domain::port::AnalysisCache;
 
 /// A run and how many units were analysed or read from the cache.
@@ -98,6 +98,7 @@ fn encode_finding(finding: &AnalysisFinding) -> Value {
         "path": finding.path().iter().map(encode_step).collect::<Vec<_>>(),
         "confidence": finding.confidence().map(Confidence::key),
         "assumptions": finding.assumptions(),
+        "certainty": finding.certainty().key(),
     })
 }
 
@@ -150,7 +151,8 @@ fn decode_finding(item: &Value) -> Option<AnalysisFinding> {
         key => Some(Confidence::by_key(key.as_str()?)?),
     };
     let assumptions = item.get("assumptions")?.as_array()?.iter().map(|text| text.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>()?;
-    AnalysisFinding::new(detail, text_of(item, "file"), position).ok().map(|finding| finding.with_flow(path, confidence, assumptions))
+    let certainty = Certainty::by_key(&text_of(item, "certainty")?)?;
+    AnalysisFinding::new(detail, text_of(item, "file"), position).ok().map(|finding| finding.with_flow(path, confidence, assumptions).with_certainty(certainty))
 }
 
 fn decode_step(item: &Value) -> Option<FlowStep> {
@@ -213,7 +215,8 @@ mod tests {
         let detail = FindingDetail { rule_id: "ward:java/sql-injection".to_owned(), severity: AnalysisSeverity::Error, message: "tainted".to_owned() };
         let finding = AnalysisFinding::new(detail, Some("A.java".to_owned()), Some((3, 5)))
             .expect("finding")
-            .with_flow(vec![step("source", Some("B.java")), step("sink", None)], Some(Confidence::Possible), vec!["a guess".to_owned()]);
+            .with_flow(vec![step("source", Some("B.java")), step("sink", None)], Some(Confidence::Possible), vec!["a guess".to_owned()])
+            .with_certainty(Certainty::Low);
         let mut run = RuleRunCollector::default();
         run.findings.push(finding.clone());
         let cache = Memory::default();
