@@ -597,3 +597,108 @@ shape = [
 ]
 message = "this Argon2 setting is below the minimum for password hashing (19 MiB of memory and 2 iterations); raise it"
 '''
+
+[[rules]]
+id = "ward:csharp/dsa-signature-algorithm"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression", "object_creation_expression"]
+shape = [
+  "(primary_expression #DSA '.' #Create)",
+  "(object_creation_expression 'new' #DSACryptoServiceProvider|DSACng|DSAOpenSsl '(' ..)",
+]
+message = "DSA is an outdated signature algorithm; sign with ECDSA or RSA of at least 2048 bits"
+'''
+
+[[rules]]
+id = "ward:csharp/obsolete-key-derivation"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["object_creation_expression"]
+shape = [
+  "(object_creation_expression 'new' #PasswordDeriveBytes '(' ..)",
+]
+message = "PasswordDeriveBytes is an obsolete key derivation; use Rfc2898DeriveBytes.Pbkdf2 with SHA-256 or stronger"
+'''
+
+[[rules]]
+id = "ward:csharp/hard-coded-security-protocol"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (| #SecurityProtocolType (primary_expression .. '.' #SecurityProtocolType)) '.' #Tls12|Tls13)",
+]
+message = "this fixes the security protocol in the code, so the program cannot use a newer one; let the system choose"
+'''
+
+[[rules]]
+id = "ward:csharp/hard-coded-ssl-protocols"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (| #SslProtocols (primary_expression .. '.' #SslProtocols)) '.' #Tls12|Tls13)",
+]
+message = "this fixes the TLS version in the code, so the program cannot use a newer one; let the system choose"
+'''
+
+[[rules]]
+id = "ward:csharp/certificate-revocation-check-disabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #CheckCertificateRevocationList (primary_expression _ '.' #CheckCertificateRevocationList)) '=' 'false')",
+  "(member_initializer #CheckCertificateRevocationList '=' 'false')",
+]
+message = "the revocation list of the certificate is not checked, so a revoked certificate is accepted; remove this line"
+'''
+
+[[rules]]
+id = "ward:csharp/token-validation-disabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #ValidateAudience|ValidateIssuer|ValidateLifetime (primary_expression _ '.' #ValidateAudience|ValidateIssuer|ValidateLifetime)) '=' 'false')",
+  "(member_initializer #ValidateAudience|ValidateIssuer|ValidateLifetime '=' 'false')",
+]
+message = "this check of the token is off, so a token for another audience, from another issuer or past its end is accepted; set it to true"
+'''

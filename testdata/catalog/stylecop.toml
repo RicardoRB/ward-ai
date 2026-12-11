@@ -117,11 +117,6 @@ category = "style"
 stylecop = ["SA1122"]
 
 [[rule]]
-name = "stylecop-documentation"
-category = "docs"
-stylecop = ["SA1609", "SA1610", "SA1628", "SA1630", "SA1631", "SA1632", "SA1633", "SA1634", "SA1635", "SA1636", "SA1637", "SA1638", "SA1639", "SA1640", "SA1641", "SA1644", "SA1653", "SA1654"]
-
-[[rule]]
 name = "type-name-pascal-case"
 presets = ["standard", "strict"]
 category = "naming"
@@ -558,3 +553,99 @@ name = "void-return-documented"
 presets = ["strict"]
 category = "docs"
 stylecop = ["SA1617"]
+
+[[rule]]
+name = "property-value-documentation-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1609"]
+
+[[rule]]
+name = "property-value-text-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1610"]
+
+[[rule]]
+name = "documentation-text-capital-start"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1628"]
+
+[[rule]]
+name = "documentation-text-whitespace"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1630"]
+
+[[rule]]
+name = "documentation-text-letter-share"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1631"]
+
+[[rule]]
+name = "documentation-text-minimum-length"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1632"]
+
+[[rule]]
+name = "file-header-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1633"]
+
+[[rule]]
+name = "file-header-copyright-element"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1634"]
+
+[[rule]]
+name = "file-header-copyright-text-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1635"]
+
+[[rule]]
+name = "file-header-file-attribute-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1637"]
+
+[[rule]]
+name = "file-header-file-name-match"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1638"]
+
+[[rule]]
+name = "file-header-summary-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1639"]
+
+[[rule]]
+name = "file-header-company-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1640"]
+
+[[rule]]
+name = "documentation-blank-line"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1644"]
+
+[[rule]]
+name = "partial-summary-single"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1653"]
+
+[[rule]]
+name = "cref-generic-braces"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1654"]

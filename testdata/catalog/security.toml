@@ -203,9 +203,9 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "insecure-random"
 cwe = ["CWE-330", "CWE-338"]
+dotnet-analyzers = ["CA5394"]
 sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Random.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/SecureRandom.html", "https://cwe.mitre.org/data/definitions/330.html", "https://cwe.mitre.org/data/definitions/338.html", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/random", "https://nodejs.org/docs/latest-v22.x/api/crypto.html#cryptorandombytessize-callback", "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.randomnumbergenerator"]
 not-applicable = { swift = "the weak-random row covers it", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
-
 [[rule]]
 name = "jndi-injection"
 cwe = ["CWE-99", "CWE-74"]
@@ -221,9 +221,9 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "ldap-injection"
 cwe = ["CWE-90"]
+dotnet-analyzers = ["CA3005"]
 sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.naming/javax/naming/directory/DirContext.html", "https://docs.spring.io/spring-ldap/docs/current/apidocs/org/springframework/ldap/core/LdapTemplate.html", "https://cwe.mitre.org/data/definitions/90.html", "https://learn.microsoft.com/en-us/dotnet/api/system.directoryservices.directorysearcher.filter"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
-
 [[rule]]
 name = "log-forging"
 cwe = ["CWE-117"]
@@ -245,9 +245,9 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "path-injection"
 cwe = ["CWE-22"]
+dotnet-analyzers = ["CA3003"]
 sources = ["https://docs.python.org/3/library/functions.html#open", "https://docs.python.org/3/library/os.path.html#os.path.basename", "https://werkzeug.palletsprojects.com/en/stable/utils/#werkzeug.utils.secure_filename", "https://cwe.mitre.org/data/definitions/22.html", "https://doc.rust-lang.org/std/fs/index.html", "https://doc.rust-lang.org/std/fs/struct.File.html#method.open", "https://doc.rust-lang.org/std/path/struct.Path.html#method.file_name", "https://doc.rust-lang.org/std/env/fn.args.html", "https://developer.apple.com/documentation/foundation/filemanager", "https://developer.apple.com/documentation/foundation/filehandle", "https://developer.apple.com/documentation/foundation/url/lastpathcomponent", "https://developer.apple.com/documentation/foundation/urlcomponents/queryitems", "https://learn.microsoft.com/en-us/dotnet/api/system.io.file", "https://learn.microsoft.com/en-us/dotnet/api/system.io.path.getfilename", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httprequest.query"]
 not-applicable = { java = "the path-traversal row of ward-own covers it", kotlin = "the path-traversal row of ward-own covers it", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
-
 [[rule]]
 name = "permissive-cors"
 cwe = ["CWE-942"]
@@ -263,9 +263,9 @@ not-applicable = { java = "prototype pollution needs JavaScript prototype object
 [[rule]]
 name = "regex-injection"
 cwe = ["CWE-1333", "CWE-400"]
+dotnet-analyzers = ["CA3012"]
 sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html#matches(java.lang.String)", "https://cwe.mitre.org/data/definitions/1333.html", "https://cwe.mitre.org/data/definitions/400.html", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/RegExp", "https://nodejs.org/en/learn/getting-started/security-best-practices#denial-of-service-of-the-server-cwe-400", "https://learn.microsoft.com/en-us/dotnet/api/system.text.regularexpressions.regex"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
-
 [[rule]]
 name = "rsa-without-padding"
 cwe = ["CWE-780", "CWE-327"]
@@ -380,15 +380,15 @@ not-applicable = { rust = "Rust has no runtime reflection by name", android = "t
 [[rule]]
 name = "untrusted-deserialization"
 cwe = ["CWE-502"]
+dotnet-analyzers = ["CA2300", "CA2301", "CA2302", "CA2305", "CA2310", "CA2311", "CA2312", "CA2315", "CA2326", "CA2327", "CA2328", "CA2329", "CA2330"]
 sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputStream.html", "https://docs.oracle.com/en/java/javase/21/core/serialization-filtering1.html", "https://cwe.mitre.org/data/definitions/502.html", "https://www.npmjs.com/package/node-serialize", "https://github.com/nodeca/js-yaml/blob/master/migrate_v3_to_v4.md", "https://docs.python.org/3/library/pickle.html", "https://docs.python.org/3/library/marshal.html", "https://pyyaml.org/wiki/PyYAMLDocumentation", "https://bandit.readthedocs.io/en/latest/blacklists/blacklist_calls.html#b301-pickle", "https://learn.microsoft.com/en-us/dotnet/standard/serialization/binaryformatter-security-guide", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2300", "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2326", "https://developer.apple.com/documentation/foundation/nskeyedunarchiver"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
-
 [[rule]]
 name = "untrusted-redirect"
 cwe = ["CWE-601"]
+dotnet-analyzers = ["CA3007"]
 sources = ["https://jakarta.ee/specifications/servlet/6.0/apidocs/jakarta.servlet/jakarta/servlet/http/httpservletresponse#sendRedirect(java.lang.String)", "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/view/RedirectView.html", "https://cwe.mitre.org/data/definitions/601.html", "https://expressjs.com/en/5x/api.html#res.redirect", "https://developer.mozilla.org/en-US/docs/Web/API/Location", "https://flask.palletsprojects.com/en/stable/api/#flask.redirect", "https://docs.djangoproject.com/en/5.1/ref/request-response/#django.http.HttpResponseRedirect", "https://learn.microsoft.com/en-us/aspnet/core/security/preventing-open-redirects"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
-
 [[rule]]
 name = "untrusted-request-url"
 cwe = ["CWE-918"]
@@ -446,9 +446,9 @@ not-applicable = { java = "the insecure-random row covers it", kotlin = "the ins
 [[rule]]
 name = "weak-tls-protocol"
 cwe = ["CWE-327", "CWE-326"]
+dotnet-analyzers = ["CA5364", "CA5397"]
 sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/net/ssl/SSLContext.html", "https://docs.oracle.com/en/java/javase/21/docs/specs/security/standard-names.html#sslcontext-algorithms", "https://cwe.mitre.org/data/definitions/327.html", "https://cwe.mitre.org/data/definitions/326.html", "https://learn.microsoft.com/en-us/dotnet/api/system.security.authentication.sslprotocols", "https://learn.microsoft.com/en-us/dotnet/api/system.net.securityprotocoltype", "https://developer.apple.com/documentation/foundation/urlsessionconfiguration"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
-
 [[rule]]
 name = "wildcard-post-message"
 cwe = ["CWE-345", "CWE-346"]
@@ -458,11 +458,12 @@ not-applicable = { kotlin = "Ward analyses Kotlin on the JVM, which has no brows
 [[rule]]
 name = "xml-external-entities"
 cwe = ["CWE-611"]
+dotnet-analyzers = ["CA3075"]
 sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.xml/javax/xml/parsers/DocumentBuilderFactory.html", "https://docs.oracle.com/en/java/javase/21/docs/api/java.xml/javax/xml/stream/XMLInputFactory.html", "https://cwe.mitre.org/data/definitions/611.html", "https://github.com/libxmljs/libxmljs/wiki/Parsing-XML", "https://owasp.org/www-community/vulnerabilities/XML_External_Entity_(XXE)_Processing", "https://lxml.de/parsing.html#parser-options", "https://docs.python.org/3/library/xml.sax.handler.html#xml.sax.handler.feature_external_ges", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlreadersettings.dtdprocessing", "https://developer.apple.com/documentation/foundation/xmlparser"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
-
 [[rule]]
 name = "xpath-injection"
 cwe = ["CWE-643"]
+dotnet-analyzers = ["CA3008"]
 sources = ["https://docs.oracle.com/en/java/javase/21/docs/api/java.xml/javax/xml/xpath/XPath.html", "https://dom4j.github.io/javadoc/2.1.4/org/dom4j/Node.html", "https://cwe.mitre.org/data/definitions/643.html", "https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlnode.selectnodes"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }

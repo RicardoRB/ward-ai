@@ -3,6 +3,7 @@
 
 mod decl;
 mod doc;
+mod header;
 mod rules;
 mod xml;
 
@@ -35,6 +36,7 @@ pub fn locator(name: &str) -> Option<Locator> {
         .map(on_declaration)
         .or_else(|| documented(name).map(on_documentation))
         .or_else(|| placement(name))
+        .or_else(|| header::locator(name))
 }
 
 /// The rules that read a declaration that has no documentation.
@@ -76,6 +78,13 @@ fn documented(name: &str) -> Option<fn(&Decl, &Doc) -> bool> {
         "include-documentation-attributes" => rules::include_incomplete,
         "inheritdoc-without-inheritance" => rules::inheritdoc_without_base,
         "placeholder-documentation-element" => rules::placeholder_used,
+        "property-value-documentation-required" => rules::property_value_missing,
+        "property-value-text-required" => rules::property_value_empty,
+        "documentation-text-capital-start" => rules::text_starts_lower_case,
+        "documentation-text-whitespace" => rules::text_is_one_word,
+        "documentation-text-letter-share" => rules::text_mostly_not_letters,
+        "documentation-text-minimum-length" => rules::text_too_short,
+        "cref-generic-braces" => rules::cref_uses_angle_brackets,
         _ => return None,
     };
     Some(rule)
@@ -86,6 +95,12 @@ fn placement(name: &str) -> Option<Locator> {
     match name {
         "documentation-slashes-in-code" => Some(Box::new(|root, _| documentation_slashes_in_code(root))),
         "file-name-first-type" => Some(Box::new(file_name_mismatch)),
+        "documentation-blank-line" => Some(Box::new(|root, _| {
+            declarations(root).iter().flat_map(|decl| rules::blank_documentation_lines(decl)).map(|comment| comment.span).collect()
+        })),
+        "partial-summary-single" => Some(Box::new(|root, _| {
+            rules::repeated_partial_summaries(&declarations(root)).iter().map(|decl| decl.wrapper.span).collect()
+        })),
         _ => None,
     }
 }

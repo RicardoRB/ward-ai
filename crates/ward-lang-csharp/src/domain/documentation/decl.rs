@@ -27,14 +27,17 @@ pub(super) struct Decl<'a> {
     /// Whether the type around it lists a base type or is partial, so a part elsewhere may.
     pub(super) inherits: bool,
     pub(super) docs: Vec<&'a SyntaxNode>,
+    /// The names of the types around it, joined with dots; empty at the top of a file.
+    pub(super) owner: String,
 }
 
 /// What a scan carries down into the body of a type.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct Scope {
     place: Place,
     exposed: bool,
     inherits: bool,
+    owner: String,
 }
 
 impl<'a> Decl<'a> {
@@ -99,18 +102,18 @@ impl<'a> Decl<'a> {
 /// Every declaration of a file, in source order, with its documentation comments.
 pub(super) fn declarations(root: &SyntaxNode) -> Vec<Decl<'_>> {
     let mut found = Vec::new();
-    let scope = Scope { place: Place::Namespace, exposed: true, inherits: false };
+    let scope = Scope { place: Place::Namespace, exposed: true, inherits: false, owner: String::new() };
     if let Some(unit) = child(root, "compilation_unit") {
         // Comments at the very top of the file stand before the whole unit, not inside it.
         let leading = root.children.iter().filter(|node| is_documentation(node)).collect();
-        scan(unit, scope, leading, &mut found);
+        scan(unit, &scope, leading, &mut found);
     }
     found
 }
 
 /// Walks the children of a namespace or a type body, gathering the documentation comments that
 /// stand before each declaration; `docs` holds the ones that came before the first child.
-fn scan<'a>(parent: &'a SyntaxNode, scope: Scope, mut docs: Vec<&'a SyntaxNode>, found: &mut Vec<Decl<'a>>) {
+fn scan<'a>(parent: &'a SyntaxNode, scope: &Scope, mut docs: Vec<&'a SyntaxNode>, found: &mut Vec<Decl<'a>>) {
     for node in &parent.children {
         match node.kind.as_str() {
             "comment" => {
@@ -126,7 +129,7 @@ fn scan<'a>(parent: &'a SyntaxNode, scope: Scope, mut docs: Vec<&'a SyntaxNode>,
     }
 }
 
-fn declare<'a>(wrapper: &'a SyntaxNode, docs: Vec<&'a SyntaxNode>, scope: Scope, found: &mut Vec<Decl<'a>>) {
+fn declare<'a>(wrapper: &'a SyntaxNode, docs: Vec<&'a SyntaxNode>, scope: &Scope, found: &mut Vec<Decl<'a>>) {
     if let Some(namespace) = child(wrapper, "namespace_declaration") {
         if let Some(body) = child(namespace, "namespace_body") {
             scan(body, scope, Vec::new(), found);
@@ -138,13 +141,14 @@ fn declare<'a>(wrapper: &'a SyntaxNode, docs: Vec<&'a SyntaxNode>, scope: Scope,
     };
     let modifiers: Vec<&str> = children(holder, "modifier").filter_map(|m| m.children.first()).map(token).collect();
     let exposed = scope.exposed && is_exposed(&modifiers, scope.place);
-    let decl = Decl { wrapper, core, modifiers, place: scope.place, exposed, inherits: scope.inherits, docs };
+    let owner = scope.owner.clone();
+    let decl = Decl { wrapper, core, modifiers, place: scope.place, exposed, inherits: scope.inherits, docs, owner };
     let inherits = child(core, "class_base").is_some() || decl.has_modifier("partial");
-    let inside = Scope { place: place_of(core), exposed, inherits };
+    let inside = Scope { place: place_of(core), exposed, inherits, owner: format!("{}.{}", scope.owner, name_text(core)) };
     let body = child(core, "class_body").or_else(|| child(core, "enum_body"));
     found.push(decl);
     if let Some(body) = body {
-        scan(body, inside, Vec::new(), found);
+        scan(body, &inside, Vec::new(), found);
     }
 }
 

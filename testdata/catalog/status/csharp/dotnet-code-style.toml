@@ -4,4 +4,7 @@ expression-bodied-members = { status = "planned", issue = "#679" }
 file-scoped-namespace = "implemented"
 modern-pattern-and-collection-syntax = { status = "planned", issue = "#679" }
 modern-syntax-preferences = { status = "planned", issue = "#679" }
+property-expression-body = "implemented"
+redundant-boolean-comparison = "implemented"
+reference-equals-null = "implemented"
 unnecessary-code = { status = "planned", issue = "#679" }
