@@ -154,7 +154,7 @@ clippy = ["clippy::bool-to-int-with-if"]
 [[rule]]
 name = "borrow-as-ptr"
 category = "style"
-clippy = ["clippy::borrow-as-ptr"]
+clippy = ["clippy::borrow-as-ptr", "clippy::ref-as-ptr"]
 
 [[rule]]
 name = "borrow-deref-ref"
@@ -2438,7 +2438,7 @@ clippy = ["clippy::option-if-let-else"]
 
 [[rule]]
 name = "option-map-or-none"
-clippy = ["clippy::option-map-or-none"]
+clippy = ["clippy::option-map-or-none", "clippy::result-map-or-into-option"]
 
 [[rule]]
 name = "option-map-unit-fn"
@@ -2805,11 +2805,6 @@ category = "style"
 clippy = ["clippy::redundant-type-annotations"]
 
 [[rule]]
-name = "ref-as-ptr"
-category = "style"
-clippy = ["clippy::ref-as-ptr"]
-
-[[rule]]
 name = "ref-binding-to-reference"
 category = "style"
 clippy = ["clippy::ref-binding-to-reference"]
@@ -2883,11 +2878,6 @@ clippy = ["clippy::result-filter-map"]
 name = "result-large-err"
 category = "performance"
 clippy = ["clippy::result-large-err"]
-
-[[rule]]
-name = "result-map-or-into-option"
-category = "style"
-clippy = ["clippy::result-map-or-into-option"]
 
 [[rule]]
 name = "result-map-unit-fn"
