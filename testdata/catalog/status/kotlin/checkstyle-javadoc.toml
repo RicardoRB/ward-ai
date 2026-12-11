@@ -1,6 +1,6 @@
 # Status of the checkstyle-javadoc rows in kotlin: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-atclause-order = { status = "planned", issue = "#294" }
+atclause-order = "implemented"
 illegal-block-tag = { status = "planned", issue = "#294" }
 inappropriate-javadoc-block-tags-on-field = { status = "planned", issue = "#294" }
 inappropriate-javadoc-block-tags-on-package = "not-applicable"
@@ -14,24 +14,24 @@ javadoc-link-first-occurrence = "not-applicable"
 javadoc-link-well-known-api = "not-applicable"
 javadoc-method = "implemented"
 javadoc-missing-leading-asterisk = "implemented"
-javadoc-missing-whitespace-after-asterisk = { status = "planned", issue = "#294" }
+javadoc-missing-whitespace-after-asterisk = "implemented"
 javadoc-no-error-in-throws-tag = { status = "planned", issue = "#294" }
 javadoc-package = "not-applicable"
 javadoc-paragraph = "implemented"
-javadoc-param-order = { status = "planned", issue = "#294" }
-javadoc-regexp = { status = "planned", issue = "#294" }
+javadoc-param-order = "implemented"
+javadoc-regexp = "not-applicable"
 javadoc-see-tag-order = { status = "planned", issue = "#294" }
-javadoc-tag-continuation-indentation = { status = "planned", issue = "#294" }
+javadoc-tag-continuation-indentation = "implemented"
 javadoc-throws-order = { status = "planned", issue = "#294" }
 javadoc-type = { status = "planned", issue = "#294" }
 javadoc-variable = { status = "planned", issue = "#294" }
 missing-javadoc-method = "implemented"
 missing-javadoc-package = "not-applicable"
 missing-javadoc-type = "implemented"
-non-empty-atclause-description = { status = "planned", issue = "#294" }
+non-empty-atclause-description = "implemented"
 prefer-code-or-snippet-javadoc-inline-tag = "not-applicable"
 prefer-literal-javadoc-inline-tag = "not-applicable"
 require-empty-line-before-block-tag-group = "implemented"
 single-line-javadoc = "implemented"
 summary-javadoc = "implemented"
-write-tag = { status = "planned", issue = "#294" }
+write-tag = "not-applicable"

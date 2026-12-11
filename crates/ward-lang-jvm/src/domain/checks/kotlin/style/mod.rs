@@ -1,13 +1,22 @@
 //! The Kotlin checks of the `style` family: the Checkstyle concepts and KDoc rules that read the
 //! tree, as the Java `KotlinStyleChecks` builds them.
+mod boolean_operators;
 mod docs;
+mod kdoc_tags;
 mod layout;
+mod lines;
 mod magic;
 mod members;
 
+pub use boolean_operators::boolean_complexity;
 pub use docs::{
     kdoc_method, kdoc_position, missing_kdoc_type, undocumented_function, undocumented_property,
 };
+pub use kdoc_tags::{
+    kdoc_atclause_order, kdoc_deprecated_tag, kdoc_on_private_function, kdoc_on_private_property,
+    kdoc_outdated_param, kdoc_param_order,
+};
+pub use lines::{equals_on_signature_line, left_curly, package_spacing, right_curly};
 pub use layout::{multiple_declarations, one_statement_per_line, usage_distance};
 pub use magic::magic_number;
 pub use members::{constructor_grouping, hidden_field, overload_order};

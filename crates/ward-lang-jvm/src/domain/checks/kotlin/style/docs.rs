@@ -99,7 +99,7 @@ fn ends_in_word(name: &str) -> bool {
     name.chars().last().is_some_and(is_word)
 }
 
-fn parameter_names(function: &SyntaxNode) -> Vec<&str> {
+pub(super) fn parameter_names(function: &SyntaxNode) -> Vec<&str> {
     children_of(function, "functionValueParameters")
         .into_iter()
         .flat_map(|list| children_of(list, "functionValueParameter"))

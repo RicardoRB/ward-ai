@@ -46,3 +46,4 @@ checkstyle = ["PackageAnnotation"]
 name = "suppress-warnings"
 not-applicable = { python = "Java @SuppressWarnings annotation; Python suppression is out of scope for Ward", swift = "Java SuppressWarnings annotation; Swift has no annotation that suppresses compiler warnings" }
 checkstyle = ["SuppressWarnings"]
+detekt = ["ForbiddenSuppress"]

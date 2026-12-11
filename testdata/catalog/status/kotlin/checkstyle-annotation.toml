@@ -2,7 +2,7 @@
 
 annotation-location = { status = "planned", issue = "#294" }
 annotation-on-same-line = { status = "planned", issue = "#294" }
-annotation-use-style = { status = "planned", issue = "#294" }
+annotation-use-style = "implemented"
 missing-deprecated = "not-applicable"
 missing-override = "not-applicable"
 missing-override-on-record-accessor = "not-applicable"

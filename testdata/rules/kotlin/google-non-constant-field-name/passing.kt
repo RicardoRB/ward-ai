@@ -1,0 +1,18 @@
+package fixture
+
+val myValue = 1
+
+const val MAX_VALUE = 2
+
+class A {
+    val count = 1
+    private val _backing = 2
+    val `a name` = 3
+}
+
+object Holder {
+    val SOME_NAME = 1
+}
+
+// val myURLValue = 1
+val text = "val myURLValue = 1"

@@ -15,6 +15,7 @@ ktlint = ["filename"]
 [[rule]]
 name = "function-expression-body"
 ktlint = ["function-expression-body"]
+detekt = ["ExpressionBodySyntax"]
 
 [[rule]]
 name = "kdoc"

@@ -46,7 +46,7 @@ struct Line {
 pub(super) struct Tag {
     pub(super) name: String,
     pub(super) span: Span,
-    description: String,
+    pub(super) description: String,
     continuation: Vec<Line>,
 }
 

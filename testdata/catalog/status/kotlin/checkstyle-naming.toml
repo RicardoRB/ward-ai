@@ -5,8 +5,8 @@ abstract-class-name = "implemented"
 catch-parameter-name = "implemented"
 class-type-parameter-name = "implemented"
 constant-name = "implemented"
-google-method-name = { status = "planned", issue = "#294" }
-google-non-constant-field-name = { status = "planned", issue = "#294" }
+google-method-name = "implemented"
+google-non-constant-field-name = "implemented"
 illegal-identifier-name = "not-applicable"
 interface-type-parameter-name = "implemented"
 lambda-parameter-name = "implemented"

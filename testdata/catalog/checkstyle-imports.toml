@@ -40,9 +40,11 @@ ids = { java = "ward:java/illegal-import" }
 pmd = ["DontImportSun"]
 checkstyle = ["IllegalImport"]
 eslint = ["no-restricted-imports"]
+detekt = ["ForbiddenImport"]
 
 [[rule]]
 name = "import-control"
+not-applicable = { kotlin = "The row checks imports against an import-control file that a project supplies and has no default file that applies to Kotlin code" }
 ids = { java = "ward:java/import-control" }
 checkstyle = ["ImportControl"]
 

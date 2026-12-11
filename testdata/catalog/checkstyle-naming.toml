@@ -50,6 +50,7 @@ checkstyle = ["InterfaceTypeParameterName"]
 [[rule]]
 name = "lambda-parameter-name"
 checkstyle = ["LambdaParameterName"]
+detekt = ["LambdaParameterNaming"]
 
 [[rule]]
 name = "local-final-variable-name"
