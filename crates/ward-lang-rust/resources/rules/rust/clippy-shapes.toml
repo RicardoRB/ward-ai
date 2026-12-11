@@ -1,0 +1,440 @@
+# Rust rules for code that says in many words what a shorter, standard form says, decided by the shape of the syntax
+# tree alone. The tree text is read with its tokens separated by one space; where a type could change the answer, the
+# rule only matches the shapes that no type can change.
+
+[[rules]]
+id = "ward:rust/collapsible-else-if"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' _ _ 'else' (blockExpression '{' (statements (ifExpression 'if' ..)) '}'))",
+]
+message = "the else block holds only an if; write else if instead"
+'''
+
+[[rules]]
+id = "ward:rust/collapsible-if"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' _ (blockExpression '{' (statements (ifExpression 'if' _ _)) '}'))",
+]
+not-shape = [
+  "(ifExpression 'if' (expression 'let' ..) ..)",
+  "(ifExpression 'if' _ (blockExpression '{' (statements (ifExpression 'if' (expression 'let' ..) ..)) '}') ..)",
+]
+message = "the outer if only wraps another if; join the two conditions with &&"
+'''
+
+[[rules]]
+id = "ward:rust/let-and-return"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' $x@chain '=' _ ';') $x)",
+  "(statements .. (letStatement 'let' $x@chain ':' _ '=' _ ';') $x)",
+]
+not-shape = [
+  "(statements .. (letStatement .. (^ #borrow|borrow_mut|lock|read|write) ..) _)",
+]
+message = "the block binds a value and returns it at once; return the expression"
+'''
+
+[[rules]]
+id = "ward:rust/manual-flatten"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iteratorLoopExpression"]
+shape = [
+  "(iteratorLoopExpression 'for' $v@chain 'in' _ (blockExpression '{' (statements (ifExpression 'if' (expression 'let' (tupleStructPattern #Some|Ok '(' _ ')') '=' $v) _)) '}'))",
+]
+message = "the loop only handles the Some or Ok items; call flatten on the iterator"
+'''
+
+[[rules]]
+id = "ward:rust/manual-is-ascii-check"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "macroInvocation"]
+shape = [
+  "(macroInvocation (simplePath #matches) '!' (delimTokenTree '(' (tokenTree .. ',' CHAR_LITERAL/^\\x27a\\x27$/ '..=' CHAR_LITERAL/^\\x27z\\x27$/) ')'))",
+  "(expression (expression '(' (expression CHAR_LITERAL/^\\x27a\\x27$/ '..=' CHAR_LITERAL/^\\x27z\\x27$/) ')') '.' #contains '(' _ ')')",
+  "(macroInvocation (simplePath #matches) '!' (delimTokenTree '(' (tokenTree .. ',' BYTE_LITERAL/^b\\x27a\\x27$/ '..=' BYTE_LITERAL/^b\\x27z\\x27$/) ')'))",
+  "(expression (expression '(' (expression BYTE_LITERAL/^b\\x27a\\x27$/ '..=' BYTE_LITERAL/^b\\x27z\\x27$/) ')') '.' #contains '(' _ ')')",
+  "(macroInvocation (simplePath #matches) '!' (delimTokenTree '(' (tokenTree .. ',' CHAR_LITERAL/^\\x27A\\x27$/ '..=' CHAR_LITERAL/^\\x27Z\\x27$/) ')'))",
+  "(expression (expression '(' (expression CHAR_LITERAL/^\\x27A\\x27$/ '..=' CHAR_LITERAL/^\\x27Z\\x27$/) ')') '.' #contains '(' _ ')')",
+  "(macroInvocation (simplePath #matches) '!' (delimTokenTree '(' (tokenTree .. ',' BYTE_LITERAL/^b\\x27A\\x27$/ '..=' BYTE_LITERAL/^b\\x27Z\\x27$/) ')'))",
+  "(expression (expression '(' (expression BYTE_LITERAL/^b\\x27A\\x27$/ '..=' BYTE_LITERAL/^b\\x27Z\\x27$/) ')') '.' #contains '(' _ ')')",
+  "(macroInvocation (simplePath #matches) '!' (delimTokenTree '(' (tokenTree .. ',' CHAR_LITERAL/^\\x270\\x27$/ '..=' CHAR_LITERAL/^\\x279\\x27$/) ')'))",
+  "(expression (expression '(' (expression CHAR_LITERAL/^\\x270\\x27$/ '..=' CHAR_LITERAL/^\\x279\\x27$/) ')') '.' #contains '(' _ ')')",
+  "(macroInvocation (simplePath #matches) '!' (delimTokenTree '(' (tokenTree .. ',' BYTE_LITERAL/^b\\x270\\x27$/ '..=' BYTE_LITERAL/^b\\x279\\x27$/) ')'))",
+  "(expression (expression '(' (expression BYTE_LITERAL/^b\\x270\\x27$/ '..=' BYTE_LITERAL/^b\\x279\\x27$/) ')') '.' #contains '(' _ ')')",
+]
+message = "a character class method such as is_ascii_digit already tests this range"
+'''
+
+[[rules]]
+id = "ward:rust/manual-map"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression (expression #Some '(' _ ')') ',') (matchArm #None) '=>' #None) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression (expression #Some '(' _ ')') ',') (matchArm #None) '=>' #None ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (matchArm #None) '=>' (matchArmExpression #None ',') (tupleStructPattern #Some '(' $v@chain ')') '=>' (expression #Some '(' _ ')')) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (matchArm #None) '=>' (matchArmExpression #None ',') (tupleStructPattern #Some '(' $v@chain ')') '=>' (expression #Some '(' _ ')') ',') '}')",
+]
+not-shape = [
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression (expression #Some '(' $v ')') ',') ..) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression (expression #Some '(' $v ')') ',') .. ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (matchArm #None) '=>' (matchArmExpression #None ',') (tupleStructPattern #Some '(' $v@chain ')') '=>' (expression #Some '(' $v ')')) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (matchArm #None) '=>' (matchArmExpression #None ',') (tupleStructPattern #Some '(' $v@chain ')') '=>' (expression #Some '(' $v ')') ',') '}')",
+  "(^ '?'|'return'|'break'|'continue')",
+]
+message = "the match maps the value inside an Option; call map"
+'''
+
+[[rules]]
+id = "ward:rust/manual-next-back"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #rev '(' ')') '.' #next '(' ')')",
+]
+message = "next_back takes the last item without reversing the iterator"
+'''
+
+[[rules]]
+id = "ward:rust/manual-ok-err"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression (expression #Some '(' $v ')') ',') (tupleStructPattern #Err '(' '_' ')') '=>' #None) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression (expression #Some '(' $v ')') ',') (tupleStructPattern #Err '(' '_' ')') '=>' #None ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Err '(' $v@chain ')') '=>' (matchArmExpression (expression #Some '(' $v ')') ',') (tupleStructPattern #Ok '(' '_' ')') '=>' #None) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Err '(' $v@chain ')') '=>' (matchArmExpression (expression #Some '(' $v ')') ',') (tupleStructPattern #Ok '(' '_' ')') '=>' #None ',') '}')",
+]
+message = "the match turns a Result into an Option; call ok or err"
+'''
+
+[[rules]]
+id = "ward:rust/manual-rem-euclid"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '(' (expression (expression '(' (expression _ '%' $n) ')') '+' $n) ')') '%' $n)",
+]
+certainty = "low"
+message = "((a % n) + n) % n is rem_euclid; call it"
+'''
+
+[[rules]]
+id = "ward:rust/manual-slice-fill"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iteratorLoopExpression"]
+shape = [
+  "(iteratorLoopExpression 'for' $v@chain 'in' (expression _ '.' #iter_mut '(' ')') (blockExpression '{' (statements (expressionStatement (expression (expression '*' $v) '=' INTEGER_LITERAL|FLOAT_LITERAL|CHAR_LITERAL|STRING_LITERAL|'true'|'false') ';')) '}'))",
+  "(iteratorLoopExpression 'for' $v@chain 'in' (expression '&' 'mut' _) (blockExpression '{' (statements (expressionStatement (expression (expression '*' $v) '=' INTEGER_LITERAL|FLOAT_LITERAL|CHAR_LITERAL|STRING_LITERAL|'true'|'false') ';')) '}'))",
+]
+message = "the loop writes one value into every item; call fill on the slice"
+'''
+
+[[rules]]
+id = "ward:rust/manual-swap"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' $t@chain '=' $a ';') (expressionStatement (expression $a '=' $b) ';') (expressionStatement (expression $b '=' $t) ';') ..)",
+]
+message = "the three statements swap two places; call std::mem::swap"
+'''
+
+[[rules]]
+id = "ward:rust/manual-unwrap-or"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' INTEGER_LITERAL/^(?!0+([iu](8|16|32|64|128|size))?$)/) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' INTEGER_LITERAL/^(?!0+([iu](8|16|32|64|128|size))?$)/ ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' FLOAT_LITERAL/^(?!0+\\.0+(f32|f64)?$)/) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' FLOAT_LITERAL/^(?!0+\\.0+(f32|f64)?$)/ ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' STRING_LITERAL/^(?!\\x22\\x22$)/) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' STRING_LITERAL/^(?!\\x22\\x22$)/ ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' CHAR_LITERAL) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' CHAR_LITERAL ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' INTEGER_LITERAL/^(?!0+([iu](8|16|32|64|128|size))?$)/) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' INTEGER_LITERAL/^(?!0+([iu](8|16|32|64|128|size))?$)/ ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' FLOAT_LITERAL/^(?!0+\\.0+(f32|f64)?$)/) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' FLOAT_LITERAL/^(?!0+\\.0+(f32|f64)?$)/ ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' STRING_LITERAL/^(?!\\x22\\x22$)/) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' STRING_LITERAL/^(?!\\x22\\x22$)/ ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' CHAR_LITERAL) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' CHAR_LITERAL ',') '}')",
+]
+message = "the match falls back to a plain value; call unwrap_or"
+'''
+
+[[rules]]
+id = "ward:rust/manual-unwrap-or-default"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' INTEGER_LITERAL/^0+([iu](8|16|32|64|128|size))?$/) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' INTEGER_LITERAL/^0+([iu](8|16|32|64|128|size))?$/ ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' FLOAT_LITERAL/^0+\\.0+(f32|f64)?$/) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' FLOAT_LITERAL/^0+\\.0+(f32|f64)?$/ ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' STRING_LITERAL/^\\x22\\x22$/) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' STRING_LITERAL/^\\x22\\x22$/ ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' 'false') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' 'false' ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' (expression (pathInExpression #String|Vec|Default '::' #new|default) '(' ')')) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' (expression (pathInExpression #String|Vec|Default '::' #new|default) '(' ')') ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' INTEGER_LITERAL/^0+([iu](8|16|32|64|128|size))?$/) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' INTEGER_LITERAL/^0+([iu](8|16|32|64|128|size))?$/ ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' FLOAT_LITERAL/^0+\\.0+(f32|f64)?$/) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' FLOAT_LITERAL/^0+\\.0+(f32|f64)?$/ ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' STRING_LITERAL/^\\x22\\x22$/) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' STRING_LITERAL/^\\x22\\x22$/ ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' 'false') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' 'false' ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' (expression (pathInExpression #String|Vec|Default '::' #new|default) '(' ')')) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' _ ')') '=>' (expression (pathInExpression #String|Vec|Default '::' #new|default) '(' ')') ',') '}')",
+]
+message = "the match falls back to the default value; call unwrap_or_default"
+'''
+
+[[rules]]
+id = "ward:rust/manual-while-let-some"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["predicateLoopExpression"]
+shape = [
+  "(predicateLoopExpression 'while' (expression '!' (expression $s@chain '.' #is_empty '(' ')')) (blockExpression '{' (statements (letStatement 'let' _ '=' (expression (expression $s '.' #pop '(' ')') '.' #unwrap '(' ')') ';') ..) '}'))",
+]
+message = "the loop pops an item it knows is there; write while let Some(item) = stack.pop()"
+'''
+
+[[rules]]
+id = "ward:rust/match-single-binding"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms (matchArm (| '_' NON_KEYWORD_IDENTIFIER/^[a-z_][a-z0-9_]*$/)) '=>' _) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (matchArm (| '_' NON_KEYWORD_IDENTIFIER/^[a-z_][a-z0-9_]*$/)) '=>' _ ',') '}')",
+]
+message = "the match has one arm that binds everything; bind the value with let instead"
+'''
+
+[[rules]]
+id = "ward:rust/needless-late-init"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+shape = [
+  "(statements .. (letStatement 'let' $n@chain  ';') (expressionStatement (expression $n '=' _) ';') ..)",
+  "(statements .. (letStatement 'let' $n@chain ':' _ ';') (expressionStatement (expression $n '=' _) ';') ..)",
+  "(statements .. (letStatement 'let' $n@chain  ';') (ifExpression 'if' _ (blockExpression '{' (statements .. (expressionStatement (expression $n '=' _) ';')) '}') 'else' (blockExpression '{' (statements .. (expressionStatement (expression $n '=' _) ';')) '}')) ..)",
+  "(statements .. (letStatement 'let' $n@chain ':' _ ';') (ifExpression 'if' _ (blockExpression '{' (statements .. (expressionStatement (expression $n '=' _) ';')) '}') 'else' (blockExpression '{' (statements .. (expressionStatement (expression $n '=' _) ';')) '}')) ..)",
+]
+message = "the variable is declared without a value and set right after; give it the value in the let"
+'''
+
+[[rules]]
+id = "ward:rust/needless-match"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression (expression #Some '(' $v ')') ',') (matchArm #None) '=>' #None) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression (expression #Some '(' $v ')') ',') (matchArm #None) '=>' #None ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression (expression #Ok '(' $v ')') ',') (tupleStructPattern #Err '(' $e@chain ')') '=>' (expression #Err '(' $e ')')) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v@chain ')') '=>' (matchArmExpression (expression #Ok '(' $v ')') ',') (tupleStructPattern #Err '(' $e@chain ')') '=>' (expression #Err '(' $e ')') ',') '}')",
+]
+message = "every arm rebuilds the value it matched; use the matched value"
+'''
+
+[[rules]]
+id = "ward:rust/needless-parens-on-range-literals"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '..'|'..=' (expression '(' (| INTEGER_LITERAL CHAR_LITERAL FLOAT_LITERAL @chain) ')'))",
+  "(expression (expression '(' (| INTEGER_LITERAL CHAR_LITERAL FLOAT_LITERAL @chain) ')') '..'|'..=' _)",
+]
+message = "a literal or a plain name as the bound of a range needs no parentheses"
+'''
+
+[[rules]]
+id = "ward:rust/single-element-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iteratorLoopExpression"]
+shape = [
+  "(iteratorLoopExpression 'for' _ 'in' (expression '[' (arrayElements _) ']') _)",
+  "(iteratorLoopExpression 'for' _ 'in' (expression '&' (expression '[' (arrayElements _) ']')) _)",
+]
+message = "the loop runs over one item; use the item directly"
+'''
+
+[[rules]]
+id = "ward:rust/single-match"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms (matchArm _) '=>' _ (matchArm '_') '=>' (| (blockExpression '{' '}') (expression '(' ')'))) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (matchArm _) '=>' _ (matchArm '_') '=>' (| (blockExpression '{' '}') (expression '(' ')')) ',') '}')",
+]
+message = "the match has one arm and an empty fallback; use if let"
+'''
+
+[[rules]]
+id = "ward:rust/while-let-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["infiniteLoopExpression"]
+shape = [
+  "(infiniteLoopExpression 'loop' (blockExpression '{' (statements (letStatement 'let' _ '=' _ 'else' (blockExpression '{' (statements 'break') '}') ';') ..) '}'))",
+  "(infiniteLoopExpression 'loop' (blockExpression '{' (statements (letStatement 'let' _ '=' (matchExpression 'match' _ '{' (matchArms (matchArm _) '=>' _ (matchArm #None) '=>' 'break') '}') ';') ..) '}'))",
+  "(infiniteLoopExpression 'loop' (blockExpression '{' (statements (letStatement 'let' _ '=' (matchExpression 'match' _ '{' (matchArms (matchArm _) '=>' _ (matchArm #None) '=>' 'break' ',') '}') ';') ..) '}'))",
+  "(infiniteLoopExpression 'loop' (blockExpression '{' (statements (ifExpression 'if' (expression 'let' ..) _ 'else' (blockExpression '{' (statements (expressionStatement 'break' ';')) '}')) ..) '}'))",
+]
+message = "the loop body starts by leaving when a pattern does not match; write while let"
+'''
+
+[[rules]]
+id = "ward:rust/while-let-on-iterator"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["predicateLoopExpression"]
+shape = [
+  "(predicateLoopExpression 'while' (expression 'let' (tupleStructPattern #Some '(' _ ')') '=' (expression @chain '.' #next '(' ')')) _)",
+]
+not-shape = [
+  "(predicateLoopExpression 'while' _ (blockExpression '{' (^ (expression _ '.' #next|by_ref|nth|take|peekable '(' ..)) '}'))",
+]
+certainty = "low"
+message = "the loop calls next on an iterator it does not use otherwise; write a for loop"
+'''
