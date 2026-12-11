@@ -72,8 +72,10 @@ impl Resolution<'_> {
             self.visible(value)
         } else if specifier.starts_with("static:") {
             self.static_member(value)
-        } else if specifier.starts_with("name:") {
+        } else if specifier.starts_with("name:") || specifier.starts_with("fqn:") {
             self.name(value)
+        } else if specifier.starts_with("wild:") {
+            self.name(value.split_once('=').map_or(value, |(_, name)| name))
         } else {
             BTreeSet::new()
         }

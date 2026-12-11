@@ -199,8 +199,14 @@ The finding sits at the import, and its message names the file and the imported 
   then forbids both the project files and the external names.
 - `external` in `select`, `may-only-depend-on`, `only-accessed-by` or `must-be-in` is a
   configuration problem. An allow-list of libraries cannot be written yet.
-- A name used without an import, such as a fully qualified `org.springframework.util.Assert` in a
-  Java expression, is not seen.
+- In Java and Kotlin, a class written with its fully qualified name and no import, such as
+  `org.springframework.util.Assert` in a field, parameter, return type, `new`, cast, `instanceof`,
+  annotation or static call, counts as the same dependency as an import, and the finding sits at the
+  use. A simple name that a wildcard import (`import org.springframework.util.*`) could supply
+  counts as a dependency on `<package>.<Name>` when no project type of that name is visible. A name
+  whose first segment is a local variable, field or parameter of the file, or a project type, is not
+  read as a package. The same fully qualified name of a project class is a project dependency for
+  `may-only-depend-on`. In the other languages a name used without an import is not seen.
 
 ## A rule that cannot be checked fails the gate
 

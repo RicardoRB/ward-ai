@@ -67,7 +67,8 @@ impl<'a> Resolution<'a> {
         let value = value_of(specifier);
         match specifier.split_once(':').map(|(kind, _)| kind) {
             Some("import") => self.visible(value),
-            Some("name") => self.name(value),
+            Some("name" | "fqn") => self.name(value),
+            Some("wild") => self.name(value.split_once('=').map_or(value, |(_, name)| name)),
             Some("member") => self.member(value),
             _ => BTreeSet::new(),
         }
