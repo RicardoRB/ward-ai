@@ -307,6 +307,7 @@ name = "sql-string-formatting"
 cwe = ["CWE-89"]
 sources = ["https://docs.python.org/3/library/sqlite3.html#sqlite3-placeholders", "https://peps.python.org/pep-0249/#paramstyle", "https://docs.djangoproject.com/en/5.1/topics/db/sql/#passing-parameters-into-raw", "https://cwe.mitre.org/data/definitions/89.html", "https://learn.microsoft.com/en-us/dotnet/api/system.data.sqlclient.sqlcommand.commandtext", "https://learn.microsoft.com/en-us/ef/core/querying/sql-queries", "https://www.sqlite.org/c3ref/exec.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
+ruff = ["S608"]
 
 [[rule]]
 name = "static-iv"
@@ -319,6 +320,7 @@ name = "template-autoescape-disabled"
 cwe = ["CWE-79"]
 sources = ["https://jinja.palletsprojects.com/en/stable/api/#autoescaping", "https://jinja.palletsprojects.com/en/stable/api/#jinja2.Environment", "https://cwe.mitre.org/data/definitions/79.html"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "Razor always encodes the output it writes and has no switch to turn that off; the unsafe-framework-trust rule covers Html.Raw" }
+ruff = ["S701"]
 
 [[rule]]
 name = "template-injection"

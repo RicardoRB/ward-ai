@@ -1,0 +1,733 @@
+# Python rules over syntax-tree shapes: conditional expressions, legacy spellings, call shapes, typing unions and library idioms.
+
+[[rules]]
+id = "ward:python/if-expr-with-true-false"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["test"]
+shape = [
+  "(test 'True' 'if' _ 'else' 'False')",
+]
+message = "the conditional expression yields True or False for the condition; use bool(condition), or the condition itself"
+'''
+
+[[rules]]
+id = "ward:python/if-expr-with-false-true"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["test"]
+shape = [
+  "(test 'False' 'if' _ 'else' 'True')",
+]
+message = "the conditional expression yields False or True for the condition; negate the condition instead"
+'''
+
+[[rules]]
+id = "ward:python/if-expr-with-twisted-arms"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["test"]
+shape = [
+  "(test _ 'if' (not_test 'not' $a@chain) 'else' $a@chain)",
+]
+message = "the arms of the conditional expression can be swapped to drop the negation"
+'''
+
+[[rules]]
+id = "ward:python/if-exp-instead-of-or-operator"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["test"]
+shape = [
+  "(test $a@chain 'if' $a@chain 'else' _)",
+]
+message = "the conditional expression repeats its condition as the value; use the or operator"
+'''
+
+[[rules]]
+id = "ward:python/if-expr-min-max"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["test"]
+shape = [
+  "(test $a@chain 'if' (comparison $a@chain (comp_op '<'|'<='|'>'|'>=') $b@chain) 'else' $b@chain)",
+  "(test $a@chain 'if' (comparison $b@chain (comp_op '<'|'<='|'>'|'>=') $a@chain) 'else' $b@chain)",
+]
+message = "the conditional expression picks the smaller or the larger of two values; use min() or max()"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-class-parentheses"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classdef"]
+shape = [
+  "(classdef 'class' _ '(' ')' ':' ..)",
+]
+message = "the class has empty parentheses after its name; leave them out"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-encode-utf8"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr STRING/^[rRuU]?(?:\"[\\x00-\\x7f]*\"|'[\\x00-\\x7f]*')$/ (trailer '.' #encode) (trailer '(' ')'))",
+  "(atom_expr STRING/^[rRuU]?(?:\"[\\x00-\\x7f]*\"|'[\\x00-\\x7f]*')$/ (trailer '.' #encode) (trailer '(' STRING/(?i)^[uU]?(?:\"utf-?8\"|'utf-?8')$/ ')'))",
+]
+message = "encoding a string literal as UTF-8 is a bytes literal; write the literal with a b prefix"
+'''
+
+[[rules]]
+id = "ward:python/type-of-primitive"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr (| #type 'type') (trailer '(' (| STRING NUMBER 'None' 'True' 'False' '...') ')'))",
+]
+message = "type() of a literal is a built-in type; name the type directly"
+'''
+
+[[rules]]
+id = "ward:python/lru-cache-with-maxsize-none"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+not-inside = ["classdef"]
+shape = [
+  "(decorator '@' (| (atom_expr #lru_cache (trailer '(' (| 'None' (argument #maxsize '=' 'None')) ')')) (atom_expr #functools (trailer '.' #lru_cache) (trailer '(' (| 'None' (argument #maxsize '=' 'None')) ')'))) NEWLINE)",
+]
+message = "lru_cache with no size limit is functools.cache"
+'''
+
+[[rules]]
+id = "ward:python/lru-cache-without-parameters"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = [
+  "(decorator '@' (| (atom_expr #lru_cache (trailer '(' ')')) (atom_expr #functools (trailer '.' #lru_cache) (trailer '(' ')'))) NEWLINE)",
+]
+message = "lru_cache needs no parentheses when it has no arguments; write the decorator bare"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-builtin-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_from"]
+shape = [
+  "(import_from 'from' #builtins 'import' (^ #ascii|bytes|chr|dict|filter|hex|input|int|isinstance|list|map|max|min|next|object|oct|open|pow|range|round|str|super|zip))",
+]
+message = "this name is always available as a built-in; remove the import"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-future-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_from"]
+shape = [
+  "(import_from 'from' #__future__ 'import' (^ #nested_scopes|generators|division|absolute_import|with_statement|print_function|unicode_literals|generator_stop))",
+]
+message = "this __future__ feature is always on in Python 3; remove the import"
+'''
+
+[[rules]]
+id = "ward:python/useless-metaclass-type"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt #__metaclass__ '=' (| #type 'type'))",
+]
+message = "__metaclass__ = type does nothing in Python 3; remove the assignment"
+'''
+
+[[rules]]
+id = "ward:python/useless-class-metaclass-type"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classdef"]
+shape = [
+  "(classdef 'class' _ '(' (| (argument #metaclass '=' (| #type 'type')) (arglist .. (argument #metaclass '=' (| #type 'type')) ..)) ')' ..)",
+]
+message = "metaclass=type is the default metaclass; remove the argument"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-range-start"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #range (trailer '(' (arglist NUMBER/^0$/ ',' _) ')'))",
+]
+message = "range() starts at 0 by default; drop the 0 start argument"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-dict-kwargs"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["argument"]
+shape = [
+  "(argument '**' (atom '{' (dictorsetmaker STRING/^[rRuU]?(?:\"[A-Za-z_]\\w*\"|'[A-Za-z_]\\w*')$/ ':' _) '}'))",
+  "(argument '**' (atom '{' '}'))",
+]
+message = "a dict literal is unpacked into keyword arguments; write the keyword arguments directly"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-spread"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["dictorsetmaker"]
+shape = [
+  "(dictorsetmaker .. '**' (atom '{' ..) ..)",
+]
+message = "a dict literal is unpacked into another dict literal; write its entries in place"
+'''
+
+[[rules]]
+id = "ward:python/reimplemented-container-builtin"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["lambdef"]
+shape = [
+  "(lambdef 'lambda' ':' (| (atom '[' ']') (atom '(' ')') (atom '{' '}') (atom_expr #list|tuple|set|dict (trailer '(' ')'))))",
+]
+message = "a lambda that returns an empty container is the container type itself; pass list, dict, set or tuple"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-paren-on-raise-exception"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["raise_stmt"]
+shape = [
+  "(raise_stmt 'raise' (atom_expr #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|AttributeError|NotImplementedError|OSError|IOError|ImportError|LookupError|ArithmeticError|AssertionError|StopIteration|PermissionError|FileNotFoundError|TimeoutError|ZeroDivisionError|OverflowError|NameError|EOFError (trailer '(' ')')) ..)",
+]
+not-root-shape = [
+  "(^ (| (funcdef 'def' #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|AttributeError|NotImplementedError|OSError|IOError|ImportError|LookupError|ArithmeticError|AssertionError|StopIteration|PermissionError|FileNotFoundError|TimeoutError|ZeroDivisionError|OverflowError|NameError|EOFError ..) (classdef 'class' #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|AttributeError|NotImplementedError|OSError|IOError|ImportError|LookupError|ArithmeticError|AssertionError|StopIteration|PermissionError|FileNotFoundError|TimeoutError|ZeroDivisionError|OverflowError|NameError|EOFError ..) (expr_stmt #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|AttributeError|NotImplementedError|OSError|IOError|ImportError|LookupError|ArithmeticError|AssertionError|StopIteration|PermissionError|FileNotFoundError|TimeoutError|ZeroDivisionError|OverflowError|NameError|EOFError '=' ..) (import_from 'from' _ 'import' (^ #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|AttributeError|NotImplementedError|OSError|IOError|ImportError|LookupError|ArithmeticError|AssertionError|StopIteration|PermissionError|FileNotFoundError|TimeoutError|ZeroDivisionError|OverflowError|NameError|EOFError))))",
+]
+message = "the raised exception class is called with no arguments; raise the class itself"
+'''
+
+[[rules]]
+id = "ward:python/map-int-version-parsing"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #map (trailer '(' (arglist #int ',' (atom_expr #__version__ (trailer '.' #split) (trailer '(' STRING/^[rRuU]?(?:\".\"|'.')$/ ')'))) ')'))",
+  "(atom_expr #map (trailer '(' (arglist #int ',' (atom_expr .. (trailer '.' #__version__) (trailer '.' #split) (trailer '(' STRING/^[rRuU]?(?:\".\"|'.')$/ ')'))) ')'))",
+]
+message = "splitting a version string and converting each part with int() breaks on pre-release tags; parse it with a version parser"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-cast-to-int"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #int (trailer '(' (atom_expr #round (trailer '(' _ ')')) ')'))",
+  "(atom_expr #int (trailer '(' (atom_expr #math (trailer '.' #ceil|floor|trunc) (trailer '(' _ ')')) ')'))",
+  "(atom_expr #int (trailer '(' (atom_expr #len (trailer '(' _ ')')) ')'))",
+]
+not-shape = [
+  "(atom_expr #int (trailer '(' (atom_expr _ _ (trailer '(' (arglist .. ',' ..) ')')) ')'))",
+  "(atom_expr #int (trailer '(' (atom_expr _ (trailer '(' (arglist .. ',' ..) ')')) ')'))",
+]
+not-root-shape = [
+  "(^ (| (funcdef 'def' #int|round|len|math ..) (classdef 'class' #int|round|len|math ..) (expr_stmt #int|round|len|math '=' ..) (import_from 'from' _ 'import' (^ #int|round|len|math))))",
+]
+message = "the inner call already returns an int; remove the int() call around it"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-empty-iterable-within-deque-call"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #deque (trailer '(' (| (| (atom '[' ']') (atom '(' ')') (atom '{' '}') (atom_expr #list|tuple|set|dict (trailer '(' ')'))) (arglist (| (atom '[' ']') (atom '(' ')') (atom '{' '}') (atom_expr #list|tuple|set|dict (trailer '(' ')'))) ',' ..)) ')'))",
+  "(atom_expr #collections (trailer '.' #deque) (trailer '(' (| (| (atom '[' ']') (atom '(' ')') (atom '{' '}') (atom_expr #list|tuple|set|dict (trailer '(' ')'))) (arglist (| (atom '[' ']') (atom '(' ')') (atom '{' '}') (atom_expr #list|tuple|set|dict (trailer '(' ')'))) ',' ..)) ')'))",
+]
+message = "deque() starts empty; drop the empty iterable argument"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-iterable-allocation-for-first-element"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #list|tuple (trailer '(' _ ')') (trailer '[' NUMBER/^0$/ ']'))",
+]
+message = "a whole list is built to read its first element; use next(iter(...))"
+'''
+
+[[rules]]
+id = "ward:python/starmap-zip"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #starmap (trailer '(' (arglist _ ',' (atom_expr #zip (trailer '(' ..))) ')'))",
+  "(atom_expr #itertools (trailer '.' #starmap) (trailer '(' (arglist _ ',' (atom_expr #zip (trailer '(' ..))) ')'))",
+]
+message = "starmap over zip is map with several iterables; call map(function, first, second)"
+'''
+
+[[rules]]
+id = "ward:python/os-sep-split"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #split) (trailer '(' (atom_expr #os (trailer '.' #sep)) ')'))",
+]
+message = "splitting a path on os.sep; use pathlib.Path(...).parts"
+'''
+
+[[rules]]
+id = "ward:python/path-constructor-current-directory"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Path|PurePath|PurePosixPath|PureWindowsPath (trailer '(' STRING/^[rRuU]?(?:\"\\.?\"|'\\.?')$/ ')'))",
+  "(atom_expr #pathlib (trailer '.' #Path|PurePath|PurePosixPath|PureWindowsPath) (trailer '(' STRING/^[rRuU]?(?:\"\\.?\"|'\\.?')$/ ')'))",
+]
+message = "a path built from '.' or an empty string is Path() itself; leave the argument out"
+'''
+
+[[rules]]
+id = "ward:python/invalid-pathlib-with-suffix"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '.' #with_suffix) (trailer '(' STRING/^[rRuU]?(?:\"[^.\"][^\"]*\"|'[^.'][^']*')$/ ')'))",
+]
+message = "with_suffix needs a suffix that starts with a dot"
+'''
+
+[[rules]]
+id = "ward:python/non-octal-permissions"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #os (trailer '.' #chmod|mkdir|makedirs) (trailer '(' (arglist _ ',' NUMBER/^[1-7][0-7]{2,3}$/ ..) ')'))",
+  "(atom_expr #os (trailer '.' #umask) (trailer '(' NUMBER/^[1-7][0-7]{2,3}$/ ')'))",
+]
+message = "the permission bits are written in decimal; write the mode as an octal literal such as 0o755"
+'''
+
+[[rules]]
+id = "ward:python/float-equality-comparison"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comparison"]
+shape = [
+  "(comparison .. (comp_op '=='|'!=') NUMBER/^(?![0_]*\\.?[0_]*(?:[eE].*)?$)(?:\\d+\\.\\d*|\\.\\d+|\\d+(?=[eE]))(?:[eE][+-]?\\d+)?$/ ..)",
+  "(comparison .. NUMBER/^(?![0_]*\\.?[0_]*(?:[eE].*)?$)(?:\\d+\\.\\d*|\\.\\d+|\\d+(?=[eE]))(?:[eE][+-]?\\d+)?$/ (comp_op '=='|'!=') ..)",
+]
+message = "floating-point numbers are rarely exactly equal; compare with math.isclose"
+'''
+
+[[rules]]
+id = "ward:python/generic-not-last-base-class"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classdef"]
+shape = [
+  "(classdef 'class' _ '(' (arglist .. (| (atom_expr #Generic (trailer '[' ..)) (atom_expr #typing (trailer '.' #Generic) (trailer '[' ..))) ',' (& _ (! (argument _ '=' _))) ..) ')' ..)",
+]
+message = "Generic[...] must be the last base class so the class linearizes in a stable order"
+'''
+
+[[rules]]
+id = "ward:python/none-not-at-end-of-union"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr"]
+shape = [
+  "(expr 'None' '|' _)",
+  "(expr (expr _ '|' 'None') '|' _)",
+]
+message = "None belongs at the end of a union, as in int | str | None"
+'''
+
+[[rules]]
+id = "ward:python/duplicate-union-member"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr"]
+shape = [
+  "(expr $a@chain '|' $a@chain)",
+  "(expr (expr $a@chain '|' $a@chain) '|' _)",
+  "(expr (expr $a@chain '|' _) '|' $a@chain)",
+  "(expr (expr _ '|' $a@chain) '|' $a@chain)",
+]
+not-parent-shape = [
+  "(expr _ '|' _)",
+]
+message = "the same type appears twice in the union; remove the duplicate"
+'''
+
+[[rules]]
+id = "ward:python/any-type"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["tfpdef", "funcdef"]
+shape = [
+  "(tfpdef _ ':' (| #Any (atom_expr #typing (trailer '.' #Any))))",
+  "(funcdef 'def' _ _ '->' (| #Any (atom_expr #typing (trailer '.' #Any))) ':' _)",
+]
+message = "Any switches type checking off; annotate with a narrower type, object or a protocol"
+'''
+
+[[rules]]
+id = "ward:python/numpy-deprecated-type-alias"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #np|numpy (trailer '.' #int|float|complex|object|str|long|unicode) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #numpy)) (import_from 'from' (| #numpy (dotted_name #numpy '.' ..)) 'import' ..))))",
+]
+message = "this numpy alias of a built-in type was removed; use the built-in type"
+'''
+
+[[rules]]
+id = "ward:python/numpy-legacy-random"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #np|numpy (trailer '.' #random) (trailer '.' #seed|rand|randn|randint|random_integers|random_sample|random|ranf|sample|choice|bytes|shuffle|permutation|beta|binomial|chisquare|dirichlet|exponential|f|gamma|geometric|gumbel|hypergeometric|laplace|logistic|lognormal|logseries|multinomial|multivariate_normal|negative_binomial|noncentral_chisquare|noncentral_f|normal|pareto|poisson|power|rayleigh|standard_cauchy|standard_exponential|standard_gamma|standard_normal|standard_t|triangular|uniform|vonmises|wald|weibull|zipf|get_state|set_state) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #numpy)) (import_from 'from' (| #numpy (dotted_name #numpy '.' ..)) 'import' ..))))",
+]
+message = "the legacy global random state is deprecated; create a generator with numpy.random.default_rng()"
+'''
+
+[[rules]]
+id = "ward:python/numpy-deprecated-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #np|numpy (trailer '.' #round_|product|cumproduct|sometrue|alltrue) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #numpy)) (import_from 'from' (| #numpy (dotted_name #numpy '.' ..)) 'import' ..))))",
+]
+message = "this numpy function is deprecated; use its replacement (round, prod, cumprod, any, all)"
+'''
+
+[[rules]]
+id = "ward:python/pytest-fixture-incorrect-parentheses-style"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = [
+  "(decorator '@' (| (atom_expr #pytest (trailer '.' #fixture) (trailer '(' ')')) (atom_expr #fixture (trailer '(' ')'))) NEWLINE)",
+]
+message = "pytest.fixture takes no parentheses when it has no arguments"
+'''
+
+[[rules]]
+id = "ward:python/pytest-incorrect-mark-parentheses-style"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = [
+  "(decorator '@' (atom_expr #pytest (trailer '.' #mark) (trailer '.' _) (trailer '(' ')')) NEWLINE)",
+]
+message = "a pytest mark takes no parentheses when it has no arguments"
+'''
+
+[[rules]]
+id = "ward:python/pytest-extraneous-scope-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = [
+  "(decorator '@' (| (atom_expr #pytest (trailer '.' #fixture) (trailer '(' (| (argument #scope '=' STRING/^[rRuU]?(?:\"function\"|'function')$/) (arglist .. (argument #scope '=' STRING/^[rRuU]?(?:\"function\"|'function')$/) ..)) ')')) (atom_expr #fixture (trailer '(' (| (argument #scope '=' STRING/^[rRuU]?(?:\"function\"|'function')$/) (arglist .. (argument #scope '=' STRING/^[rRuU]?(?:\"function\"|'function')$/) ..)) ')'))) NEWLINE)",
+]
+message = "function is the default scope of pytest.fixture; remove the scope argument"
+'''
+
+[[rules]]
+id = "ward:python/pytest-use-fixtures-without-parameters"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = [
+  "(decorator '@' (atom_expr #pytest (trailer '.' #mark) (trailer '.' #usefixtures) (trailer '(' ')')) NEWLINE)",
+]
+message = "usefixtures is called without any fixture name, so it does nothing; name the fixtures or remove the mark"
+'''
+
+[[rules]]
+id = "ward:python/pytest-fixture-finalizer-callback"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #request (trailer '.' #addfinalizer) (trailer '(' ..))",
+]
+scope-shape = [
+  "(^ (parameters .. (^ #request) ..))",
+]
+message = "a finalizer callback registered with request.addfinalizer is clearer as a yield fixture"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-xmlrpc-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (| #xmlrpc (dotted_name #xmlrpc '.' ..) (dotted_as_name (| #xmlrpc (dotted_name #xmlrpc '.' ..)) ..) (dotted_as_names .. (| #xmlrpc (dotted_name #xmlrpc '.' ..) (dotted_as_name (| #xmlrpc (dotted_name #xmlrpc '.' ..)) ..)) ..)))",
+  "(import_from 'from' (| #xmlrpc (dotted_name #xmlrpc '.' ..)) 'import' ..)",
+]
+message = "xmlrpc does not protect against untrusted XML payloads; use a safer protocol or defusedxml"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-httpoxy-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_from"]
+shape = [
+  "(import_from 'from' (dotted_name #wsgiref '.' #handlers) 'import' (^ #CGIHandler))",
+  "(import_from 'from' (dotted_name #twisted '.' #web '.' #twcgi) 'import' (^ #CGIScript))",
+]
+message = "CGI handlers expose the HTTP_PROXY header to the program (httpoxy); use a WSGI server instead"
+'''
