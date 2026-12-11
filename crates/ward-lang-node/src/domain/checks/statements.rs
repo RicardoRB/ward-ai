@@ -185,6 +185,16 @@ impl RuleCheck for ConfusingLabelsCheck {
     }
 }
 
+/// The line where a statement ends, not counting a terminating `;` that sits on a later line, as in
+/// a statement that a leading `;` of the next line terminates.
+fn statement_end_line(node: &SyntaxNode) -> usize {
+    match node.children.as_slice() {
+        [.., before, last] if last.kind == "eos" => statement_end_line(before),
+        [.., last] => statement_end_line(last),
+        [] => node.span.end_line(),
+    }
+}
+
 /// Reports a statement that starts on the line where the one before it ends.
 #[derive(Debug, Clone)]
 pub struct OneStatementPerLineCheck {
@@ -206,7 +216,7 @@ impl OneStatementPerLineCheck {
                 .filter(|child| matches!(child.kind.as_str(), "statement" | "sourceElement"));
             let mut previous: Option<&SyntaxNode> = None;
             for item in items {
-                if previous.is_some_and(|p| item.span.start_line() == p.span.end_line()) {
+                if previous.is_some_and(|p| item.span.start_line() == statement_end_line(p)) {
                     matches.push(RuleMatch::at(item.span, self.message.clone()));
                 }
                 previous = Some(item);
@@ -292,6 +302,7 @@ impl RuleCheck for ConstructorReturnCheck {
 #[derive(Debug, Clone)]
 pub struct ElseAfterJumpCheck {
     allow_else_if: bool,
+    jumps: BTreeSet<String>,
     message: String,
 }
 
@@ -314,11 +325,13 @@ fn rules(node: &SyntaxNode) -> Vec<&SyntaxNode> {
 }
 
 impl ElseAfterJumpCheck {
-    /// The check; with `allow_else_if` an `else if` is never reported.
+    /// The check; with `allow_else_if` an `else if` is never reported, and only a branch that ends
+    /// in one of the `jumps` statement kinds (`returnStatement`, `throwStatement`) counts.
     #[must_use]
-    pub const fn new(allow_else_if: bool, message: String) -> Self {
+    pub const fn new(allow_else_if: bool, jumps: BTreeSet<String>, message: String) -> Self {
         Self {
             allow_else_if,
+            jumps,
             message,
         }
     }
@@ -339,7 +352,7 @@ impl ElseAfterJumpCheck {
             return None;
         }
         let else_if = Self::only_rule(found[at + 1]).kind == "ifStatement";
-        if else_if && self.allow_else_if || !Self::always_jumps(found[at - 1]) {
+        if else_if && self.allow_else_if || !self.always_jumps(found[at - 1]) {
             return None;
         }
         Some(RuleMatch::at(found[at].span, self.message.clone()))
@@ -357,17 +370,14 @@ impl ElseAfterJumpCheck {
         }
     }
 
-    fn always_jumps(statement: &SyntaxNode) -> bool {
-        if matches!(
-            statement.kind.as_str(),
-            "returnStatement" | "throwStatement"
-        ) {
+    fn always_jumps(&self, statement: &SyntaxNode) -> bool {
+        if self.jumps.contains(&statement.kind) {
             return true;
         }
         JUMP_WRAPPERS.contains(&statement.kind.as_str())
             && rules(statement)
                 .last()
-                .is_some_and(|last| Self::always_jumps(last))
+                .is_some_and(|last| self.always_jumps(last))
     }
 }
 

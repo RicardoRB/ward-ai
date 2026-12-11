@@ -20,3 +20,17 @@ class Formatter {
 }
 // class A { m() { return 1; } }
 const text = 'class A { m() { return 1; } }';
+
+class Pool {
+  #size = 0
+
+  /** Shared instance. */
+  static get shared() {
+    return 1;
+  }
+
+  /** Builds one. */
+  static make() {
+    return new Pool();
+  }
+}

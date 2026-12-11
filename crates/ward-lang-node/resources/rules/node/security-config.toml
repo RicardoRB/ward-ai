@@ -470,6 +470,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["program"]
+sources = "main"
 shape = [
   "(program (^ (singleExpression #express (arguments '(' ')'))) ..)",
 ]

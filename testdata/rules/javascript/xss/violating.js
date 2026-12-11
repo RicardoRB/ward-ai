@@ -102,3 +102,13 @@ export function writeIntoSelected(req) {
   const target = document.querySelector(req.query.selector);
   target.innerHTML = req.query.html;
 }
+
+// One member of the request is a string the response writes as it is.
+export function oneMember(req, res) {
+  res.send(req.params.name);
+}
+
+// The text being cut is the untrusted value, so the cut part still is.
+export function sliceText(req, res) {
+  res.send(req.params.name.slice(0, 5));
+}

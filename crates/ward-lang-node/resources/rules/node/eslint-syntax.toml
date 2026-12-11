@@ -650,6 +650,7 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["identifier"]
+not-parent-shape = ["(singleExpression ..)"]
 every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters"]
 every-ancestor-not-shape = [
   "(formalParameterArg ..)",
@@ -996,7 +997,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["propertyAssignment"]
 shape = [
-  "(propertyAssignment (propertyName $k) ':' $k)",
+  "(propertyAssignment (propertyName $k:Identifier) ':' $k:Identifier)",
 ]
 message = "use the shorthand property"
 '''

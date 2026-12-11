@@ -19,16 +19,74 @@ use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
 const TEST: &str = "<test>";
 /// The name of the site of an argument that is an object or array literal, which no markup is.
 const STRUCTURED: &str = "<structured>";
+/// The name of the site of an argument that is an object literal with a `root` option.
+const ROOTED: &str = "<rooted>";
+/// The name of the site of a string that starts with a fixed path, such as `/user/` plus a value.
+const FIXED_PATH: &str = "<fixed-path>";
 
-/// Whether a call argument is an object or an array literal.
+/// Whether a call argument is an object or an array literal, a whole request member that holds an
+/// object (`req.params`, `req.query`), or the array a `.map(...)` call returns.
 fn is_structured(argument: &SyntaxNode) -> bool {
     let inner = parts(argument);
-    inner.len() == 1 && literal_of(inner[0]).is_some()
+    inner.len() == 1 && (literal_of(inner[0]).is_some() || is_object_member(inner[0]) || is_mapped(inner[0]))
+}
+
+/// Whether a call argument is an object literal with a `root` key, the option that confines a file
+/// lookup to one directory.
+fn has_root_option(argument: &SyntaxNode) -> bool {
+    let inner = parts(argument);
+    inner.len() == 1
+        && literal_of(inner[0]).is_some_and(|literal| {
+            literal.children.iter().any(|property| {
+                property.kind == "propertyAssignment"
+                    && property.children.first().is_some_and(|name| name.kind == "propertyName" && text(name) == "root")
+            })
+        })
+}
+
+/// Whether `text` starts a path on the same site: a slash and a second character that is no slash or
+/// backslash (a lone `/` could become `//host` once a value follows).
+fn starts_with_path(text: &str) -> bool {
+    let mut chars = text.chars();
+    chars.next() == Some('/') && chars.next().is_some_and(|second| second != '/' && second != '\\')
+}
+
+/// The first two characters of a template literal, as far as no substitution comes first.
+fn template_start(template: &SyntaxNode) -> String {
+    template
+        .children
+        .iter()
+        .filter(|atom| atom.kind == "templateStringAtom")
+        .map_while(|atom| (!atom.children.iter().any(|child| child.kind == "singleExpression")).then(|| text(atom)))
+        .take(2)
+        .collect()
+}
+
+fn is_object_member(value: &SyntaxNode) -> bool {
+    let inner = parts(value);
+    is_member(&inner)
+        && matches!(text(inner[0]).as_str(), "req" | "request")
+        && matches!(text(inner[inner.len() - 1]).as_str(), "params" | "query" | "headers" | "cookies")
+}
+
+fn is_mapped(value: &SyntaxNode) -> bool {
+    let inner = parts(value);
+    if inner.len() != 2 || inner[1].kind != "arguments" {
+        return false;
+    }
+    let callee = parts(inner[0]);
+    is_member(&callee) && text(callee[callee.len() - 1]) == "map"
 }
 
 /// The identity of a node of the tree, which the lowering skips once it lowered it apart.
 pub(super) fn identity(node: &SyntaxNode) -> usize {
     std::ptr::from_ref(node) as usize
+}
+
+/// Whether `node` is an object-literal method (`{ name(a) { ... } }`), whose body is a function of
+/// its own, like an arrow function, and adds no site to the statement around it.
+fn is_method_shorthand(node: &SyntaxNode) -> bool {
+    node.kind == "propertyAssignment" && node.children.iter().any(|child| child.kind == "functionBody")
 }
 
 /// One walk for the sites of one statement.
@@ -58,6 +116,7 @@ impl<'a> SiteWalk<'a> {
         if self.skipped.contains(&identity(node))
             || CAPTURERS.contains(&node.kind.as_str())
             || SKIPPED.contains(&node.kind.as_str())
+            || is_method_shorthand(node)
         {
             return;
         }
@@ -174,6 +233,9 @@ impl<'a> SiteWalk<'a> {
             if is_structured(value) {
                 self.found.push(plain_site(FlowSiteKind::Literal, STRUCTURED, "", Vec::new(), value.span));
             }
+            if has_root_option(value) {
+                self.found.push(plain_site(FlowSiteKind::Literal, ROOTED, "", Vec::new(), value.span));
+            }
         }
         if member {
             let site = self.site_of(FlowSiteKind::Call, callee, &callee_parts, values);
@@ -243,6 +305,9 @@ impl<'a> SiteWalk<'a> {
         for value in &values {
             self.walk(value);
         }
+        if starts_with_path(&template_start(template)) {
+            self.found.push(plain_site(FlowSiteKind::Literal, FIXED_PATH, "", Vec::new(), node.span));
+        }
         let site = plain_site(
             FlowSiteKind::StringBuild,
             template_text(template),
@@ -264,6 +329,9 @@ impl<'a> SiteWalk<'a> {
         }
         for value in &values {
             self.walk(value);
+        }
+        if all.first().and_then(|first| literal_text(first)).is_some_and(|first| starts_with_path(&first)) {
+            self.found.push(plain_site(FlowSiteKind::Literal, FIXED_PATH, "", Vec::new(), span));
         }
         let site = plain_site(FlowSiteKind::StringBuild, built, "", spans(&values), span);
         self.found.push(site);

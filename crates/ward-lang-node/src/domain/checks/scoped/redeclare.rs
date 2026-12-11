@@ -4,7 +4,7 @@ use super::support::{ViewedCheck, fill};
 use std::collections::{BTreeSet, HashMap};
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::scope::{BUILTIN_ID, Binding, MODULE_ID};
-use ward_analysis_engine::domain::check::ScopeView;
+use ward_analysis_engine::domain::check::{ScopeView, text};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
 const CLASS: &str = "classDeclaration";
@@ -45,10 +45,17 @@ fn collect_kinds(node: &SyntaxNode, found: &mut HashMap<usize, String>) {
     }
 }
 
-/// Whether the tree holds an import or export declaration.
+/// Whether the tree holds an import or export declaration, or a `require(...)` call, which makes
+/// the file a CommonJS module: its top level is the function scope of the module, not the global one.
 fn is_module(node: &SyntaxNode) -> bool {
     matches!(node.kind.as_str(), "importStatement" | "exportStatement")
+        || is_require_call(node)
         || node.children.iter().any(is_module)
+}
+
+fn is_require_call(node: &SyntaxNode) -> bool {
+    node.kind == "singleExpression"
+        && matches!(node.children.as_slice(), [callee, arguments] if arguments.kind == "arguments" && text(callee) == "require")
 }
 
 /// The options of [`RedeclareCheck`].

@@ -297,3 +297,7 @@ export function readStays(req, res) {
   }
   return fs.readFileSync('public/' + key + '.yml');
 }
+
+export function notRooted(req, res) {
+  res.sendFile(req.params.file, { dotfiles: 'allow' });
+}

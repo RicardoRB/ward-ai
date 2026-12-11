@@ -160,6 +160,7 @@ check = "required-node"
 kinds = ["functionDeclaration>'*'", "anonymousFunction>'*'"]
 descendant = ["'yield'"]
 skip = ["functionDeclaration", "anonymousFunction"]
+empty-body = ["functionBody"]
 message = "generator function has no yield"
 '''
 
@@ -691,8 +692,10 @@ check = "forbidden-node"
 kinds = ["singleExpression"]
 with-child = ["arguments"]
 shape = [
-  "(singleExpression (singleExpression $a '.' #call|apply) (arguments '(' (argument $a) ..))",
-  "(singleExpression (singleExpression (singleExpression $a '.' _) '.' #call|apply) (arguments '(' (argument $a) ..))",
+  "(singleExpression (singleExpression $a '.' #call) (arguments '(' (argument $a) ..))",
+  "(singleExpression (singleExpression (singleExpression $a '.' _) '.' #call) (arguments '(' (argument $a) ..))",
+  "(singleExpression (singleExpression $a '.' #apply) (arguments '(' (argument $a) ',' (argument (singleExpression (arrayLiteral ..))) ..))",
+  "(singleExpression (singleExpression (singleExpression $a '.' _) '.' #apply) (arguments '(' (argument $a) ',' (argument (singleExpression (arrayLiteral ..))) ..))",
 ]
 message = "unnecessary call; call the function directly"
 '''

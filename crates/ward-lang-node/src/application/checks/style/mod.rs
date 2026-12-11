@@ -19,6 +19,13 @@ fn message_only<C: RuleCheck + 'static>(build: fn(String) -> C) -> CheckFactory 
     })
 }
 
+fn javadoc_position(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    Ok(BuiltCheck::Unit(Box::new(JavadocPositionCheck::new(
+        body.required("message")?,
+        body.boolean_or("low-outside-body", false)?,
+    ))))
+}
+
 /// A compiled pattern, or the configuration error that names its key.
 pub(super) fn regex(key: &str, pattern: &str) -> Result<JavaRegex, BodyError> {
     JavaRegex::new(pattern)
@@ -66,7 +73,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ),
         (
             "node-javadoc-position".to_owned(),
-            message_only(JavadocPositionCheck::new),
+            CheckFactory::new(javadoc_position),
         ),
         (
             "node-javadoc-method".to_owned(),

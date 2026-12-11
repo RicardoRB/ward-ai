@@ -1,0 +1,4 @@
+# False positives of the JavaScript corpus run that are known and open: rule | file:line | reason | #issue (#1031).
+ward:javascript/xss | express/test/app.param.js:20 | the id was replaced by a number in an app.param callback of the same file, which the taint analysis does not follow across handlers | #1031
+ward:javascript/xss | express/test/app.param.js:25 | the id was replaced by a number in an app.param callback of the same file, which the taint analysis does not follow across handlers | #1031
+ward:javascript/xss | express/test/app.param.js:52 | the id was replaced by a number in an app.param callback of the same file, which the taint analysis does not follow across handlers | #1031

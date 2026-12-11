@@ -3,7 +3,7 @@
 
 use super::tree::{COMMENT, JAVADOC, first_leaf, is_javadoc, is_nonempty, raw_text};
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, text};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -105,11 +105,34 @@ const DECLARATIONS: [&str; 13] = [
     "fieldDefinition",
 ];
 
-/// Reports each javadoc comment that is not placed before a declaration: one inside a body, or one
-/// whose next token, after leading modifiers, does not start a declaration.
+/// Whether `node` is a statement `target.name = function () {}` (or an arrow function), which
+/// declares a method the way `app.handle = function handle() {}` does.
+fn assigns_function(node: &SyntaxNode) -> bool {
+    node.kind == "expressionStatement"
+        && node
+            .children
+            .iter()
+            .filter(|child| child.kind == "expressionSequence")
+            .filter_map(|sequence| sequence.children.first())
+            .any(|assignment| {
+                matches!(assignment.children.as_slice(), [_, equals, value]
+                    if equals.kind == "'='" && value.children.first().is_some_and(|function| function.kind == "anonymousFunction"))
+            })
+}
+
+/// Whether the javadoc is a typing annotation (`@type {T}`), which sits above any statement or
+/// expression it types, not above a declaration.
+fn is_type_annotation(javadoc: &SyntaxNode) -> bool {
+    raw_text(javadoc).contains("@type")
+}
+
+/// Reports each javadoc comment whose next token, after leading modifiers, does not start a
+/// declaration. A javadoc outside a body before a statement that is no declaration (a call, a plain assignment) is `low` when the
+/// rule asks for it: JavaScript code documents helper calls and exports that way.
 #[derive(Debug, Clone)]
 pub struct JavadocPositionCheck {
     message: String,
+    low_outside_body: bool,
 }
 
 /// What the position check gathers: the javadocs with whether they sit in a body, the tokens in
@@ -127,7 +150,7 @@ impl<'t> Positions<'t> {
             self.javadocs.push((node, in_body));
             return;
         }
-        if DECLARATIONS.contains(&node.kind.as_str()) {
+        if DECLARATIONS.contains(&node.kind.as_str()) || assigns_function(node) {
             self.declarations
                 .insert(first_leaf(node).span.start_offset());
         }
@@ -165,10 +188,11 @@ impl<'t> Positions<'t> {
 }
 
 impl JavadocPositionCheck {
-    /// The check with the message of each finding.
+    /// The check with the message of each finding; with `low_outside_body`, a javadoc outside a body
+    /// that precedes no declaration is a `low` finding.
     #[must_use]
-    pub const fn new(message: String) -> Self {
-        Self { message }
+    pub const fn new(message: String, low_outside_body: bool) -> Self {
+        Self { message, low_outside_body }
     }
 }
 
@@ -179,8 +203,11 @@ impl RuleCheck for JavadocPositionCheck {
         positions
             .javadocs
             .iter()
-            .filter(|(javadoc, in_body)| *in_body || !positions.starts_declaration(javadoc))
-            .map(|(javadoc, _)| RuleMatch::at(javadoc.span, self.message.clone()))
+            .filter(|(javadoc, _)| !positions.starts_declaration(javadoc) && !is_type_annotation(javadoc))
+            .map(|(javadoc, in_body)| {
+                let certainty = if *in_body || !self.low_outside_body { Certainty::High } else { Certainty::Low };
+                RuleMatch::at(javadoc.span, self.message.clone()).with_certainty(certainty)
+            })
             .collect()
     }
 }

@@ -7,3 +7,8 @@ export function pair(a) {
 }
 // A comment; it may hold a semicolon.
 export const text = 'a; b';
+
+const first = 1
+;['a', 'b'].forEach((item) => item)
+const second = 2
+;(() => second)()

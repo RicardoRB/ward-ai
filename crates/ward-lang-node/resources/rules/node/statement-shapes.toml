@@ -96,7 +96,8 @@ check = "forbidden-node"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression '!' BooleanLiteral)",
-  "(singleExpression _ '&&'|'||' BooleanLiteral)",
+  "(singleExpression _ '&&' BooleanLiteral/false/)",
+  "(singleExpression _ '||' BooleanLiteral/true/)",
   "(singleExpression BooleanLiteral '&&'|'||' _)",
 ]
 message = "drop the boolean literal from the expression"
