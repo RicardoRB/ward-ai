@@ -9,18 +9,17 @@ Every rule below reads a regex over the text of a node (`text`, `parent-text`, `
 - java: 434
 - kotlin: 51
 - python: 230
-- swift: 96
-- total: 1085
+- total: 989
 
 ## Replacement
 
 The `forbidden-node` check has structured syntax-tree conditions (`crates/ward-analysis-engine/src/domain/check/shape.rs`). A `shape` is a pattern over the tree, never over joined text:
 
 - `(kinds item ..)`: a node whose direct code children match the items in order (comments are not children). `..` is a gap of any number of children. `(| a b)` is an alternative, `(^ a)` matches the node or any descendant.
-- `kind` or `'token'` matches a node or token kind. `#a|b` matches an identifier-like leaf spelled `a` or `b`, so a string literal `"a"` never matches. `kind/regex/` applies a regex to one token leaf only (the value of an identifier, a number or a string literal), never to a whole node. `@chain` matches a name or a field chain. `$x` captures a token that a later `$x` must repeat. `_` is any node.
+- `kind` or `'token'` matches a node or token kind. `#a|b` matches an identifier-like leaf spelled `a` or `b`, so a string literal `"a"` never matches. `kind/regex/` applies a regex to one token leaf only (the value of an identifier, a number or a string literal), never to a whole node. `@chain` matches a name or a field chain. `$x` captures a token that a later `$x` must repeat; `$"x` binds a string literal without its quotes, so it meets both the name `a` and the string `"a"`. `_` is any node.
 - Keys: `shape` (any of), `not-shape`, `not-parent-shape`, `not-previous-shape` (the sibling before the `previous-of` node), `every-ancestor-shape` and `every-ancestor-not-shape` (for the ancestors named by `every-ancestor-kinds`).
 
-Rust (80 rules) and C# (9 rules) are converted: no allowlist line remains for them. Which condition replaces which regex family:
+Rust (80 rules), C# (9 rules) and Swift (96 rules) are converted: no allowlist line remains for them. Which condition replaces which regex family:
 
 | regex family | replaced by |
 |---|---|
@@ -1086,104 +1085,3 @@ The full list: `git grep -c 'JavaRegex::new' -- 'crates/*/src/*' ':!*semgrep*'`.
 | ward:python/yoda-conditions | comparison | `text=^([\"'][^\"']*[\"']\|\d+)==` | pending #1032 conversion |
 | ward:python/zip-dict-keys-and-values | atom_expr | `text=^zip\((\w+)\.keys\(\),\1\.values\(\)\)` | pending #1032 conversion |
 | ward:python/zip-without-explicit-strict | atom_expr | `text=^zip\((?![\s\S]*\bstrict\s*=)` | pending #1032 conversion |
-
-### swift
-
-| rule | node kinds | text regexes | plan |
-|---|---|---|---|
-| ward:swift/array-init | postfix_expression | `text=\.map\{\$0\}$` | pending #1032 conversion |
-| ward:swift/block-based-kvo | postfix_expression,function_declaration | `text=(^[\w.]*\.addObserver\(.*forKeyPath\|funcobserveValue\(forKeyPath)` | pending #1032 conversion |
-| ward:swift/class-delegate-protocol | protocol_declaration | `text=^protocol\w*Delegate(?!:[^{]*(AnyObject\|class))(:[^{]*)?\{` | pending #1032 conversion |
-| ward:swift/compiler-protocol-init | postfix_expression | `text=^[\w.]+\((arrayLiteral\|dictionaryLiteral\|stringLiteral\|integerLiteral\|floatLiteral\|booleanLiteral...` | pending #1032 conversion |
-| ward:swift/computed-accessors-order | variable_declaration | `text=^[^{]*\{(?:nonmutating)?set[({]` | pending #1032 conversion |
-| ward:swift/contains-over-filter-count | expression | `text=\.filter(\(where:[^)]*\)\|\{.*\})\.count(==\|!=\|>)0` | pending #1032 conversion |
-| ward:swift/contains-over-filter-is-empty | expression | `text=\.filter(\(where:[^)]*\)\|\{.*\})\.isEmpty` | pending #1032 conversion |
-| ward:swift/contains-over-first-not-nil | expression | `text=\.(first\|firstIndex)(\(where:[^)]*\)\|\{.*\})\)?(!=\|==)nil` | pending #1032 conversion |
-| ward:swift/contains-over-range-nil-comparison | expression | `text=\.range\(of:[^)]*\)(!=\|==)nil` | pending #1032 conversion |
-| ward:swift/control-statement | if_statement,while_statement,guard_statement,switch_statement | `text=^(?:(?:if\|while)\([^()]*+(?:\([^()]*\)[^()]*+)*+\)\{\|switch\([^(),]*+(?:\([^()]*\)[^(),]*+)*+\)\{\|g...` | pending #1032 conversion |
-| ward:swift/discouraged-assert | postfix_expression | `text=^assert\(false[,)]` | pending #1032 conversion |
-| ward:swift/discouraged-direct-init | postfix_expression | `text=^(UIDevice\|Bundle\|NSError)(\.init)?\(\)$` | pending #1032 conversion |
-| ward:swift/discouraged-none-name | enum_case_name | `text=^none$` | pending #1032 conversion |
-| ward:swift/discouraged-optional-boolean | type_ | `text=^Bool\?$` | pending #1032 conversion |
-| ward:swift/discouraged-optional-collection | type_ | `text=^(\[[^\]]*\]\|Array<[^>]*>\|Dictionary<[^>]*>\|Set<[^>]*>)\?$` | pending #1032 conversion |
-| ward:swift/dynamic-inline | function_declaration,variable_declaration | `text=^(?=.*@inline\(__always\))(?=.*dynamic)` | pending #1032 conversion |
-| ward:swift/empty-catch-block | catch_clause | `text=\{\}$` | pending #1032 conversion |
-| ward:swift/empty-collection-literal | binary_expression | `text=^(==\|!=)(\[\]\|\[:\])$` | pending #1032 conversion |
-| ward:swift/empty-enum-arguments | enum_case_pattern | `text=\((?:let\|var)?_\)$` | pending #1032 conversion |
-| ward:swift/empty-parameters | function_type | `text=^\(Void\)->` | pending #1032 conversion |
-| ward:swift/empty-string | binary_expression | `text=^(==\|!=)""$` | pending #1032 conversion |
-| ward:swift/empty-xctest-method | function_declaration | `text=^functest\w*\(\)\{\}$` | pending #1032 conversion |
-| ward:swift/explicit-top-level-acl | class_declaration,struct_declaration,enum_declaration,protocol_declaration,function_declaration,variable_declaration,constant_declaration,typealias_declaration | `text=^(?!(@\w+\|static\|final\|class\|dynamic\|override\|lazy\|weak\|unowned\|required\|convenience\|mutati...` | pending #1032 conversion |
-| ward:swift/explicit-type-interface | pattern_initializer | `text=^(?!_=)\w+=` | pending #1032 conversion |
-| ward:swift/fatal-error-message | postfix_expression | `text=^fatalError\(\)$` | pending #1032 conversion |
-| ward:swift/first-where | expression | `text=\.filter(\(where:[^)]*\)\|\{[^}]*\})\.first(?![A-Za-z_(])` | pending #1032 conversion |
-| ward:swift/flatmap-over-map-reduce | expression | `text=\.map(\{.*\}\|\([^)]*\))\.reduce\(\[\],\+\)` | pending #1032 conversion |
-| ward:swift/ibinspectable-in-extension | variable_declaration | `text=^@IBInspectable` | pending #1032 conversion |
-| ward:swift/identical-operands | expression | `text=^([\w.]+)(==\|!=\|<=\|>=\|<\|>\|&&\|\\|\\|)\1$` | pending #1032 conversion |
-| ward:swift/implicit-getter | variable_declaration | `text=^[^{]*\{get\{(?!.*\}(?:nonmutating\|mutating)?set[({]).*\}\}$` | pending #1032 conversion |
-| ward:swift/implicit-optional-initialization | variable_declaration | `text=\?=nil$` | pending #1032 conversion |
-| ward:swift/is-disjoint | expression | `text=\.intersection\([^)]*\)\.isEmpty` | pending #1032 conversion |
-| ward:swift/joined-default-parameter | expression | `text=\.joined\(separator:""\)` | pending #1032 conversion |
-| ward:swift/large-tuple | tuple_type | `text=^\([^(),]+,[^(),]+,[^(),]+` | pending #1032 conversion |
-| ward:swift/last-where | expression | `text=\.filter(\(where:[^)]*\)\|\{[^}]*\})\.last(?![A-Za-z_(])` | pending #1032 conversion |
-| ward:swift/legacy-cggeometry-functions | postfix_expression | `text=^CGRect(Contains(Point\|Rect)\|Get(Height\|Max[XY]\|Mid[XY]\|Min[XY]\|Width)\|Inset\|Integral\|Interse...` | pending #1032 conversion |
-| ward:swift/legacy-constant | declaration_identifier | `text=^M_PI$` | pending #1032 conversion |
-| ward:swift/legacy-constructor | postfix_expression | `text=^(CG(Point\|Rect\|Size\|Vector)Make\|NSEdgeInsetsMake\|NSMake(Point\|Range\|Rect\|Size)\|UIEdgeInsetsM...` | pending #1032 conversion |
-| ward:swift/legacy-hashing | variable_declaration | `text=varhashValue(?![A-Za-z0-9_])` | pending #1032 conversion |
-| ward:swift/legacy-multiple | expression | `text=%\w+(==\|!=)0(?!\w)` | pending #1032 conversion |
-| ward:swift/legacy-nsgeometry-functions | postfix_expression | `text=^NS(ContainsRect\|EdgeInsetsEqual\|EqualPoints\|EqualRects\|EqualSizes\|Height\|InsetRect\|IntegralRec...` | pending #1032 conversion |
-| ward:swift/legacy-random | postfix_expression | `text=^(arc4random\|arc4random_uniform\|drand48)\(` | pending #1032 conversion |
-| ward:swift/legacy-swiftui-aspect-ratio | postfix_expression | `text=aspectRatio\(contentMode:(ContentMode)?\.(fit\|fill)\)` | pending #1032 conversion |
-| ward:swift/legacy-uigraphics-function | postfix_expression | `text=^UIGraphics(BeginImageContext(WithOptions)?\|EndImageContext\|GetImageFromCurrentImageContext)\(` | pending #1032 conversion |
-| ward:swift/modifier-order | declaration_modifiers,class_declaration,struct_declaration,enum_declaration,protocol_declaration | `text=^(static\|class\|final\|override\|required\|convenience\|dynamic\|lazy\|mutating\|nonmutating\|weak\|u...` | pending #1032 conversion |
-| ward:swift/multiple-closures-with-trailing-closure | postfix_expression | `text=\(\w+:\{[^{}]*\}\)\{` | pending #1032 conversion |
-| ward:swift/nimble-operator | postfix_expression | `text=^expect\(.*\)\.(to\|toNot\|notTo)\(equal\(` | pending #1032 conversion |
-| ward:swift/no-extension-access-modifier | extension_declaration | `text=^(?:@\w+)*(?:private\|fileprivate\|internal\|public\|open)extension` | pending #1032 conversion |
-| ward:swift/no-fallthrough-only | switch_case | `text=^(case[^:]*\|default):fallthrough$` | pending #1032 conversion |
-| ward:swift/non-optional-string-data-conversion | postfix_expression | `text=^"[^"]*"\.data\(using:\.utf8\)$` | pending #1032 conversion |
-| ward:swift/notification-center-detachment | postfix_expression | `text=\.removeObserver\(self(?:\)\|,\s*name:)` | pending #1032 conversion |
-| ward:swift/ns-number-init-as-function-reference | postfix_expression | `text=^(NSNumber\|NSDecimalNumber)\.init$` | pending #1032 conversion |
-| ward:swift/nslocalizedstring-key | postfix_expression | `text=^NSLocalizedString\((?!")` | pending #1032 conversion |
-| ward:swift/nslocalizedstring-require-bundle | postfix_expression | `text=^NSLocalizedString\((?!.*bundle:)` | pending #1032 conversion |
-| ward:swift/optional-data-string-conversion | postfix_expression | `text=^String(\.init)?\(decoding:.*,as:UTF8\.self\)$` | pending #1032 conversion |
-| ward:swift/override-in-extension | function_declaration,variable_declaration,subscript_declaration | `text=^(?:@\w+\|private\|fileprivate\|internal\|public\|open\|final\|static\|class\|dynamic\|required\|conve...` | pending #1032 conversion |
-| ward:swift/pattern-matching-keywords | enum_case_pattern | `text=\((let\|var)\w+,(let\|var)\w+` | pending #1032 conversion |
-| ward:swift/prefer-asset-symbols | postfix_expression | `text=^(UIImage\|NSImage\|UIColor\|NSColor\|Color)\(named:` | pending #1032 conversion |
-| ward:swift/prefer-nimble | postfix_expression | `text=^XCTAssert\w*\(` | pending #1032 conversion |
-| ward:swift/prefer-type-checking | expression | `text=as\?[\w.<>\[\]?]*\)?!=nil` | pending #1032 conversion |
-| ward:swift/prefer-zero-over-explicit-init | postfix_expression | `text=^(CGPoint\(x:0,y:0\)\|CGSize\(width:0,height:0\)\|CGRect\(x:0,y:0,width:0,height:0\)\|CGVector\(dx:0,d...` | pending #1032 conversion |
-| ward:swift/private-action | function_declaration | `text=^@IBAction(?!private\|fileprivate)` | pending #1032 conversion |
-| ward:swift/private-over-fileprivate | class_declaration,struct_declaration,enum_declaration,actor_declaration,protocol_declaration,function_declaration,constant_declaration,variable_declaration,typealias_declaration | `text=^fileprivate(?!\(set\))` | pending #1032 conversion |
-| ward:swift/private-subject | variable_declaration | `text=^(?!(@\w+)*(private\|fileprivate))(@\w+)*(var\|let)\w+[:=](PassthroughSubject\|CurrentValueSubject)` | pending #1032 conversion |
-| ward:swift/private-swiftui-state | variable_declaration | `text=^@State(?:Object)?+(?!private\|fileprivate)` | pending #1032 conversion |
-| ward:swift/private-unit-test | function_declaration | `text=^(@\w+)*(private\|fileprivate)functest\w*\(\)(async)?(throws)?\{` | pending #1032 conversion |
-| ward:swift/protocol-property-accessors-order | protocol_property_declaration | `text=\{setget\}` | pending #1032 conversion |
-| ward:swift/quick-discouraged-focused-test | postfix_expression | `text=^f(it\|describe\|context)\(.*\{.*\}$` | pending #1032 conversion |
-| ward:swift/quick-discouraged-pending-test | postfix_expression | `text=^x(it\|describe\|context)\(.*\{.*\}$` | pending #1032 conversion |
-| ward:swift/reduce-boolean | expression | `text=\.reduce\((true\|false)[,)]` | pending #1032 conversion |
-| ward:swift/reduce-into | expression | `text=\.reduce\(("[^"]*"\|\[\]\|\[:\]\|(Array\|Set\|Dictionary)<[^>]*>\(\))[,)]` | pending #1032 conversion |
-| ward:swift/redundant-discardable-let | constant_declaration | `text=^let_=` | pending #1032 conversion |
-| ward:swift/redundant-nil-coalescing | binary_expression | `text=^\?\?nil$` | pending #1032 conversion |
-| ward:swift/redundant-objc-attribute | function_declaration,variable_declaration | `text=^@objc(\(\w+\))?@IB(Action\|Outlet\|Inspectable\|Designable)` | pending #1032 conversion |
-| ward:swift/redundant-set-access-control | variable_declaration | `text=^(private\|fileprivate\|internal\|public)\1\(set\)` | pending #1032 conversion |
-| ward:swift/redundant-string-enum-value | raw_value_style_enum_case | `text=^([A-Za-z_]\w*)="\1"$` | pending #1032 conversion |
-| ward:swift/self-in-property-initialization | variable_declaration | `text=^(?!.*lazy)[^{]*=(?:(?!\{\s*(?:didSet\|willSet)\b).)*self\.` | pending #1032 conversion |
-| ward:swift/shorthand-operator | expression | `text=^(\w+)=\1[-+*/]\w` | pending #1032 conversion |
-| ward:swift/shorthand-optional-binding | optional_binding_condition | `text=^(let\|var)(\w+)=\2$` | pending #1032 conversion |
-| ward:swift/sorted-first-last | expression | `text=\.sorted(\(by:[^)]*\)\|\{.*\}\|\(\))?\.(first\|last)(?![A-Za-z_(])` | pending #1032 conversion |
-| ward:swift/static-operator | function_declaration | `text=^(?:@\w+(?:\([^)]*\))?\|[a-z]+(?:\([^)]*\))?)*func[/=\-+!*%<>&\|^~?.]` | pending #1032 conversion |
-| ward:swift/strict-fileprivate | access_level_modifier | `text=^fileprivate(\s*\(\s*set\s*\))?$` | pending #1032 conversion |
-| ward:swift/strong-iboutlet | variable_declaration | `text=^@IBOutlet(private\|fileprivate)?weak` | pending #1032 conversion |
-| ward:swift/syntactic-sugar | type_identifier | `text=^(Array\|Dictionary\|Optional)<` | pending #1032 conversion |
-| ward:swift/toggle-bool | expression | `text=^([\w.]+)=!\1$` | pending #1032 conversion |
-| ward:swift/unavailable-condition | if_statement | `text=^if#(available\|unavailable)\([^)]*\)\{\}` | pending #1032 conversion |
-| ward:swift/unavailable-function | function_declaration | `text=^(?!.*unavailable)func.*\{fatalError\([^)]*\)\}$` | pending #1032 conversion |
-| ward:swift/unneeded-break-in-switch | switch_case | `text=^(case[^:]*\|default):.+(?<![A-Za-z0-9_])break$` | pending #1032 conversion |
-| ward:swift/unneeded-throws-rethrows | function_declaration | `not-ancestor-text=^(?:(?!\bwhere\b)[^{<:]\|<[^>]*>)*:; text=^(?:@(?:(?!func)\w)++(?:\((?:[^()]\|\([^()]*\))...` | pending #1032 conversion |
-| ward:swift/untyped-error-in-catch | catch_clause | `text=^catch(let\|var)(?!\w+as)\w+\{` | pending #1032 conversion |
-| ward:swift/unused-control-flow-label | labeled_statement | `text=^(\w+):(?!.*(break\|continue)\1(?![A-Za-z0-9_]))` | pending #1032 conversion |
-| ward:swift/unused-enumerated | for_in_statement | `text=^for\((_,\w+\|\w+,_)\)in.*\.enumerated\(\)` | pending #1032 conversion |
-| ward:swift/unused-optional-binding | optional_binding_condition | `text=^(?:let\|var)_=` | pending #1032 conversion |
-| ward:swift/void-return | function_result | `text=^->\(\)$` | pending #1032 conversion |
-| ward:swift/weak-delegate | variable_declaration | `text=^(?!.*weak)[a-z]*var\w*[dD]elegate:(?![^={]*\{\s*(?!didSet\|willSet))` | pending #1032 conversion |
-| ward:swift/xctfail-message | postfix_expression | `text=^XCTFail\(\)$` | pending #1032 conversion |
