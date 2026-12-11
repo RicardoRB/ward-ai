@@ -1,8 +1,9 @@
 //! The sources, sinks, sanitizers and propagators of one or more taint specification files.
 
 use super::entry::TaintEntry;
+use super::overlay::Overlay;
 use std::collections::{BTreeMap, HashMap};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind};
 
 /// The entries of a taint specification.
@@ -16,8 +17,10 @@ pub struct TaintSpec {
     pub sanitizers: Vec<TaintEntry>,
     /// The entries that carry taint to their results.
     pub propagators: Vec<TaintEntry>,
+    /// The entries that the summaries of methods give, read after the entries above.
+    overlay: Option<Overlay>,
     /// The entries of each list by kind and name, built on the first lookup.
-    lookup: OnceLock<[Lookup; 4]>,
+    lookup: Arc<OnceLock<[Lookup; 4]>>,
 }
 
 impl Clone for TaintSpec {
@@ -27,7 +30,8 @@ impl Clone for TaintSpec {
             sinks: self.sinks.clone(),
             sanitizers: self.sanitizers.clone(),
             propagators: self.propagators.clone(),
-            lookup: OnceLock::new(),
+            overlay: self.overlay.clone(),
+            lookup: Arc::default(),
         }
     }
 }
@@ -50,7 +54,33 @@ impl TaintSpec {
         sanitizers: Vec<TaintEntry>,
         propagators: Vec<TaintEntry>,
     ) -> Self {
-        Self { sources, sinks, sanitizers, propagators, lookup: OnceLock::new() }
+        Self { sources, sinks, sanitizers, propagators, overlay: None, lookup: Arc::default() }
+    }
+
+    /// The specification with the derived entries of `overlay` after its own; the entries of its
+    /// lists are the same, so it reads the lookup of them that this one builds.
+    pub(super) fn with_overlay(&self, overlay: Overlay) -> Self {
+        Self { overlay: Some(overlay), lookup: Arc::clone(&self.lookup), ..self.clone() }
+    }
+
+    /// The specification with `sources` after all its other source entries.
+    pub(super) fn with_sources_after(&self, sources: impl IntoIterator<Item = TaintEntry>) -> Self {
+        let mut widened = self.clone();
+        match &mut widened.overlay {
+            Some(overlay) => overlay.add_last(sources),
+            None => widened.sources.extend(sources),
+        }
+        widened
+    }
+
+    /// Every entry of every list, in order, for a comparison of two specifications.
+    pub(super) fn dump(&self) -> String {
+        let all = [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators].map(|entries| {
+            let mut found: Vec<&TaintEntry> = self.list(entries).iter().collect();
+            found.extend(self.overlay.iter().flat_map(|overlay| overlay.entries(entries)));
+            found
+        });
+        format!("{all:?}")
     }
 
     /// Joins specifications, keeping the entries of each in file order.
@@ -77,6 +107,11 @@ impl TaintSpec {
 
     /// The entries of one list that match `site`, in list order.
     pub(super) fn matching<'a, 's>(&'a self, entries: Entries, site: &'s FlowSite) -> impl Iterator<Item = &'a TaintEntry> + use<'a, 's> {
+        let derived = self.overlay.as_ref().map(|overlay| overlay.matching(entries, site)).into_iter().flatten();
+        self.listed(entries, site).chain(derived)
+    }
+
+    fn listed<'a, 's>(&'a self, entries: Entries, site: &'s FlowSite) -> impl Iterator<Item = &'a TaintEntry> + use<'a, 's> {
         let list = self.list(entries);
         let lookup = &self.lookup.get_or_init(|| {
             [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators].map(|e| Lookup::of(self.list(e)))
@@ -99,7 +134,7 @@ impl TaintSpec {
 /// The positions of the entries of one list that can match a site of a kind and name: those named
 /// so, and those that match by something other than the name (patterns, annotations, prefixes).
 #[derive(Debug, Default)]
-struct Lookup {
+pub(super) struct Lookup {
     len: usize,
     named: BTreeMap<FlowSiteKind, HashMap<String, Named>>,
     other: BTreeMap<FlowSiteKind, Vec<usize>>,
@@ -116,7 +151,7 @@ struct Named {
 }
 
 impl Lookup {
-    fn of(entries: &[TaintEntry]) -> Self {
+    pub(super) fn of(entries: &[TaintEntry]) -> Self {
         let mut lookup = Self { len: entries.len(), ..Self::default() };
         for (index, entry) in entries.iter().enumerate() {
             if !entry.matches_by_name() {
@@ -136,7 +171,7 @@ impl Lookup {
     }
 
     /// The candidates for `site`, ascending.
-    fn candidates(&self, site: &FlowSite) -> Merged<'_> {
+    pub(super) fn candidates(&self, site: &FlowSite) -> Merged<'_> {
         let other = self.other.get(&site.kind).map_or(&[][..], Vec::as_slice);
         let Some(named) = self.named.get(&site.kind).and_then(|names| names.get(site.name.as_str())) else {
             return Merged { lists: [other, &[], &[]], rest: 0..0 };
@@ -150,7 +185,7 @@ impl Lookup {
 }
 
 /// Ascending lists of positions read as one, then `rest`.
-struct Merged<'a> {
+pub(super) struct Merged<'a> {
     lists: [&'a [usize]; 3],
     rest: std::ops::Range<usize>,
 }

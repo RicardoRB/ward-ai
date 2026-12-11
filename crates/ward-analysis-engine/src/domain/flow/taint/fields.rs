@@ -7,6 +7,7 @@ use super::origins;
 use super::spans::has_source;
 use super::spec::TaintSpec;
 use crate::domain::flow::ReachingDefinitions;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSiteKind};
 
@@ -63,16 +64,12 @@ fn stored_fields(graph: &ControlFlowGraph, spec: &TaintSpec) -> BTreeSet<String>
 }
 
 /// `spec` with the tainted fields of the class of `graph` as sources.
-pub(super) fn spec_for(graph: &ControlFlowGraph, spec: &TaintSpec, fields: &Fields) -> TaintSpec {
+pub(super) fn spec_for<'s>(graph: &ControlFlowGraph, spec: &'s TaintSpec, fields: &Fields) -> Cow<'s, TaintSpec> {
     let tainted = LocalMethod::owner_of(graph).and_then(|owner| fields.get(&owner));
     let Some(tainted) = tainted.filter(|names| !names.is_empty()) else {
-        return spec.clone();
+        return Cow::Borrowed(spec);
     };
-    let mut widened = spec.clone();
-    widened
-        .sources
-        .extend(tainted.iter().map(|field| entry(field)));
-    widened
+    Cow::Owned(spec.with_sources_after(tainted.iter().map(|field| entry(field))))
 }
 
 fn entry(field: &str) -> TaintEntry {
