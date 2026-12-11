@@ -1547,14 +1547,14 @@ ruff = ["FURB192"]
 [[rule]]
 name = "logging-string-format"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 ruff = ["G001"]
 pylint = ["logging-format-interpolation"]
 
 [[rule]]
 name = "logging-percent-format"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 ruff = ["G002"]
 pylint = ["logging-not-lazy"]
 
@@ -1567,7 +1567,7 @@ ruff = ["G003"]
 [[rule]]
 name = "logging-f-string"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 ruff = ["G004"]
 pylint = ["logging-fstring-interpolation"]
 
@@ -3688,7 +3688,7 @@ ruff = ["RUF058"]
 [[rule]]
 name = "unused-unpacked-variable"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 ruff = ["RUF059"]
 
 [[rule]]

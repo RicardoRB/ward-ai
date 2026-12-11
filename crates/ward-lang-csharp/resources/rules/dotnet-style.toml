@@ -75,7 +75,7 @@ id = "ward:csharp/mutable-static-field-visible"
 language = "csharp"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 options.text = { type = "regex" }
 body = '''
@@ -92,7 +92,7 @@ id = "ward:csharp/visible-instance-field"
 language = "csharp"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 options.text = { type = "regex" }
 body = '''
@@ -109,7 +109,7 @@ id = "ward:csharp/field-not-private"
 language = "csharp"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 options.text = { type = "regex" }
 body = '''

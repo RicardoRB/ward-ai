@@ -46,7 +46,7 @@ stylecop = ["SA1306"]
 [[rule]]
 name = "field-not-private"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 stylecop = ["SA1401"]
 
 [[rule]]

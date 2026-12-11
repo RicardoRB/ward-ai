@@ -21,7 +21,7 @@ dotnet-analyzers = ["CA1502"]
 [[rule]]
 name = "mutable-static-field-visible"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 dotnet-analyzers = ["CA2211"]
 
 [[rule]]
@@ -78,5 +78,5 @@ dotnet-analyzers = ["CA1816", "CA2200", "CA2207", "CA2208", "CA2213", "CA2214", 
 [[rule]]
 name = "visible-instance-field"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 dotnet-analyzers = ["CA1051"]

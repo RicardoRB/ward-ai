@@ -493,7 +493,7 @@ spotbugs = ["DM_DEFAULT_ENCODING"]
 
 [[rule]]
 name = "dm-exit"
-category = "correctness"
+category = "style"
 spotbugs = ["DM_EXIT"]
 
 [[rule]]
@@ -1196,7 +1196,7 @@ spotbugs = ["NM_BAD_EQUAL"]
 
 [[rule]]
 name = "nm-class-naming-convention"
-category = "correctness"
+category = "style"
 spotbugs = ["NM_CLASS_NAMING_CONVENTION"]
 
 [[rule]]
@@ -1229,17 +1229,17 @@ spotbugs = ["NM_METHOD_CONSTRUCTOR_CONFUSION"]
 
 [[rule]]
 name = "nm-method-naming-convention"
-category = "correctness"
+category = "style"
 spotbugs = ["NM_METHOD_NAMING_CONVENTION"]
 
 [[rule]]
 name = "nm-same-simple-name-as-interface"
-category = "correctness"
+category = "style"
 spotbugs = ["NM_SAME_SIMPLE_NAME_AS_INTERFACE"]
 
 [[rule]]
 name = "nm-same-simple-name-as-superclass"
-category = "correctness"
+category = "style"
 spotbugs = ["NM_SAME_SIMPLE_NAME_AS_SUPERCLASS"]
 
 [[rule]]
@@ -1485,7 +1485,7 @@ spotbugs = ["OVERRIDING_METHODS_MUST_INVOKE_SUPER"]
 
 [[rule]]
 name = "pa-public-array-attribute"
-category = "correctness"
+category = "style"
 spotbugs = ["PA_PUBLIC_ARRAY_ATTRIBUTE"]
 
 [[rule]]
@@ -1494,7 +1494,7 @@ spotbugs = ["PA_PUBLIC_MUTABLE_OBJECT_ATTRIBUTE"]
 
 [[rule]]
 name = "pa-public-primitive-attribute"
-category = "correctness"
+category = "style"
 spotbugs = ["PA_PUBLIC_PRIMITIVE_ATTRIBUTE"]
 
 [[rule]]
@@ -1808,7 +1808,7 @@ spotbugs = ["SE_NONSTATIC_SERIALVERSIONID"]
 
 [[rule]]
 name = "se-no-serialversionid"
-category = "correctness"
+category = "style"
 spotbugs = ["SE_NO_SERIALVERSIONID"]
 
 [[rule]]
@@ -2036,17 +2036,17 @@ spotbugs = ["TESTING3"]
 
 [[rule]]
 name = "throws-method-throws-clause-basic-exception"
-category = "correctness"
+category = "style"
 spotbugs = ["THROWS_METHOD_THROWS_CLAUSE_BASIC_EXCEPTION"]
 
 [[rule]]
 name = "throws-method-throws-clause-throwable"
-category = "correctness"
+category = "style"
 spotbugs = ["THROWS_METHOD_THROWS_CLAUSE_THROWABLE"]
 
 [[rule]]
 name = "throws-method-throws-runtimeexception"
-category = "correctness"
+category = "style"
 spotbugs = ["THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"]
 
 [[rule]]
