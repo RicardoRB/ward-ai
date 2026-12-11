@@ -25,7 +25,6 @@ language = "rust"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["iteratorLoopExpression"]

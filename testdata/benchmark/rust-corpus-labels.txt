@@ -1,46 +1,344 @@
-# rule | file:line | label | reason. Read from the code at each line (tp, fp, un).
+# Labels of the Rust corpus run (rust_fixtures/corpus.rs), decided by reading the code at the line.
+# Format: rule | file:line | tp, fp or un | reason.
+# tp: the line is a real instance of what the rule names. fp: it is not. un: it cannot be decided from the code read.
+# A rule with at most 20 findings has every finding here; a rule with more has a sample of 20 drawn with a fixed seed
+# (tests/support/precision.rs of ward-analysis-engine), so the same 20 on every run. A security rule is labelled in full.
+# For a rule about a convention or a restriction, tp means that the code does what the rule forbids as it states it.
+# A finding labelled fp must be listed in rust-corpus-approximations.txt with its reason and an open issue (#1031),
+# except a finding of low confidence, which is counted apart.
 ward:rust/allow-attributes | ripgrep/crates/ignore/src/dir.rs:37 | tp | the code at the line is what the rule describes
+ward:rust/allow-attributes | tokio/tokio-stream/src/stream_ext/collect.rs:361 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio-stream/tests/async_send_sync.rs:12 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/src/fs/file.rs:524 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/src/io/async_fd.rs:687 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/src/io/async_fd.rs:725 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/src/io/async_fd.rs:743 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/src/loom/mocked.rs:32 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/src/loom/std/mutex.rs:8 | tp | the attribute silences a lint with allow where expect would report it once it is stale
 ward:rust/allow-attributes | tokio/tokio/src/loom/std/rwlock.rs:8 | tp | the code at the line is what the rule describes
+ward:rust/allow-attributes | tokio/tokio/src/net/unix/datagram/socket.rs:1290 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/src/net/unix/stream.rs:1009 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/src/runtime/driver/op.rs:71 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/src/runtime/handle.rs:404 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/src/runtime/task/mod.rs:486 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/src/task/coop/mod.rs:157 | tp | the attribute silences a lint with allow where expect would report it once it is stale
 ward:rust/allow-attributes | tokio/tokio/src/util/blocking_check.rs:5 | tp | the code at the line is what the rule describes
+ward:rust/allow-attributes | tokio/tokio/tests/async_send_sync.rs:65 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/tests/macros_join.rs:217 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/tests/macros_rename_test.rs:3 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/tests/process_raw_handle.rs:45 | tp | the attribute silences a lint with allow where expect would report it once it is stale
+ward:rust/allow-attributes | tokio/tokio/tests/sync_oneshot.rs:20 | tp | the attribute silences a lint with allow where expect would report it once it is stale
 ward:rust/allow-attributes | tokio/tokio/tests/uds_socket.rs:34 | tp | the code at the line is what the rule describes
 ward:rust/allow-attributes-without-reason | ripgrep/crates/ignore/src/dir.rs:37 | tp | the code at the line is what the rule describes
+ward:rust/allow-attributes-without-reason | ripgrep/tests/util.rs:108 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio-stream/tests/async_send_sync.rs:1 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio-stream/tests/async_send_sync.rs:15 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio/src/io/async_fd.rs:705 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio/src/io/uring/statx.rs:158 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio/src/loom/mocked.rs:10 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio/src/loom/mod.rs:4 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio/src/loom/std/mod.rs:56 | tp | the lint attribute gives no reason for the exception
 ward:rust/allow-attributes-without-reason | tokio/tokio/src/loom/std/rwlock.rs:8 | tp | the code at the line is what the rule describes
+ward:rust/allow-attributes-without-reason | tokio/tokio/src/runtime/task/mod.rs:486 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio/src/runtime/tests/queue.rs:7 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio/src/runtime/time/source.rs:41 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio/src/sync/rwlock.rs:613 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio/src/sync/rwlock.rs:947 | tp | the lint attribute gives no reason for the exception
 ward:rust/allow-attributes-without-reason | tokio/tokio/src/util/blocking_check.rs:5 | tp | the code at the line is what the rule describes
+ward:rust/allow-attributes-without-reason | tokio/tokio/tests/io_panic.rs:243 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio/tests/io_panic.rs:267 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio/tests/macros_rename_test.rs:3 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio/tests/rt_unstable_metrics.rs:523 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio/tests/support/io_uring.rs:60 | tp | the lint attribute gives no reason for the exception
+ward:rust/allow-attributes-without-reason | tokio/tokio/tests/sync_oneshot.rs:25 | tp | the lint attribute gives no reason for the exception
 ward:rust/allow-attributes-without-reason | tokio/tokio/tests/uds_socket.rs:34 | tp | the code at the line is what the rule describes
 ward:rust/bool-comparison | ripgrep/crates/globset/src/glob.rs:996 | tp | the code at the line is what the rule describes
+ward:rust/collapsible-else-if | ripgrep/crates/printer/src/standard.rs:1329 | tp | the else block holds only an if and can become an else if
+ward:rust/collapsible-else-if | ripgrep/crates/printer/src/standard.rs:930 | tp | the else block holds only an if and can become an else if
+ward:rust/collapsible-if | ripgrep/crates/globset/src/glob.rs:919 | tp | the outer if holds only another if and the conditions can be joined
+ward:rust/collapsible-if | ripgrep/crates/ignore/src/gitignore.rs:514 | tp | the outer if holds only another if and the conditions can be joined
+ward:rust/collapsible-if | ripgrep/crates/printer/src/standard.rs:784 | tp | the outer if holds only another if and the conditions can be joined
+ward:rust/collapsible-if | ripgrep/crates/printer/src/standard.rs:805 | tp | the outer if holds only another if and the conditions can be joined
+ward:rust/collapsible-if | ripgrep/crates/regex/src/literal.rs:72 | tp | the outer if holds only another if and the conditions can be joined
+ward:rust/collapsible-if | ripgrep/crates/searcher/src/searcher/core.rs:373 | tp | the outer if holds only another if and the conditions can be joined
+ward:rust/dead-code | tokio/tokio/src/sync/tests/loom_mpsc.rs:144 | tp | the private item is never named again in its file
+ward:rust/empty-enum-variants-with-brackets | tokio/tokio/tests/sync_mpsc_weak.rs:330 | tp | the variant has empty braces that can be left out
+ward:rust/empty-enum-variants-with-brackets | tokio/tokio/tests/sync_mpsc_weak.rs:69 | tp | the variant has empty braces that can be left out
 ward:rust/empty-loop | tokio/tests-build/tests/pass/impl_trait.rs:5 | tp | the code at the line is what the rule describes
 ward:rust/empty-structs-with-brackets | tokio/tokio-util/tests/reusable_box.rs:61 | tp | the code at the line is what the rule describes
+ward:rust/empty-structs-with-brackets | tokio/tokio/src/macros/join.rs:275 | tp | the struct has empty braces where a unit struct fits
 ward:rust/empty-structs-with-brackets | tokio/tokio/src/runtime/metrics/mock.rs:3 | tp | the code at the line is what the rule describes
+ward:rust/empty-structs-with-brackets | tokio/tokio/src/runtime/metrics/mock.rs:6 | tp | the struct has empty braces where a unit struct fits
+ward:rust/empty-structs-with-brackets | tokio/tokio/src/runtime/scheduler/multi_thread/trace_mock.rs:1 | tp | the struct has empty braces where a unit struct fits
 ward:rust/empty-structs-with-brackets | tokio/tokio/src/signal/reusable_box.rs:205 | tp | the code at the line is what the rule describes
+ward:rust/empty-structs-with-brackets | tokio/tokio/tests/async_send_sync.rs:18 | tp | the struct has empty braces where a unit struct fits
 ward:rust/empty-structs-with-brackets | tokio/tokio/tests/io_write_int.rs:20 | tp | the code at the line is what the rule describes
+ward:rust/enum-glob-use | ripgrep/crates/cli/src/wtr.rs:112 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/cli/src/wtr.rs:122 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/cli/src/wtr.rs:142 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/cli/src/wtr.rs:70 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/cli/src/wtr.rs:80 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/cli/src/wtr.rs:92 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/core/search.rs:343 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/ignore/src/walk.rs:138 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/ignore/src/walk.rs:147 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/ignore/src/walk.rs:156 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/ignore/src/walk.rs:172 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/ignore/src/walk.rs:200 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/ignore/src/walk.rs:209 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/printer/src/hyperlink/mod.rs:1029 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/printer/src/hyperlink/mod.rs:103 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/printer/src/hyperlink/mod.rs:315 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/printer/src/summary.rs:104 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/printer/src/summary.rs:127 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | ripgrep/crates/searcher/src/searcher/core.rs:389 | tp | the use glob imports every variant of an enum
+ward:rust/enum-glob-use | tokio/tokio/src/sync/batch_semaphore.rs:30 | tp | the use glob imports every variant of an enum
 ward:rust/exit | ripgrep/crates/grep/examples/simplegrep.rs:17 | tp | the code at the line is what the rule describes
 ward:rust/exit | ripgrep/crates/searcher/examples/search-stdin.rs:13 | tp | the code at the line is what the rule describes
 ward:rust/expect-used | ripgrep/crates/cli/src/decompress.rs:168 | tp | the code at the line is what the rule describes
 ward:rust/expect-used | ripgrep/crates/cli/src/pattern.rs:53 | tp | the code at the line is what the rule describes
+ward:rust/expect-used | ripgrep/crates/core/flags/doc/help.rs:222 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/benches/signal.rs:88 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio-util/src/io/simplex.rs:209 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio-util/src/task/spawn_pinned.rs:415 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio/src/fs/file.rs:503 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio/src/io/util/read_line.rs:49 | tp | the code calls expect and can panic
 ward:rust/expect-used | tokio/tokio/src/net/unix/split_owned.rs:79 | tp | the code at the line is what the rule describes
+ward:rust/expect-used | tokio/tokio/src/process/unix/pidfd_reaper.rs:166 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio/src/process/unix/reap.rs:56 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio/src/runtime/driver/op.rs:177 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio/src/runtime/driver/op.rs:202 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio/src/runtime/io/driver/uring.rs:171 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:409 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:967 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:975 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio/src/signal/windows/sys.rs:69 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio/src/sync/barrier.rs:172 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio/src/sync/broadcast.rs:965 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio/src/time/interval.rs:121 | tp | the code calls expect and can panic
+ward:rust/expect-used | tokio/tokio/src/time/sleep.rs:255 | tp | the code calls expect and can panic
+ward:rust/explicit-outlives-requirements | ripgrep/crates/searcher/src/searcher/core.rs:21 | tp | the lifetime bound can be left to the compiler to infer
+ward:rust/extra-unused-type-parameters | tokio/tokio/tests/io_async_read.rs:16 | tp | the type parameter has no bound and nothing in the function names it
 ward:rust/get-first | ripgrep/crates/globset/src/glob.rs:357 | tp | the code at the line is what the rule describes
 ward:rust/get-first | ripgrep/crates/globset/src/glob.rs:467 | tp | the code at the line is what the rule describes
 ward:rust/get-first | ripgrep/crates/globset/src/glob.rs:514 | tp | the code at the line is what the rule describes
 ward:rust/get-first | ripgrep/crates/searcher/src/line_buffer.rs:546 | tp | the code at the line is what the rule describes
+ward:rust/get-unwrap | ripgrep/crates/globset/src/lib.rs:1091 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | ripgrep/crates/ignore/src/types.rs:470 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | ripgrep/crates/matcher/src/lib.rs:398 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | ripgrep/crates/matcher/src/lib.rs:840 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | ripgrep/crates/matcher/src/lib.rs:961 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:103 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:104 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:105 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:118 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:119 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:120 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:138 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:139 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | ripgrep/crates/matcher/tests/test_matcher.rs:140 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | ripgrep/crates/printer/src/util.rs:572 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | tokio/tokio/tests/fs_uring.rs:111 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | tokio/tokio/tests/fs_uring_read.rs:113 | tp | the code unwraps the result of get where indexing is meant
+ward:rust/get-unwrap | tokio/tokio/tests/fs_uring_statx.rs:114 | tp | the code unwraps the result of get where indexing is meant
 ward:rust/identity-op | ripgrep/crates/printer/src/jsont.rs:244 | tp | the code at the line is what the rule describes
+ward:rust/identity-op | tokio/tokio-util/src/time/wheel/level.rs:349 | tp | the shift by zero leaves the value unchanged
+ward:rust/identity-op | tokio/tokio/src/runtime/time/wheel/level.rs:306 | tp | the shift by zero leaves the value unchanged
+ward:rust/identity-op | tokio/tokio/src/runtime/time_alt/wheel/level.rs:309 | tp | the shift by zero leaves the value unchanged
 ward:rust/inline-always | ripgrep/crates/ignore/src/walk.rs:1135 | tp | the code at the line is what the rule describes
+ward:rust/inline-always | ripgrep/crates/ignore/src/walk.rs:1233 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | ripgrep/crates/printer/src/counter.rs:54 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | ripgrep/crates/printer/src/standard.rs:1613 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | ripgrep/crates/printer/src/standard.rs:1629 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | ripgrep/crates/printer/src/standard.rs:1659 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | ripgrep/crates/printer/src/standard.rs:1691 | tp | the function is forced inline with inline(always)
 ward:rust/inline-always | ripgrep/crates/printer/src/standard.rs:1705 | tp | the code at the line is what the rule describes
+ward:rust/inline-always | ripgrep/crates/printer/src/standard.rs:1721 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | ripgrep/crates/printer/src/standard.rs:1738 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | ripgrep/crates/searcher/src/lines.rs:117 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | ripgrep/crates/searcher/src/lines.rs:84 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | ripgrep/crates/searcher/src/searcher/core.rs:429 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | ripgrep/crates/searcher/src/searcher/core.rs:475 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | tokio/tokio-util/src/sync/reusable_box.rs:54 | tp | the function is forced inline with inline(always)
 ward:rust/inline-always | tokio/tokio/src/loom/std/unsafe_cell.rs:14 | tp | the code at the line is what the rule describes
+ward:rust/inline-always | tokio/tokio/src/runtime/task/trace/mod.rs:342 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | tokio/tokio/src/task/coop/mod.rs:131 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | tokio/tokio/src/task/coop/mod.rs:138 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | tokio/tokio/src/task/coop/mod.rs:221 | tp | the function is forced inline with inline(always)
+ward:rust/inline-always | tokio/tokio/src/util/typeid.rs:20 | tp | the function is forced inline with inline(always)
 ward:rust/inline-always | tokio/tokio/src/util/typeid.rs:32 | tp | the code at the line is what the rule describes
+ward:rust/inline-modules | tokio/tokio-stream/tests/stream_chain.rs:4 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio-util/tests/task_join_map.rs:712 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/src/doc/os.rs:6 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/src/io/stderr.rs:94 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/src/loom/mocked.rs:75 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/src/net/unix/ucred.rs:426 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/src/process/mod.rs:233 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/src/process/unix/pidfd_reaper.rs:213 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/src/runtime/task/mod.rs:637 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/src/runtime/tests/loom_multi_thread.rs:312 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/src/runtime/time_alt/wheel/level.rs:191 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/src/sync/watch.rs:429 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/src/task/local.rs:1279 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/tests/async_send_sync.rs:251 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/tests/dump.rs:214 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/tests/rt_threaded.rs:889 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/tests/signal_info.rs:13 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/tests/task_join_set.rs:590 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/tests/task_local_set.rs:154 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/inline-modules | tokio/tokio/tests/task_local_set.rs:730 | tp | the module is declared inline in the file instead of in its own file
+ward:rust/int-plus-one | tokio/tokio/src/sync/tests/loom_semaphore_batch.rs:25 | tp | a <= b - 1 that is a < b
+ward:rust/items-after-statements | ripgrep/crates/globset/src/lib.rs:1201 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | ripgrep/crates/ignore/src/gitignore.rs:413 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | ripgrep/crates/searcher/src/line_buffer.rs:597 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/examples/proxy.rs:33 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio-util/tests/length_delimited.rs:95 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio-util/tests/time_delay_queue.rs:814 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio/src/io/util/read_to_string.rs:57 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio/tests/fs_file.rs:203 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio/tests/fs_open_options.rs:25 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio/tests/io_async_fd.rs:153 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio/tests/io_buf_reader.rs:143 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio/tests/net_named_pipe.rs:318 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio/tests/rt_basic.rs:360 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio/tests/rt_panic.rs:22 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio/tests/rt_unstable_metrics.rs:605 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio/tests/sync_watch.rs:211 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio/tests/sync_watch.rs:407 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio/tests/task_join_set.rs:160 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio/tests/task_join_set.rs:268 | tp | an item is declared in the block after a statement
+ward:rust/items-after-statements | tokio/tokio/tests/tcp_stream.rs:353 | tp | an item is declared in the block after a statement
 ward:rust/iter-nth-zero | ripgrep/crates/ignore/src/gitignore.rs:484 | tp | the code at the line is what the rule describes
+ward:rust/let-and-return | ripgrep/crates/regex/src/config.rs:171 | tp | a value is bound to a name only to be returned right after
+ward:rust/let-and-return | ripgrep/crates/searcher/src/searcher/core.rs:198 | tp | a value is bound to a name only to be returned right after
+ward:rust/let-and-return | tokio/tokio/src/util/idle_notified_set.rs:241 | tp | a value is bound to a name only to be returned right after
+ward:rust/let-and-return | tokio/tokio/tests/tcp_into_std.rs:24 | tp | a value is bound to a name only to be returned right after
+ward:rust/macro-use-extern-crate | tokio/examples/tinyhttp.rs:19 | tp | the macros are imported with macro_use
+ward:rust/manual-let-else | ripgrep/crates/cli/src/decompress.rs:501 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | ripgrep/crates/core/flags/hiargs.rs:1339 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | ripgrep/crates/core/main.rs:184 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | ripgrep/crates/core/main.rs:301 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | ripgrep/crates/ignore/src/walk.rs:1138 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | ripgrep/crates/ignore/src/walk.rs:1764 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | ripgrep/crates/ignore/src/walk.rs:1768 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | ripgrep/crates/ignore/src/walk.rs:1842 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | ripgrep/crates/printer/src/hyperlink/mod.rs:828 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | ripgrep/crates/searcher/examples/search-stdin.rs:18 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | ripgrep/crates/searcher/src/sink.rs:555 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | ripgrep/crates/searcher/src/sink.rs:559 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | ripgrep/crates/searcher/src/sink.rs:613 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | ripgrep/crates/searcher/src/sink.rs:653 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | tokio/examples/tinydb.rs:193 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | tokio/tokio-util/src/task/spawn_pinned.rs:405 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | tokio/tokio/src/fs/read_dir.rs:129 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | tokio/tokio/src/runtime/task/state.rs:521 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | tokio/tokio/src/sync/mpsc/block.rs:381 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-let-else | tokio/tokio/src/sync/mpsc/list.rs:384 | tp | the match only binds a value or leaves the function, which let else states directly
+ward:rust/manual-repeat-n | tokio/benches/copy.rs:183 | tp | repeat followed by take is the long form of repeat_n
+ward:rust/manual-repeat-n | tokio/benches/copy.rs:199 | tp | repeat followed by take is the long form of repeat_n
+ward:rust/manual-slice-fill | tokio/tokio-util/tests/io_reader_stream.rs:26 | tp | a loop writes one value to every element of a slice, which fill does
 ward:rust/manual-string-new | ripgrep/crates/core/flags/complete/fish.rs:19 | tp | the code at the line is what the rule describes
 ward:rust/manual-string-new | ripgrep/crates/core/flags/complete/fish.rs:62 | tp | the code at the line is what the rule describes
 ward:rust/manual-string-new | ripgrep/crates/core/flags/doc/help.rs:241 | tp | the code at the line is what the rule describes
+ward:rust/manual-string-new | ripgrep/crates/printer/src/hyperlink/mod.rs:1067 | tp | an empty literal is turned into a String where String::new exists
 ward:rust/manual-string-new | ripgrep/tests/util.rs:411 | tp | the code at the line is what the rule describes
+ward:rust/match-like-matches-macro | ripgrep/crates/ignore/src/walk.rs:165 | tp | the match only yields true or false and the matches macro says it
+ward:rust/match-like-matches-macro | ripgrep/crates/matcher/src/interpolate.rs:139 | tp | the match only yields true or false and the matches macro says it
+ward:rust/match-like-matches-macro | ripgrep/crates/pcre2/src/matcher.rs:495 | tp | the match only yields true or false and the matches macro says it
+ward:rust/match-like-matches-macro | ripgrep/crates/printer/src/util.rs:458 | tp | the match only yields true or false and the matches macro says it
+ward:rust/match-like-matches-macro | ripgrep/crates/regex/src/matcher.rs:642 | tp | the match only yields true or false and the matches macro says it
+ward:rust/match-like-matches-macro | ripgrep/crates/regex/src/matcher.rs:648 | tp | the match only yields true or false and the matches macro says it
+ward:rust/match-like-matches-macro | ripgrep/crates/searcher/src/line_buffer.rs:76 | tp | the match only yields true or false and the matches macro says it
+ward:rust/match-wild-err-arm | tokio/tokio/src/task/task_local.rs:235 | tp | the Err arm throws the error away and panics
 ward:rust/mem-forget | tokio/tokio-test/src/task.rs:305 | tp | the code at the line is what the rule describes
+ward:rust/mem-forget | tokio/tokio-test/src/task.rs:320 | tp | the value is leaked with mem::forget
+ward:rust/mem-forget | tokio/tokio/src/runtime/task/harness.rs:400 | tp | the value is leaked with mem::forget
 ward:rust/mem-forget | tokio/tokio/src/runtime/task/harness.rs:538 | tp | the code at the line is what the rule describes
+ward:rust/mem-forget | tokio/tokio/src/runtime/task/mod.rs:504 | tp | the value is leaked with mem::forget
+ward:rust/mem-forget | tokio/tokio/src/runtime/task/mod.rs:513 | tp | the value is leaked with mem::forget
+ward:rust/mem-forget | tokio/tokio/src/runtime/task/mod.rs:522 | tp | the value is leaked with mem::forget
 ward:rust/mem-forget | tokio/tokio/src/runtime/task/mod.rs:541 | tp | the code at the line is what the rule describes
-ward:rust/mem-forget | tokio/tokio/src/sync/tests/loom_oneshot.rs:178 | tp | the code at the line is what the rule describes
+ward:rust/mem-forget | tokio/tokio/src/runtime/task/mod.rs:551 | tp | the value is leaked with mem::forget
+ward:rust/mem-forget | tokio/tokio/src/sync/mpsc/bounded.rs:1306 | tp | the value is leaked with mem::forget
+ward:rust/mem-forget | tokio/tokio/src/sync/mpsc/bounded.rs:1727 | tp | the value is leaked with mem::forget
+ward:rust/missing-docs | ripgrep/tests/hay.rs:1 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | ripgrep/tests/hay.rs:10 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/examples/connect-tcp.rs:46 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/examples/connect-udp.rs:46 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/examples/custom-executor.rs:29 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/tokio/src/io/bsd/poll_aio.rs:111 | tp | the public item has no doc comment
+ward:rust/missing-docs | tokio/tokio/src/net/windows/named_pipe.rs:39 | tp | the public item has no doc comment
+ward:rust/missing-docs | tokio/tokio/tests/io_panic.rs:52 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/tokio/tests/macros_select.rs:598 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/tokio/tests/macros_test.rs:16 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/tokio/tests/macros_test.rs:51 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/tokio/tests/macros_test.rs:63 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/tokio/tests/macros_test.rs:67 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/tokio/tests/support/io_uring.rs:20 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/tokio/tests/support/io_uring.rs:52 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/tokio/tests/support/io_uring.rs:60 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/tokio/tests/support/io_vec.rs:5 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/tokio/tests/support/signal.rs:1 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/tokio/tests/sync_mpsc_weak.rs:130 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/missing-docs | tokio/tokio/tests/sync_mpsc_weak.rs:321 | fp | the item is public inside a test, example or bench binary, which has no API to document
+ward:rust/mixed-attributes-style | tokio/tests-build/tests/macros_clippy.rs:1 | tp | outer and inner attributes are mixed on one item
+ward:rust/mutex-integer | tokio/tokio-test/src/task.rs:65 | tp | a mutex guards a plain integer where an atomic fits
+ward:rust/mutex-integer | tokio/tokio/src/loom/std/atomic_u64_as_mutex.rs:18 | tp | a mutex guards a plain integer where an atomic fits
+ward:rust/mutex-integer | tokio/tokio/src/loom/std/atomic_u64_static_once_cell.rs:54 | tp | a mutex guards a plain integer where an atomic fits
+ward:rust/mutex-integer | tokio/tokio/src/loom/std/atomic_u64_static_once_cell.rs:7 | tp | a mutex guards a plain integer where an atomic fits
+ward:rust/mutex-integer | tokio/tokio/src/sync/mutex.rs:316 | tp | a mutex guards a plain integer where an atomic fits
+ward:rust/mutex-integer | tokio/tokio/src/sync/mutex.rs:317 | tp | a mutex guards a plain integer where an atomic fits
+ward:rust/mutex-integer | tokio/tokio/tests/sync_mutex.rs:101 | tp | a mutex guards a plain integer where an atomic fits
+ward:rust/mutex-integer | tokio/tokio/tests/sync_mutex.rs:131 | tp | a mutex guards a plain integer where an atomic fits
+ward:rust/mutex-integer | tokio/tokio/tests/sync_mutex.rs:155 | tp | a mutex guards a plain integer where an atomic fits
+ward:rust/mutex-integer | tokio/tokio/tests/sync_mutex_owned.rs:121 | tp | a mutex guards a plain integer where an atomic fits
+ward:rust/mutex-integer | tokio/tokio/tests/sync_mutex_owned.rs:67 | tp | a mutex guards a plain integer where an atomic fits
+ward:rust/mutex-integer | tokio/tokio/tests/sync_mutex_owned.rs:97 | tp | a mutex guards a plain integer where an atomic fits
+ward:rust/needless-doctest-main | tokio/tokio/src/runtime/builder.rs:42 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/runtime/local_runtime/runtime.rs:333 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/runtime/metrics/runtime.rs:1044 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/runtime/metrics/runtime.rs:1075 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/runtime/metrics/runtime.rs:1114 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/runtime/metrics/runtime.rs:414 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/runtime/metrics/runtime.rs:455 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/runtime/metrics/runtime.rs:504 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/runtime/metrics/runtime.rs:951 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/runtime/mod.rs:120 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/runtime/runtime.rs:410 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/runtime/runtime.rs:444 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/runtime/runtime.rs:483 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/runtime/runtime.rs:567 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/sync/mpsc/bounded.rs:1029 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/sync/mpsc/bounded.rs:405 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/sync/rwlock.rs:1083 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/sync/semaphore.rs:1072 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/sync/semaphore.rs:1111 | tp | the documentation example wraps its code in a main function
+ward:rust/needless-doctest-main | tokio/tokio/src/sync/semaphore.rs:825 | tp | the documentation example wraps its code in a main function
 ward:rust/needless-if | tokio/tests-build/tests/pass/use_builder_outer.rs:8 | tp | the code at the line is what the rule describes
+ward:rust/needless-late-init | tokio/tokio/src/runtime/task/trace/tree.rs:59 | tp | the variable is declared first and assigned right after
+ward:rust/needless-parens-on-range-literals | tokio/benches/rt_multi_threaded.rs:114 | tp | the range bound has parentheses it does not need
 ward:rust/needless-pub-self | tokio/tokio/src/runtime/time/mod.rs:290 | tp | the code at the line is what the rule describes
 ward:rust/needless-pub-self | tokio/tokio/src/runtime/time/mod.rs:296 | tp | the code at the line is what the rule describes
 ward:rust/needless-pub-self | tokio/tokio/src/runtime/time/mod.rs:380 | tp | the code at the line is what the rule describes
 ward:rust/needless-pub-self | tokio/tokio/src/runtime/time/mod.rs:400 | tp | the code at the line is what the rule describes
+ward:rust/needless-question-mark | ripgrep/crates/core/flags/hiargs.rs:1186 | tp | the function wraps a value in Ok only to unwrap it with the question mark
+ward:rust/needless-question-mark | ripgrep/crates/core/flags/hiargs.rs:1210 | tp | the function wraps a value in Ok only to unwrap it with the question mark
+ward:rust/needless-question-mark | ripgrep/crates/core/flags/hiargs.rs:1234 | tp | the function wraps a value in Ok only to unwrap it with the question mark
+ward:rust/needless-question-mark | tokio/tokio/src/io/uring/utils.rs:29 | tp | the function wraps a value in Ok only to unwrap it with the question mark
+ward:rust/needless-range-loop | ripgrep/crates/globset/src/pathutil.rs:70 | tp | the loop counts an index only to read the slice at it
+ward:rust/needless-range-loop | tokio/tokio-stream/src/stream_map.rs:476 | tp | the loop counts an index only to read the slice at it
+ward:rust/needless-range-loop | tokio/tokio-test/src/io.rs:263 | tp | the loop counts an index only to read the slice at it
+ward:rust/needless-range-loop | tokio/tokio-util/tests/sync_cancellation_token.rs:286 | tp | the loop counts an index only to read the slice at it
+ward:rust/needless-range-loop | tokio/tokio/src/runtime/metrics/histogram.rs:224 | tp | the loop counts an index only to read the slice at it
+ward:rust/needless-range-loop | tokio/tokio/src/runtime/metrics/histogram.rs:448 | tp | the loop counts an index only to read the slice at it
+ward:rust/needless-range-loop | tokio/tokio/src/runtime/metrics/histogram.rs:454 | tp | the loop counts an index only to read the slice at it
+ward:rust/needless-range-loop | tokio/tokio/src/runtime/metrics/histogram.rs:504 | tp | the loop counts an index only to read the slice at it
+ward:rust/needless-range-loop | tokio/tokio/src/runtime/metrics/histogram.rs:510 | tp | the loop counts an index only to read the slice at it
+ward:rust/needless-range-loop | tokio/tokio/src/runtime/metrics/histogram.rs:578 | tp | the loop counts an index only to read the slice at it
+ward:rust/needless-range-loop | tokio/tokio/src/runtime/metrics/histogram.rs:584 | tp | the loop counts an index only to read the slice at it
+ward:rust/needless-range-loop | tokio/tokio/src/runtime/metrics/histogram.rs:619 | tp | the loop counts an index only to read the slice at it
+ward:rust/needless-range-loop | tokio/tokio/src/runtime/metrics/histogram.rs:625 | tp | the loop counts an index only to read the slice at it
+ward:rust/needless-range-loop | tokio/tokio/src/runtime/scheduler/multi_thread/idle.rs:137 | tp | the loop counts an index only to read the slice at it
 ward:rust/needless-return | ripgrep/crates/cli/src/decompress.rs:487 | tp | the code at the line is what the rule describes
 ward:rust/needless-return | tokio/tests-build/tests/fail/macros_type_mismatch.rs:10 | tp | the code at the line is what the rule describes
 ward:rust/needless-return | tokio/tests-build/tests/pass/macros_main_return.rs:5 | tp | the code at the line is what the rule describes
@@ -48,22 +346,131 @@ ward:rust/ok-expect | tokio/tokio-stream/src/stream_ext/collect.rs:316 | tp | th
 ward:rust/ok-expect | tokio/tokio/src/io/split.rs:91 | tp | the code at the line is what the rule describes
 ward:rust/panic | ripgrep/crates/ignore/src/dir.rs:206 | tp | the code at the line is what the rule describes
 ward:rust/panic | ripgrep/crates/matcher/src/lib.rs:507 | tp | the code at the line is what the rule describes
+ward:rust/panic | tokio/stress-test/examples/simple_echo_tcp.rs:54 | tp | the code calls panic
+ward:rust/panic | tokio/tokio-macros/src/select.rs:10 | tp | the code calls panic
+ward:rust/panic | tokio/tokio-test/src/io.rs:430 | tp | the code calls panic
+ward:rust/panic | tokio/tokio-util/src/sync/mpsc.rs:186 | tp | the code calls panic
+ward:rust/panic | tokio/tokio-util/src/task/join_queue.rs:281 | tp | the code calls panic
+ward:rust/panic | tokio/tokio-util/src/task/spawn_pinned.rs:260 | tp | the code calls panic
+ward:rust/panic | tokio/tokio/src/future/maybe_done.rs:67 | tp | the code calls panic
+ward:rust/panic | tokio/tokio/src/loom/std/mod.rs:93 | tp | the code calls panic
+ward:rust/panic | tokio/tokio/src/process/windows.rs:113 | tp | the code calls panic
 ward:rust/panic | tokio/tokio/src/runtime/driver/op.rs:260 | tp | the code at the line is what the rule describes
+ward:rust/panic | tokio/tokio/src/runtime/handle.rs:90 | tp | the code calls panic
+ward:rust/panic | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:264 | tp | the code calls panic
+ward:rust/panic | tokio/tokio/src/runtime/scheduler/multi_thread/mod.rs:97 | tp | the code calls panic
+ward:rust/panic | tokio/tokio/src/runtime/scheduler/multi_thread/park.rs:258 | tp | the code calls panic
+ward:rust/panic | tokio/tokio/src/runtime/scheduler/multi_thread/park.rs:271 | tp | the code calls panic
+ward:rust/panic | tokio/tokio/src/runtime/scheduler/multi_thread/queue.rs:159 | tp | the code calls panic
+ward:rust/panic | tokio/tokio/src/runtime/scheduler/util/time_alt.rs:164 | tp | the code calls panic
+ward:rust/panic | tokio/tokio/src/runtime/time_alt/timer.rs:37 | tp | the code calls panic
+ward:rust/panic | tokio/tokio/src/runtime/time_alt/timer.rs:65 | tp | the code calls panic
+ward:rust/panic | tokio/tokio/src/signal/windows/stub.rs:8 | tp | the code calls panic
+ward:rust/panic | tokio/tokio/src/sync/broadcast.rs:1625 | tp | the code calls panic
 ward:rust/path-injection | ripgrep/crates/ignore/src/gitignore.rs:609 | tp | the code at the line is what the rule describes
 ward:rust/path-injection | ripgrep/crates/ignore/src/gitignore.rs:622 | tp | the code at the line is what the rule describes
 ward:rust/path-injection | ripgrep/crates/ignore/src/gitignore.rs:644 | tp | the code at the line is what the rule describes
 ward:rust/print-stderr | ripgrep/crates/grep/examples/simplegrep.rs:16 | tp | the code at the line is what the rule describes
 ward:rust/print-stderr | ripgrep/crates/grep/examples/simplegrep.rs:51 | tp | the code at the line is what the rule describes
+ward:rust/print-stderr | ripgrep/crates/grep/examples/simplegrep.rs:64 | tp | the code prints to standard error
+ward:rust/print-stderr | ripgrep/crates/searcher/examples/search-stdin.rs:12 | tp | the code prints to standard error
+ward:rust/print-stderr | tokio/benches/net_accept.rs:208 | tp | the code prints to standard error
 ward:rust/print-stderr | tokio/examples/connect-tcp.rs:61 | tp | the code at the line is what the rule describes
+ward:rust/print-stderr | tokio/examples/echo-tcp.rs:73 | tp | the code prints to standard error
+ward:rust/print-stderr | tokio/examples/echo-tcp.rs:78 | tp | the code prints to standard error
+ward:rust/print-stderr | tokio/examples/prewarm-fd-table.rs:73 | tp | the code prints to standard error
+ward:rust/print-stderr | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:527 | tp | the code prints to standard error
 ward:rust/print-stdout | ripgrep/build.rs:25 | tp | the code at the line is what the rule describes
+ward:rust/print-stdout | ripgrep/build.rs:27 | tp | the code prints to standard output
+ward:rust/print-stdout | ripgrep/build.rs:28 | tp | the code prints to standard output
+ward:rust/print-stdout | ripgrep/build.rs:52 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/custom-executor-tokio-context.rs:28 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/dump.rs:52 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/dump.rs:98 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/echo-tcp.rs:46 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/echo-udp.rs:80 | tp | the code prints to standard output
 ward:rust/print-stdout | tokio/examples/graceful-shutdown.rs:37 | tp | the code at the line is what the rule describes
+ward:rust/print-stdout | tokio/examples/graceful-shutdown.rs:73 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/graceful-shutdown.rs:85 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/hello_world.rs:25 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/named-pipe.rs:56 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/prewarm-fd-table.rs:71 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/print_each_packet.rs:78 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/proxy.rs:52 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/tinydb.rs:146 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/tinyhttp.rs:34 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/udp-client.rs:65 | tp | the code prints to standard output
+ward:rust/print-stdout | tokio/examples/udp-codec.rs:50 | tp | the code prints to standard output
 ward:rust/print-stdout | tokio/examples/udp-codec.rs:74 | tp | the code at the line is what the rule describes
+ward:rust/rc-buffer | ripgrep/crates/ignore/src/dir.rs:111 | tp | a shared pointer wraps a growable buffer
+ward:rust/rc-buffer | ripgrep/crates/ignore/src/dir.rs:149 | tp | a shared pointer wraps a growable buffer
+ward:rust/rc-buffer | ripgrep/crates/ignore/src/dir.rs:151 | tp | a shared pointer wraps a growable buffer
+ward:rust/rc-buffer | ripgrep/crates/printer/src/standard.rs:53 | tp | a shared pointer wraps a growable buffer
+ward:rust/rc-buffer | ripgrep/crates/printer/src/standard.rs:54 | tp | a shared pointer wraps a growable buffer
+ward:rust/rc-buffer | ripgrep/crates/printer/src/summary.rs:36 | tp | a shared pointer wraps a growable buffer
+ward:rust/redundant-else | tokio/tokio-test/src/io.rs:320 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio-util/src/io/stream_reader.rs:282 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio-util/src/task/spawn_pinned.rs:438 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio-util/src/time/wheel/mod.rs:212 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/src/io/util/buf_writer.rs:175 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/src/io/util/buf_writer.rs:188 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/src/io/util/copy.rs:180 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/src/loom/std/barrier.rs:163 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/src/runtime/blocking/shutdown.rs:47 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/src/runtime/scheduler/current_thread/mod.rs:211 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/src/runtime/scheduler/multi_thread/handle/taskdump.rs:13 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/src/runtime/scheduler/multi_thread/queue.rs:204 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/src/sync/oneshot.rs:1342 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/src/sync/oneshot.rs:841 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/tests/support/io_vec.rs:20 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/tests/tcp_stream.rs:171 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/tests/tcp_stream.rs:395 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/tests/uds_stream.rs:222 | tp | the else follows an if block that already leaves
+ward:rust/redundant-else | tokio/tokio/tests/uds_stream.rs:424 | tp | the else follows an if block that already leaves
 ward:rust/redundant-pattern-matching | tokio/examples/dump.rs:42 | tp | the code at the line is what the rule describes
 ward:rust/redundant-pattern-matching | tokio/tokio/src/sync/tests/loom_broadcast.rs:201 | tp | the code at the line is what the rule describes
 ward:rust/redundant-static-lifetimes | ripgrep/crates/core/flags/complete/bash.rs:45 | tp | the code at the line is what the rule describes
+ward:rust/redundant-static-lifetimes | ripgrep/crates/core/flags/complete/bash.rs:7 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/crates/core/flags/complete/fish.rs:8 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/crates/core/flags/complete/mod.rs:5 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/crates/core/flags/doc/help.rs:13 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/crates/core/logger.rs:19 | tp | the static lifetime is written on a constant, where it is implied
 ward:rust/redundant-static-lifetimes | ripgrep/crates/globset/benches/bench.rs:12 | tp | the code at the line is what the rule describes
+ward:rust/redundant-static-lifetimes | ripgrep/crates/globset/benches/bench.rs:14 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/crates/globset/benches/bench.rs:15 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/crates/globset/benches/bench.rs:17 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/crates/globset/benches/bench.rs:18 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/crates/globset/benches/bench.rs:75 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/crates/ignore/src/gitignore.rs:742 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/crates/ignore/src/overrides.rs:190 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/crates/ignore/tests/gitignore_matched_path_or_any_parents_tests.rs:5 | tp | the static lifetime is written on a constant, where it is implied
 ward:rust/redundant-static-lifetimes | ripgrep/crates/printer/src/json.rs:925 | tp | the code at the line is what the rule describes
+ward:rust/redundant-static-lifetimes | ripgrep/crates/printer/src/standard.rs:1763 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/crates/searcher/src/line_buffer.rs:560 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/crates/searcher/src/lines.rs:203 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/tests/binary.rs:24 | tp | the static lifetime is written on a constant, where it is implied
+ward:rust/redundant-static-lifetimes | ripgrep/tests/hay.rs:10 | tp | the static lifetime is written on a constant, where it is implied
 ward:rust/redundant-static-lifetimes | ripgrep/tests/util.rs:14 | tp | the code at the line is what the rule describes
+ward:rust/ref-patterns | ripgrep/crates/cli/src/wtr.rs:146 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | ripgrep/crates/cli/src/wtr.rs:74 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | ripgrep/crates/core/flags/hiargs.rs:121 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | ripgrep/crates/globset/src/lib.rs:671 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | ripgrep/crates/ignore/src/walk.rs:181 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | ripgrep/crates/ignore/src/walk.rs:613 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | ripgrep/crates/printer/src/color.rs:71 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | ripgrep/crates/printer/src/json.rs:894 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | ripgrep/crates/printer/src/jsont.rs:27 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | ripgrep/crates/regex/src/ast.rs:84 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | ripgrep/crates/searcher/src/testutil.rs:142 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | ripgrep/tests/json.rs:37 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | ripgrep/tests/json.rs:44 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | tokio/tokio-stream/src/stream_ext/peekable.rs:43 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | tokio/tokio-test/src/io.rs:232 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | tokio/tokio-test/src/io.rs:414 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | tokio/tokio/src/fs/read_dir.rs:120 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | tokio/tokio/tests/time_pause.rs:142 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | tokio/tokio/tests/uds_stream.rs:183 | tp | the pattern binds with the ref keyword
+ward:rust/ref-patterns | tokio/tokio/tests/uds_stream.rs:389 | tp | the pattern binds with the ref keyword
 ward:rust/search-is-some | ripgrep/crates/regex/src/ban.rs:15 | tp | the code at the line is what the rule describes
 ward:rust/search-is-some | ripgrep/crates/regex/src/ban.rs:23 | tp | the code at the line is what the rule describes
 ward:rust/search-is-some | ripgrep/crates/regex/src/ban.rs:33 | tp | the code at the line is what the rule describes
@@ -71,47 +478,229 @@ ward:rust/search-is-some | ripgrep/crates/regex/src/strip.rs:64 | tp | the code 
 ward:rust/single-char-add-str | ripgrep/crates/core/flags/complete/fish.rs:44 | tp | the code at the line is what the rule describes
 ward:rust/single-char-add-str | ripgrep/crates/core/flags/complete/fish.rs:49 | tp | the code at the line is what the rule describes
 ward:rust/single-char-add-str | ripgrep/crates/globset/src/glob.rs:707 | tp | the code at the line is what the rule describes
+ward:rust/single-char-lifetime-names | ripgrep/crates/ignore/src/walk.rs:1322 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | ripgrep/crates/ignore/src/walk.rs:1331 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | ripgrep/crates/printer/src/json.rs:504 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | ripgrep/crates/printer/src/stats.rs:115 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | ripgrep/crates/printer/src/util.rs:295 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | ripgrep/crates/searcher/src/searcher/glue.rs:142 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | tokio/tokio-stream/src/stream_ext/next.rs:28 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | tokio/tokio-util/src/io/sink_writer.rs:93 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | tokio/tokio-util/src/task/task_tracker.rs:715 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | tokio/tokio/src/io/async_fd.rs:459 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | tokio/tokio/src/io/util/read_line.rs:33 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | tokio/tokio/src/loom/std/parking_lot.rs:134 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | tokio/tokio/src/sync/mpsc/chan.rs:526 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | tokio/tokio/src/sync/mutex.rs:263 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | tokio/tokio/src/sync/mutex.rs:826 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | tokio/tokio/src/sync/notify.rs:332 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | tokio/tokio/src/sync/rwlock/read_guard.rs:178 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | tokio/tokio/src/sync/rwlock/write_guard.rs:29 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | tokio/tokio/tests/sync_mpsc.rs:28 | tp | the lifetime has a one-letter name
+ward:rust/single-char-lifetime-names | tokio/tokio/tests/tcp_accept.rs:68 | tp | the lifetime has a one-letter name
+ward:rust/single-match | ripgrep/crates/core/flags/hiargs.rs:127 | tp | the match has a single arm that matters, so an if let fits
+ward:rust/single-match | tokio/tokio-test/src/io.rs:348 | tp | the match has a single arm that matters, so an if let fits
+ward:rust/single-match-else | ripgrep/crates/core/flags/lowargs.rs:177 | tp | the match has one arm and an else arm, so an if let else fits
+ward:rust/single-match-else | ripgrep/crates/globset/src/glob.rs:514 | tp | the match has one arm and an else arm, so an if let else fits
+ward:rust/single-match-else | tokio/tokio/src/runtime/blocking/shutdown.rs:44 | tp | the match has one arm and an else arm, so an if let else fits
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/json.rs:1025 | tp | a string literal is turned into bytes where a byte string literal exists
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:2258 | tp | a string literal is turned into bytes where a byte string literal exists
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:2283 | tp | a string literal is turned into bytes where a byte string literal exists
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:2307 | tp | a string literal is turned into bytes where a byte string literal exists
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:2963 | tp | a string literal is turned into bytes where a byte string literal exists
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:2988 | tp | a string literal is turned into bytes where a byte string literal exists
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:3534 | tp | a string literal is turned into bytes where a byte string literal exists
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:3560 | tp | a string literal is turned into bytes where a byte string literal exists
+ward:rust/string-lit-as-bytes | ripgrep/crates/printer/src/standard.rs:3582 | tp | a string literal is turned into bytes where a byte string literal exists
+ward:rust/test-attr-in-doctest | tokio/tokio-macros/src/lib.rs:436 | tp | the example in the documentation carries a test attribute
+ward:rust/test-attr-in-doctest | tokio/tokio-macros/src/lib.rs:461 | tp | the example in the documentation carries a test attribute
+ward:rust/test-attr-in-doctest | tokio/tokio-macros/src/lib.rs:485 | tp | the example in the documentation carries a test attribute
+ward:rust/test-attr-in-doctest | tokio/tokio-macros/src/lib.rs:509 | tp | the example in the documentation carries a test attribute
+ward:rust/test-attr-in-doctest | tokio/tokio-macros/src/lib.rs:534 | tp | the example in the documentation carries a test attribute
+ward:rust/test-attr-in-doctest | tokio/tokio-macros/src/lib.rs:583 | tp | the example in the documentation carries a test attribute
 ward:rust/too-many-arguments | tokio/tokio/src/runtime/task/core.rs:234 | tp | the code at the line is what the rule describes
+ward:rust/too-many-lines | ripgrep/crates/core/flags/defs.rs:2916 | tp | the function is longer than the limit
 ward:rust/too-many-lines | ripgrep/crates/core/flags/hiargs.rs:113 | tp | the code at the line is what the rule describes
+ward:rust/too-many-lines | ripgrep/crates/ignore/src/dir.rs:340 | tp | the function is longer than the limit
+ward:rust/too-many-lines | ripgrep/crates/ignore/src/dir.rs:548 | tp | the function is longer than the limit
 ward:rust/too-many-lines | ripgrep/crates/searcher/src/testutil.rs:516 | tp | the code at the line is what the rule describes
+ward:rust/too-many-lines | tokio/examples/named-pipe-ready.rs:4 | tp | the function is longer than the limit
+ward:rust/too-many-lines | tokio/tokio-util/tests/sync_cancellation_token.rs:300 | tp | the function is longer than the limit
+ward:rust/too-many-lines | tokio/tokio/src/io/util/copy.rs:83 | tp | the function is longer than the limit
 ward:rust/too-many-lines | tokio/tokio/src/runtime/tests/task_combinations.rs:157 | tp | the code at the line is what the rule describes
+ward:rust/too-many-lines | tokio/tokio/src/sync/notify.rs:1105 | tp | the function is longer than the limit
 ward:rust/too-many-lines | tokio/tokio/tests/net_named_pipe.rs:148 | tp | the code at the line is what the rule describes
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/net/tcp/socket.rs:967 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/net/udp.rs:2338 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/net/windows/named_pipe.rs:133 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/runtime/io/scheduled_io.rs:453 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/runtime/scheduler/inject.rs:69 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/runtime/scheduler/inject/shared.rs:74 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/runtime/task/harness.rs:486 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/runtime/task/list.rs:340 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/runtime/time/entry.rs:481 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/runtime/time/mod.rs:411 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/runtime/time_alt/entry.rs:257 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/sync/mpsc/list.rs:175 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/sync/mutex.rs:1376 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/sync/oneshot.rs:455 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/task/local.rs:1104 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/util/idle_notified_set.rs:405 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/src/util/rc_cell.rs:38 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/tests/io_async_fd.rs:155 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/tests/io_async_fd.rs:305 | tp | the unsafe block has no safety comment
+ward:rust/undocumented-unsafe-blocks | tokio/tokio/tests/io_read_buf.rs:77 | tp | the unsafe block has no safety comment
 ward:rust/unimplemented | tokio/tokio-util/tests/framed_write.rs:210 | tp | the code at the line is what the rule describes
+ward:rust/unimplemented | tokio/tokio/src/io/bsd/poll_aio.rs:32 | tp | the code calls unimplemented
 ward:rust/unimplemented | tokio/tokio/src/sync/tests/atomic_waker.rs:84 | tp | the code at the line is what the rule describes
+ward:rust/unimplemented | tokio/tokio/src/sync/tests/atomic_waker.rs:85 | tp | the code calls unimplemented
 ward:rust/unimplemented | tokio/tokio/src/sync/tests/atomic_waker.rs:91 | tp | the code at the line is what the rule describes
+ward:rust/unimplemented | tokio/tokio/src/sync/tests/atomic_waker.rs:92 | tp | the code calls unimplemented
 ward:rust/unimplemented | tokio/tokio/src/sync/tests/loom_oneshot.rs:38 | tp | the code at the line is what the rule describes
+ward:rust/unnested-or-patterns | ripgrep/crates/globset/src/glob.rs:933 | tp | the alternatives repeat the wrapping pattern and can be nested
+ward:rust/unnested-or-patterns | ripgrep/crates/globset/src/glob.rs:985 | tp | the alternatives repeat the wrapping pattern and can be nested
+ward:rust/unnested-or-patterns | tokio/tokio-test/src/io.rs:349 | tp | the alternatives repeat the wrapping pattern and can be nested
 ward:rust/unreachable | ripgrep/crates/core/flags/defs.rs:1177 | tp | the code at the line is what the rule describes
+ward:rust/unreachable | ripgrep/crates/core/flags/defs.rs:1634 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | ripgrep/crates/core/flags/doc/help.rs:162 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | ripgrep/crates/core/flags/doc/man.rs:86 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | ripgrep/crates/globset/src/glob.rs:595 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | tokio/tokio-util/tests/framed_read.rs:268 | tp | the code calls unreachable and can panic
 ward:rust/unreachable | tokio/tokio/src/fs/read_uring.rs:151 | tp | the code at the line is what the rule describes
+ward:rust/unreachable | tokio/tokio/src/runtime/blocking/schedule.rs:58 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | tokio/tokio/src/runtime/driver/op.rs:250 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | tokio/tokio/src/runtime/driver/op.rs:254 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | tokio/tokio/src/runtime/local_runtime/runtime.rs:399 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | tokio/tokio/src/runtime/tests/task.rs:180 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | tokio/tokio/src/runtime/tests/task.rs:95 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | tokio/tokio/src/runtime/tests/task_combinations.rs:466 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | tokio/tokio/src/runtime/time_alt/timer.rs:84 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | tokio/tokio/src/sync/mpsc/bounded.rs:1888 | tp | the code calls unreachable and can panic
 ward:rust/unreachable | tokio/tokio/src/sync/mutex.rs:661 | tp | the code at the line is what the rule describes
+ward:rust/unreachable | tokio/tokio/src/sync/rwlock.rs:1049 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | tokio/tokio/src/sync/rwlock.rs:592 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | tokio/tokio/src/sync/rwlock.rs:664 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | tokio/tokio/src/sync/rwlock.rs:990 | tp | the code calls unreachable and can panic
+ward:rust/unreachable | tokio/tokio/src/sync/tests/notify.rs:33 | tp | the code calls unreachable and can panic
 ward:rust/unreachable | tokio/tokio/tests/uds_datagram.rs:355 | tp | the code at the line is what the rule describes
 ward:rust/unreachable-code | tokio/examples/tinyhttp.rs:126 | tp | the code at the line is what the rule describes
+ward:rust/unreadable-literal | ripgrep/crates/globset/src/fnv.rs:10 | tp | a long number literal has no digit separators
+ward:rust/unreadable-literal | ripgrep/crates/globset/src/fnv.rs:9 | tp | a long number literal has no digit separators
 ward:rust/unreadable-literal | ripgrep/tests/feature.rs:411 | tp | the code at the line is what the rule describes
 ward:rust/unreadable-literal | ripgrep/tests/misc.rs:553 | tp | the code at the line is what the rule describes
 ward:rust/unreadable-literal | ripgrep/tests/misc.rs:554 | tp | the code at the line is what the rule describes
 ward:rust/unreadable-literal | ripgrep/tests/misc.rs:561 | tp | the code at the line is what the rule describes
+ward:rust/unreadable-literal | tokio/tokio/tests/tracing_sync.rs:197 | tp | a long number literal has no digit separators
 ward:rust/unsafe-code | ripgrep/crates/cli/src/hostname.rs:41 | tp | the code at the line is what the rule describes
+ward:rust/unsafe-code | tokio/tokio-test/src/task.rs:301 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/io/async_fd.rs:951 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/io/stderr.rs:87 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/io/stdout.rs:175 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/net/unix/datagram/socket.rs:1199 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/net/unix/pipe.rs:1502 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/net/windows/named_pipe.rs:2528 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/process/windows.rs:254 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/runtime/io/driver/uring.rs:105 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/runtime/park.rs:409 | tp | the code uses unsafe
 ward:rust/unsafe-code | tokio/tokio/src/runtime/scheduler/inject.rs:59 | tp | the code at the line is what the rule describes
+ward:rust/unsafe-code | tokio/tokio/src/runtime/scheduler/inject/shared.rs:17 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/runtime/task/raw.rs:354 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/signal/unix.rs:286 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/sync/batch_semaphore.rs:123 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/sync/broadcast.rs:1722 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/sync/mpsc/block.rs:216 | tp | the code uses unsafe
 ward:rust/unsafe-code | tokio/tokio/src/sync/mpsc/chan.rs:299 | tp | the code at the line is what the rule describes
-ward:rust/unsafe-code | tokio/tokio/tests/uds_cred.rs:71 | tp | the code at the line is what the rule describes
+ward:rust/unsafe-code | tokio/tokio/src/sync/mutex.rs:1274 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/sync/once_cell.rs:247 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/sync/oneshot.rs:637 | tp | the code uses unsafe
+ward:rust/unsafe-code | tokio/tokio/src/util/idle_notified_set.rs:103 | tp | the code uses unsafe
 ward:rust/unsafe-public-function | tokio/benches/signal.rs:36 | tp | the code at the line is what the rule describes
 ward:rust/unsafe-public-function | tokio/tokio-util/src/io/read_arc.rs:27 | tp | the code at the line is what the rule describes
+ward:rust/unsafe-public-function | tokio/tokio-util/src/util/poll_buf.rs:47 | tp | a public function holds an unsafe block without being marked unsafe
+ward:rust/unsafe-public-function | tokio/tokio/src/runtime/task/trace/mod.rs:214 | tp | a public function holds an unsafe block without being marked unsafe
+ward:rust/unsafe-public-function | tokio/tokio/src/sync/broadcast.rs:539 | tp | a public function holds an unsafe block without being marked unsafe
+ward:rust/unsafe-public-function | tokio/tokio/src/util/linked_list.rs:737 | tp | a public function holds an unsafe block without being marked unsafe
 ward:rust/unsafe-public-function | tokio/tokio/tests/support/signal.rs:1 | tp | the code at the line is what the rule describes
 ward:rust/unseparated-literal-suffix | tokio/benches/fs.rs:53 | tp | the code at the line is what the rule describes
+ward:rust/unseparated-literal-suffix | tokio/benches/sync_watch.rs:31 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/examples/named-pipe-ready.rs:81 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/examples/udp-client.rs:63 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio-util/tests/io_simplex.rs:260 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/fs_uring_file_read.rs:55 | tp | the literal suffix is not separated by an underscore
 ward:rust/unseparated-literal-suffix | tokio/tokio/tests/io_mem_stream.rs:164 | tp | the code at the line is what the rule describes
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/io_mem_stream.rs:50 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/io_read_exact.rs:56 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/io_read_int.rs:56 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/io_read_int.rs:57 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/io_write_int.rs:80 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/macros_select.rs:251 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/macros_select.rs:266 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/net_named_pipe.rs:257 | tp | the literal suffix is not separated by an underscore
 ward:rust/unseparated-literal-suffix | tokio/tokio/tests/support/leaked_buffers.rs:21 | tp | the code at the line is what the rule describes
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/sync_mutex_owned.rs:112 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/tcp_accept_ready.rs:112 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/tcp_accept_ready.rs:166 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/tcp_accept_ready.rs:59 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/tcp_stream.rs:46 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/time_pause.rs:374 | tp | the literal suffix is not separated by an underscore
+ward:rust/unseparated-literal-suffix | tokio/tokio/tests/udp.rs:337 | tp | the literal suffix is not separated by an underscore
 ward:rust/unseparated-literal-suffix | tokio/tokio/tests/unix_shutdown.rs:18 | tp | the code at the line is what the rule describes
+ward:rust/unused-braces | tokio/tokio/src/runtime/task/core.rs:368 | tp | the braces around a single expression add nothing
 ward:rust/unused-variables | tokio/tokio/src/sync/tests/loom_mpsc.rs:144 | tp | the code at the line is what the rule describes
 ward:rust/unwrap-used | ripgrep/crates/cli/src/process.rs:113 | tp | the code at the line is what the rule describes
 ward:rust/unwrap-used | ripgrep/crates/cli/src/process.rs:115 | tp | the code at the line is what the rule describes
+ward:rust/unwrap-used | ripgrep/crates/core/haystack.rs:110 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | ripgrep/crates/ignore/src/dir.rs:228 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | ripgrep/crates/ignore/src/walk.rs:1024 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | ripgrep/crates/printer/src/summary.rs:584 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/benches/net_accept.rs:217 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/benches/net_accept.rs:67 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/benches/rt_multi_threaded.rs:60 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/benches/spawn.rs:50 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/benches/sync_broadcast.rs:104 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/benches/sync_mpsc.rs:236 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/benches/sync_mpsc_oneshot.rs:9 | tp | the code calls unwrap and can panic
 ward:rust/unwrap-used | tokio/benches/time_timeout.rs:16 | tp | the code at the line is what the rule describes
+ward:rust/unwrap-used | tokio/stress-test/examples/simple_echo_tcp.rs:47 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/tests-integration/src/bin/test-cat.rs:13 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/tokio-test/src/io.rs:160 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/tokio-test/src/io.rs:179 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/tokio-util/src/io/simplex.rs:251 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/tokio-util/src/sync/cancellation_token/tree_node.rs:238 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/tokio-util/src/sync/cancellation_token/tree_node.rs:88 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/tokio-util/src/task/join_queue.rs:332 | tp | the code calls unwrap and can panic
+ward:rust/unwrap-used | tokio/tokio/src/runtime/blocking/pool.rs:671 | tp | the code calls unwrap and can panic
+ward:rust/upper-case-acronyms | ripgrep/crates/core/flags/defs.rs:3436 | tp | the name is written in capitals only
+ward:rust/upper-case-acronyms | ripgrep/crates/core/flags/defs.rs:5332 | tp | the name is written in capitals only
+ward:rust/upper-case-acronyms | ripgrep/crates/core/flags/lowargs.rs:213 | tp | the name is written in capitals only
+ward:rust/upper-case-acronyms | ripgrep/crates/core/flags/lowargs.rs:542 | tp | the name is written in capitals only
+ward:rust/upper-case-acronyms | ripgrep/crates/core/search.rs:195 | tp | the name is written in capitals only
+ward:rust/upper-case-acronyms | ripgrep/crates/core/search.rs:210 | tp | the name is written in capitals only
+ward:rust/upper-case-acronyms | ripgrep/crates/matcher/src/lib.rs:205 | tp | the name is written in capitals only
+ward:rust/upper-case-acronyms | ripgrep/crates/printer/src/json.rs:487 | tp | the name is written in capitals only
+ward:rust/upper-case-acronyms | ripgrep/crates/searcher/src/sink.rs:540 | tp | the name is written in capitals only
 ward:rust/useless-format | ripgrep/crates/searcher/examples/search-stdin.rs:21 | tp | the code at the line is what the rule describes
+ward:rust/while-let-on-iterator | ripgrep/crates/printer/src/jsont.rs:237 | tp | the loop calls next by hand where a for loop fits
+ward:rust/while-let-on-iterator | tokio/tokio/src/runtime/task/trace/tree.rs:35 | tp | the loop calls next by hand where a for loop fits
 ward:rust/wildcard-imports | tokio/tokio/src/net/windows/named_pipe.rs:43 | tp | the code at the line is what the rule describes
 ward:rust/wildcard-imports | tokio/tokio/src/process/mod.rs:1664 | tp | a glob import of super in a module that is not test code
 ward:rust/wildcard-imports | tokio/tokio/src/sync/oneshot.rs:384 | tp | a glob import of a child module in a module that is not test code
-ward:rust/wildcard-imports | tokio/tokio/src/util/linked_list.rs:468 | un | use super::* in a module under cfg(any(test, fuzzing)), which is test code that fuzzing builds also compile
+ward:rust/wildcard-imports | tokio/tokio/src/util/linked_list.rs:468 | tp | glob import of the parent module, which the rule reports even in a module compiled only for tests and fuzzing
+ward:rust/with-capacity-zero | tokio/tokio-util/src/time/delay_queue.rs:449 | tp | a capacity of zero reserves nothing
+ward:rust/with-capacity-zero | tokio/tokio/src/fs/file.rs:1130 | tp | a capacity of zero reserves nothing
+ward:rust/with-capacity-zero | tokio/tokio/src/fs/file.rs:1168 | tp | a capacity of zero reserves nothing
+ward:rust/with-capacity-zero | tokio/tokio/src/fs/file.rs:1217 | tp | a capacity of zero reserves nothing
+ward:rust/with-capacity-zero | tokio/tokio/src/fs/file.rs:286 | tp | a capacity of zero reserves nothing
+ward:rust/with-capacity-zero | tokio/tokio/src/fs/file.rs:425 | tp | a capacity of zero reserves nothing
+ward:rust/with-capacity-zero | tokio/tokio/src/fs/file.rs:679 | tp | a capacity of zero reserves nothing
+ward:rust/with-capacity-zero | tokio/tokio/src/fs/file.rs:777 | tp | a capacity of zero reserves nothing
+ward:rust/with-capacity-zero | tokio/tokio/src/fs/file.rs:843 | tp | a capacity of zero reserves nothing
+ward:rust/with-capacity-zero | tokio/tokio/src/fs/file.rs:855 | tp | a capacity of zero reserves nothing
+ward:rust/with-capacity-zero | tokio/tokio/src/fs/file.rs:923 | tp | a capacity of zero reserves nothing
+ward:rust/with-capacity-zero | tokio/tokio/src/fs/file.rs:935 | tp | a capacity of zero reserves nothing
+ward:rust/with-capacity-zero | tokio/tokio/tests/time_interval.rs:482 | tp | a capacity of zero reserves nothing
 ward:rust/write-with-newline | ripgrep/crates/core/flags/doc/help.rs:148 | tp | the code at the line is what the rule describes
 ward:rust/write-with-newline | ripgrep/crates/core/flags/doc/help.rs:98 | tp | the code at the line is what the rule describes
 ward:rust/write-with-newline | ripgrep/crates/core/flags/doc/man.rs:61 | tp | the code at the line is what the rule describes
 ward:rust/write-with-newline | ripgrep/crates/core/main.rs:459 | tp | the code at the line is what the rule describes
 ward:rust/writeln-empty-string | ripgrep/crates/searcher/src/testutil.rs:183 | tp | the code at the line is what the rule describes
-ward:rust/int-plus-one | tokio/tokio/src/sync/tests/loom_semaphore_batch.rs:25 | tp | a <= b - 1 that is a < b

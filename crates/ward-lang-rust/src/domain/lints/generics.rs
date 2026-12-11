@@ -79,6 +79,7 @@ pub(super) fn single_use_lifetimes(root: &SyntaxNode) -> Vec<Found> {
 }
 
 /// The type parameters of free and inherent functions whose name nothing else in the function spells.
+/// A parameter with a bound is left alone: `fn is_send<T: Send>() {}` exists to check the bound at the call.
 pub(super) fn unused_type_parameters(root: &SyntaxNode) -> Vec<Found> {
     owned(root, &["function_"])
         .into_iter()
@@ -86,6 +87,7 @@ pub(super) fn unused_type_parameters(root: &SyntaxNode) -> Vec<Found> {
         .flat_map(|(function, _)| {
             parameters(function, "typeParam")
                 .into_iter()
+                .filter(|param| child(param, "typeParamBounds").is_none())
                 .filter(move |param| {
                     child(param, "identifier")
                         .is_some_and(|ident| count_tokens(function, IDENTIFIER, &name(ident)) == 1)

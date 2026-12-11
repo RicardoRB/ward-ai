@@ -13,3 +13,8 @@ graph undocumented(1)
 B0 [expression@20] -> B1
   p:count r:count
 B1 [exit]
+== scale(1)
+graph scale(1)
+B0 [expression@26] -> B1
+  p:value r:value
+B1 [exit]

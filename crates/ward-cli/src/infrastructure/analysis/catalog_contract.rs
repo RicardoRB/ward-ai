@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 13] = [
+const OPT_IN_ONLY: [&str; 32] = [
     // the formatter puts every annotation on its own line
     "ward:java/annotation-on-same-line",
     // declaring a variable near its use is the usual style, and PMD's quickstart omits it
@@ -58,6 +58,26 @@ const OPT_IN_ONLY: [&str; 13] = [
     "ward:rust/missing-assert-message",
     "ward:rust/multiple-inherent-impl",
     "ward:rust/single-use-lifetimes",
+    // below the precision of its preset on the pinned corpora, and no root-cause fix yet (#1031)
+    "ward:csharp/cleartext-url",
+    "ward:rust/for-kv-map",
+    "ward:rust/unconditional-recursion",
+    "ward:rust/unused-imports",
+    "ward:swift/abbreviation-as-word-in-name",
+    "ward:swift/accessibility-label-for-image",
+    "ward:swift/empty-catch-block",
+    "ward:swift/function-default-parameter-at-end",
+    "ward:swift/google-method-name",
+    "ward:swift/google-non-constant-field-name",
+    "ward:swift/no-grouping-extension",
+    "ward:swift/prefixed-toplevel-constant",
+    "ward:swift/self-in-property-initialization",
+    "ward:swift/simplify-boolean-expression",
+    "ward:swift/test-case-accessibility",
+    "ward:swift/trailing-closure",
+    "ward:swift/unneeded-synthesized-initializer",
+    "ward:swift/vertical-parameter-alignment-on-call",
+    "ward:swift/xct-specific-matcher",
 ];
 
 const SECURITY_PAGE: &str = "security";
