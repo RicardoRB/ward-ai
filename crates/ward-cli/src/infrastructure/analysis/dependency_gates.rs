@@ -4,7 +4,7 @@
 use crate::application::analysis::RuleConfigurationFiles;
 use crate::application::gates::NativeGates;
 use crate::application::run_mode::RunMode;
-use crate::domain::config::GateConfiguration;
+use crate::domain::config::{GateConfiguration, Resolve};
 use crate::domain::gate::{GateResult, QualityGate};
 use crate::domain::project::{BuildTool, Project, ProjectDiscovery};
 use crate::infrastructure::analysis::core_gates::{failure, into_result};
@@ -109,6 +109,14 @@ impl DependencyGate {
         ToolchainDependencies::new(Rc::new(ProcessRunner), self.offline)
     }
 
+    /// The inventory of the `vulnerabilities` gate, which a project may keep away from its build tool.
+    fn lockfile_inventory(&self) -> ToolchainDependencies {
+        match self.check.dependencies.vulnerabilities.resolve {
+            Resolve::BuildTool => self.inventory(),
+            Resolve::LockfileOnly => self.inventory().lockfile_only(),
+        }
+    }
+
     fn build_policy(&self, project: &NativeProject) -> GateResult {
         let name = &self.check.name;
         let settings = match self.rules.read(&project.root, None) {
@@ -161,7 +169,7 @@ impl DependencyGate {
             Ok(source) => source,
             Err(message) => return GateOutcome::execution_error(name, &message),
         };
-        let inventory = self.inventory();
+        let inventory = self.lockfile_inventory();
         let scan = VulnerabilityScan { inventory: &inventory, store: &FileAdvisoryDatabase, source: &source, clock: &SystemClock };
         let gate = VulnerabilityGate { name: name.clone(), scan, options: ScanOptions { offline: self.offline, minimum, max_age_days: options.max_age_days } };
         gate.execute(&self.targets(project, native))
@@ -275,6 +283,19 @@ mod tests {
         assert_eq!((result.status, result.warnings), (GateStatus::Passed, Some(1)));
         assert!(result.summary.as_deref().is_some_and(|summary| summary.ends_with(", 1 not scanned")));
         assert!(result.stderr.starts_with("warning: sub/uv.lock: the project declares dependencies and has no lockfile"));
+    }
+
+    #[test]
+    fn a_lockfile_only_vulnerabilities_gate_starts_no_build_tool_and_lists_the_projects_it_could_not_resolve() {
+        let (project, dir) = scratch("lockonly", &[("pom.xml", "<project/>")]);
+        let maven = Project::new(dir.clone(), Language::Java, BuildTool::Maven, Framework::None);
+        let mut lockfile_only = check("vulnerabilities");
+        lockfile_only.dependencies.vulnerabilities.resolve = Resolve::LockfileOnly;
+        let result = run(&gates(true), &lockfile_only, &maven);
+        let _ = (std::fs::remove_dir_all(&dir), project);
+        assert_eq!((result.status, result.warnings), (GateStatus::Passed, Some(1)));
+        assert!(result.summary.as_deref().is_some_and(|summary| summary.ends_with(", 1 not scanned")));
+        assert!(result.stderr.starts_with("warning: pom.xml: Maven has no lockfile, and resolve = \"lockfile-only\" never starts Maven"), "{}", result.stderr);
     }
 
     #[test]
