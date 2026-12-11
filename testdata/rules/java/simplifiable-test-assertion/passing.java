@@ -12,3 +12,8 @@ final class JoinedTest {
     assertTrue(a == b && b != c);
   }
 }
+
+final class QuotedJavaSimplifiableTestAssertion {
+  // assertTrue(size == 3);
+  private String quoted = "assertTrue(size == 3);";
+}

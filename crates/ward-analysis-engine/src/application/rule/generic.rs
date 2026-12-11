@@ -24,7 +24,7 @@ const SHARED: [&str; 9] = [
 ];
 
 /// The parameters `forbidden-node` accepts besides the shared keys.
-const PARAMETERS: [&str; 28] = [
+const PARAMETERS: [&str; 32] = [
     "every-ancestor-shape",
     "every-ancestor-not-shape",
     "shape",
@@ -53,6 +53,10 @@ const PARAMETERS: [&str; 28] = [
     "every-ancestor-text",
     "implicit-ancestor-in",
     "implicit-ancestor-text",
+    "parent-shape",
+    "ancestor-shape",
+    "not-ancestor-shape",
+    "not-root-shape",
 ];
 
 /// Builds the `forbidden-node` check of `body`, reading modifier names through `table`.
@@ -139,6 +143,10 @@ fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
         ancestor_kinds: body.optional_strings("ancestor-kinds")?,
         not_ancestor_text: regex(body, "not-ancestor-text")?,
         position: position(body)?,
+        parent_shapes: shapes(body, "parent-shape")?,
+        ancestor_shapes: shapes(body, "ancestor-shape")?,
+        not_ancestor_shapes: shapes(body, "not-ancestor-shape")?,
+        not_root_shapes: shapes(body, "not-root-shape")?,
     })
 }
 

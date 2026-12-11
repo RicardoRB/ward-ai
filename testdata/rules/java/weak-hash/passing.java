@@ -10,3 +10,8 @@ class Hashes {
     return DigestUtils.sha256Hex(text);
   }
 }
+
+final class QuotedJavaWeakHash {
+  // return MessageDigest.getInstance("MD5").digest(data);
+  private String quoted = "return MessageDigest.getInstance(\"MD5\").digest(data);";
+}

@@ -11,3 +11,8 @@ final class Child extends Base {
     super.run(count);
   }
 }
+
+final class QuotedJavaUselessOverridingMethod {
+  // void run(int count) {
+  private String quoted = "void run(int count) {";
+}

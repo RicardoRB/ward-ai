@@ -103,7 +103,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["constDeclaration"]
-text = '^(?:[\w.]+\[\]|(?:java\.util\.)?(?:Hashtable|ArrayList|HashMap|Vector)(?:<.*>)?\w)'
+shape = [
+  "(constDeclaration (typeType .. '[' ']') ..)",
+  "(constDeclaration (typeType (| (classType (typeIdentifier #Hashtable|ArrayList|HashMap|Vector)) (classType (typeIdentifier #Hashtable|ArrayList|HashMap|Vector) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #Hashtable|ArrayList|HashMap|Vector)) (classType (packageName #java '.' #util) '.' (typeIdentifier #Hashtable|ArrayList|HashMap|Vector) typeArguments))) ..)",
+]
 message = "a mutable array or collection declared in an interface is public and can be changed; move it to a class and keep it package-private"
 '''
 
@@ -159,7 +162,9 @@ check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["public"]
 not-modifiers = ["static"]
-text = '^(?:java\.util\.)?(?:ArrayList|LinkedList|HashMap|TreeMap|LinkedHashMap|HashSet|TreeSet|LinkedHashSet|Vector|Hashtable|Properties|Date|Calendar|StringBuilder|StringBuffer)(?:<.*>)?\w'
+shape = [
+  "(fieldDeclaration (typeType (| (classType (typeIdentifier #ArrayList|LinkedList|HashMap|TreeMap|LinkedHashMap|HashSet|TreeSet|LinkedHashSet|Vector|Hashtable|Properties|Date|Calendar|StringBuilder|StringBuffer)) (classType (typeIdentifier #ArrayList|LinkedList|HashMap|TreeMap|LinkedHashMap|HashSet|TreeSet|LinkedHashSet|Vector|Hashtable|Properties|Date|Calendar|StringBuilder|StringBuffer) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #ArrayList|LinkedList|HashMap|TreeMap|LinkedHashMap|HashSet|TreeSet|LinkedHashSet|Vector|Hashtable|Properties|Date|Calendar|StringBuilder|StringBuffer)) (classType (packageName #java '.' #util) '.' (typeIdentifier #ArrayList|LinkedList|HashMap|TreeMap|LinkedHashMap|HashSet|TreeSet|LinkedHashSet|Vector|Hashtable|Properties|Date|Calendar|StringBuilder|StringBuffer) typeArguments))) ..)",
+]
 message = "public field holds a mutable object that any caller can change; make it private and give access through a method"
 '''
 
@@ -174,7 +179,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
 modifiers = ["public"]
-text = '^voidreadExternal\('
+shape = [
+  "(methodDeclaration 'void' #readExternal ..)",
+]
 message = "a public readExternal method lets any caller overwrite the state of the object; make it private or protect it"
 '''
 

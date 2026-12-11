@@ -11,7 +11,10 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^(?:this\.(?<a>\w+)=this\.\k<a>|(?<b>\w+)=\k<b>);?$'
+shape = [
+  "(statement (expression (expression 'this' '.' $f) '=' (expression 'this' '.' $f)) ';')",
+  "(statement (expression $b:IDENTIFIER '=' $b) ';')",
+]
 message = "variable assigned to itself; the assignment has no effect"
 '''
 
@@ -25,7 +28,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?<v>\w+)\.equals\(\k<v>\)$'
+shape = [
+  "(expression $v:IDENTIFIER '.' (methodCall #equals (arguments '(' $v ')')))",
+]
 message = "value compared with itself by equals(); the result is always true"
 '''
 
@@ -39,7 +44,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?<v>\w+)(==|<|>|<=|>=)\k<v>$'
+shape = [
+  "(expression $v:IDENTIFIER|DECIMAL_LITERAL '=='|'<'|'>'|'<='|'>=' $v)",
+]
 message = "value compared with itself; the result does not depend on the value"
 '''
 

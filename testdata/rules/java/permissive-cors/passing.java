@@ -10,3 +10,8 @@ class Cors {
     configuration.addAllowedOrigin("https://app.example.com");
   }
 }
+
+final class QuotedJavaPermissiveCors {
+  // registry.addMapping("/api/**").allowedOrigins("*");
+  private String quoted = "registry.addMapping(\"/api/**\").allowedOrigins(\"*\");";
+}

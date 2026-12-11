@@ -21,3 +21,8 @@ class Dispatch {
 
   void foo() {}
 }
+
+final class QuotedJavaNonCaseLabelInSwitch {
+  // case 1:
+  private String quoted = "case 1:";
+}

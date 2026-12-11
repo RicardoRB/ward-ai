@@ -70,7 +70,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^(?!.*\.unlock\(\)).*\.lock\(\)'
+shape = [
+  "(methodDeclaration .. (^ (expression _ '.' (methodCall #lock (arguments '(' ')')))))",
+]
+not-shape = [
+  "(^ (methodCall #unlock (arguments '(' ')')))",
+]
 message = "lock acquired and never released in this method; unlock it in a finally block"
 '''
 
@@ -84,7 +89,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^(?!.*finally\{[^}]*\.unlock\(\)).*\.lock\(\).*\.unlock\(\)'
+shape = [
+  "(& (methodDeclaration .. (^ (expression _ '.' (methodCall #lock (arguments '(' ')'))))) (methodDeclaration .. (^ (expression _ '.' (methodCall #unlock (arguments '(' ')'))))))",
+]
+not-shape = [
+  "(^ (finallyBlock 'finally' (block '{' .. (statement (expression _ '.' (methodCall #unlock (arguments '(' ')'))) ';') .. '}')))",
+]
 message = "lock released outside a finally block, so an exception leaves it held"
 '''
 

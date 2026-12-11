@@ -3,3 +3,8 @@ final class Reporter {
     log.info(message);
   }
 }
+
+final class QuotedJavaNoStandardStreams {
+  // System.err.println(message);
+  private String quoted = "System.err.println(message);";
+}

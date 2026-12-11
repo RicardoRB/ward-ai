@@ -104,6 +104,14 @@ pub struct Condition {
     pub not_ancestor_text: Option<JavaRegex>,
     /// The conditions on the node's place among its siblings and ancestors.
     pub position: Position,
+    /// Shapes of which the parent must have one (`parent-shape`).
+    pub parent_shapes: Vec<Shape>,
+    /// Shapes of which the nearest ancestor of `ancestor_kinds` must have one (`ancestor-shape`).
+    pub ancestor_shapes: Vec<Shape>,
+    /// Shapes of which that ancestor must have none (`not-ancestor-shape`).
+    pub not_ancestor_shapes: Vec<Shape>,
+    /// Shapes of which the whole file must have none (`not-root-shape`).
+    pub not_root_shapes: Vec<Shape>,
 }
 
 /// Reports each node of the filter's kinds, limited by the [`Condition`] when it has any part.
@@ -177,6 +185,25 @@ impl Condition {
             && self.parent_ok(visit)
             && (self.path.is_empty() || follows(&self.path, visit))
             && (self.not_path.is_empty() || !follows(&self.not_path, visit))
+            && self.surrounding_shape_ok(visit)
+    }
+
+    fn surrounding_shape_ok(&self, visit: &Visit<'_>) -> bool {
+        let any = |shapes: &[Shape], node: &SyntaxNode| shapes.iter().any(|s| s.matches(node));
+        let ancestor = visit
+            .ancestors
+            .iter()
+            .rev()
+            .find(|a| self.ancestor_kinds.contains(&a.kind));
+        (self.parent_shapes.is_empty()
+            || visit.parent().is_some_and(|p| any(&self.parent_shapes, p)))
+            && (self.ancestor_shapes.is_empty()
+                || ancestor.is_some_and(|a| any(&self.ancestor_shapes, a)))
+            && ancestor.is_none_or(|a| !any(&self.not_ancestor_shapes, a))
+            && visit
+                .ancestors
+                .first()
+                .is_none_or(|root| !any(&self.not_root_shapes, root))
     }
 
     fn surrounding_text_ok(&self, visit: &Visit<'_>) -> bool {
@@ -249,8 +276,15 @@ impl Condition {
             return true;
         }
         let Some(scope) = scope_of(visit) else { return false };
-        (self.scope_shapes.is_empty() || self.scope_shapes.iter().any(|shape| shape.matches(scope)))
-            && !self.not_scope_shapes.iter().any(|shape| shape.matches(scope))
+        // A `$name` of the shape that matched the node keeps its value in the scope shapes.
+        let bound = self
+            .shapes
+            .iter()
+            .find_map(|shape| shape.bindings(visit.node))
+            .unwrap_or_default();
+        (self.scope_shapes.is_empty()
+            || self.scope_shapes.iter().any(|shape| shape.matches_with(scope, &bound)))
+            && !self.not_scope_shapes.iter().any(|shape| shape.matches_with(scope, &bound))
     }
 
     fn not_ancestor_text_ok(&self, visit: &Visit<'_>) -> bool {

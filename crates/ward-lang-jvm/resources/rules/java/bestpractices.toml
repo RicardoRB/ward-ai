@@ -120,7 +120,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^.+\.equals\("[^"]*"\)$'
+shape = [
+  "(expression _ '.' (methodCall #equals (arguments '(' STRING_LITERAL ')')))",
+]
 message = "compare with the literal as the receiver: \"literal\".equals(value)"
 '''
 
@@ -136,7 +138,9 @@ check = "forbidden-node"
 kinds = ["typeType"]
 not-inside = ["expression>'::'", "primary>'class'"]
 not-parent-path = "classDeclaration"
-text = '^(java\.util\.)?(ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList)(<|$)'
+shape = [
+  "(typeType (| (classType (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList)) (classType (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList)) (classType (packageName #java '.' #util) '.' (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList) typeArguments)))",
+]
 message = "declared as the implementation type; declare it as its interface"
 '''
 
@@ -150,7 +154,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["creator"]
-text = '^(new\s+)?(Boolean|Byte|Character|Double|Float|Integer|Long|Short)\('
+shape = [
+  "(creator (| (createdName #Boolean|Byte|Character|Double|Float|Integer|Long|Short ..) (createdName #java '.' #lang '.' #Boolean|Byte|Character|Double|Float|Integer|Long|Short ..)) classCreatorRest)",
+]
 message = "wrapper created with a constructor; use valueOf or the literal instead"
 '''
 
@@ -181,7 +187,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["typeType"]
 parent-path = "typeList>classDeclaration|enumDeclaration|recordDeclaration"
-text = '^(java\.util\.)?Enumeration(<|$)'
+shape = [
+  "(typeType (| (classType (typeIdentifier #Enumeration)) (classType (typeIdentifier #Enumeration) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #Enumeration)) (classType (packageName #java '.' #util) '.' (typeIdentifier #Enumeration) typeArguments)))",
+]
 message = "Enumeration is a legacy interface; use Iterator"
 '''
 
@@ -195,7 +203,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeType", "creator"]
-text = '^(new\s+)?(java\.util\.)?Hashtable\b'
+shape = [
+  "(typeType (classType (typeIdentifier #Hashtable) ..) ..)",
+  "(typeType (classType (packageName #java '.' #util) '.' (typeIdentifier #Hashtable) ..) ..)",
+  "(creator (| (createdName #Hashtable ..) (createdName #java '.' #util '.' #Hashtable ..)) ..)",
+]
 message = "Hashtable is synchronized and legacy; use Map"
 '''
 
@@ -209,8 +221,15 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeType", "creator"]
-text = '^(new\s+)?(java\.util\.)?Vector\b'
-not-root-text = 'import(?!java\.util\.)[\w.]*\.Vector;'
+shape = [
+  "(typeType (classType (typeIdentifier #Vector) ..))",
+  "(typeType (classType (packageName #java '.' #util) '.' (typeIdentifier #Vector) ..))",
+  "(creator (createdName #Vector ..) ..)",
+  "(creator (createdName #java '.' #util '.' #Vector ..) ..)",
+]
+not-root-shape = [
+  "(^ (& (importDeclaration .. (qualifiedName .. #Vector) ..) (! (importDeclaration .. (qualifiedName #java '.' #util '.' #Vector) ..))))",
+]
 message = "Vector is synchronized and legacy; use List"
 '''
 
@@ -224,7 +243,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^(assertTrue\((?!.*(?:\|\||&&)).*(==|!=)|assertFalse\((?!.*(?:\|\||&&)).*(==|!=)|assertTrue\(!|assertFalse\(!|assertEquals\((true|false),)'
+shape = [
+  "(methodCall #assertTrue|assertFalse (| (arguments '(' (expression _ '=='|'!=' _) ')') (arguments '(' (expressionList (expression _ '=='|'!=' _) ',' ..) ')')))",
+  "(methodCall #assertTrue|assertFalse (| (arguments '(' (expression '!' _) ')') (arguments '(' (expressionList (expression '!' _) ',' ..) ')')))",
+  "(methodCall #assertEquals (| (arguments '(' BOOL_LITERAL ')') (arguments '(' (expressionList BOOL_LITERAL ',' ..) ')')))",
+]
 message = "assertion can be simplified to a more specific assertion"
 '''
 
@@ -238,7 +261,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^System\.(out|err)\.(print|println|printf)\('
+shape = [
+  "(expression (expression #System '.' #out|err) '.' (methodCall #print|println|printf ..))",
+]
 message = "console output; log through the logger instead"
 '''
 
@@ -252,7 +277,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^(assertTrue|assertFalse|assertNull|assertNotNull)\([^,]*\)$|^(assertEquals|assertNotEquals|assertSame|assertNotSame)\([^,]*,[^,]*\)$'
+shape = [
+  "(methodCall #assertTrue|assertFalse|assertNull|assertNotNull (arguments '(' (expression ..) ')'))",
+  "(methodCall #assertEquals|assertNotEquals|assertSame|assertNotSame (arguments '(' (expressionList _ ',' _) ')'))",
+]
 message = "assertion has no failure message"
 '''
 
@@ -266,7 +294,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.]+\.size\(\)\s*(==\s*0|!=\s*0|>\s*0|>=\s*1|<\s*1|<=\s*0)$'
+shape = [
+  "(expression (expression @chain '.' (methodCall #size (arguments '(' ')'))) '=='|'!='|'>'|'<=' DECIMAL_LITERAL/^0$/)",
+  "(expression (expression @chain '.' (methodCall #size (arguments '(' ')'))) '>='|'<' DECIMAL_LITERAL/^1$/)",
+]
 message = "size() compared with zero; use isEmpty() or !isEmpty()"
 '''
 
@@ -281,7 +312,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '^"(UTF-8|UTF8|ISO-8859-1|US-ASCII|UTF-16|UTF-16BE|UTF-16LE)"$'
+shape = [
+  "(literal STRING_LITERAL/^\"(?:UTF-8|UTF8|ISO-8859-1|US-ASCII|UTF-16|UTF-16BE|UTF-16LE)\"$/)",
+]
 message = "charset name {value} as a string; use StandardCharsets"
 '''
 
@@ -332,7 +365,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '(?s)^(?:while\s*\(\s*false\s*\)|do\s*\{.*\}\s*while\s*\(\s*(?:true|false)\s*\)\s*;$)'
+shape = [
+  "(statement 'while' '(' BOOL_LITERAL/^false$/ ')' ..)",
+  "(statement 'do' _ 'while' '(' BOOL_LITERAL ')' ';')",
+]
 message = "while loop with a literal condition"
 '''
 

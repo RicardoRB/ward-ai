@@ -27,7 +27,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^try\{(?:(?!throw|new|\()[\s\S])*?\}catch\((?:java\.lang\.)?Exception\w+\)'
+shape = [
+  "(statement 'try' (& (block ..) (! (^ 'throw'|'new'|'('))) (catchClause 'catch' '(' .. (catchType (| #Exception (qualifiedName #java '.' #lang '.' #Exception))) _ ')' _) ..)",
+]
 message = "catches Exception although the try block throws no checked exception; catch RuntimeException or a narrower type"
 '''
 
@@ -69,6 +71,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^booleanequals\(Object(\w+)\)\{(?!.*(?:\1==null|null==\1|\1!=null|\1instanceof|Objects\.)).*\1\.(?:get|hash|equals)'
+shape = [
+  "(methodDeclaration 'boolean' #equals (formalParameters '(' (formalParameter (typeType (classType (typeIdentifier #Object))) $p:IDENTIFIER) ')') .. (methodBody (& (^ (expression $p '.' (methodCall IDENTIFIER/^(?:get|hash|equals)/ (arguments ..)))) (! (^ (| (expression $p '==' 'null') (expression 'null' '==' $p) (expression $p '!=' 'null') (expression 'null' '!=' $p) (expression $p 'instanceof' ..) (expression #Objects '.' _)))))))",
+]
 message = "equals dereferences its argument without a null check"
 '''

@@ -184,7 +184,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^Math\.(ceil|floor|rint|sqrt|exp|log|sin|cos|tan)\(-?\d+(\.\d*)?[dDfF]?\)$'
+shape = [
+  "(expression #Math '.' (methodCall #ceil|floor|rint|sqrt|exp|log|sin|cos|tan (arguments '(' DECIMAL_LITERAL|FLOAT_LITERAL/^\\d+(?:\\.\\d*)?[dDfF]?$/ ')')))",
+  "(expression #Math '.' (methodCall #ceil|floor|rint|sqrt|exp|log|sin|cos|tan (arguments '(' (expression '-' DECIMAL_LITERAL|FLOAT_LITERAL/^\\d+(?:\\.\\d*)?[dDfF]?$/) ')')))",
+]
 message = "Math method called on a constant; write the result as a literal"
 '''
 
@@ -230,7 +233,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement>'synchronized'"]
-text = '^synchronized\((this\.)?getClass\(\)\)'
+shape = [
+  "(statement 'synchronized' '(' (| (expression (methodCall #getClass (arguments '(' ')'))) (expression 'this' '.' (methodCall #getClass (arguments '(' ')')))) ')' ..)",
+]
 message = "synchronized on getClass() locks a different monitor in each subclass; use the class literal"
 '''
 
@@ -275,7 +280,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(this\.)?notify\(\)$'
+shape = [
+  "(expression (methodCall #notify (arguments '(' ')')))",
+  "(expression 'this' '.' (methodCall #notify (arguments '(' ')')))",
+]
 message = "notify wakes one arbitrary waiter; use notifyAll"
 '''
 
@@ -290,7 +298,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["static"]
-text = '^(java\.util\.)?(Gregorian)?Calendar[a-z_]'
+shape = [
+  "(fieldDeclaration (typeType (| (classType (typeIdentifier #Calendar|GregorianCalendar)) (classType (packageName #java '.' #util) '.' (typeIdentifier #Calendar|GregorianCalendar)))) (variableDeclarators (variableDeclarator (variableDeclaratorId IDENTIFIER/^[a-z_]/) ..) ..) ..)",
+]
 message = "Calendar stored in a static field is not thread safe; create one per use"
 '''
 
@@ -305,7 +315,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["static"]
-text = '^(java\.text\.)?(Simple)?DateFormat[a-z_]'
+shape = [
+  "(fieldDeclaration (typeType (| (classType (typeIdentifier #SimpleDateFormat|DateFormat)) (classType (packageName #java '.' #text) '.' (typeIdentifier #SimpleDateFormat|DateFormat)))) (variableDeclarators (variableDeclarator (variableDeclaratorId IDENTIFIER/^[a-z_]/) ..) ..) ..)",
+]
 message = "DateFormat stored in a static field is not thread safe; create one per use"
 '''
 

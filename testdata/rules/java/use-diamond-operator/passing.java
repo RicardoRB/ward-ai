@@ -6,3 +6,8 @@ class Passing {
     };
   }
 }
+
+final class QuotedJavaUseDiamondOperator {
+  // List<String> names = new ArrayList<String>();
+  private String quoted = "List<String> names = new ArrayList<String>();";
+}

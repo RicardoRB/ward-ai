@@ -170,7 +170,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["arrayInitializer"]
-text = ',\}$'
+shape = [
+  "(arrayInitializer '{' .. ',' '}')",
+]
 message = "array initializer has a trailing comma; remove it"
 '''
 

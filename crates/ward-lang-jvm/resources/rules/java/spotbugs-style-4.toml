@@ -11,9 +11,14 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 inside = ["statement>'for'", "statement>'while'", "statement>'do'"]
-text = '^\w+\+=.*"'
-# A target declared in the method as a number is a sum, not a string concatenation.
-not-scope-text = '(?<![\w.])(?:byte|short|int|long|float|double|char|Integer|Long|Double|Float|Short|Byte|BigDecimal|BigInteger|AtomicInteger|AtomicLong)%name%[=;,):]'
+shape = [
+  "(expression $x:IDENTIFIER '+=' (^ STRING_LITERAL|TEXT_BLOCK))",
+]
+not-scope-shape = [
+  "(^ (localVariableDeclaration (| (typeType 'byte'|'short'|'int'|'long'|'float'|'double'|'char') (typeType (classType (typeIdentifier #Integer|Long|Double|Float|Short|Byte|BigDecimal|BigInteger|AtomicInteger|AtomicLong)))) (^ (variableDeclaratorId $x))))",
+  "(^ (formalParameter (| (typeType 'byte'|'short'|'int'|'long'|'float'|'double'|'char') (typeType (classType (typeIdentifier #Integer|Long|Double|Float|Short|Byte|BigDecimal|BigInteger|AtomicInteger|AtomicLong)))) (variableDeclaratorId $x)))",
+  "(^ (enhancedForControl .. (| (typeType 'byte'|'short'|'int'|'long'|'float'|'double'|'char') (typeType (classType (typeIdentifier #Integer|Long|Double|Float|Short|Byte|BigDecimal|BigInteger|AtomicInteger|AtomicLong)))) (variableDeclaratorId $x) ':' _))",
+]
 message = "string is concatenated in a loop; use a StringBuilder"
 '''
 
@@ -27,7 +32,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement>'for'"]
-text = '^for\((?:int|long)(\w+)=[^;]*;[^;]*;(?!\1(?:\+\+|--|[-+]=))\w+(?:\+\+|--)'
+shape = [
+  "(statement 'for' '(' (forControl (forInit (localVariableDeclaration 'int'|'long' (variableDeclarators (variableDeclarator (variableDeclaratorId $i:IDENTIFIER) ..)))) ';' _ ';' (& (expression IDENTIFIER '++'|'--') (! (expression $i '++'|'--')))) ')' ..)",
+]
 message = "for loop updates a different variable than it initializes"
 '''
 
@@ -57,7 +64,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement>'synchronized'"]
-text = '^synchronized\([^)]*\)\{(?:\w+\.)?notify(?:All)?\(\);\}$'
+shape = [
+  "(statement 'synchronized' '(' _ ')' (block '{' (statement (| (expression (methodCall #notify|notifyAll (arguments '(' ')'))) (expression _ '.' (methodCall #notify|notifyAll (arguments '(' ')')))) ';') '}'))",
+]
 message = "notify without a state change in the synchronized block"
 '''
 
@@ -202,6 +211,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^class(?:Object|String|Integer|Long|Short|Byte|Boolean|Character|Double|Float|Number|Math|System|Thread|Runnable|Exception|Error|Throwable|Class|Enum|Record|Void|Process|Iterable|Comparable)(?:<|extends|implements|\{)'
+shape = [
+  "(classDeclaration 'class' IDENTIFIER/^(?:Object|String|Integer|Long|Short|Byte|Boolean|Character|Double|Float|Number|Math|System|Thread|Runnable|Exception|Error|Throwable|Class|Enum|Record|Void|Process|Iterable|Comparable)$/ ..)",
+]
 message = "class reuses the name of a java.lang class"
 '''

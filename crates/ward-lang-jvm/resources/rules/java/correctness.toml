@@ -520,7 +520,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^this\.(\w+)=this\.\1$'
+shape = [
+  "(expression (expression 'this' '.' $f) '=' (expression 'this' '.' $f))",
+]
 message = "{value} assigns a field to itself"
 '''
 
@@ -533,7 +535,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(\w+)=\1$'
+shape = [
+  "(expression $a:IDENTIFIER '=' $a)",
+]
 message = "{value} assigns a variable to itself; assign it to the field"
 '''
 
@@ -547,7 +551,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^this\.(\w+)(==|!=|<=|>=|<|>)this\.\1$'
+shape = [
+  "(expression (expression 'this' '.' $f) '<'|'<='|'>'|'>='|'=='|'!=' (expression 'this' '.' $f))",
+]
 message = "{value} compares a field with itself"
 '''
 
@@ -560,7 +566,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(\w+)(==|!=|<=|>=|<|>)\1$'
+shape = [
+  "(expression $a:IDENTIFIER|DECIMAL_LITERAL|BOOL_LITERAL '<'|'<='|'>'|'>='|'=='|'!=' $a)",
+]
 message = "{value} compares a variable with itself"
 '''
 
@@ -574,7 +582,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^this\.(\w+)(&|\||\^|-|/|%)this\.\1$'
+shape = [
+  "(expression (expression 'this' '.' $f) '&'|'|'|'^'|'-'|'/'|'%' (expression 'this' '.' $f))",
+]
 message = "{value} combines a field with itself"
 '''
 
@@ -587,7 +597,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?!(?:true|false)\b|\d)(\w+)(&|\||\^|-|/|%)\1$'
+shape = [
+  "(expression $a:IDENTIFIER '&'|'|'|'^'|'-'|'/'|'%' $a)",
+]
 message = "{value} combines a variable with itself"
 '''
 
@@ -601,7 +613,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^Math\.abs\((?:[\w.()\[\]]*\.)?hashCode\(\)\)$'
+shape = [
+  "(expression #Math '.' (methodCall #abs (| (arguments '(' (| (methodCall #hashCode (arguments '(' ')')) (expression _ '.' (methodCall #hashCode (arguments '(' ')')))) ')') (arguments '(' (expressionList (| (methodCall #hashCode (arguments '(' ')')) (expression _ '.' (methodCall #hashCode (arguments '(' ')')))) ',' ..) ')'))))",
+]
 message = "{value} is negative for Integer.MIN_VALUE; mask the sign bit instead"
 '''
 
@@ -615,7 +629,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^Math\.abs\((?:[\w.()\[\]]*\.)?nextInt\(\)\)$'
+shape = [
+  "(expression #Math '.' (methodCall #abs (| (arguments '(' (| (methodCall #nextInt (arguments '(' ')')) (expression _ '.' (methodCall #nextInt (arguments '(' ')')))) ')') (arguments '(' (expressionList (| (methodCall #nextInt (arguments '(' ')')) (expression _ '.' (methodCall #nextInt (arguments '(' ')')))) ',' ..) ')'))))",
+]
 message = "{value} is negative for Integer.MIN_VALUE; use nextInt(bound)"
 '''
 
@@ -628,7 +644,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\((int|long|byte|short|char)\)(?:[\w.()\[\]]*\.)?(Math\.random|nextDouble|nextFloat)\(\)$'
+shape = [
+  "(expression '(' (typeType 'int'|'long'|'byte'|'short'|'char') ')' (| (methodCall #nextDouble|nextFloat (arguments '(' ')')) (expression _ '.' (methodCall #nextDouble|nextFloat (arguments '(' ')'))) (expression #Math '.' (methodCall #random (arguments '(' ')')))))",
+]
 message = "{value} casts a value from 0 to 1 to the integer 0"
 '''
 
@@ -641,7 +659,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^new[\w.]*(Exception|Error|Throwable)\(.*\);$'
+shape = [
+  "(statement (expression 'new' (creator (createdName .. IDENTIFIER/(?:Exception|Error|Throwable)$/) classCreatorRest)) ';')",
+]
 not-parent-path = "blockStatement>switchRuleOutcome>switchLabeledRule>switchExpression>expression"
 message = "exception is created but not thrown"
 '''
@@ -656,7 +676,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()\[\]]*\.compareTo\w*\([^()]*\)(==|!=)-?1$'
+shape = [
+  "(expression (| (methodCall IDENTIFIER/^compareTo\\w*$/ ..) (expression _ '.' (methodCall IDENTIFIER/^compareTo\\w*$/ ..))) '=='|'!=' (| DECIMAL_LITERAL/^1$/ (expression '-' DECIMAL_LITERAL/^1$/)))",
+]
 message = "{value} relies on compareTo returning exactly 1 or -1; compare the sign instead"
 '''
 
@@ -670,7 +692,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^(split|replaceAll|replaceFirst|matches)\((?:java\.io\.)?File\.separator[,)]'
+shape = [
+  "(methodCall #split|replaceAll|replaceFirst|matches (| (arguments '(' (| (expression #File '.' #separator) (expression (expression (expression #java '.' #io) '.' #File) '.' #separator)) ')') (arguments '(' (expressionList (| (expression #File '.' #separator) (expression (expression (expression #java '.' #io) '.' #File) '.' #separator)) ',' ..) ')')))",
+]
 message = "File.separator is not a safe regular expression on Windows; quote it"
 '''
 
@@ -684,7 +708,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^(split|replaceAll|replaceFirst)\("(\.|\|)"[,)]'
+shape = [
+  "(methodCall #split|replaceAll|replaceFirst (| (arguments '(' STRING_LITERAL/^\"[.|]\"$/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"[.|]\"$/ ',' ..) ')')))",
+]
 message = "{value} uses a regular expression that matches every character or nothing; escape it"
 '''
 
@@ -698,7 +724,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^(?:if|while)\(\w+=(?:true|false)\)'
+shape = [
+  "(statement 'if'|'while' '(' (expression IDENTIFIER '=' BOOL_LITERAL) ')' ..)",
+]
 message = "condition assigns a boolean literal; use =="
 '''
 
@@ -712,7 +740,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^Thread\.currentThread\(\)\.interrupted\(\)$'
+shape = [
+  "(expression (expression #Thread '.' (methodCall #currentThread (arguments '(' ')'))) '.' (methodCall #interrupted (arguments '(' ')')))",
+]
 message = "interrupted() is static; call Thread.interrupted()"
 '''
 
@@ -741,7 +771,14 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(?!private)(?:(?:public|protected|static|final|synchronized)+)?void(?:readObject\(ObjectInputStream\w+\)|writeObject\(ObjectOutputStream\w+\)|readObjectNoData\(\))'
+shape = [
+  "(classBodyDeclaration .. (methodDeclaration 'void' #readObject (formalParameters '(' (formalParameter (typeType (| (classType (typeIdentifier #ObjectInputStream)) (classType (packageName #java '.' #io) '.' (typeIdentifier #ObjectInputStream)))) _) ')') ..))",
+  "(classBodyDeclaration .. (methodDeclaration 'void' #writeObject (formalParameters '(' (formalParameter (typeType (| (classType (typeIdentifier #ObjectOutputStream)) (classType (packageName #java '.' #io) '.' (typeIdentifier #ObjectOutputStream)))) _) ')') ..))",
+  "(classBodyDeclaration .. (methodDeclaration 'void' #readObjectNoData (formalParameters '(' ')') ..))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (modifier 'private') ..)",
+]
 message = "serialization hook is not private, so the serialization machinery ignores it"
 '''
 
@@ -755,7 +792,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(?:(?:public|protected|private|final|synchronized)+)?static(?:final|synchronized)*ObjectreadResolve\(\)'
+shape = [
+  "(classBodyDeclaration .. (modifier 'static') .. (methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #Object)) (classType (packageName #java '.' #lang) '.' (typeIdentifier #Object))))) #readResolve (formalParameters '(' ')') ..))",
+]
 message = "readResolve is static, so serialization never calls it"
 '''
 
@@ -769,7 +808,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^(?:int|Integer|long)hashcode\(\)'
+shape = [
+  "(methodDeclaration (| 'int' 'long' (typeType (| (classType (typeIdentifier #Integer)) (classType (typeIdentifier #Integer) typeArguments)))) #hashcode (formalParameters '(' ')') ..)",
+]
 message = "method hashcode() is not hashCode(); it does not override Object.hashCode"
 '''
 
@@ -783,7 +824,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^Stringtostring\(\)'
+shape = [
+  "(methodDeclaration (typeType (| (classType (typeIdentifier #String)) (classType (typeIdentifier #String) typeArguments))) #tostring (formalParameters '(' ')') ..)",
+]
 message = "method tostring() is not toString(); it does not override Object.toString"
 '''
 
@@ -797,7 +840,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^booleanequal\(Object\w+\)'
+shape = [
+  "(methodDeclaration 'boolean' #equal (formalParameters '(' (formalParameter (typeType (| (classType (typeIdentifier #Object)) (classType (typeIdentifier #Object) typeArguments))) _) ')') ..)",
+]
 message = "method equal(Object) is not equals(Object); it does not override Object.equals"
 '''
 
@@ -1047,7 +1092,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^nullinstanceof'
+shape = [
+  "(expression 'null' 'instanceof' ..)",
+]
 message = "instanceof test of a null literal is always false"
 '''
 
@@ -1061,9 +1108,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^returnnull;$'
+shape = [
+  "(statement 'return' 'null' ';')",
+]
+ancestor-shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #Optional|OptionalInt|OptionalLong|OptionalDouble)) (classType (typeIdentifier #Optional|OptionalInt|OptionalLong|OptionalDouble) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #Optional|OptionalInt|OptionalLong|OptionalDouble)) (classType (packageName #java '.' #util) '.' (typeIdentifier #Optional|OptionalInt|OptionalLong|OptionalDouble) typeArguments)))) ..)",
+]
 ancestor-kinds = ["methodDeclaration", "lambdaExpression"]
-not-ancestor-text = '^(?!(?:java\.util\.)?Optional(?:Int|Long|Double)?(?:<[^(]*>)?\w+\([^)]*\)(?:throws[\w.,]+)?\{)'
 message = "method returns Optional but returns null; return Optional.empty()"
 '''
 
@@ -1093,7 +1144,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^class(\w+)(?=[^{]*Cloneable)(?=[\s\S]*private\1\()(?=[\s\S]*static(?:final|volatile)*\1\w+[=;])'
+shape = [
+  "(& (classDeclaration 'class' $n:IDENTIFIER ..) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'private') .. (constructorDeclaration $n:IDENTIFIER ..)))) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'static') .. (fieldDeclaration (typeType (classType (typeIdentifier $n:IDENTIFIER))) (variableDeclarators (variableDeclarator (variableDeclaratorId _) ..) ..) ..)))) (classDeclaration .. 'implements' (typeList .. (typeType (| (classType (typeIdentifier #Cloneable) ..) (classType (packageName #java '.' #lang) '.' (typeIdentifier #Cloneable) ..))) ..) ..))",
+]
 message = "singleton implements Cloneable, so clone() can create a second instance"
 '''
 
@@ -1107,7 +1160,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^class(\w+)(?=[\s\S]*private\1\()(?=[\s\S]*static(?:final|volatile)*\1\w+[=;])(?=[\s\S]*Objectclone\(\))'
+shape = [
+  "(& (classDeclaration 'class' $n:IDENTIFIER ..) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'private') .. (constructorDeclaration $n:IDENTIFIER ..)))) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'static') .. (fieldDeclaration (typeType (classType (typeIdentifier $n:IDENTIFIER))) (variableDeclarators (variableDeclarator (variableDeclaratorId _) ..) ..) ..)))) (classDeclaration .. (^ (methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #Object)) (classType (packageName #java '.' #lang) '.' (typeIdentifier #Object))))) #clone (formalParameters '(' ')') ..))))",
+]
 message = "singleton declares clone(), which can create a second instance"
 '''
 
@@ -1121,7 +1176,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^class(\w+)(?=[^{]*Serializable)(?=[\s\S]*private\1\()(?=[\s\S]*static(?:final|volatile)*\1\w+[=;])(?![\s\S]*readResolve\()'
+shape = [
+  "(& (classDeclaration 'class' $n:IDENTIFIER ..) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'private') .. (constructorDeclaration $n:IDENTIFIER ..)))) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'static') .. (fieldDeclaration (typeType (classType (typeIdentifier $n:IDENTIFIER))) (variableDeclarators (variableDeclarator (variableDeclaratorId _) ..) ..) ..)))) (classDeclaration .. 'implements' (typeList .. (typeType (| (classType (typeIdentifier #Serializable) ..) (classType (packageName #java '.' #io) '.' (typeIdentifier #Serializable) ..))) ..) ..))",
+]
+not-shape = [
+  "(^ #readResolve)",
+]
 message = "serializable singleton has no readResolve, so deserializing creates a second instance"
 '''
 
@@ -1152,6 +1212,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^class(\w+?)(?=(?:<[^{]*?>)?(?:extends|implements|permits|\{))(?=[\s\S]*(?:[{};)]|public|protected|private|static|final|abstract|synchronized)(?:void|int|long|boolean|String|Object)\1\()'
+shape = [
+  "(classDeclaration 'class' $n:IDENTIFIER .. (^ (methodDeclaration (typeTypeOrVoid (| 'void' (typeType 'int'|'long'|'boolean') (typeType (classType (typeIdentifier #String|Object))))) $n:IDENTIFIER (formalParameters ..) ..)))",
+]
 message = "method has the name of its class; it is not a constructor"
 '''

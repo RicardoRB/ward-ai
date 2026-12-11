@@ -51,7 +51,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^[\w.]+(?:<[^>]*>)?(?:\[\])+\w+\([^()]*+(?:\([^()]*\)[^()]*+)*+\)(?:throws[\w.,]+)?\{.*returnnull;'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType .. '[' ']')) .. (^ (statement 'return' 'null' ';')))",
+]
 message = "method returns null for an array; return a zero-length array"
 '''
 
@@ -66,7 +68,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
 not-modifiers = ["final"]
-text = '^class\w+[^{]*implements[^{]*Serializable[^{]*\{.*privateObjectreadResolve\(\)'
+shape = [
+  "(classDeclaration 'class' _ .. 'implements' (typeList .. (typeType (| (classType (typeIdentifier #Serializable) ..) (classType (packageName #java '.' #io) '.' (typeIdentifier #Serializable) ..))) ..) .. (^ (classBodyDeclaration .. (modifier 'private') .. (methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #Object)) (classType (packageName #java '.' #lang) '.' (typeIdentifier #Object))))) #readResolve (formalParameters '(' ')') ..))))",
+]
 message = "private readResolve is not inherited by subclasses; make it protected or make the class final"
 '''
 
@@ -92,7 +96,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new[\w.]*(?:ParserFactoryImpl|BuilderFactoryImpl|TransformerFactoryImpl|InputFactoryImpl)\('
+shape = [
+  "(expression 'new' (creator (createdName .. IDENTIFIER/(?:ParserFactoryImpl|BuilderFactoryImpl|TransformerFactoryImpl|InputFactoryImpl)$/ ..) ..))",
+]
 message = "XML factory implementation is created directly; use the factory's newInstance method"
 '''
 
@@ -106,7 +112,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^Class\.forName\([a-z]\w*\)$'
+shape = [
+  "(expression #Class '.' (methodCall #forName (arguments '(' IDENTIFIER/^[a-z]/ ')')))",
+]
 message = "Class.forName is called with a caller-supplied name"
 '''
 
@@ -120,7 +128,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()\[\]]*\.getDeclaredField\([a-z]\w*\)$'
+shape = [
+  "(expression _ '.' (methodCall #getDeclaredField (arguments '(' IDENTIFIER/^[a-z]/ ')')))",
+]
 message = "getDeclaredField is called with a caller-supplied name"
 '''
 
@@ -151,7 +161,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()\[\]]*readLine\(\)!=null$'
+shape = [
+  "(expression (expression _ '.' (methodCall #readLine (arguments '(' ')'))) '!=' 'null')",
+  "(expression (methodCall #readLine (arguments '(' ')')) '!=' 'null')",
+]
 message = "readLine() is only compared with null and its line is dropped"
 '''
 
@@ -181,7 +194,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(\w+)(?:!=null&\1[.(]|==null\|\1[.(])'
+shape = [
+  "(expression (expression $a:IDENTIFIER '!=' 'null') '&' (| (expression $a '.' _) (methodCall $a ..) (expression (methodCall $a ..) ..)))",
+  "(expression (expression $a:IDENTIFIER '==' 'null') '|' (| (expression $a '.' _) (methodCall $a ..) (expression (methodCall $a ..) ..)))",
+]
 message = "non-short-circuit operator evaluates the right operand after the null check fails; use && or ||"
 '''
 
@@ -194,7 +210,11 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:new[\w.<>]+\(.*\)|"[^"]*"|this)(?:==|!=)null$'
+shape = [
+  "(expression (expression 'new' ..) '=='|'!=' 'null')",
+  "(expression STRING_LITERAL '=='|'!=' 'null')",
+  "(expression 'this' '=='|'!=' 'null')",
+]
 message = "value that is never null is compared with null"
 '''
 
