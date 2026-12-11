@@ -102,3 +102,14 @@ rules = [
   "no-sync",
   "prefer-reflect",
 ]
+
+[[group]]
+reason = "the rule reports only the names, patterns or syntax that the project lists in its own configuration and has no default list, so it has nothing to report without that list"
+rules = [
+  "id-denylist",
+  "id-match",
+  "no-restricted-exports",
+  "no-restricted-globals",
+  "no-restricted-properties",
+  "no-restricted-syntax",
+]
