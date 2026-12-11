@@ -483,6 +483,8 @@ fn binary_operand_type(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
         types: ranges,
         both: body.boolean_or("both", false)?,
         skip_non_negative_constants: body.boolean_or("skip-nonnegative-constants", false)?,
+        either_operand: body.boolean_or("either-operand", false)?,
+        skip_narrowing_cast: body.boolean_or("skip-narrowing-cast", false)?,
     });
     let check = TypedCheck::new(body.required("message")?, operands::binary_need(), find);
     Ok(BuiltCheck::Unit(Box::new(check)))
@@ -838,6 +840,12 @@ fn block_checks() -> Vec<(String, CheckFactory)> {
                     }
                 };
                 built(body, blocks::empty_block(text_allowed))
+            }),
+        ),
+        (
+            "uncommented-empty-body".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(body, blocks::uncommented_empty_body(body.required("owner")?))
             }),
         ),
         (

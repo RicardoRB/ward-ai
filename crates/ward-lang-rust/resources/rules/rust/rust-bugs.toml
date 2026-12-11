@@ -1,0 +1,178 @@
+# Rust rules for code that is probably a mistake, decided by the shape of the syntax tree alone. The tree text is read
+# with its tokens separated by one space; a rule whose verdict depends on a type that the tree does not show reports
+# with low certainty.
+
+[[rules]]
+id = "ward:rust/option-zip-none"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '.' #zip '(' #None ')')",
+]
+certainty = "low"
+message = "zipping with None always gives None; the call has no use"
+'''
+
+[[rules]]
+id = "ward:rust/needless-return-with-question-mark"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'return' (expression (expression #Err '(' _ ')') '?'))",
+]
+certainty = "low"
+message = "return Err(e)? converts the error and returns it; write return Err(e.into()) or just the error"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-closure-call"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '(' (closureExpression ..) ')') '(' ..)",
+]
+message = "the closure is called where it is written; use its body"
+'''
+
+[[rules]]
+id = "ward:rust/precedence"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ (shl ..) (expression _ '+'|'-' _))",
+  "(expression _ (shr ..) (expression _ '+'|'-' _))",
+  "(expression (expression _ '+'|'-' _) (shl ..) _)",
+  "(expression (expression _ '+'|'-' _) (shr ..) _)",
+]
+message = "a shift mixed with + or - without parentheses is easy to misread; add parentheses"
+'''
+
+[[rules]]
+id = "ward:rust/duplicated-attributes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (outerAttribute '#' '[' $a@chain ']') .. (outerAttribute '#' '[' $a ']') ..)",
+]
+message = "the same attribute is written twice on one item"
+'''
+
+[[rules]]
+id = "ward:rust/deprecated-semver"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["attr"]
+shape = [
+  "(attr #deprecated (delimTokenTree '(' (tokenTree .. #since '=' STRING_LITERAL/^\\x22(?![0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.+-]*)?\\x22$|TBD\\x22$)/ ..) ')'))",
+]
+message = "the since value of deprecated is not a version number such as 1.2.3"
+'''
+
+[[rules]]
+id = "ward:rust/non-minimal-cfg"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["attr"]
+shape = [
+  "(attr #cfg (delimTokenTree '(' #all|any (delimTokenTree '(' _ ')') ')'))",
+]
+not-shape = [
+  "(^ ',')",
+]
+message = "all or any around one condition does nothing; write the condition alone"
+'''
+
+[[rules]]
+id = "ward:rust/manual-saturating-arithmetic"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #checked_add|checked_sub|checked_mul '(' _ ')') '.' #unwrap_or '(' (pathInExpression .. '::' #MAX|MIN) ')')",
+]
+message = "falling back to MAX or MIN after a checked operation is a saturating operation; call saturating_add, saturating_sub or saturating_mul"
+'''
+
+[[rules]]
+id = "ward:rust/question-mark"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression", "letStatement"]
+shape = [
+  "(ifExpression 'if' (expression 'let' (tupleStructPattern #Err '(' $e@chain ')') '=' _) (blockExpression '{' (statements (expressionStatement (expression 'return' (expression #Err '(' $e ')')) ';')) '}'))",
+  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' (expression 'return' #None)) '}') ';')",
+  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v ')') '=>' (matchArmExpression $v ',') (matchArm #None) '=>' (expression 'return' #None) ',') '}') ';')",
+  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' $e@chain ')') '=>' (expression 'return' (expression #Err '(' $e ')'))) '}') ';')",
+  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Ok '(' $v ')') '=>' (matchArmExpression $v ',') (tupleStructPattern #Err '(' $e@chain ')') '=>' (expression 'return' (expression #Err '(' $e ')')) ',') '}') ';')",
+]
+message = "the code returns the None or the error as it is; use the ? operator"
+'''
+
+[[rules]]
+id = "ward:rust/manual-let-else"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement"]
+shape = [
+  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some|Ok '(' $v ')') '=>' (matchArmExpression $v ',') (| (matchArm #None) (matchArm '_') (tupleStructPattern #Err '(' _ ')')) '=>' (expression 'return'|'continue'|'break' ..)) '}') ';')",
+  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some|Ok '(' $v ')') '=>' (matchArmExpression $v ',') (| (matchArm #None) (matchArm '_') (tupleStructPattern #Err '(' _ ')')) '=>' (expression 'return'|'continue'|'break' ..) ',') '}') ';')",
+  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some|Ok '(' $v ')') '=>' (matchArmExpression $v ',') (| (matchArm #None) (matchArm '_') (tupleStructPattern #Err '(' _ ')')) '=>' (blockExpression '{' (statements .. (expressionStatement (expression 'return'|'continue'|'break' ..) ';')) '}')) '}') ';')",
+  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some|Ok '(' $v ')') '=>' (matchArmExpression $v ',') (| (matchArm #None) (matchArm '_') (tupleStructPattern #Err '(' _ ')')) '=>' (blockExpression '{' (statements .. (expressionStatement (expression 'return'|'continue'|'break' ..) ';')) '}') ',') '}') ';')",
+]
+message = "the match leaves the block when the pattern fails; write let ... else instead"
+'''

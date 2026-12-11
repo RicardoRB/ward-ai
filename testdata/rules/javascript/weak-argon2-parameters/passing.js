@@ -11,3 +11,6 @@ export async function powerOfTwo(password) {
 export async function defaults(password) {
   return argon2.hash(password);
 }
+// return argon2.hash(password, { memoryCost: 4096, timeCost: 3 });
+const quoted1032 = "return argon2.hash(password, { memoryCost: 4096, timeCost: 3 });";
+const templated1032 = `return argon2.hash(password, { memoryCost: 4096, timeCost: 3 });`; // ward #1032

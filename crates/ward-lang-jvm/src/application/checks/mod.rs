@@ -1,5 +1,7 @@
 //! The declarative checks that only Java rules use, and the providers a Java run registers.
 mod api;
+mod bugs;
+mod bugs_declared;
 mod compat;
 mod declared_state;
 mod flowed;
@@ -14,6 +16,7 @@ mod numeric;
 mod serial_types;
 mod singles;
 mod statements;
+mod style;
 mod targets;
 pub mod taint;
 mod typed;
@@ -49,6 +52,9 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(numeric::checks());
         all.extend(api::checks());
         all.extend(misc::checks());
+        all.extend(style::checks());
+        all.extend(bugs::checks());
+        all.extend(bugs_declared::checks());
         all.extend(modifiers::checks());
         all
     }

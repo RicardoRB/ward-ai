@@ -19,12 +19,17 @@ id = "ward:swift/unused-control-flow-label"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["labeled_statement"]
-text = '^(\w+):(?!.*(break|continue)\1(?![A-Za-z0-9_]))'
+shape = [
+  "(labeled_statement (statement_label _ ':') ..)",
+]
+not-shape = [
+  "(labeled_statement (statement_label $l ':') (^ (| (break_statement 'break' $l) (continue_statement 'continue' $l))))",
+]
 message = "control flow label is never used by break or continue"
 '''
 
@@ -33,7 +38,7 @@ id = "ward:swift/unused-closure-parameter"
 language = "swift"
 capability = "SCOPES"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "swift-unused-closure-parameter"
@@ -51,7 +56,13 @@ body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
 not-inside = ["code_block", "closure_expression"]
-text = '^(?!.*lazy)[^{]*=(?:(?!\{\s*(?:didSet|willSet)\b).)*self\.'
+shape = [
+  "(variable_declaration .. (^ (initializer '=' (^ (postfix_expression 'self' '.' _)))) ..)",
+]
+not-shape = [
+  "(variable_declaration (variable_declaration_head (^ 'lazy') ..) ..)",
+  "(variable_declaration .. (^ (postfix_expression 'didSet'|'willSet' trailing_closure)) ..)",
+]
 message = "self is used in a property initializer; make the property lazy"
 '''
 
@@ -66,7 +77,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
 not-inside = ["deinitializer_declaration"]
-text = '\.removeObserver\(self(?:\)|,\s*name:)'
+shape = [
+  "(postfix_expression (postfix_expression _ '.' #removeObserver) (function_call_argument_clause '(' (| 'self' (function_call_argument_list 'self' ',' (function_call_argument #name ':' ..) ..)) ..))",
+]
 message = "an object should only remove itself as an observer in deinit"
 '''
 
@@ -75,15 +88,23 @@ id = "ward:swift/unneeded-throws-rethrows"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["function_declaration"]
 not-modifiers = ["override"]
-ancestor-kinds = ["class_declaration", "struct_declaration", "enum_declaration", "actor_declaration", "extension_declaration"]
-not-ancestor-text = '^(?:(?!\bwhere\b)[^{<:]|<[^>]*>)*:'
-text = '^(?:@(?:(?!func)\w)++(?:\((?:[^()]|\([^()]*\))*\))?+\s*)*+[^{(@]*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)[^{>]*(throws|rethrows)(?![A-Za-z0-9_])[^{]*\{(?!.*(try|throw))'
+shape = [
+  "(function_declaration .. (function_signature .. 'throws'|'rethrows' ..) .. function_body)",
+]
+not-shape = [
+  "(^ 'try')",
+  "(^ 'throw')",
+]
+every-ancestor-not-shape = [
+  "(| (class_declaration|struct_declaration|actor_declaration|extension_declaration .. type_inheritance_clause ..) (enum_declaration (union_style_enum|raw_value_style_enum .. type_inheritance_clause ..)))",
+]
+every-ancestor-kinds = ["class_declaration", "struct_declaration", "enum_declaration", "actor_declaration", "extension_declaration"]
 message = "function is marked throws or rethrows but never throws"
 '''
 
@@ -97,6 +118,8 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["function_declaration"]
-text = '^functest\w*\(\)\{\}$'
+shape = [
+  "(function_declaration 'func' Identifier/^test\\w*$/ (parameter_clause '(' ')') (code_block '{' '}'))",
+]
 message = "empty test method should be removed or filled in"
 '''

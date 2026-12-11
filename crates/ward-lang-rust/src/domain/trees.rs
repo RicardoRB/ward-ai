@@ -52,6 +52,25 @@ pub fn leaf<'a>(node: &'a SyntaxNode, kind: &str) -> Option<&'a SyntaxNode> {
     node.children.iter().find_map(|child| leaf(child, kind))
 }
 
+/// How many leaves of `kind` below `node` spell `spelling`.
+#[must_use]
+pub fn count_tokens(node: &SyntaxNode, kind: &str, spelling: &str) -> usize {
+    let own = usize::from(is_token(node, kind) && text(node) == spelling);
+    own + node
+        .children
+        .iter()
+        .map(|child| count_tokens(child, kind, spelling))
+        .sum::<usize>()
+}
+
+/// Appends every leaf below `node` to `found`, in source order.
+pub fn leaves<'a>(node: &'a SyntaxNode, found: &mut Vec<&'a SyntaxNode>) {
+    if node.children.is_empty() {
+        found.push(node);
+    }
+    node.children.iter().for_each(|child| leaves(child, found));
+}
+
 /// The source text of the leaves under `node`, joined.
 #[must_use]
 pub fn text(node: &SyntaxNode) -> String {

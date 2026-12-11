@@ -18,7 +18,7 @@ use ward_analysis_api::domain::ir::{AnalysisLanguage, ControlFlowGraph, FileSumm
 use ward_analysis_api::domain::port::DependencySupport;
 use crate::domain::check::RelatedFile;
 use crate::domain::flow::RelatedGraphs;
-use crate::domain::flow::taint::{ComponentShared, FileShared, FileSurface, ProjectCalls, may_vouch};
+use crate::domain::flow::taint::{ComponentShared, FileShared, GraphCatalog, FileSurface, ProjectCalls, may_vouch};
 
 /// What one file gives the units that read it: the digest of its read surface for each language
 /// of those units, and whether a proof of its graphs reads whole bodies.
@@ -64,6 +64,8 @@ pub(super) struct Related {
     /// The files of each component (the closure of any of its files with that file), and its
     /// shared parts, built by the first of its files that is analysed.
     components: Vec<Members>,
+    /// What each graph holds that no file changes, read by every file around it.
+    catalog: Arc<GraphCatalog>,
 }
 
 /// The files of a dependency component and its shared parts, built once.
@@ -126,10 +128,13 @@ impl Related {
         );
         let language: BTreeMap<&str, AnalysisLanguage> = units.iter().map(|unit| (unit.path(), unit.language())).collect();
         let mut texts: BTreeMap<&str, String> = units.iter().map(|unit| (unit.path(), sha256(unit.text()))).collect();
+        let graphs: Vec<Vec<ControlFlowGraph>> = names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect();
+        let catalog = Arc::new(GraphCatalog::of(&graphs.concat()));
         Self {
+            catalog,
             texts: names.iter().map(|name| texts.remove(name.as_str())).collect(),
             languages: names.iter().map(|name| language.get(name.as_str()).copied()).collect(),
-            graphs: names.iter().map(|name| graphs.remove(name).unwrap_or_default()).collect(),
+            graphs,
             trees: names.iter().map(|name| trees.remove(name)).collect(),
             ids,
             names,
@@ -303,10 +308,11 @@ impl Related {
         let Some(&id) = self.ids.get(path) else {
             return (RelatedGraphs::default(), FileShared::default());
         };
-        if let Some(found) = self.in_component(id, own) {
+        if let Some((related, shared)) = self.in_component(id, own) {
+            let shared = shared.with_catalog(Arc::clone(&self.catalog));
             #[cfg(any(test, feature = "verify-shared"))]
-            found.1.verify(path, own, &found.0, &FileShared::default(), &RelatedGraphs::new(self.graphs_of(&self.closure[id as usize].ids())));
-            return found;
+            shared.verify(path, own, &related, &FileShared::default(), &RelatedGraphs::new(self.graphs_of(&self.closure[id as usize].ids())));
+            return (related, shared);
         }
         let closure = self.closure[id as usize].ids();
         let mut related = self.graphs_of(&closure);
@@ -314,7 +320,11 @@ impl Related {
             let around = self.dependents_around(path, &closure);
             related.extend(self.graphs_of(&around));
         }
-        (RelatedGraphs::new(related), FileShared::default())
+        let related = RelatedGraphs::new(related);
+        let shared = FileShared::default().with_catalog(Arc::clone(&self.catalog));
+        #[cfg(any(test, feature = "verify-shared"))]
+        shared.verify(path, own, &related, &FileShared::default(), &RelatedGraphs::new(related.iter().cloned().collect()));
+        (related, shared)
     }
 
     /// The component's graphs without the unit's own and the parts it shares, when the unit is in a

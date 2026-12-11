@@ -15,6 +15,7 @@ mod loops;
 mod lowering;
 mod names;
 mod params;
+pub mod project;
 mod query;
 mod regions;
 mod sites;

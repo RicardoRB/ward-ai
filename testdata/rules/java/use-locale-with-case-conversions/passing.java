@@ -3,3 +3,8 @@ class Names {
     return name.toLowerCase(java.util.Locale.ROOT);
   }
 }
+
+final class QuotedJavaUseLocaleWithCaseConversions {
+  // return name.toLowerCase();
+  private String quoted = "return name.toLowerCase();";
+}

@@ -4,6 +4,7 @@
 pub const SWIFT_RULE_FILES: &[(&str, &str)] = &[
     ("rules/duplication-swift.toml", include_str!("../../resources/rules/duplication-swift.toml")),
     ("rules/swift-structural.toml", include_str!("../../resources/rules/swift-structural.toml")),
+    ("rules/swift/checkstyle-more.toml", include_str!("../../resources/rules/swift/checkstyle-more.toml")),
     ("rules/swift/dead-code.toml", include_str!("../../resources/rules/swift/dead-code.toml")),
     ("rules/swift/declaration-order.toml", include_str!("../../resources/rules/swift/declaration-order.toml")),
     ("rules/swift/doc-style.toml", include_str!("../../resources/rules/swift/doc-style.toml")),
@@ -16,7 +17,11 @@ pub const SWIFT_RULE_FILES: &[(&str, &str)] = &[
     ("rules/swift/part-3.toml", include_str!("../../resources/rules/swift/part-3.toml")),
     ("rules/swift/performance.toml", include_str!("../../resources/rules/swift/performance.toml")),
     ("rules/swift/scope-style.toml", include_str!("../../resources/rules/swift/scope-style.toml")),
+    ("rules/swift/security-more.toml", include_str!("../../resources/rules/swift/security-more.toml")),
     ("rules/swift/security-taint.toml", include_str!("../../resources/rules/swift/security-taint.toml")),
     ("rules/swift/security.toml", include_str!("../../resources/rules/swift/security.toml")),
     ("rules/swift/style.toml", include_str!("../../resources/rules/swift/style.toml")),
+    ("rules/swift/swiftlint-more.toml", include_str!("../../resources/rules/swift/swiftlint-more.toml")),
+    ("rules/swift/tree-shapes-more.toml", include_str!("../../resources/rules/swift/tree-shapes-more.toml")),
+    ("rules/swift/tree-shapes.toml", include_str!("../../resources/rules/swift/tree-shapes.toml")),
 ];

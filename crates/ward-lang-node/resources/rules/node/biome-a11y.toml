@@ -10,7 +10,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["jsxAttribute"]
-text = '^accessKey(?:=|$)'
+shape = [
+  "(jsxAttribute #accessKey ..)",
+]
 message = "avoid the accessKey attribute; it conflicts with screen reader shortcuts"
 '''
 
@@ -48,10 +50,11 @@ severity = "ERROR"
 category = "accessibility"
 presets = ["standard", "strict"]
 body = '''
-# shortcut: an element whose name starts with blink or marquee and has attributes also matches, upgrade when the check can read the element name
 check = "forbidden-node"
 kinds = ["jsxOpeningElement", "jsxSelfClosingElement"]
-text = '^<(?:blink|marquee)(?:[>/]|[\w-]+=)'
+shape = [
+  "(| (jsxOpeningElement _ #blink|marquee ..) (jsxSelfClosingElement _ #blink|marquee ..))",
+]
 message = "avoid the blink and marquee elements; they distract the user"
 '''
 
@@ -65,7 +68,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["jsxAttribute"]
-text = '^accessKey(?:=|$)'
+shape = [
+  "(jsxAttribute #accessKey ..)",
+]
 message = "avoid the accessKey attribute; it conflicts with screen reader shortcuts"
 '''
 
@@ -103,10 +108,11 @@ severity = "ERROR"
 category = "accessibility"
 presets = ["standard", "strict"]
 body = '''
-# shortcut: an element whose name starts with blink or marquee and has attributes also matches, upgrade when the check can read the element name
 check = "forbidden-node"
 kinds = ["jsxOpeningElement", "jsxSelfClosingElement"]
-text = '^<(?:blink|marquee)(?:[>/]|[\w-]+=)'
+shape = [
+  "(| (jsxOpeningElement _ #blink|marquee ..) (jsxSelfClosingElement _ #blink|marquee ..))",
+]
 message = "avoid the blink and marquee elements; they distract the user"
 '''
 

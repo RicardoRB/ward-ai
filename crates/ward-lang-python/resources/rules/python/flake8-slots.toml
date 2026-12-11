@@ -10,7 +10,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classdef"]
-text = "^class\\w+\\(str\\)(?!.*__slots__)"
+shape = [
+  "(classdef 'class' _ '(' #str ')' ..)",
+]
+not-shape = [
+  "(^ #__slots__)",
+]
 message = "subclass of str without __slots__ gets a __dict__; declare __slots__"
 '''
 
@@ -24,7 +29,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classdef"]
-text = "^class\\w+\\(tuple\\)(?!.*__slots__)"
+shape = [
+  "(classdef 'class' _ '(' #tuple ')' ..)",
+]
+not-shape = [
+  "(^ #__slots__)",
+]
 message = "subclass of tuple without __slots__ gets a __dict__; declare __slots__"
 '''
 
@@ -38,6 +48,11 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classdef"]
-text = "^class\\w+\\(namedtuple\\((?!.*__slots__)"
+shape = [
+  "(classdef 'class' _ '(' (| (atom_expr #namedtuple (trailer '(' ..) ..) (arglist (atom_expr #namedtuple (trailer '(' ..) ..) ..)) ')' ..)",
+]
+not-shape = [
+  "(^ #__slots__)",
+]
 message = "subclass of namedtuple without __slots__ gets a __dict__; declare __slots__"
 '''

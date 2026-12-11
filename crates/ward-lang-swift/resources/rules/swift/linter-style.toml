@@ -23,7 +23,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
-text = '^[^{]*\{(?:nonmutating)?set[({]'
+shape = [
+  "(variable_declaration .. (getter_setter_block '{' setter_clause ..) ..)",
+]
 message = "the getter should come before the setter"
 '''
 
@@ -37,7 +39,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["if_statement", "while_statement", "guard_statement", "switch_statement"]
-text = '^(?:(?:if|while)\([^()]*+(?:\([^()]*\)[^()]*+)*+\)\{|switch\([^(),]*+(?:\([^()]*\)[^(),]*+)*+\)\{|guard\([^()]*+(?:\([^()]*\)[^()]*+)*+\)else\{)'
+shape = [
+  "(if_statement 'if' parenthesized_expression code_block ..)",
+  "(while_statement 'while' parenthesized_expression code_block)",
+  "(guard_statement 'guard' parenthesized_expression 'else' code_block)",
+  "(switch_statement 'switch' parenthesized_expression '{' ..)",
+]
 message = "condition should not be wrapped in parentheses"
 '''
 
@@ -51,7 +58,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["enum_case_pattern"]
-text = '\((?:let|var)?_\)$'
+shape = [
+  "(enum_case_pattern .. (tuple_pattern '(' (| #_ (value_binding_pattern 'let'|'var' #_)) ')'))",
+]
 message = "omit the argument of an enum case pattern that ignores it"
 '''
 
@@ -65,7 +74,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["function_type"]
-text = '^\(Void\)->'
+shape = [
+  "(function_type (function_type_argument_clause '(' #Void ')') ..)",
+]
 message = "prefer () -> over (Void) ->"
 '''
 
@@ -93,7 +104,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
-text = '^[^{]*\{get\{(?!.*\}(?:nonmutating|mutating)?set[({]).*\}\}$'
+shape = [
+  "(variable_declaration .. (getter_setter_block '{' (getter_clause 'get' code_block) '}'))",
+]
 message = "omit the get keyword of a read-only computed property"
 '''
 
@@ -107,7 +120,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
-text = '\?=nil$'
+shape = [
+  "(variable_declaration .. (pattern_initializer (pattern _ (type_annotation ':' (type_ _ '?'))) (initializer '=' 'nil')))",
+  "(variable_declaration .. (pattern_initializer_list .. (pattern_initializer (pattern _ (type_annotation ':' (type_ _ '?'))) (initializer '=' 'nil'))))",
+]
 message = "omit the nil initializer of an optional variable"
 '''
 
@@ -136,7 +152,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["tuple_type"]
 not-inside = ["union_style_enum_case"]
-text = '^\([^(),]+,[^(),]+,[^(),]+'
+shape = [
+  "(tuple_type '(' (tuple_type_element_list _ ',' (tuple_type_element_list _ ',' _)) ')')",
+]
 message = "tuple has more than two members; use a struct"
 '''
 
@@ -150,7 +168,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
-text = '\(\w+:\{[^{}]*\}\)\{'
+shape = [
+  "(postfix_expression (postfix_expression _ (function_call_argument_clause '(' (function_call_argument _ ':' closure_expression) ')')) trailing_closure)",
+]
 message = "trailing closure syntax should not be used when passing more than one closure"
 '''
 
@@ -179,7 +199,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["protocol_property_declaration"]
-text = '\{setget\}'
+shape = [
+  "(protocol_property_declaration .. (getter_setter_keyword_block '{' 'set' 'get' '}'))",
+]
 message = "a protocol property should declare get before set"
 '''
 
@@ -193,7 +215,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["constant_declaration"]
-text = '^let_='
+shape = [
+  "(constant_declaration 'let' (| (pattern_initializer #_ initializer) (pattern_initializer_list (pattern_initializer #_ initializer) ..)) ..)",
+]
 message = "discard the result with _ = instead of let _ ="
 '''
 
@@ -207,7 +231,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(\w+)=\1[-+*/]\w'
+shape = [
+  "(expression $a@chain (binary_expressions (binary_expression '=' $a@chain) (binary_expression '+'|'-'|'*'|'/' _) ..))",
+]
 message = "use the shorthand operator, for example +="
 '''
 
@@ -221,7 +247,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["optional_binding_condition"]
-text = '^(?:let|var)_='
+shape = [
+  "(optional_binding_condition 'let'|'var' #_ initializer)",
+]
 message = "use != nil instead of binding the value to _"
 '''
 
@@ -235,7 +263,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["function_result"]
-text = '^->\(\)$'
+shape = [
+  "(function_result (arrow_operator '-' '>') (tuple_type '(' ')'))",
+]
 message = "prefer -> Void over -> ()"
 '''
 
@@ -244,7 +274,7 @@ id = "ward:swift/identifier-name"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 body = '''
 skip-generated = true
 check = "identifier-pattern"

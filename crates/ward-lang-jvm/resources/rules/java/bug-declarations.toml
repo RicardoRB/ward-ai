@@ -1,0 +1,310 @@
+# Rules of the bug-pattern rows that the syntax tree or the type facts of one file decide, beyond
+# the calls of bug-calls.toml: literals and constructors, stray semicolons, jumps that end nothing,
+# types that implement contracts that exclude each other, constants, type parameters, and operands
+# whose types make an operator or an assignment unsafe. They are in the strict preset, as their rows
+# are. None of them matches the text of the code.
+
+[[rules]]
+id = "ward:java/big-decimal-literal-double"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "big-decimal-literal-double"
+message = "BigDecimal built from a floating point literal carries the error of the double; pass a string"
+'''
+
+[[rules]]
+id = "ward:java/boxed-primitive-constructor"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "boxed-primitive-constructor"
+message = "the constructor of a wrapper class always allocates and is deprecated; use valueOf"
+'''
+
+[[rules]]
+id = "ward:java/attempted-negative-zero"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "attempted-negative-zero"
+message = "an integer zero cannot be negative; write -0.0 for a negative floating point zero"
+'''
+
+[[rules]]
+id = "ward:java/floating-point-literal-precision"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "floating-point-literal-precision"
+message = "the literal has more digits than its type keeps; write the value that is stored"
+'''
+
+[[rules]]
+id = "ward:java/return-at-the-end-of-void-function"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "return-at-the-end-of-void-function"
+message = "this return ends the method anyway; remove it"
+'''
+
+[[rules]]
+id = "ward:java/redundant-control-flow"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "redundant-control-flow"
+message = "this continue ends the loop body anyway; remove it"
+'''
+
+[[rules]]
+id = "ward:java/empty-top-level-declaration"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "empty-top-level-declaration"
+message = "stray semicolon between the declarations of the file; remove it"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-semicolon"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "unnecessary-semicolon"
+message = "stray semicolon in a type body; remove it"
+'''
+
+[[rules]]
+id = "ward:java/comparable-and-comparator"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "comparable-and-comparator"
+message = "a type that is both a Comparable and a Comparator mixes two roles; separate them"
+'''
+
+[[rules]]
+id = "ward:java/iterable-and-iterator"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "iterable-and-iterator"
+message = "a type that is both an Iterable and an Iterator can be walked once; return a new iterator from iterator()"
+'''
+
+[[rules]]
+id = "ward:java/mutable-public-array"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "mutable-public-array"
+message = "a public static final array can be changed by any caller; expose an unmodifiable list or a copy"
+'''
+
+[[rules]]
+id = "ward:java/date-format-constant"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "date-format-constant"
+message = "a DateFormat is not safe to share between threads; create one for each use or use DateTimeFormatter"
+'''
+
+[[rules]]
+id = "ward:java/constant-field"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "constant-field"
+message = "the name is in constant case but the field is not static and final; rename it or make it a constant"
+'''
+
+[[rules]]
+id = "ward:java/inconsistent-capitalization"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "inconsistent-capitalization"
+message = "the parameter differs from a field of the class only in capitals; give it a distinct name"
+'''
+
+[[rules]]
+id = "ward:java/increment-in-for-loop-and-header"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "increment-in-for-loop-and-header"
+message = "the loop variable is changed in the body and in the loop header; change it in one place"
+'''
+
+[[rules]]
+id = "ward:java/type-parameter-unused-in-formals"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "type-parameter-unused-in-formals"
+message = "type parameter '{value}' appears only in the return type, so each caller picks an unchecked type; take a Class or a value that fixes it"
+'''
+
+[[rules]]
+id = "ward:java/unused-type-parameter"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "unused-type-parameter"
+message = "type parameter '{value}' is never used; remove it"
+'''
+
+[[rules]]
+id = "ward:java/bad-import"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "bad-import"
+message = "importing '{value}' alone says too little where it is used; import its owner and qualify the name"
+'''
+
+[[rules]]
+id = "ward:java/equals-using-hash-code"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "equals-using-hash-code"
+message = "equals compares hash codes, which can collide; compare the fields"
+'''
+
+[[rules]]
+id = "ward:java/short-circuit-boolean"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "short-circuit-boolean"
+message = "& or | on two booleans evaluates both sides; use && or ||"
+'''
+
+[[rules]]
+id = "ward:java/narrowing-compound-assignment"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "narrowing-compound-assignment"
+message = "the compound assignment cuts the wider result back to the type of the variable; cast it on purpose or widen the variable"
+'''
+
+[[rules]]
+id = "ward:java/lock-not-before-try"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "lock-not-before-try"
+message = "the lock is taken outside a try that releases it, so an exception in between keeps it held; start the try right after lock()"
+'''
+
+[[rules]]
+id = "ward:java/multi-variable-declaration"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "count"
+kinds = ["localVariableDeclaration", "fieldDeclaration"]
+counted = ["variableDeclarator"]
+not-inside = ["forInit"]
+skip = ["block", "classBody", "pattern"]
+max = 1
+message = "declaration of {value} variables; declare each variable in its own statement"
+'''
+
+[[rules]]
+id = "ward:java/multiple-top-level-classes"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "one-top-level-class"
+message = "file declares more than one top-level type; move '{value}' to its own file"
+'''
+
+[[rules]]
+id = "ward:java/protected-members-in-final-class"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "protected-in-final"
+message = "protected member in a final class; use private or package access"
+'''

@@ -25,6 +25,8 @@ category = "architecture"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^System\s*\.\s*(out|err|in)$'
+shape = [
+  "(expression #System '.' #out|err|in)",
+]
 message = "access to a standard stream; write through the logger or an injected port"
 '''

@@ -12,7 +12,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^assertEquals\((?!"|-?\d|true|false|null)[^,]*,(?:"[^"]*"|-?\d[\w.]*|true|false|null)\)$'
+shape = [
+  "(methodCall #assertEquals (arguments '(' (expressionList (! (| literal (expression '-' literal))) ',' (| literal (expression '-' literal))) ')'))",
+]
 message = "assertEquals passes a constant as the actual value; put the expected value first"
 '''
 
@@ -21,12 +23,14 @@ id = "ward:java/assignment-in-operand"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^(?:if|while)\((?:"(?:[^"\\]|\\.)*+"|\x27(?:[^\x27\\]|\\.)*+\x27|[^{};"\x27])*?(?:\w=[^=]|\w(?:\+\+|--)|(?:\+\+|--)\w)'
+shape = [
+  "(statement 'if'|'while' '(' (^ (| (expression _ '='|'+='|'-='|'*='|'/='|'&='|'|='|'^='|'>>='|'>>>='|'<<='|'%=' _) (expression _ '++'|'--') (expression '++'|'--' _))) ')' ..)",
+]
 message = "assignment or increment inside an if or while condition; move it out of the operand"
 '''
 
@@ -35,13 +39,22 @@ id = "ward:java/avoid-accessibility-alteration"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-parent-text = '^(?!this\.setAccessible\(|setAccessible\(|(?!(?:java\.lang\.reflect\.)?AccessibleObject\.)[A-Z][A-Z0-9_]*[a-z]\w*\.setAccessible\()'
-text = '^setAccessible\((?!false\))'
+shape = [
+  "(methodCall #setAccessible (arguments ..))",
+]
+not-shape = [
+  "(methodCall #setAccessible (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')'))",
+]
+not-parent-shape = [
+  "(expression 'this' '.' _)",
+  "(expression methodCall)",
+  "(expression (& IDENTIFIER/^[A-Z][A-Z0-9_]*[a-z]\\w*$/ (! #AccessibleObject)) '.' _)",
+]
 message = "setAccessible alters access to private members; avoid it or justify the use"
 '''
 
@@ -62,12 +75,14 @@ id = "ward:java/avoid-calling-finalize"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^finalize\(\)$'
+shape = [
+  "(methodCall #finalize (arguments '(' ')'))",
+]
 message = "finalize is called by the garbage collector and must not be invoked by application code"
 '''
 
@@ -81,7 +96,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:java\.math\.)?BigDecimal\((?:-?(?:\d*\.\d+|\d+\.\d*)|-?\d+[dDfF])(?:,[^()]*)?\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #BigDecimal) (createdName #java '.' #math '.' #BigDecimal)) (classCreatorRest (arguments '(' (expressionList (| floatLiteral (expression '-' floatLiteral)) ..) ')'))))",
+]
 message = "BigDecimal built from a double literal is inexact; pass a String instead"
 '''
 
@@ -95,7 +112,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '^0[0-9_]+[lL]?$'
+shape = [
+  "OCT_LITERAL",
+]
 message = "integer literal {value} is octal; write it in decimal"
 '''
 
@@ -109,7 +128,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:(\w+)==null&&\1\.|(\w+)!=null\|\|\2\.)'
+shape = [
+  "(expression (expression $x:IDENTIFIER '==' 'null') '&&' (^ (expression $x '.' ..)))",
+  "(expression (expression $x:IDENTIFIER '!=' 'null') '||' (^ (expression $x '.' ..)))",
+]
 message = "null check is broken: the dereference runs when the value is null, or never when it is not"
 '''
 
@@ -123,7 +145,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\([\w.]+(?:\[\])+\)[\w.]+\.toArray\(\)$'
+shape = [
+  "(expression '(' (typeType .. '[' ']') ')' (expression @chain '.' (methodCall #toArray (arguments '(' ')'))))",
+]
 message = "cast of toArray() without an argument throws ClassCastException; pass an array of the target type"
 '''
 
@@ -137,8 +161,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration .. #clone (formalParameters '(' ')') ..)",
+]
 not-modifiers = ["public"]
-text = '^[^({]*[^\W_]clone\(\)'
 message = "clone method must be public; Cloneable classes override Object.clone with a public method"
 '''
 
@@ -152,7 +178,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '(?s)^(?![^{]*extends)(?!.*Cloneable)(?=.*[^\W_]clone\(\))'
+shape = [
+  "(& (! (classDeclaration .. 'extends' ..)) (! (^ #Cloneable)) (^ (methodDeclaration .. #clone (formalParameters '(' ')') ..)))",
+]
 message = "class declares clone but does not implement Cloneable"
 '''
 
@@ -166,7 +194,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^(?:java\.lang\.)?Objectclone\(\)'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..))))) #clone (formalParameters '(' ')') ..)",
+]
 message = "clone returns Object; return the class type so callers need no cast"
 '''
 
@@ -180,7 +210,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:[\w.()]+\s*(?:==|!=)\s*(?:java\.lang\.)?(?:Double|Float)\.NaN|(?:java\.lang\.)?(?:Double|Float)\.NaN\s*(?:==|!=)\s*[\w.()]+)$'
+shape = [
+  "(expression _ '=='|'!=' (expression (| #Double|Float (expression (expression (expression #java) '.' #lang) '.' #Double|Float)) '.' #NaN))",
+  "(expression (expression (| #Double|Float (expression (expression (expression #java) '.' #lang) '.' #Double|Float)) '.' #NaN) '=='|'!=' _)",
+]
 message = "comparison with NaN is always unequal; use Double.isNaN or Float.isNaN"
 '''
 
@@ -189,12 +222,14 @@ id = "ward:java/do-not-call-garbage-collection-explicitly"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:(?:java\.lang\.)?System|Runtime\.getRuntime\(\))\.(?:gc|runFinalization)\(\)$'
+shape = [
+  "(expression (| (| #System (expression (expression (expression #java) '.' #lang) '.' #System)) (expression (expression #Runtime) '.' (methodCall #getRuntime (arguments '(' ')')))) '.' (methodCall #gc|runFinalization (arguments '(' ')')))",
+]
 message = "explicit garbage collection is not advised; let the JVM collect"
 '''
 
@@ -203,13 +238,15 @@ id = "ward:java/do-not-extend-java-lang-throwable"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeType"]
+shape = [
+  "(typeType (| (classOrInterfaceType (classType #Throwable ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Throwable ..))))",
+]
 parent = ["classDeclaration"]
-text = '^(java\.lang\.)?Throwable$'
 message = "class extends Throwable; extend Exception or RuntimeException instead"
 '''
 
@@ -223,7 +260,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '^"/sdcard'
+shape = [
+  "STRING_LITERAL/^\"\\/sdcard/",
+]
 message = "hard-coded /sdcard path; use Environment.getExternalStorageDirectory"
 '''
 
@@ -237,8 +276,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
+shape = [
+  "(statement 'throw' ..)",
+]
 inside = ["finallyBlock"]
-text = '^throw'
 message = "throw inside a finally block can mask other exceptions"
 '''
 
@@ -252,7 +293,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["forControl"]
-text = '^(?:final)?float\w+[=,;]'
+shape = [
+  "(forControl (forInit (localVariableDeclaration .. (typeType (primitiveType 'float')) (variableDeclarators ..))) ..)",
+]
 message = "loop index is a float; use double or int"
 '''
 
@@ -261,12 +304,14 @@ id = "ward:java/empty-finalizer"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^voidfinalize\(\)(?:throws[\w.,]+)?\{\}$'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid 'void') #finalize (formalParameters '(' ')') .. (methodBody (block '{' '}')))",
+]
 message = "empty finalize method serves no purpose; remove it"
 '''
 
@@ -280,7 +325,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.equals\(null\)$'
+shape = [
+  "(expression _ '.' (methodCall #equals (arguments '(' (expressionList 'null') ')')))",
+]
 message = "equals(null) is always false; compare with == null"
 '''
 
@@ -294,7 +341,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^voidfinalize\(\)(?:throws[\w.,]+)?\{(?!\})(?!(?s).*super\.finalize\(\);\}$)'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid 'void') #finalize (formalParameters '(' ')') .. (methodBody (block '{' (blockStatement ..) .. '}')))",
+]
+not-shape = [
+  "(methodDeclaration .. (methodBody (block '{' .. (blockStatement (statement (expression 'super' '.' (methodCall #finalize (arguments '(' ')'))) ';')) '}')))",
+]
 message = "finalize does not end by calling super.finalize"
 '''
 
@@ -303,12 +355,14 @@ id = "ward:java/finalize-only-calls-super-finalize"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^voidfinalize\(\)(?:throws[\w.,]+)?\{super\.finalize\(\);\}$'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid 'void') #finalize (formalParameters '(' ')') .. (methodBody (block '{' (blockStatement (statement (expression 'super' '.' (methodCall #finalize (arguments '(' ')'))) ';')) '}')))",
+]
 message = "finalize only calls super.finalize; remove it"
 '''
 
@@ -322,7 +376,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^[^({]*finalize\((?!\))'
+shape = [
+  "(methodDeclaration .. #finalize (formalParameters '(' _ .. ')') ..)",
+]
 message = "finalize with parameters is an overload, not the finalizer; rename it"
 '''
 
@@ -331,13 +387,15 @@ id = "ward:java/finalize-should-be-protected"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration (typeTypeOrVoid 'void') #finalize (formalParameters '(' ')') ..)",
+]
 not-modifiers = ["protected"]
-text = '^voidfinalize\(\)'
 message = "finalize should be protected, not public or package-private"
 '''
 
@@ -351,7 +409,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^([\w.]+)(?:=|&=|\|=|&|\|)\1$'
+shape = [
+  "(expression $x@chain '='|'&='|'|='|'&'|'|' $x)",
+]
 message = "idempotent operation has no effect; remove it"
 '''
 
@@ -364,7 +424,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^if\([^()]*+(?:\([^()]*\)[^()]*+)*+\)\{(.*)\}else\{\1\}$'
+shape = [
+  "(statement 'if' '(' _ ')' (statement $b:block) 'else' (statement $b:block))",
+]
 message = "if and else branches are identical; one of them is wrong or the statement is redundant"
 '''
 
@@ -378,7 +440,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new[\w.<>]+\([^()]*\)\.getClass\(\)$'
+shape = [
+  "(expression (expression 'new' (creator (createdName ..) (classCreatorRest (arguments ..)))) '.' (methodCall #getClass (arguments '(' ')')))",
+]
 message = "instance created only to call getClass; use the class literal"
 '''
 
@@ -392,7 +456,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^@(?:org\.junit\.jupiter\.api\.)?(?:ParameterizedTest|RepeatedTest|TestFactory|Test)(?:\([^()]*\))?(?:@[\w.]+(?:\([^()]*\))?)*private'
+shape = [
+  "(classBodyDeclaration (modifier (classOrInterfaceModifier (annotation '@' (| (qualifiedName #ParameterizedTest|RepeatedTest|TestFactory|Test) (qualifiedName #org '.' #junit '.' #jupiter '.' #api '.' #ParameterizedTest|RepeatedTest|TestFactory|Test)) ..))) .. (modifier (classOrInterfaceModifier 'private')) ..)",
+]
 message = "JUnit Jupiter test method is private and will not be run"
 '''
 
@@ -406,7 +472,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(?:public|protected|final)*void(?!setUp\(|tearDown\()(?i:setup|teardown)\(\)'
+shape = [
+  "(classBodyDeclaration (memberDeclaration (methodDeclaration (typeTypeOrVoid 'void') IDENTIFIER/^(?!setUp$|tearDown$)(?i:setup|teardown)$/ (formalParameters '(' ')') ..)))",
+  "(classBodyDeclaration (+ (modifier (classOrInterfaceModifier 'public'|'protected'|'final'))) (memberDeclaration (methodDeclaration (typeTypeOrVoid 'void') IDENTIFIER/^(?!setUp$|tearDown$)(?i:setup|teardown)$/ (formalParameters '(' ')') ..)))",
+]
 message = "misspelled JUnit 3 fixture method; it is not called as setUp or tearDown"
 '''
 
@@ -420,7 +489,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(?:(?![^({]*public)|(?![^({]*static))[^({]*suite\(\)'
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration .. #suite (formalParameters '(' ')') ..)))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'public')) .. (modifier (classOrInterfaceModifier 'static')) ..)",
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'static')) .. (modifier (classOrInterfaceModifier 'public')) ..)",
+]
 message = "JUnit suite method must be public and static"
 '''
 
@@ -429,12 +504,14 @@ id = "ward:java/long-literal-ending-with-lowercase-l"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '^(0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)l$'
+shape = [
+  "(literal DECIMAL_LITERAL|HEX_LITERAL/^(?:0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)l$/)",
+]
 message = "long literal {value} uses a lower-case l suffix that reads like the digit 1; use L"
 '''
 
@@ -448,7 +525,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(\w+)\.\w+\([^()]*\)(?:&&\1!=null|\|\|\1==null)'
+shape = [
+  "(expression (expression $a:IDENTIFIER '.' (methodCall _ (arguments ..))) '&&' (expression $a '!=' 'null'))",
+  "(expression (expression $a:IDENTIFIER '.' (methodCall _ (arguments ..))) '||' (expression $a '==' 'null'))",
+]
 message = "null check comes after the dereference; check for null first"
 '''
 
@@ -457,12 +537,17 @@ id = "ward:java/missing-serial-version-uid"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '(?s)^(?!.*serialVersionUID)class\w+[^{]*implements[^{]*Serializable'
+shape = [
+  "(classDeclaration .. 'implements' (typeList .. (typeType (| (classType (typeIdentifier #Serializable)) (classType (packageName #java '.' #io) '.' (typeIdentifier #Serializable)))) ..) ..)",
+]
+not-shape = [
+  "(^ #serialVersionUID)",
+]
 message = "Serializable class has no serialVersionUID field"
 '''
 
@@ -476,10 +561,17 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '(?s)^class(\w+)[^{]*\{(?=.*private\1\()(?!.*static)(?!.*(?<!private)\1\()'
+shape = [
+  "(classDeclaration 'class' $n .. (classBody '{' .. (classBodyDeclaration .. (modifier 'private') .. (constructorDeclaration $n ..)) .. '}'))",
+]
+not-shape = [
+  "(^ 'static')",
+  "(classDeclaration .. (classBody .. (& (classBodyDeclaration .. (constructorDeclaration ..)) (! (classBodyDeclaration .. (modifier 'private') ..))) ..))",
+]
+not-parent-shape = [
+  "(typeDeclaration .. (classOrInterfaceModifier (annotation '@' (qualifiedName .. IDENTIFIER/^(?:AllArgsConstructor|RequiredArgsConstructor|Data|Value|Builder|SuperBuilder|UtilityClass)$/) ..)) ..)",
+]
 parent = ["typeDeclaration"]
-# Lombok generates a public constructor, or makes the members static (@UtilityClass).
-not-parent-text = '^(?:@(?:\w+\.)*\w+(?:\([^()]*\))?)*?@(?:\w+\.)*(?:AllArgsConstructor|RequiredArgsConstructor|Data|Value|Builder|SuperBuilder|UtilityClass)(?=\(|@|public|private|protected|final|abstract|static|class|sealed|strictfp)'
 message = "class has only private constructors and no static member, so it can never be used"
 '''
 
@@ -488,7 +580,7 @@ id = "ward:java/more-than-one-logger"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "more-than-one-logger"
@@ -505,7 +597,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["switchBlockStatementGroup"]
-text = '[;{}:](?!case|default)\w+:'
+shape = [
+  "(switchBlockStatementGroup .. (^ (statement IDENTIFIER ':' _)) ..)",
+]
 message = "non-case label inside a switch is confusing; move the loop or branch out of the switch"
 '''
 
@@ -514,12 +608,14 @@ id = "ward:java/non-static-initializer"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^\{'
+shape = [
+  "(classBodyDeclaration block)",
+]
 message = "instance initializer runs before every constructor; move the code into the constructor"
 '''
 
@@ -528,7 +624,7 @@ id = "ward:java/null-assignment"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "null-assignment"
@@ -558,7 +654,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^[^({]*[^\W_]clone\(\)(?!(?s).*super\.clone\(\))'
+shape = [
+  "(methodDeclaration _ #clone (formalParameters '(' ')') ..)",
+]
+not-shape = [
+  "(^ (expression 'super' '.' (methodCall #clone ..)))",
+]
 message = "clone should be implemented with super.clone()"
 '''
 
@@ -568,12 +669,15 @@ language = "java"
 min-java-release = 8
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:(?:java\.util\.)?Calendar\.getInstance\(\)|new(?:java\.util\.)?GregorianCalendar\([^()]*\))$'
+shape = [
+  "(expression (| #Calendar (expression (expression #java '.' #util) '.' #Calendar)) '.' (methodCall #getInstance (arguments '(' ')')))",
+  "(expression 'new' (creator (| (createdName #GregorianCalendar) (createdName #java '.' #util '.' #GregorianCalendar)) (classCreatorRest (arguments ..))))",
+]
 message = "java.util.Calendar is mutable and error-prone; use java.time"
 '''
 
@@ -583,12 +687,15 @@ language = "java"
 min-java-release = 8
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeType", "expression"]
-text = '^(?:(?:java\.util\.)?Date|new(?:java\.util\.)?Date\([^()]*\))$'
+shape = [
+  "(typeType (| (classType (typeIdentifier #Date)) (classType (packageName #java '.' #util) '.' (typeIdentifier #Date))))",
+  "(expression 'new' (creator (| (createdName #Date) (createdName #java '.' #util '.' #Date)) (classCreatorRest (arguments ..))))",
+]
 message = "java.util.Date is mutable and error-prone; use java.time"
 '''
 
@@ -603,7 +710,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["statement"]
 inside = ["finallyBlock"]
-text = '^return'
+shape = [
+  "(statement 'return' ..)",
+]
 message = "return inside a finally block can discard exceptions"
 '''
 
@@ -617,7 +726,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:java\.text\.)?SimpleDateFormat\((?:[^,()]|\([^()]*\))*\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #SimpleDateFormat) (createdName #java '.' #text '.' #SimpleDateFormat)) (classCreatorRest (| (arguments '(' ')') (arguments '(' (expression ..) ')')))))",
+]
 message = "SimpleDateFormat without a Locale formats with the default locale"
 '''
 
@@ -631,7 +742,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^[^({]*getInstance\(\)\{returnnew'
+shape = [
+  "(methodDeclaration _ #getInstance (formalParameters '(' ')') (methodBody (block '{' (statement 'return' (expression 'new' ..) ';') ..)))",
+]
 message = "getInstance returns a new instance on every call; cache one instance"
 '''
 
@@ -645,7 +758,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(java\.lang\.)?StringBuffer\(\x27[^\x27]\x27\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #StringBuffer) (createdName #java '.' #lang '.' #StringBuffer)) (classCreatorRest (arguments '(' CHAR_LITERAL ')'))))",
+]
 message = "StringBuffer created from a char uses it as the capacity; pass a String"
 '''
 
@@ -683,7 +798,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '\\[4-7][0-7][0-9]'
+shape = [
+  "(literal STRING_LITERAL|CHAR_LITERAL|TEXT_BLOCK/\\\\[4-7][0-7][0-9]/)",
+]
 message = "octal escape followed by a digit is read as a shorter escape plus that digit"
 '''
 
@@ -692,12 +809,19 @@ id = "ward:java/test-class-without-test-cases"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '(?s)^(?!.*(?:@Test|@ArchTest|@ParameterizedTest|@RepeatedTest|@TestFactory|@Nested|voidtest\w*\())class(?:(?!extends|implements|permits)\w)*?(?:Test|Tests|TestCase)(?:<[^{]*>)?(?:extends(?![\w.]*?(?:Test|Tests|TestCase)(?:<|implements|\{))[^{]*)?(?:implements[^{]*)?\{'
+shape = [
+  "(classDeclaration 'class' IDENTIFIER/(?:Test|Tests|TestCase)$/ ..)",
+]
+not-shape = [
+  "(^ (annotation '@' (qualifiedName .. IDENTIFIER/^(?:Test|ArchTest|ParameterizedTest|RepeatedTest|TestFactory|Nested)$/) ..))",
+  "(^ (methodDeclaration 'void' IDENTIFIER/^test\\w*$/ ..))",
+  "(classDeclaration .. 'extends' (typeType (^ IDENTIFIER/(?:Test|Tests|TestCase)$/)) ..)",
+]
 message = "class named as a test has no test methods"
 '''
 
@@ -711,7 +835,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^if\((?:true|false)\)'
+shape = [
+  "(statement 'if' '(' BOOL_LITERAL ')' ..)",
+]
 message = "if condition is always true or always false"
 '''
 
@@ -725,7 +851,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^(?:assertTrue|assertFalse)\((?:true|false)(?:,.*)?\)$'
+shape = [
+  "(methodCall #assertTrue|assertFalse (| (arguments '(' BOOL_LITERAL ')') (arguments '(' (expressionList BOOL_LITERAL ',' ..) ')')))",
+]
 message = "assertion with a boolean literal always evaluates the same way"
 '''
 
@@ -739,7 +867,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.]+\.(?:toLowerCase|toUpperCase)\(\)\.equals\([^()]*\)$'
+shape = [
+  "(expression (expression @chain '.' (methodCall #toLowerCase|toUpperCase (arguments '(' ')'))) '.' (methodCall #equals (arguments ..)))",
+]
 message = "case conversion before equals; use equalsIgnoreCase"
 '''
 
@@ -753,7 +883,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:(?:java\.lang\.)?(?:Integer|Long|Short|Byte|Double|Float|Boolean|Character)\.valueOf\([^()]*\)|new(?:java\.lang\.)?(?:Integer|Long|Short|Byte|Double|Float|Boolean|Character)\([^()]*\))\.toString\(\)$'
+shape = [
+  "(expression (| (expression (| #Integer|Long|Short|Byte|Double|Float|Boolean|Character (expression (expression #java '.' #lang) '.' #Integer|Long|Short|Byte|Double|Float|Boolean|Character)) '.' (methodCall #valueOf (arguments ..))) (expression 'new' (creator (| (createdName #Integer|Long|Short|Byte|Double|Float|Boolean|Character) (createdName #java '.' #lang '.' #Integer|Long|Short|Byte|Double|Float|Boolean|Character)) (classCreatorRest (arguments ..))))) '.' (methodCall #toString (arguments '(' ')')))",
+]
 message = "temporary wrapper object only to convert a primitive to a String; use the static toString method"
 '''
 
@@ -767,7 +899,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(\w+)!=null&&[\w.]+\.equals\(\1\)$'
+shape = [
+  "(expression (expression $a:IDENTIFIER '!=' 'null') '&&' (expression @chain '.' (methodCall #equals (arguments '(' $a ')'))))",
+]
 message = "null-checked value is passed to another object equals; call equals on the checked value"
 '''
 
@@ -780,7 +914,10 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()]+(?:==|!=)"[^"]*"$|^"[^"]*"(?:==|!=)[\w.()]+$'
+shape = [
+  "(expression _ '=='|'!=' STRING_LITERAL)",
+  "(expression STRING_LITERAL '=='|'!=' _)",
+]
 message = "strings compared with == or !=; use equals"
 '''
 
@@ -794,7 +931,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^(?:toLowerCase|toUpperCase)\(\)$'
+shape = [
+  "(methodCall #toLowerCase|toUpperCase (arguments '(' ')'))",
+]
 message = "case conversion without a Locale depends on the default locale"
 '''
 
@@ -808,7 +947,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^getClassLoader\(\)$'
+shape = [
+  "(methodCall #getClassLoader (arguments '(' ')'))",
+]
 message = "getClassLoader may not work in J2EE; use Thread.currentThread().getContextClassLoader()"
 '''
 
@@ -817,7 +958,7 @@ id = "ward:java/avoid-literals-in-if-condition"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 options.ignore-magic-numbers = { type = "string-list" }
 body = '''
@@ -831,13 +972,15 @@ id = "ward:java/avoid-instanceof-checks-in-catch-clause"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
+shape = [
+  "(expression IDENTIFIER 'instanceof' (typeType (classOrInterfaceType (classType IDENTIFIER ..))))",
+]
 inside = ["catchClause"]
-text = '^\w+instanceof\w+$'
 message = "instanceof check in a catch clause; catch each exception type in its own clause"
 '''
 
@@ -846,12 +989,14 @@ id = "ward:java/avoid-multiple-unary-operators"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?!--|\+\+)(?:[!~][!~+-]|[+-][!~+-])'
+shape = [
+  "(expression '!'|'~'|'+'|'-' (expression '!'|'~'|'+'|'-'|'++'|'--' _))",
+]
 message = "multiple unary operators are confusing; simplify the expression"
 '''
 
@@ -860,7 +1005,7 @@ id = "ward:java/do-not-terminate-vm"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 body = '''
 check = "terminate-vm"
 message = "System.exit terminates the JVM; only the application entry point should do it"
@@ -871,7 +1016,7 @@ id = "ward:java/avoid-field-name-matching-type-name"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "member-named-after-class"
@@ -884,7 +1029,7 @@ id = "ward:java/method-with-same-name-as-enclosing-class"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "member-named-after-class"
@@ -909,7 +1054,7 @@ id = "ward:java/static-ejb-field-should-be-final"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "static-ejb-field"
@@ -921,7 +1066,7 @@ id = "ward:java/single-method-singleton"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "single-method-singleton"
@@ -1085,7 +1230,7 @@ id = "ward:java/proper-logger"
 language = "java"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "proper-logger"
@@ -1105,7 +1250,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["importDeclaration"]
-text = '^import(?:static)?(?:sun|jdk\.internal)\.'
+shape = [
+  "(importDeclaration .. (qualifiedName #sun '.' ..) ..)",
+  "(importDeclaration .. (qualifiedName #jdk '.' #internal '.' ..) ..)",
+]
 message = "do not import unsupported JDK API from sun.* or jdk.internal.*"
 '''
 

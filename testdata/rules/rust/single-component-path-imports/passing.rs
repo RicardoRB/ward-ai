@@ -12,3 +12,6 @@ mod aliased {
 }
 
 pub use bytes;
+
+// use std;
+pub const WARD_1032_IN_A_STRING: &str = r##"use std;"##;

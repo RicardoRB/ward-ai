@@ -49,3 +49,34 @@ class AnonymousParamShadow {
     return view.hashCode();
   }
 }
+
+class SiblingScopes {
+  private Runnable task;
+  private Object other;
+  private Object third;
+
+  void init(java.util.function.Supplier<Object> lookup, boolean flag, java.util.List<Object> items) {
+    try {
+      task = (Runnable) lookup.get();
+    } catch (final ClassCastException wrongType) {
+      final Object task = lookup.get();
+      throw new IllegalStateException("not a task: " + task);
+    }
+    if (flag) {
+      other = lookup.get();
+    } else {
+      Object other = lookup.get();
+      other.hashCode();
+    }
+    third = lookup.get();
+    for (Object third : items) {
+      third.hashCode();
+    }
+  }
+
+  void run() {
+    task.run();
+    other.hashCode();
+    third.hashCode();
+  }
+}

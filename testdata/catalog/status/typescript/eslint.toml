@@ -1,48 +1,46 @@
 # Status of the eslint rows in typescript: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-accessor-pairs = { status = "planned", issue = "#326" }
+accessor-pairs = "implemented"
 array-callback-return = "implemented"
-arrow-body-style = { status = "planned", issue = "#326" }
+arrow-body-style = "implemented"
 block-scoped-var = { status = "planned", issue = "#296" }
 capitalized-comments = { status = "planned", issue = "#296" }
-class-methods-use-this = { status = "planned", issue = "#326" }
-consistent-return = { status = "planned", issue = "#326" }
+class-methods-use-this = "implemented"
+consistent-return = "implemented"
 consistent-this = { status = "planned", issue = "#296" }
 constructor-super = "implemented"
-default-param-last = { status = "planned", issue = "#296" }
+default-param-last = "implemented"
 dot-notation = "implemented"
 eqeqeq = "implemented"
 for-direction = "implemented"
 func-name-matching = { status = "planned", issue = "#296" }
-func-names = { status = "planned", issue = "#296" }
-func-style = { status = "planned", issue = "#296" }
+func-names = "implemented"
+func-style = "implemented"
 getter-return = "implemented"
-grouped-accessor-pairs = { status = "planned", issue = "#296" }
-guard-for-in = { status = "planned", issue = "#326" }
-id-denylist = { status = "planned", issue = "#296" }
-id-length = { status = "planned", issue = "#296" }
-id-match = { status = "planned", issue = "#296" }
-init-declarations = { status = "planned", issue = "#296" }
-logical-assignment-operators = { status = "planned", issue = "#326" }
-max-classes-per-file = { status = "planned", issue = "#296" }
+grouped-accessor-pairs = "implemented"
+guard-for-in = "implemented"
+id-length = "implemented"
+init-declarations = "implemented"
+logical-assignment-operators = "implemented"
+max-classes-per-file = "implemented"
 max-nested-callbacks = { status = "planned", issue = "#296" }
 max-statements = { status = "planned", issue = "#296" }
-new-cap = { status = "planned", issue = "#296" }
+new-cap = "implemented"
 no-alert = "implemented"
 no-array-constructor = "implemented"
 no-async-promise-executor = "implemented"
-no-await-in-loop = { status = "planned", issue = "#326" }
-no-bitwise = { status = "planned", issue = "#296" }
+no-await-in-loop = "implemented"
+no-bitwise = "implemented"
 no-caller = "implemented"
 no-case-declarations = "implemented"
 no-class-assign = "implemented"
 no-compare-neg-zero = "implemented"
-no-console = { status = "planned", issue = "#326" }
+no-console = "implemented"
 no-const-assign = "implemented"
 no-constant-binary-expression = "implemented"
 no-constant-condition = "implemented"
 no-constructor-return = "implemented"
-no-continue = { status = "planned", issue = "#296" }
+no-continue = "implemented"
 no-control-regex = "implemented"
 no-debugger = "implemented"
 no-delete-var = "implemented"
@@ -52,22 +50,22 @@ no-dupe-class-members = "implemented"
 no-dupe-else-if = "implemented"
 no-dupe-keys = "implemented"
 no-duplicate-case = "implemented"
-no-duplicate-imports = { status = "planned", issue = "#326" }
+no-duplicate-imports = "implemented"
 no-else-return = "implemented"
 no-empty-character-class = "implemented"
-no-empty-function = { status = "planned", issue = "#296" }
+no-empty-function = "implemented"
 no-empty-pattern = "implemented"
 no-empty-static-block = "implemented"
-no-eq-null = { status = "planned", issue = "#296" }
+no-eq-null = "implemented"
 no-eval = "implemented"
 no-ex-assign = "implemented"
 no-extend-native = "implemented"
-no-extra-bind = { status = "planned", issue = "#326" }
+no-extra-bind = "implemented"
 no-extra-boolean-cast = "implemented"
 no-extra-label = "implemented"
 no-func-assign = "implemented"
 no-global-assign = "implemented"
-no-implicit-coercion = { status = "planned", issue = "#296" }
+no-implicit-coercion = "implemented"
 no-implicit-globals = { status = "planned", issue = "#326" }
 no-implied-eval = "implemented"
 no-import-assign = "implemented"
@@ -77,35 +75,31 @@ no-invalid-this = { status = "planned", issue = "#326" }
 no-irregular-whitespace = "implemented"
 no-iterator = "implemented"
 no-label-var = "implemented"
-no-labels = { status = "planned", issue = "#326" }
-no-lonely-if = { status = "planned", issue = "#296" }
+no-labels = "implemented"
+no-lonely-if = "implemented"
 no-loop-func = { status = "planned", issue = "#326" }
 no-loss-of-precision = "implemented"
 no-misleading-character-class = "implemented"
-no-multi-assign = { status = "planned", issue = "#296" }
-no-multi-str = { status = "planned", issue = "#296" }
-no-negated-condition = { status = "planned", issue = "#296" }
-no-nested-ternary = { status = "planned", issue = "#296" }
-no-new = { status = "planned", issue = "#326" }
+no-multi-assign = "implemented"
+no-multi-str = "implemented"
+no-negated-condition = "implemented"
+no-nested-ternary = "implemented"
+no-new = "implemented"
 no-new-func = "implemented"
 no-new-native-nonconstructor = "implemented"
 no-new-wrappers = "implemented"
 no-nonoctal-decimal-escape = "implemented"
 no-obj-calls = "implemented"
-no-object-constructor = { status = "planned", issue = "#326" }
+no-object-constructor = "implemented"
 no-octal = "not-applicable"
 no-octal-escape = "implemented"
-no-plusplus = { status = "planned", issue = "#296" }
-no-promise-executor-return = { status = "planned", issue = "#326" }
+no-plusplus = "implemented"
+no-promise-executor-return = "implemented"
 no-proto = "implemented"
 no-prototype-builtins = "implemented"
 no-redeclare = "implemented"
 no-regex-spaces = "implemented"
-no-restricted-exports = { status = "planned", issue = "#326" }
-no-restricted-globals = { status = "planned", issue = "#296" }
-no-restricted-properties = { status = "planned", issue = "#326" }
-no-restricted-syntax = { status = "planned", issue = "#326" }
-no-return-assign = { status = "planned", issue = "#326" }
+no-return-assign = "implemented"
 no-script-url = "implemented"
 no-self-assign = "implemented"
 no-self-compare = "implemented"
@@ -119,13 +113,13 @@ no-throw-literal = "implemented"
 no-unassigned-vars = "implemented"
 no-undef = "implemented"
 no-undef-init = "implemented"
-no-undefined = { status = "planned", issue = "#296" }
-no-underscore-dangle = { status = "planned", issue = "#296" }
+no-undefined = "implemented"
+no-underscore-dangle = "implemented"
 no-unexpected-multiline = "implemented"
 no-unmodified-loop-condition = { status = "planned", issue = "#326" }
 no-unneeded-ternary = "implemented"
 no-unreachable = "implemented"
-no-unreachable-loop = { status = "planned", issue = "#326" }
+no-unreachable-loop = "implemented"
 no-unsafe-finally = "implemented"
 no-unsafe-negation = "implemented"
 no-unsafe-optional-chaining = "implemented"
@@ -136,26 +130,26 @@ no-use-before-define = "implemented"
 no-useless-backreference = "implemented"
 no-useless-call = "implemented"
 no-useless-catch = "implemented"
-no-useless-computed-key = { status = "planned", issue = "#296" }
-no-useless-concat = { status = "planned", issue = "#296" }
+no-useless-computed-key = "implemented"
+no-useless-concat = "implemented"
 no-useless-constructor = "implemented"
 no-useless-escape = "implemented"
 no-useless-rename = "implemented"
-no-useless-return = { status = "planned", issue = "#296" }
-no-var = { status = "planned", issue = "#296" }
-no-void = { status = "planned", issue = "#296" }
+no-useless-return = "implemented"
+no-var = "implemented"
+no-void = "implemented"
 no-with = "implemented"
-object-shorthand = { status = "planned", issue = "#296" }
+object-shorthand = "implemented"
 one-var = { status = "planned", issue = "#296" }
-operator-assignment = { status = "planned", issue = "#296" }
+operator-assignment = "implemented"
 prefer-arrow-callback = "implemented"
 prefer-const = "implemented"
-prefer-destructuring = { status = "planned", issue = "#296" }
+prefer-destructuring = "implemented"
 prefer-exponentiation-operator = "implemented"
-prefer-named-capture-group = { status = "planned", issue = "#326" }
+prefer-named-capture-group = "implemented"
 prefer-numeric-literals = "implemented"
 prefer-object-has-own = "implemented"
-prefer-object-spread = { status = "planned", issue = "#296" }
+prefer-object-spread = "implemented"
 prefer-promise-reject-errors = "implemented"
 prefer-regex-literals = "implemented"
 prefer-rest-params = "implemented"
@@ -165,7 +159,7 @@ preserve-caught-error = "implemented"
 radix = "implemented"
 require-atomic-updates = { status = "planned", issue = "#326" }
 require-await = "implemented"
-require-unicode-regexp = { status = "planned", issue = "#296" }
+require-unicode-regexp = "implemented"
 require-yield = "implemented"
 sort-keys = { status = "planned", issue = "#296" }
 sort-vars = { status = "planned", issue = "#296" }
@@ -174,4 +168,4 @@ symbol-description = "implemented"
 use-isnan = "implemented"
 valid-typeof = "implemented"
 vars-on-top = { status = "planned", issue = "#296" }
-yoda = { status = "planned", issue = "#296" }
+yoda = "implemented"

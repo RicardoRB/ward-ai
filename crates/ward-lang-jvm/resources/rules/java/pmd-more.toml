@@ -1,0 +1,110 @@
+# PMD rows of the code style and documentation groups that read names, sizes and comments of one
+# file. They are in the strict preset, as their rows are.
+
+[[rules]]
+id = "ward:java/short-variable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["fieldDeclaration", "localVariableDeclaration", "formalParameter"]
+not-inside = ["forInit", "lambdaExpression"]
+name = "identifier"
+skip = ["annotation", "typeType"]
+pattern = "[\\w$]{3,}"
+message = "variable name '{value}' is too short; use at least three characters"
+'''
+
+[[rules]]
+id = "ward:java/long-variable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["fieldDeclaration", "localVariableDeclaration", "formalParameter"]
+name = "identifier"
+skip = ["annotation", "typeType"]
+pattern = "[\\w$]{1,17}"
+message = "variable name '{value}' is too long; use at most seventeen characters"
+'''
+
+[[rules]]
+id = "ward:java/short-method-name"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["methodDeclaration"]
+name = "identifier"
+skip = ["annotation", "typeType", "typeTypeOrVoid"]
+pattern = "[\\w$]{3,}"
+message = "method name '{value}' is too short; use at least three characters"
+'''
+
+[[rules]]
+id = "ward:java/comment-content"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = "(?i)\\b(idiot|jerk)\\b"
+message = "comment holds a term that is not allowed; reword it"
+'''
+
+[[rules]]
+id = "ward:java/comment-size"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = "\\A(?:[^\\n]*\\n){6,}|[^\\n]{81,}"
+message = "comment is longer than six lines or has a line over eighty characters"
+'''
+
+[[rules]]
+id = "ward:java/uncommented-empty-constructor"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "uncommented-empty-body"
+owner = "constructorDeclaration"
+message = "constructor body is empty and has no comment; say why it is empty"
+'''
+
+[[rules]]
+id = "ward:java/uncommented-empty-method-body"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "uncommented-empty-body"
+owner = "methodDeclaration"
+message = "method body is empty and has no comment; say why it is empty"
+'''

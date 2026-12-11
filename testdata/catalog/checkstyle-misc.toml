@@ -2,7 +2,7 @@
 
 [[rule]]
 name = "array-type-style"
-not-applicable = { typescript = "C-style array declarators such as a[] after the name do not exist in JavaScript or TypeScript", javascript = "C-style array declarators such as a[] after the name do not exist in JavaScript or TypeScript", python = "Java array declaration syntax; Python has no array declarations", swift = "Swift has one array syntax, [Element], so there is no C-style declarator to flag" }
+not-applicable = { kotlin = "Kotlin has one array type syntax, Array<T>, and no C-style brackets after a name", typescript = "C-style array declarators such as a[] after the name do not exist in JavaScript or TypeScript", javascript = "C-style array declarators such as a[] after the name do not exist in JavaScript or TypeScript", python = "Java array declaration syntax; Python has no array declarations", swift = "Swift has one array syntax, [Element], so there is no C-style declarator to flag" }
 typescript-eslint = ["array-type"]
 checkstyle = ["ArrayTypeStyle"]
 
@@ -22,7 +22,7 @@ checkstyle = ["DescendantToken"]
 name = "final-parameters"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java final parameters; Python has no final modifier" }
+not-applicable = { kotlin = "Kotlin parameters are always read-only", python = "Java final parameters; Python has no final modifier", swift = "Swift function parameters are constants; there is no final modifier to require" }
 pmd = ["MethodArgumentCouldBeFinal"]
 checkstyle = ["FinalParameters"]
 
@@ -93,5 +93,5 @@ checkstyle = ["UncommentedMain"]
 
 [[rule]]
 name = "upper-ell"
-not-applicable = { typescript = "JavaScript and TypeScript have no long-literal L suffix; it belongs to Java and Kotlin", javascript = "JavaScript and TypeScript have no long-literal L suffix; it belongs to Java and Kotlin", python = "Java long literal suffix; Python 3 has no long literal suffix", swift = "Swift integer literals have no long suffix" }
+not-applicable = { kotlin = "Kotlin accepts only an upper case L as the long suffix and rejects a lower case one at compile time", typescript = "JavaScript and TypeScript have no long-literal L suffix; it belongs to Java and Kotlin", javascript = "JavaScript and TypeScript have no long-literal L suffix; it belongs to Java and Kotlin", python = "Java long literal suffix; Python 3 has no long literal suffix", swift = "Swift integer literals have no long suffix" }
 checkstyle = ["UpperEll"]

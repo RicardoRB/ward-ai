@@ -5,3 +5,8 @@ final class Box {
     return value < other;
   }
 }
+
+final class QuotedJavaSaLocalSelfComparison {
+  // return value < value;
+  private String quoted = "return value < value;";
+}

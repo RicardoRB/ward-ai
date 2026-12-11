@@ -21,3 +21,8 @@ final class Holder {
 final class Names extends ArrayList<String> {
   private static final long serialVersionUID = 1L;
 }
+
+final class QuotedJavaLooseCoupling {
+  // ArrayList<String> names;
+  private String quoted = "ArrayList<String> names;";
+}

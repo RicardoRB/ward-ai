@@ -12,7 +12,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["raise_stmt"]
 # The leaf text has no whitespace between tokens (SyntaxWalk.text).
-text = '^raise(?:builtins\.)?(?:Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|LookupError|AttributeError|ArithmeticError|AssertionError|NotImplementedError|StopIteration|ImportError|ModuleNotFoundError|NameError|OverflowError|ZeroDivisionError|RecursionError|FloatingPointError|EOFError|MemoryError|BufferError|ReferenceError|SystemError)\((?:\x27[^\x27]*[%{][^\x27]*\x27|\x22[^\x22]*[%{][^\x22]*\x22),'
+shape = [
+  "(raise_stmt 'raise' (atom_expr #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|LookupError|AttributeError|ArithmeticError|AssertionError|NotImplementedError|StopIteration|ImportError|ModuleNotFoundError|NameError|OverflowError|ZeroDivisionError|RecursionError|FloatingPointError|EOFError|MemoryError|BufferError|ReferenceError|SystemError (trailer '(' (arglist STRING/^[bB]?(?:'[^']*[%{][^']*'|\"[^\"]*[%{][^\"]*\")$/ ',' ..) ')')))",
+  "(raise_stmt 'raise' (atom_expr #builtins (trailer '.' #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|LookupError|AttributeError|ArithmeticError|AssertionError|NotImplementedError|StopIteration|ImportError|ModuleNotFoundError|NameError|OverflowError|ZeroDivisionError|RecursionError|FloatingPointError|EOFError|MemoryError|BufferError|ReferenceError|SystemError) (trailer '(' (arglist STRING/^[bB]?(?:'[^']*[%{][^']*'|\"[^\"]*[%{][^\"]*\")$/ ',' ..) ')')))",
+]
 message = "exception arguments suggest string formatting was intended; format the message instead"
 '''
 
@@ -21,12 +24,16 @@ id = "ward:python/redefined-builtin"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt", "tfpdef"]
-text = '^(?:abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip)(?:\s*=(?!=)|\s*:|\s*$)'
+shape = [
+  "(expr_stmt #abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip '=' ..)",
+  "(expr_stmt #abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip annassign)",
+  "(tfpdef #abs|aiter|all|anext|any|ascii|bin|bool|breakpoint|bytearray|bytes|callable|chr|classmethod|compile|complex|delattr|dict|dir|divmod|enumerate|eval|exec|filter|float|format|frozenset|getattr|globals|hasattr|hash|help|hex|id|input|int|isinstance|issubclass|iter|len|list|locals|map|max|memoryview|min|next|object|oct|open|ord|pow|print|property|range|repr|reversed|round|set|setattr|slice|sorted|staticmethod|str|sum|super|tuple|type|vars|zip ..)",
+]
 # A class attribute such as help hides no built-in: it is reached as an attribute.
 not-parent-path = "simple_stmt>simple_stmts>stmt>block>classdef"
 message = "{value} redefines a built-in name"
@@ -37,7 +44,7 @@ id = "ward:python/redundant-u-string-prefix"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
@@ -57,7 +64,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^self\.assert(?:True|False)\(\s*(?:True|False|None|-?\d[\d_.]*|\x27[^\x27]*\x27|\x22[^\x22]*\x22)\s*[,)]'
+shape = [
+  "(atom_expr #self (trailer '.' #assertTrue|assertFalse) (trailer '(' (| (| NUMBER 'None' 'True' 'False' (expr '-' NUMBER)) (arglist (| NUMBER 'None' 'True' 'False' (expr '-' NUMBER)) ',' ..) (arglist STRING ',' ..)) ')'))",
+  "(atom_expr #self (trailer '.' #assertTrue|assertFalse) (trailer '(' STRING ')'))",
+]
 message = "assertion on a constant value always has the same result"
 '''
 
@@ -78,12 +88,15 @@ id = "ward:python/simplifiable-if-expression"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["test"]
-text = '^(?:Trueif.+elseFalse|Falseif.+elseTrue)$'
+shape = [
+  "(test 'True' 'if' _ 'else' 'False')",
+  "(test 'False' 'if' _ 'else' 'True')",
+]
 message = "the if expression can be replaced with the boolean test"
 '''
 
@@ -138,12 +151,14 @@ id = "ward:python/super-with-arguments"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^super\(\s*\w+\s*,\s*(?:self|cls)\s*\)'
+shape = [
+  "(atom_expr #super (trailer '(' (arglist NAME ',' #self|cls) ')') ..)",
+]
 message = "super() takes no arguments on Python 3"
 '''
 
@@ -156,7 +171,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^(?![\w.]+\()[^=]*\*[\w.]+[^=]*,[^=]*\*[\w.]+[^=]*=(?!=)'
+shape = [
+  "(expr_stmt (testlist_star_expr star_expr .. star_expr ..) '=' ..)",
+]
 message = "more than one starred expression in an assignment target"
 '''
 
@@ -170,7 +187,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^[^=]*=\s*[^=,()\[\]{}]+,\s*$'
+shape = [
+  "(expr_stmt _ '=' (testlist_star_expr _ ','))",
+]
 message = "trailing comma makes a tuple; add parentheses to show it"
 '''
 
@@ -196,7 +215,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expr"]
-text = '^(?:\x27|\x22)[^\x27\x22]*(?<!%)(?:%%)*%(?:\x27|\x22)\s*%'
+shape = [
+  "(expr STRING/^[\"'][^\"']*(?<!%)(?:%%)*%[\"']$/ '%' ..)",
+]
 message = "format string ends in the middle of a conversion specifier"
 '''
 
@@ -222,7 +243,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["dictorsetmaker"]
-text = '^(?:\[|\{)'
+shape = [
+  "(dictorsetmaker (atom '['|'{' ..) ..)",
+]
 message = "an unhashable list or dict is used as a dict key or set member"
 '''
 
@@ -236,7 +259,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^[^=:]*,[^=:]*=\s*(?:-?\d[\d_.]*|None|True|False)\s*$'
+shape = [
+  "(expr_stmt (testlist_star_expr _ ',' ..) '=' (| NUMBER 'None' 'True' 'False' (expr '-' NUMBER)))",
+]
 message = "unpacking a value that is not a sequence"
 '''
 
@@ -250,7 +275,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^(?:None|True|False|-?\d[\d_.]*)\s*\['
+shape = [
+  "(atom_expr NUMBER|'None'|'True'|'False' (trailer '[' ..) ..)",
+]
 message = "a literal value is subscripted and cannot be subscripted"
 '''
 
@@ -264,7 +291,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^(?:None|True|False|-?\d[\d_.]*|\x27[^\x27]*\x27|\x22[^\x22]*\x22)\s*\[[^\]]*\]\s*=(?!=)'
+shape = [
+  "(expr_stmt (atom_expr NUMBER|STRING|'None'|'True'|'False' (trailer '[' ..) ..) '=' ..)",
+]
 message = "a literal value does not support item assignment"
 '''
 
@@ -278,7 +307,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["del_stmt"]
-text = '^del(?:None|True|False|-?\d[\d_.]*|\x27[^\x27]*\x27|\x22[^\x22]*\x22)\['
+shape = [
+  "(del_stmt 'del' (atom_expr NUMBER|STRING|'None'|'True'|'False' (trailer '[' ..) ..))",
+]
 message = "a literal value does not support item deletion"
 '''
 
@@ -294,7 +325,9 @@ check = "forbidden-node"
 kinds = ["comparison"]
 with-child = ["comp_op"]
 # shortcut: leaf text has no spaces, so an identifier ending in 'in' before a literal also matches; upgrade with token kinds
-text = 'in(?:None|True|False|-?\d[\d_.]*)$'
+shape = [
+  "(comparison .. (| (comp_op 'in') (comp_op 'not' 'in')) (| NUMBER 'None' 'True' 'False' (expr '-' NUMBER)))",
+]
 message = "a literal number or None does not support the membership test"
 '''
 
@@ -303,7 +336,7 @@ id = "ward:python/use-yield-from"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "ancestor-check"
@@ -326,7 +359,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["if_stmt", "test>'if'"]
 # shortcut: the node text has no spaces, so a name that ends in "if" before a constant and "else" also matches
-text = '^if(?:None|True|False|-?\d[\d_.]*|\x27[^\x27]*\x27|\x22[^\x22]*\x22):|^(?!if(?![A-Za-z0-9_]))[\s\S]*?if(?:None|True|False|-?\d[\d_.]*)else'
+shape = [
+  "(if_stmt 'if' (| NUMBER STRING 'None' 'True' 'False') ':' ..)",
+  "(test _ 'if' (| NUMBER STRING 'None' 'True' 'False') 'else' _)",
+]
 message = "conditional statement with a constant test"
 '''
 
@@ -404,7 +440,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^[^=]*=\*[\w.]+$'
+shape = [
+  "(expr_stmt _ '=' star_expr)",
+]
 message = "starred expression used as the whole value of an assignment"
 '''
 
@@ -477,7 +515,7 @@ id = "ward:python/useless-parent-delegation"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "method-body"
@@ -503,7 +541,7 @@ id = "ward:python/unused-argument"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "unused-name"
@@ -529,7 +567,7 @@ id = "ward:python/unnecessary-pass"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "statement-list"
@@ -542,7 +580,7 @@ id = "ward:python/unnecessary-ellipsis"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "statement-list"
@@ -555,7 +593,7 @@ id = "ward:python/simplifiable-condition"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "simplifiable-condition"
@@ -567,7 +605,7 @@ id = "ward:python/reimported"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "reimported"
@@ -579,7 +617,7 @@ id = "ward:python/too-many-instance-attributes"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 options.max = { type = "integer", min = 0 }
 body = '''
@@ -594,7 +632,7 @@ id = "ward:python/too-many-ancestors"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 options.max = { type = "integer", min = 0 }
 body = '''
@@ -609,7 +647,7 @@ id = "ward:python/too-few-public-methods"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 options.min = { type = "integer", min = 0 }
 body = '''
@@ -674,7 +712,7 @@ id = "ward:python/shadowed-import"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "shadowed-import"

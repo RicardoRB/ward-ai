@@ -6,3 +6,5 @@ class Point(NamedTuple):
     y: int
 
 Dynamic = collections.namedtuple("Dynamic", fields)
+# Point = collections.namedtuple("Point", ["x", "y"])
+_quoted = 'Point = collections.namedtuple("Point", ["x", "y"])'

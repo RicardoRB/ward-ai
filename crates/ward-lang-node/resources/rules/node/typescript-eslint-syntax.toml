@@ -19,11 +19,13 @@ id = "ward:typescript/no-wrapper-object-types"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["typeReference"]
-text = '^(Boolean|Number|String|Symbol|BigInt|Object)(<.*)?$'
+shape = [
+  "(typeReference #Boolean|Number|String|Symbol|BigInt|Object ..)",
+]
 message = "do not use a wrapper object type; use the primitive type instead"
 '''
 
@@ -32,12 +34,14 @@ id = "ward:typescript/no-unsafe-function-type"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeReference"]
-text = '^Function(<.*)?$'
+shape = [
+  "(typeReference #Function ..)",
+]
 message = "do not use the Function type; declare the signature of the function"
 '''
 
@@ -51,7 +55,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeParameter"]
-text = '^[A-Za-z_$][A-Za-z0-9_$]*extends(any|unknown)$'
+shape = [
+  "(typeParameter _ (constraint 'extends' (| 'any' #unknown)))",
+]
 message = "constraining a type parameter to any or unknown is unnecessary"
 '''
 
@@ -60,7 +66,7 @@ id = "ward:typescript/no-extra-non-null-assertion"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "node-no-extra-non-null-assertion"
@@ -176,7 +182,7 @@ id = "ward:typescript/ban-ts-comment"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 options.minimum-description-length = { type = "integer", min = 0 }
 options.ts-check = { type = "string" }

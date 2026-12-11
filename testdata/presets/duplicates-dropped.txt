@@ -19,12 +19,14 @@ ward:java/dp-create-classloader-inside-do-privileged | ward:java/ban-class-loade
 ward:java/e-sync-empty-sync | ward:java/avoid-synchronized-statement
 ward:java/ei-expose-rep | ward:java/method-returns-internal-array
 ward:java/ei-expose-rep2 | ward:java/array-is-stored-directly
+ward:java/empty-catch | ward:java/empty-catch-block
 ward:java/equals-na-n | ward:java/comparison-with-na-n
 ward:java/fe-test-if-equal-to-not-a-number | ward:java/comparison-with-na-n
 ward:java/fi-empty | ward:java/empty-finalizer
 ward:java/fi-missing-super-call | ward:java/finalize-does-not-call-super-finalize
 ward:java/fi-useless | ward:java/finalize-only-calls-super-finalize
 ward:java/field-declarations-should-be-at-start-of-class | ward:java/declaration-order
+ward:java/finalize | ward:java/no-finalizer
 ward:java/hide-utility-class-constructor | ward:java/instantiable-utility-class
 ward:java/identical-conditional-branches | ward:java/db-duplicate-branches
 ward:java/identifier-name | ward:java/google-method-name
@@ -40,6 +42,7 @@ ward:java/long-literal-lower-case-suffix | ward:java/long-literal-ending-with-lo
 ward:java/magic-number | ward:java/avoid-literals-in-if-condition
 ward:java/member-name | ward:java/google-non-constant-field-name
 ward:java/method-name | ward:java/google-method-name
+ward:java/missing-default | ward:java/missing-switch-default
 ward:java/missing-deprecated | ward:java/dep-ann
 ward:java/need-braces | ward:java/control-statement-braces
 ward:java/nested-if-depth | ward:java/avoid-deeply-nested-if-stmts
@@ -70,6 +73,7 @@ ward:java/sf-switch-no-default | ward:java/missing-switch-default
 ward:java/ss-should-be-static | ward:java/final-field-could-be-static
 ward:java/super-clone | ward:java/no-clone
 ward:java/super-finalize | ward:java/no-finalizer
+ward:java/switch-default | ward:java/default-label-not-last-in-switch
 ward:java/throws-method-throws-clause-basic-exception | ward:java/signature-declare-throws-exception
 ward:java/throws-method-throws-runtimeexception | ward:java/throws-method-throws-clause-throwable
 ward:java/type-name-mismatch | ward:java/class-name

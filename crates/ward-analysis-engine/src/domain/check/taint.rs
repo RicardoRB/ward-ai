@@ -10,7 +10,7 @@ use crate::domain::flow::taint::{FileSurface, ProjectSummaries, TaintSpec, run_v
 use std::hash::Hasher;
 use std::sync::OnceLock;
 use crate::domain::rule::RuleMatch;
-use ward_analysis_api::domain::ir::{Confidence, ControlFlowGraph, SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, Confidence, ControlFlowGraph, SourceUnit, SyntaxNode};
 
 const SOURCE: &str = "{source}";
 const SINK: &str = "{sink}";
@@ -109,6 +109,7 @@ impl RuleCheck for TaintCheck {
                 confidence: Some(finding.confidence()),
                 assumptions: finding.assumptions,
                 path: finding.path,
+                certainty: Certainty::High,
             })
             .collect();
         found.sort_by_key(|found| found.span.map_or(0, |span| span.start_offset()));

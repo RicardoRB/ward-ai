@@ -1,0 +1,123 @@
+# Redirects of C# code, written for Ward from the ASP.NET Core ControllerBase, HttpResponse and RedirectResult
+# documentation: a redirect sends the browser to the address that the code names, so an address that comes from a request
+# turns the site into a link to any other site. LocalRedirect checks that the address is local and is not a sink.
+
+[[sinks]]
+kind = "call"
+name = "Redirect"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "RedirectPermanent"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "RedirectPreserveMethod"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "RedirectPermanentPreserveMethod"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "RedirectResult"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "short"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "double"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "decimal"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "byte"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "bool"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "Guid"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt32"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt64"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt16"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDouble"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDecimal"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToBoolean"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToByte"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "Guid"

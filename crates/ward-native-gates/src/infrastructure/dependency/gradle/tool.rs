@@ -110,9 +110,15 @@ fn listing(output: &Path) -> std::io::Result<Vec<String>> {
     files.iter().map(std::fs::read_to_string).collect()
 }
 
+/// The file a module's dependencies are declared in: its own build script, else (a subproject
+/// configured from the root through `project(':name') { ... }`) the root build script, else the
+/// root settings script.
 fn build_file(root: &Path, module: &str) -> String {
-    let script = modules::build_script(&modules::dir(root, module)).unwrap_or("settings.gradle");
-    modules::join(module, script)
+    if let Some(script) = modules::build_script(&modules::dir(root, module)) {
+        return modules::join(module, script);
+    }
+    let found = modules::build_script(root).into_iter().chain(["settings.gradle.kts", "settings.gradle"]).find(|name| root.join(name).is_file());
+    found.unwrap_or("build.gradle").to_owned()
 }
 
 #[cfg(test)]
@@ -204,10 +210,30 @@ mod tests {
 
     #[test]
     fn the_declaring_file_is_the_build_script_or_the_settings() {
-        let project = project("files", &[("app/build.gradle.kts", "")]);
+        let project = project("files", &[("app/build.gradle.kts", ""), ("settings.gradle", "")]);
         let (app, root) = (build_file(&project.root, "app"), build_file(&project.root, ""));
         let _ = fs::remove_dir_all(&project.root);
         assert_eq!((app.as_str(), root.as_str()), ("app/build.gradle.kts", "settings.gradle"));
+    }
+
+    #[test]
+    fn a_subproject_without_a_build_script_is_declared_in_the_root_file_that_exists() {
+        let with_script = project("nobuild", &[("build.gradle", "project(':core') {}"), ("settings.gradle", "include 'core'"), ("core/src/Main.java", "")]);
+        let settings_only = project("settingsonly", &[("settings.gradle.kts", "include(\"core\")")]);
+        let (core, nested) = (build_file(&with_script.root, "core"), build_file(&settings_only.root, "core"));
+        let _ = (fs::remove_dir_all(&with_script.root), fs::remove_dir_all(&settings_only.root));
+        assert_eq!((core.as_str(), nested.as_str()), ("build.gradle", "settings.gradle.kts"));
+    }
+
+    #[test]
+    fn the_findings_of_a_subproject_without_a_build_script_point_at_an_existing_file() {
+        let project = project("subfiles", &[("build.gradle", "project(':core') {}"), ("settings.gradle", "include 'core'")]);
+        let text = "# path=core\nEDGE\truntimeClasspath\t-\tg:a:1\n";
+        let inventory = tsv::read("p", &[text.to_owned()], &|module| build_file(&project.root, module)).unwrap();
+        let dependency = &inventory.modules[0].dependencies[0];
+        let exists = project.root.join(&dependency.source).is_file() && project.root.join(&dependency.declared_in).is_file();
+        let _ = fs::remove_dir_all(&project.root);
+        assert!(exists, "{} / {}", dependency.source, dependency.declared_in);
     }
 
     #[test]

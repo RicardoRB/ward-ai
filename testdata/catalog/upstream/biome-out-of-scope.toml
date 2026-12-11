@@ -109,3 +109,10 @@ rules = [
   "useVueValidVText",
   "useVueVapor",
 ]
+
+[[group]]
+reason = "the rule reports only the names, patterns or syntax that the project lists in its own configuration and has no default list, so it has nothing to report without that list"
+rules = [
+  "noRestrictedGlobals",
+  "noRestrictedTypes",
+]

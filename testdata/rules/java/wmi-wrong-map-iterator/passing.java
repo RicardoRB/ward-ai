@@ -7,3 +7,8 @@ final class Sample {
     return total;
   }
 }
+
+final class QuotedJavaWmiWrongMapIterator {
+  // for (String key : map.keySet()) {
+  private String quoted = "for (String key : map.keySet()) {";
+}

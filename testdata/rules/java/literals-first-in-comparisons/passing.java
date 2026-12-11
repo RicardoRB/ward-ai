@@ -3,3 +3,8 @@ final class Mode {
     return "fast".equals(mode);
   }
 }
+
+final class QuotedJavaLiteralsFirstInComparisons {
+  // return mode.equals("fast");
+  private String quoted = "return mode.equals(\"fast\");";
+}

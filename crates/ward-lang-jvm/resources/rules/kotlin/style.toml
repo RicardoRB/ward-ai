@@ -16,7 +16,15 @@ body = '''
 check = "forbidden-node"
 kinds = ["functionDeclaration"]
 not-inside = ["classBody"]
-text = '^(?:@\w+)*(?:(?:private|internal|public|protected|final|inline|external|suspend)\s*)*fun\s*(?:<[^>]*>\s*)?(?:[\w.<>?]+\.)?\w+\s*\([^)]*\)\s*(?::\s*[^={]+?)?\s*(?:=\s*(?:"[^"$\\]*"|-?\d[\w.]*|true|false|null)|\{\s*return\s*(?:"[^"$\\]*"|-?\d[\w.]*|true|false|null)\s*\})\s*$'
+shape = [
+  "(functionDeclaration .. 'fun' .. (functionBody '=' (| IntegerLiteral RealLiteral HexLiteral BooleanLiteral 'null' stringLiteral (prefixUnaryExpression '-' (| IntegerLiteral RealLiteral HexLiteral)))))",
+  "(functionDeclaration .. 'fun' .. (block '{' (| (jumpExpression 'return' (| IntegerLiteral RealLiteral HexLiteral BooleanLiteral 'null' stringLiteral (prefixUnaryExpression '-' (| IntegerLiteral RealLiteral HexLiteral)))) (statements .. (jumpExpression 'return' (| IntegerLiteral RealLiteral HexLiteral BooleanLiteral 'null' stringLiteral (prefixUnaryExpression '-' (| IntegerLiteral RealLiteral HexLiteral)))) ..)) '}'))",
+]
+not-shape = [
+  "(functionDeclaration (| (| 'override' 'operator' 'infix' 'tailrec' 'open' 'abstract' 'actual' 'expect') (functionModifierList .. (| 'override' 'operator' 'infix' 'tailrec' 'open' 'abstract' 'actual' 'expect') ..)) ..)",
+  "(functionDeclaration .. (block '{' (statements .. statement .. statement ..) '}'))",
+  "(functionDeclaration .. (^ (| LineStrRef LineStrEscapedChar lineStringExpression)) ..)",
+]
 message = "function returns a constant; declare a constant instead"
 '''
 
@@ -31,7 +39,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
 # shortcut: a call with a receiver only; a bare equals(null) is not reported.
-text = '^(?!return|throw)[^={};]*?\.equals\s*\(\s*null\s*\)'
+shape = [
+  "(postfixUnaryExpression .. (postfixUnaryOperation '.' (postfixUnaryExpression #equals (valueArguments '(' 'null' RPAREN))) ..)",
+]
 message = "equals is called with null; compare with == null instead"
 '''
 
@@ -45,7 +55,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["functionLiteral"]
-text = '^\{\s*(?:it\s*(?::[^->,]*)?|(?:[^->,]+,\s*)+it\s*(?::[^->,]*)?(?:,[^->]*)?)->'
+shape = [
+  "(functionLiteral '{' #it '->' ..)",
+  "(functionLiteral '{' (variableDeclaration #it ':' _) '->' ..)",
+  "(functionLiteral '{' (lambdaParameters _ ',' .. (| #it (variableDeclaration #it ':' _)) ..) '->' ..)",
+]
 message = "lambda declares 'it' as its parameter name; omit the parameter declaration"
 '''
 
@@ -59,7 +73,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["simpleUserType"]
-text = '^Void$'
+shape = [
+  "(simpleUserType #Void)",
+]
 message = "'Void' should be replaced with 'Unit'"
 '''
 
@@ -113,7 +129,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["objectLiteral"]
-text = '^object\s*:\s*(?:Runnable|Callable|Comparator|ThreadFactory|Supplier|Consumer|Predicate|Function)\b[^{]*\{\s*override\s*fun\s*\w+\s*\([^)]*\)[^{]*\{(?![^{}]*this)[^{}]*\}\s*\}$'
+shape = [
+  "(objectLiteral 'object' ':' (| #Runnable|Callable|Comparator|ThreadFactory|Supplier|Consumer|Predicate|Function (simpleUserType #Runnable|Callable|Comparator|ThreadFactory|Supplier|Consumer|Predicate|Function ..)) (classBody '{' .. (| (functionDeclaration 'override' 'fun' _ (functionValueParameters ..) .. (block ..)) (classMemberDeclaration (functionDeclaration 'override' 'fun' _ (functionValueParameters ..) .. (block ..)) ..)) .. '}'))",
+]
+not-shape = [
+  "(objectLiteral .. (^ 'this') ..)",
+  "(objectLiteral .. (classBody .. (| classMemberDeclaration functionDeclaration propertyDeclaration) .. (| classMemberDeclaration functionDeclaration propertyDeclaration) ..) ..)",
+]
 message = "object literal implements a single abstract method and can be a lambda"
 '''
 
@@ -128,7 +150,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?:@\w+)*(?:(?:public|private|protected|internal)\s*)?abstract\s*interface'
+shape = [
+  "(classDeclaration .. 'abstract' 'interface' ..)",
+  "(classDeclaration (modifierList .. 'abstract' ..) 'interface' ..)",
+]
 message = "the abstract modifier on this interface is unnecessary"
 '''
 
@@ -143,7 +168,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
-text = '^(?!\w*(?:[Mm]ap|entries))\w+\.map\{\s*(?:it|(\w+)\s*->\s*\1)\s*\}$'
+shape = [
+  "(postfixUnaryExpression simpleIdentifier (postfixUnaryOperation '.' (postfixUnaryExpression #map (functionLiteral '{' #it '}'))))",
+  "(postfixUnaryExpression simpleIdentifier (postfixUnaryOperation '.' (postfixUnaryExpression #map (functionLiteral '{' $a '->' $a '}'))))",
+]
+not-shape = [
+  "(postfixUnaryExpression simpleIdentifier/(?:[Mm]ap|entries)/ ..)",
+]
 message = "this 'map' call returns its elements unchanged and can be removed"
 '''
 
@@ -157,7 +188,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["ifExpression"]
-text = '^if\s*\(\s*(\w+)\s*(?:is\s*[^)]+\)\s*\{?\s*\1\s*\}?\s*else\s*\{?\s*null|!is\s*[^)]+\)\s*\{?\s*null\s*\}?\s*else\s*\{?\s*\1)\s*\}?$'
+shape = [
+  "(ifExpression 'if' '(' (namedInfix $x 'is' _) RPAREN (| $x (block '{' $x '}')) 'else' (| 'null' (block '{' 'null' '}')))",
+  "(ifExpression 'if' '(' (namedInfix $x NOT_IS _) RPAREN (| 'null' (block '{' 'null' '}')) 'else' (| $x (block '{' $x '}')))",
+]
 message = "this cast should be replaced with a safe cast: as?"
 '''
 
@@ -173,7 +207,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration", "objectDeclaration"]
-text = '^(?![\s\S]*serialVersionUID)(?:@\w+(?:\([^)]*\))?\s*)*(?:(?:public|private|protected|internal|data|open|abstract|sealed|final|inner|enum|annotation|value|inline|companion)\s*)*(?:class|object)[^{]*:[^{]*Serializable'
+shape = [
+  "(classDeclaration .. 'class' .. ':' (^ #Serializable) ..)",
+  "(objectDeclaration .. ':' (^ #Serializable) ..)",
+]
+not-shape = [
+  "(| (classDeclaration .. (^ #serialVersionUID) ..) (objectDeclaration .. (^ #serialVersionUID) ..))",
+]
 message = "class implements Serializable and should define a private constant serialVersionUID"
 '''
 
@@ -189,7 +229,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?:@\w+)*(?:(?:public|private|protected|internal)\s*)?abstract\s*class\s*\w+\s*(?:\(\s*\))?\s*\{(?![\s\S]*abstract\s*(?:fun|val|var|class))[\s\S]*\}$'
+shape = [
+  "(classDeclaration 'abstract' 'class' _ (classBody ..))",
+  "(classDeclaration (modifierList .. 'abstract' ..) 'class' _ (classBody ..))",
+]
+not-shape = [
+  "(classDeclaration .. (classBody .. (^ 'abstract') ..))",
+]
 message = "abstract class has no abstract member and can be a concrete class or an interface"
 '''
 
@@ -217,7 +263,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
-text = '\.filter\s*\{[^{}]*\}\s*\.(?:size|count\s*\(\s*\)|isEmpty\s*\(\s*\)|isNotEmpty\s*\(\s*\))$'
+shape = [
+  "(postfixUnaryExpression _ (postfixUnaryOperation '.' (postfixUnaryExpression #filter (functionLiteral ..) (postfixUnaryOperation '.' (| #size (postfixUnaryExpression #count|isEmpty|isNotEmpty (valueArguments '(' RPAREN)))))))",
+]
 message = "filter followed by a count or emptiness check can be replaced by count, any or none"
 '''
 
@@ -231,7 +279,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration", "objectDeclaration"]
-text = '^[^{]*[:,]\s*(?:Any|Object)\(\)'
+shape = [
+  "(classDeclaration .. ':' (^ (constructorInvocation #Any|Object (valueArguments '(' RPAREN))) ..)",
+  "(objectDeclaration .. ':' (^ (constructorInvocation #Any|Object (valueArguments '(' RPAREN))) ..)",
+]
 message = "unnecessary inheritance of Any or Object"
 '''
 
@@ -246,7 +297,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["equalityComparison"]
-text = '\.(?:find|firstOrNull|lastOrNull)\s*(?:\{[^{}]*\}|\([^()]*\))?\s*[!=]=\s*null'
+shape = [
+  "(equalityComparison (postfixUnaryExpression _ (postfixUnaryOperation '.' (postfixUnaryExpression #find|firstOrNull|lastOrNull _))) '!='|'==' 'null')",
+  "(equalityComparison (postfixUnaryExpression _ (postfixUnaryOperation '.' (postfixUnaryExpression _ (postfixUnaryOperation '.' (postfixUnaryExpression #find|firstOrNull|lastOrNull _))))) '!='|'==' 'null')",
+  "(equalityComparison (postfixUnaryExpression _ (postfixUnaryOperation '.' (postfixUnaryExpression _ (postfixUnaryOperation '.' (postfixUnaryExpression _ (postfixUnaryOperation '.' (postfixUnaryExpression #find|firstOrNull|lastOrNull _))))))) '!='|'==' 'null')",
+]
 message = "use any or none instead of find compared with null"
 '''
 
@@ -261,7 +316,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["valueArgument"]
 inside = ["annotation", "unescapedAnnotation"]
-text = '^(?:\w+\s*=\s*)?\w*arrayOf\s*\('
+shape = [
+  "(valueArgument (postfixUnaryExpression simpleIdentifier/^\\w*arrayOf$/ (valueArguments '(' ..)))",
+  "(valueArgument _ '=' (postfixUnaryExpression simpleIdentifier/^\\w*arrayOf$/ (valueArguments '(' ..)))",
+]
 message = "use an array literal [...] instead of arrayOf in an annotation"
 '''
 
@@ -275,7 +333,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
-text = '\bcheck\s*\(\s*[\w.]+\s*!=\s*null\s*\)'
+shape = [
+  "(postfixUnaryExpression #check (valueArguments '(' (equalityComparison (| simpleIdentifier (postfixUnaryExpression simpleIdentifier (postfixUnaryOperation '.' ..))) '!=' 'null') RPAREN))",
+]
 message = "use checkNotNull instead of check with a not-null condition"
 '''
 
@@ -289,7 +349,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["jumpExpression"]
-text = '^throw\s*IllegalStateException\s*\(\s*(?:"[^"]*"\s*)?\)$'
+shape = [
+  "(jumpExpression 'throw' (postfixUnaryExpression #IllegalStateException (valueArguments '(' RPAREN)))",
+  "(jumpExpression 'throw' (postfixUnaryExpression #IllegalStateException (valueArguments '(' (valueArgument stringLiteral) RPAREN)))",
+]
 message = "use error instead of throwing IllegalStateException"
 '''
 
@@ -303,7 +366,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["disjunction"]
-text = '^(\w+)\s*==\s*null\s*\|\|\s*\1\s*\.\s*(?:isEmpty\s*\(\s*\)|size\s*==\s*0|length\s*==\s*0)$'
+shape = [
+  "(disjunction (equalityComparison $x '==' 'null') '||' (| (postfixUnaryExpression $x (postfixUnaryOperation '.' (postfixUnaryExpression #isEmpty (valueArguments '(' RPAREN)))) (equalityComparison (postfixUnaryExpression $x (postfixUnaryOperation '.' #size|length)) '==' IntegerLiteral/^0$/)))",
+]
 message = "null check followed by an emptiness check can be replaced by isNullOrEmpty()"
 '''
 
@@ -317,7 +382,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["elvisExpression"]
-text = '\?:\s*(?:(?:emptyList|emptySet|emptyMap|emptySequence|listOf|setOf|mapOf|sequenceOf|arrayOf)\s*\(\s*\)|"")$'
+shape = [
+  "(elvisExpression _ '?:' (| (postfixUnaryExpression #emptyList|emptySet|emptyMap|emptySequence|listOf|setOf|mapOf|sequenceOf|arrayOf (valueArguments '(' RPAREN)) (lineStringLiteral QUOTE_OPEN '\"')))",
+]
 message = "elvis operator with an empty value can be replaced by orEmpty()"
 '''
 
@@ -331,7 +398,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
-text = '\brequire\s*\(\s*[\w.]+\s*!=\s*null\s*\)'
+shape = [
+  "(postfixUnaryExpression #require (valueArguments '(' (equalityComparison (| simpleIdentifier (postfixUnaryExpression simpleIdentifier (postfixUnaryOperation '.' ..))) '!=' 'null') RPAREN))",
+]
 message = "use requireNotNull instead of require with a not-null condition"
 '''
 
@@ -346,7 +415,14 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["ifExpression"]
-text = '^if\s*\((?:[^()]|\([^()]*\))*+\)\s*(?:\{\s*)?throw\s*IllegalArgumentException\s*\(\s*(?:"[^"]*"\s*)?\)\s*(?:\}\s*)?$'
+shape = [
+  "(ifExpression 'if' '(' _ RPAREN (jumpExpression 'throw' (postfixUnaryExpression #IllegalArgumentException (| (valueArguments '(' RPAREN) (valueArguments '(' (valueArgument stringLiteral) RPAREN)))))",
+  "(ifExpression 'if' '(' _ RPAREN (block '{' (jumpExpression 'throw' (postfixUnaryExpression #IllegalArgumentException (| (valueArguments '(' RPAREN) (valueArguments '(' (valueArgument stringLiteral) RPAREN)))) '}'))",
+  "(ifExpression 'if' '(' _ RPAREN (block '{' (statements .. (jumpExpression 'throw' (postfixUnaryExpression #IllegalArgumentException (| (valueArguments '(' RPAREN) (valueArguments '(' (valueArgument stringLiteral) RPAREN)))) ..) '}'))",
+]
+not-shape = [
+  "(ifExpression .. (block '{' (statements .. statement .. statement ..) '}'))",
+]
 message = "use require instead of throwing IllegalArgumentException in an if"
 '''
 
@@ -471,7 +547,16 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
-text = '^(?:(?:"[^"]*"|(?:listOf|emptyList|setOf|mapOf|mutableListOf|mutableSetOf|mutableMapOf|sequenceOf|arrayOf|emptySequence|emptySet|emptyMap)\([^()]*\)|[A-Z]\w*\([^()]*\))\.(?:orEmpty|isNullOrEmpty|isNullOrBlank)\(\)|listOfNotNull\((?:(?:"[^"]*"|-?\d+(?:\.\d+)?|true|false)(?:,(?:"[^"]*"|-?\d+(?:\.\d+)?|true|false))*)?\)$)'
+shape = [
+  "(postfixUnaryExpression stringLiteral (postfixUnaryOperation '.' (postfixUnaryExpression #orEmpty|isNullOrEmpty|isNullOrBlank (valueArguments '(' RPAREN))))",
+  "(postfixUnaryExpression #listOf|emptyList|setOf|mapOf|mutableListOf|mutableSetOf|mutableMapOf|sequenceOf|arrayOf|emptySequence|emptySet|emptyMap (valueArguments '(' ..) (postfixUnaryOperation '.' (postfixUnaryExpression #orEmpty|isNullOrEmpty|isNullOrBlank (valueArguments '(' RPAREN))))",
+  "(postfixUnaryExpression simpleIdentifier/^[A-Z]\\w*$/ (valueArguments '(' ..) (postfixUnaryOperation '.' (postfixUnaryExpression #orEmpty|isNullOrEmpty|isNullOrBlank (valueArguments '(' RPAREN))))",
+  "(postfixUnaryExpression #listOfNotNull (valueArguments '(' .. RPAREN))",
+]
+not-shape = [
+  "(postfixUnaryExpression #listOfNotNull (valueArguments .. (^ (| simpleIdentifier 'null')) ..))",
+]
+
 message = "call on a non-null receiver is useless; remove it"
 '''
 

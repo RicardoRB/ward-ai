@@ -7,3 +7,8 @@ class Roles {
 
   void grant() {}
 }
+
+final class QuotedJavaUnnecessaryCaseChange {
+  // if (name.toLowerCase().equals("admin")) {
+  private String quoted = "if (name.toLowerCase().equals(\"admin\")) {";
+}

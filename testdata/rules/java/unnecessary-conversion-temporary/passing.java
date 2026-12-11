@@ -3,3 +3,8 @@ class Labels {
     return Integer.toString(count);
   }
 }
+
+final class QuotedJavaUnnecessaryConversionTemporary {
+  // return Integer.valueOf(count).toString();
+  private String quoted = "return Integer.valueOf(count).toString();";
+}

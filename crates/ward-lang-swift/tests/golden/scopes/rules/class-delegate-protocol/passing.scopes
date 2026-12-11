@@ -2,7 +2,9 @@ module
   class FooDelegate @1:10
   class BarDelegate @2:10
   class Speaker @3:10
+  constant ward1032_0 @5:5
   class @1:1 open
   class @2:1 open
   class @3:1 open
 references
+  5:5 ward1032_0 write -> module constant ward1032_0 @5:5

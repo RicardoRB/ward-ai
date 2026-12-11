@@ -7,3 +7,8 @@ final class Check {
     return new StringBuilder().append(name).toString();
   }
 }
+
+final class QuotedJavaUcUselessObjectStack {
+  // new ArrayList<String>().add(name);
+  private String quoted = "new ArrayList<String>().add(name);";
+}

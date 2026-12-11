@@ -11,3 +11,8 @@ interface NoAndroidInSight {
 
   static void second() {}
 }
+
+final class QuotedJavaStaticOrDefaultInterfaceMethod {
+  // default void first() {}
+  private String quoted = "default void first() {}";
+}

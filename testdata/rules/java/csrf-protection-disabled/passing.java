@@ -35,4 +35,6 @@ class Security {
             .sessionCreationPolicy(SessionCreationPolicy.STATELESS).and();
     return configured;
   }
+  String wardText64 = "http.csrf().disable()";
+  // http.csrf().disable();
 }

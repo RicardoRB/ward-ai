@@ -4,3 +4,8 @@ class Registry implements Cloneable {
   public Registry() {
   }
 }
+
+final class QuotedJavaSingSingletonImplementsCloneable {
+  // class Registry implements Cloneable {
+  private String quoted = "class Registry implements Cloneable {";
+}

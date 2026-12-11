@@ -4,12 +4,13 @@ use super::local::LocalMethod;
 use super::shared::{ExternalIndex, FileShared, Reused};
 use super::member_lookups::Lookups;
 use super::spec::TaintSpec;
-use super::summary::{ProjectSummaries, summarized};
+use super::catalog::{GraphCatalog, Quick};
+use super::summary::{ProjectSummaries, summarized, summarized_shared};
 use super::unfollowed::{Declared, Unfollowed};
 use super::{analysis, fields};
 use super::{bound_getters, dispatched, guarded_calls, typed_calls};
 use crate::domain::flow::RelatedGraphs;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{HashSet, BTreeMap, BTreeSet};
 use std::ops::Range;
 use ward_analysis_api::domain::ir::{
     Confidence, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep,
@@ -165,7 +166,10 @@ fn prepare_shared(
     if methods.is_empty() {
         return (own, spec.clone());
     }
-    let effective = summarized(spec, &methods, &own, project, Some(&reused));
+    let effective = match project {
+        Some(project) => summarized_shared(spec, &methods, &own, project, Some(&reused)),
+        None => summarized(spec, &methods, &own, None, Some(&reused)),
+    };
     (own, effective)
 }
 
@@ -181,9 +185,8 @@ fn verify_preparation(
     prepared: &(Vec<ControlFlowGraph>, TaintSpec),
 ) {
     let alone = prepare_alone(graphs, related, project, declared, members);
-    let entries = |spec: &TaintSpec| format!("{:?}", (&spec.sources, &spec.sinks, &spec.sanitizers, &spec.propagators));
     assert!(
-        alone.0 == prepared.0 && entries(&alone.1) == entries(&prepared.1),
+        alone.0 == prepared.0 && alone.1.dump() == prepared.1.dump(),
         "shared taint part `reached method facts` changed the preparation of a file for one rule"
     );
 }
@@ -224,9 +227,9 @@ fn prepare_alone(
 pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpec) -> BTreeMap<String, (LocalMethod, Option<super::summary::MethodSummary>)> {
     let bound = bound_getters::types_of(graphs.iter());
     let spec = &bound_getters::extended(declared, || &bound);
-    let methods = reach_through(&ExternalIndex::of(graphs.iter()), |at| &graphs[at], &(0..0), &call_keys(graphs), &[]);
+    let methods = reach_through(&ExternalIndex::of(graphs.iter(), None), |at| &graphs[at], &(0..0), &call_keys(graphs), &[], None);
     let related = RelatedGraphs::new(graphs.to_vec());
-    let (_, methods) = marked(&[], &related, &Declared::of(graphs.iter()), methods, spec, true, &Reading::Project);
+    let (_, methods) = marked(&[], &related, &Declared::of(graphs.iter(), None), methods, spec, true, &Reading::Project);
     let summaries = super::summary::computed(spec, &methods, None, None);
     methods
         .into_iter()
@@ -316,31 +319,36 @@ pub(super) fn reach_through<'g>(
     skipped: &Range<usize>,
     called: &BTreeSet<String>,
     own: &[ControlFlowGraph],
+    catalog: Option<&GraphCatalog>,
 ) -> BTreeMap<String, LocalMethod> {
     let mut found: BTreeMap<String, LocalMethod> = BTreeMap::new();
-    let mut pending: BTreeSet<String> = called.clone();
-    let mut visited: BTreeSet<String> = BTreeSet::new();
+    let mut pending: Vec<String> = called.iter().cloned().collect();
+    let mut visited: HashSet<String, Quick> = HashSet::default();
     let own_keys: BTreeSet<String> = own
         .iter()
         .filter_map(LocalMethod::signature)
         .map(|signature| signature.name_key())
         .collect();
-    while let Some(name) = pending.pop_first() {
+    while let Some(name) = pending.pop() {
         if !visited.insert(name.clone()) {
             continue;
         }
         for key in index.named(&name) {
-            if found.contains_key(key) || own_keys.contains(key) {
+            if found.contains_key(&**key) || own_keys.contains(&**key) {
                 continue;
             }
             let Some(graph) = index.unique(key, skipped).map(&graph_at) else {
                 continue;
             };
-            let Some(method) = LocalMethod::parse(graph) else {
+            let held = catalog.and_then(|catalog| catalog.get(graph));
+            let Some(method) = held.map_or_else(|| LocalMethod::parse(graph).map(|method| method.into_external(false)), |held| held.method.clone()) else {
                 continue;
             };
-            pending.extend(call_keys(std::slice::from_ref(graph)));
-            found.insert(key.clone(), method.into_external(false));
+            match held {
+                Some(held) => pending.extend(held.calls.iter().cloned()),
+                None => pending.extend(call_keys(std::slice::from_ref(graph))),
+            }
+            found.insert(key.to_string(), method);
         }
     }
     found
@@ -424,10 +432,6 @@ pub(super) mod tests {
         ]
     }
 
-    fn entries(spec: &TaintSpec) -> String {
-        format!("{:?}", (&spec.sources, &spec.sinks, &spec.sanitizers, &spec.propagators))
-    }
-
     #[test]
     fn rules_that_share_the_facts_of_the_reached_methods_prepare_what_each_prepares_alone() {
         let (own, related) = file();
@@ -439,8 +443,55 @@ pub(super) mod tests {
             let (shared_own, shared_spec) = prepare_shared(&own, &related, &shared, None, spec, true);
             let (alone_own, alone_spec) = prepare_alone(&own, &related, None, spec, true);
             assert_eq!(shared_own, alone_own, "rule {index}: marked graphs");
-            assert_eq!(entries(&shared_spec), entries(&alone_spec), "rule {index}: effective specification");
+            assert_eq!(shared_spec.dump(), alone_spec.dump(), "rule {index}: effective specification");
         }
+    }
+
+    /// A call of a method of the related class `lib`.
+    fn lib(name: &str) -> FlowSite {
+        FlowSite { receiver_type: Some("lib".to_owned()), ..site(FlowSiteKind::Call, name, "lib") }
+    }
+
+    /// A chain of `count` files, each a method that passes its parameter to a sink and calls the
+    /// next file's: the closure of a file is the files after it, so every closure differs.
+    fn chain(count: usize) -> Vec<ControlFlowGraph> {
+        (0..count)
+            .map(|at| {
+                let mut sites = vec![call("exec")];
+                sites.extend((at + 1 < count).then(|| lib(&format!("g{}", at + 1))));
+                graph(&format!("lib#g{at}(1)"), sites, vec![access("p", AccessKind::Parameter), access("p", AccessKind::Read)])
+            })
+            .collect()
+    }
+
+    /// The entries that the effective specifications of the files of a chain hold, summed.
+    fn stored_in(chain: &[ControlFlowGraph], alone: bool) -> usize {
+        let spec = TaintSpec::new(vec![entry("load", Vec::new())], vec![entry("exec", vec![0])], Vec::new(), Vec::new());
+        let project = ProjectSummaries::of(chain, &spec);
+        (0..chain.len())
+            .map(|at| {
+                let related = RelatedGraphs::new(chain[at + 1..].to_vec());
+                let own = &chain[at..=at];
+                let prepared = if alone {
+                    prepare_alone(own, &related, Some(&project), &spec, true)
+                } else {
+                    prepare_shared(own, &related, &FileShared::default(), Some(&project), &spec, true)
+                };
+                prepared.1.stored()
+            })
+            .sum()
+    }
+
+    /// The derived entries of the methods a file reads from the project are shared, so what a file
+    /// stores does not grow with its closure; building them per file (as `prepare_alone` does)
+    /// grows with the square of the chain.
+    #[test]
+    fn the_entries_a_file_stores_do_not_grow_with_the_closure_of_a_chain() {
+        let sizes = [100, 200, 400];
+        let alone: Vec<usize> = sizes.iter().map(|size| stored_in(&chain(*size), true)).collect();
+        let shared: Vec<usize> = sizes.iter().map(|size| stored_in(&chain(*size), false)).collect();
+        assert!(alone[2] > alone[0] * 12, "the per-file build is quadratic, the measure sees it: {alone:?}");
+        assert!(shared[2] <= shared[0] * 5, "the shared build is linear in the files: {shared:?}");
     }
 
     #[test]

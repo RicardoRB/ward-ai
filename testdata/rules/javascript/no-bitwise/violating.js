@@ -1,0 +1,11 @@
+const flags = 5;
+const a = flags & 1;
+const b = flags | 2;
+const c = flags ^ 3;
+const d = ~flags;
+const e = flags << 1;
+const f = flags >> 1;
+const g = flags >>> 1;
+let h = 1;
+h |= 4;
+h &= 4;

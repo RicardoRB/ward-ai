@@ -1,0 +1,446 @@
+# Style, suggestion and portability rules of TypeScript and JavaScript that read the syntax tree (issue #1088).
+
+[[rules]]
+id = "ward:typescript/no-ternary"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '?' _ ':' _)",
+]
+message = "avoid the conditional operator; write an if statement"
+'''
+
+[[rules]]
+id = "ward:javascript/no-ternary"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression _ '?' _ ':' _)",
+]
+message = "avoid the conditional operator; write an if statement"
+'''
+
+[[rules]]
+id = "ward:typescript/use-at-index"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression $a@chain '[' (singleExpression (singleExpression $a '.' #length) '-' DecimalLiteral/^[1-9][0-9]*$/) ']')",
+]
+not-parent-shape = ["(singleExpression (singleExpression _ '[' ..) '='|'+='|'-='|'*='|'/='|'??='|'||='|'&&=' ..)"]
+message = "use .at(-1) instead of indexing from the length"
+'''
+
+[[rules]]
+id = "ward:javascript/use-at-index"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression $a@chain '[' (singleExpression (singleExpression $a '.' #length) '-' DecimalLiteral/^[1-9][0-9]*$/) ']')",
+]
+not-parent-shape = ["(singleExpression (singleExpression _ '[' ..) '='|'+='|'-='|'*='|'/='|'??='|'||='|'&&=' ..)"]
+message = "use .at(-1) instead of indexing from the length"
+'''
+
+[[rules]]
+id = "ward:typescript/use-array-some"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' #filter) arguments) '.' #length) '>'|'!=='|'!=' DecimalLiteral/^0$/)",
+  "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' #filter) arguments) '.' #length) '>=' DecimalLiteral/^1$/)",
+  "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' #filter) arguments) '.' #length) '==='|'==' DecimalLiteral/^0$/)",
+]
+certainty = "low"
+message = "use .some() instead of filtering and checking the length"
+'''
+
+[[rules]]
+id = "ward:javascript/use-array-some"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' #filter) arguments) '.' #length) '>'|'!=='|'!=' DecimalLiteral/^0$/)",
+  "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' #filter) arguments) '.' #length) '>=' DecimalLiteral/^1$/)",
+  "(singleExpression (singleExpression (singleExpression (singleExpression _ '.' #filter) arguments) '.' #length) '==='|'==' DecimalLiteral/^0$/)",
+]
+certainty = "low"
+message = "use .some() instead of filtering and checking the length"
+'''
+
+[[rules]]
+id = "ward:typescript/use-dom-query-selector"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #getElementById|getElementsByClassName|getElementsByTagName) arguments)",
+]
+message = "use querySelector or querySelectorAll instead of the getElement lookups"
+'''
+
+[[rules]]
+id = "ward:javascript/use-dom-query-selector"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #getElementById|getElementsByClassName|getElementsByTagName) arguments)",
+]
+message = "use querySelector or querySelectorAll instead of the getElement lookups"
+'''
+
+[[rules]]
+id = "ward:typescript/use-error-message"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' #Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError (arguments '(' ')'))",
+  "(singleExpression 'new' #Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError)",
+  "(singleExpression #Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError (arguments '(' ')'))",
+  "(singleExpression 'new' #Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError (arguments '(' (argumentList (argument StringLiteral/^(\"\"|'')$/)) ')'))",
+]
+message = "give the error a message that says what went wrong"
+'''
+
+[[rules]]
+id = "ward:javascript/use-error-message"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression 'new' #Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError (arguments '(' ')'))",
+  "(singleExpression 'new' #Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError)",
+  "(singleExpression #Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError (arguments '(' ')'))",
+  "(singleExpression 'new' #Error|TypeError|RangeError|SyntaxError|ReferenceError|EvalError|URIError (arguments '(' (argument StringLiteral/^(\"\"|'')$/) ')'))",
+]
+message = "give the error a message that says what went wrong"
+'''
+
+[[rules]]
+id = "ward:typescript/no-useless-undefined"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableStatement", "returnStatement"]
+shape = [
+  "(variableStatement (varModifier 'let'|'var') (variableDeclarationList .. (variableDeclaration .. '=' 'undefined') ..) ..)",
+  "(returnStatement 'return' 'undefined' ..)",
+]
+message = "undefined is the default; leave the value out"
+'''
+
+[[rules]]
+id = "ward:javascript/no-useless-undefined"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclarationList", "returnStatement"]
+shape = [
+  "(variableDeclarationList (varModifier 'var'|NonStrictLet) .. (variableDeclaration .. '=' #undefined) ..)",
+  "(returnStatement 'return' #undefined ..)",
+]
+message = "undefined is the default; leave the value out"
+'''
+
+[[rules]]
+id = "ward:typescript/no-common-js"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression 'require') arguments)",
+  "(singleExpression 'module' '.' #exports)",
+  "(singleExpression #exports '.' _)",
+]
+message = "use an ES module import or export instead of CommonJS"
+'''
+
+[[rules]]
+id = "ward:javascript/no-common-js"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #require) arguments)",
+  "(singleExpression #module '.' #exports)",
+  "(singleExpression #exports '.' _)",
+]
+message = "use an ES module import or export instead of CommonJS"
+'''
+
+[[rules]]
+id = "ward:typescript/no-nodejs-modules"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importFrom", "importFromBlock", "singleExpression"]
+shape = [
+  "(importFrom 'from' StringLiteral/^[\"'](node:.*|(assert|assert\\x2fstrict|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|dns\\x2fpromises|domain|events|fs|fs\\x2fpromises|http|http2|https|inspector|module|net|os|path|path\\x2fposix|path\\x2fwin32|perf_hooks|process|punycode|querystring|readline|readline\\x2fpromises|repl|stream|stream\\x2fpromises|stream\\x2fweb|string_decoder|sys|timers|timers\\x2fpromises|tls|trace_events|tty|url|util|util\\x2ftypes|v8|vm|wasi|worker_threads|zlib))[\"']$/)",
+  "(importFromBlock StringLiteral/^[\"'](node:.*|(assert|assert\\x2fstrict|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|dns\\x2fpromises|domain|events|fs|fs\\x2fpromises|http|http2|https|inspector|module|net|os|path|path\\x2fposix|path\\x2fwin32|perf_hooks|process|punycode|querystring|readline|readline\\x2fpromises|repl|stream|stream\\x2fpromises|stream\\x2fweb|string_decoder|sys|timers|timers\\x2fpromises|tls|trace_events|tty|url|util|util\\x2ftypes|v8|vm|wasi|worker_threads|zlib))[\"']$/ ..)",
+  "(singleExpression (singleExpression 'require') (arguments '(' (argumentList (argument StringLiteral/^[\"'](node:.*|(assert|assert\\x2fstrict|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|dns\\x2fpromises|domain|events|fs|fs\\x2fpromises|http|http2|https|inspector|module|net|os|path|path\\x2fposix|path\\x2fwin32|perf_hooks|process|punycode|querystring|readline|readline\\x2fpromises|repl|stream|stream\\x2fpromises|stream\\x2fweb|string_decoder|sys|timers|timers\\x2fpromises|tls|trace_events|tty|url|util|util\\x2ftypes|v8|vm|wasi|worker_threads|zlib))[\"']$/) ..) ..))",
+]
+message = "a Node.js built-in module is not available in a browser or an edge runtime; avoid it in portable code"
+'''
+
+[[rules]]
+id = "ward:javascript/no-nodejs-modules"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importFrom", "importFromBlock", "singleExpression"]
+shape = [
+  "(importFrom 'from' StringLiteral/^[\"'](node:.*|(assert|assert\\x2fstrict|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|dns\\x2fpromises|domain|events|fs|fs\\x2fpromises|http|http2|https|inspector|module|net|os|path|path\\x2fposix|path\\x2fwin32|perf_hooks|process|punycode|querystring|readline|readline\\x2fpromises|repl|stream|stream\\x2fpromises|stream\\x2fweb|string_decoder|sys|timers|timers\\x2fpromises|tls|trace_events|tty|url|util|util\\x2ftypes|v8|vm|wasi|worker_threads|zlib))[\"']$/)",
+  "(importFromBlock StringLiteral/^[\"'](node:.*|(assert|assert\\x2fstrict|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|dns\\x2fpromises|domain|events|fs|fs\\x2fpromises|http|http2|https|inspector|module|net|os|path|path\\x2fposix|path\\x2fwin32|perf_hooks|process|punycode|querystring|readline|readline\\x2fpromises|repl|stream|stream\\x2fpromises|stream\\x2fweb|string_decoder|sys|timers|timers\\x2fpromises|tls|trace_events|tty|url|util|util\\x2ftypes|v8|vm|wasi|worker_threads|zlib))[\"']$/ ..)",
+  "(singleExpression (singleExpression #require) (arguments '(' (argument StringLiteral/^[\"'](node:.*|(assert|assert\\x2fstrict|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|dns\\x2fpromises|domain|events|fs|fs\\x2fpromises|http|http2|https|inspector|module|net|os|path|path\\x2fposix|path\\x2fwin32|perf_hooks|process|punycode|querystring|readline|readline\\x2fpromises|repl|stream|stream\\x2fpromises|stream\\x2fweb|string_decoder|sys|timers|timers\\x2fpromises|tls|trace_events|tty|url|util|util\\x2ftypes|v8|vm|wasi|worker_threads|zlib))[\"']$/) ..))",
+]
+message = "a Node.js built-in module is not available in a browser or an edge runtime; avoid it in portable code"
+'''
+
+[[rules]]
+id = "ward:typescript/no-shouty-constants"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclarationList", "variableStatement"]
+shape = [
+  "(variableStatement (varModifier 'const') (variableDeclarationList (variableDeclaration $a:Identifier/^[A-Z][A-Z0-9_]*$/ '=' $\"a:StringLiteral)) ..)",
+]
+message = "the name of this constant only repeats its value; use the value directly"
+'''
+
+[[rules]]
+id = "ward:javascript/no-shouty-constants"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclarationList", "variableStatement"]
+shape = [
+  "(variableDeclarationList (varModifier 'const') (variableDeclaration $a:Identifier/^[A-Z][A-Z0-9_]*$/ '=' $\"a:StringLiteral))",
+]
+message = "the name of this constant only repeats its value; use the value directly"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-destructuring"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+shape = [
+  "(variableDeclaration $a:Identifier '=' (singleExpression _ '.' $a))",
+]
+message = "read the property with a destructuring declaration"
+'''
+
+[[rules]]
+id = "ward:javascript/prefer-destructuring"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+shape = [
+  "(variableDeclaration $a:Identifier '=' (singleExpression _ '.' $a))",
+]
+message = "read the property with a destructuring declaration"
+'''
+
+[[rules]]
+id = "ward:typescript/func-style"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+shape = [
+  "(variableDeclaration .. '=' (singleExpression (anonymousFunction 'function' ..)))",
+  "(variableDeclaration .. '=' (singleExpression (anonymousFunction 'async' 'function' ..)))",
+  "(variableDeclaration .. '=' (singleExpression (anonymousFunction functionDeclaration)))",
+]
+message = "declare the function with a function declaration instead of assigning a function expression"
+'''
+
+[[rules]]
+id = "ward:javascript/func-style"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+shape = [
+  "(variableDeclaration .. '=' (singleExpression (anonymousFunction 'function' ..)))",
+  "(variableDeclaration .. '=' (singleExpression (anonymousFunction 'async' 'function' ..)))",
+  "(variableDeclaration .. '=' (singleExpression (anonymousFunction functionDeclaration)))",
+]
+message = "declare the function with a function declaration instead of assigning a function expression"
+'''
+
+[[rules]]
+id = "ward:typescript/no-enum"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enumDeclaration"]
+shape = [
+  "(enumDeclaration ..)",
+]
+message = "use a union of literals or a const object instead of an enum"
+'''
+
+[[rules]]
+id = "ward:typescript/use-consistent-array-type"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeReference"]
+shape = [
+  "(typeReference #Array|ReadonlyArray (typeGeneric ..))",
+]
+message = "write the array type as T[] instead of Array<T>"
+'''
+
+[[rules]]
+id = "ward:typescript/consistent-generic-constructors"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+shape = [
+  "(variableDeclaration .. (typeAnnotation ':' (^ (typeReference $c:Identifier typeGeneric))) '=' (singleExpression 'new' $c arguments))",
+]
+message = "write the type arguments on the constructor call instead of on the type annotation"
+'''
+
+[[rules]]
+id = "ward:typescript/explicit-function-return-type"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionDeclaration", "propertyMemberDeclaration"]
+shape = [
+  "(functionDeclaration .. (callSignature .. ')') ..)",
+  "(propertyMemberDeclaration .. (callSignature .. ')') '{' ..)",
+]
+message = "declare the return type of the function"
+'''

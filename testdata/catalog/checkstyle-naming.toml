@@ -39,7 +39,7 @@ checkstyle = ["GoogleNonConstantFieldName"]
 
 [[rule]]
 name = "illegal-identifier-name"
-not-applicable = { swift = "Swift identifiers cannot contain $, and the compiler already rejects reserved words as names" }
+not-applicable = { kotlin = "the reserved words of the Java rule are plain names in Kotlin, and the compiler rejects the keywords of Kotlin", swift = "Swift identifiers cannot contain $, and the compiler already rejects reserved words as names" }
 checkstyle = ["IllegalIdentifierName"]
 
 [[rule]]
@@ -116,6 +116,7 @@ checkstyle = ["RecordTypeParameterName"]
 
 [[rule]]
 name = "static-variable-name"
+not-applicable = { kotlin = "Kotlin has no static fields; property names are covered by property-name and object-property-naming" }
 checkstyle = ["StaticVariableName"]
 
 [[rule]]

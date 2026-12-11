@@ -1,12 +1,14 @@
 //! The `ward` gate: chooses the rules of the check, runs them over the project's source units and
 //! reports the findings.
 
-use super::ports::{ArchitectureFile, LanguageTypeFacts, ProjectManifests, RuleConfigurationFiles, RuleToolkit, SourceUnits};
+use super::ports::{is_script, ArchitectureFile, LanguageTypeFacts, ProjectManifests, RuleConfigurationFiles, RuleToolkit, SourceUnits, TooLarge};
 use crate::domain::config::WardError;
 use super::results;
+use super::suppressed;
 use crate::domain::config::AnalysisSettings;
-use crate::domain::gate::{GateResult, GateStatus, QualityGate, SkippedFile};
+use crate::domain::gate::{FileCounts, GateResult, GateStatus, QualityGate, SkippedFile};
 use crate::domain::minified;
+use crate::domain::oversize;
 use crate::domain::project::Project;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -15,10 +17,11 @@ use std::sync::Arc;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, AnalysisSeverity, SourceUnit, finding_order};
 use ward_analysis_api::domain::port::DependencySupport;
-use ward_analysis_engine::application::rule::{architecture, FrontendSupport, RuleEngine, CYCLES, INDEPENDENCE, LAYERS};
+use ward_analysis_engine::application::rule::{architecture, FrontendSupport, RuleEngine, StageInputs, CYCLES, INDEPENDENCE, LAYERS};
 use ward_analysis_engine::application::selection::{bundled_conflicts, RuleSet};
+use ward_analysis_engine::domain::check::Sources;
 use ward_analysis_engine::domain::rule::architecture::{self as general, ArchitectureRule, ConstraintKind};
-use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleRunResult};
+use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleRunResult};
 
 /// The findings of the `ward` rules of one check; with `focus` only those in the edited files.
 pub struct AnalysisGate {
@@ -68,7 +71,7 @@ impl AnalysisGate {
         if set.problems().is_empty() { Ok(set) } else { Err(set.problems().to_vec()) }
     }
 
-    fn in_scope(&self, rule: &RuleDefinition) -> bool {
+    fn runs(&self, rule: &RuleDefinition) -> bool {
         rule.languages().contains(&AnalysisLanguage::OpenApi) == self.openapi
     }
 
@@ -87,7 +90,7 @@ impl AnalysisGate {
     /// whole project (project rules, unused definitions and import cycles from the summaries,
     /// duplicate code). The cache key of a unit holds the project's digest and what the unit
     /// follows into other files.
-    fn analyse(&self, root: &Path, sources: (&[SourceUnit], &ProjectFiles), rules: &[RuleDefinition], set: &RuleSet, extras: (&ArchitectureFile, &[LanguageTypeFacts])) -> RuleRunResult {
+    fn analyse(&self, root: &Path, sources: (&[SourceUnit], &ProjectFiles), rules: &[RuleDefinition], set: &RuleSet, extras: (&ArchitectureFile, &[LanguageTypeFacts])) -> (RuleRunResult, FileCounts) {
         let (units, project) = sources;
         let (architecture, typed) = extras;
         let toolkit = &self.toolkit;
@@ -104,22 +107,27 @@ impl AnalysisGate {
         let cached = engine.run_cached(units, &frontends, rules, cache.as_ref(), &project_version(&toolkit.version, &frontends));
         log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
         let run = cached.result;
+        let version = project_version(&toolkit.version, &frontends);
         let (findings, architecture_errors) = engine.phase("project rules", || {
             let mut findings = run.findings().to_vec();
-            findings.extend(engine.run_project_with_files(units, &frontends, rules, project));
             // The architecture rules read only the dependency edges, so only the symbols pass gets them.
             let symbols: Vec<RuleDefinition> = rules.iter().cloned().chain(self.architecture_rules()).chain(general_rules(architecture)).collect();
-            let (symbol_findings, architecture_errors) = engine.run_symbols_checked(units, &frontends, &dependencies, &symbols, &files);
+            // What the stages read besides the units: manifests, project files and the layout each language resolves files with.
+            let layout: String = toolkit.dependencies.iter().map(|adapters| adapters.layout_digest(root, units)).collect();
+            let extra = sha256(&format!("{files:?}{project:?}{layout}"));
+            let inputs = StageInputs { cache: cache.as_ref(), version: &version, extra: &extra, units, frontends: &frontends };
+            findings.extend(engine.run_project_cached(&inputs, rules, project));
+            let (symbol_findings, architecture_errors) = engine.run_symbols_cached(&inputs, &dependencies, &symbols, &files);
             findings.extend(symbol_findings);
-            findings.extend(engine.run_duplicates(units, &frontends, rules));
+            findings.extend(engine.run_duplicates_cached(&inputs, rules));
             (findings, architecture_errors)
         });
         let mut findings = RuleEngine::without_declared(findings, units, &frontends);
         findings.sort_by(finding_order);
         findings.dedup();
-        let kept = self.focused(excluded(findings, set));
+        let kept = self.in_scope(self.focused(excluded(findings, set)));
         let errors = run.execution_errors().iter().cloned().chain(architecture_errors).collect();
-        RuleRunResult::new(kept, errors, run.not_run().to_vec())
+        (RuleRunResult::new(kept, errors, run.not_run().to_vec()), FileCounts { analysed: cached.analyzed, from_cache: cached.cached })
     }
 
     /// The rules of the check's `layers`, `cycles` and `independence` tables, as 0.12.x builds them.
@@ -160,21 +168,75 @@ impl AnalysisGate {
 
     /// Keeps the findings in the edited files. Execution errors and rules that did not run stay, so
     /// unanalysed code is never a pass, even outside the edited files.
-    /// The units without the minified scripts, which are left out before parsing; a script that
-    /// `--path` names, or that an agent edited, is analysed all the same.
-    fn without_minified(&self, units: Vec<SourceUnit>) -> (Vec<SourceUnit>, Vec<SkippedFile>) {
-        let (skipped, kept): (Vec<SourceUnit>, Vec<SourceUnit>) = units.into_iter().partition(|unit| self.minified(unit));
-        if !skipped.is_empty() {
-            log::info!("event=source-skipped reason={} files={}", minified::MINIFIED, skipped.len());
+    /// The units without the minified scripts and the vendored files, which are left out before
+    /// parsing; a file that `--path` names, or that an agent edited, is analysed all the same.
+    fn without_skipped(&self, units: Vec<SourceUnit>) -> (Vec<SourceUnit>, Vec<SkippedFile>) {
+        let (mut kept, mut skipped) = (Vec::new(), Vec::new());
+        for unit in units {
+            match self.skip_reason(&unit) {
+                Some(reason) => skipped.push(SkippedFile::new(unit.path(), reason)),
+                None => kept.push(unit),
+            }
         }
-        (kept, skipped.iter().map(|unit| SkippedFile { path: unit.path().to_owned(), reason: minified::MINIFIED }).collect())
+        for reason in [minified::MINIFIED, minified::VENDORED] {
+            let files = skipped.iter().filter(|file| file.reason == reason).count();
+            if files > 0 {
+                log::info!("event=source-skipped reason={reason} files={files}");
+            }
+        }
+        (kept, skipped)
     }
 
-    fn minified(&self, unit: &SourceUnit) -> bool {
-        let script = matches!(unit.language(), AnalysisLanguage::JavaScript | AnalysisLanguage::TypeScript);
+    fn skip_reason(&self, unit: &SourceUnit) -> Option<&'static str> {
+        if self.named(unit.path()) {
+            return None;
+        }
         let name = unit.path().rsplit('/').next().unwrap_or_default();
-        let named = self.focus.iter().chain(&self.settings.named).any(|path| path == unit.path());
-        script && !named && (minified::minified_name(name) || minified::minified_text(unit.text()))
+        if is_script(unit.language()) && (minified::minified_name(name) || minified::minified_text(unit.text())) {
+            Some(minified::MINIFIED)
+        } else if minified::vendored_path(unit.path()) {
+            Some(minified::VENDORED)
+        } else {
+            None
+        }
+    }
+
+    /// The units without the files over the size limit, which are never analysed: those nobody
+    /// named are listed as skipped, and those `--path` names or an agent edited become analysis
+    /// errors, so the gate cannot pass a file it did not look at. `too_large` holds the files the
+    /// reader did not read; the units over the limit join them.
+    fn without_oversized(&self, units: Vec<SourceUnit>, mut too_large: Vec<TooLarge>) -> (Vec<SourceUnit>, Vec<SkippedFile>, Vec<RuleExecutionError>) {
+        let (large, kept): (Vec<SourceUnit>, Vec<SourceUnit>) = units.into_iter().partition(|unit| unit.text().len() as u64 > oversize::MAX_FILE_BYTES);
+        too_large.extend(large.iter().map(|unit| TooLarge { path: unit.path().to_owned(), bytes: unit.text().len() as u64 }));
+        too_large.sort_by(|left, right| left.path.cmp(&right.path));
+        if !too_large.is_empty() {
+            log::info!("event=source-skipped reason={} files={} limit={}", oversize::TOO_LARGE, too_large.len(), oversize::MAX_FILE_BYTES);
+        }
+        let (named, listed): (Vec<TooLarge>, Vec<TooLarge>) = too_large.into_iter().partition(|file| self.named(&file.path));
+        let errors = named.iter().map(|file| RuleExecutionError { rule_id: None, path: Some(file.path.clone()), reason: format!("not analysed: {}", oversize::describe(file.bytes)) }).collect();
+        (kept, listed.iter().map(|file| SkippedFile::too_large(&file.path, file.bytes)).collect(), errors)
+    }
+
+    fn named(&self, path: &str) -> bool {
+        self.focus.iter().chain(&self.settings.named).any(|named| named == path)
+    }
+
+    /// With `--scope production`, the findings in test files are left out.
+    fn in_scope(&self, findings: Vec<AnalysisFinding>) -> Vec<AnalysisFinding> {
+        if !self.settings.production_only {
+            return findings;
+        }
+        findings.into_iter().filter(|finding| !finding.file().is_some_and(|file| Sources::Test.admits(file))).collect()
+    }
+
+    /// The run without the findings that a reviewed comment of the project suppresses, unless the
+    /// check says `honor-suppressions = false`.
+    fn honoring(&self, run: RuleRunResult, units: &[SourceUnit]) -> (RuleRunResult, Vec<suppressed::Suppressed>) {
+        if !self.settings.honor_suppressions {
+            return (run, Vec::new());
+        }
+        let (kept, suppressed) = suppressed::split(run.findings().to_vec(), units);
+        (RuleRunResult::new(kept, run.execution_errors().to_vec(), run.not_run().to_vec()), suppressed)
     }
 
     fn focused(&self, findings: Vec<AnalysisFinding>) -> Vec<AnalysisFinding> {
@@ -206,20 +268,25 @@ impl QualityGate for AnalysisGate {
                 return results::configuration_error(&self.name, &problems);
             }
         };
-        let rules: Vec<RuleDefinition> = set.rules().iter().filter(|rule| rule.capability() != RuleCapability::Text && self.in_scope(rule)).cloned().collect();
+        let rules: Vec<RuleDefinition> = set.rules().iter().filter(|rule| rule.capability() != RuleCapability::Text && self.runs(rule)).cloned().collect();
         log::debug!("event=ward-gate rules={}", rules.len());
         let typed = match self.toolkit.engine.phase("type facts", || self.type_facts(&project.root)) {
             Ok(typed) => typed,
             Err(problem) => return results::configuration_error(&self.name, &[problem]),
         };
         let files = self.toolkit.engine.phase("discovery", || {
-            let read = self.sources.read(&project.root, &self.toolkit.languages());
-            read.and_then(|units| Ok((units, self.project_files(&project.root)?)))
+            let read = self.sources.read_files(&project.root, &self.toolkit.languages());
+            read.and_then(|found| Ok((found, self.project_files(&project.root)?)))
         });
         match files {
-            Ok((units, manifests)) => {
-                let (units, skipped) = self.without_minified(units);
-                results::with_skipped(results::result(&self.name, &self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed)), &rules), skipped)
+            Ok((found, manifests)) => {
+                let (units, mut skipped) = self.without_skipped(found.units);
+                let (units, oversized, unanalysed) = self.without_oversized(units, found.too_large);
+                skipped.extend(oversized);
+                let (run, counts) = self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed));
+                let (run, suppressed) = self.honoring(results::with_errors(run, unanalysed), &units);
+                let result = results::with_suppressed(results::result(&self.name, &run, &rules), &suppressed);
+                results::with_files(result, counts, skipped)
             }
             Err(error) => GateResult { summary: Some(error.0.clone()), stderr: error.0, ..GateResult::new(&self.name, GateStatus::ExecutionError) },
         }
@@ -232,7 +299,7 @@ fn general_rules(architecture: &ArchitectureFile) -> Vec<RuleDefinition> {
     if !architecture.rules.is_empty() {
         log::debug!("event=architecture-rules file={} rules={}", architecture.name, architecture.rules.len());
     }
-    [general::DEPENDENCIES, general::NAMING, general::LOCATION]
+    [general::DEPENDENCIES, general::NAMING, general::LOCATION, general::UNIQUENESS]
         .into_iter()
         .filter_map(|id| {
             let own: Vec<ArchitectureRule> = architecture.rules.iter().filter(|rule| ConstraintKind::rule_id(rule.kind) == id).cloned().collect();
@@ -305,6 +372,7 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::Arc;
     use crate::application::analysis::AnalysisCaches;
+    use crate::domain::project_suppression::EslintSuppression;
     use ward_analysis_api::domain::ir::{AnalysisLanguage, AnalysisSeverity, FindingDetail};
     use ward_analysis_api::domain::ir::SyntaxNode;
     use ward_analysis_api::domain::ir::Span;
@@ -470,7 +538,7 @@ mod tests {
     fn rules_without_a_frontend_are_not_run_and_never_pass() {
         let result = gate(settings(&["ward:python/a"], &[]), &[], Ok(Vec::new()), None);
         assert_eq!(result.status, GateStatus::Unavailable);
-        assert_eq!(result.summary.as_deref(), Some("1 rule(s) not run"));
+        assert_eq!(result.summary.as_deref(), Some("1 rule(s) not run, 0 file(s) analysed, 0 read from the cache"));
     }
 
     #[test]
@@ -491,7 +559,7 @@ mod tests {
         let focus: Vec<String> = focus.iter().map(|path| (*path).to_owned()).collect();
         let gate = AnalysisGate::new("ward", settings(&[], &[]), &focus, toolkit(&[]), files);
         let units = units.iter().map(|(path, language, text)| SourceUnit::new(*path, *language, text.as_str()).expect("unit")).collect();
-        let (kept, skipped) = gate.without_minified(units);
+        let (kept, skipped) = gate.without_skipped(units);
         (kept.iter().map(|unit| unit.path().to_owned()).collect(), skipped)
     }
 
@@ -512,13 +580,91 @@ mod tests {
         ];
         let (kept, skipped) = skipped_of(&[], &units);
         assert_eq!(kept, ["src/pixels.ts", "src/add.ts", "tool.py"]);
-        assert_eq!(skipped, [SkippedFile { path: "lib/vendor.min.js".to_owned(), reason: "minified" }, SkippedFile { path: "dist/app.js".to_owned(), reason: "minified" }]);
+        assert_eq!(skipped, [SkippedFile::minified("lib/vendor.min.js"), SkippedFile::minified("dist/app.js")]);
+    }
+
+    #[test]
+    fn the_findings_a_project_comment_suppresses_leave_the_run_unless_the_check_turns_it_off() {
+        let detail = FindingDetail { rule_id: "ward:javascript/no-eval".to_owned(), severity: AnalysisSeverity::Error, message: "m".to_owned() };
+        let finding = AnalysisFinding::new(detail, Some("a.js".to_owned()), Some((2, 1))).expect("finding");
+        let unit = SourceUnit::new("a.js", AnalysisLanguage::JavaScript, "// eslint-disable-next-line no-eval -- reviewed\neval(1);\n").expect("unit");
+        let files = || (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+        let run = || RuleRunResult::new(vec![finding.clone()], Vec::new(), Vec::new());
+        let honoring = AnalysisSettings { honor_suppressions: true, ..settings(&[], &[]) };
+        let (kept, suppressed) = AnalysisGate::new("ward", honoring, &[], toolkit(&[]), files()).honoring(run(), std::slice::from_ref(&unit));
+        assert_eq!((kept.findings().len(), suppressed.len()), (0, 1));
+        let (kept, suppressed) = AnalysisGate::new("ward", settings(&[], &[]), &[], toolkit(&[]), files()).honoring(run(), &[unit]);
+        assert_eq!((kept.findings().len(), suppressed.len()), (1, 0));
+        let listed = results::with_suppressed(GateResult::new("ward", GateStatus::Passed), &[(finding, EslintSuppression { line: 2, rule: "no-eval".to_owned(), reason: Some("reviewed".to_owned()), directive: "eslint-disable-next-line" })]);
+        assert_eq!((listed.suppressed.len(), listed.suppressed[0].reason.as_deref(), listed.suppressed[0].by.as_str()), (1, Some("reviewed"), "eslint-disable-next-line"));
+    }
+
+    #[test]
+    fn vendored_files_are_left_out_in_any_language_and_listed_unless_named() {
+        let units = [
+            ("vendor/lib.py", AnalysisLanguage::Python, "x = 1\n".to_owned()),
+            ("a/third_party/b.ts", AnalysisLanguage::TypeScript, "export const a = 1;\n".to_owned()),
+            ("src/vendor.py", AnalysisLanguage::Python, "x = 1\n".to_owned()),
+        ];
+        let (kept, skipped) = skipped_of(&[], &units);
+        assert_eq!(kept, ["src/vendor.py"]);
+        assert_eq!(skipped, [SkippedFile::new("vendor/lib.py", "vendored"), SkippedFile::new("a/third_party/b.ts", "vendored")]);
+        let (kept, skipped) = skipped_of(&["vendor/lib.py"], &units[..1]);
+        assert_eq!((kept, skipped), (vec!["vendor/lib.py".to_owned()], Vec::new()));
+    }
+
+    #[test]
+    fn scope_production_leaves_out_the_findings_in_test_files() {
+        let finding = |file: &str| {
+            let detail = FindingDetail { rule_id: "ward:python/a".to_owned(), severity: AnalysisSeverity::Error, message: "m".to_owned() };
+            AnalysisFinding::new(detail, Some(file.to_owned()), Some((1, 1))).expect("finding")
+        };
+        let files = || (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+        let production = AnalysisSettings { production_only: true, ..settings(&[], &[]) };
+        let all = vec![finding("src/a.py"), finding("tests/test_a.py")];
+        let kept = AnalysisGate::new("ward", production, &[], toolkit(&[]), files()).in_scope(all.clone());
+        assert_eq!(kept.iter().map(|f| f.file()).collect::<Vec<_>>(), [Some("src/a.py")]);
+        assert_eq!(AnalysisGate::new("ward", settings(&[], &[]), &[], toolkit(&[]), files()).in_scope(all).len(), 2);
     }
 
     #[test]
     fn a_minified_script_that_path_names_is_analysed() {
         let (kept, skipped) = skipped_of(&["dist/app.js"], &[("dist/app.js", AnalysisLanguage::JavaScript, bundle())]);
         assert_eq!((kept, skipped), (vec!["dist/app.js".to_owned()], Vec::new()));
+    }
+
+    fn gate_with_focus(focus: &[&str]) -> AnalysisGate {
+        let files = (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+        let focus: Vec<String> = focus.iter().map(|path| (*path).to_owned()).collect();
+        AnalysisGate::new("ward", settings(&[], &[]), &focus, toolkit(&[]), files)
+    }
+
+    #[test]
+    fn a_file_over_the_limit_that_nobody_named_is_listed_as_not_analysed() {
+        let large = vec![TooLarge { path: "gen/Big.java".to_owned(), bytes: 9_000_000 }];
+        let (kept, skipped, errors) = gate_with_focus(&[]).without_oversized(Vec::new(), large);
+        assert_eq!(skipped, [SkippedFile::too_large("gen/Big.java", 9_000_000)]);
+        assert!(kept.is_empty() && errors.is_empty());
+    }
+
+    #[test]
+    fn a_file_over_the_limit_that_path_names_is_an_analysis_error_never_a_pass() {
+        let large = vec![TooLarge { path: "gen/Big.java".to_owned(), bytes: 9_000_000 }, TooLarge { path: "gen/Other.java".to_owned(), bytes: 5_000_000 }];
+        let (_, skipped, errors) = gate_with_focus(&["gen/Big.java"]).without_oversized(Vec::new(), large);
+        assert_eq!(skipped, [SkippedFile::too_large("gen/Other.java", 5_000_000)]);
+        assert_eq!(errors, [RuleExecutionError { rule_id: None, path: Some("gen/Big.java".to_owned()), reason: "not analysed: 9000000 bytes, over the limit of 1048576 bytes".to_owned() }]);
+        let status = results::result("ward", &results::with_errors(RuleRunResult::default(), errors), &[]);
+        assert_eq!(status.status, GateStatus::ExecutionError);
+        assert!(status.stderr.contains("gen/Big.java") && status.stderr.contains("9000000 bytes"), "{}", status.stderr);
+    }
+
+    #[test]
+    fn a_unit_over_the_limit_is_left_out_and_a_small_one_is_kept() {
+        let big = format!("{}\n", "x = 1".repeat(oversize::MAX_FILE_BYTES as usize / 4));
+        let units = vec![SourceUnit::new("big.py", AnalysisLanguage::Python, big.as_str()).expect("unit"), SourceUnit::new("small.py", AnalysisLanguage::Python, "x = 1\n").expect("unit")];
+        let (kept, skipped, _) = gate_with_focus(&[]).without_oversized(units, Vec::new());
+        assert_eq!((kept.iter().map(|unit| unit.path()).collect::<Vec<_>>(), skipped.len()), (vec!["small.py"], 1));
+        assert_eq!(skipped[0].path, "big.py");
     }
 
     fn manifest_gate(manifests: Rc<Manifests>) -> GateResult {

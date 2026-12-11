@@ -16,3 +16,8 @@ final class Check {
     frame.setVisible(true);
   }
 }
+
+final class QuotedJavaSwSwingMethodsInvokedInSwingThread {
+  // public static void main(String[] args) {
+  private String quoted = "public static void main(String[] args) {";
+}

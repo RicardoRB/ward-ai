@@ -2,6 +2,8 @@ package demo;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 class Library {
   private final Map<String, String> map = new HashMap<>();
@@ -31,6 +33,45 @@ class Library {
 
   int unknownReceiver(Registry registry) {
     return registry.get("key").length();
+  }
+
+  private static final Pattern BEARER = Pattern.compile("^Bearer\\s+(?<token>\\S+.*)$");
+
+  // computeIfAbsent leaves a mapping for the same key on the same map.
+  int computed(String key) {
+    map.computeIfAbsent(key, k -> "x");
+    return map.get(key).length();
+  }
+
+  int computedExpression(Map<String, String> values, String word) {
+    values.computeIfAbsent(word.substring(0, 1), k -> "x");
+    return values.get(word.substring(0, 1)).length();
+  }
+
+  int stored(String key) {
+    map.put(key, "x");
+    return map.get(key).length();
+  }
+
+  // A group that every match passes through is never null.
+  String requiredNamed(String header) {
+    Matcher m = BEARER.matcher(header);
+    if (!m.matches()) {
+      return null;
+    }
+    return m.group("token").trim();
+  }
+
+  int requiredNumbered(String text) {
+    Matcher m = Pattern.compile("(\\d+)-(\\w+)(?:x|y)").matcher(text);
+    m.find();
+    return m.group(1).length() + m.group(2).length() + m.group(0).length();
+  }
+
+  int requiredQuantified(String text) {
+    Matcher m = Pattern.compile("(?i)((a)+)b").matcher(text);
+    m.find();
+    return m.group(1).length() + m.group(2).length();
   }
 
   interface Registry {

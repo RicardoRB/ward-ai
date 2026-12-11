@@ -11,7 +11,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["raise_stmt"]
-text = "^raise[\\w.]+\\([\"']"
+shape = [
+  "(raise_stmt 'raise' (atom_expr name (trailer '.' _)* (trailer '(' (| STRING/^[\"']/ (arglist STRING/^[\"']/ ',' ..)) ..) ..) ..)",
+]
 message = "exception message is a string literal; assign it to a variable first"
 '''
 
@@ -25,7 +27,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["raise_stmt"]
-text = "^raise[\\w.]+\\(f[\"']"
+shape = [
+  "(raise_stmt 'raise' (atom_expr name (trailer '.' _)* (trailer '(' (| STRING/^f[\"']/ (arglist STRING/^f[\"']/ ',' ..)) ..) ..) ..)",
+]
 message = "exception message is an f-string; assign it to a variable first"
 '''
 
@@ -39,6 +43,8 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["raise_stmt"]
-text = "^raise[\\w.]+\\([\"'][^\"']*[\"']\\.format\\("
+shape = [
+  "(raise_stmt 'raise' (atom_expr name (trailer '.' _)* (trailer '(' (| (atom_expr STRING/^[\"'][^\"']*[\"']$/ (trailer '.' #format) (trailer '(' ..) ..) (arglist (atom_expr STRING/^[\"'][^\"']*[\"']$/ (trailer '.' #format) (trailer '(' ..) ..) ',' ..)) ..) ..) ..)",
+]
 message = "exception message uses str.format(); assign it to a variable first"
 '''

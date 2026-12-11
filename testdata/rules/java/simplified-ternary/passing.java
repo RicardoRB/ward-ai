@@ -3,3 +3,8 @@ final class Flags {
     return flag ? one : two;
   }
 }
+
+final class QuotedJavaSimplifiedTernary {
+  // return flag ? true : other;
+  private String quoted = "return flag ? true : other;";
+}

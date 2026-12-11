@@ -11,3 +11,6 @@ mod aliased {
         core_std::u32::MAX
     }
 }
+
+// use std::collections::{HashMap};
+pub const WARD_1032_IN_A_STRING: &str = r##"use std::collections::{HashMap};"##;

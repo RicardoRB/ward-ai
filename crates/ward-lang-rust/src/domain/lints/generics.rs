@@ -1,0 +1,122 @@
+//! Generic parameters and function parameters that the item never uses again, or uses once.
+use super::Found;
+use crate::domain::trees::{child, children, count_tokens, is_token, leaf, name, text};
+use ward_analysis_api::domain::ir::SyntaxNode;
+
+const LIFETIME: &str = "LIFETIME_OR_LABEL";
+const IDENTIFIER: &str = "NON_KEYWORD_IDENTIFIER";
+
+/// The nodes of the given kinds at or below `node`, each with whether a trait or a trait impl
+/// encloses it.
+fn owners<'a>(
+    node: &'a SyntaxNode,
+    kinds: &[&str],
+    in_trait: bool,
+    found: &mut Vec<(&'a SyntaxNode, bool)>,
+) {
+    if kinds.contains(&node.kind.as_str()) {
+        found.push((node, in_trait));
+    }
+    let inside = in_trait || node.kind == "trait_" || node.kind == "traitImpl";
+    node.children
+        .iter()
+        .for_each(|child| owners(child, kinds, inside, found));
+}
+
+fn owned<'a>(root: &'a SyntaxNode, kinds: &[&str]) -> Vec<(&'a SyntaxNode, bool)> {
+    let mut found = Vec::new();
+    owners(root, kinds, false, &mut found);
+    found
+}
+
+/// The generic parameters of `owner` of one kind, such as `lifetimeParam`.
+fn parameters<'a>(owner: &'a SyntaxNode, kind: &str) -> Vec<&'a SyntaxNode> {
+    child(owner, "genericParams")
+        .into_iter()
+        .flat_map(|generics| children(generics, "genericParam"))
+        .filter_map(|param| child(param, kind))
+        .collect()
+}
+
+/// Types in which a named lifetime cannot be written as `'_`, so a lifetime named once there is not single use.
+const NAMED_ONLY: [&str; 2] = ["implTraitType", "implTraitTypeOneBound"];
+
+/// How many leaves spell `lifetime` outside the nodes of the `skipped` kinds.
+fn named_outside(node: &SyntaxNode, lifetime: &str, skipped: &[&str]) -> usize {
+    if skipped.contains(&node.kind.as_str()) {
+        return 0;
+    }
+    let own = usize::from(is_token(node, LIFETIME) && text(node) == lifetime);
+    own + node.children.iter().map(|c| named_outside(c, lifetime, skipped)).sum::<usize>()
+}
+
+/// The lifetime parameters of the owners that the owner names `wanted` times besides the
+/// declaration, not counting a name inside the `skipped` kinds.
+fn lifetimes(root: &SyntaxNode, kinds: &[&str], wanted: usize, skipped: &[&str]) -> Vec<Found> {
+    owned(root, kinds)
+        .into_iter()
+        .flat_map(|(owner, _)| {
+            parameters(owner, "lifetimeParam")
+                .into_iter()
+                .filter(move |param| {
+                    leaf(param, LIFETIME).is_some_and(|declared| {
+                        let spelled = text(declared);
+                        count_tokens(owner, LIFETIME, &spelled) == wanted + 1
+                            && named_outside(owner, &spelled, skipped) == wanted + 1
+                    })
+                })
+                .map(|param| Found::sure(param.span))
+        })
+        .collect()
+}
+
+pub(super) fn unused_lifetimes(root: &SyntaxNode) -> Vec<Found> {
+    lifetimes(root, &["function_"], 0, &[])
+}
+
+pub(super) fn single_use_lifetimes(root: &SyntaxNode) -> Vec<Found> {
+    lifetimes(root, &["function_", "inherentImpl", "traitImpl"], 1, &NAMED_ONLY)
+}
+
+/// The type parameters of free and inherent functions whose name nothing else in the function spells.
+pub(super) fn unused_type_parameters(root: &SyntaxNode) -> Vec<Found> {
+    owned(root, &["function_"])
+        .into_iter()
+        .filter(|(_, in_trait)| !in_trait)
+        .flat_map(|(function, _)| {
+            parameters(function, "typeParam")
+                .into_iter()
+                .filter(move |param| {
+                    child(param, "identifier")
+                        .is_some_and(|ident| count_tokens(function, IDENTIFIER, &name(ident)) == 1)
+                })
+                .map(|param| Found::sure(param.span))
+        })
+        .collect()
+}
+
+/// The `identifierPattern` that a parameter binds as a whole, if it is a plain name.
+fn bound_name(param: &SyntaxNode) -> Option<&SyntaxNode> {
+    let pattern = child(child(param, "functionParamPattern")?, "pattern")?;
+    let plain = child(child(pattern, "patternNoTopAlt")?, "patternWithoutRange")?;
+    child(plain, "identifierPattern")
+}
+
+pub(super) fn duplicate_underscore_argument(root: &SyntaxNode) -> Vec<Found> {
+    let mut found = Vec::new();
+    for (function, _) in owned(root, &["function_"]) {
+        let names: Vec<(String, &SyntaxNode)> = child(function, "functionParameters")
+            .into_iter()
+            .flat_map(|params| children(params, "functionParam"))
+            .filter_map(bound_name)
+            .filter_map(|pattern| Some((name(child(pattern, "identifier")?), pattern)))
+            .collect();
+        for (spelled, pattern) in &names {
+            let twin = spelled.strip_prefix('_').filter(|rest| !rest.is_empty());
+            if twin.is_some_and(|rest| names.iter().any(|(other, _)| other == rest)) {
+                found.push(Found::sure(pattern.span));
+            }
+        }
+    }
+    found
+}

@@ -10,6 +10,7 @@ checkstyle = ["ArrayTrailingComma"]
 [[rule]]
 name = "avoid-inline-conditionals"
 ids = { java = "ward:java/avoid-inline-conditionals" }
+not-applicable = { kotlin = "Kotlin has no ternary operator; an if expression is the idiom" }
 checkstyle = ["AvoidInlineConditionals"]
 eslint = ["no-ternary"]
 
@@ -42,6 +43,7 @@ checkstyle = ["DeclarationOrder"]
 
 [[rule]]
 name = "default-comes-last"
+not-applicable = { kotlin = "Kotlin requires the else branch of a when to come last and rejects it elsewhere" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["DefaultComesLast"]
@@ -57,7 +59,7 @@ pylint = ["unnecessary-semicolon"]
 [[rule]]
 name = "equals-avoid-null"
 ids = { java = "ward:java/equals-avoid-null" }
-not-applicable = { typescript = "JVM-specific construct with no counterpart in this language", javascript = "JVM-specific construct with no counterpart in this language", python = "JVM-specific construct with no counterpart in this language", swift = "JVM-specific construct with no counterpart in this language" }
+not-applicable = { kotlin = "Kotlin == is null safe, so the order of the operands does not matter", typescript = "JVM-specific construct with no counterpart in this language", javascript = "JVM-specific construct with no counterpart in this language", python = "JVM-specific construct with no counterpart in this language", swift = "JVM-specific construct with no counterpart in this language" }
 checkstyle = ["EqualsAvoidNull"]
 
 [[rule]]
@@ -75,7 +77,7 @@ ruff = ["PLW1641"]
 name = "explicit-initialization"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java field default values; Python has no field declarations" }
+not-applicable = { kotlin = "Kotlin requires an initializer for a property, so a default value is written on purpose", python = "Java field default values; Python has no field declarations" }
 pmd = ["RedundantFieldInitializer"]
 checkstyle = ["ExplicitInitialization"]
 
@@ -89,7 +91,7 @@ checkstyle = ["ExpressionOverBlockLambda"]
 [[rule]]
 name = "fall-through"
 ids = { java = "ward:java/fall-through" }
-not-applicable = { python = "Python match and if statements never fall through to the next case", swift = "Swift cases never fall through implicitly; the fallthrough keyword is explicit" }
+not-applicable = { kotlin = "a Kotlin when branch never falls through to the next one", python = "Python match and if statements never fall through to the next case", swift = "Swift cases never fall through implicitly; the fallthrough keyword is explicit" }
 pmd = ["ImplicitSwitchFallThrough"]
 checkstyle = ["FallThrough"]
 eslint = ["no-fallthrough"]
@@ -100,7 +102,7 @@ biome = ["noFallthroughSwitchClause"]
 name = "final-local-variable"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java final local variables; Python has no final modifier" }
+not-applicable = { python = "Java final local variables; Python has no final modifier", swift = "Swift declares a local constant with let, and the compiler warns about a var that is never mutated" }
 pmd = ["LocalVariableCouldBeFinal"]
 checkstyle = ["FinalLocalVariable"]
 
@@ -139,7 +141,7 @@ checkstyle = ["IllegalSymbol"]
 [[rule]]
 name = "illegal-throws"
 ids = { java = "ward:java/illegal-throws" }
-not-applicable = { python = "Java-only construct with no counterpart in this language" }
+not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "a Swift function throws any Error value and names no exception class in its signature" }
 detekt = ["TooGenericExceptionThrown"]
 pmd = ["AvoidThrowingRawExceptionTypes"]
 checkstyle = ["IllegalThrows"]
@@ -165,6 +167,7 @@ checkstyle = ["IllegalType"]
 
 [[rule]]
 name = "inner-assignment"
+not-applicable = { kotlin = "Kotlin assignments are statements, not expressions, and cannot be nested in another expression", swift = "An assignment is a statement in Swift, not an expression, so it cannot sit inside a condition or another expression" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["InnerAssignment"]
@@ -182,7 +185,7 @@ pylint = ["magic-value-comparison"]
 name = "missing-ctor"
 category = "style"
 presets = ["strict"]
-not-applicable = { typescript = "JVM-specific construct with no counterpart in this language", javascript = "JVM-specific construct with no counterpart in this language", python = "JVM-specific construct with no counterpart in this language", swift = "JVM-specific construct with no counterpart in this language" }
+not-applicable = { kotlin = "Kotlin classes have a default primary constructor by design", typescript = "JVM-specific construct with no counterpart in this language", javascript = "JVM-specific construct with no counterpart in this language", python = "JVM-specific construct with no counterpart in this language", swift = "JVM-specific construct with no counterpart in this language" }
 checkstyle = ["MissingCtor"]
 
 [[rule]]
@@ -199,9 +202,11 @@ ids = { java = "ward:java/missing-switch-default" }
 pmd = ["SwitchStmtsShouldHaveDefault"]
 checkstyle = ["MissingSwitchDefault"]
 eslint = ["default-case"]
+biome = ["useDefaultSwitchClause"]
 
 [[rule]]
 name = "modified-control-variable"
+not-applicable = { kotlin = "the control variable of a Kotlin for loop is read-only", swift = "the control variable of a Swift for-in loop is a constant and the language has no C-style for loop" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["ModifiedControlVariable"]
@@ -250,7 +255,7 @@ checkstyle = ["NoClone"]
 name = "no-enum-trailing-comma"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java-only construct with no counterpart in this language" }
+not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "Swift does not allow a trailing comma after the last case of an enum case list" }
 checkstyle = ["NoEnumTrailingComma"]
 
 [[rule]]
@@ -273,6 +278,7 @@ checkstyle = ["PackageDeclaration"]
 
 [[rule]]
 name = "parameter-assignment"
+not-applicable = { kotlin = "Kotlin parameters are read-only, so assigning one does not compile", swift = "Swift function parameters are constants, so the compiler rejects an assignment to one" }
 category = "style"
 presets = ["strict"]
 pmd = ["AvoidReassigningParameters"]

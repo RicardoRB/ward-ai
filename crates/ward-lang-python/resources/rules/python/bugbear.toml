@@ -11,7 +11,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^os\.environ\s*=(?!=)'
+shape = [
+  "(expr_stmt (atom_expr #os (trailer '.' #environ)) '=' ..)",
+]
 message = "assigning os.environ replaces the environment; set a key instead"
 '''
 
@@ -25,7 +27,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(hasattr|getattr)\\(\\s*[^,()]+,\\s*[\"']__call__[\"']"
+shape = [
+  "(atom_expr #hasattr|getattr (trailer '(' (arglist _ ',' STRING/^[rRuUbB]*[\"']__call__[\"']$/ ..) ..) ..)",
+]
 message = "checking __call__ does not tell whether an object is callable; use callable()"
 '''
 
@@ -51,7 +55,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["parameters"]
-text = '=\s*[\[{]'
+shape = [
+  "(parameters '(' (typedargslist .. '=' (atom '['|'{' ..) ..) ..)",
+]
 message = "mutable default argument is shared between calls; default to None"
 '''
 
@@ -65,7 +71,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["parameters"]
-text = '=\s*(?!tuple\(|frozenset\()[A-Za-z_][\w.]*\('
+shape = [
+  "(parameters '(' (typedargslist .. '=' (atom_expr !#tuple|frozenset (trailer '.' _)* (trailer '(' ..) ..) ..) ..)",
+]
 message = "function call in a default argument runs once, at definition time"
 '''
 
@@ -74,12 +82,14 @@ id = "ward:python/get-attr-with-constant"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^getattr\\(\\s*[^,()]+,\\s*[\"'][A-Za-z_]\\w*[\"']\\s*\\)"
+shape = [
+  "(atom_expr #getattr (trailer '(' (arglist _ ',' STRING/^[rRuU]?[\"'][A-Za-z_]\\w*[\"']$/) ')') ..)",
+]
 message = "getattr with a constant name; use the attribute directly"
 '''
 
@@ -88,12 +98,14 @@ id = "ward:python/set-attr-with-constant"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^setattr\\(\\s*[^,()]+,\\s*[\"'][A-Za-z_]\\w*[\"']\\s*,"
+shape = [
+  "(atom_expr #setattr (trailer '(' (arglist _ ',' STRING/^[rRuU]?[\"'][A-Za-z_]\\w*[\"']$/ ',' ..) ..) ..)",
+]
 message = "setattr with a constant name; assign the attribute directly"
 '''
 
@@ -107,7 +119,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["assert_stmt"]
-text = '^assert(False)(?!\w)'
+shape = [
+  "(assert_stmt 'assert' 'False' ..)",
+]
 message = "assert False is always stripped under -O; raise an exception instead"
 '''
 
@@ -121,7 +135,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["except_clause"]
-text = '^except\s*\(\s*[^,()]+,\s*\)'
+shape = [
+  "(except_clause 'except' (atom '(' (testlist_comp _ ',') ')') ..)",
+]
 message = "a one-element tuple in an except clause; drop the parentheses"
 '''
 
@@ -135,7 +151,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["raise_stmt"]
-text = "^raise([\"']|\\d)"
+shape = [
+  "(raise_stmt 'raise' STRING|NUMBER ..)",
+]
 message = "raising a literal is a TypeError; raise an exception"
 '''
 
@@ -149,7 +167,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '\.assertRaises\(\s*(Exception|BaseException)\s*\)'
+shape = [
+  "(atom_expr .. (trailer '.' #assertRaises) (trailer '(' #Exception|BaseException ')') ..)",
+]
 message = "assertRaises of Exception passes for any error; name a specific exception"
 '''
 
@@ -163,7 +183,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^(contextlib\.)?suppress\(\s*\)'
+shape = [
+  "(atom_expr #suppress (trailer '(' ')') ..)",
+  "(atom_expr #contextlib (trailer '.' #suppress) (trailer '(' ')') ..)",
+]
 message = "contextlib.suppress without exceptions suppresses nothing"
 '''
 
@@ -184,12 +207,17 @@ id = "ward:python/no-explicit-stacklevel"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^warnings\.warn\((?![\s\S]*stacklevel)'
+shape = [
+  "(atom_expr #warnings (trailer '.' #warn) (trailer '(' ..) ..)",
+]
+not-shape = [
+  "(^ (argument #stacklevel '=' _))",
+]
 message = "warnings.warn without stacklevel points at the wrong caller"
 '''
 
@@ -203,7 +231,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["except_clause"]
-text = '^except\s*\(\s*\)'
+shape = [
+  "(except_clause 'except' (atom '(' ')') ..)",
+]
 message = "an empty tuple in an except clause catches nothing"
 '''
 
@@ -217,7 +247,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^re\.(sub|subn)\((?![\s\S]*\b(count|flags)\s*=)(?:[^,()]+,){3}'
+shape = [
+  "(atom_expr #re (trailer '.' #sub|subn) (trailer '(' (arglist _ ',' _ ',' _ ',' ..) ..) ..)",
+]
+not-shape = [
+  "(^ (argument #count|flags '=' _))",
+]
 message = "pass count and flags to re.sub as keyword arguments"
 '''
 
@@ -226,12 +261,17 @@ id = "ward:python/zip-without-explicit-strict"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^zip\((?![\s\S]*\bstrict\s*=)'
+shape = [
+  "(atom_expr #zip (trailer '(' ..) ..)",
+]
+not-shape = [
+  "(^ (argument #strict '=' _))",
+]
 message = "zip without an explicit strict= argument"
 '''
 
@@ -246,7 +286,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["except_clause"]
-text = "^except[\\d\"']"
+shape = [
+  "(except_clause 'except' STRING|NUMBER ..)",
+]
 message = "except handler names a non-exception value"
 '''
 
@@ -260,7 +302,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["dictorsetmaker>comp_for"]
-text = '^(?:"[^"]*"|\x27[^\x27]*\x27|\d[\w.]*|True|False|None):'
+shape = [
+  "(dictorsetmaker STRING|NUMBER|'True'|'False'|'None' ':' ..)",
+]
 message = "dict comprehension with a constant key repeats one key; use a literal value or a loop"
 '''
 
@@ -269,12 +313,17 @@ id = "ward:python/abstract-base-class-without-abstract-method"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classdef"]
-text = '^class[^(]*\((?:[^()]*,)?(?:ABC|abc\.ABC)(?:,[^()]*)?\):(?![\s\S]*abstractmethod)'
+shape = [
+  "(classdef 'class' _ '(' (| (| #ABC (atom_expr #abc (trailer '.' #ABC))) (arglist .. (| #ABC (atom_expr #abc (trailer '.' #ABC))) ..)) ')' ..)",
+]
+not-shape = [
+  "(^ #abstractmethod)",
+]
 message = "abstract base class without an abstract method"
 '''
 
@@ -288,7 +337,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^(contextvars\.)?ContextVar\([\s\S]*default=[\[{]'
+shape = [
+  "(atom_expr #ContextVar (trailer '(' (^ (argument #default '=' (atom '['|'{' ..))) ..) ..)",
+  "(atom_expr #contextvars (trailer '.' #ContextVar) (trailer '(' (^ (argument #default '=' (atom '['|'{' ..))) ..) ..)",
+]
 message = "mutable default for a ContextVar is shared by every context"
 '''
 
@@ -302,7 +354,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^(?![rRbBuUfF]{0,2}[\x22\x27])[^=()]*(==|!=|<=|>=|<|>)[^=]*$'
+shape = [
+  "(expr_stmt (comparison _ (comp_op '<'|'<='|'>'|'>='|'=='|'!=') ..))",
+]
 message = "pointless comparison; assign it or remove it"
 '''
 
@@ -316,7 +370,17 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^(?![\\s\\S]*\\b(?:yield|await)\\b)(?!\\.\\.\\.\\s*$)(?![rRbBuUfF]{0,2}(?:\"\"\"|\"|\\')[\\s\\S]*(?:\"\"\"|\"|\\')\\s*$)(?![\\s\\S]*[\\w\\])]\\s*\\()(?![\\s\\S]*(?<![=!<>])=(?!=))(?!\\s*[\\w.]+\\s*:)[\\s\\S]+$"
+shape = [
+  "(expr_stmt _)",
+]
+not-shape = [
+  "(^ (trailer '(' ..))",
+  "(^ yield_expr)",
+  "(^ 'await')",
+  "(expr_stmt '...')",
+  "(expr_stmt STRING)",
+  "(expr_stmt (atom STRING STRING*))",
+]
 message = "useless expression; assign it or remove it"
 '''
 
@@ -325,7 +389,7 @@ id = "ward:python/raise-without-from-inside-except"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "raise-without-from"
@@ -342,7 +406,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr"]
-text = '^(\+\+|--)'
+shape = [
+  "(expr '+' '+' _)",
+  "(expr '-' '-' _)",
+]
 message = "Python has no ++ or -- operator; use += or -="
 '''
 
@@ -351,7 +418,7 @@ id = "ward:python/unused-loop-control-variable"
 language = "python"
 capability = "SCOPES"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "loop-variable"
@@ -382,7 +449,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["except_clause"]
-text = '^except\((?:[\w.]+,)*?([\w.]+),(?:[\w.]+,)*?\1[,)]'
+shape = [
+  "(except_clause 'except' (atom '(' (testlist_comp .. $a@chain .. $a@chain ..) ')') ..)",
+]
 message = "exception handler with a duplicate exception"
 '''
 
@@ -444,7 +513,7 @@ id = "ward:python/empty-method-without-abstract-decorator"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "empty-abstract-method"
@@ -497,7 +566,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^(?!self\.)[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\[[^\]]*\])+:[^=]*$'
+shape = [
+  "(expr_stmt (atom_expr !#self (trailer '.'|'[' ..) _*) (annassign ':' _))",
+]
 message = "possible unintentional type annotation (:) where an assignment (=) was meant"
 '''
 
@@ -506,7 +577,7 @@ id = "ward:python/batched-without-explicit-strict"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 options.target-version = { type = "enum", values = ["py39", "py310", "py311", "py312", "py313", "py314", "py315"], parameter = "target" }
 body = '''
@@ -523,7 +594,7 @@ id = "ward:python/map-without-explicit-strict"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 options.target-version = { type = "enum", values = ["py39", "py310", "py311", "py312", "py313", "py314", "py315"], parameter = "target" }
 body = '''

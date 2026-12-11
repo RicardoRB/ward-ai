@@ -234,6 +234,30 @@ impl RuleEngine {
         }
     }
 
+    /// The findings and errors of a whole-project stage of the gate: those cached under what the
+    /// stage reads, else `work`'s, which are written for the next run. `rule_sets` are the rules
+    /// of each pass of the stage and `extra` digests whatever else it reads besides `units`; an
+    /// edit to any file of `units` makes the stage run again. The flag says whether the cache
+    /// supplied the outcome.
+    pub fn cached_stage(
+        &self,
+        cache: &dyn AnalysisCache,
+        stage: (&str, &str),
+        rule_sets: &[&[RuleDefinition]],
+        units: &[SourceUnit],
+        extra: &str,
+        work: impl FnOnce() -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>),
+    ) -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>, bool) {
+        let (version, name) = stage;
+        let key = cache::stage_key(version, name, rule_sets, units, extra);
+        let (run, hit) = cache::through(cache, &key, || {
+            let (findings, errors) = work();
+            RuleRunCollector { findings, errors, ..RuleRunCollector::default() }
+        });
+        log::debug!("event=project-stage-cache stage={name} outcome={}", if hit { "hit" } else { "miss" });
+        (run.findings, run.errors, hit)
+    }
+
     /// The findings of the whole-project rules among `rules`, run once over all of `units`. A project
     /// rule is a fact about several files, so it runs after the per-unit rules.
     #[must_use]

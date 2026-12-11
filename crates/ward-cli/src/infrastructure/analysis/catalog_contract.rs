@@ -30,10 +30,12 @@ const LAST_CSHARP_ISSUE: u32 = 680;
 const UPSTREAM_UPGRADE_ISSUE: u32 = 932;
 /// Issues split out of roadmaps #455 and #457, the OpenAPI lint (#522) and breaking-change (#523)
 /// rules, and the Rust rules that story R4 left planned (#681 types, #682 syntax, #683 Cargo.toml).
-const ENGINE_ISSUES: [u32; 9] = [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE];
+/// The issues of the security rows per language, #1084 to #1091 (epic #1092).
+const ENGINE_ISSUES: [u32; 17] =
+    [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 7] = [
+const OPT_IN_ONLY: [&str; 13] = [
     // the formatter puts every annotation on its own line
     "ward:java/annotation-on-same-line",
     // declaring a variable near its use is the usual style, and PMD's quickstart omits it
@@ -47,6 +49,15 @@ const OPT_IN_ONLY: [&str; 7] = [
     "ward:java/avoid-no-argument-super-constructor-call",
     // an Android-only compatibility rule must not run on every JVM project (#686)
     "ward:java/static-or-default-interface-method",
+    // each of these asks for the opposite of a rule that a preset enables (rule-conflicts.txt), or repeats one
+    "ward:rust/separated-literal-suffix",
+    "ward:rust/pub-without-shorthand",
+    // the same check as extra-unused-lifetimes, which the presets enable
+    "ward:rust/unused-lifetimes",
+    // restriction-style rules that report on much of Ward's own code (tests assert without messages, sibling impl blocks)
+    "ward:rust/missing-assert-message",
+    "ward:rust/multiple-inherent-impl",
+    "ward:rust/single-use-lifetimes",
 ];
 
 const SECURITY_PAGE: &str = "security";
@@ -192,6 +203,23 @@ fn every_implemented_pair_has_a_category_presets_fixtures_and_a_reference_entry(
             }
             if !reference.contains(&format!("`{}`", rule.id())) {
                 problems.push(format!("{} has no reference entry", rule.id()));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn every_eslint_counterpart_of_an_implemented_script_rule_is_honored_for_project_suppressions() {
+    use crate::domain::project_suppression::eslint_mirrors;
+    let mut problems = Vec::new();
+    for row in catalog() {
+        let eslint_rules = ["eslint", "typescript-eslint"].into_iter().filter_map(|tool| row.counterparts.get(tool)).flatten();
+        for eslint in eslint_rules {
+            for language in [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript] {
+                if matches!(row.status(language), Status::Implemented) && !eslint_mirrors(eslint, &row.id_for(language)) {
+                    problems.push(format!("{eslint} is not mirrored by {}: add it to RENAMED of project_suppression.rs", row.id_for(language)));
+                }
             }
         }
     }
@@ -561,6 +589,38 @@ fn security_problems(rows: &[Row], cwe_ids: &BTreeSet<String>, rules: &[RuleDefi
             .map(|rule| format!("rule {} has no catalog row", rule.id())),
     );
     problems
+}
+
+/// The security rows that lack a status line (a row, status file or not-applicable entry) in a language
+/// whose source or manifests Ward analyses; an omitted language would otherwise read as not applicable.
+fn security_status_problems(rows: &[Row]) -> Vec<String> {
+    rows.iter()
+        .filter(|row| row.page == SECURITY_PAGE)
+        .flat_map(|row| {
+            all_languages()
+                .into_iter()
+                .filter(|language| *language != AnalysisLanguage::OpenApi && !row.statuses.contains_key(language))
+                .map(|language| format!("row {} has no status line in {}", row.name, key(language)))
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+#[test]
+fn every_security_row_has_a_status_line_in_every_analysed_language() {
+    let problems = security_status_problems(&catalog());
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn a_security_row_without_a_status_line_in_a_language_is_rejected() {
+    let rows = parse(
+        "catalog/security.toml",
+        "[[rule]]\nname = \"xss\"\nstatus = { java = \"implemented\" }\n",
+    );
+    let problems = security_status_problems(&rows);
+    assert!(problems.contains(&"row xss has no status line in python".to_owned()));
+    assert!(!problems.iter().any(|problem| problem.ends_with("in java") || problem.ends_with("in openapi")));
 }
 
 fn security_row(source: &str, cwe: &str, sources: &str) -> Vec<Row> {

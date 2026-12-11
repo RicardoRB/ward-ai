@@ -1,0 +1,9 @@
+let a = 1;
+a += 2;
+a *= 3;
+const o = { n: 1 };
+o.n -= 1;
+a = 2 + a;
+a = a + 1 + 2;
+a = o.n + a;
+const b = a;

@@ -10,3 +10,8 @@ class Protocols {
     socket.setEnabledProtocols(new String[] {"TLSv1.3", "TLSv1.2"});
   }
 }
+
+final class QuotedJavaWeakTlsProtocol {
+  // return SSLContext.getInstance("TLSv1");
+  private String quoted = "return SSLContext.getInstance(\"TLSv1\");";
+}

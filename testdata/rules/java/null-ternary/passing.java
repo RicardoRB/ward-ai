@@ -17,3 +17,8 @@ final class T {
     return x;
   }
 }
+
+final class QuotedJavaNullTernary {
+  // int x = c ? null : 1;
+  private String quoted = "int x = c ? null : 1;";
+}

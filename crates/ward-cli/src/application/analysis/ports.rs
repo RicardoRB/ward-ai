@@ -1,6 +1,7 @@
 //! What the `ward` gate needs from the project and from the engine.
 
 use crate::domain::config::WardError;
+use crate::domain::oversize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::rc::Rc;
@@ -12,6 +13,25 @@ use ward_analysis_engine::application::selection::RuleConfigFile;
 use ward_analysis_engine::domain::rule::architecture::ArchitectureRule;
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleDefinition};
 
+/// Whether `language` is JavaScript or TypeScript, the files that may be minified.
+pub fn is_script(language: AnalysisLanguage) -> bool {
+    matches!(language, AnalysisLanguage::JavaScript | AnalysisLanguage::TypeScript)
+}
+
+/// The source files of a project that are over the size limit, with their size on disk.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TooLarge {
+    pub path: String,
+    pub bytes: u64,
+}
+
+/// The source files of a run: the units read, and the files left unread for their size.
+#[derive(Debug, Clone, Default)]
+pub struct SourceFiles {
+    pub units: Vec<SourceUnit>,
+    pub too_large: Vec<TooLarge>,
+}
+
 /// The source files of a project.
 pub trait SourceUnits {
     /// The files under `root` written in one of `languages`, sorted by root-relative path.
@@ -19,6 +39,18 @@ pub trait SourceUnits {
     /// # Errors
     /// Fails when the project cannot be listed.
     fn read(&self, root: &Path, languages: &[AnalysisLanguage]) -> Result<Vec<SourceUnit>, WardError>;
+
+    /// The same, without reading a file over the read limit of its language
+    /// (`oversize::read_limit`): it is listed in `too_large` instead. The default reads everything,
+    /// and sets apart the units whose text is over that limit.
+    ///
+    /// # Errors
+    /// Fails when the project cannot be listed.
+    fn read_files(&self, root: &Path, languages: &[AnalysisLanguage]) -> Result<SourceFiles, WardError> {
+        let over = |unit: &SourceUnit| unit.text().len() as u64 > oversize::read_limit(is_script(unit.language()));
+        let (large, units): (Vec<SourceUnit>, Vec<SourceUnit>) = self.read(root, languages)?.into_iter().partition(over);
+        Ok(SourceFiles { units, too_large: large.iter().map(|unit| TooLarge { path: unit.path().to_owned(), bytes: unit.text().len() as u64 }).collect() })
+    }
 
     /// The text of the files under `root` that `names` select (an exact file name, or `*` and a
     /// suffix), by root-relative path: the project files besides the sources, such as templates.
@@ -32,6 +64,13 @@ pub trait DependencyAdapters {
     /// The support for the project at `root` made of `units`; empty when the language has none in
     /// `units`.
     fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport>;
+
+    /// Text that changes whenever anything `for_project` reads besides the texts of `units` changes
+    /// (build files, configs and what they extend): the effective layout it resolves files with.
+    /// Empty for a language that reads only its units.
+    fn layout_digest(&self, _root: &Path, _units: &[SourceUnit]) -> String {
+        String::new()
+    }
 }
 
 /// The type facts of one language.

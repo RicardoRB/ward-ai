@@ -37,3 +37,17 @@ class OwnLocal {
     return item.toString();
   }
 }
+
+class WrittenOnlyThroughLocal {
+  private Object item;
+
+  void load(Object source) {
+    Object item = source;
+    item = source;
+    item.hashCode();
+  }
+
+  String describe() {
+    return item.toString();
+  }
+}

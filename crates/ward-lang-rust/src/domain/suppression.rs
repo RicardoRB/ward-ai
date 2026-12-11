@@ -3,7 +3,7 @@
 //! segment, with `_` for `-`) on the item that carries it, or on the whole module or file for an
 //! inner attribute. Test code (`#[cfg(test)]` items, also as a term of `cfg(all(..))`, `#[test]`
 //! functions, `tests.rs` files and files under a `tests` directory) is exempt from the rules that
-//! panic, print, index or glob-import on purpose there, and from the command and path injection
+//! panic, print, index, glob-import, forget values or use unsafe code on purpose there, and from the command and path injection
 //! rules: a test runs the programs and reads the files that it names itself.
 use super::test_modules;
 use super::trees::text;
@@ -25,7 +25,9 @@ static CFG_ALL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^#\[cfg\(\s*all\((.*)\)\s*\)\]$").expect("cfg pattern"));
 const TESTS_DIRECTORY: &str = "tests";
 const TESTS_FILE: &str = "tests.rs";
-const TEST_EXEMPT: [&str; 10] = [
+const TEST_EXEMPT: [&str; 12] = [
+    "unsafe_code",
+    "mem_forget",
     "unwrap_used",
     "expect_used",
     "panic",

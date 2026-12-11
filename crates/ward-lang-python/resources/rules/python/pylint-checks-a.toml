@@ -6,7 +6,7 @@ id = "ward:python/consider-using-sys-exit"
 language = "python"
 capability = "SCOPES"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "sys-exit-call"
@@ -23,7 +23,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
-text = "^(\\d+(\\.\\d+)?|'[^']*'|\"[^\"]*\"|True|False|None)(==|!=|<=|>=|<|>)(\\d+(\\.\\d+)?|'[^']*'|\"[^\"]*\"|True|False|None)$"
+shape = [
+  "(comparison NUMBER|STRING|'True'|'False'|'None' (comp_op '<'|'<='|'>'|'>='|'=='|'!=') NUMBER|STRING|'True'|'False'|'None')",
+]
 message = "comparison between two literal constants; the result is known"
 '''
 
@@ -32,12 +34,14 @@ id = "ward:python/consider-using-from-import"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["import_name"]
-text = "^import[\\w.]*\\.(\\w+)as\\1$"
+shape = [
+  "(import_name 'import' (dotted_as_name (dotted_name .. '.' $n:NAME) 'as' $n:NAME))",
+]
 message = "import the name with from ... import instead of an aliased module import"
 '''
 
@@ -46,12 +50,15 @@ id = "ward:python/broad-exception-raised"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["raise_stmt"]
-text = "^raise(Exception|BaseException)(\\(|$)"
+shape = [
+  "(raise_stmt 'raise' #Exception|BaseException)",
+  "(raise_stmt 'raise' (atom_expr #Exception|BaseException (trailer '(' ..) ..) ..)",
+]
 message = "raise a specific exception instead of Exception or BaseException"
 '''
 
@@ -60,12 +67,14 @@ id = "ward:python/consider-merging-isinstance"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["or_test"]
-text = "(?<!not)isinstance\\((\\w+),[^)]*\\)orisinstance\\(\\1,"
+shape = [
+  "(or_test .. (atom_expr #isinstance (trailer '(' (arglist $v ',' ..) ')')) 'or' (atom_expr #isinstance (trailer '(' (arglist $v ',' ..) ')')) ..)",
+]
 message = "merge isinstance checks on the same value into one call with a tuple of types"
 '''
 
@@ -74,12 +83,15 @@ id = "ward:python/consider-using-in"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["or_test"]
-text = "(\\w+)==[\\w.'\"]+or\\1==|(\\w+)!=[\\w.'\"]+and\\2!="
+shape = [
+  "(or_test .. (comparison $x (comp_op '==') _) 'or' (comparison $x (comp_op '==') _) ..)",
+  "(or_test .. (and_test .. (comparison $x (comp_op '!=') _) 'and' (comparison $x (comp_op '!=') _) ..) ..)",
+]
 message = "use 'in' with a tuple instead of repeated equality checks on the same value"
 '''
 
@@ -89,7 +101,7 @@ id = "ward:python/consider-using-ternary"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "and-or-ternary"
@@ -176,7 +188,7 @@ id = "ward:python/consider-using-max-builtin"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "min-max-builtin"
@@ -189,7 +201,7 @@ id = "ward:python/consider-using-min-builtin"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "min-max-builtin"
@@ -207,7 +219,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["raise_stmt"]
-text = "from(\\d+|'[^']*'|\"[^\"]*\"|True|False)$"
+shape = [
+  "(raise_stmt 'raise' _ 'from' NUMBER|STRING|'True'|'False')",
+]
 message = "exception cause is set to something that is not an exception, nor None"
 '''
 
@@ -221,7 +235,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr"]
-text = '^("[^"%{]*"|[\x27][^\x27%{]*[\x27])(%|\.format\()'
+shape = [
+  "(expr STRING/^(?:\"[^\"%{]*\"|'[^'%{]*')$/ '%' ..)",
+  "(expr (atom_expr STRING/^(?:\"[^\"%{]*\"|'[^'%{]*')$/ (trailer '.' #format) (trailer '(' ..) ..))",
+]
 message = "formatting a string that has no interpolated variables"
 '''
 
@@ -235,7 +252,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr"]
-text = '^("[^"]*%\([^"]*"|[\x27][^\x27]*%\([^\x27]*[\x27])%\{[\d(]'
+shape = [
+  "(expr STRING/^(?:\"[^\"]*%\\([^\"]*\"|'[^']*%\\([^']*')$/ '%' (atom '{' (dictorsetmaker (| NUMBER (atom '(' ..)) ':' ..) ..))",
+]
 message = "format string dictionary key should be a string"
 '''
 
@@ -244,12 +263,15 @@ id = "ward:python/chained-comparison"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["and_test"]
-text = '^(\w+)(<=?)(\w+)and\3(<=?)(\w+)$|^(\w+)(>=?)(\w+)and\8(>=?)(\w+)$'
+shape = [
+  "(and_test (comparison $a (comp_op '<'|'<=') $b) 'and' (comparison $b (comp_op '<'|'<=') $c))",
+  "(and_test (comparison $a (comp_op '>'|'>=') $b) 'and' (comparison $b (comp_op '>'|'>=') $c))",
+]
 message = "simplify the chained comparison of two operands"
 '''
 
@@ -263,7 +285,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["and_test"]
-text = '^(\w+)<=(\w+)and\2<=\1$|^(\w+)>=(\w+)and\4>=\3$'
+shape = [
+  "(and_test (comparison $a (comp_op '<=') $b) 'and' (comparison $b (comp_op '<=') $a))",
+  "(and_test (comparison $a (comp_op '>=') $b) 'and' (comparison $b (comp_op '>=') $a))",
+]
 message = "simplify the cycle of weak inequalities to an equality"
 '''
 
@@ -301,7 +326,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["for_stmt"]
-text = '^for(\w+),(\w+)in\{[^}]*\}(?!\.items\()'
+shape = [
+  "(for_stmt 'for' (exprlist _ ',' _) 'in' (atom '{' ..) ':' ..)",
+]
 message = "dictionary unpacked in a for loop without calling .items()"
 '''
 
@@ -382,7 +409,7 @@ id = "ward:python/consider-swap-variables"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "swap-variables"
@@ -394,12 +421,15 @@ id = "ward:python/consider-using-get"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["if_stmt"]
-text = '^if(\w+)in([\w.]+):\s*([\w.]+)=\2\[\1\]\s*(else:\s*\3=\S+)?\s*$'
+shape = [
+  "(if_stmt 'if' (comparison $k (comp_op 'in') $d) ':' (| (block NEWLINE INDENT (simple_stmts (expr_stmt $v@chain '=' (atom_expr $d (trailer '[' $k ']'))) NEWLINE) DEDENT) (block (simple_stmts (expr_stmt $v@chain '=' (atom_expr $d (trailer '[' $k ']'))) NEWLINE))))",
+  "(if_stmt 'if' (comparison $k (comp_op 'in') $d) ':' (| (block NEWLINE INDENT (simple_stmts (expr_stmt $v@chain '=' (atom_expr $d (trailer '[' $k ']'))) NEWLINE) DEDENT) (block (simple_stmts (expr_stmt $v@chain '=' (atom_expr $d (trailer '[' $k ']'))) NEWLINE))) 'else' ':' (| (block NEWLINE INDENT (simple_stmts (expr_stmt $v@chain '=' _) NEWLINE) DEDENT) (block (simple_stmts (expr_stmt $v@chain '=' _) NEWLINE))))",
+]
 message = "use dict.get() instead of an if that reads a key from a dictionary"
 '''
 
@@ -408,7 +438,7 @@ id = "ward:python/consider-using-join"
 language = "python"
 capability = "SYNTAX"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "concat-join"
@@ -449,7 +479,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["or_test", "and_test"]
-text = '^(?:(?:True|False|None|\d+)(?:and|or))+(?:True|False|None|\d+)$'
+shape = [
+  "(or_test (| (| NUMBER/^\\d+$/ 'True' 'False' 'None') (and_test (| NUMBER/^\\d+$/ 'True' 'False' 'None') 'and' (| NUMBER/^\\d+$/ 'True' 'False' 'None') (| 'and' (| NUMBER/^\\d+$/ 'True' 'False' 'None'))*)) 'or' (| (| NUMBER/^\\d+$/ 'True' 'False' 'None') (and_test (| NUMBER/^\\d+$/ 'True' 'False' 'None') 'and' (| NUMBER/^\\d+$/ 'True' 'False' 'None') (| 'and' (| NUMBER/^\\d+$/ 'True' 'False' 'None'))*)) (| 'or' (| (| NUMBER/^\\d+$/ 'True' 'False' 'None') (and_test (| NUMBER/^\\d+$/ 'True' 'False' 'None') 'and' (| NUMBER/^\\d+$/ 'True' 'False' 'None') (| 'and' (| NUMBER/^\\d+$/ 'True' 'False' 'None'))*)))*)",
+  "(or_test (and_test (| NUMBER/^\\d+$/ 'True' 'False' 'None') 'and' (| NUMBER/^\\d+$/ 'True' 'False' 'None') (| 'and' (| NUMBER/^\\d+$/ 'True' 'False' 'None'))*))",
+  "(and_test (| NUMBER/^\\d+$/ 'True' 'False' 'None') 'and' (| NUMBER/^\\d+$/ 'True' 'False' 'None') (| 'and' (| NUMBER/^\\d+$/ 'True' 'False' 'None'))*)",
+]
 message = "boolean condition only compares constants and always evaluates to the same value"
 '''
 

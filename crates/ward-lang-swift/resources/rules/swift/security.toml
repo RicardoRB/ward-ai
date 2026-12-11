@@ -44,8 +44,8 @@ body = '''
 check = "text-pattern"
 target = "lines"
 position = "match"
-pattern = '\bkCCAlgorithm(DES|3DES|RC2|RC4)\b|\bkCCOptionECBMode\b'
-message = "this CommonCrypto algorithm or mode is broken or leaks patterns; use AES-GCM from CryptoKit"
+pattern = '\bkCCAlgorithm(DES|3DES|RC2|RC4)\b'
+message = "this CommonCrypto algorithm is broken; use AES-GCM from CryptoKit"
 '''
 
 [[rules]]

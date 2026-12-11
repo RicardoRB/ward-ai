@@ -78,7 +78,7 @@ List the gates with `enabled = true`. This skill tunes these:
 | `build-policy`, `openapi-lint` | The `build.*` and `openapi.*` rules that `ward-rules.toml` selects, and their severities | [references/ward-rules.md](references/ward-rules.md) |
 | `secrets` | `exclude-paths` on the check, and `entropy` or `exclude-paths` of one rule in `ward-rules.toml`. Every exclusion is a weakening: a path that is left out is never read | The secret detection page of the Ward docs |
 | `license` | `deny` or `allow`, `exceptions`, `scopes` and `unknown` on the check. This is the project's license policy: propose a change only when the user asks for one | The gates page of the Ward docs, License gate |
-| `vulnerabilities` | `minimum-severity` and `max-age-days` on the check. Raising `minimum-severity` hides findings and is a weakening | The vulnerabilities page of the Ward docs |
+| `vulnerabilities` | `minimum-severity`, `max-age-days` and `resolve` on the check. Raising `minimum-severity` hides findings and is a weakening; `resolve = "lockfile-only"` stops Ward from starting Maven or Gradle but reports every project it cannot resolve as not scanned, so it can hide dependencies and is a weakening too | The vulnerabilities page of the Ward docs |
 | `api-compat`, `openapi-diff`, `openapi-compat` | Nothing: they compare with a baseline and have no threshold | Not tuned here |
 
 Ask which of the enabled ones the user wants to tune, or offer all of them. If the user asks for a

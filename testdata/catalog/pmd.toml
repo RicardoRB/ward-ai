@@ -104,7 +104,7 @@ pmd = ["AvoidFieldNameMatchingMethodName"]
 [[rule]]
 name = "avoid-field-name-matching-type-name"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["AvoidFieldNameMatchingTypeName"]
 
 [[rule]]
@@ -699,7 +699,7 @@ pmd = ["MethodReturnsInternalArray"]
 [[rule]]
 name = "method-with-same-name-as-enclosing-class"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["MethodWithSameNameAsEnclosingClass"]
 
 [[rule]]
@@ -800,7 +800,7 @@ pmd = ["ProperCloneImplementation"]
 [[rule]]
 name = "proper-logger"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["ProperLogger"]
 
 [[rule]]
@@ -899,7 +899,7 @@ pmd = ["SimplifyConditional"]
 [[rule]]
 name = "single-method-singleton"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["SingleMethodSingleton"]
 
 [[rule]]
@@ -913,7 +913,7 @@ pmd = ["SingularField"]
 [[rule]]
 name = "static-ejb-field-should-be-final"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pmd = ["StaticEJBFieldShouldBeFinal"]
 
 [[rule]]

@@ -4,4 +4,6 @@ class Sample {
     out.write(1);
     out.closeEntry();
   }
+  String wardText2 = "{ out.putNextEntry(new ZipEntry(n)); out.closeEntry(); }";
+  // { out.putNextEntry(new ZipEntry(n)); out.closeEntry(); }
 }

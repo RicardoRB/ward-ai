@@ -129,6 +129,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement>'for'"]
-text = '^for\(.+:(\w+)\.keySet\(\)\)\{.*\1\.get\('
+shape = [
+  "(statement 'for' '(' (enhancedForControl .. ':' (expression $m:IDENTIFIER '.' (methodCall #keySet (arguments '(' ')')))) ')' (^ (expression $m '.' (methodCall #get (arguments ..)))))",
+]
 message = "loop over keySet that looks each value up; iterate entrySet instead"
 '''

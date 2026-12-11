@@ -7,12 +7,14 @@ id = "ward:swift/array-init"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
-text = '\.map\{\$0\}$'
+shape = [
+  "(postfix_expression (postfix_expression _ '.' #map) (trailing_closure (closure_expression '{' Identifier/^\\$0$/ '}')))",
+]
 message = "prefer Array(sequence) to map { $0 }"
 '''
 
@@ -26,7 +28,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["protocol_declaration"]
-text = '^protocol\w*Delegate(?!:[^{]*(AnyObject|class))(:[^{]*)?\{'
+shape = [
+  "(protocol_declaration 'protocol' Identifier/Delegate$/ ..)",
+]
+not-shape = [
+  "(protocol_declaration .. (type_inheritance_clause .. (^ (| #AnyObject 'class')) ..) ..)",
+]
 message = "delegate protocol {value} should be class-only so it can be weakly referenced"
 '''
 
@@ -35,7 +42,7 @@ id = "ward:swift/comment-spacing"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 skip-generated = true
@@ -55,7 +62,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
-text = '^[\w.]+\((arrayLiteral|dictionaryLiteral|stringLiteral|integerLiteral|floatLiteral|booleanLiteral|nilLiteral|unicodeScalarLiteral|extendedGraphemeClusterLiteral):\s*("|-?\d|\[|(true|false|nil)\b)'
+shape = [
+  "(postfix_expression @chain (function_call_argument_clause '(' (function_call_argument #arrayLiteral|dictionaryLiteral|stringLiteral|integerLiteral|floatLiteral|booleanLiteral|nilLiteral|unicodeScalarLiteral|extendedGraphemeClusterLiteral ':' (| string_literal numeric_literal array_literal dictionary_literal 'true' 'false' 'nil' (prefix_expression '-' numeric_literal))) ..))",
+  "(postfix_expression @chain (function_call_argument_clause '(' (function_call_argument_list (function_call_argument #arrayLiteral|dictionaryLiteral|stringLiteral|integerLiteral|floatLiteral|booleanLiteral|nilLiteral|unicodeScalarLiteral|extendedGraphemeClusterLiteral ':' (| string_literal numeric_literal array_literal dictionary_literal 'true' 'false' 'nil' (prefix_expression '-' numeric_literal))) ..) ..))",
+]
+
 message = "do not call the initializer of a compiler protocol directly"
 '''
 
@@ -69,7 +80,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["function_declaration", "variable_declaration"]
-text = '^(?=.*@inline\(__always\))(?=.*dynamic)'
+shape = [
+  "(function_declaration (function_head .. (^ (attribute '@' #inline (attribute_argument_clause '(' #__always ')'))) .. (^ 'dynamic') ..) ..)",
+  "(function_declaration (function_head .. (^ 'dynamic') .. (^ (attribute '@' #inline (attribute_argument_clause '(' #__always ')'))) ..) ..)",
+  "(variable_declaration (variable_declaration_head .. (^ (attribute '@' #inline (attribute_argument_clause '(' #__always ')'))) .. (^ 'dynamic') ..) ..)",
+  "(variable_declaration (variable_declaration_head .. (^ 'dynamic') .. (^ (attribute '@' #inline (attribute_argument_clause '(' #__always ')'))) ..) ..)",
+]
 message = "avoid using dynamic and @inline(__always) together"
 '''
 
@@ -83,7 +99,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^([\w.]+)(==|!=|<=|>=|<|>|&&|\|\|)\1$'
+shape = [
+  "(expression $a@chain (binary_expression (| (operator_ '=' '=') (operator_ '!' '=') (operator_ '<' '=') (operator_ '>' '=') (operator_ '&' '&') (operator_ '|' '|') '<' '>') $a@chain))",
+]
 message = "comparing two identical operands is likely a mistake"
 '''
 
@@ -98,7 +116,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
 inside = ["extension_body"]
-text = '^@IBInspectable'
+shape = [
+  "(variable_declaration (variable_declaration_head (| (attribute '@' #IBInspectable ..) (attributes (attribute '@' #IBInspectable ..) ..)) ..) ..)",
+]
 message = "extensions should not add @IBInspectable properties"
 '''
 
@@ -135,7 +155,7 @@ id = "ward:swift/mark"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
@@ -154,7 +174,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
-text = '^(NSNumber|NSDecimalNumber)\.init$'
+shape = [
+  "(postfix_expression #NSNumber|NSDecimalNumber '.' 'init')",
+]
 message = "passing an NSNumber initializer as a function reference is dangerous"
 '''
 
@@ -163,12 +185,17 @@ id = "ward:swift/nslocalizedstring-key"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
-text = '^NSLocalizedString\((?!")'
+shape = [
+  "(postfix_expression #NSLocalizedString (function_call_argument_clause '(' ..))",
+]
+not-shape = [
+  "(postfix_expression #NSLocalizedString (function_call_argument_clause '(' (| string_literal (function_call_argument_list string_literal ..)) ..))",
+]
 message = "NSLocalizedString should use a static string as its key"
 '''
 
@@ -177,12 +204,17 @@ id = "ward:swift/nslocalizedstring-require-bundle"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
-text = '^NSLocalizedString\((?!.*bundle:)'
+shape = [
+  "(postfix_expression #NSLocalizedString (function_call_argument_clause '(' ..))",
+]
+not-shape = [
+  "(^ (function_call_argument #bundle ':' ..))",
+]
 message = "NSLocalizedString should specify the bundle that holds the strings file"
 '''
 
@@ -197,7 +229,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["function_declaration", "variable_declaration", "subscript_declaration"]
 inside = ["extension_body"]
-text = '^(?:@\w+|private|fileprivate|internal|public|open|final|static|class|dynamic|required|convenience|lazy|weak|unowned|mutating|nonmutating)*override(?:func|var|let|subscript)'
+shape = [
+  "(function_declaration (function_head .. (^ 'override') ..) ..)",
+  "(variable_declaration (variable_declaration_head .. (^ 'override') ..) ..)",
+  "(subscript_declaration (subscript_head .. (^ 'override') ..) ..)",
+]
 message = "extensions should not override declarations"
 '''
 
@@ -206,7 +242,7 @@ id = "ward:swift/period-spacing"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 skip-generated = true
@@ -221,12 +257,17 @@ id = "ward:swift/private-action"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["function_declaration"]
-text = '^@IBAction(?!private|fileprivate)'
+shape = [
+  "(function_declaration (function_head (| (attribute '@' #IBAction ..) (attributes (attribute '@' #IBAction ..) ..)) ..) ..)",
+]
+not-shape = [
+  "(function_declaration (function_head .. (^ 'private'|'fileprivate') ..) ..)",
+]
 message = "IBAction should be private"
 '''
 
@@ -235,12 +276,18 @@ id = "ward:swift/private-subject"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
-text = '^(?!(@\w+)*(private|fileprivate))(@\w+)*(var|let)\w+[:=](PassthroughSubject|CurrentValueSubject)'
+shape = [
+  "(variable_declaration .. (pattern_initializer _ (initializer '=' (postfix_expression (| #PassthroughSubject|CurrentValueSubject (primary_expression #PassthroughSubject|CurrentValueSubject generic_argument_clause)) (function_call_argument_clause '(' ..)))))",
+  "(variable_declaration .. (pattern _ (type_annotation ':' (type_identifier #PassthroughSubject|CurrentValueSubject ..))))",
+]
+not-shape = [
+  "(variable_declaration (variable_declaration_head .. (^ 'private'|'fileprivate') ..) ..)",
+]
 message = "Combine subject should be private"
 '''
 
@@ -249,12 +296,17 @@ id = "ward:swift/private-swiftui-state"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
-text = '^@State(?:Object)?+(?!private|fileprivate)'
+shape = [
+  "(variable_declaration (variable_declaration_head (| (attribute '@' #State|StateObject ..) (attributes (attribute '@' #State|StateObject ..) ..)) ..) ..)",
+]
+not-shape = [
+  "(variable_declaration (variable_declaration_head .. (^ 'private'|'fileprivate') ..) ..)",
+]
 message = "SwiftUI state property should be private"
 '''
 
@@ -263,12 +315,17 @@ id = "ward:swift/private-unit-test"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["function_declaration"]
-text = '^(@\w+)*(private|fileprivate)functest\w*\(\)(async)?(throws)?\{'
+shape = [
+  "(function_declaration (function_head .. 'private'|'fileprivate' ..) Identifier/^test\\w*$/ (parameter_clause '(' ')') function_body)",
+  "(function_declaration (function_head .. 'private'|'fileprivate' ..) Identifier/^test\\w*$/ (function_signature (parameter_clause '(' ')') 'async') function_body)",
+  "(function_declaration (function_head .. 'private'|'fileprivate' ..) Identifier/^test\\w*$/ (function_signature (parameter_clause '(' ')') 'throws') function_body)",
+  "(function_declaration (function_head .. 'private'|'fileprivate' ..) Identifier/^test\\w*$/ (function_signature (parameter_clause '(' ')') 'async' 'throws') function_body)",
+]
 message = "unit test marked private is silently skipped"
 '''
 
@@ -277,12 +334,14 @@ id = "ward:swift/quick-discouraged-focused-test"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
-text = '^f(it|describe|context)\(.*\{.*\}$'
+shape = [
+  "(postfix_expression (postfix_expression Identifier/^f(it|describe|context)$/ (function_call_argument_clause '(' .. ')')) trailing_closure)",
+]
 message = "non-focused tests will not run while this test is focused"
 '''
 
@@ -291,12 +350,14 @@ id = "ward:swift/quick-discouraged-pending-test"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
-text = '^x(it|describe|context)\(.*\{.*\}$'
+shape = [
+  "(postfix_expression (postfix_expression Identifier/^x(it|describe|context)$/ (function_call_argument_clause '(' .. ')')) trailing_closure)",
+]
 message = "this test will not run while it is marked pending"
 '''
 
@@ -305,12 +366,14 @@ id = "ward:swift/strong-iboutlet"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
-text = '^@IBOutlet(private|fileprivate)?weak'
+shape = [
+  "(variable_declaration (variable_declaration_head (| (attribute '@' #IBOutlet ..) (attributes (attribute '@' #IBOutlet ..) ..)) .. (^ 'weak') ..) ..)",
+]
 message = "@IBOutlet should not be declared as weak"
 '''
 
@@ -324,7 +387,13 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]
-text = '^(?!.*weak)[a-z]*var\w*[dD]elegate:(?![^={]*\{\s*(?!didSet|willSet))'
+shape = [
+  "(variable_declaration .. (pattern Identifier/[dD]elegate$/ type_annotation))",
+]
+not-shape = [
+  "(variable_declaration (^ 'weak') ..)",
+  "(variable_declaration .. (| getter_setter_block code_block) ..)",
+]
 message = "delegates should be weak to avoid reference cycles"
 '''
 
@@ -333,12 +402,15 @@ id = "ward:swift/discouraged-direct-init"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
-text = '^(UIDevice|Bundle|NSError)(\.init)?\(\)$'
+shape = [
+  "(postfix_expression #UIDevice|Bundle|NSError (function_call_argument_clause '(' ')'))",
+  "(postfix_expression (postfix_expression #UIDevice|Bundle|NSError '.' 'init') (function_call_argument_clause '(' ')'))",
+]
 message = "discouraged direct initialization of {value}"
 '''
 
@@ -352,7 +424,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
-text = '^"[^"]*"\.data\(using:\.utf8\)$'
+shape = [
+  "(postfix_expression (postfix_expression Static_string_literal '.' #data) (function_call_argument_clause '(' (function_call_argument #using ':' (implicit_member_expression '.' #utf8)) ')'))",
+]
 message = "prefer the non-optional Data(_:) initializer over data(using: .utf8) of a string"
 '''
 
@@ -366,7 +440,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
-text = '^String(\.init)?\(decoding:.*,as:UTF8\.self\)$'
+shape = [
+  "(postfix_expression (| #String (postfix_expression #String '.' 'init')) (function_call_argument_clause '(' (function_call_argument_list (function_call_argument #decoding ':' _) ',' (function_call_argument 'as' ':' (postfix_expression #UTF8 '.' 'self'))) ')'))",
+]
 message = "prefer the failable String(bytes:encoding:) initializer over String(decoding:as: UTF8.self)"
 '''
 
@@ -411,7 +487,7 @@ id = "ward:swift/redundant-sendable"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "swift-redundant-sendable"
@@ -423,7 +499,7 @@ id = "ward:swift/orphaned-doc-comment"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "swift-orphaned-doc-comment"
@@ -435,7 +511,7 @@ id = "ward:swift/unneeded-override"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "swift-unneeded-override"
@@ -471,7 +547,7 @@ id = "ward:swift/blanket-disable-command"
 language = "swift"
 capability = "SYNTAX"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "swift-blanket-disable-command"
@@ -515,7 +591,7 @@ id = "ward:swift/typesafe-array-init"
 language = "swift"
 capability = "TYPES"
 severity = "warning"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "swift-typesafe-array-init"

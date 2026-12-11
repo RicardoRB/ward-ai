@@ -32,7 +32,7 @@ id = "ward:python/unused-unpacked-variable"
 language = "python"
 capability = "SCOPES"
 severity = "error"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 body = '''
 check = "unused-unpacked-binding"
@@ -49,7 +49,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^__slots__=[\"']"
+shape = [
+  "(expr_stmt #__slots__ '=' STRING)",
+]
 message = "__slots__ is a single string; use a tuple of names"
 '''
 
@@ -63,7 +65,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["import_name", "import_from"]
-text = '[^\x00-\x7F]'
+shape = [
+  "(import_name 'import' (^ NAME/[^\\x00-\\x7F]/))",
+  "(import_from 'from' (^ NAME/[^\\x00-\\x7F]/) ..)",
+]
 message = "import of a module whose name has non-ASCII characters"
 '''
 
@@ -91,7 +96,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^(\\w+)=TypeVar\\(['\"](?!\\1['\"])"
+shape = [
+  "(expr_stmt NAME '=' (atom_expr #TypeVar (trailer '(' (| STRING (arglist STRING ',' ..)) ..) ..))",
+]
+not-shape = [
+  "(expr_stmt $\"n:NAME '=' (atom_expr #TypeVar (trailer '(' (| $\"n:STRING (arglist $\"n:STRING ',' ..)) ..) ..))",
+]
 message = "TypeVar name does not match the name given to it"
 '''
 
@@ -105,7 +115,15 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = '^(?:(?!\w+_co=)\w+=TypeVar\(.*covariant=True|(?!\w+_contra=)\w+=TypeVar\(.*contravariant=True|\w+_(?:co|contra)=TypeVar\((?!.*(?:co|contra)variant=True))'
+shape = [
+  "(expr_stmt NAME/^(?!\\w+_co$)/ '=' (atom_expr #TypeVar (trailer '(' (^ (argument #covariant '=' 'True')) ..) ..))",
+  "(expr_stmt NAME/^(?!\\w+_contra$)/ '=' (atom_expr #TypeVar (trailer '(' (^ (argument #contravariant '=' 'True')) ..) ..))",
+  "(expr_stmt NAME/_(?:co|contra)$/ '=' (atom_expr #TypeVar (trailer '(' ..) ..))",
+]
+not-shape = [
+  "(expr_stmt NAME/_co$/ '=' (atom_expr #TypeVar (trailer '(' (^ (argument #covariant '=' 'True')) ..) ..))",
+  "(expr_stmt NAME/_contra$/ '=' (atom_expr #TypeVar (trailer '(' (^ (argument #contravariant '=' 'True')) ..) ..))",
+]
 message = "TypeVar name does not reflect its variance"
 '''
 
@@ -119,7 +137,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = 'TypeVar\(.*covariant=True.*contravariant=True|TypeVar\(.*contravariant=True.*covariant=True'
+shape = [
+  "(expr_stmt _ '=' (atom_expr #TypeVar (trailer '(' (arglist .. (argument #covariant '=' 'True') .. (argument #contravariant '=' 'True') ..) ')') ..))",
+  "(expr_stmt _ '=' (atom_expr #TypeVar (trailer '(' (arglist .. (argument #contravariant '=' 'True') .. (argument #covariant '=' 'True') ..) ')') ..))",
+]
 message = "TypeVar cannot be both covariant and contravariant"
 '''
 
@@ -133,7 +154,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["not_test"]
-text = '^notnot|^not[\w.()\[\]]+(?:==|!=|<=|>=|<|>)'
+shape = [
+  "(not_test 'not' (not_test 'not' _))",
+  "(not_test 'not' (comparison _ (comp_op '=='|'!='|'<='|'>='|'<'|'>') _ ..))",
+  "(not_test 'not' (atom '(' (comparison _ (comp_op '=='|'!='|'<='|'>='|'<'|'>') _ ..) ')'))",
+]
 message = "negated comparison; write it with the inverse operator"
 '''
 
@@ -147,13 +172,28 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
-text = "(?:==|!=)(?:\\[\\]|\\{\\}|\\(\\)|''|\"\"|list\\(\\)|dict\\(\\)|tuple\\(\\)|set\\(\\)|str\\(\\))|^(?:\\[\\]|\\{\\}|\\(\\)|''|\"\")(?:==|!=)"
+shape = [
+  "(comparison $n@chain (comp_op '=='|'!=') (| (atom '[' ']') (atom '{' '}') (atom '(' ')') STRING/^(''|\"\")$/ (atom_expr #list|dict|tuple|set|str (trailer '(' ')'))))",
+]
 # A value read with .get and no default, or annotated as optional, may be None: None and "" differ.
-not-scope-text = '(?:(?<![\w.])|(?<=if|elif|while|and|or|not|return|assert))%name%=[\w.]+\.get\([^,()]+\)|(?:(?<![\w.])|(?<=if|elif|while|and|or|not|return|assert))%name%:[^,)=]*(?:Optional|None)|(?:(?<![\w.])|(?<=if|elif|while|and|or|not|return|assert))%name%(?:isNone|isnotNone|==None|!=None)'
+not-scope-shape = [
+  "(^ (expr_stmt $n@chain '=' (atom_expr .. (trailer '.' #get) (trailer '(' (& _ (! (arglist ..))) ')'))))",
+  "(^ (tfpdef $n ':' (^ (| #Optional 'None'))))",
+  "(^ (expr_stmt $n@chain (annassign ':' (^ (| #Optional 'None')) ..)))",
+  "(^ (comparison $n@chain (comp_op ..) (^ 'None')))",
+]
 # Only a name known to be a list, dict, set, tuple or str: a literal or constructor assignment, an
 # annotation, a .get with an empty default, or a loop over .split. Other operands (a queryset, an
 # array, a call result) are not equivalent to a truthiness test.
-scope-text = '(?<![\w.])%name%(?::[^=,)]*)?=(?:\[|\{|\(|""|\x27\x27|(?:list|dict|set|tuple|str)\()|(?<![\w.])%name%:(?:list|dict|set|frozenset|tuple|str)\b|(?<![\w.])%name%=[\w.]+\.get\([^()]+,(?:""|\x27\x27|\[\]|\{\})\)|for%name%in[\w.]+\.split\('
+scope-shape = [
+  "(^ (expr_stmt $n@chain '=' (| (atom '['|'{'|'(' ..) STRING/^(''|\"\")$/ (atom_expr #list|dict|set|tuple|str (trailer '(' ..)))))",
+  "(^ (expr_stmt $n@chain (annassign ':' _ '=' (| (atom '['|'{'|'(' ..) STRING/^(''|\"\")$/ (atom_expr #list|dict|set|tuple|str (trailer '(' ..))))))",
+  "(^ (expr_stmt $n@chain (annassign ':' (| #list|dict|set|frozenset|tuple|str (atom_expr #list|dict|set|frozenset|tuple|str (trailer '[' ..))) ..)))",
+  "(^ (tfpdef $n ':' (| #list|dict|set|frozenset|tuple|str (atom_expr #list|dict|set|frozenset|tuple|str (trailer '[' ..)))))",
+  "(^ (expr_stmt $n@chain '=' (atom_expr .. (trailer '.' #get) (trailer '(' (arglist _ ',' (| STRING/^(''|\"\")$/ (atom '[' ']') (atom '{' '}'))) ')'))))",
+  "(^ (for_stmt 'for' $n@chain 'in' (atom_expr .. (trailer '.' #split) (trailer '(' ..) ..) ..))",
+  "(^ (comp_for 'for' $n@chain 'in' (atom_expr .. (trailer '.' #split) (trailer '(' ..) ..) ..))",
+]
 message = "comparison to an empty literal; test the value's truth instead"
 '''
 
@@ -167,7 +207,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["if_stmt", "while_stmt"]
-text = '^(?:if|while)(?:not)?len\((?:[^()]|\([^()]*\))*\):'
+shape = [
+  "(if_stmt 'if' (atom_expr #len (trailer '(' _ ')')) ':' ..)",
+  "(if_stmt 'if' (not_test 'not' (atom_expr #len (trailer '(' _ ')'))) ':' ..)",
+  "(while_stmt 'while' (atom_expr #len (trailer '(' _ ')')) ':' ..)",
+  "(while_stmt 'while' (not_test 'not' (atom_expr #len (trailer '(' _ ')'))) ':' ..)",
+]
 message = "len() used as a condition; test the sequence's truth value instead"
 '''
 
@@ -182,7 +227,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
 # A dictionary, list or tuple that holds the call is not the call: its own node reports it.
-text = "^(?![{\\[(]).*?\\.r?split\\((?:'[^']*'|\"[^\"]*\"|[^(),'\"])*\\)\\[(?:0|-1)\\]"
+shape = [
+  "(atom_expr .. (trailer '.' #split|rsplit) (trailer '(' STRING ')') (trailer '[' (| NUMBER/^0$/ (expr '-' NUMBER/^1$/)) ']'))",
+]
 message = "split result indexed at one end; pass maxsplit=1"
 '''
 
@@ -196,7 +243,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["for_stmt"]
-text = '^for(\w+)in(?:range\(len\((\w+)\)\)):.*\2\[\1\]'
+shape = [
+  "(for_stmt 'for' $i 'in' (atom_expr #range (trailer '(' (atom_expr #len (trailer '(' $s ')')) ')')) ':' (block .. (^ (atom_expr $s (trailer '[' $i ']'))) ..))",
+]
 message = "range(len(...)) indexes the sequence; use enumerate"
 '''
 
@@ -210,7 +259,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["decorated"]
-text = '^(?:@[\w.]+(?:\([^)]*\))?\s*)*@classmethod\s*(?:async\s*)?def\w+\((?!cls[,)]|\))'
+shape = [
+  "(decorated (| (decorator '@' #classmethod NEWLINE) (decorators .. (decorator '@' #classmethod NEWLINE) ..)) (| (funcdef 'def' _ (parameters '(' (| (tfpdef !#cls ..) (typedargslist (tfpdef !#cls ..) ',' ..)) ..) ..) (async_funcdef 'async' (funcdef 'def' _ (parameters '(' (| (tfpdef !#cls ..) (typedargslist (tfpdef !#cls ..) ',' ..)) ..) ..))))",
+]
 message = "first argument of a class method should be named cls"
 '''
 
@@ -302,7 +353,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr", "expr>'%'"]
-text = "^(?:'[^']*'|\"[^\"]*\")(?:\\.format\\(|%(?!\\{))"
+shape = [
+  "(atom_expr STRING/^(?:'[^']*'|\"[^\"]*\")$/ (trailer '.' #format) (trailer '(' ..) ..)",
+  "(expr STRING/^(?:'[^']*'|\"[^\"]*\")$/ '%' _)",
+]
+not-shape = [
+  "(expr STRING '%' (atom '{' ..))",
+]
 message = "string literal formatted with format() or %; use an f-string"
 '''
 
@@ -378,7 +435,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["for_stmt", "comp_for"]
-text = "^for[^:]*?in\\{[^:{}]+\\}"
+shape = [
+  "(for_stmt 'for' _ 'in' (atom '{' (dictorsetmaker _ ',' ..) '}') ..)",
+  "(comp_for 'for' _ 'in' (atom '{' (dictorsetmaker _ ',' ..) '}') ..)",
+]
 message = "iterating a set literal; use a tuple or list"
 '''
 
@@ -417,6 +477,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["for_stmt"]
-text = "^for(\\w+)in([\\w.]+?)(?:\\.keys\\(\\))?:.*\\2\\[\\1\\]"
+shape = [
+  "(for_stmt 'for' $k 'in' (| (atom_expr $d (trailer '.' #keys) (trailer '(' ')')) $d) ':' (block .. (^ (atom_expr $d (trailer '[' $k ']'))) ..))",
+]
 message = "loop reads the dict by key; iterate over items() instead"
 '''

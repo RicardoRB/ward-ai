@@ -346,3 +346,27 @@ fn every_ancestor_of_a_kind_must_match_unless_it_is_an_implicit_member() {
     assert_eq!(hits(&["call"], &implicit("file")), [(4, 1)]);
     assert_eq!(hits(&["call"], &implicit("nothing")), []);
 }
+
+#[test]
+fn shapes_can_read_the_parent_the_nearest_ancestor_and_the_file() {
+    let shape = |key: &str, shape: &str| format!("{key} = [\"{shape}\"]\n");
+    assert_eq!(hits(&["call"], &shape("parent-shape", "(block ..)")), [(4, 1)]);
+    assert_eq!(hits(&["call"], &shape("parent-shape", "(ifStatement ..)")), []);
+    let kinds = "ancestor-kinds = [\"methodDeclaration\"]\n";
+    let with = |key: &str, text: &str| format!("{kinds}{}", shape(key, text));
+    assert_eq!(hits(&["call"], &with("ancestor-shape", "(methodDeclaration ..)")), [(4, 1)]);
+    assert_eq!(hits(&["call"], &with("ancestor-shape", "(fieldDeclaration ..)")), []);
+    assert_eq!(hits(&["call"], &with("not-ancestor-shape", "(methodDeclaration ..)")), []);
+    assert_eq!(hits(&["call"], &shape("not-root-shape", "(^ (fieldDeclaration ..))")), []);
+    assert_eq!(hits(&["call"], &shape("not-root-shape", "(^ (zzz ..))")), [(4, 1)]);
+}
+
+#[test]
+fn a_capture_of_the_shape_keeps_its_value_in_the_scope_shapes() {
+    let own = "shape = [\"(call $n:TOKEN ..)\"]\n";
+    // The call starts with the word `x.y`; the scope (the method) has a node with the same words.
+    let scope = |key: &str, text: &str| format!("{own}{key} = [\"{text}\"]\n");
+    assert_eq!(hits(&["call"], &scope("scope-shape", "(^ (call $n ..))")), [(4, 1)]);
+    assert_eq!(hits(&["call"], &scope("not-scope-shape", "(^ (ifStatement $n ..))")), [(4, 1)]);
+    assert_eq!(hits(&["call"], &scope("not-scope-shape", "(^ (call $n ..))")), []);
+}

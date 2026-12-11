@@ -3,3 +3,8 @@ final class Failing {
     throw new IllegalStateException("failed");
   }
 }
+
+final class QuotedJavaThrowNull {
+  // throw null;
+  private String quoted = "throw null;";
+}

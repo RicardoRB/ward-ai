@@ -1,5 +1,7 @@
 module
   class Screen @1:7
+  constant ward1032_0 @5:5
   class @1:1
     variable label @2:19
 references
+  5:5 ward1032_0 write -> module constant ward1032_0 @5:5

@@ -190,6 +190,7 @@ typescript-eslint = ["no-import-type-side-effects"]
 
 [[rule]]
 name = "no-inferrable-types"
+not-applicable = { javascript = "JavaScript has no type annotations, so there is nothing to leave out" }
 presets = ["strict"]
 category = "style"
 typescript-eslint = ["no-inferrable-types"]
@@ -269,13 +270,6 @@ typescript-eslint = ["no-redundant-type-constituents"]
 [[rule]]
 name = "no-require-imports"
 typescript-eslint = ["no-require-imports"]
-
-[[rule]]
-name = "no-restricted-types"
-presets = ["strict"]
-category = "style"
-typescript-eslint = ["no-restricted-types"]
-biome = ["noRestrictedTypes"]
 
 [[rule]]
 name = "no-this-alias"
@@ -383,6 +377,7 @@ typescript-eslint = ["no-unsafe-return"]
 
 [[rule]]
 name = "no-unsafe-type-assertion"
+not-applicable = { javascript = "JavaScript has no type assertions" }
 presets = ["strict"]
 category = "correctness"
 typescript-eslint = ["no-unsafe-type-assertion"]

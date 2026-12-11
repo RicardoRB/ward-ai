@@ -50,7 +50,14 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:(?:newInteger\(|Integer\.valueOf\()(?:[^()]|\([^()]*\))*\)\.(?!intValue)\w+Value\(\)|(?:newLong\(|Long\.valueOf\()(?:[^()]|\([^()]*\))*\)\.(?!longValue)\w+Value\(\)|(?:newShort\(|Short\.valueOf\()(?:[^()]|\([^()]*\))*\)\.(?!shortValue)\w+Value\(\)|(?:newByte\(|Byte\.valueOf\()(?:[^()]|\([^()]*\))*\)\.(?!byteValue)\w+Value\(\)|(?:newDouble\(|Double\.valueOf\()(?:[^()]|\([^()]*\))*\)\.(?!doubleValue)\w+Value\(\)|(?:newFloat\(|Float\.valueOf\()(?:[^()]|\([^()]*\))*\)\.(?!floatValue)\w+Value\(\))$'
+shape = [
+  "(expression (| (expression 'new' (creator (| (createdName #Integer) (createdName #java '.' #lang '.' #Integer)) ..)) (expression (expression #Integer) '.' (methodCall #valueOf ..))) '.' (methodCall IDENTIFIER/^(?!intValue$)\\w+Value$/ (arguments '(' ')')))",
+  "(expression (| (expression 'new' (creator (| (createdName #Long) (createdName #java '.' #lang '.' #Long)) ..)) (expression (expression #Long) '.' (methodCall #valueOf ..))) '.' (methodCall IDENTIFIER/^(?!longValue$)\\w+Value$/ (arguments '(' ')')))",
+  "(expression (| (expression 'new' (creator (| (createdName #Short) (createdName #java '.' #lang '.' #Short)) ..)) (expression (expression #Short) '.' (methodCall #valueOf ..))) '.' (methodCall IDENTIFIER/^(?!shortValue$)\\w+Value$/ (arguments '(' ')')))",
+  "(expression (| (expression 'new' (creator (| (createdName #Byte) (createdName #java '.' #lang '.' #Byte)) ..)) (expression (expression #Byte) '.' (methodCall #valueOf ..))) '.' (methodCall IDENTIFIER/^(?!byteValue$)\\w+Value$/ (arguments '(' ')')))",
+  "(expression (| (expression 'new' (creator (| (createdName #Double) (createdName #java '.' #lang '.' #Double)) ..)) (expression (expression #Double) '.' (methodCall #valueOf ..))) '.' (methodCall IDENTIFIER/^(?!doubleValue$)\\w+Value$/ (arguments '(' ')')))",
+  "(expression (| (expression 'new' (creator (| (createdName #Float) (createdName #java '.' #lang '.' #Float)) ..)) (expression (expression #Float) '.' (methodCall #valueOf ..))) '.' (methodCall IDENTIFIER/^(?!floatValue$)\\w+Value$/ (arguments '(' ')')))",
+]
 message = "a value is boxed and unboxed only to convert it to another primitive type; cast it instead"
 '''
 

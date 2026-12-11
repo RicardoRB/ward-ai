@@ -55,7 +55,7 @@ pub(super) fn checking<'a>(methods: &'a BTreeMap<String, LocalMethod>, reused: O
         .map(|(index, method)| Checking {
             method,
             parameters: match reused.and_then(|reused| reused.at[index].map(|at| &reused.facts.checked[at])) {
-                Some(parameters) => Cow::Borrowed(parameters),
+                Some(parameters) => Cow::Borrowed(&**parameters),
                 None => Cow::Owned(checked_parameters(method)),
             },
         })

@@ -3,3 +3,8 @@ final class T {
     boolean b = a.addAll(java.util.List.of());
   }
 }
+
+final class QuotedJavaModifyingCollectionWithItself {
+  // boolean b = a.addAll(a);
+  private String quoted = "boolean b = a.addAll(a);";
+}
