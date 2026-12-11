@@ -1,0 +1,134 @@
+# Reflection of C# code, written for Ward from the System.Type, System.Activator and System.Reflection.Assembly
+# documentation: a type or an assembly that is named by text is loaded and its code runs, so a name from a request lets
+# the sender choose which code the process runs.
+
+[[sinks]]
+kind = "call"
+name = "GetType"
+receiver = "Type"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "CreateInstance"
+receiver = "Activator"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "Load"
+receiver = "Assembly"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "LoadFrom"
+receiver = "Assembly"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "LoadFile"
+receiver = "Assembly"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "UnsafeLoadFrom"
+receiver = "Assembly"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "short"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "double"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "decimal"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "byte"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "bool"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "Guid"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt32"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt64"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt16"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDouble"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDecimal"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToBoolean"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToByte"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "Guid"

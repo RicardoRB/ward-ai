@@ -10,6 +10,23 @@ use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, FlowSites, Span, Syn
 
 const PRIMARY: &str = "primary_expression";
 
+/// The name of the site of a call that removes the line breaks of its receiver; a taint specification
+/// names it as a sanitizer, because a sanitizer cleans the arguments of its site and the receiver is the text.
+pub const LINE_BREAKS_STRIPPED: &str = "<line-breaks-stripped>";
+
+/// Whether the call `name(arguments)` removes line breaks: `ReplaceLineEndings`, or `Replace` of a
+/// literal that holds a line feed or a carriage return.
+fn strips_line_breaks(name: &str, arguments: &[&SyntaxNode]) -> bool {
+    match name {
+        "ReplaceLineEndings" => true,
+        "Replace" => arguments.first().is_some_and(|first| {
+            let literal = text(first);
+            (literal.starts_with('"') || literal.starts_with('\'')) && (literal.contains("\\n") || literal.contains("\\r"))
+        }),
+        _ => false,
+    }
+}
+
 /// The flow sites of one body, whose typed locals are `types`.
 pub struct CSharpFlowSites {
     types: HashMap<String, String>,
@@ -155,6 +172,17 @@ impl CSharpFlowSites {
         if !chain.name.is_empty() {
             let span = between(&chain.start, &last);
             found.push(self.site(chain.name.clone(), chain.qualifier.clone(), &arguments, span));
+            if chain.member && strips_line_breaks(&chain.name, &arguments) {
+                found.push(FlowSite {
+                    kind: FlowSiteKind::Call,
+                    name: LINE_BREAKS_STRIPPED.to_owned(),
+                    receiver_type: None,
+                    qualifier: String::new(),
+                    annotations: Vec::new(),
+                    arguments: vec![chain.receiver],
+                    span,
+                });
+            }
         }
         chain.opaque(last, "()");
     }
@@ -198,6 +226,8 @@ struct Chain {
     name: String,
     qualifier: String,
     member: bool,
+    /// The text the current member is read from.
+    receiver: Span,
 }
 
 impl Chain {
@@ -209,6 +239,7 @@ impl Chain {
             name,
             qualifier: String::new(),
             member: false,
+            receiver: span,
         }
     }
 
@@ -218,6 +249,7 @@ impl Chain {
     }
 
     fn member(&mut self, word: String, span: Span) {
+        self.receiver = self.span();
         self.qualifier = self.path.clone();
         self.path = format!("{}.{word}", self.path);
         self.name = word;

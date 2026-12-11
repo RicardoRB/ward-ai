@@ -46,3 +46,228 @@ min-confidence = "proven"
 specs = ["taint/csharp/sources.toml", "taint/csharp/ward-sql-injection.toml"]
 message = "untrusted data from {source} is part of the SQL text that {sink} runs; pass it as a SqlParameter instead"
 '''
+
+[[rules]]
+id = "ward:csharp/server-side-request-forgery"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-server-side-request-forgery.toml"]
+message = "untrusted data from {source} decides the address that {sink} calls; check the address against a list of allowed hosts"
+'''
+
+[[rules]]
+id = "ward:csharp/ldap-injection"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-ldap-injection.toml"]
+message = "untrusted data from {source} is part of the directory query that {sink} runs; escape the value for LDAP filters first"
+'''
+
+[[rules]]
+id = "ward:csharp/xpath-injection"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-xpath-injection.toml"]
+message = "untrusted data from {source} is part of the XPath expression that {sink} evaluates; pass it as a variable of the expression instead"
+'''
+
+[[rules]]
+id = "ward:csharp/header-injection"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-header-injection.toml"]
+message = "untrusted data from {source} is written into a response header by {sink}; reject line breaks or encode the value"
+'''
+
+[[rules]]
+id = "ward:csharp/log-forging"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-log-forging.toml"]
+message = "untrusted data from {source} is written to the log by {sink}; strip line breaks from it first"
+'''
+
+[[rules]]
+id = "ward:csharp/untrusted-redirect"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-untrusted-redirect.toml"]
+message = "untrusted data from {source} decides where {sink} sends the browser; redirect only to local addresses or to a list of allowed hosts"
+'''
+
+[[rules]]
+id = "ward:csharp/nosql-injection"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-nosql-injection.toml"]
+message = "untrusted data from {source} is part of the JSON that {sink} parses as a query; build the filter with the typed builders"
+'''
+
+[[rules]]
+id = "ward:csharp/regex-injection"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-regex-injection.toml"]
+message = "untrusted data from {source} is part of the pattern that {sink} compiles; escape it with Regex.Escape or match with a fixed pattern"
+'''
+
+[[rules]]
+id = "ward:csharp/code-injection"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-code-injection.toml"]
+message = "untrusted data from {source} is compiled or run as code by {sink}; never build code from request data"
+'''
+
+[[rules]]
+id = "ward:csharp/template-injection"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-template-injection.toml"]
+message = "untrusted data from {source} becomes the text of a template in {sink}; pass it as data to a fixed template"
+'''
+
+[[rules]]
+id = "ward:csharp/environment-injection"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-environment-injection.toml"]
+message = "untrusted data from {source} is written to the environment by {sink}; set only names and values from a fixed list"
+'''
+
+[[rules]]
+id = "ward:csharp/expression-injection"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-expression-injection.toml"]
+message = "untrusted data from {source} is evaluated as an expression by {sink}; check it against a list of allowed expressions"
+'''
+
+[[rules]]
+id = "ward:csharp/unsafe-reflection"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-unsafe-reflection.toml"]
+message = "untrusted data from {source} names the type or assembly that {sink} loads; choose the type from a fixed list"
+'''
+
+[[rules]]
+id = "ward:csharp/session-attribute-injection"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-session-attribute-injection.toml"]
+message = "untrusted data from {source} is stored in the session by {sink}; validate it and store it under a fixed key"
+'''
+
+[[rules]]
+id = "ward:csharp/unsafe-framework-trust"
+language = "csharp"
+capability = "DATAFLOW"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+options.min-confidence = { type = "enum", values = ["proven", "possible"] }
+body = '''
+check = "taint"
+min-confidence = "proven"
+specs = ["taint/csharp/sources.toml", "taint/csharp/ward-unsafe-framework-trust.toml"]
+message = "untrusted data from {source} is marked as safe markup by {sink} and written to the page unencoded; encode the value or let Razor write it"
+'''
