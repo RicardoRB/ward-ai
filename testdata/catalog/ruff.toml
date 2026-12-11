@@ -3984,12 +3984,6 @@ pylint = ["consider-iterating-dictionary"]
 ruff = ["SIM118"]
 
 [[rule]]
-name = "double-negation"
-presets = ["strict"]
-category = "style"
-ruff = ["SIM208"]
-
-[[rule]]
 name = "if-expr-with-true-false"
 presets = ["strict"]
 category = "style"

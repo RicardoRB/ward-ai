@@ -5,5 +5,9 @@ def db():
 def other(request):
     request.getfixturevalue('x')
 
+
+def plain():
+    request.addfinalizer(close)
+
 # request.addfinalizer(close)
 _quoted = 'request.addfinalizer(close)'

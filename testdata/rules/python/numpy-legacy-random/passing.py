@@ -1,3 +1,4 @@
+import numpy as np
 rng = np.random.default_rng(1)
 value = rng.random(3)
 state = np.random.RandomState(1)

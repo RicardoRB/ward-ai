@@ -1,25 +1,6 @@
 # Python rules over syntax-tree shapes: conditional expressions, legacy spellings, call shapes, typing unions and library idioms.
 
 [[rules]]
-id = "ward:python/double-negation"
-language = "python"
-capability = "SYNTAX"
-severity = "error"
-category = "style"
-presets = ["strict"]
-body = '''
-check = "forbidden-node"
-kinds = ["not_test"]
-shape = [
-  "(not_test 'not' (not_test 'not' _))",
-]
-not-parent-shape = [
-  "(not_test 'not' _)",
-]
-message = "the value is negated twice; use bool(value), or the value itself in a condition"
-'''
-
-[[rules]]
 id = "ward:python/if-expr-with-true-false"
 language = "python"
 capability = "SYNTAX"
@@ -322,7 +303,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["raise_stmt"]
 shape = [
-  "(raise_stmt 'raise' (atom_expr NAME/^[A-Z]\\w*[a-z]\\w*$/ (trailer '(' ')')) ..)",
+  "(raise_stmt 'raise' (atom_expr #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|AttributeError|NotImplementedError|OSError|IOError|ImportError|LookupError|ArithmeticError|AssertionError|StopIteration|PermissionError|FileNotFoundError|TimeoutError|ZeroDivisionError|OverflowError|NameError|EOFError (trailer '(' ')')) ..)",
+]
+not-root-shape = [
+  "(^ (| (funcdef 'def' #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|AttributeError|NotImplementedError|OSError|IOError|ImportError|LookupError|ArithmeticError|AssertionError|StopIteration|PermissionError|FileNotFoundError|TimeoutError|ZeroDivisionError|OverflowError|NameError|EOFError ..) (classdef 'class' #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|AttributeError|NotImplementedError|OSError|IOError|ImportError|LookupError|ArithmeticError|AssertionError|StopIteration|PermissionError|FileNotFoundError|TimeoutError|ZeroDivisionError|OverflowError|NameError|EOFError ..) (expr_stmt #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|AttributeError|NotImplementedError|OSError|IOError|ImportError|LookupError|ArithmeticError|AssertionError|StopIteration|PermissionError|FileNotFoundError|TimeoutError|ZeroDivisionError|OverflowError|NameError|EOFError '=' ..) (import_from 'from' _ 'import' (^ #Exception|BaseException|ValueError|TypeError|RuntimeError|KeyError|IndexError|AttributeError|NotImplementedError|OSError|IOError|ImportError|LookupError|ArithmeticError|AssertionError|StopIteration|PermissionError|FileNotFoundError|TimeoutError|ZeroDivisionError|OverflowError|NameError|EOFError))))",
 ]
 message = "the raised exception class is called with no arguments; raise the class itself"
 '''
@@ -362,6 +346,9 @@ shape = [
 not-shape = [
   "(atom_expr #int (trailer '(' (atom_expr _ _ (trailer '(' (arglist .. ',' ..) ')')) ')'))",
   "(atom_expr #int (trailer '(' (atom_expr _ (trailer '(' (arglist .. ',' ..) ')')) ')'))",
+]
+not-root-shape = [
+  "(^ (| (funcdef 'def' #int|round|len|math ..) (classdef 'class' #int|round|len|math ..) (expr_stmt #int|round|len|math '=' ..) (import_from 'from' _ 'import' (^ #int|round|len|math))))",
 ]
 message = "the inner call already returns an int; remove the int() call around it"
 '''
@@ -584,6 +571,9 @@ kinds = ["atom_expr"]
 shape = [
   "(atom_expr #np|numpy (trailer '.' #int|float|complex|object|str|long|unicode) ..)",
 ]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #numpy)) (import_from 'from' (| #numpy (dotted_name #numpy '.' ..)) 'import' ..))))",
+]
 message = "this numpy alias of a built-in type was removed; use the built-in type"
 '''
 
@@ -600,6 +590,9 @@ kinds = ["atom_expr"]
 shape = [
   "(atom_expr #np|numpy (trailer '.' #random) (trailer '.' #seed|rand|randn|randint|random_integers|random_sample|random|ranf|sample|choice|bytes|shuffle|permutation|beta|binomial|chisquare|dirichlet|exponential|f|gamma|geometric|gumbel|hypergeometric|laplace|logistic|lognormal|logseries|multinomial|multivariate_normal|negative_binomial|noncentral_chisquare|noncentral_f|normal|pareto|poisson|power|rayleigh|standard_cauchy|standard_exponential|standard_gamma|standard_normal|standard_t|triangular|uniform|vonmises|wald|weibull|zipf|get_state|set_state) ..)",
 ]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #numpy)) (import_from 'from' (| #numpy (dotted_name #numpy '.' ..)) 'import' ..))))",
+]
 message = "the legacy global random state is deprecated; create a generator with numpy.random.default_rng()"
 '''
 
@@ -615,6 +608,9 @@ check = "forbidden-node"
 kinds = ["atom_expr"]
 shape = [
   "(atom_expr #np|numpy (trailer '.' #round_|product|cumproduct|sometrue|alltrue) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #numpy)) (import_from 'from' (| #numpy (dotted_name #numpy '.' ..)) 'import' ..))))",
 ]
 message = "this numpy function is deprecated; use its replacement (round, prod, cumprod, any, all)"
 '''
@@ -695,6 +691,9 @@ check = "forbidden-node"
 kinds = ["atom_expr"]
 shape = [
   "(atom_expr #request (trailer '.' #addfinalizer) (trailer '(' ..))",
+]
+scope-shape = [
+  "(^ (parameters .. (^ #request) ..))",
 ]
 message = "a finalizer callback registered with request.addfinalizer is clearer as a yield fixture"
 '''

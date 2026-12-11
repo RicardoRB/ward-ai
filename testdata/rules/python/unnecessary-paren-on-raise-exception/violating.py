@@ -3,4 +3,4 @@ def f():
 
 
 def g():
-    raise Failure() from cause
+    raise KeyError() from cause

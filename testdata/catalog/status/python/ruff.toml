@@ -144,7 +144,6 @@ docstring-missing-yields = { status = "planned", issue = "#297" }
 docstring-starts-with-this = { status = "planned", issue = "#297" }
 docstring-tab-indentation = { status = "planned", issue = "#297" }
 dot-format-in-exception = "implemented"
-double-negation = "implemented"
 dunder-function-name = "implemented"
 duplicate-bases = "implemented"
 duplicate-class-field-definition = "implemented"

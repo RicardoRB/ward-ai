@@ -1054,7 +1054,7 @@ name = "unnecessary-negation"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["unnecessary-negation"]
-ruff = ["SIM201", "SIM202"]
+ruff = ["SIM201", "SIM202", "SIM208"]
 
 [[rule]]
 name = "unnecessary-pass"
