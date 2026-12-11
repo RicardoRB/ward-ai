@@ -72,6 +72,10 @@ pub struct AnalysisSettings {
     pub named: Vec<String>,
     /// Not a key: `--scope production` leaves the findings in test files out of the gate.
     pub production_only: bool,
+    /// `honor-suppressions`: findings that a reviewed `eslint-disable-next-line <rule>` or
+    /// `eslint-disable-line <rule>` comment of the project suppresses are listed apart and do not
+    /// fail the gate. Defaults to true when the key is absent.
+    pub honor_suppressions: bool,
 }
 
 /// The `report`, `minimum-branches` and `max` keys of a `coverage` or `crap` check.
@@ -118,17 +122,20 @@ pub enum Resolve {
     LockfileOnly,
 }
 
-/// `minimum-severity`, `max-age-days` and `resolve` of a `vulnerabilities` check.
+/// `minimum-severity`, `max-age-days`, `resolve` and `honor-suppressions` of a `vulnerabilities` check.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VulnerabilityOptions {
     pub minimum_severity: String,
     pub max_age_days: u32,
     pub resolve: Resolve,
+    /// `honor-suppressions`: the `[[IgnoredVulns]]` of the project's `osv-scanner.toml` do not fail
+    /// the gate and are listed apart. On by default.
+    pub honor_suppressions: bool,
 }
 
 impl Default for VulnerabilityOptions {
     fn default() -> VulnerabilityOptions {
-        VulnerabilityOptions { minimum_severity: "low".to_owned(), max_age_days: 7, resolve: Resolve::BuildTool }
+        VulnerabilityOptions { minimum_severity: "low".to_owned(), max_age_days: 7, resolve: Resolve::BuildTool, honor_suppressions: true }
     }
 }
 

@@ -80,6 +80,16 @@ impl Finding {
     }
 }
 
+/// A finding the project itself suppressed (#974), with where the suppression came from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SuppressedFinding {
+    pub finding: Finding,
+    /// The suppression: a comment such as `eslint-disable-next-line`, or `osv-scanner.toml`.
+    pub by: String,
+    /// The reason the suppression gives, when it gives one.
+    pub reason: Option<String>,
+}
+
 /// The findings a report shows for one gate.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Visible<'a> {

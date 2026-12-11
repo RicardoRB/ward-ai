@@ -15,6 +15,7 @@ pub mod minified;
 pub mod partial;
 pub mod paths;
 pub mod process;
+pub mod project_suppression;
 pub mod project;
 pub mod prompt;
 pub mod rules_edit;

@@ -89,6 +89,7 @@ pub fn summary(report: &CheckReport, threshold: SeverityThreshold, show_low: boo
     for result in report.results.iter().filter(|r| !matches!(r.status, GateStatus::Passed | GateStatus::Skipped)) {
         text.push_str(&failure(result, threshold));
     }
+    report.results.iter().filter(|r| !r.suppressed.is_empty()).for_each(|result| text.push_str(&suppressed(result)));
     report.results.iter().filter(|r| !r.skipped_files.is_empty()).for_each(|result| text.push_str(&skipped(result)));
     text.push_str(&low_confidence(report, show_low));
     text
@@ -118,6 +119,18 @@ fn low_confidence(report: &CheckReport, show: bool) -> String {
     }
     let lines: String = low.iter().map(|finding| format!("{}\n", finding_line(finding))).collect();
     format!("\n{} {noun} with low confidence (they never fail a gate):\n{lines}", low.len())
+}
+
+/// The findings the project suppressed itself, one per line with its reason; they never fail the gate.
+fn suppressed(result: &GateResult) -> String {
+    let mut lines: Vec<String> = result.suppressed.iter().take(SKIPPED_LISTED).map(|item| {
+        let reason = item.reason.as_ref().map_or_else(String::new, |reason| format!(" — {reason}"));
+        format!("•{}{reason} ({})\n", finding_line(&item.finding).trim_start().trim_start_matches(item.finding.severity.label()), item.by)
+    }).collect();
+    if result.suppressed.len() > SKIPPED_LISTED {
+        lines.push(format!("• … {} more\n", result.suppressed.len() - SKIPPED_LISTED));
+    }
+    format!("\n{}: suppressed by the project ({})\n{}", gate_definitions::display_name(&result.name), result.suppressed.len(), lines.concat())
 }
 
 /// The files a gate left out, one per line with its reason.
@@ -224,6 +237,14 @@ mod tests {
         assert!(with.contains("2 findings with low confidence (they never fail a gate):\n  error a.py:3 ward:python/x msg\n"), "{with}");
         let none = summary(&report(vec![GateResult::new("ward", GateStatus::Passed)]), SeverityThreshold::Warning, false, None);
         assert!(!none.contains("low confidence"), "{none}");
+    }
+
+    #[test]
+    fn the_summary_lists_the_findings_the_project_suppressed_with_their_reason() {
+        let item = |reason: Option<&str>| crate::domain::finding::SuppressedFinding { finding: finding(FindingSeverity::Error, Some("src/a.js"), Some(3), Some(1)), by: "eslint-disable-next-line".to_owned(), reason: reason.map(str::to_owned) };
+        let passed = GateResult { suppressed: vec![item(Some("reviewed")), item(None)], ..GateResult::new("ward", GateStatus::Passed) };
+        let text = summary(&report(vec![passed]), SeverityThreshold::Warning, false, None);
+        assert!(text.ends_with(": suppressed by the project (2)\n• src/a.js:3:1 ward:python/x msg — reviewed (eslint-disable-next-line)\n• src/a.js:3:1 ward:python/x msg (eslint-disable-next-line)\n"), "{text}");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! Gates and their results: what a check run reports.
 
-use crate::domain::finding::{GateFindings, GateSection, SeverityThreshold, Visible};
+use crate::domain::finding::{GateFindings, GateSection, SeverityThreshold, SuppressedFinding, Visible};
 use crate::domain::project::Project;
 use std::time::Duration;
 
@@ -71,6 +71,8 @@ pub struct GateResult {
     pub sections: Vec<GateSection>,
     /// The files the gate left out without analysing them, such as minified scripts.
     pub skipped_files: Vec<SkippedFile>,
+    /// The findings the project suppressed itself, which never fail the gate.
+    pub suppressed: Vec<SuppressedFinding>,
 }
 
 /// A file a gate left out, with the reason the reports give.
@@ -100,6 +102,7 @@ impl GateResult {
             findings: GateFindings::default(),
             sections: Vec::new(),
             skipped_files: Vec::new(),
+            suppressed: Vec::new(),
         }
     }
 

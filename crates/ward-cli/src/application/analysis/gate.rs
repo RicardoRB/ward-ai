@@ -4,6 +4,7 @@
 use super::ports::{ArchitectureFile, LanguageTypeFacts, ProjectManifests, RuleConfigurationFiles, RuleToolkit, SourceUnits};
 use crate::domain::config::WardError;
 use super::results;
+use super::suppressed;
 use crate::domain::config::AnalysisSettings;
 use crate::domain::gate::{GateResult, GateStatus, QualityGate, SkippedFile};
 use crate::domain::minified;
@@ -208,6 +209,16 @@ impl AnalysisGate {
         findings.into_iter().filter(|finding| !finding.file().is_some_and(|file| Sources::Test.admits(file))).collect()
     }
 
+    /// The run without the findings that a reviewed comment of the project suppresses, unless the
+    /// check says `honor-suppressions = false`.
+    fn honoring(&self, run: RuleRunResult, units: &[SourceUnit]) -> (RuleRunResult, Vec<suppressed::Suppressed>) {
+        if !self.settings.honor_suppressions {
+            return (run, Vec::new());
+        }
+        let (kept, suppressed) = suppressed::split(run.findings().to_vec(), units);
+        (RuleRunResult::new(kept, run.execution_errors().to_vec(), run.not_run().to_vec()), suppressed)
+    }
+
     fn focused(&self, findings: Vec<AnalysisFinding>) -> Vec<AnalysisFinding> {
         if self.focus.is_empty() {
             return findings;
@@ -250,7 +261,10 @@ impl QualityGate for AnalysisGate {
         match files {
             Ok((units, manifests)) => {
                 let (units, skipped) = self.without_skipped(units);
-                results::with_skipped(results::result(&self.name, &self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed)), &rules), skipped)
+                let run = self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed));
+                let (run, suppressed) = self.honoring(run, &units);
+                let result = results::with_suppressed(results::result(&self.name, &run, &rules), &suppressed);
+                results::with_skipped(result, skipped)
             }
             Err(error) => GateResult { summary: Some(error.0.clone()), stderr: error.0, ..GateResult::new(&self.name, GateStatus::ExecutionError) },
         }
@@ -336,6 +350,7 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::Arc;
     use crate::application::analysis::AnalysisCaches;
+    use crate::domain::project_suppression::EslintSuppression;
     use ward_analysis_api::domain::ir::{AnalysisLanguage, AnalysisSeverity, FindingDetail};
     use ward_analysis_api::domain::ir::SyntaxNode;
     use ward_analysis_api::domain::ir::Span;
@@ -544,6 +559,22 @@ mod tests {
         let (kept, skipped) = skipped_of(&[], &units);
         assert_eq!(kept, ["src/pixels.ts", "src/add.ts", "tool.py"]);
         assert_eq!(skipped, [SkippedFile { path: "lib/vendor.min.js".to_owned(), reason: "minified" }, SkippedFile { path: "dist/app.js".to_owned(), reason: "minified" }]);
+    }
+
+    #[test]
+    fn the_findings_a_project_comment_suppresses_leave_the_run_unless_the_check_turns_it_off() {
+        let detail = FindingDetail { rule_id: "ward:javascript/no-eval".to_owned(), severity: AnalysisSeverity::Error, message: "m".to_owned() };
+        let finding = AnalysisFinding::new(detail, Some("a.js".to_owned()), Some((2, 1))).expect("finding");
+        let unit = SourceUnit::new("a.js", AnalysisLanguage::JavaScript, "// eslint-disable-next-line no-eval -- reviewed\neval(1);\n").expect("unit");
+        let files = || (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+        let run = || RuleRunResult::new(vec![finding.clone()], Vec::new(), Vec::new());
+        let honoring = AnalysisSettings { honor_suppressions: true, ..settings(&[], &[]) };
+        let (kept, suppressed) = AnalysisGate::new("ward", honoring, &[], toolkit(&[]), files()).honoring(run(), std::slice::from_ref(&unit));
+        assert_eq!((kept.findings().len(), suppressed.len()), (0, 1));
+        let (kept, suppressed) = AnalysisGate::new("ward", settings(&[], &[]), &[], toolkit(&[]), files()).honoring(run(), &[unit]);
+        assert_eq!((kept.findings().len(), suppressed.len()), (1, 0));
+        let listed = results::with_suppressed(GateResult::new("ward", GateStatus::Passed), &[(finding, EslintSuppression { line: 2, rule: "no-eval".to_owned(), reason: Some("reviewed".to_owned()), directive: "eslint-disable-next-line" })]);
+        assert_eq!((listed.suppressed.len(), listed.suppressed[0].reason.as_deref(), listed.suppressed[0].by.as_str()), (1, Some("reviewed"), "eslint-disable-next-line"));
     }
 
     #[test]

@@ -1,7 +1,8 @@
 //! Turns a run of the `ward` gate into its gate result: status, summary, details, sections and
 //! findings.
 
-use crate::domain::finding::{Certainty, Finding, FindingSeverity, FindingStep, GateFindings, GateSection};
+use super::suppressed::Suppressed;
+use crate::domain::finding::{Certainty, Finding, FindingSeverity, FindingStep, GateFindings, GateSection, SuppressedFinding};
 use crate::domain::gate::{GateResult, GateStatus, SkippedFile};
 use crate::domain::minified;
 use std::collections::BTreeMap;
@@ -51,6 +52,17 @@ pub fn with_skipped(result: GateResult, skipped: Vec<SkippedFile>) -> GateResult
         .collect();
     let summary = result.summary.map(|summary| format!("{summary}{}", counted.concat()));
     GateResult { summary, skipped_files: skipped, ..result }
+}
+
+/// `result` with the findings the project suppressed itself, which stay out of its counts and
+/// status and are listed apart.
+pub fn with_suppressed(result: GateResult, suppressed: &[Suppressed]) -> GateResult {
+    if suppressed.is_empty() {
+        return result;
+    }
+    let listed = suppressed.iter().map(|(finding, comment)| SuppressedFinding { finding: to_finding(finding), by: comment.directive.to_owned(), reason: comment.reason.clone() }).collect();
+    let summary = result.summary.map(|summary| format!("{summary}, {} suppressed by the project", suppressed.len()));
+    GateResult { summary, suppressed: listed, ..result }
 }
 
 /// Unanalysed code is never a pass: errors, then rules that cannot run, then the findings.
