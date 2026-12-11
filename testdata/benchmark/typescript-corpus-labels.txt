@@ -452,11 +452,7 @@ ward:typescript/invalid-javadoc-position | hono/src/jsx/context-isolation.test.t
 ward:typescript/invalid-javadoc-position | hono/src/types.test.ts:1318 | tp | doc comment sits in front of a describe(...) call, not a declaration
 ward:typescript/invalid-javadoc-position | hono/src/types.test.ts:1976 | tp | doc comment sits in front of a describe(...) call, not a declaration
 ward:typescript/invalid-javadoc-position | hono/src/types.test.ts:2002 | tp | doc comment sits in front of a describe(...) call, not a declaration
-ward:typescript/invalid-javadoc-position | zod/packages/zod/src/v3/types.ts:4918 | fp | doc comment on a function parameter carrying @deprecated, which TypeScript tooling reads as valid parameter documentation
 ward:typescript/invalid-javadoc-position | zod/packages/zod/src/v4/classic/tests/number.test.ts:334 | tp | doc comment sits in front of a test(...) call, not a declaration
-ward:typescript/invalid-javadoc-position | zod/packages/zod/src/v4/core/api.ts:912 | fp | doc comment with @deprecated on an export specifier, which TypeScript attaches to the alias
-ward:typescript/invalid-javadoc-position | zod/packages/zod/src/v4/core/api.ts:940 | fp | doc comment with @deprecated on an export specifier, which TypeScript attaches to the alias
-ward:typescript/invalid-javadoc-position | zod/packages/zod/src/v4/core/core.ts:54 | fp | doc comment on a function parameter, which TypeScript tooling reads as parameter documentation
 ward:typescript/invalid-javadoc-position | zod/packages/zod/src/v4/core/schemas.ts:4098 | tp | doc comment sits in front of a return statement inside a function body
 ward:typescript/javadoc-content-location | zod/packages/zod/src/v4/classic/schemas.ts:150 | tp | multi-line doc comment starts its deprecation text on the opening line
 ward:typescript/javadoc-content-location | zod/packages/zod/src/v4/classic/schemas.ts:1810 | tp | multi-line doc comment for xor begins its sentence on the opening line
@@ -500,103 +496,60 @@ ward:typescript/javadoc-method | zod/packages/zod/src/v4/classic/compat.ts:50 | 
 ward:typescript/javadoc-method | zod/packages/zod/src/v4/mini/in-out.ts:38 | tp | doc comment has no @param or @return tags for a function with a parameter and a return value
 ward:typescript/javadoc-missing-leading-asterisk | zod/packages/zod/src/v4/classic/tests/continuability.test.ts:5 | tp | doc comment body lines start with a pipe instead of an asterisk
 ward:typescript/knip-dependencies | hono/benchmarks/jsx/package.json:21 | tp | hono dependency is never imported; the benchmark imports the repository source by relative path
-ward:typescript/knip-dependencies | zod/packages/docs/package.json:23 | fp | react-dom is required by Next at runtime and listed in the tsconfig types
-ward:typescript/knip-dependencies | zod/packages/docs/package.json:24 | fp | react-tweet is imported by an MDX blog post that the scan does not read
 ward:typescript/knip-dependencies | zod/packages/docs/package.json:29 | tp | shiki is never imported or referenced anywhere in the docs package
-ward:typescript/knip-dev-dependencies | hono/package.json:354 | fp | vitest coverage provider is loaded by the coverage option of the vitest config and the coverage script
-ward:typescript/knip-dev-dependencies | hono/package.json:361 | fp | pkg-pr-new is run by the cr workflow with pnpm exec
 ward:typescript/knip-dev-dependencies | zod/package.json:21 | fp | attw is run through exec by the resolution package test
-ward:typescript/knip-dev-dependencies | zod/package.json:36 | fp | lint-staged is run by the husky pre-commit hook
 ward:typescript/knip-dev-dependencies | zod/package.json:39 | tp | prettier is only mentioned in comments, never imported or run
 ward:typescript/knip-dev-dependencies | zod/package.json:44 | tp | supershy appears only in package.json
 ward:typescript/knip-dev-dependencies | zod/package.json:47 | tp | tsdown appears only in package.json
 ward:typescript/knip-dev-dependencies | zod/package.json:48 | tp | tslib appears only in package.json and no config enables importHelpers
-ward:typescript/knip-dev-dependencies | zod/packages/docs/package.json:36 | fp | tailwindcss is pulled in by the CSS import in the app stylesheet
-ward:typescript/knip-dev-dependencies | zod/packages/docs/package.json:38 | fp | types for react-dom are picked up through the types list of the tsconfig
-ward:typescript/knip-dev-dependencies | zod/packages/treeshake/package.json:12 | fp | the rollup config imports and calls the commonjs plugin
 ward:typescript/knip-dev-dependencies | zod/packages/treeshake/package.json:14 | tp | terser plugin import is commented out in the rollup config
-ward:typescript/knip-dev-dependencies | zod/packages/treeshake/package.json:15 | fp | the rollup config imports and calls the typescript plugin
-ward:typescript/knip-dev-dependencies | zod/packages/treeshake/package.json:18 | fp | the rollup config imports the bundle-size plugin, so removing it breaks the config
-ward:typescript/knip-dev-dependencies | zod/packages/treeshake/package.json:19 | fp | the rollup config imports and calls the filesize plugin
 ward:typescript/knip-dev-dependencies | zod/packages/treeshake/package.json:23 | tp | the zod4 alias is not imported anywhere in the treeshake package
-ward:typescript/knip-dev-dependencies | zod/packages/tsc/package.json:11 | fp | arktype is used by the generator that emits benchmark code importing it
-ward:typescript/knip-dev-dependencies | zod/packages/tsc/package.json:14 | fp | zod is imported by the generated benchmark code through the zod/v4 path
-ward:typescript/knip-dev-dependencies | zod/packages/tsc/package.json:15 | fp | zod3 alias is imported by the generated benchmark code
-ward:typescript/knip-dev-dependencies | zod/packages/tsc/package.json:16 | fp | zod4 alias is imported by the generated benchmark code
+ward:typescript/knip-dev-dependencies | hono/package.json:353 | fp | The native TypeScript preview package provides the tsgo binary that the perf-measures CI action runs.
+ward:typescript/knip-dev-dependencies | hono/package.json:355 | fp | bun-types is named in the types array of the bun runtime-tests tsconfig, so it is consumed.
+ward:typescript/knip-dev-dependencies | zod/package.json:22 | fp | Biome is run by the format and lint scripts and by the lint-staged commands.
+ward:typescript/knip-dev-dependencies | zod/package.json:33 | tp | globby is not imported or run anywhere in the project.
+ward:typescript/knip-dev-dependencies | zod/package.json:41 | tp | rolldown appears nowhere except its declaration; the bundling scripts use rollup and esbuild.
+ward:typescript/knip-dev-dependencies | zod/package.json:46 | tp | ts-morph is only mentioned in a commented-out import in a v3 test, so nothing uses it.
+ward:typescript/knip-dev-dependencies | zod/package.json:50 | tp | vite is never imported or referenced by the vitest configs or scripts; it only arrives as a vitest dependency.
+ward:typescript/knip-dev-dependencies | zod/packages/docs/package.json:32 | fp | The docs postcss config loads the tailwind postcss plugin by name.
+ward:typescript/knip-dev-dependencies | zod/packages/integration/package.json:9 | fp | The integration fixtures' tsconfigs list node in their types array, which needs @types/node.
+ward:typescript/knip-dev-dependencies | zod/packages/tsc/package.json:10 | tp | Nothing in the tsc perf package scripts or sources invokes the analyze-trace tool.
 ward:typescript/knip-duplicates | hono/src/jsx/dom/index.ts:117 | tp | createElement is exported under two names, createElement and jsx
 ward:typescript/knip-duplicates | hono/src/jsx/dom/index.ts:121 | tp | Fragment is exported twice, as Fragment and as StrictMode
 ward:typescript/knip-duplicates | hono/src/jsx/index.ts:41 | tp | Fragment is exported twice, as Fragment and as StrictMode
 ward:typescript/knip-duplicates | hono/src/jsx/index.ts:43 | tp | jsx is exported twice, as jsx and as createElement
-ward:typescript/knip-duplicates | zod/packages/zod/src/index.ts:7 | fp | z exported both as named and default is the deliberate named-plus-default idiom
-ward:typescript/knip-duplicates | zod/packages/zod/src/v3/index.ts:4 | fp | z exported both as named and default is the deliberate named-plus-default idiom
 ward:typescript/knip-duplicates | zod/packages/zod/src/v3/types.ts:4952 | tp | ZodType is exported under the extra names Schema and ZodSchema
 ward:typescript/knip-duplicates | zod/packages/zod/src/v3/types.ts:5130 | tp | effectsType is exported twice, as effects and as transformer
-ward:typescript/knip-duplicates | zod/packages/zod/src/v4/classic/index.ts:5 | fp | z exported both as named and default is the deliberate named-plus-default idiom
 ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:118 | tp | Encrypt member of the internal key-usage enum is never read
 ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:119 | tp | Decrypt member of the internal key-usage enum is never read
 ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:122 | tp | DeriveKey member of the internal key-usage enum is never read
 ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:123 | tp | DeriveBits member of the internal key-usage enum is never read
 ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:124 | tp | WrapKey member of the internal key-usage enum is never read
 ward:typescript/knip-enum-members | hono/src/utils/jwt/types.ts:125 | tp | UnwrapKey member of the internal key-usage enum is never read
-ward:typescript/knip-files | hono/benchmarks/routers-deno/src/hono.mts:1 | fp | imported by the deno bench entry, which the readme runs
-ward:typescript/knip-files | hono/benchmarks/routers-deno/src/koa-tree-router.mts:1 | fp | imported by the deno bench entry, which the readme runs
-ward:typescript/knip-files | hono/benchmarks/routers-deno/src/trek-router.mts:1 | fp | imported by the deno bench entry, which the readme runs
 ward:typescript/knip-files | hono/benchmarks/utils/src/get-path.ts:1 | fp | standalone benchmark script run directly, not meant to be imported
-ward:typescript/knip-files | zod/packages/bench/compile-passthrough.ts:1 | fp | benchmark script run by name through the bench runner argument
-ward:typescript/knip-files | zod/packages/bench/compile-startswith.ts:1 | fp | benchmark script run by name through the bench runner argument
-ward:typescript/knip-files | zod/packages/bench/compile.ts:1 | fp | benchmark script run by name through the bench runner argument
-ward:typescript/knip-files | zod/packages/bench/datetime.ts:1 | fp | benchmark script run by name through the bench runner argument
-ward:typescript/knip-files | zod/packages/bench/error-construction-breakdown.ts:1 | fp | benchmark script run by name through the bench runner argument
-ward:typescript/knip-files | zod/packages/bench/error-handling.ts:1 | fp | benchmark script chosen by file name from the bench runner (index.ts takes names and spawns each file), so it is an entry run by hand, not dead code
-ward:typescript/knip-files | zod/packages/bench/init.ts:1 | fp | benchmark script chosen by file name from the bench runner, a manual entry point
-ward:typescript/knip-files | zod/packages/bench/safeparse.ts:1 | fp | benchmark script chosen by file name from the bench runner, a manual entry point
-ward:typescript/knip-files | zod/packages/bench/string.ts:1 | fp | benchmark script chosen by file name from the bench runner, a manual entry point
-ward:typescript/knip-files | zod/packages/integration/fixtures/internal-types/mini-cjs-test.cts:1 | fp | listed in the include array of the node16-cjs tsconfig that the test:built script compiles, so a tool does read it
-ward:typescript/knip-files | zod/packages/treeshake/example.ts:1 | fp | sample entry file passed to rollup through the package's bundle script --input argument, never imported by name
-ward:typescript/knip-files | zod/packages/treeshake/zod-full.ts:1 | fp | tree-shaking sample entry fed to the bundler on the command line, not meant to be imported
-ward:typescript/knip-files | zod/packages/treeshake/zod-locale.ts:1 | fp | tree-shaking sample entry fed to the bundler on the command line, not meant to be imported
-ward:typescript/knip-files | zod/packages/treeshake/zod-mini-simple-object.ts:1 | fp | tree-shaking sample entry fed to the bundler on the command line, not meant to be imported
-ward:typescript/knip-files | zod/packages/tsc/bench/string.ts:1 | fp | type-check benchmark selected by name through the tsc bench runner (index.ts joins the name and spawns it), a manual entry
 ward:typescript/knip-files | zod/packages/zod/src/v4/core/zsf.ts:1 | tp | nothing in the project mentions or imports this file, it is not in the package exports and has no runtime or test user
-ward:typescript/knip-namespace-members | hono/src/jsx/base.ts:62 | fp | ElementType is one of the member names the TypeScript compiler reads from the JSX namespace, so it is used by convention
-ward:typescript/knip-namespace-members | hono/src/jsx/base.ts:63 | fp | ElementChildrenAttribute is a name the compiler looks up on the JSX namespace for children typing
-ward:typescript/knip-namespace-members | hono/src/jsx/base.ts:68 | fp | IntrinsicElements is the compiler-required JSX namespace member and is also referenced in the adjacent comment
-ward:typescript/knip-namespace-members | hono/src/jsx/base.ts:71 | fp | IntrinsicAttributes is a JSX namespace member the compiler reads for key and similar props
-ward:typescript/knip-namespace-members | hono/src/jsx/intrinsic-elements.ts:15 | fp | CrossOrigin is referenced by many crossorigin attributes inside the same namespace and the namespace is the JSX typing surface
-ward:typescript/knip-namespace-members | zod/packages/zod/src/v3/helpers/util.ts:105 | fp | objectUtil is re-exported through v3 external and the public zod/v3 entry, so its members are public API, and noNeverKeys is used by noNever in the same namespace
-ward:typescript/knip-namespace-members | zod/packages/zod/src/v3/helpers/util.ts:113 | fp | util is exported from the public zod/v3 entry, so mergeShapes is public API even though only comments mention it
-ward:typescript/knip-namespace-members | zod/packages/zod/src/v3/helpers/util.ts:13 | fp | member of the util namespace re-exported from the public zod/v3 entry, part of the published surface
-ward:typescript/knip-namespace-members | zod/packages/zod/src/v3/helpers/util.ts:4 | fp | isAny is a type utility in the util namespace exported from the public zod/v3 entry
-ward:typescript/knip-namespace-members | zod/packages/zod/src/v3/helpers/util.ts:52 | fp | find is a member of the util namespace exported from the public zod/v3 entry
-ward:typescript/knip-namespace-members | zod/packages/zod/src/v3/helpers/util.ts:59 | fp | util.identity is a public alias in the exported util namespace
-ward:typescript/knip-namespace-members | zod/packages/zod/src/v3/helpers/util.ts:60 | fp | util.flatten is a public alias in the exported util namespace
-ward:typescript/knip-namespace-members | zod/packages/zod/src/v3/helpers/util.ts:82 | fp | MergeShapes is a member of objectUtil, which is exported from the public zod/v3 entry
-ward:typescript/knip-unlisted | hono/adapters/lambda-edge/vite.config.ts:1 | fp | vite-plus is declared in the root package.json of the pnpm workspace that includes adapters/*, so it resolves from the workspace root
-ward:typescript/knip-unlisted | hono/benchmarks/routers-deno/src/bench.mts:1 | fp | the npm: prefix is a Deno specifier resolved by the runtime (deno.json maps npm/), not a package name that belongs in package.json
-ward:typescript/knip-unlisted | hono/runtime-tests/bun/color.test.ts:1 | fp | bun:test is a built-in module of the Bun runtime, not an npm dependency
-ward:typescript/knip-unlisted | hono/runtime-tests/deno/middleware.test.tsx:1 | fp | @std/assert is mapped to jsr in the folder's deno.json imports, a Deno dependency
-ward:typescript/knip-unlisted | zod/packages/resolution/vitest.config.ts:1 | fp | vitest is a devDependency of the workspace root package.json, which serves every package
-ward:typescript/knip-unlisted | zod/packages/zod/src/v3/benchmarks/realworld.ts:1 | fp | benchmark and its types are root devDependencies of the workspace
-ward:typescript/knip-unlisted | zod/packages/zod/src/v3/tests/base.test.ts:2 | fp | vitest is listed in the workspace root devDependencies
-ward:typescript/knip-unlisted | zod/packages/zod/src/v3/tests/branded.test.ts:2 | fp | vitest is listed in the workspace root devDependencies
-ward:typescript/knip-unlisted | zod/packages/zod/src/v3/tests/nativeEnum.test.ts:2 | fp | vitest is listed in the workspace root devDependencies
-ward:typescript/knip-unlisted | zod/packages/zod/src/v4/classic/tests/datetime.test.ts:1 | fp | vitest is listed in the workspace root devDependencies
-ward:typescript/knip-unlisted | zod/packages/zod/src/v4/classic/tests/file.test.ts:1 | fp | @web-std/file is a devDependency of the workspace root
-ward:typescript/knip-unlisted | zod/packages/zod/src/v4/classic/tests/optional.test.ts:2 | fp | vitest is listed in the workspace root devDependencies
-ward:typescript/knip-unlisted | zod/packages/zod/src/v4/classic/tests/redos.test.ts:1 | fp | recheck is a devDependency of the workspace root
-ward:typescript/knip-unlisted | zod/packages/zod/src/v4/classic/tests/stringbool.test.ts:1 | fp | vitest is listed in the workspace root devDependencies
-ward:typescript/knip-unlisted | zod/packages/zod/src/v4/classic/tests/to-json-schema-methods.test.ts:1 | fp | vitest is listed in the workspace root devDependencies
-ward:typescript/knip-unlisted | zod/packages/zod/src/v4/classic/tests/tuple.test.ts:1 | fp | vitest is listed in the workspace root devDependencies
-ward:typescript/knip-unlisted | zod/packages/zod/src/v4/core/tests/compile-differential.test.ts:1 | fp | vitest is listed in the workspace root devDependencies
-ward:typescript/knip-unlisted | zod/packages/zod/src/v4/core/tests/compile-stats.test.ts:1 | fp | vitest is listed in the workspace root devDependencies
-ward:typescript/knip-unlisted | zod/packages/zod/src/v4/core/tests/locales/el.test.ts:1 | fp | vitest is listed in the workspace root devDependencies
-ward:typescript/knip-unlisted | zod/packages/zod/src/v4/core/tests/locales/es.test.ts:1 | fp | vitest is listed in the workspace root devDependencies
-ward:typescript/knip-unresolved | hono/benchmarks/fetch/bench.mts:17 | fp | ts-resolve.mjs sits next to bench.mts in the same folder, so the import resolves
-ward:typescript/knip-unresolved | hono/perf-measures/type-check/client.ts:2 | fp | the generated folder only holds a placeholder because generate-app.ts writes app at run time; the missing file is a build artifact
-ward:typescript/knip-unresolved | hono/src/middleware/jwk/index.test.ts:14 | fp | keys.test.json exists next to the test, so the JSON import resolves
-ward:typescript/knip-unresolved | zod/packages/docs/app/layout.tsx:4 | fp | global.css exists in the same app folder, so the stylesheet import resolves
-ward:typescript/knip-unresolved | zod/packages/docs/vitest.config.ts:2 | fp | ../../vitest.root.mjs exists at the repository root two levels above packages/docs
-ward:typescript/knip-unresolved | zod/packages/resolution/vitest.config.ts:2 | fp | ../../vitest.root.mjs exists at the repository root two levels above packages/resolution
+ward:typescript/knip-files | hono/benchmarks/fetch/summarize.mts:1 | fp | The compare.sh benchmark script runs this file directly by name.
+ward:typescript/knip-files | hono/benchmarks/utils/src/loop.js:1 | tp | A loose mitata micro-benchmark that no script, import or doc references.
+ward:typescript/knip-files | hono/perf-measures/bundle-check/scripts/check-bundle-size.ts:1 | fp | The perf-measures GitHub action runs this script with bun.
+ward:typescript/knip-files | hono/perf-measures/type-check/scripts/generate-app.ts:1 | fp | The perf-measures GitHub action runs this script with bun.
+ward:typescript/knip-files | zod/packages/bench/memory/calibrate.ts:1 | tp | A standalone memory script that no script, import or doc references.
+ward:typescript/knip-files | zod/packages/bench/memory/compiled-slope.ts:1 | tp | A standalone memory script that no script, import or doc references.
+ward:typescript/knip-files | zod/packages/bench/memory/dict-mode.ts:1 | fp | AGENTS.md tells contributors to run this file by path after changes, so it is documented as an entry.
+ward:typescript/knip-files | zod/packages/bench/memory/indent-leak.ts:1 | tp | A standalone experiment script that nothing runs or imports.
+ward:typescript/knip-files | zod/packages/bench/memory/own-props.ts:1 | tp | A standalone memory script that no script, import or doc references.
+ward:typescript/knip-files | zod/packages/bench/memory/prop-arrays.ts:1 | tp | Nothing imports or runs it; it only imports another orphaned helper.
+ward:typescript/knip-files | zod/packages/bench/memory/prop-slack.ts:1 | fp | AGENTS.md cites this file by path as the measurement for property slack, so it is a documented entry.
+ward:typescript/knip-files | zod/packages/bench/memory/realworld.ts:1 | fp | AGENTS.md lists it as the memory benchmark to run under --expose-gc.
+ward:typescript/knip-files | zod/packages/bench/memory/retainers.ts:1 | tp | Only imported by another unreferenced script (prop-arrays), so no entry reaches it.
+ward:typescript/knip-files | zod/packages/bench/memory/snapshot.ts:1 | tp | Only imported by breakdown.ts, which is itself unreferenced by any script or doc.
+ward:typescript/knip-files | zod/packages/bench/memory/survey.ts:1 | tp | A standalone memory script that no script, import or doc references.
+ward:typescript/knip-files | zod/packages/bench/memory/throughput.ts:1 | tp | A standalone script that nothing runs or imports.
+ward:typescript/knip-files | zod/packages/tsc/extend.ts:1 | tp | Entirely commented out and not referenced by any script.
+ward:typescript/knip-files | zod/packages/zod/src/v3/tests/language-server.source.ts:1 | tp | Its only importer is a commented-out line in the test, so the file is dead.
+ward:typescript/knip-unlisted | zod/.configs/rollup.config.js:1 | tp | The commonjs rollup plugin is declared only in packages/treeshake, not in the root manifest that owns and runs this config.
+ward:typescript/knip-unlisted | zod/.configs/rollup.config.js:2 | tp | The node-resolve rollup plugin is declared only in packages/treeshake, not in the root manifest.
+ward:typescript/knip-unlisted | zod/.configs/rollup.config.js:3 | tp | The typescript rollup plugin is declared only in packages/treeshake, not in the root manifest.
+ward:typescript/knip-unlisted | zod/.configs/rollup.config.js:4 | tp | The filesize rollup plugin is declared only in packages/treeshake, not in the root manifest.
 ward:typescript/line-length | zod/packages/bench/instanceof.ts:28 | tp | arrow function line with a trailing comment is 102 characters
 ward:typescript/line-length | zod/packages/bench/validate-vs-safeparse.ts:4 | tp | header comment line is 114 characters
 ward:typescript/line-length | zod/packages/zod/src/v3/tests/object.test.ts:167 | tp | chained parse call line is 111 characters
@@ -618,16 +571,11 @@ ward:typescript/line-length | zod/packages/zod/src/v4/locales/uk.ts:82 | tp | Uk
 ward:typescript/line-length | zod/packages/zod/src/v4/mini/schemas.ts:2000 | tp | method signature line is 109 characters
 ward:typescript/line-length | zod/scripts/triage-signal.ts:68 | tp | doc comment line is 104 characters
 ward:typescript/local-variable-name | zod/packages/zod/src/v4/core/regexes.ts:205 | tp | sha256_hex mixes lower case with an underscore, which is neither camelCase nor upper snake case
-ward:typescript/local-variable-name | hono/adapters/cloudflare-workers/src/utils.ts:3 | fp | ambient declaration of a runtime-injected global written in UPPER_SNAKE_CASE with leading underscores, which is the accepted constant style
 ward:typescript/local-variable-name | hono/src/middleware/jwk/index.test.ts:452 | tp | snake_case local variable invalid_token instead of camelCase
 ward:typescript/local-variable-name | hono/src/middleware/jwk/index.test.ts:738 | tp | snake_case local variable test_secret instead of camelCase
 ward:typescript/local-variable-name | hono/src/middleware/jwk/index.test.ts:786 | tp | snake_case local variable sign_res instead of camelCase
 ward:typescript/local-variable-name | hono/src/middleware/jwt/index.test.ts:124 | tp | snake_case local variable invalid_token instead of camelCase
 ward:typescript/local-variable-name | hono/src/middleware/jwt/index.test.ts:305 | tp | snake_case local variable invalid_token instead of camelCase
-ward:typescript/local-variable-name | zod/packages/zod/src/v4/core/api.ts:1807 | fp | holds a class constructor, PascalCase is allowed for those and the underscore prefix only avoids clashing with the imported name
-ward:typescript/local-variable-name | zod/packages/zod/src/v4/core/api.ts:1808 | fp | holds a class constructor, PascalCase is allowed for those and the underscore prefix only avoids clashing with the global Boolean
-ward:typescript/local-variable-name | zod/packages/zod/src/v4/core/api.ts:1809 | fp | holds a class constructor, PascalCase is allowed for those and the underscore prefix only avoids clashing with the global String
-ward:typescript/local-variable-name | zod/packages/zod/src/v4/core/core.ts:27 | fp | holds the Error constructor, PascalCase style with a private underscore prefix, not a plain lowercase variable
 ward:typescript/local-variable-name | zod/packages/zod/src/v4/core/regexes.ts:196 | tp | exported lowercase snake_case constant md5_base64 is neither camelCase nor UPPER_SNAKE_CASE
 ward:typescript/local-variable-name | zod/packages/zod/src/v4/core/regexes.ts:201 | tp | exported lowercase snake_case constant sha1_base64 is neither camelCase nor UPPER_SNAKE_CASE
 ward:typescript/local-variable-name | zod/packages/zod/src/v4/core/regexes.ts:202 | tp | exported lowercase snake_case constant sha1_base64url is neither camelCase nor UPPER_SNAKE_CASE
@@ -637,6 +585,11 @@ ward:typescript/local-variable-name | zod/packages/zod/src/v4/core/regexes.ts:21
 ward:typescript/local-variable-name | zod/packages/zod/src/v4/core/regexes.ts:215 | tp | exported lowercase snake_case constant sha512_hex is neither camelCase nor UPPER_SNAKE_CASE
 ward:typescript/local-variable-name | zod/packages/zod/src/v4/core/regexes.ts:216 | tp | exported lowercase snake_case constant sha512_base64 is neither camelCase nor UPPER_SNAKE_CASE
 ward:typescript/local-variable-name | zod/packages/zod/src/v4/locales/bg.ts:103 | tp | snake_case local variable invalid_adj instead of camelCase
+ward:typescript/local-variable-name | hono/src/middleware/jwk/index.test.ts:16 | tp | A snake_case const violates the camelCase or UPPER_SNAKE pattern.
+ward:typescript/local-variable-name | hono/src/utils/ipaddr.ts:50 | tp | Mixed UPPER_SNAKE with a lowercase letter ends in a lowercase char code name, which the pattern rejects.
+ward:typescript/local-variable-name | zod/packages/zod/src/v4/classic/tests/enum.test.ts:299 | tp | A snake_case name with a numeric suffix is neither camelCase nor UPPER_SNAKE.
+ward:typescript/local-variable-name | zod/packages/zod/src/v4/core/regexes.ts:207 | tp | An exported snake_case constant violates the pattern even though the name mirrors a format.
+ward:typescript/local-variable-name | zod/packages/zod/src/v4/core/regexes.ts:217 | tp | An exported snake_case constant violates the pattern even though the name mirrors a format.
 ward:typescript/logical-assignment-operators | zod/packages/zod/src/v3/ZodError.ts:314 | tp | fieldErrors[firstEl] reassigns itself with an or-default, expressible as ||=
 ward:typescript/logical-assignment-operators | zod/packages/zod/src/v4/core/checks.ts:260 | tp | def.format = def.format || default can be written def.format ||= default
 ward:typescript/logical-assignment-operators | zod/packages/zod/src/v4/core/schemas.ts:209 | tp | inst._zod.bag reassigns itself with an or-default, expressible as ||=
@@ -654,7 +607,6 @@ ward:typescript/magic-number | hono/src/jsx/dom/render.ts:904 | tp | bare tuple 
 ward:typescript/magic-number | hono/src/jsx/utils.ts:66 | tp | bare hex character code 0x2e compared in the loop; only a trailing comment names it
 ward:typescript/magic-number | hono/src/middleware/logger/index.ts:25 | tp | bare 1000 used to convert milliseconds to seconds
 ward:typescript/magic-number | hono/src/utils/accept.ts:98 | tp | bare char code 61 compared with charCodeAt, named only by a comment
-ward:typescript/magic-number | hono/src/utils/http-status.ts:16 | fp | numeric literal type member of a status code union type, not a runtime magic number
 ward:typescript/magic-number | hono/src/utils/ipaddr.ts:363 | tp | bare 8 for the count of IPv6 groups used in arithmetic
 ward:typescript/magic-number | hono/src/utils/url.ts:115 | tp | bare char code 37 compared with charCodeAt, named only by a comment
 ward:typescript/magic-number | zod/packages/bench/compile-matrix.ts:22 | fp | 42.5 is a sample input value for a benchmark case, test data rather than a tunable constant
@@ -665,6 +617,7 @@ ward:typescript/magic-number | zod/packages/zod/src/v4/core/tests/compile-genera
 ward:typescript/magic-number | zod/packages/zod/src/v4/core/util.ts:331 | tp | bare factor 4 in the rounding tolerance of the library code, explained only in a comment
 ward:typescript/magic-number | zod/scripts/compile-fuzz.ts:43 | fp | 5 is a sample value in a fuzz input list, test data
 ward:typescript/magic-number | zod/scripts/compile-fuzz.ts:58 | fp | 2n is the bigint minimum of a fuzz schema sample, test data
+ward:typescript/magic-number | zod/packages/bench/compile-matrix.ts:439 | tp | An unnamed 1000 used as a time unit conversion is a bare numeric literal in arithmetic.
 ward:typescript/max-classes-per-file | hono/adapters/aws-lambda/src/handler.ts:1 | tp | file declares five classes (an abstract processor and four subclasses)
 ward:typescript/max-classes-per-file | hono/src/hono.test.ts:3 | tp | test file declares two classes, CustomError and ExtendedHono
 ward:typescript/max-classes-per-file | hono/src/jsx/base.ts:1 | tp | file declares three JSX node classes
@@ -1644,8 +1597,6 @@ ward:typescript/no-re-export-all | zod/packages/zod/src/v4/core/index.ts:6 | tp 
 ward:typescript/no-re-export-all | zod/packages/zod/src/v4/index.ts:2 | tp | export * from classic/index.js is a wildcard re-export
 ward:typescript/no-re-export-all | zod/packages/zod/src/v4/mini/external.ts:3 | tp | export * from schemas.js is a wildcard re-export
 ward:typescript/no-re-export-all | zod/packages/zod/src/v4/mini/external.ts:4 | tp | export * from checks.js is a wildcard re-export
-ward:typescript/no-redeclare | hono/src/middleware/cache/index.ts:294 | fp | the const inside the handler shadows the exported cache function in an inner scope, which is not a redeclaration
-ward:typescript/no-redeclare | hono/src/middleware/etag/index.ts:98 | fp | the let inside the handler shadows the exported etag function in an inner scope, not a same-scope redeclaration
 ward:typescript/no-redundant-type-constituents | hono/src/client/types.ts:242 | tp | any | undefined collapses to any because any absorbs the other member
 ward:typescript/no-redundant-type-constituents | hono/src/client/types.ts:268 | tp | any | undefined collapses to any because any absorbs the other member
 ward:typescript/no-redundant-type-constituents | hono/src/jsx/intrinsic-elements.ts:778 | tp | string literals in a union with string are redundant, string subsumes them
@@ -1712,24 +1663,12 @@ ward:typescript/no-throw-literal | hono/src/hono.test.ts:1554 | tp | throws a st
 ward:typescript/no-unassigned-vars | zod/packages/zod/src/v3/tests/enum.test.ts:78 | tp | let declared with definite assignment and never assigned
 ward:typescript/no-undef | hono/adapters/aws-lambda/src/handler.ts:150 | tp | awslambda is a global not declared in the file (suppressed with ts-expect-error)
 ward:typescript/no-undef | hono/adapters/aws-lambda/src/handler.ts:182 | tp | awslambda is a global not declared in the file
-ward:typescript/no-undef | hono/adapters/deno/src/websocket.test.ts:22 | tp | Deno is a runtime global not declared in the file
-ward:typescript/no-undef | hono/runtime-tests/deno-jsx/jsx.test.tsx:57 | tp | Deno is a runtime global not declared in the file
-ward:typescript/no-undef | hono/adapters/deno/src/serve-static.ts:6 | fp | Deno is an ambient runtime global in this Deno adapter, declared by Deno's type definitions
-ward:typescript/no-undef | hono/adapters/deno/src/ssg.ts:13 | fp | Deno is an ambient runtime global in this Deno adapter, declared by Deno's type definitions
-ward:typescript/no-undef | hono/adapters/deno/src/ssg.ts:16 | fp | Deno is an ambient runtime global in this Deno adapter, declared by Deno's type definitions
-ward:typescript/no-undef | hono/adapters/deno/src/websocket.test.ts:131 | fp | Deno is an ambient runtime global in a Deno-targeted test, declared by Deno's type definitions
-ward:typescript/no-undef | hono/adapters/deno/test/serve-static.test.ts:5 | fp | Deno.test is the runtime's own test entry point in a Deno test file
-ward:typescript/no-undef | hono/adapters/deno/test/ssg.test.ts:19 | fp | Deno is an ambient runtime global in a Deno-targeted test file
-ward:typescript/no-undef | hono/runtime-tests/bun/color.test.ts:5 | fp | Bun is an ambient runtime global in a Bun-targeted test file
-ward:typescript/no-undef | hono/runtime-tests/deno-jsx/jsx.test.tsx:115 | fp | Deno.test is the runtime's own test entry point in a Deno runtime test
-ward:typescript/no-undef | hono/runtime-tests/deno-jsx/jsx.test.tsx:207 | fp | Deno.test is the runtime's own test entry point in a Deno runtime test
-ward:typescript/no-undef | hono/runtime-tests/deno-jsx/jsx.test.tsx:22 | fp | Deno.test is the runtime's own test entry point in a Deno runtime test
-ward:typescript/no-undef | hono/runtime-tests/deno-jsx/jsx.test.tsx:32 | fp | Deno.test is the runtime's own test entry point in a Deno runtime test
-ward:typescript/no-undef | hono/runtime-tests/deno-jsx/jsx.test.tsx:9 | fp | Deno.test is the runtime's own test entry point in a Deno runtime test
-ward:typescript/no-undef | hono/runtime-tests/deno-jsx/jsx.test.tsx:92 | fp | Deno.test is the runtime's own test entry point in a Deno runtime test
-ward:typescript/no-undef | hono/runtime-tests/deno/hono.test.ts:11 | fp | Deno is an ambient runtime global in a Deno runtime test
-ward:typescript/no-undef | hono/runtime-tests/deno/middleware.test.tsx:46 | fp | Deno.test is the runtime's own test entry point in a Deno runtime test
-ward:typescript/no-undef | hono/runtime-tests/deno/stream.test.ts:77 | fp | Deno.serve is a runtime global in a Deno runtime test
+ward:typescript/no-undef | hono/adapters/cloudflare-workers/src/websocket.ts:17 | fp | WebSocketPair is a Cloudflare Workers runtime global in a workers adapter; the missing type is already suppressed.
+ward:typescript/no-undef | hono/src/helper/adapter/index.ts:41 | fp | Deno is the runtime global, reached only in the deno branch of the runtime switch.
+ward:typescript/no-undef | hono/src/helper/cookie/index.test.ts:252 | fp | assert is provided by vitest globals, enabled in the vitest config with the vitest/globals types.
+ward:typescript/no-undef | hono/src/helper/cookie/index.test.ts:285 | fp | assert is provided by vitest globals, enabled in the vitest config with the vitest/globals types.
+ward:typescript/no-undef | hono/src/helper/streaming/utils.ts:3 | fp | Bun is a runtime global, read behind a typeof guard that makes the undefined case safe.
+ward:typescript/no-undef | zod/packages/zod/src/v3/helpers/util.ts:150 | fp | util is an exported namespace declared at the top of the same file.
 ward:typescript/no-undef-init | hono/adapters/bun/src/websocket.test.ts:135 | tp | let initialised to undefined explicitly
 ward:typescript/no-undef-init | hono/src/jsx/dom/client.ts:27 | tp | let initialised to undefined explicitly
 ward:typescript/no-undef-init | hono/src/jsx/dom/index.ts:51 | tp | let key = undefined
@@ -2186,35 +2125,14 @@ ward:typescript/object-shorthand | zod/packages/zod/src/v4/core/schemas.ts:3499 
 ward:typescript/object-shorthand | hono/src/client/client.test.ts:304 | tp | property written as name: name instead of the shorthand
 ward:typescript/object-shorthand | hono/src/context.test.ts:383 | tp | property written as respondWith: respondWith instead of the shorthand
 ward:typescript/object-shorthand | zod/packages/zod/src/v4/core/schemas.ts:3551 | tp | property written as key: key instead of the shorthand
-ward:typescript/one-statement-per-line | zod/packages/treeshake/example.ts:10 | fp | the double semicolon ends with an empty statement, not a second statement on the line
-ward:typescript/only-throw-error | hono/src/helper/handler/define-handler.ts:380 | fp | HTTPException extends Error
 ward:typescript/only-throw-error | hono/src/hono.test.ts:1494 | tp | throws a plain object literal, not an Error
 ward:typescript/only-throw-error | hono/src/hono.test.ts:1510 | tp | throws a plain object literal, not an Error
-ward:typescript/only-throw-error | hono/src/middleware/basic-auth/index.ts:159 | fp | HTTPException extends Error
-ward:typescript/only-throw-error | hono/src/middleware/csrf/index.ts:146 | fp | HTTPException extends Error
-ward:typescript/only-throw-error | hono/src/middleware/jwt/jwt.ts:146 | fp | HTTPException extends Error
-ward:typescript/only-throw-error | hono/src/utils/jwt/jws.ts:222 | fp | JwtAlgorithmNotImplemented extends Error
-ward:typescript/only-throw-error | hono/src/utils/jwt/jwt.ts:139 | fp | JwtHeaderInvalid extends Error
-ward:typescript/only-throw-error | hono/src/utils/jwt/jwt.ts:142 | fp | JwtAlgorithmMismatch extends Error
-ward:typescript/only-throw-error | hono/src/utils/jwt/jwt.ts:147 | fp | JwtTokenNotBefore extends Error
-ward:typescript/only-throw-error | hono/src/utils/jwt/jwt.ts:162 | fp | JwtTokenIssuer extends Error
-ward:typescript/only-throw-error | hono/src/utils/jwt/jwt.ts:168 | fp | JwtTokenIssuer extends Error
-ward:typescript/only-throw-error | hono/src/utils/jwt/jwt.ts:231 | fp | JwtHeaderInvalid extends Error
-ward:typescript/only-throw-error | hono/src/utils/jwt/jwt.ts:244 | fp | JwtAlgorithmNotAllowed extends Error
-ward:typescript/only-throw-error | hono/src/utils/jwt/jwt.ts:269 | fp | JwtTokenInvalid extends Error
-ward:typescript/only-throw-error | hono/src/utils/jwt/jwt.ts:274 | fp | JwtAlgorithmMismatch extends Error
-ward:typescript/only-throw-error | hono/src/utils/jwt/jwt.ts:308 | fp | JwtTokenInvalid extends Error
-ward:typescript/only-throw-error | hono/src/utils/mount.ts:86 | fp | HTTPException extends Error
-ward:typescript/only-throw-error | hono/src/validator/validator.ts:103 | fp | HTTPException extends Error
-ward:typescript/only-throw-error | hono/src/validator/validator.ts:67 | fp | HTTPException extends Error
 ward:typescript/only-throw-error | hono/src/compose.test.ts:279 | tp | throws a plain object that is not an Error
 ward:typescript/only-throw-error | hono/src/hono.test.ts:1433 | tp | throws a string literal
 ward:typescript/only-throw-error | hono/src/hono.test.ts:1470 | tp | throws null
 ward:typescript/only-throw-error | hono/src/hono.test.ts:1533 | tp | throws a plain object that is not an Error
 ward:typescript/only-throw-error | hono/src/hono.test.ts:1554 | tp | throws a string literal
 ward:typescript/only-throw-error | hono/src/jsx/dom/render.ts:813 | tp | throws a symbol sentinel used as control flow, not an Error
-ward:typescript/only-throw-error | hono/src/request.ts:444 | fp | HTTPException extends Error, so throwing it is a valid Error
-ward:typescript/only-throw-error | hono/src/utils/jwt/jwt.ts:115 | fp | JwtAlgorithmRequired extends Error, so throwing it is a valid Error
 ward:typescript/operator-assignment | zod/packages/tsc/bisect.ts:63 | tp | variable multiplied by two and reassigned to itself, compound form applies
 ward:typescript/parameter-count | hono/src/middleware/timing/timing.ts:152 | tp | five parameters
 ward:typescript/parameter-count | hono/src/utils/cookie.ts:281 | tp | four parameters
@@ -2493,7 +2411,6 @@ ward:typescript/require-unicode-regexp | zod/packages/zod/src/v4/locales/fr.ts:8
 ward:typescript/require-unicode-regexp | zod/packages/zod/src/v4/locales/ka.ts:72 | tp | The capital-letter test regex has no u or v flag.
 ward:typescript/require-unicode-regexp | zod/scripts/triage-signal.ts:84 | tp | The prototype-pollution keyword regex has only the i flag, no u or v.
 ward:typescript/require-unicode-regexp | zod/scripts/update-iso-4217.ts:11 | tp | The source-matching regex has only the m flag, no u or v.
-ward:typescript/restrict-plus-operands | zod/packages/docs/app/(doc)/[[...slug]]/page.tsx:95 | fp | left side is a string (title with a string fallback) and right is a string literal, so the plus is a valid string concatenation
 ward:typescript/restrict-template-expressions | hono/src/utils/jwt/types.ts:111 | tp | aud is typed string or string[] and an array is interpolated in the template
 ward:typescript/restrict-template-expressions | zod/packages/zod/src/v4/classic/from-json-schema.ts:802 | tp | type is narrowed to never in the exhaustive switch default, and never is interpolated in the template
 ward:typescript/single-line-javadoc | zod/packages/zod/src/v4/classic/errors.ts:16 | tp | A one-line doc comment carries the @deprecated block tag.
