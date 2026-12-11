@@ -609,14 +609,14 @@ ward:typescript/magic-number | hono/src/middleware/logger/index.ts:25 | tp | bar
 ward:typescript/magic-number | hono/src/utils/accept.ts:98 | tp | bare char code 61 compared with charCodeAt, named only by a comment
 ward:typescript/magic-number | hono/src/utils/ipaddr.ts:363 | tp | bare 8 for the count of IPv6 groups used in arithmetic
 ward:typescript/magic-number | hono/src/utils/url.ts:115 | tp | bare char code 37 compared with charCodeAt, named only by a comment
-ward:typescript/magic-number | zod/packages/bench/compile-matrix.ts:22 | fp | 42.5 is a sample input value for a benchmark case, test data rather than a tunable constant
+ward:typescript/magic-number | zod/packages/bench/compile-matrix.ts:22 | tp | 42.5 is a bare literal argument; the rule exempts only test and it callbacks, and a bench script is neither
 ward:typescript/magic-number | zod/packages/bench/moltar-libs.ts:234 | tp | bare tuning constants 2 and 40 and 0.05 in the iteration-scaling formula
-ward:typescript/magic-number | zod/packages/bench/validate-abort-sweep.ts:82 | fp | 8 is the nesting depth argument of a benchmark fixture, sample data not a magic constant
-ward:typescript/magic-number | zod/packages/zod/src/v4/core/tests/compile-generative.test.ts:77 | fp | 0.5 is the coin-flip probability inside a test data generator
-ward:typescript/magic-number | zod/packages/zod/src/v4/core/tests/compile-generative.test.ts:99 | fp | 6 is a switch case label picking a generator variant in a test generator, not a magic value
+ward:typescript/magic-number | zod/packages/bench/validate-abort-sweep.ts:82 | tp | the depth 8 is a tunable value passed bare twice; a named constant would tie the two calls together
+ward:typescript/magic-number | zod/packages/zod/src/v4/core/tests/compile-generative.test.ts:77 | tp | the probability 0.5 sits in a generator helper outside any test callback, so no exemption applies
+ward:typescript/magic-number | zod/packages/zod/src/v4/core/tests/compile-generative.test.ts:99 | tp | a numeric case label selecting a generator variant is a magic number the rule has no exemption for
 ward:typescript/magic-number | zod/packages/zod/src/v4/core/util.ts:331 | tp | bare factor 4 in the rounding tolerance of the library code, explained only in a comment
-ward:typescript/magic-number | zod/scripts/compile-fuzz.ts:43 | fp | 5 is a sample value in a fuzz input list, test data
-ward:typescript/magic-number | zod/scripts/compile-fuzz.ts:58 | fp | 2n is the bigint minimum of a fuzz schema sample, test data
+ward:typescript/magic-number | zod/scripts/compile-fuzz.ts:43 | tp | 5 is a bare array element in a script; the rule exempts no array elements
+ward:typescript/magic-number | zod/scripts/compile-fuzz.ts:58 | tp | the bigint 2n is a bare minimum value; the rule exempts no bigint literals
 ward:typescript/magic-number | zod/packages/bench/compile-matrix.ts:439 | tp | An unnamed 1000 used as a time unit conversion is a bare numeric literal in arithmetic.
 ward:typescript/max-classes-per-file | hono/adapters/aws-lambda/src/handler.ts:1 | tp | file declares five classes (an abstract processor and four subclasses)
 ward:typescript/max-classes-per-file | hono/src/hono.test.ts:3 | tp | test file declares two classes, CustomError and ExtendedHono
@@ -1074,7 +1074,7 @@ ward:typescript/no-empty-interface | zod/packages/zod/src/v4/mini/schemas.ts:708
 ward:typescript/no-empty-interface | zod/packages/zod/src/v4/classic/schemas.ts:1449 | tp | interface with an empty body that only extends one type; the rule treats a single extends as flaggable, though it is an intentional named alias
 ward:typescript/no-empty-interface | zod/packages/zod/src/v4/mini/schemas.ts:1822 | tp | interface body holds only a comment and it extends one type, matching the single-extends shape the rule reports
 ward:typescript/no-empty-object-type | hono/src/helper/factory/index.ts:280 | tp | a type parameter defaults to the empty object type {}.
-ward:typescript/no-empty-object-type | hono/src/middleware/jwt/index.ts:8 | tp | an empty interface body that only extends JwtVariables.
+ward:typescript/no-empty-object-type | hono/src/middleware/jwt/index.ts:8 | fp | the empty interface augments another module's interface, which only an interface declaration can do; a type alias cannot merge
 ward:typescript/no-empty-object-type | hono/src/types.test.ts:1245 | tp | a property typed as the empty object type {}.
 ward:typescript/no-empty-object-type | hono/src/types.test.ts:547 | tp | a property typed as the empty object type {}.
 ward:typescript/no-empty-object-type | hono/src/types.test.ts:965 | tp | a property typed as the empty object type {}.
@@ -1090,9 +1090,9 @@ ward:typescript/no-empty-object-type | hono/src/helper/factory/index.test.ts:71 
 ward:typescript/no-empty-object-type | hono/src/helper/factory/index.ts:43 | tp | empty object type used as a generic default for Input; it means no input but the rule flags the {} type
 ward:typescript/no-empty-object-type | hono/src/middleware/timing/index.ts:7 | fp | this is the body of a module-augmentation interface that extends another interface, not an empty object type in a type position
 ward:typescript/no-empty-object-type | hono/src/types.test.ts:929 | tp | empty object type literal used as type arguments in a test
-ward:typescript/no-empty-object-type | zod/packages/zod/src/v4/core/schemas.ts:784 | fp | the braces are an interface body that extends a base definition, not a {} type annotation
-ward:typescript/no-empty-object-type | zod/packages/zod/src/v4/mini/schemas.ts:1568 | fp | the braces are an interface body that extends a base type and holds only a comment, not a {} type
-ward:typescript/no-empty-object-type | zod/packages/zod/src/v4/mini/schemas.ts:1665 | fp | the braces are an interface body that extends a base type and holds only a comment, not a {} type
+ward:typescript/no-empty-object-type | zod/packages/zod/src/v4/core/schemas.ts:784 | tp | an exported empty interface that only extends one base can be a type alias, which is what the rule asks for
+ward:typescript/no-empty-object-type | zod/packages/zod/src/v4/mini/schemas.ts:1568 | tp | an empty interface extending one base, holding only a comment, can be a type alias
+ward:typescript/no-empty-object-type | zod/packages/zod/src/v4/mini/schemas.ts:1665 | tp | an empty interface extending one base, holding only a comment, can be a type alias
 ward:typescript/no-enum | hono/src/middleware/logger/index.ts:9 | tp | a string enum declaration.
 ward:typescript/no-enum | hono/src/utils/jwt/types.ts:117 | tp | an exported string enum declaration.
 ward:typescript/no-enum | hono/src/utils/types.test.ts:4 | tp | an enum declaration in a test.
