@@ -1,13 +1,13 @@
 # Status of the checkstyle-coding rows in javascript: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
 array-trailing-comma = { status = "planned", issue = "#296" }
-avoid-inline-conditionals = { status = "planned", issue = "#296" }
+avoid-inline-conditionals = "implemented"
 avoid-no-argument-super-constructor-call = "not-applicable"
 constructors-declaration-grouping = "implemented"
 covariant-equals = "not-applicable"
 declaration-order = { status = "planned", issue = "#296" }
-default-comes-last = { status = "planned", issue = "#296" }
-empty-statement = { status = "planned", issue = "#296" }
+default-comes-last = "implemented"
+empty-statement = "implemented"
 equals-avoid-null = "not-applicable"
 equals-hash-code = "not-applicable"
 exception-throw-should-use-context = "not-applicable"
@@ -32,9 +32,9 @@ missing-switch-default = "implemented"
 modified-control-variable = { status = "planned", issue = "#296" }
 multiple-string-literals = { status = "planned", issue = "#296" }
 multiple-variable-declarations = "implemented"
-nested-for-depth = { status = "planned", issue = "#296" }
-nested-if-depth = { status = "planned", issue = "#296" }
-nested-try-depth = { status = "planned", issue = "#296" }
+nested-for-depth = "implemented"
+nested-if-depth = "implemented"
+nested-try-depth = "implemented"
 no-array-trailing-comma = { status = "planned", issue = "#296" }
 no-cause-get-message-in-exception-constructor = "not-applicable"
 no-clone = "not-applicable"
@@ -47,8 +47,8 @@ parameter-assignment = { status = "planned", issue = "#296" }
 pattern-variable-assignment = "not-applicable"
 require-this = { status = "planned", issue = "#296" }
 return-count = { status = "planned", issue = "#296" }
-simplify-boolean-expression = { status = "planned", issue = "#296" }
-simplify-boolean-return = { status = "planned", issue = "#296" }
+simplify-boolean-expression = "implemented"
+simplify-boolean-return = "implemented"
 string-literal-equality = "not-applicable"
 super-clone = "not-applicable"
 super-finalize = "not-applicable"

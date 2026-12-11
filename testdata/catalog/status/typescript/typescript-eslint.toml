@@ -14,8 +14,7 @@ consistent-type-imports = "implemented"
 explicit-function-return-type = "implemented"
 explicit-member-accessibility = "implemented"
 explicit-module-boundary-types = { status = "planned", issue = "#296" }
-max-params = { status = "planned", issue = "#296" }
-method-signature-style = { status = "planned", issue = "#296" }
+method-signature-style = "implemented"
 naming-convention = { status = "planned", issue = "#296" }
 no-array-delete = "implemented"
 no-base-to-string = "implemented"
@@ -77,7 +76,6 @@ only-throw-error = "implemented"
 parameter-properties = "implemented"
 prefer-as-const = "implemented"
 prefer-enum-initializers = "implemented"
-prefer-find = { status = "planned", issue = "#327" }
 prefer-for-of = { status = "planned", issue = "#296" }
 prefer-function-type = "implemented"
 prefer-includes = { status = "planned", issue = "#327" }
@@ -87,8 +85,8 @@ prefer-nullish-coalescing = { status = "planned", issue = "#296" }
 prefer-optional-chain = "implemented"
 prefer-readonly = { status = "planned", issue = "#296" }
 prefer-readonly-parameter-types = { status = "planned", issue = "#327" }
-prefer-reduce-type-parameter = { status = "planned", issue = "#327" }
-prefer-regexp-exec = { status = "planned", issue = "#327" }
+prefer-reduce-type-parameter = "implemented"
+prefer-regexp-exec = "implemented"
 prefer-return-this-type = { status = "planned", issue = "#327" }
 prefer-string-starts-ends-with = { status = "planned", issue = "#327" }
 promise-function-async = { status = "planned", issue = "#327" }
@@ -103,4 +101,4 @@ switch-exhaustiveness-check = { status = "planned", issue = "#327" }
 triple-slash-reference = "implemented"
 unbound-method = "implemented"
 unified-signatures = { status = "planned", issue = "#296" }
-use-unknown-in-catch-callback-variable = { status = "planned", issue = "#327" }
+use-unknown-in-catch-callback-variable = "implemented"

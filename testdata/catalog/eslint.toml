@@ -152,12 +152,6 @@ eslint = ["max-nested-callbacks"]
 biome = ["noExcessiveNestedCallbacks"]
 
 [[rule]]
-name = "max-statements"
-presets = ["strict"]
-category = "style"
-eslint = ["max-statements"]
-
-[[rule]]
 name = "new-cap"
 presets = ["strict"]
 category = "style"

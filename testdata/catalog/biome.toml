@@ -261,18 +261,6 @@ category = "complexity"
 biome = ["noExcessiveCognitiveComplexity"]
 
 [[rule]]
-name = "no-excessive-lines-per-file"
-presets = ["strict"]
-category = "style"
-biome = ["noExcessiveLinesPerFile"]
-
-[[rule]]
-name = "no-excessive-lines-per-function"
-presets = ["strict"]
-category = "complexity"
-biome = ["noExcessiveLinesPerFunction"]
-
-[[rule]]
 name = "no-excessive-nested-test-suites"
 presets = ["strict"]
 category = "complexity"
@@ -819,12 +807,6 @@ category = "experimental"
 biome = ["noTailwindRawColors"]
 
 [[rule]]
-name = "no-ternary"
-presets = ["strict"]
-category = "style"
-biome = ["noTernary"]
-
-[[rule]]
 name = "no-then-property"
 biome = ["noThenProperty"]
 
@@ -1056,6 +1038,7 @@ biome = ["useAriaPropsSupportedByRole"]
 [[rule]]
 name = "use-array-find"
 biome = ["useArrayFind"]
+typescript-eslint = ["prefer-find"]
 
 [[rule]]
 name = "use-array-some"
@@ -1113,12 +1096,6 @@ category = "style"
 biome = ["useConsistentCurlyBraces"]
 
 [[rule]]
-name = "use-consistent-enum-value-type"
-presets = ["strict"]
-category = "style"
-biome = ["useConsistentEnumValueType"]
-
-[[rule]]
 name = "use-consistent-member-accessibility"
 presets = ["strict"]
 category = "style"
@@ -1145,10 +1122,6 @@ biome = ["useControlLabel"]
 [[rule]]
 name = "use-date-now"
 biome = ["useDateNow"]
-
-[[rule]]
-name = "use-default-switch-clause-last"
-biome = ["useDefaultSwitchClauseLast"]
 
 [[rule]]
 name = "use-disposables"
@@ -1201,12 +1174,6 @@ name = "use-explicit-length-check"
 presets = ["strict"]
 category = "style"
 biome = ["useExplicitLengthCheck"]
-
-[[rule]]
-name = "use-explicit-return-type"
-presets = ["strict"]
-category = "experimental"
-biome = ["useExplicitReturnType"]
 
 [[rule]]
 name = "use-explicit-type"
@@ -1453,12 +1420,6 @@ category = "experimental"
 biome = ["useReactNativePlatformComponents"]
 
 [[rule]]
-name = "use-reduce-type-parameter"
-presets = ["strict"]
-category = "experimental"
-biome = ["useReduceTypeParameter"]
-
-[[rule]]
 name = "use-regexp-test"
 presets = ["strict"]
 category = "experimental"
@@ -1496,12 +1457,6 @@ name = "use-single-js-doc-asterisk"
 presets = ["strict"]
 category = "correctness"
 biome = ["useSingleJsDocAsterisk"]
-
-[[rule]]
-name = "use-single-var-declarator"
-presets = ["strict"]
-category = "style"
-biome = ["useSingleVarDeclarator"]
 
 [[rule]]
 name = "use-solid-for-component"
