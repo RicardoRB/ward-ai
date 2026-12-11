@@ -188,7 +188,7 @@ jobs:
             run: WARD_CORPUS_CSHARP=1 cargo test --locked --release -p ward-lang-csharp --test csharp_fixtures corpora
           - name: rust
             groups: rust
-            run: ln -sfn "$CORPUS/out/rust" target/rust-corpus && cargo test --locked --release -p ward-lang-rust --test rust_fixtures corpus
+            run: WARD_CORPUS_RUST=1 cargo test --locked --release -p ward-lang-rust --test rust_fixtures corpus
     env:
       CORPUS: ${{ github.workspace }}/target/corpus
     steps:

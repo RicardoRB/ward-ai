@@ -18,13 +18,13 @@
 
 #[path = "../../ward-analysis-engine/tests/support/precision.rs"]
 mod precision;
-use precision::{Place, label_problems, parse_labels, rule_line};
+use precision::{found_places, label_problems, read_corpus, rule_line};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
     parse_modifier_table,
@@ -145,28 +145,6 @@ fn benchmark(name: &str) -> String {
     fs::read_to_string(repository().join(BENCHMARK).join(name)).unwrap_or_default()
 }
 
-/// The rows of a `rule | file:line | ...` file, `#` lines left out.
-fn rows(text: &str) -> Vec<Vec<String>> {
-    text.lines()
-        .filter(|line| !line.starts_with('#') && !line.trim().is_empty())
-        .map(|line| line.splitn(4, " | ").map(|part| part.trim().to_owned()).collect())
-        .collect()
-}
-
-/// The label of each labelled place; a label without a reason, or with another verdict, fails.
-fn labels() -> BTreeMap<Place, String> {
-    parse_labels(&benchmark("java-corpus-labels.txt")).unwrap_or_else(|error| panic!("java-corpus-labels.txt: {error}"))
-}
-
-/// The places an approximation lists with a reason and an issue number.
-fn approximated() -> BTreeSet<Place> {
-    rows(&benchmark("java-corpus-approximations.txt"))
-        .into_iter()
-        .filter(|row| row.len() == 4 && row[3].split('#').skip(1).any(|n| n.starts_with(|c: char| c.is_ascii_digit())))
-        .map(|row| (row[0].clone(), row[1].clone()))
-        .collect()
-}
-
 /// The files of one corpus that no analysis reached: a unit-wide error or a syntax finding.
 fn not_analysed(failed: &BTreeSet<String>, name: &str) -> usize {
     let prefix = format!("{name}/");
@@ -203,19 +181,7 @@ fn the_corpora_give_the_committed_report() {
         }
         return;
     }
-    let found: BTreeSet<Place> = result
-        .findings()
-        .iter()
-        .chain(&project)
-        .map(|f| (f.rule_id().to_owned(), format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0))))
-        .collect();
-    let low: BTreeSet<Place> = result
-        .findings()
-        .iter()
-        .chain(&project)
-        .filter(|f| f.certainty() == Certainty::Low)
-        .map(|f| (f.rule_id().to_owned(), format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0))))
-        .collect();
+    let (found, low) = found_places(result.findings().iter().chain(&project));
     let failed: BTreeSet<String> = result
         .execution_errors()
         .iter()
@@ -229,7 +195,7 @@ fn the_corpora_give_the_committed_report() {
                 .filter_map(|f| f.file().map(str::to_owned)),
         )
         .collect();
-    let labels = labels();
+    let (labels, approximations) = read_corpus(&repository().join(BENCHMARK), "java-corpus");
     let not_run: BTreeSet<&str> = result.not_run().iter().map(|rule| rule.rule_id.as_str()).collect();
     let mut report: Vec<String> = CORPORA
         .iter()
@@ -255,7 +221,7 @@ fn the_corpora_give_the_committed_report() {
         .collect();
     differing.iter().for_each(|line| eprintln!("  differs: {line}"));
     // A finding of another rule in a differential project needs no label: its report shows a human the change.
-    let unmet = label_problems(&rules, &found, &low, &labels, &approximated(), |place| {
+    let unmet = label_problems(&rules, &found, &low, &labels, &approximations, |place| {
         rules.iter().any(|rule| rule.id() == place.0 && rule.category() == SECURITY)
             || !DIFFERENTIAL.iter().any(|project| place.1.starts_with(&format!("{project}/")))
     });

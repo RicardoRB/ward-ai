@@ -172,6 +172,7 @@ category = "style"
 presets = ["strict"]
 checkstyle = ["InnerAssignment"]
 eslint = ["no-cond-assign"]
+errorprone = ["AssignmentExpression"]
 
 [[rule]]
 name = "magic-number"
@@ -270,6 +271,7 @@ checkstyle = ["OneStatementPerLine"]
 [[rule]]
 name = "overload-methods-declaration-order"
 checkstyle = ["OverloadMethodsDeclarationOrder"]
+errorprone = ["UngroupedOverloads"]
 
 [[rule]]
 name = "package-declaration"

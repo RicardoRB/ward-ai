@@ -2267,6 +2267,7 @@ spotbugs = ["VA_PRIMITIVE_ARRAY_PASSED_TO_OBJECT_VARARG"]
 name = "vo-volatile-increment"
 category = "concurrency"
 spotbugs = ["VO_VOLATILE_INCREMENT"]
+errorprone = ["NonAtomicVolatileUpdate"]
 
 [[rule]]
 name = "vo-volatile-reference-to-array"

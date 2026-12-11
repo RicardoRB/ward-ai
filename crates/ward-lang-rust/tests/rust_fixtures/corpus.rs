@@ -1,8 +1,13 @@
 //! The Rust rules of the `strict` preset and every Rust security rule over the pinned ripgrep and tokio sources, as
-//! `RustCorpusSmokeTest` runs them in 0.12.x. The extracted archives are read from `target/rust-corpus/` (link the
-//! `rust` folder that `fetch-corpora.sh` fills there); the findings are written to `target/rust-corpus-findings.txt` in
-//! the form of the Java run's `rust-corpus-findings.txt`, so the two files can be compared with `diff`. Skipped when
-//! the folder is absent. The count of each rule must equal the committed `rust-corpus-report.txt`.
+//! `RustCorpusSmokeTest` runs them in 0.12.x. The extracted archives are read from `target/corpus/out/rust`, which
+//! `fetch-corpora.sh` fills; the findings are written to `target/rust-corpus-findings.txt` in the form of the Java
+//! run's `rust-corpus-findings.txt`, so the two files can be compared with `diff`. Skipped unless `WARD_CORPUS_RUST`
+//! is set. The count of each rule must equal the committed `rust-corpus-report.txt`, and the seeded sample of each rule
+//! must be labelled in `rust-corpus-labels.txt` with the precision of its preset (`tests/support/precision.rs` of
+//! `ward-analysis-engine`).
+#[path = "../../../ward-analysis-engine/tests/support/precision.rs"]
+mod precision;
+use precision::{found_places, label_problems, read_corpus, rule_line};
 use crate::common::{engine, repository, rules};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -54,11 +59,11 @@ fn units(root: &Path) -> Vec<SourceUnit> {
 
 #[test]
 fn writes_the_findings_of_the_pinned_corpora() {
-    let target = repository().join("target");
-    let root = target.join("rust-corpus");
-    if !root.is_dir() {
+    if std::env::var_os("WARD_CORPUS_RUST").is_none() {
         return;
     }
+    let target = repository().join("target");
+    let root = target.join("corpus/out/rust");
     let mut selected: Vec<_> = rules()
         .into_iter()
         .filter(|rule| rule.covers(AnalysisLanguage::Rust))
@@ -83,6 +88,11 @@ fn writes_the_findings_of_the_pinned_corpora() {
         let rule = line.split(" | ").next().unwrap_or_default();
         *counted.entry(rule.to_owned()).or_default() += 1;
     }
+    let (labels, approximations) = read_corpus(&repository().join("testdata/benchmark"), "rust-corpus");
+    let (places, low) = found_places(result.findings());
+    selected.iter().for_each(|rule| eprintln!("{}", rule_line(rule, &places, &low, &labels)));
+    let unmet = label_problems(&selected, &places, &low, &labels, &approximations, |_| true);
+    assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");
     assert_eq!(counted, reported(), "the counts of rust-corpus-report.txt");
     // The gate also follows calls into the other files of the crate; that must not change a finding.
     let layout = RustProjectLayout::new(crates(&root));

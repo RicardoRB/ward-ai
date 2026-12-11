@@ -143,12 +143,6 @@ category = "correctness"
 errorprone = ["AssertionFailureIgnored"]
 
 [[rule]]
-name = "assignment-expression"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["AssignmentExpression"]
-
-[[rule]]
 name = "assisted-inject-and-inject-on-constructors"
 presets = ["strict"]
 category = "correctness"
@@ -706,12 +700,6 @@ category = "correctness"
 errorprone = ["EffectivelyPrivate"]
 
 [[rule]]
-name = "empty-block-tag"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["EmptyBlockTag"]
-
-[[rule]]
 name = "empty-catch"
 category = "correctness"
 errorprone = ["EmptyCatch"]
@@ -837,12 +825,6 @@ errorprone = ["ExtendingJUnitAssert"]
 [[rule]]
 name = "extends-auto-value"
 errorprone = ["ExtendsAutoValue"]
-
-[[rule]]
-name = "field-can-be-final"
-presets = ["strict"]
-category = "style"
-errorprone = ["FieldCanBeFinal"]
 
 [[rule]]
 name = "field-can-be-local"
@@ -1753,12 +1735,6 @@ name = "misplaced-scope-annotations"
 errorprone = ["MisplacedScopeAnnotations"]
 
 [[rule]]
-name = "missing-braces"
-presets = ["strict"]
-category = "style"
-errorprone = ["MissingBraces"]
-
-[[rule]]
 name = "missing-cases-in-enum-switch"
 presets = ["strict"]
 category = "correctness"
@@ -1845,12 +1821,6 @@ errorprone = ["MockitoDoSetup"]
 [[rule]]
 name = "mockito-usage"
 errorprone = ["MockitoUsage"]
-
-[[rule]]
-name = "modified-but-not-used"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ModifiedButNotUsed"]
 
 [[rule]]
 name = "modify-collection-in-enhanced-for-loop"
@@ -1989,20 +1959,8 @@ category = "correctness"
 errorprone = ["NonApiType"]
 
 [[rule]]
-name = "non-atomic-volatile-update"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["NonAtomicVolatileUpdate"]
-
-[[rule]]
 name = "non-canonical-static-import"
-errorprone = ["NonCanonicalStaticImport"]
-
-[[rule]]
-name = "non-canonical-static-member-import"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["NonCanonicalStaticMemberImport"]
+errorprone = ["NonCanonicalStaticImport", "NonCanonicalStaticMemberImport"]
 
 [[rule]]
 name = "non-canonical-type"
@@ -2029,12 +1987,6 @@ errorprone = ["NonOverridingEquals"]
 [[rule]]
 name = "non-runtime-annotation"
 errorprone = ["NonRuntimeAnnotation"]
-
-[[rule]]
-name = "not-javadoc"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["NotJavadoc"]
 
 [[rule]]
 name = "null-argument-for-non-null-parameter"
@@ -2303,12 +2255,6 @@ name = "private-constructor-for-noninstantiable-module"
 presets = ["strict"]
 category = "style"
 errorprone = ["PrivateConstructorForNoninstantiableModule"]
-
-[[rule]]
-name = "private-constructor-for-utility-class"
-presets = ["strict"]
-category = "style"
-errorprone = ["PrivateConstructorForUtilityClass"]
 
 [[rule]]
 name = "private-security-contract-proto-access"
@@ -2692,12 +2638,6 @@ name = "substring-of-zero"
 errorprone = ["SubstringOfZero"]
 
 [[rule]]
-name = "sun-api"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["SunApi"]
-
-[[rule]]
 name = "super-call-to-object-method"
 presets = ["strict"]
 category = "correctness"
@@ -2851,12 +2791,6 @@ category = "correctness"
 errorprone = ["ToStringReturnsNull"]
 
 [[rule]]
-name = "too-many-parameters"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["TooManyParameters"]
-
-[[rule]]
 name = "traditional-javadoc-to-markdown"
 presets = ["strict"]
 category = "style"
@@ -2971,12 +2905,6 @@ category = "correctness"
 errorprone = ["UnescapedEntity"]
 
 [[rule]]
-name = "ungrouped-overloads"
-presets = ["strict"]
-category = "style"
-errorprone = ["UngroupedOverloads"]
-
-[[rule]]
 name = "unicode-directionality-characters"
 errorprone = ["UnicodeDirectionalityCharacters"]
 
@@ -2995,12 +2923,6 @@ name = "unnamed-variable"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["UnnamedVariable"]
-
-[[rule]]
-name = "unnecessarily-fully-qualified"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnnecessarilyFullyQualified"]
 
 [[rule]]
 name = "unnecessarily-used-value"
@@ -3176,7 +3098,7 @@ errorprone = ["UnusedAnonymousClass"]
 
 [[rule]]
 name = "unused-collection-modified-in-place"
-errorprone = ["UnusedCollectionModifiedInPlace"]
+errorprone = ["UnusedCollectionModifiedInPlace", "ModifiedButNotUsed"]
 
 [[rule]]
 name = "unused-exception"

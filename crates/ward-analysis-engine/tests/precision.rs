@@ -109,3 +109,31 @@ fn low_findings_are_reported_apart_and_never_fail_the_threshold() {
     let listed = BTreeSet::new();
     assert_eq!(label_problems(&[rule], &found, &low, &labels, &listed, |_| true), Vec::<String>::new());
 }
+
+#[test]
+fn an_approximation_needs_a_reason_and_an_issue_number() {
+    let text = "# header\nr | a.rs:1 | the reason | #12\nr | a.rs:2 | no issue | later\nr | a.rs:3 | only three parts\n";
+    assert_eq!(precision::approximations(text), BTreeSet::from([("r".to_owned(), "a.rs:1".to_owned())]));
+}
+
+#[test]
+fn a_missing_labels_file_lists_every_sampled_finding_as_a_row_to_label() {
+    let (labels, approximations) = precision::read_corpus(std::path::Path::new("missing-folder"), "none");
+    assert!(labels.is_empty() && approximations.is_empty());
+    let rule = rule("\"standard\"", "naming");
+    let problems = label_problems(std::slice::from_ref(&rule), &found_of(&rule, &places(2)), &BTreeSet::new(), &labels, &approximations, |_| true);
+    assert_eq!(problems, vec!["ward:java/sample | src/File0.java:0 | ? | ".to_owned(), "ward:java/sample | src/File1.java:1 | ? | ".to_owned()]);
+}
+
+#[test]
+fn the_places_of_findings_are_one_per_rule_and_line_with_the_low_confidence_apart() {
+    use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity, Certainty, FindingDetail};
+    let make = |file: &str, line: usize| {
+        let detail = FindingDetail { rule_id: "r".to_owned(), severity: AnalysisSeverity::Error, message: "m".to_owned() };
+        AnalysisFinding::new(detail, Some(file.to_owned()), Some((line, 1))).expect("finding")
+    };
+    let (sure, guessed) = (make("a.rs", 3), make("b.rs", 4).with_certainty(Certainty::Low));
+    let (found, low) = precision::found_places([&sure, &sure, &guessed]);
+    assert_eq!(found.len(), 2);
+    assert_eq!(low, BTreeSet::from([("r".to_owned(), "b.rs:4".to_owned())]));
+}
