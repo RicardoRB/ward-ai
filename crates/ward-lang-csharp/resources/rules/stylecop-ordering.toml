@@ -1,0 +1,117 @@
+# C# ordering rules of the StyleCop family. Written from scratch; each rule is a generic check
+# of the engine over the Ward-owned C# grammar.
+
+[[rules]]
+id = "ward:csharp/member-kind-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "order"
+kinds = ["class_body"]
+order = [
+  "member_declaration>member_body>constant_declaration",
+  "member_declaration>member_body>field_declaration",
+  "member_declaration>member_body>constructor_declaration",
+  "member_declaration>member_body>finalizer_declaration",
+  "member_declaration>member_body>type_declaration_body>delegate_declaration",
+  "member_declaration>member_body>event_declaration",
+  "member_declaration>member_body>type_declaration_body>enum_declaration",
+  "member_declaration>member_body>type_declaration_body>interface_declaration",
+  "member_declaration>member_body>property_declaration",
+  "member_declaration>member_body>indexer_declaration",
+  "member_declaration>member_body>conversion_operator_declaration",
+  "member_declaration>member_body>operator_declaration",
+  "member_declaration>member_body>method_declaration",
+  "member_declaration>member_body>type_declaration_body>struct_declaration",
+  "member_declaration>member_body>type_declaration_body>class_declaration",
+]
+message = "this member is declared after a kind of member that belongs below it"
+'''
+
+[[rules]]
+id = "ward:csharp/partial-element-access"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_declaration", "member_declaration"]
+shape = [
+  "(type_declaration .. 'partial' ..)",
+  "(member_declaration .. 'partial' .. (type_declaration_body ..))",
+]
+not-shape = [
+  "(type_declaration|member_declaration .. 'public'|'private'|'protected'|'internal'|'file' ..)",
+]
+message = "declare the access of a partial type"
+'''
+
+[[rules]]
+id = "ward:csharp/declaration-modifier-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_declaration", "member_declaration"]
+shape = [
+  "(type_declaration|member_declaration .. 'static'|'abstract'|'virtual'|'override'|'sealed'|'readonly'|'const'|'extern'|'unsafe'|'volatile'|'async'|'new'|'partial'|'required'|'ref' .. 'public'|'private'|'protected'|'internal'|'file' ..)",
+  "(type_declaration|member_declaration .. 'abstract'|'virtual'|'override'|'sealed'|'readonly'|'const'|'extern'|'unsafe'|'volatile'|'async'|'new'|'partial'|'required'|'ref' .. 'static' ..)",
+]
+message = "write the access modifier first, then static, then the other modifiers"
+'''
+
+[[rules]]
+id = "ward:csharp/protected-internal-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_declaration", "member_declaration"]
+shape = [
+  "(type_declaration|member_declaration .. 'internal' .. 'protected' ..)",
+]
+message = "write protected internal, not internal protected"
+'''
+
+[[rules]]
+id = "ward:csharp/property-accessor-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["property_body"]
+shape = [
+  "(property_body .. (accessor_declaration .. 'set'|'init' ..) .. (accessor_declaration .. 'get' ..) ..)",
+]
+message = "declare the get accessor before the set or init accessor"
+'''
+
+[[rules]]
+id = "ward:csharp/event-accessor-order"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["event_declaration"]
+shape = [
+  "(event_declaration .. (accessor_declaration .. 'remove' ..) .. (accessor_declaration .. 'add' ..) ..)",
+]
+message = "declare the add accessor before the remove accessor"
+'''
