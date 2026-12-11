@@ -1195,10 +1195,14 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\w+(?:\+\+|--)$'
+shape = ["(expression $v:IDENTIFIER '++'|'--')"]
 parent = ["statement"]
-parent-text = '^return'
-scope-text = '(?<![\w.])(?:int|long|short|byte|char|Integer|Long)%name%[=;,)]'
+not-parent-shape = ["(! (statement 'return' _ ';'))"]
+# The variable is a local or a parameter of the nearest method with an integral type.
+scope-shape = [
+  "(^ (localVariableDeclaration (| (typeType 'byte'|'short'|'int'|'long'|'char') (typeType (classType (typeIdentifier #Integer|Long)))) (^ (variableDeclaratorId $v))))",
+  "(^ (formalParameter (| (typeType 'byte'|'short'|'int'|'long'|'char') (typeType (classType (typeIdentifier #Integer|Long)))) (variableDeclaratorId $v)))",
+]
 message = "the increment of a local variable in a return statement is lost"
 '''
 
