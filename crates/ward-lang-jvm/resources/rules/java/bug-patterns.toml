@@ -1,0 +1,536 @@
+# Rules of the style and bug-pattern rows that the syntax tree or the type facts of one file decide:
+# the order of a comparison, redundant literals and casts, names that look like other names,
+# nullness and injection annotations in the wrong place, `this` qualifiers, and calls whose result
+# or behaviour surprises. They are in the strict preset, as their rows are. None of them matches the
+# text of the code: they read node kinds, operators, names and resolved types.
+
+[[rules]]
+id = "ward:java/yoda-condition"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "yoda-condition"
+message = "the constant is on the left of the comparison; write the variable first"
+'''
+
+[[rules]]
+id = "ward:java/boolean-literal"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "boolean-literal-comparison"
+message = "comparison with a boolean literal; use the expression itself or its negation"
+'''
+
+[[rules]]
+id = "ward:java/negative-char-literal"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "negative-char-literal"
+message = "a negative number cast to char wraps around to a large value; write the char value you mean"
+'''
+
+[[rules]]
+id = "ward:java/int-literal-cast"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "int-literal-cast"
+message = "an int literal is cast to long; write a long literal with the L suffix"
+'''
+
+[[rules]]
+id = "ward:java/assert-false"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "assert-false"
+message = "assert false is skipped when assertions are off; throw an AssertionError instead"
+'''
+
+[[rules]]
+id = "ward:java/mixed-array-dimensions"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "mixed-array-dimensions"
+message = "array dimensions are written both on the type and after the name; use one style"
+'''
+
+[[rules]]
+id = "ward:java/named-like-contextual-keyword"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "named-like-contextual-keyword"
+message = "'{value}' is a contextual keyword; choose another name"
+'''
+
+[[rules]]
+id = "ward:java/class-named-like-type-parameter"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "class-named-like-type-parameter"
+message = "type name '{value}' looks like a type parameter; give the type a descriptive name"
+'''
+
+[[rules]]
+id = "ward:java/type-parameter-naming"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "type-parameter-naming"
+message = "type parameter '{value}' is not a capital letter with an optional digit, nor a name ending in T"
+'''
+
+[[rules]]
+id = "ward:java/variable-name-same-as-type"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "variable-name-same-as-type"
+message = "the variable has the same name as its type; name it for what it holds"
+'''
+
+[[rules]]
+id = "ward:java/type-parameter-shadowing"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "type-parameter-shadowing"
+message = "type parameter '{value}' of this method hides a type parameter of the enclosing class"
+'''
+
+[[rules]]
+id = "ward:java/default-package"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "default-package"
+message = "the file declares a type but no package; put the type in a package"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-break-in-switch"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "unnecessary-break-in-switch"
+message = "a switch rule does not fall through, so this break is unnecessary"
+'''
+
+[[rules]]
+id = "ward:java/hard-coded-sd-card-path"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "hard-coded-sd-card-path"
+message = "a fixed path to the external storage; ask the platform for the storage directory"
+'''
+
+[[rules]]
+id = "ward:java/math-absolute-negative"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "math-absolute-negative"
+message = "Math.abs of this value stays negative for the minimum int or long; bound the value first"
+'''
+
+[[rules]]
+id = "ward:java/redundant-this"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "redundant-this"
+message = "this. qualifier is redundant; no local name hides the member"
+'''
+
+[[rules]]
+id = "ward:java/nullable-primitive"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "nullable-primitive"
+message = "a primitive value is never null; remove the nullable annotation or use the boxed type"
+'''
+
+[[rules]]
+id = "ward:java/nullable-void"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "nullable-void"
+message = "a method that returns nothing returns no null; remove the nullable annotation"
+'''
+
+[[rules]]
+id = "ward:java/nullable-optional"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "nullable-optional"
+message = "an Optional is the absence marker; it should never be null, so remove the nullable annotation"
+'''
+
+[[rules]]
+id = "ward:java/multiple-nullness-annotations"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "multiple-nullness-annotations"
+message = "the declaration carries contradicting nullness annotations; keep one"
+'''
+
+[[rules]]
+id = "ward:java/assisted-inject-and-inject-on-same-constructor"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "assisted-inject-and-inject-on-constructor"
+message = "the constructor is annotated for both injection and assisted injection; keep one"
+'''
+
+[[rules]]
+id = "ward:java/inject-on-constructor-of-abstract-class"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "inject-on-abstract-class-constructor"
+message = "an abstract class is never constructed by the injector; remove the injection annotation from its constructor"
+'''
+
+[[rules]]
+id = "ward:java/inject-scope-annotation-on-interface-or-abstract-class"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "scope-on-interface-or-abstract-class"
+message = "a scope annotation on an interface or an abstract class has no effect; put it on the implementation"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-test-method-prefix"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "test-method-prefix"
+message = "the @Test method '{value}' starts with test; the annotation already marks it"
+'''
+
+[[rules]]
+id = "ward:java/single-value-test-parameter"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "single-value-test-parameter"
+message = "this test parameter lists one value, so it does not vary; pass the value directly"
+'''
+
+[[rules]]
+id = "ward:java/modify-collection-in-enhanced-for-loop"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "modify-collection-in-loop"
+message = "the loop changes the collection it walks, which throws a ConcurrentModificationException; leave the loop first or iterate a copy"
+'''
+
+[[rules]]
+id = "ward:java/big-decimal-equals"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.math.BigDecimal"]
+names = ["equals"]
+message = "BigDecimal.equals also compares the scale, so 2.0 and 2.00 differ; use compareTo"
+'''
+
+[[rules]]
+id = "ward:java/character-get-numeric-value"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.lang.Character"]
+names = ["getNumericValue"]
+message = "Character.getNumericValue accepts letters and other scripts; use Character.digit with a radix"
+'''
+
+[[rules]]
+id = "ward:java/url-equals-hash-code"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.net.URL"]
+names = ["equals", "hashCode"]
+message = "URL equality and hashing resolve the host name; compare URI values instead"
+'''
+
+[[rules]]
+id = "ward:java/java-util-date"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.util.Date"]
+message = "java.util.Date is mutable and its calendar methods are error prone; use java.time"
+'''
+
+[[rules]]
+id = "ward:java/thread-priority-check"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.lang.Thread"]
+names = ["setPriority", "getPriority", "yield"]
+message = "thread priorities and yield have no portable effect; use the concurrency utilities"
+'''
+
+[[rules]]
+id = "ward:java/wait-not-in-loop"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.lang.Object"]
+names = ["wait"]
+not-inside = ["statement>'while'", "statement>'for'", "statement>'do'"]
+message = "wait is called outside a loop that re-checks its condition, so a spurious wakeup goes unnoticed"
+'''
+
+[[rules]]
+id = "ward:java/reachability-fence-usage"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.lang.ref.Reference"]
+names = ["reachabilityFence"]
+message = "a reachability fence is rarely the right tool; tie the lifetime to a try-with-resources or a Cleaner"
+'''
+
+[[rules]]
+id = "ward:java/byte-buffer-backing-array"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.nio.ByteBuffer"]
+names = ["array"]
+message = "array() returns the whole backing array and ignores the position, limit and array offset; read through the buffer"
+'''
+
+[[rules]]
+id = "ward:java/objects-hash-code-primitive"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.util.Objects"]
+names = ["hashCode"]
+argument-types = ["int", "long", "short", "byte", "char", "boolean", "float", "double"]
+message = "Objects.hashCode boxes a primitive argument; use the hashCode of its wrapper class"
+'''
+
+[[rules]]
+id = "ward:java/java-duration-with-nanos"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.time.Duration"]
+names = ["withNanos"]
+message = "Duration.withNanos replaces the nano part and keeps the seconds; use plusNanos or build the duration whole"
+'''
+
+[[rules]]
+id = "ward:java/java-duration-with-seconds"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-match"
+declaring-types = ["java.time.Duration"]
+names = ["withSeconds"]
+message = "Duration.withSeconds replaces the seconds and keeps the nano part; use plusSeconds or build the duration whole"
+'''
+
+[[rules]]
+id = "ward:java/string-charset"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-facts"
+declaring-types = ["java.lang.String", "java.io.InputStreamReader", "java.io.OutputStreamWriter"]
+names = ["<init>", "getBytes"]
+parameter-lists = ["java.lang.String#byte[],java.lang.String", "java.lang.String#java.lang.String", "java.io.InputStreamReader#java.io.InputStream,java.lang.String", "java.io.OutputStreamWriter#java.io.OutputStream,java.lang.String"]
+text = '^(?!new(?:java\.lang\.)?String\([^,]*\)$)'
+message = "the charset is named by a string, which fails at run time for a typo; pass a StandardCharsets constant"
+'''
+
+[[rules]]
+id = "ward:java/finalize"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "no-finalizer"
+message = "a finalize() method should not be declared"
+'''
+
+[[rules]]
+id = "ward:java/empty-catch"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+options.comment-format = { type = "regex" }
+options.exception-variable-name = { type = "regex" }
+body = '''
+check = "empty-catch-block"
+comment-format = ".*"
+exception-variable-name = "^$"
+message = "empty catch block"
+'''
+
+[[rules]]
+id = "ward:java/missing-default"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+body = '''
+check = "missing-switch-default"
+message = "switch statement has no default label; add one, even when every case is covered"
+'''
+
+[[rules]]
+id = "ward:java/switch-default"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+body = '''
+check = "default-label-not-last"
+message = "default label is followed by another label; move it to the end of the switch"
+'''

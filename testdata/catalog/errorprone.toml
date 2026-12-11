@@ -737,7 +737,6 @@ errorprone = ["EmptyBlockTag"]
 
 [[rule]]
 name = "empty-catch"
-presets = ["strict"]
 category = "correctness"
 errorprone = ["EmptyCatch"]
 
@@ -889,7 +888,6 @@ errorprone = ["FieldMissingNullable"]
 
 [[rule]]
 name = "finalize"
-presets = ["strict"]
 category = "correctness"
 errorprone = ["Finalize"]
 
@@ -1828,7 +1826,6 @@ errorprone = ["MissingCasesInEnumSwitch"]
 
 [[rule]]
 name = "missing-default"
-presets = ["strict"]
 category = "correctness"
 errorprone = ["MissingDefault"]
 
@@ -2802,7 +2799,6 @@ errorprone = ["SwigMemoryLeak"]
 
 [[rule]]
 name = "switch-default"
-presets = ["strict"]
 category = "style"
 errorprone = ["SwitchDefault"]
 
