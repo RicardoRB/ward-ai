@@ -1,0 +1,220 @@
+# More style and correctness rules of epic #1092 (batch 2) that match a shape of the Swift syntax tree.
+
+[[rules]]
+id = "ward:swift/comma-inheritance"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_inheritance_item"]
+shape = [
+  "(type_inheritance_item _ '&' ..)",
+]
+message = "separate the inherited types with commas instead of &"
+'''
+
+[[rules]]
+id = "ward:swift/function-default-parameter-at-end"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["parameter_list"]
+shape = [
+  "(parameter_list .. (parameter .. default_argument_clause) ',' (& parameter (! (^ default_argument_clause)) (! (^ function_type))) ..)",
+]
+message = "put the parameters with default values at the end of the parameter list"
+'''
+
+[[rules]]
+id = "ward:swift/enum-case-associated-values-count"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["union_style_enum_case"]
+shape = [
+  "(union_style_enum_case enum_case_name (tuple_type '(' (tuple_type_element_list _ ',' (tuple_type_element_list _ ',' (tuple_type_element_list _ ',' (tuple_type_element_list _ ',' (tuple_type_element_list _ ',' _))))) ')'))",
+]
+message = "an enum case has more than five associated values; group them in a struct"
+'''
+
+[[rules]]
+id = "ward:swift/prefixed-toplevel-constant"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["constant_declaration"]
+shape = [
+  "(constant_declaration 'let' (pattern_initializer (pattern (identifier_pattern (declaration_identifier Identifier/^(?!k[A-Z0-9_])/))) ..))",
+]
+every-ancestor-kinds = ["code_block", "class_body", "struct_body", "extension_body", "protocol_body", "closure_expression", "union_style_enum", "raw_value_style_enum"]
+every-ancestor-not-shape = ["_"]
+message = "start the name of a top-level constant with k"
+'''
+
+[[rules]]
+id = "ward:swift/trailing-closure"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_call_argument_clause"]
+shape = [
+  "(function_call_argument_clause '(' (function_call_argument label_identifier ':' closure_expression) ')')",
+  "(function_call_argument_clause '(' (function_call_argument closure_expression) ')')",
+  "(function_call_argument_clause '(' (function_call_argument_list (+ (| (& function_call_argument (! (^ closure_expression))) ',')) (function_call_argument label_identifier ':' closure_expression)) ')')",
+  "(function_call_argument_clause '(' (function_call_argument_list (+ (| (& function_call_argument (! (^ closure_expression))) ',')) (function_call_argument closure_expression)) ')')",
+]
+every-ancestor-kinds = ["condition_list"]
+every-ancestor-not-shape = ["_"]
+message = "pass the last closure argument as a trailing closure"
+'''
+
+[[rules]]
+id = "ward:swift/superfluous-else"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' condition_list (code_block '{' (| return_statement throw_statement break_statement continue_statement) '}') else_clause)",
+]
+not-parent-shape = [
+  "else_clause",
+]
+message = "the if block already leaves the scope; remove the else and unindent its body"
+'''
+
+[[rules]]
+id = "ward:swift/direct-return"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements_impl"]
+shape = [
+  "(statements_impl (constant_declaration 'let' (pattern_initializer (pattern $x@chain) initializer)) (return_statement 'return' $x@chain))",
+  "(statements_impl (variable_declaration variable_declaration_head (pattern_initializer (pattern $x@chain) initializer)) (return_statement 'return' $x@chain))",
+]
+message = "return the value directly instead of storing it in a variable first"
+'''
+
+[[rules]]
+id = "ward:swift/redundant-type-annotation"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pattern_initializer"]
+shape = [
+  "(pattern_initializer (pattern _ (type_annotation ':' $T:Identifier)) (initializer assignment_operator (postfix_expression $T:Identifier function_call_argument_clause)))",
+]
+message = "the initializer already names the type; remove the type annotation"
+'''
+
+[[rules]]
+id = "ward:swift/balanced-xctest-lifecycle"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["class_declaration"]
+shape = [
+  "(& (class_declaration .. (type_inheritance_clause ':' (^ #XCTestCase)) ..) (^ (function_name #setUp)) (! (^ (function_name #tearDown))))",
+  "(& (class_declaration .. (type_inheritance_clause ':' (^ #XCTestCase)) ..) (^ (function_name #tearDown)) (! (^ (function_name #setUp))))",
+  "(& (class_declaration .. (type_inheritance_clause ':' (^ #XCTestCase)) ..) (^ (function_name #setUpWithError)) (! (^ (function_name #tearDownWithError))))",
+  "(& (class_declaration .. (type_inheritance_clause ':' (^ #XCTestCase)) ..) (^ (function_name #tearDownWithError)) (! (^ (function_name #setUpWithError))))",
+]
+message = "the test case overrides only one of setUp and tearDown; override both or neither"
+'''
+
+[[rules]]
+id = "ward:swift/unhandled-throwing-task"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(& (statement (postfix_expression #Task trailing_closure)) (^ (try_operator 'try')))",
+  "(& (statement (postfix_expression (postfix_expression #Task function_call_argument_clause) trailing_closure)) (^ (try_operator 'try')))",
+]
+not-shape = [
+  "(^ do_statement)",
+]
+message = "the task is dropped, so an error thrown in it is lost; catch the error inside the task"
+'''
+
+[[rules]]
+id = "ward:swift/accessibility-label-for-image"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression #Image (function_call_argument_clause '(' (function_call_argument string_literal) ')'))",
+  "(postfix_expression #Image (function_call_argument_clause '(' (function_call_argument #systemName ':' string_literal) ')'))",
+]
+every-ancestor-kinds = ["postfix_expression"]
+every-ancestor-not-shape = [
+  "(^ #accessibilityLabel|accessibilityHidden)",
+]
+message = "give the image an accessibility label, or hide it from accessibility"
+'''
+
+[[rules]]
+id = "ward:swift/accessibility-trait-for-button"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression (postfix_expression _ '.' #onTapGesture) ..)",
+]
+every-ancestor-kinds = ["postfix_expression"]
+every-ancestor-not-shape = [
+  "(^ #accessibilityAddTraits|accessibilityRemoveTraits|accessibilityElement|accessibilityHidden)",
+]
+message = "a tap gesture on a view needs the button trait for accessibility"
+'''

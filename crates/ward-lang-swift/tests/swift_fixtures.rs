@@ -104,6 +104,16 @@ fn positions(
     rule: &RuleDefinition,
     file: &Path,
 ) -> Result<Vec<String>, String> {
+    positions_of(engine, rule, file, ward_analysis_api::domain::ir::Certainty::High)
+}
+
+/// The `line:column` of each finding of the rule with `certainty`.
+fn positions_of(
+    engine: &(RuleEngine, Vec<FrontendSupport>),
+    rule: &RuleDefinition,
+    file: &Path,
+    certainty: ward_analysis_api::domain::ir::Certainty,
+) -> Result<Vec<String>, String> {
     let text = fs::read_to_string(file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
     let name = unit_name(file);
     let unit = SourceUnit::new(&name, AnalysisLanguage::Swift, &text).expect("unit");
@@ -124,8 +134,8 @@ fn positions(
         .chain(&symbols)
         .chain(&duplicates)
         .filter(|f| f.rule_id() == rule.id())
-        // a `low` finding is checked by the unknown-type contract, not here (#1030)
-        .filter(|f| f.certainty() == ward_analysis_api::domain::ir::Certainty::High)
+        // a `low` finding is checked by `expected-low.txt`, or by the unknown-type contract (#1030)
+        .filter(|f| f.certainty() == certainty)
         .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
         .collect())
 }
@@ -176,6 +186,12 @@ fn run_case(
             ));
         }
         Ok(_) => {}
+    }
+    if directory.join(format!("expected-low{suffix}.txt")).is_file() {
+        let low = positions_of(engine, &configured, &violating, ward_analysis_api::domain::ir::Certainty::Low);
+        if low != Ok(expected(directory, &format!("-low{suffix}"))) {
+            return Some(format!("violating{suffix} (low): {low:?}"));
+        }
     }
     let passing = directory.join(format!("passing{suffix}.swift"));
     if passing.is_file() {

@@ -1,0 +1,196 @@
+# Style and complexity rules of epic #1092 (batch 2) that read the syntax tree of a Swift file.
+
+[[rules]]
+id = "ward:swift/explicit-initialization"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variable_declaration"]
+shape = [
+  "(variable_declaration (variable_declaration_head 'var') (pattern_initializer (pattern _ (type_annotation ':' (type_ _ '?'))) (initializer assignment_operator nil_literal)))",
+]
+message = "an optional variable starts as nil; remove the explicit = nil"
+'''
+
+[[rules]]
+id = "ward:swift/no-array-trailing-comma"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["array_literal_items"]
+shape = [
+  "(array_literal_items array_literal_item ',')",
+]
+message = "remove the trailing comma after the last element of the array literal"
+'''
+
+[[rules]]
+id = "ward:swift/expression-over-block-lambda"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["closure_expression"]
+shape = [
+  "(closure_expression '{' (return_statement 'return' _) '}')",
+  "(closure_expression '{' closure_signature (return_statement 'return' _) '}')",
+]
+message = "a closure with one expression returns it implicitly; remove the return"
+'''
+
+[[rules]]
+id = "ward:swift/simplify-boolean-return"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_statement"]
+shape = [
+  "(if_statement 'if' condition_list (code_block '{' (return_statement 'return' 'true') '}') (else_clause 'else' (code_block '{' (return_statement 'return' 'false') '}')))",
+  "(if_statement 'if' condition_list (code_block '{' (return_statement 'return' 'false') '}') (else_clause 'else' (code_block '{' (return_statement 'return' 'true') '}')))",
+]
+message = "return the condition itself instead of returning true or false from an if"
+'''
+
+[[rules]]
+id = "ward:swift/nested-if-depth"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "depth"
+kinds = ["if_statement"]
+reset = ["else_clause", "function_declaration", "initializer_declaration", "closure_expression", "class_declaration", "struct_declaration"]
+max = 1
+message = "if is nested {value} deep; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:swift/nested-for-depth"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "depth"
+kinds = ["for_in_statement"]
+reset = ["function_declaration", "initializer_declaration", "closure_expression", "class_declaration", "struct_declaration"]
+max = 1
+message = "for is nested {value} deep; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:swift/nested-try-depth"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "depth"
+kinds = ["do_statement"]
+reset = ["function_declaration", "initializer_declaration", "closure_expression", "class_declaration", "struct_declaration"]
+max = 1
+message = "do is nested {value} deep; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:swift/lambda-body-length"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "lines"
+kinds = ["closure_expression"]
+max = 10
+message = "closure has {value} lines; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:swift/multiple-string-literals"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.max-repeats = { type = "integer", min = 0 }
+options.min-length = { type = "integer", min = 0 }
+body = '''
+check = "literal"
+kinds = ["Static_string_literal"]
+ignore = ['""']
+max-repeats = 3
+min-length = 3
+message = "string literal {value} is repeated {count} times; declare it as a constant"
+'''
+
+[[rules]]
+id = "ward:swift/no-code-in-file"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "required-node"
+kinds = ["top_level"]
+child = ["statements"]
+message = "the file holds no code, only comments or nothing"
+'''
+
+[[rules]]
+id = "ward:swift/executable-statement-count"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "count"
+kinds = ["function_declaration", "initializer_declaration"]
+counted = ["statement"]
+skip = ["function_declaration", "initializer_declaration", "closure_expression", "class_declaration", "struct_declaration"]
+max = 30
+message = "function has {value} statements; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:swift/method-count"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "count"
+kinds = ["class_declaration", "struct_declaration", "extension_declaration", "protocol_declaration"]
+counted = ["function_declaration"]
+skip = ["class_declaration", "struct_declaration", "extension_declaration", "protocol_declaration"]
+max = 30
+message = "type declares {value} methods; the limit is {max}"
+'''
