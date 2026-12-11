@@ -5,6 +5,7 @@ pub const SWIFT_RULE_FILES: &[(&str, &str)] = &[
     ("rules/duplication-swift.toml", include_str!("../../resources/rules/duplication-swift.toml")),
     ("rules/swift-structural.toml", include_str!("../../resources/rules/swift-structural.toml")),
     ("rules/swift/batch-3.toml", include_str!("../../resources/rules/swift/batch-3.toml")),
+    ("rules/swift/batch-4.toml", include_str!("../../resources/rules/swift/batch-4.toml")),
     ("rules/swift/checkstyle-more.toml", include_str!("../../resources/rules/swift/checkstyle-more.toml")),
     ("rules/swift/dead-code.toml", include_str!("../../resources/rules/swift/dead-code.toml")),
     ("rules/swift/declaration-order.toml", include_str!("../../resources/rules/swift/declaration-order.toml")),

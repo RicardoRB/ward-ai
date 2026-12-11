@@ -1,13 +1,13 @@
 # Status of the checkstyle-coding rows in swift: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-array-trailing-comma = { status = "planned", issue = "#298" }
+array-trailing-comma = "implemented"
 avoid-inline-conditionals = "implemented"
 avoid-no-argument-super-constructor-call = "not-applicable"
 constructors-declaration-grouping = "implemented"
 covariant-equals = "not-applicable"
-declaration-order = { status = "planned", issue = "#298" }
+declaration-order = "not-applicable"
 default-comes-last = "implemented"
-empty-statement = { status = "planned", issue = "#298" }
+empty-statement = "not-applicable"
 equals-avoid-null = "not-applicable"
 equals-hash-code = "not-applicable"
 exception-throw-should-use-context = "not-applicable"
@@ -45,7 +45,7 @@ overload-methods-declaration-order = "implemented"
 package-declaration = "not-applicable"
 parameter-assignment = "not-applicable"
 pattern-variable-assignment = "not-applicable"
-require-this = { status = "planned", issue = "#298" }
+require-this = "not-applicable"
 return-count = "implemented"
 simplify-boolean-expression = "implemented"
 simplify-boolean-return = "implemented"
@@ -64,7 +64,7 @@ unnecessary-type-arguments-with-record-pattern = "not-applicable"
 unused-catch-parameter-should-be-unnamed = "not-applicable"
 unused-lambda-parameter-should-be-unnamed = "not-applicable"
 unused-local-variable = "implemented"
-unused-private-field = { status = "planned", issue = "#298" }
+unused-private-field = "not-applicable"
 unused-try-resource-should-be-unnamed = "not-applicable"
 use-enhanced-switch = "not-applicable"
 variable-declaration-usage-distance = "implemented"

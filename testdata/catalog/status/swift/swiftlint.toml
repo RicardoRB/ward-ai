@@ -58,7 +58,7 @@ fallthrough = "implemented"
 fatal-error-message = "implemented"
 file-header = { status = "planned", issue = "#298" }
 file-name = { status = "planned", issue = "#338" }
-file-name-no-space = { status = "planned", issue = "#338" }
+file-name-no-space = "implemented"
 file-types-order = { status = "planned", issue = "#298" }
 final-test-case = "implemented"
 first-where = "implemented"

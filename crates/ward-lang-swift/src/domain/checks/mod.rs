@@ -16,6 +16,7 @@ pub mod members;
 pub mod redundant;
 pub mod scoped;
 pub mod sequences;
+pub mod sources;
 pub mod support;
 pub mod trees;
 pub mod types;

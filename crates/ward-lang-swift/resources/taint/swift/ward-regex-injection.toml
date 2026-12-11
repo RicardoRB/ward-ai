@@ -1,0 +1,77 @@
+# Regular expressions of Swift code, written for Ward from the Apple Foundation NSRegularExpression documentation and
+# the Swift Regex type: a pattern that holds a value from a request or a link lets the sender pick what matches and how
+# long matching takes. escapedPattern and Regex(verbatim:) turn text into a literal pattern, which is the clean part.
+
+[[sinks]]
+kind = "call"
+name = "NSRegularExpression(pattern:)"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Regex"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Int"
+
+[[sanitizers]]
+kind = "call"
+name = "Int8"
+
+[[sanitizers]]
+kind = "call"
+name = "Int16"
+
+[[sanitizers]]
+kind = "call"
+name = "Int32"
+
+[[sanitizers]]
+kind = "call"
+name = "Int64"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt8"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt16"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt32"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt64"
+
+[[sanitizers]]
+kind = "call"
+name = "Double"
+
+[[sanitizers]]
+kind = "call"
+name = "Float"
+
+[[sanitizers]]
+kind = "call"
+name = "Bool"
+
+[[sanitizers]]
+kind = "call"
+name = "escapedPattern"
+
+[[sanitizers]]
+kind = "call"
+name = "Regex(verbatim:)"
+
+[[sanitizers]]
+kind = "call"
+name = "escapedTemplate"

@@ -3,7 +3,8 @@ pub mod taint;
 
 use crate::domain::checks::layout::{self, DeploymentTarget};
 use crate::domain::checks::{contents, documentation, redundant};
-use crate::domain::checks::support::{Find, FindCheck, ValueCheck, ValueFind};
+use crate::domain::checks::sources;
+use crate::domain::checks::support::{Find, FindCheck, UnitFind, UnitFindCheck, ValueCheck, ValueFind};
 use crate::domain::checks::types::{self, FinalTestCase};
 use crate::domain::checks::expressions::{self, WeakRandom};
 use crate::domain::checks::asynchrony::AsyncWithoutAwait;
@@ -89,12 +90,20 @@ const FINDERS: &[(&str, Find)] = &[
     ("swift-multiline-call-arguments", files::multiline_call_arguments),
     ("swift-convenience-type", files::convenience_type),
     ("swift-operator-usage-whitespace", files::operator_usage_whitespace),
+    ("swift-array-trailing-comma", sources::array_trailing_comma),
     ("swift-trailing-comment", comments::trailing_comment),
     ("swift-local-doc-comment", comments::local_doc_comment),
     (
         "swift-vertical-parameter-alignment-on-call",
         files::vertical_parameter_alignment_on_call,
     ),
+];
+
+/// The checks that need the file as well as its tree.
+const UNIT_FINDERS: &[(&str, UnitFind)] = &[
+    ("swift-newline-at-end-of-file", sources::newline_at_end_of_file),
+    ("swift-line-ending", sources::line_ending),
+    ("swift-file-name-no-space", sources::file_name_no_space),
 ];
 
 /// The finders whose message names a value, with the placeholder that stands for it.
@@ -113,6 +122,10 @@ fn whole_run(_root: &SyntaxNode) -> Vec<Span> {
 
 fn value_finder(mark: &'static str, find: ValueFind) -> CheckFactory {
     CheckFactory::new(move |body| Ok(BuiltCheck::Unit(Box::new(ValueCheck::new(body.required("message")?, mark, find)))))
+}
+
+fn unit_finder(find: UnitFind) -> CheckFactory {
+    CheckFactory::new(move |body| Ok(BuiltCheck::Unit(Box::new(UnitFindCheck::new(body.required("message")?, find)))))
 }
 
 fn finder(find: Find) -> CheckFactory {
@@ -137,6 +150,7 @@ impl CheckProvider for SwiftCheckProvider {
         let mut checks: BTreeMap<String, CheckFactory> = FINDERS
             .iter()
             .map(|(name, find)| ((*name).to_owned(), finder(*find)))
+            .chain(UNIT_FINDERS.iter().map(|(name, find)| ((*name).to_owned(), unit_finder(*find))))
             .chain(VALUE_FINDERS.iter().map(|(name, mark, find)| ((*name).to_owned(), value_finder(mark, *find))))
             .collect();
         checks.insert(

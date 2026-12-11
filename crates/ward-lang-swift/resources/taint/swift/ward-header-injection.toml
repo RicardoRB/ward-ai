@@ -1,0 +1,163 @@
+# HTTP headers of Swift code, written for Ward from the Apple Foundation URLRequest documentation and the Vapor
+# HTTPHeaders documentation: a header name or value that holds a carriage return and a line feed ends the header and
+# starts another line of the message. A number holds neither, so a numeric conversion is the clean part.
+
+[[sinks]]
+kind = "call"
+name = "setValue"
+receiver = "URLRequest"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "setValue"
+receiver = "NSMutableURLRequest"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "addValue"
+receiver = "URLRequest"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "addValue"
+receiver = "NSMutableURLRequest"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "add"
+qualifier = "res.headers"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "replaceOrAdd"
+qualifier = "res.headers"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "remove"
+qualifier = "res.headers"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "add"
+qualifier = "response.headers"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "replaceOrAdd"
+qualifier = "response.headers"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "remove"
+qualifier = "response.headers"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "add"
+qualifier = "req.headers"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "replaceOrAdd"
+qualifier = "req.headers"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "remove"
+qualifier = "req.headers"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "add"
+qualifier = "request.headers"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "replaceOrAdd"
+qualifier = "request.headers"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "remove"
+qualifier = "request.headers"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "add"
+receiver = "HTTPHeaders"
+arguments = [0, 1]
+
+[[sinks]]
+kind = "call"
+name = "replaceOrAdd"
+receiver = "HTTPHeaders"
+arguments = [0, 1]
+
+[[sanitizers]]
+kind = "call"
+name = "Int"
+
+[[sanitizers]]
+kind = "call"
+name = "Int8"
+
+[[sanitizers]]
+kind = "call"
+name = "Int16"
+
+[[sanitizers]]
+kind = "call"
+name = "Int32"
+
+[[sanitizers]]
+kind = "call"
+name = "Int64"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt8"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt16"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt32"
+
+[[sanitizers]]
+kind = "call"
+name = "UInt64"
+
+[[sanitizers]]
+kind = "call"
+name = "Double"
+
+[[sanitizers]]
+kind = "call"
+name = "Float"
+
+[[sanitizers]]
+kind = "call"
+name = "Bool"

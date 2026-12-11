@@ -6,4 +6,4 @@ empty-catch-block = "implemented"
 google-right-curly = "implemented"
 left-curly = "implemented"
 need-braces = "not-applicable"
-right-curly = { status = "planned", issue = "#298" }
+right-curly = "not-applicable"
