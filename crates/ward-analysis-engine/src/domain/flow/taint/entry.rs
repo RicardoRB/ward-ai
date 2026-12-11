@@ -5,6 +5,9 @@ use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind};
 
 const ANY_PREFIX: &str = "*";
 const UNQUALIFIED: &str = "<none>";
+/// A qualifier that starts with this matches only a site whose whole qualifier is the rest, so
+/// `=this` is `this.f` and not `this.other.f`.
+const EXACT: &str = "=";
 /// The except-call marker of a sink that is safe in a text response.
 const TEXT_RESPONSE: &str = "<text-response>";
 
@@ -17,7 +20,7 @@ pub struct TaintEntry {
     pub name: String,
     /// The type of the receiver.
     pub receiver: Option<String>,
-    /// The text of the receiver chain; a leading `*` matches a suffix.
+    /// The text of the receiver chain; a leading `*` matches a suffix and a leading `=` the whole.
     pub qualifier: Option<String>,
     /// The guarded argument positions of a sink; the inputs of a propagator.
     pub arguments: Vec<usize>,
@@ -139,6 +142,9 @@ impl TaintEntry {
 fn qualifier_matches(expected: &str, site: &FlowSite) -> bool {
     if expected == UNQUALIFIED {
         return site.qualifier.is_empty();
+    }
+    if let Some(whole) = expected.strip_prefix(EXACT) {
+        return site.qualifier == whole;
     }
     match expected.strip_prefix(ANY_PREFIX) {
         Some(suffix) => site.qualifier.ends_with(suffix),

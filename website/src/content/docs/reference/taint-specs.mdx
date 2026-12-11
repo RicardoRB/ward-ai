@@ -201,6 +201,11 @@ no declared type, so the SQL sinks match the method name on any receiver.
 
 ## Limits
 
+- A rule body that sets `project-flows = true` (the bundled Java taint rules do) also follows a
+  value from the caller into the method it reaches: the file of that method is reported at the
+  sink, as well as the file of the call. It also follows static fields of one class read in another
+  and getters of a field that another method sets (confidence `possible`). Other languages follow
+  neither.
 - A taint rule follows calls between the functions of one file, and into the files it depends on
   when the rule has the `TAINT` capability (the bundled Java taint rules do), to a depth of four
   calls: a function that returns a source value is a source for its callers, and a function whose

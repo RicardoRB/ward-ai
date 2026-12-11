@@ -149,6 +149,7 @@ fn finding(site: &FlowSite, index: usize, taint: Taint) -> TaintFinding {
     });
     TaintFinding {
         sink: site.clone(),
+        argument: index,
         source: taint.source,
         path,
         assumptions: taint.assumptions,

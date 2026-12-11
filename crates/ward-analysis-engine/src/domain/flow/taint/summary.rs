@@ -5,12 +5,14 @@
 //! A method that proves a parameter for a validated kind (see `validating`) also has a summary.
 
 use super::analysis;
+use super::callers::{Caller, key_of};
 use super::entry::TaintEntry;
+use super::fields::{self, Fields};
 use super::local::{LocalMethod, MARK};
 use super::overlay::{DerivedBase, Given, Members, Overlay};
 use super::returns::returns_value;
 use super::spans::{has_sink, has_source, may_reach_sink};
-use super::shared::{Reused, site_count};
+use super::shared::{Reused, SiteIndex, site_count};
 use super::spec::TaintSpec;
 use super::validating::{self, Validated};
 use std::collections::{HashMap, HashSet};
@@ -44,23 +46,76 @@ pub struct ProjectSummaries {
     found: HashMap<String, (MethodBody, Option<MethodSummary>)>,
     /// The entries that the summaries give, for the files to read the ones of their methods.
     derived: Arc<DerivedBase>,
+    /// The fields that a method of the project stores a tainted value into, by class (see
+    /// `fields`); empty unless the summaries follow flows through the project.
+    pub(super) fields: Fields,
+    /// The names of the methods that read a field that is tainted in their class.
+    readers: BTreeSet<String>,
+    /// For each method that a caller in the project passes a tainted value to, the parameters and
+    /// the flow that taints them (see `callers`); empty unless the summaries follow flows.
+    callers: HashMap<String, (MethodBody, BTreeMap<usize, Caller>)>,
+    flows: bool,
 }
 
 impl ProjectSummaries {
     /// The summaries of the methods of `graphs` for `spec`.
     #[must_use]
     pub fn of(graphs: &[ControlFlowGraph], spec: &TaintSpec) -> Self {
-        let methods = super::file::project_summaries(graphs, spec);
+        Self::following(graphs, spec, false)
+    }
+
+    /// Like `of`; with `flows` the project also gives what the files read from each other besides
+    /// the summaries: the fields of one class that another class reads (a static field, or what a
+    /// getter returns) and the values that callers pass to each method, so that the file of a
+    /// method that reaches a sink reports the sink too.
+    #[must_use]
+    pub fn following(graphs: &[ControlFlowGraph], spec: &TaintSpec, flows: bool) -> Self {
+        let analysed = super::file::project_summaries(graphs, spec, flows);
         let derived = DerivedBase::of(
-            methods
+            analysed
+                .methods
                 .iter()
                 .filter_map(|(key, (method, summary))| summary.as_ref().map(|summary| (key.clone(), entries_of(method, summary)))),
         );
-        let found = methods
+        let callers = analysed
+            .callers
+            .into_iter()
+            .filter_map(|(key, parameters)| {
+                let body = MethodBody::of(&analysed.methods.get(&key)?.0);
+                Some((key, (body, parameters)))
+            })
+            .collect();
+        let found = analysed
+            .methods
             .into_iter()
             .map(|(key, (method, summary))| (key, (MethodBody::of(&method), summary)))
             .collect();
-        Self { found, derived: Arc::new(derived) }
+        Self { found, derived: Arc::new(derived), fields: analysed.fields, readers: analysed.readers, callers, flows }
+    }
+
+    /// Whether a file whose sites are `index` may read a source that only the project gives it: a
+    /// read of a tainted field of a class, a call of a method that reads one, or a method that
+    /// callers pass a tainted value to.
+    pub(super) fn feeds(&self, graphs: &[ControlFlowGraph], index: &SiteIndex) -> bool {
+        self.fields.values().flatten().any(|name| index.has_name(FlowSiteKind::MemberRead, name, None))
+            || self.readers.iter().any(|name| index.has_name(FlowSiteKind::Call, name, None))
+            || graphs.iter().any(|graph| key_of(graph).is_some_and(|key| self.callers_of(&key, graph).is_some()))
+    }
+
+    /// The names of the methods that read a field that is tainted in their class.
+    pub(super) fn readers(&self) -> impl Iterator<Item = &String> {
+        self.readers.iter()
+    }
+
+    /// Whether the project follows flows through fields and callers (see `following`).
+    pub(super) fn follows_flows(&self) -> bool {
+        self.flows
+    }
+
+    /// The parameters of the method of `key` whose body is `graph` that callers in the project
+    /// pass a tainted value to, with that value's flow.
+    pub(super) fn callers_of(&self, key: &str, graph: &ControlFlowGraph) -> Option<&BTreeMap<usize, Caller>> {
+        self.callers.get(key).filter(|(body, _)| body.is(graph)).map(|(_, parameters)| parameters)
     }
 
     /// How many methods have a summary or are known to have none.
@@ -118,8 +173,9 @@ pub(super) fn summarized(
     own: &[ControlFlowGraph],
     project: Option<&ProjectSummaries>,
     reused: Option<&Reused<'_>>,
+    fields: &Fields,
 ) -> TaintSpec {
-    derived(spec, methods, &summaries(spec, methods, own, project, reused))
+    derived(spec, methods, &summaries(spec, methods, own, project, reused, fields))
 }
 
 /// Like `summarized` for a file that reads the summaries of `project`, with the same result: the
@@ -132,7 +188,7 @@ pub(super) fn summarized_shared(
     project: &ProjectSummaries,
     reused: Option<&Reused<'_>>,
 ) -> TaintSpec {
-    if !relevant(spec, methods, own) {
+    if !relevant(spec, methods, own, &Fields::new()) {
         return spec.clone();
     }
     let held = Held::of(methods, project);
@@ -142,7 +198,7 @@ pub(super) fn summarized_shared(
     for round in 0..MAX_ROUNDS {
         // the first round reads none of the project's summaries, as `computed` starts with none
         let reading = held.spec(spec, methods, &known, project, round > 0);
-        let next = summarize(&reading, &rounds, &known, changed.as_ref(), &held.validated);
+        let next = summarize(&reading, &rounds, &known, changed.as_ref(), &held.validated, &Fields::new());
         let same = if round == 0 { next.is_empty() && !held.any } else { next == known };
         if same {
             break;
@@ -161,18 +217,19 @@ pub(super) fn summaries(
     own: &[ControlFlowGraph],
     project: Option<&ProjectSummaries>,
     reused: Option<&Reused<'_>>,
+    fields: &Fields,
 ) -> BTreeMap<String, MethodSummary> {
-    if !relevant(spec, methods, own) {
+    if !relevant(spec, methods, own, fields) {
         return BTreeMap::new();
     }
-    computed(spec, methods, project, reused)
+    computed(spec, methods, project, reused, fields)
 }
 
 /// Whether some method has a source or can reach a sink, or the file has both.
-fn relevant(spec: &TaintSpec, methods: &BTreeMap<String, LocalMethod>, own: &[ControlFlowGraph]) -> bool {
+fn relevant(spec: &TaintSpec, methods: &BTreeMap<String, LocalMethod>, own: &[ControlFlowGraph], fields: &Fields) -> bool {
     methods
         .values()
-        .any(|method| has_source(&method.graph, spec) || may_reach_sink(&method.graph, spec))
+        .any(|method| has_source(&method.graph, spec) || may_reach_sink(&method.graph, spec) || fields::reads_tainted(&method.graph, fields))
         || own
         .iter()
         .any(|graph| has_source(graph, spec) && has_sink(graph, spec))
@@ -180,12 +237,14 @@ fn relevant(spec: &TaintSpec, methods: &BTreeMap<String, LocalMethod>, own: &[Co
 
 /// The summaries of `methods`, without the shortcut of `summaries` for a file whose methods touch
 /// no source or sink: the project computes every summary, since a file that reads one may need
-/// it, such as the summary of a validator.
+/// it, such as the summary of a validator. A method that reads a field that `fields` holds as
+/// tainted in its class reads a source there.
 pub(super) fn computed(
     spec: &TaintSpec,
     methods: &BTreeMap<String, LocalMethod>,
     project: Option<&ProjectSummaries>,
     reused: Option<&Reused<'_>>,
+    fields: &Fields,
 ) -> BTreeMap<String, MethodSummary> {
     let fixed = project.map_or_else(|| vec![None; methods.len()], |project| fixed(methods, project));
     let rounds = Rounds::picking(methods, reused, |index| fixed[index].is_none());
@@ -197,7 +256,7 @@ pub(super) fn computed(
     let mut known = BTreeMap::new();
     let mut changed = None;
     for _ in 0..MAX_ROUNDS {
-        let mut next = summarize(&derived(spec, methods, &known), &rounds, &known, changed.as_ref(), &BTreeMap::new());
+        let mut next = summarize(&derived(spec, methods, &known), &rounds, &known, changed.as_ref(), &BTreeMap::new(), fields);
         next.extend(given.iter().map(|(key, summary)| (key.clone(), summary.clone())));
         if next == known {
             break;
@@ -375,6 +434,7 @@ fn summarize(
     previous: &BTreeMap<String, MethodSummary>,
     changed: Option<&Changed<'_>>,
     fixed: &BTreeMap<String, Validated>,
+    fields: &Fields,
 ) -> BTreeMap<String, MethodSummary> {
     let seeded = with_parameter_source(spec);
     let kinds = validating::kinds(spec);
@@ -396,7 +456,13 @@ fn summarize(
                 return previous.get(pick.key).map(|summary| (pick.key.clone(), summary.clone()));
             }
             let validated = validating::of(pick.method, &kinds, rounds.methods, &validating);
-            of(pick.method, spec, &seeded, validated, &pick.reaching).map(|summary| (pick.key.clone(), summary))
+            let summary = if fields::reads_tainted(&pick.method.graph, fields) {
+                let widened = fields::spec_for(&pick.method.graph, spec, fields);
+                of(pick.method, &widened, &with_parameter_source(&widened), validated, &pick.reaching)
+            } else {
+                of(pick.method, spec, &seeded, validated, &pick.reaching)
+            };
+            summary.map(|summary| (pick.key.clone(), summary))
         })
         .collect()
 }
@@ -470,7 +536,7 @@ fn clean_result(method: &LocalMethod, seeded: &TaintSpec, reaching: &OnceCell<Re
     })
 }
 
-fn with_parameter_source(spec: &TaintSpec) -> TaintSpec {
+pub(super) fn with_parameter_source(spec: &TaintSpec) -> TaintSpec {
     spec.with_sources_after([TaintEntry::new(
         FlowSiteKind::Parameter,
         MARK,
@@ -481,7 +547,7 @@ fn with_parameter_source(spec: &TaintSpec) -> TaintSpec {
 }
 
 /// The specification plus a source, sink or sanitizer entry per summarized method and qualifier.
-fn derived(
+pub(super) fn derived(
     spec: &TaintSpec,
     methods: &BTreeMap<String, LocalMethod>,
     summaries: &BTreeMap<String, MethodSummary>,
@@ -497,6 +563,13 @@ fn derived(
         all.sanitizers.extend(sanitizers);
     }
     all
+}
+
+/// The sink entries that the calls of `method` match, one for each qualifier, when parameters of
+/// it reach a sink.
+pub(super) fn sink_entries(method: &LocalMethod, summary: &MethodSummary) -> Vec<TaintEntry> {
+    let [_, sinks, _] = entries_of(method, summary);
+    sinks
 }
 
 /// The source, sink and sanitizer entries that the summary of a method gives, per qualifier.

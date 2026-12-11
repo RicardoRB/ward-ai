@@ -246,6 +246,35 @@ fn java_warm_and_cold_runs_agree_after_every_edit() {
     );
 }
 
+/// #639: the file that holds the sink reports it for what its callers pass, so an edit of a caller
+/// that changes the value changes the finding of the sink file, and one that only moves lines
+/// leaves the sink file cached.
+#[test]
+fn java_sink_file_findings_follow_the_edits_of_its_callers() {
+    let dir = "src/main/java/shop";
+    let (web, shell) = (format!("{dir}/Web.java"), format!("{dir}/Shell.java"));
+    let project = Project::new(&[(web.as_str(), JAVA_WEB), (shell.as_str(), JAVA_BASE)]);
+    for (path, text) in &configuration("**/*.java", "java.command-injection") {
+        project.write(path, text);
+    }
+    let (base, _) = project.check();
+    assert_eq!(base.len(), 2, "the call and the sink are reported: {base:?}");
+    let moved = JAVA_WEB.replace("public class Web {\n", "public class Web {\n    // a comment that moves the call\n");
+    let constant = JAVA_WEB.replace("request.getParameter(\"cmd\")", "\"ls\"");
+    let other_source = JAVA_WEB.replace("getParameter", "getHeader");
+    let steps = [("moved", moved, Some(1), 2), ("constant", constant, None, 0), ("restored", JAVA_WEB.to_owned(), None, 2), ("other source", other_source, None, 2)];
+    for (name, text, analysed_at_most, count) in steps {
+        project.write(&web, &text);
+        let (found, analysed) = project.check();
+        let (cold, _) = project.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+        if let Some(most) = analysed_at_most {
+            assert!(analysed <= most, "{name}: {analysed} files analysed, at most {most} expected");
+        }
+    }
+}
+
 const KOTLIN_WEB: &str = "package shop\n\nimport javax.servlet.http.HttpServletRequest\n\nclass Web {\n    fun handle(request: HttpServletRequest) {\n        Shell.run(request.getParameter(\"cmd\"))\n    }\n\n    fun direct(request: HttpServletRequest) {\n        Runtime.getRuntime().exec(request.getParameter(\"x\"))\n    }\n}\n";
 const KOTLIN_BASE: &str = "package shop\n\nobject Shell {\n    fun run(command: String) {\n        val line = command\n        Runtime.getRuntime().exec(line)\n    }\n}\n";
 

@@ -131,3 +131,22 @@ receiver = "java.lang.Double"
 [[sanitizers]]
 kind = "call"
 name = "<constant-host-query>"
+
+
+# Values that follow a literal with a ? or # in a built address (the Java frontend names its site
+# <url-query-values>): they fill the query or the fragment, whatever comes before the literal. A
+# value before it, or inside the host or the path, is not covered.
+[[sanitizers]]
+kind = "call"
+name = "<url-query-values>"
+
+# The values of a query parameter of a Spring URI builder (UriComponentsBuilder, UriBuilder) only fill
+# the query of its address; the address the builder starts from is not covered. A chained call has no
+# receiver type, so the name alone matches.
+[[sanitizers]]
+kind = "call"
+name = "queryParam"
+
+[[sanitizers]]
+kind = "call"
+name = "replaceQueryParam"

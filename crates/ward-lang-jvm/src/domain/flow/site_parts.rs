@@ -38,19 +38,22 @@ pub(super) fn literal_site(value: &SyntaxNode, role: &str) -> Option<FlowSite> {
     })
 }
 
-/// A store into a member or an element of another name.
+/// A store into a member or an element of another name. A member of a member of this object
+/// (`this.other.f`) is a store into `other`'s `f`, not into this object's own `f`, so its qualifier
+/// is the chain `this.other`.
 pub(super) fn store_site(target: &SyntaxNode, value: &SyntaxNode, span: Span) -> Option<FlowSite> {
     let written = text(target);
     let found = STORE_TARGET.captures(&written)?;
-    let name = if written.ends_with(']') {
-        "[]".to_owned()
-    } else {
-        written.rsplit('.').next().unwrap_or("").to_owned()
+    let nested = written.strip_prefix("this.").filter(|rest| !written.ends_with(']') && rest.contains('.'));
+    let (qualifier, name) = match nested.and_then(|_| written.rsplit_once('.')) {
+        Some((chain, member)) => (chain.to_owned(), member.to_owned()),
+        None if written.ends_with(']') => (found.text(1).to_owned(), "[]".to_owned()),
+        None => (found.text(1).to_owned(), written.rsplit('.').next().unwrap_or("").to_owned()),
     };
     Some(FlowSite {
         kind: FlowSiteKind::MemberWrite,
         name,
-        qualifier: found.text(1).to_owned(),
+        qualifier,
         receiver_type: None,
         annotations: Vec::new(),
         arguments: vec![value.span],

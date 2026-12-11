@@ -181,6 +181,13 @@ impl CompiledRule for CheckedRule {
         }
     }
 
+    fn write_reads(&self, surface: &FileSurface<'_>, hasher: &mut dyn Hasher) -> bool {
+        match &self.check {
+            BuiltCheck::Unit(check) => check.write_reads(surface, hasher),
+            BuiltCheck::Project(_) => false,
+        }
+    }
+
     fn is_project(&self) -> bool {
         matches!(self.check, BuiltCheck::Project(_))
     }
