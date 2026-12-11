@@ -10,6 +10,7 @@
 //! the sink of the next file. A line that already has a finding of the rule is not reported a
 //! second time.
 
+use super::shared::SiteIndex;
 use super::analysis;
 use super::entry::TaintEntry;
 use super::fields::{self, Fields};
@@ -77,7 +78,12 @@ pub(super) fn of(
     let mut pending: VecDeque<(String, usize)> = VecDeque::new();
     for graph in graphs {
         let by = describe(graph);
-        for finding in analysis::run(graph, &fields::spec_for(graph, spec, fields)) {
+        let widened = fields::spec_for(graph, spec, fields);
+        let index = SiteIndex::of(std::iter::once(graph));
+        if !widened.sources.iter().any(|entry| entry.may_occur_in(&index)) {
+            continue;
+        }
+        for finding in analysis::run(graph, &widened) {
             let caller = Caller { source: finding.source.clone(), by: by.clone(), assumptions: finding.assumptions.clone() };
             for key in targets.reached(&finding) {
                 record(&mut found, &mut pending, key, finding.argument, caller.clone());
