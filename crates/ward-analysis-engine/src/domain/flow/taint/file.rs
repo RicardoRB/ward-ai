@@ -4,12 +4,13 @@ use super::local::LocalMethod;
 use super::shared::{ExternalIndex, FileShared, Reused};
 use super::member_lookups::Lookups;
 use super::spec::TaintSpec;
+use super::catalog::GraphCatalog;
 use super::summary::{ProjectSummaries, summarized, summarized_shared};
 use super::unfollowed::{Declared, Unfollowed};
 use super::{analysis, fields};
 use super::{bound_getters, dispatched, guarded_calls, typed_calls};
 use crate::domain::flow::RelatedGraphs;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{HashSet, BTreeMap, BTreeSet};
 use std::ops::Range;
 use ward_analysis_api::domain::ir::{
     Confidence, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep,
@@ -226,9 +227,9 @@ fn prepare_alone(
 pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpec) -> BTreeMap<String, (LocalMethod, Option<super::summary::MethodSummary>)> {
     let bound = bound_getters::types_of(graphs.iter());
     let spec = &bound_getters::extended(declared, || &bound);
-    let methods = reach_through(&ExternalIndex::of(graphs.iter()), |at| &graphs[at], &(0..0), &call_keys(graphs), &[]);
+    let methods = reach_through(&ExternalIndex::of(graphs.iter(), None), |at| &graphs[at], &(0..0), &call_keys(graphs), &[], None);
     let related = RelatedGraphs::new(graphs.to_vec());
-    let (_, methods) = marked(&[], &related, &Declared::of(graphs.iter()), methods, spec, true, &Reading::Project);
+    let (_, methods) = marked(&[], &related, &Declared::of(graphs.iter(), None), methods, spec, true, &Reading::Project);
     let summaries = super::summary::computed(spec, &methods, None, None);
     methods
         .into_iter()
@@ -318,16 +319,17 @@ pub(super) fn reach_through<'g>(
     skipped: &Range<usize>,
     called: &BTreeSet<String>,
     own: &[ControlFlowGraph],
+    catalog: Option<&GraphCatalog>,
 ) -> BTreeMap<String, LocalMethod> {
     let mut found: BTreeMap<String, LocalMethod> = BTreeMap::new();
-    let mut pending: BTreeSet<String> = called.clone();
-    let mut visited: BTreeSet<String> = BTreeSet::new();
+    let mut pending: Vec<String> = called.iter().cloned().collect();
+    let mut visited: HashSet<String> = HashSet::new();
     let own_keys: BTreeSet<String> = own
         .iter()
         .filter_map(LocalMethod::signature)
         .map(|signature| signature.name_key())
         .collect();
-    while let Some(name) = pending.pop_first() {
+    while let Some(name) = pending.pop() {
         if !visited.insert(name.clone()) {
             continue;
         }
@@ -338,11 +340,15 @@ pub(super) fn reach_through<'g>(
             let Some(graph) = index.unique(key, skipped).map(&graph_at) else {
                 continue;
             };
-            let Some(method) = LocalMethod::parse(graph) else {
+            let held = catalog.and_then(|catalog| catalog.get(graph));
+            let Some(method) = held.map_or_else(|| LocalMethod::parse(graph).map(|method| method.into_external(false)), |held| held.method.clone()) else {
                 continue;
             };
-            pending.extend(call_keys(std::slice::from_ref(graph)));
-            found.insert(key.clone(), method.into_external(false));
+            match held {
+                Some(held) => pending.extend(held.calls.iter().cloned()),
+                None => pending.extend(call_keys(std::slice::from_ref(graph))),
+            }
+            found.insert(key.clone(), method);
         }
     }
     found

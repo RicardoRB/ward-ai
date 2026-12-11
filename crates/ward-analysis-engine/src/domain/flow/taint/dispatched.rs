@@ -9,9 +9,10 @@
 //! declares the method. A validated use (`what:validator@index`) is renamed the same way, by the
 //! validator it names and its `ward:arity:` annotation.
 
+use super::catalog::GraphCatalog;
 use super::local::LocalMethod;
 use super::spec::{Entries, TaintSpec};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSite, FlowSiteKind};
 
 const CREATED_AS: &str = "ward:created-as:";
@@ -21,7 +22,7 @@ const ARITY: &str = "ward:arity:";
 /// The methods the graphs declare, as `owner#name/arity`, and the subtypes of each type.
 #[derive(Debug, PartialEq)]
 pub(super) struct Known {
-    methods: BTreeSet<String>,
+    methods: HashSet<String>,
     subtypes: BTreeMap<String, BTreeSet<String>>,
 }
 
@@ -31,10 +32,17 @@ pub(super) fn apply(graphs: &[ControlFlowGraph], known: &Known, spec: &TaintSpec
 }
 
 /// The methods and subtypes that `graphs` declare.
-pub(super) fn known<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> Known {
-    let mut methods = BTreeSet::new();
+pub(super) fn known<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>, catalog: Option<&GraphCatalog>) -> Known {
+    let mut methods = HashSet::new();
     let mut subtypes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for graph in graphs {
+        if let Some(facts) = catalog.and_then(|catalog| catalog.get(graph)) {
+            methods.extend(facts.external.iter().map(|(key, _)| key.clone()));
+            if let Some((supertype, subtype)) = &facts.subtype {
+                subtypes.entry(supertype.clone()).or_default().insert(subtype.clone());
+            }
+            continue;
+        }
         if let Some(method) = LocalMethod::signature(graph).filter(|method| !method.owner.is_empty()) {
             methods.insert(format!("{}#{}", method.owner, method.name_key()));
         }
@@ -191,7 +199,7 @@ mod tests {
     fn qualifier_after(site: FlowSite, others: &[ControlFlowGraph]) -> String {
         let mut all = vec![graph("Caller#run(0)", vec![site])];
         all.extend_from_slice(others);
-        let renamed = apply(&all, &known(all.iter()), &TaintSpec::default());
+        let renamed = apply(&all, &known(all.iter(), None), &TaintSpec::default());
         renamed[0].blocks()[0].sites[0].qualifier.clone()
     }
 
