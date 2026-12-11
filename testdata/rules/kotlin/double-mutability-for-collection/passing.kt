@@ -23,3 +23,5 @@ class Roots {
         println(seen)
     }
 }
+// val items: MutableList<String> = mutableListOf()
+val ward1032_0 = "val items: MutableList<String> = mutableListOf()"

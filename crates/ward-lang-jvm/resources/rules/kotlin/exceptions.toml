@@ -12,7 +12,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
-text = '^printStackTrace\s*\(\s*\)$'
+shape = [
+  "(postfixUnaryExpression #printStackTrace (valueArguments '(' RPAREN))",
+]
 message = "printStackTrace() writes to the standard error; log the exception instead"
 '''
 
@@ -27,7 +29,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["jumpExpression"]
 inside = ["finallyBlock"]
-text = '^return'
+shape = [
+  "(jumpExpression 'return'|RETURN_AT ..)",
+]
 message = "return inside a finally block discards the exception of the try block"
 '''
 
@@ -42,7 +46,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["jumpExpression"]
 inside = ["finallyBlock"]
-text = '^throw'
+shape = [
+  "(jumpExpression 'throw' ..)",
+]
 message = "throw inside a finally block hides the exception of the try block"
 '''
 
@@ -68,9 +74,14 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
-text = '^(?:throw\s*)?(?:ArrayIndexOutOfBoundsException|Exception|IllegalArgumentException|IllegalMonitorStateException|IllegalStateException|IndexOutOfBoundsException|NullPointerException|RuntimeException|Throwable)\s*\(\s*\)(?!\s*\{)'
+shape = [
+  "(postfixUnaryExpression (jumpExpression 'throw' (postfixUnaryExpression #ArrayIndexOutOfBoundsException|Exception|IllegalArgumentException|IllegalMonitorStateException|IllegalStateException|IndexOutOfBoundsException|NullPointerException|RuntimeException|Throwable (valueArguments '(' RPAREN) ..)))",
+  "(postfixUnaryExpression #ArrayIndexOutOfBoundsException|Exception|IllegalArgumentException|IllegalMonitorStateException|IllegalStateException|IndexOutOfBoundsException|NullPointerException|RuntimeException|Throwable (valueArguments '(' RPAREN) ..)",
+]
+not-previous-shape = [
+  "'throw'",
+]
 previous-of = "expression"
-not-previous-text = '^throw$'
 message = "exception is created without a message or a cause"
 '''
 
@@ -84,7 +95,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["objectDeclaration"]
-text = '^object\w*:(?:[\w.]+\.)?(\w*Exception|\w*Error|Throwable)\('
+shape = [
+  "(objectDeclaration 'object' .. ':' (^ (constructorInvocation (| simpleIdentifier/^(?:\\w*Exception|\\w*Error|Throwable)$/ (userType .. simpleIdentifier/^(?:\\w*Exception|\\w*Error|Throwable)$/)) ..)) ..)",
+]
 message = "object extends Throwable; declare a class instead"
 '''
 
@@ -98,7 +111,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
-text = '^(TODO\(|throw\s*NotImplementedError\b)'
+shape = [
+  "(postfixUnaryExpression #TODO (valueArguments '(' ..))",
+  "(postfixUnaryExpression (jumpExpression 'throw' (| #NotImplementedError (postfixUnaryExpression #NotImplementedError ..))))",
+]
 message = "TODO() call or NotImplementedError left in the code; implement it or remove it"
 '''
 
@@ -112,7 +128,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["catchBlock"]
-text = '^catch\s*\(\s*(\w+)\s*:\s*(\w+)\s*\)\s*\{[\s\S]*throw\2\(\1\)'
+shape = [
+  "(catchBlock 'catch' '(' $e ':' $T RPAREN (^ (jumpExpression 'throw' (postfixUnaryExpression $T (valueArguments '(' $e RPAREN)))))",
+]
 message = "a new instance of the caught exception type is thrown; rethrow the caught one"
 '''
 
@@ -126,7 +144,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["catchBlock"]
-text = '^catch\s*\(\s*(\w+)\s*:[^)]*\)\s*\{[\s\S]*(?:(?<![A-Za-z0-9_.])\1!?is[A-Z]|when\(\1\)\{[^}]*is[A-Z])'
+shape = [
+  "(catchBlock 'catch' '(' $e ':' _ RPAREN (^ (| (namedInfix $e (| 'is' NOT_IS) ..) (whenExpression 'when' '(' $e RPAREN '{' .. (whenEntry .. (typeTest ..) ..) ..))))",
+]
 message = "the caught exception is checked with is; use one catch block per exception type"
 '''
 
@@ -140,7 +160,14 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["catchBlock"]
-text = '^catch\s*\(\s*(?!_|ignore|expected)(\w+)\s*:\s*(?!(?:InterruptedException|MalformedURLException|NumberFormatException|ParseException)\))[\w.]+\s*\)\s*\{(?![\s\S]*(?:(?<![A-Za-z0-9_])|throw)\1(?![A-Za-z0-9_]))[\s\S]+\}$'
+shape = [
+  "(catchBlock 'catch' '(' $\"e ':' _ RPAREN (block '{' (statements _ ..) '}'))",
+]
+not-shape = [
+  "(catchBlock 'catch' '(' simpleIdentifier/^(?:_|ignore|expected)/ ..)",
+  "(catchBlock 'catch' '(' _ ':' #InterruptedException|MalformedURLException|NumberFormatException|ParseException RPAREN ..)",
+  "(catchBlock 'catch' '(' $\"e ':' _ RPAREN (^ $\"e))",
+]
 message = "the caught exception is swallowed; log it, pass it as a cause, or rethrow it"
 '''
 
@@ -154,7 +181,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["functionDeclaration"]
-text = '^(?:@\w+(?:\([^)]*\))?)*[a-z]*fun(?:equals|finalize|hashCode|toString)\([^)]*\)[^{=]*[{=][\s\S]*throw'
+shape = [
+  "(functionDeclaration .. 'fun' #equals|finalize|hashCode|toString (functionValueParameters ..) .. (| (functionBody (^ 'throw')) (functionBody '=' (^ 'throw'))))",
+]
 message = "this method should not throw an exception"
 '''
 
@@ -169,7 +198,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["catchBlock"]
 previous-of = "catchBlock"
-not-previous-text = '^catch\s*\(\s*(\w+)\s*:\s*(?:[\w.]+\.)?CancellationException\s*\)\s*\{[\s\S]*\bthrow\s*\1\b'
-text = '^catch\s*\(\s*\w+\s*:\s*(?:java\.lang\.)?(?:Error|Exception|RuntimeException|Throwable|IndexOutOfBoundsException|ArrayIndexOutOfBoundsException|NullPointerException|IllegalMonitorStateException)\s*\)'
+shape = [
+  "(catchBlock 'catch' '(' _ ':' (| #Error|Exception|RuntimeException|Throwable|IndexOutOfBoundsException|ArrayIndexOutOfBoundsException|NullPointerException|IllegalMonitorStateException (userType #java '.' #lang '.' #Error|Exception|RuntimeException|Throwable|IndexOutOfBoundsException|ArrayIndexOutOfBoundsException|NullPointerException|IllegalMonitorStateException)) RPAREN ..)",
+]
+not-previous-shape = [
+  "(catchBlock 'catch' '(' $c ':' (| #CancellationException (userType .. #CancellationException)) RPAREN (^ (jumpExpression 'throw' $c)))",
+]
 message = "catches a generic exception type; catch a more specific exception"
 '''

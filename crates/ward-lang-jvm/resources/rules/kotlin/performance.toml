@@ -10,7 +10,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["type"]
-text = '^Array<(Int|Long|Short|Byte|Char|Double|Float|Boolean)>$'
+shape = [
+  "(type (simpleUserType #Array (typeArguments '<' (typeProjection #Int|Long|Short|Byte|Char|Double|Float|Boolean) '>')))",
+]
+
 message = "boxed primitive array; use the primitive array type instead"
 '''
 
@@ -24,7 +27,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
-text = '^\([^()]*(\.\.|until|downTo)[^()]*\)\s*\.\s*forEach\b'
+shape = [
+  "(postfixUnaryExpression (parenthesizedExpression '(' (| (rangeExpression _ '..' _) (infixFunctionCall _ #until|downTo _)) RPAREN) (postfixUnaryOperation '.' (postfixUnaryExpression #forEach ..)))",
+]
 message = "forEach on a range creates an iterator; use a for loop"
 '''
 
@@ -50,6 +55,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
-text = '^(?:Integer|Long|Short|Byte|Double|Float|Boolean|Character)\([^()]*\)\.toString\(\)$'
+shape = [
+  "(postfixUnaryExpression #Integer|Long|Short|Byte|Double|Float|Boolean|Character (valueArguments '(' .. RPAREN) (postfixUnaryOperation '.' (postfixUnaryExpression #toString (valueArguments '(' RPAREN))))",
+]
 message = "temporary wrapper object only to call toString; call toString on the value"
 '''
