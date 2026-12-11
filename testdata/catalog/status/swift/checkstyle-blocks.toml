@@ -1,6 +1,6 @@
 # Status of the checkstyle-blocks rows in swift: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-avoid-nested-blocks = { status = "planned", issue = "#298" }
+avoid-nested-blocks = "implemented"
 empty-block = "implemented"
 empty-catch-block = "implemented"
 google-right-curly = "implemented"

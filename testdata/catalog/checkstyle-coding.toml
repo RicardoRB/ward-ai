@@ -135,7 +135,7 @@ checkstyle = ["IllegalInstantiation"]
 name = "illegal-symbol"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java-only construct with no counterpart in this language" }
+not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "The row reports names that a project lists in its own configuration and has no list that applies to Swift code" }
 checkstyle = ["IllegalSymbol"]
 
 [[rule]]
@@ -150,7 +150,7 @@ checkstyle = ["IllegalThrows"]
 name = "illegal-token"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java-only construct with no counterpart in this language" }
+not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "The row reports tokens that a project lists in its own configuration and has no list that applies to Swift code" }
 checkstyle = ["IllegalToken"]
 
 [[rule]]
@@ -162,7 +162,7 @@ checkstyle = ["IllegalTokenText"]
 name = "illegal-type"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java-only construct with no counterpart in this language" }
+not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "The row reports type names that a project lists in its own configuration; its default list names Java collection classes with no Swift counterpart" }
 checkstyle = ["IllegalType"]
 
 [[rule]]

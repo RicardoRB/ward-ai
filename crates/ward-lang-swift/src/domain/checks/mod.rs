@@ -9,6 +9,7 @@ pub mod declarations;
 pub mod docs;
 pub mod documentation;
 pub mod expressions;
+pub mod files;
 pub mod layout;
 pub mod magic;
 pub mod members;

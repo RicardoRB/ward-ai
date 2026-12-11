@@ -50,5 +50,5 @@ checkstyle = ["ThrowsCount"]
 
 [[rule]]
 name = "visibility-modifier"
-not-applicable = { kotlin = "Kotlin declares properties, which the language reaches through accessors, and no public field", python = "Java field visibility modifiers; Python has no visibility keywords" }
+not-applicable = { kotlin = "Kotlin declares properties, which the language reaches through accessors, and no public field", python = "Java field visibility modifiers; Python has no visibility keywords", swift = "A Swift property can gain observers or a computed body without changing its callers, so a non-private stored property is not a leaked field" }
 checkstyle = ["VisibilityModifier"]

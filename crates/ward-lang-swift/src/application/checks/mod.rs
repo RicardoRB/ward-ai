@@ -11,7 +11,7 @@ use crate::domain::checks::magic::NoMagicNumbers;
 use crate::domain::checks::sequences::TypesafeArrayInit;
 use crate::domain::checks::scoped::{self, CaptureVariable, HiddenField, UnusedClosureParameter};
 use ward_analysis_engine::domain::check::{UnusedParameterCheck, VariableDistanceCheck};
-use crate::domain::checks::{access, accessors, comments, conditions, declarations, docs, members};
+use crate::domain::checks::{access, accessors, comments, conditions, declarations, docs, files, members};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 use ward_analysis_engine::application::rule::{
@@ -82,6 +82,19 @@ const FINDERS: &[(&str, Find)] = &[
     ("swift-valid-ibinspectable", accessors::valid_ibinspectable),
     ("swift-orphaned-doc-comment", comments::orphaned_doc_comment),
     ("swift-parameter-alignment", layout::parameter_alignment),
+    ("swift-one-declaration-per-file", files::one_declaration_per_file),
+    ("swift-single-test-class", files::single_test_class),
+    ("swift-conditional-returns-on-newline", files::conditional_returns_on_newline),
+    ("swift-no-grouping-extension", files::no_grouping_extension),
+    ("swift-multiline-call-arguments", files::multiline_call_arguments),
+    ("swift-convenience-type", files::convenience_type),
+    ("swift-operator-usage-whitespace", files::operator_usage_whitespace),
+    ("swift-trailing-comment", comments::trailing_comment),
+    ("swift-local-doc-comment", comments::local_doc_comment),
+    (
+        "swift-vertical-parameter-alignment-on-call",
+        files::vertical_parameter_alignment_on_call,
+    ),
 ];
 
 /// The finders whose message names a value, with the placeholder that stands for it.
