@@ -120,7 +120,7 @@ id = "ward:typescript/no-inner-declarations"
 language = "TYPESCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 options.declarations = { type = "enum", values = ["functions", "both"], parameter = "declarations" }
 options.block-scoped-functions = { type = "enum", values = ["allow", "disallow"], parameter = "block-scoped-functions" }
@@ -136,7 +136,7 @@ id = "ward:javascript/no-inner-declarations"
 language = "JAVASCRIPT"
 capability = "SYNTAX"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["strict"]
 options.declarations = { type = "enum", values = ["functions", "both"], parameter = "declarations" }
 options.block-scoped-functions = { type = "enum", values = ["allow", "disallow"], parameter = "block-scoped-functions" }
@@ -349,7 +349,7 @@ id = "ward:typescript/no-use-before-define"
 language = "TYPESCRIPT"
 capability = "SCOPES"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 options.functions = { type = "boolean" }
 options.classes = { type = "boolean" }
@@ -375,7 +375,7 @@ id = "ward:javascript/no-use-before-define"
 language = "JAVASCRIPT"
 capability = "SCOPES"
 severity = "ERROR"
-category = "correctness"
+category = "style"
 presets = ["standard", "strict"]
 options.functions = { type = "boolean" }
 options.classes = { type = "boolean" }
