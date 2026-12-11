@@ -35,13 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 52] = [
-    // a Spring Boot main is the entry point of the application, which a leftover main cannot be told from
-    "ward:java/uncommented-main",
-    // the value read in a nested conditional is not seen as read; opt in until the flow reads it (#1031)
-    "ward:java/unused-assignment",
-    // the constructor reading a later static final is not told from one that does not (#1031)
-    "ward:java/si-instance-before-finals-assigned",
+const OPT_IN_ONLY: [&str; 47] = [
     // the formatter puts every annotation on its own line
     "ward:java/annotation-on-same-line",
     // declaring a variable near its use is the usual style, and PMD's quickstart omits it
@@ -101,10 +95,6 @@ const OPT_IN_ONLY: [&str; 52] = [
     // each of these asks for a written-out type where the compiler infers it, which the presets do not require
     "ward:rust/as-underscore",
     "ward:rust/as-pointer-underscore",
-    // reports `public`, which a Kotlin project in explicit API mode must write (#1033)
-    "ward:kotlin/redundant-modifier",
-    // without types it cannot tell whether the runCatching block calls a suspending function (#1033)
-    "ward:kotlin/suspend-fun-swallowed-cancellation",
 ];
 
 const SECURITY_PAGE: &str = "security";

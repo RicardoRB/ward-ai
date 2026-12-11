@@ -3922,3 +3922,10 @@ ward:java/yoda-condition | commons-lang/src/main/java/org/apache/commons/lang3/C
 ward:java/yoda-condition | commons-lang/src/main/java/org/apache/commons/lang3/Conversion.java:951 | tp | a constant stands on the left of the comparison
 ward:java/yoda-condition | commons-lang/src/test/java/org/apache/commons/lang3/builder/CompareToBuilderTest.java:1097 | tp | a constant stands on the left of the comparison
 ward:java/yoda-condition | commons-lang/src/test/java/org/apache/commons/lang3/builder/CompareToBuilderTest.java:1098 | tp | a constant stands on the left of the comparison
+ward:java/uncommented-main | commons-lang/src/test/java/org/apache/commons/lang3/CharUtilsPerfRun.java:71 | tp | a public static main that is not the start of a Spring application, left in a test class
+ward:java/uncommented-main | commons-lang/src/test/java/org/apache/commons/lang3/builder/ToStringBuilderTraversalMemoryTest.java:127 | tp | a public static main that is not the start of a Spring application, left in a test class
+ward:java/uncommented-main | commons-lang/src/test/java/org/apache/commons/lang3/mutable/PrintAtomicVsMutable.java:29 | tp | a public static main that prints timings, left in a test class
+ward:java/unused-assignment | commons-lang/src/main/java/org/apache/commons/lang3/ClassUtils.java:638 | tp | the initializer of lastDotIndex is replaced in the catch block before the loop condition reads it
+ward:java/unused-assignment | spring-data-examples/jdbc/howto/caching/src/test/java/example/springdata/jdbc/howto/caching/CachingApplicationTests.java:34 | tp | the value stored by the last loop is never read after it
+ward:java/unused-assignment | spring-data-examples/rest/starbucks/src/main/java/example/springdata/rest/stores/StoreInitializer.java:104 | tp | the null initializer is replaced by the first read in the loop
+ward:java/unused-assignment | spring-data-examples/web/querydsl/src/main/java/example/users/UserInitializer.java:111 | tp | the null initializer is replaced by the first read in the loop

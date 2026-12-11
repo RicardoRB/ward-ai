@@ -4,7 +4,7 @@
 use super::jnodes::{kid, kids, modifiers};
 use super::support::{FindBoxed, Hit, all_descendants};
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{leaf_text, leaves, text, visits};
+use ward_analysis_engine::domain::check::{Visit, leaf_text, leaves, text, visits};
 
 const EXPRESSION: &str = "expression";
 const STATEMENT: &str = "statement";
@@ -156,11 +156,25 @@ fn takes_string_array(method: &SyntaxNode) -> bool {
     spelled.starts_with("String") && (spelled.contains("[]") || spelled.contains("..."))
 }
 
-/// A `public static void main(String[])` method.
+/// Whether the `main` method of `visit` starts a Spring application: its class carries
+/// `@SpringBootApplication`, or its body names `SpringApplication` (`run`, `from`, the builder).
+/// Such a method is the entry point of the application, not a leftover.
+fn starts_application(visit: &Visit<'_>) -> bool {
+    text(visit.node).contains("SpringApplication")
+        || visit.ancestors.iter().any(|holder| {
+            holder.children.iter().any(|child| {
+                matches!(child.kind.as_str(), "modifier" | "classOrInterfaceModifier")
+                    && text(child).starts_with("@SpringBootApplication")
+            })
+        })
+}
+
+/// A `public static void main(String[])` method that does not start a Spring application.
 pub fn main_method() -> FindBoxed {
     Box::new(|root, _| {
         visits(root, &|k| k == "methodDeclaration")
             .into_iter()
+            .filter(|v| !starts_application(v))
             .filter(|v| kid(v.node, "identifier").is_some_and(|n| text(n) == "main"))
             .filter(|v| kid(v.node, "typeTypeOrVoid").is_some_and(|t| text(t) == "void"))
             .filter(|v| {

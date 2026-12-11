@@ -16,6 +16,17 @@ final class Quiet {
   Quiet() {}
 }
 
+final class OtherConstructor {
+  static final OtherConstructor SECURE = new OtherConstructor(java.util.Random::new);
+  static final java.util.function.Supplier<java.util.Random> STRONG = () -> new java.util.Random(1);
+
+  OtherConstructor() {
+    this(STRONG);
+  }
+
+  private OtherConstructor(java.util.function.Supplier<java.util.Random> random) {}
+}
+
 final class StaticBlockOnly {
   static final StaticBlockOnly EMPTY = new StaticBlockOnly();
   static final java.util.Map<String, StaticBlockOnly> COMMON = new java.util.HashMap<>();

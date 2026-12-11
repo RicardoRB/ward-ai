@@ -5,3 +5,4 @@ public class A {
     public val x = 1
 }
 public fun top() {}
+fun implicit() {}
