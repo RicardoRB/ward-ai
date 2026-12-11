@@ -38935,6 +38935,25 @@
         }
       }
     },
+    "ward:python/create-subprocess-in-async-function": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/cyclic-import": {
       "type": "object",
       "additionalProperties": false,
@@ -39703,6 +39722,25 @@
       }
     },
     "ward:python/get-attr-with-constant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/glob": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -41248,6 +41286,25 @@
         }
       }
     },
+    "ward:python/logging-warn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/loop-variable-overrides-iterator": {
       "type": "object",
       "additionalProperties": false,
@@ -42514,6 +42571,576 @@
         }
       }
     },
+    "ward:python/os-chmod": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-getcwd": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-listdir": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-makedirs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-mkdir": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-abspath": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-basename": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-commonprefix": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-dirname": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-exists": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-expanduser": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-getatime": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-getctime": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-getmtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-getsize": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-isabs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-isdir": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-isfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-islink": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-join": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-samefile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-path-splitext": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-readlink": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-remove": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-rename": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-replace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-rmdir": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-stat": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-symlink": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-unlink": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/overlapping-except": {
       "type": "object",
       "additionalProperties": false,
@@ -43076,6 +43703,25 @@
         }
       }
     },
+    "ward:python/py-path": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/pytest-assert-always-false": {
       "type": "object",
       "additionalProperties": false,
@@ -43114,6 +43760,25 @@
         }
       }
     },
+    "ward:python/pytest-raises-without-exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/pytest-unittest-assertion": {
       "type": "object",
       "additionalProperties": false,
@@ -43134,6 +43799,25 @@
       }
     },
     "ward:python/pytest-unittest-raises-assertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/pytest-warns-without-warning": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -43609,6 +44293,25 @@
       }
     },
     "ward:python/reuse-of-groupby-generator": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/run-process-in-async-function": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -44344,6 +45047,25 @@
         }
       }
     },
+    "ward:python/subprocess-run-without-check": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/subprocess-without-shell-equals-true": {
       "type": "object",
       "additionalProperties": false,
@@ -44535,6 +45257,25 @@
       }
     },
     "ward:python/suspicious-pickle-usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/sys-exit-alias": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -46925,6 +47666,25 @@
       }
     },
     "ward:python/variable-declaration-usage-distance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/wait-for-process-in-async-function": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -69344,6 +70104,7 @@
               "python.constant-name",
               "python.contextmanager-generator-missing-cleanup",
               "python.continue-outside-loop",
+              "python.create-subprocess-in-async-function",
               "python.cyclic-import",
               "python.debugger",
               "python.declare-non-slot",
@@ -69384,6 +70145,7 @@
               "python.function-uses-loop-variable",
               "python.future-feature-not-defined",
               "python.get-attr-with-constant",
+              "python.glob",
               "python.global-at-module-level",
               "python.global-statement",
               "python.global-variable-not-assigned",
@@ -69464,6 +70226,7 @@
               "python.logging-too-few-args",
               "python.logging-too-many-args",
               "python.logging-unsupported-format",
+              "python.logging-warn",
               "python.loop-variable-overrides-iterator",
               "python.magic-number",
               "python.map-without-explicit-strict",
@@ -69530,6 +70293,36 @@
               "python.not-is-test",
               "python.numerical-prefixes-infixes-suffixes-character-case",
               "python.one-statement-per-line",
+              "python.os-chmod",
+              "python.os-getcwd",
+              "python.os-listdir",
+              "python.os-makedirs",
+              "python.os-mkdir",
+              "python.os-path-abspath",
+              "python.os-path-basename",
+              "python.os-path-commonprefix",
+              "python.os-path-dirname",
+              "python.os-path-exists",
+              "python.os-path-expanduser",
+              "python.os-path-getatime",
+              "python.os-path-getctime",
+              "python.os-path-getmtime",
+              "python.os-path-getsize",
+              "python.os-path-isabs",
+              "python.os-path-isdir",
+              "python.os-path-isfile",
+              "python.os-path-islink",
+              "python.os-path-join",
+              "python.os-path-samefile",
+              "python.os-path-splitext",
+              "python.os-readlink",
+              "python.os-remove",
+              "python.os-rename",
+              "python.os-replace",
+              "python.os-rmdir",
+              "python.os-stat",
+              "python.os-symlink",
+              "python.os-unlink",
               "python.overlapping-except",
               "python.overload-methods-declaration-order",
               "python.overridden-final-method",
@@ -69559,10 +70352,13 @@
               "python.printf-string-formatting",
               "python.private-member-access",
               "python.property-with-parameters",
+              "python.py-path",
               "python.pytest-assert-always-false",
               "python.pytest-composite-assertion",
+              "python.pytest-raises-without-exception",
               "python.pytest-unittest-assertion",
               "python.pytest-unittest-raises-assertion",
+              "python.pytest-warns-without-warning",
               "python.raise-literal",
               "python.raise-not-implemented",
               "python.raise-without-from-inside-except",
@@ -69588,6 +70384,7 @@
               "python.return-in-init",
               "python.return-outside-function",
               "python.reuse-of-groupby-generator",
+              "python.run-process-in-async-function",
               "python.self-assigning-variable",
               "python.self-cls-assignment",
               "python.server-side-request-forgery",
@@ -69625,6 +70422,7 @@
               "python.subprocess-popen-preexec-fn",
               "python.subprocess-popen-with-shell-equals-true",
               "python.subprocess-run-check",
+              "python.subprocess-run-without-check",
               "python.subprocess-without-shell-equals-true",
               "python.super-call-with-parameters",
               "python.super-init-not-called",
@@ -69636,6 +70434,7 @@
               "python.suspicious-marshal-usage",
               "python.suspicious-non-cryptographic-random-usage",
               "python.suspicious-pickle-usage",
+              "python.sys-exit-alias",
               "python.sys-version-cmp-str10",
               "python.sys-version-cmp-str3",
               "python.sys-version-info-minor-cmp-int",
@@ -69758,6 +70557,7 @@
               "python.useless-with-lock",
               "python.using-constant-test",
               "python.variable-declaration-usage-distance",
+              "python.wait-for-process-in-async-function",
               "python.weak-password-hash",
               "python.while-used",
               "python.wrong-import-order",
@@ -72723,6 +73523,7 @@
               "python.constant-name",
               "python.contextmanager-generator-missing-cleanup",
               "python.continue-outside-loop",
+              "python.create-subprocess-in-async-function",
               "python.cyclic-import",
               "python.debugger",
               "python.declare-non-slot",
@@ -72763,6 +73564,7 @@
               "python.function-uses-loop-variable",
               "python.future-feature-not-defined",
               "python.get-attr-with-constant",
+              "python.glob",
               "python.global-at-module-level",
               "python.global-statement",
               "python.global-variable-not-assigned",
@@ -72843,6 +73645,7 @@
               "python.logging-too-few-args",
               "python.logging-too-many-args",
               "python.logging-unsupported-format",
+              "python.logging-warn",
               "python.loop-variable-overrides-iterator",
               "python.magic-number",
               "python.map-without-explicit-strict",
@@ -72909,6 +73712,36 @@
               "python.not-is-test",
               "python.numerical-prefixes-infixes-suffixes-character-case",
               "python.one-statement-per-line",
+              "python.os-chmod",
+              "python.os-getcwd",
+              "python.os-listdir",
+              "python.os-makedirs",
+              "python.os-mkdir",
+              "python.os-path-abspath",
+              "python.os-path-basename",
+              "python.os-path-commonprefix",
+              "python.os-path-dirname",
+              "python.os-path-exists",
+              "python.os-path-expanduser",
+              "python.os-path-getatime",
+              "python.os-path-getctime",
+              "python.os-path-getmtime",
+              "python.os-path-getsize",
+              "python.os-path-isabs",
+              "python.os-path-isdir",
+              "python.os-path-isfile",
+              "python.os-path-islink",
+              "python.os-path-join",
+              "python.os-path-samefile",
+              "python.os-path-splitext",
+              "python.os-readlink",
+              "python.os-remove",
+              "python.os-rename",
+              "python.os-replace",
+              "python.os-rmdir",
+              "python.os-stat",
+              "python.os-symlink",
+              "python.os-unlink",
               "python.overlapping-except",
               "python.overload-methods-declaration-order",
               "python.overridden-final-method",
@@ -72938,10 +73771,13 @@
               "python.printf-string-formatting",
               "python.private-member-access",
               "python.property-with-parameters",
+              "python.py-path",
               "python.pytest-assert-always-false",
               "python.pytest-composite-assertion",
+              "python.pytest-raises-without-exception",
               "python.pytest-unittest-assertion",
               "python.pytest-unittest-raises-assertion",
+              "python.pytest-warns-without-warning",
               "python.raise-literal",
               "python.raise-not-implemented",
               "python.raise-without-from-inside-except",
@@ -72967,6 +73803,7 @@
               "python.return-in-init",
               "python.return-outside-function",
               "python.reuse-of-groupby-generator",
+              "python.run-process-in-async-function",
               "python.self-assigning-variable",
               "python.self-cls-assignment",
               "python.server-side-request-forgery",
@@ -73004,6 +73841,7 @@
               "python.subprocess-popen-preexec-fn",
               "python.subprocess-popen-with-shell-equals-true",
               "python.subprocess-run-check",
+              "python.subprocess-run-without-check",
               "python.subprocess-without-shell-equals-true",
               "python.super-call-with-parameters",
               "python.super-init-not-called",
@@ -73015,6 +73853,7 @@
               "python.suspicious-marshal-usage",
               "python.suspicious-non-cryptographic-random-usage",
               "python.suspicious-pickle-usage",
+              "python.sys-exit-alias",
               "python.sys-version-cmp-str10",
               "python.sys-version-cmp-str3",
               "python.sys-version-info-minor-cmp-int",
@@ -73137,6 +73976,7 @@
               "python.useless-with-lock",
               "python.using-constant-test",
               "python.variable-declaration-usage-distance",
+              "python.wait-for-process-in-async-function",
               "python.weak-password-hash",
               "python.while-used",
               "python.wrong-import-order",
@@ -80053,6 +80893,9 @@
             "continue-outside-loop": {
               "$ref": "#/$defs/ward:python~1continue-outside-loop"
             },
+            "create-subprocess-in-async-function": {
+              "$ref": "#/$defs/ward:python~1create-subprocess-in-async-function"
+            },
             "cyclic-import": {
               "$ref": "#/$defs/ward:python~1cyclic-import"
             },
@@ -80172,6 +81015,9 @@
             },
             "get-attr-with-constant": {
               "$ref": "#/$defs/ward:python~1get-attr-with-constant"
+            },
+            "glob": {
+              "$ref": "#/$defs/ward:python~1glob"
             },
             "global-at-module-level": {
               "$ref": "#/$defs/ward:python~1global-at-module-level"
@@ -80413,6 +81259,9 @@
             "logging-unsupported-format": {
               "$ref": "#/$defs/ward:python~1logging-unsupported-format"
             },
+            "logging-warn": {
+              "$ref": "#/$defs/ward:python~1logging-warn"
+            },
             "loop-variable-overrides-iterator": {
               "$ref": "#/$defs/ward:python~1loop-variable-overrides-iterator"
             },
@@ -80611,6 +81460,96 @@
             "one-statement-per-line": {
               "$ref": "#/$defs/ward:python~1one-statement-per-line"
             },
+            "os-chmod": {
+              "$ref": "#/$defs/ward:python~1os-chmod"
+            },
+            "os-getcwd": {
+              "$ref": "#/$defs/ward:python~1os-getcwd"
+            },
+            "os-listdir": {
+              "$ref": "#/$defs/ward:python~1os-listdir"
+            },
+            "os-makedirs": {
+              "$ref": "#/$defs/ward:python~1os-makedirs"
+            },
+            "os-mkdir": {
+              "$ref": "#/$defs/ward:python~1os-mkdir"
+            },
+            "os-path-abspath": {
+              "$ref": "#/$defs/ward:python~1os-path-abspath"
+            },
+            "os-path-basename": {
+              "$ref": "#/$defs/ward:python~1os-path-basename"
+            },
+            "os-path-commonprefix": {
+              "$ref": "#/$defs/ward:python~1os-path-commonprefix"
+            },
+            "os-path-dirname": {
+              "$ref": "#/$defs/ward:python~1os-path-dirname"
+            },
+            "os-path-exists": {
+              "$ref": "#/$defs/ward:python~1os-path-exists"
+            },
+            "os-path-expanduser": {
+              "$ref": "#/$defs/ward:python~1os-path-expanduser"
+            },
+            "os-path-getatime": {
+              "$ref": "#/$defs/ward:python~1os-path-getatime"
+            },
+            "os-path-getctime": {
+              "$ref": "#/$defs/ward:python~1os-path-getctime"
+            },
+            "os-path-getmtime": {
+              "$ref": "#/$defs/ward:python~1os-path-getmtime"
+            },
+            "os-path-getsize": {
+              "$ref": "#/$defs/ward:python~1os-path-getsize"
+            },
+            "os-path-isabs": {
+              "$ref": "#/$defs/ward:python~1os-path-isabs"
+            },
+            "os-path-isdir": {
+              "$ref": "#/$defs/ward:python~1os-path-isdir"
+            },
+            "os-path-isfile": {
+              "$ref": "#/$defs/ward:python~1os-path-isfile"
+            },
+            "os-path-islink": {
+              "$ref": "#/$defs/ward:python~1os-path-islink"
+            },
+            "os-path-join": {
+              "$ref": "#/$defs/ward:python~1os-path-join"
+            },
+            "os-path-samefile": {
+              "$ref": "#/$defs/ward:python~1os-path-samefile"
+            },
+            "os-path-splitext": {
+              "$ref": "#/$defs/ward:python~1os-path-splitext"
+            },
+            "os-readlink": {
+              "$ref": "#/$defs/ward:python~1os-readlink"
+            },
+            "os-remove": {
+              "$ref": "#/$defs/ward:python~1os-remove"
+            },
+            "os-rename": {
+              "$ref": "#/$defs/ward:python~1os-rename"
+            },
+            "os-replace": {
+              "$ref": "#/$defs/ward:python~1os-replace"
+            },
+            "os-rmdir": {
+              "$ref": "#/$defs/ward:python~1os-rmdir"
+            },
+            "os-stat": {
+              "$ref": "#/$defs/ward:python~1os-stat"
+            },
+            "os-symlink": {
+              "$ref": "#/$defs/ward:python~1os-symlink"
+            },
+            "os-unlink": {
+              "$ref": "#/$defs/ward:python~1os-unlink"
+            },
             "overlapping-except": {
               "$ref": "#/$defs/ward:python~1overlapping-except"
             },
@@ -80698,17 +81637,26 @@
             "property-with-parameters": {
               "$ref": "#/$defs/ward:python~1property-with-parameters"
             },
+            "py-path": {
+              "$ref": "#/$defs/ward:python~1py-path"
+            },
             "pytest-assert-always-false": {
               "$ref": "#/$defs/ward:python~1pytest-assert-always-false"
             },
             "pytest-composite-assertion": {
               "$ref": "#/$defs/ward:python~1pytest-composite-assertion"
             },
+            "pytest-raises-without-exception": {
+              "$ref": "#/$defs/ward:python~1pytest-raises-without-exception"
+            },
             "pytest-unittest-assertion": {
               "$ref": "#/$defs/ward:python~1pytest-unittest-assertion"
             },
             "pytest-unittest-raises-assertion": {
               "$ref": "#/$defs/ward:python~1pytest-unittest-raises-assertion"
+            },
+            "pytest-warns-without-warning": {
+              "$ref": "#/$defs/ward:python~1pytest-warns-without-warning"
             },
             "raise-literal": {
               "$ref": "#/$defs/ward:python~1raise-literal"
@@ -80784,6 +81732,9 @@
             },
             "reuse-of-groupby-generator": {
               "$ref": "#/$defs/ward:python~1reuse-of-groupby-generator"
+            },
+            "run-process-in-async-function": {
+              "$ref": "#/$defs/ward:python~1run-process-in-async-function"
             },
             "self-assigning-variable": {
               "$ref": "#/$defs/ward:python~1self-assigning-variable"
@@ -80896,6 +81847,9 @@
             "subprocess-run-check": {
               "$ref": "#/$defs/ward:python~1subprocess-run-check"
             },
+            "subprocess-run-without-check": {
+              "$ref": "#/$defs/ward:python~1subprocess-run-without-check"
+            },
             "subprocess-without-shell-equals-true": {
               "$ref": "#/$defs/ward:python~1subprocess-without-shell-equals-true"
             },
@@ -80928,6 +81882,9 @@
             },
             "suspicious-pickle-usage": {
               "$ref": "#/$defs/ward:python~1suspicious-pickle-usage"
+            },
+            "sys-exit-alias": {
+              "$ref": "#/$defs/ward:python~1sys-exit-alias"
             },
             "sys-version-cmp-str10": {
               "$ref": "#/$defs/ward:python~1sys-version-cmp-str10"
@@ -81294,6 +82251,9 @@
             },
             "variable-declaration-usage-distance": {
               "$ref": "#/$defs/ward:python~1variable-declaration-usage-distance"
+            },
+            "wait-for-process-in-async-function": {
+              "$ref": "#/$defs/ward:python~1wait-for-process-in-async-function"
             },
             "weak-password-hash": {
               "$ref": "#/$defs/ward:python~1weak-password-hash"

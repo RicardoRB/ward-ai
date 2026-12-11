@@ -3001,42 +3001,6 @@ category = "correctness"
 ruff = ["PYI001"]
 
 [[rule]]
-name = "unrecognized-version-info-check"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI003"]
-
-[[rule]]
-name = "patch-version-comparison"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI004"]
-
-[[rule]]
-name = "wrong-tuple-length-version-comparison"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI005"]
-
-[[rule]]
-name = "bad-version-info-comparison"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI006"]
-
-[[rule]]
-name = "unrecognized-platform-check"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI007"]
-
-[[rule]]
-name = "unrecognized-platform-name"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI008"]
-
-[[rule]]
 name = "pass-in-class-body"
 presets = ["strict"]
 category = "correctness"
@@ -3227,12 +3191,6 @@ name = "redundant-final-literal"
 presets = ["strict"]
 category = "correctness"
 ruff = ["PYI064"]
-
-[[rule]]
-name = "bad-version-info-order"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI066"]
 
 [[rule]]
 name = "unnecessary-return-none"

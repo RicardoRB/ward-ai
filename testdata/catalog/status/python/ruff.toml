@@ -42,8 +42,6 @@ bad-staticmethod-argument = "implemented"
 bad-str-strip-call = "implemented"
 bad-string-format-character = "implemented"
 bad-string-format-type = "implemented"
-bad-version-info-comparison = { status = "planned", issue = "#334" }
-bad-version-info-order = { status = "planned", issue = "#334" }
 banned-api = { status = "planned", issue = "#297" }
 banned-import-alias = { status = "planned", issue = "#297" }
 banned-import-from = { status = "planned", issue = "#297" }
@@ -109,7 +107,7 @@ context-manager-iterator = { status = "planned", issue = "#334" }
 continue-outside-loop = "implemented"
 convert-named-tuple-functional-to-class = { status = "planned", issue = "#334" }
 convert-typed-dict-functional-to-class = { status = "planned", issue = "#334" }
-create-subprocess-in-async-function = { status = "planned", issue = "#334" }
+create-subprocess-in-async-function = "implemented"
 custom-type-var-for-self = { status = "planned", issue = "#334" }
 dataclass-enum = { status = "planned", issue = "#334" }
 datetime-min-max = { status = "planned", issue = "#334" }
@@ -212,7 +210,7 @@ future-rewritable-type-annotation = { status = "planned", issue = "#334" }
 generator-return-from-iter-method = { status = "planned", issue = "#334" }
 generic-not-last-base-class = { status = "planned", issue = "#334" }
 get-attr-with-constant = "implemented"
-glob = { status = "planned", issue = "#334" }
+glob = "implemented"
 global-at-module-level = "implemented"
 global-statement = "implemented"
 global-variable-not-assigned = "implemented"
@@ -320,7 +318,7 @@ logging-string-concat = { status = "planned", issue = "#334" }
 logging-string-format = "implemented"
 logging-too-few-args = "implemented"
 logging-too-many-args = "implemented"
-logging-warn = { status = "planned", issue = "#334" }
+logging-warn = "implemented"
 long-sleep-not-forever = { status = "planned", issue = "#334" }
 loop-iterator-mutation = { status = "planned", issue = "#332" }
 loop-variable-overrides-iterator = "implemented"
@@ -427,38 +425,38 @@ numpy-legacy-random = { status = "planned", issue = "#334" }
 numpy2-deprecation = { status = "planned", issue = "#334" }
 open-alias = { status = "planned", issue = "#334" }
 open-file-with-context-handler = { status = "planned", issue = "#334" }
-os-chmod = { status = "planned", issue = "#334" }
+os-chmod = "implemented"
 os-error-alias = { status = "planned", issue = "#334" }
-os-getcwd = { status = "planned", issue = "#334" }
-os-listdir = { status = "planned", issue = "#334" }
-os-makedirs = { status = "planned", issue = "#334" }
-os-mkdir = { status = "planned", issue = "#334" }
-os-path-abspath = { status = "planned", issue = "#334" }
-os-path-basename = { status = "planned", issue = "#334" }
-os-path-commonprefix = { status = "planned", issue = "#334" }
-os-path-dirname = { status = "planned", issue = "#334" }
-os-path-exists = { status = "planned", issue = "#334" }
-os-path-expanduser = { status = "planned", issue = "#334" }
-os-path-getatime = { status = "planned", issue = "#334" }
-os-path-getctime = { status = "planned", issue = "#334" }
-os-path-getmtime = { status = "planned", issue = "#334" }
-os-path-getsize = { status = "planned", issue = "#334" }
-os-path-isabs = { status = "planned", issue = "#334" }
-os-path-isdir = { status = "planned", issue = "#334" }
-os-path-isfile = { status = "planned", issue = "#334" }
-os-path-islink = { status = "planned", issue = "#334" }
-os-path-join = { status = "planned", issue = "#334" }
-os-path-samefile = { status = "planned", issue = "#334" }
-os-path-splitext = { status = "planned", issue = "#334" }
-os-readlink = { status = "planned", issue = "#334" }
-os-remove = { status = "planned", issue = "#334" }
-os-rename = { status = "planned", issue = "#334" }
-os-replace = { status = "planned", issue = "#334" }
-os-rmdir = { status = "planned", issue = "#334" }
+os-getcwd = "implemented"
+os-listdir = "implemented"
+os-makedirs = "implemented"
+os-mkdir = "implemented"
+os-path-abspath = "implemented"
+os-path-basename = "implemented"
+os-path-commonprefix = "implemented"
+os-path-dirname = "implemented"
+os-path-exists = "implemented"
+os-path-expanduser = "implemented"
+os-path-getatime = "implemented"
+os-path-getctime = "implemented"
+os-path-getmtime = "implemented"
+os-path-getsize = "implemented"
+os-path-isabs = "implemented"
+os-path-isdir = "implemented"
+os-path-isfile = "implemented"
+os-path-islink = "implemented"
+os-path-join = "implemented"
+os-path-samefile = "implemented"
+os-path-splitext = "implemented"
+os-readlink = "implemented"
+os-remove = "implemented"
+os-rename = "implemented"
+os-replace = "implemented"
+os-rmdir = "implemented"
 os-sep-split = { status = "planned", issue = "#334" }
-os-stat = { status = "planned", issue = "#334" }
-os-symlink = { status = "planned", issue = "#334" }
-os-unlink = { status = "planned", issue = "#334" }
+os-stat = "implemented"
+os-symlink = "implemented"
+os-unlink = "implemented"
 outdated-version-block = { status = "planned", issue = "#334" }
 over-indentation = { status = "planned", issue = "#297" }
 overindented-section = { status = "planned", issue = "#297" }
@@ -480,7 +478,6 @@ pandas-use-of-pd-merge = { status = "planned", issue = "#334" }
 paramiko-call = { status = "planned", issue = "#334" }
 parenthesize-chained-operators = { status = "planned", issue = "#334" }
 pass-in-class-body = { status = "planned", issue = "#334" }
-patch-version-comparison = { status = "planned", issue = "#334" }
 path-constructor-current-directory = { status = "planned", issue = "#334" }
 pep484-style-positional-only-parameter = { status = "planned", issue = "#334" }
 percent-format-expected-mapping = "implemented"
@@ -503,7 +500,7 @@ private-type-parameter = { status = "planned", issue = "#334" }
 property-docstring-starts-with-verb = { status = "planned", issue = "#297" }
 property-with-parameters = "implemented"
 property-without-return = { status = "planned", issue = "#334" }
-py-path = { status = "planned", issue = "#334" }
+py-path = "implemented"
 pytest-assert-always-false = "implemented"
 pytest-assert-in-except = { status = "planned", issue = "#334" }
 pytest-composite-assertion = "implemented"
@@ -526,7 +523,7 @@ pytest-patch-with-lambda = { status = "planned", issue = "#334" }
 pytest-raises-ambiguous-pattern = { status = "planned", issue = "#334" }
 pytest-raises-too-broad = { status = "planned", issue = "#334" }
 pytest-raises-with-multiple-statements = { status = "planned", issue = "#334" }
-pytest-raises-without-exception = { status = "planned", issue = "#334" }
+pytest-raises-without-exception = "implemented"
 pytest-unittest-assertion = "implemented"
 pytest-unittest-raises-assertion = "implemented"
 pytest-unnecessary-asyncio-mark-on-fixture = { status = "planned", issue = "#334" }
@@ -534,7 +531,7 @@ pytest-use-fixtures-without-parameters = { status = "planned", issue = "#334" }
 pytest-useless-yield-fixture = { status = "planned", issue = "#334" }
 pytest-warns-too-broad = { status = "planned", issue = "#334" }
 pytest-warns-with-multiple-statements = { status = "planned", issue = "#334" }
-pytest-warns-without-warning = { status = "planned", issue = "#334" }
+pytest-warns-without-warning = "implemented"
 quadratic-list-summation = { status = "planned", issue = "#334" }
 quoted-annotation = { status = "planned", issue = "#334" }
 quoted-type-alias = { status = "planned", issue = "#334" }
@@ -586,7 +583,7 @@ reuse-of-groupby-generator = "implemented"
 root-logger-call = { status = "planned", issue = "#334" }
 rule-codes-in-selectors = { status = "planned", issue = "#334" }
 rule-codes-in-suppression-comments = { status = "planned", issue = "#334" }
-run-process-in-async-function = { status = "planned", issue = "#334" }
+run-process-in-async-function = "implemented"
 runtime-cast-value = { status = "planned", issue = "#334" }
 runtime-import-in-type-checking-block = { status = "planned", issue = "#334" }
 runtime-string-union = { status = "planned", issue = "#334" }
@@ -637,7 +634,7 @@ strip-with-multi-characters = "implemented"
 subclass-builtin = "implemented"
 subprocess-popen-preexec-fn = "implemented"
 subprocess-popen-with-shell-equals-true = "implemented"
-subprocess-run-without-check = { status = "planned", issue = "#334" }
+subprocess-run-without-check = "implemented"
 subprocess-without-shell-equals-true = "implemented"
 super-call-with-parameters = "implemented"
 super-without-brackets = "implemented"
@@ -681,7 +678,7 @@ suspicious-xml-sax-usage = { status = "planned", issue = "#334" }
 suspicious-xmlc-element-tree-usage = { status = "planned", issue = "#334" }
 suspicious-xmlrpc-import = { status = "planned", issue = "#334" }
 swap-with-temporary-variable = { status = "planned", issue = "#334" }
-sys-exit-alias = { status = "planned", issue = "#334" }
+sys-exit-alias = "implemented"
 sys-version-cmp-str10 = "implemented"
 sys-version-cmp-str3 = "implemented"
 sys-version-info-minor-cmp-int = "implemented"
@@ -797,9 +794,6 @@ unnecessary-type-union = { status = "planned", issue = "#334" }
 unprefixed-type-param = { status = "planned", issue = "#334" }
 unquoted-type-alias = { status = "planned", issue = "#334" }
 unraw-re-pattern = { status = "planned", issue = "#334" }
-unrecognized-platform-check = { status = "planned", issue = "#334" }
-unrecognized-platform-name = { status = "planned", issue = "#334" }
-unrecognized-version-info-check = { status = "planned", issue = "#334" }
 unreliable-callable-check = "implemented"
 unsafe-markup-use = { status = "planned", issue = "#334" }
 unsafe-yaml-load = "implemented"
@@ -840,11 +834,10 @@ utf8-encoding-declaration = { status = "planned", issue = "#334" }
 verbose-decimal-constructor = { status = "planned", issue = "#334" }
 verbose-log-message = { status = "planned", issue = "#334" }
 verbose-raise = { status = "planned", issue = "#334" }
-wait-for-process-in-async-function = { status = "planned", issue = "#334" }
+wait-for-process-in-async-function = "implemented"
 weak-cryptographic-key = { status = "planned", issue = "#334" }
 while-one = { status = "planned", issue = "#334" }
 write-whole-file = { status = "planned", issue = "#334" }
-wrong-tuple-length-version-comparison = { status = "planned", issue = "#334" }
 yield-from-in-async-function = "implemented"
 yield-in-context-manager-in-async-generator = { status = "planned", issue = "#334" }
 yield-in-for-loop = { status = "planned", issue = "#334" }
