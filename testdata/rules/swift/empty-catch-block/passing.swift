@@ -37,3 +37,16 @@ func load() {
     }
 }
 """
+
+func tolerate() {
+    do {
+        try run()
+    } catch {
+        // the failure is expected and ignored on purpose
+    }
+    do {
+        try run()
+    } catch let error {
+        /* the failure is expected */
+    }
+}

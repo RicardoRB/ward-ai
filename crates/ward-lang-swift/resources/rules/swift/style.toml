@@ -22,11 +22,14 @@ language = "swift"
 capability = "SYNTAX"
 severity = "error"
 category = "style"
+presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["catch_clause"]
+kinds = ["code_block"]
+without-child = ["comment"]
+parent = ["catch_clause"]
 shape = [
-  "(catch_clause .. (code_block '{' '}'))",
+  "(code_block '{' '}')",
 ]
 message = "empty catch block; handle or rethrow the error"
 '''

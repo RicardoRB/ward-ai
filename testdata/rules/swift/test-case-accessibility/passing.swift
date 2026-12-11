@@ -25,3 +25,8 @@ final class Helper {
 
 // var subject = Parser() in a comment
 let note = "var subject = Parser()"
+
+class BaseTestCase: XCTestCase {
+    let timeout = 10
+    func url(forResource name: String) -> String { name }
+}

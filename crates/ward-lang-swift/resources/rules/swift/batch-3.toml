@@ -191,6 +191,7 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
+presets = ["strict"]
 body = '''
 check = "swift-vertical-parameter-alignment-on-call"
 message = "align an argument on a later line with the first argument of the call"
@@ -202,6 +203,7 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
+presets = ["strict"]
 body = '''
 check = "swift-no-grouping-extension"
 message = "the extension groups code of a type declared in this file; move its members into the type"
@@ -307,6 +309,7 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "correctness"
+presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["function_declaration", "variable_declaration", "constant_declaration"]
@@ -319,7 +322,7 @@ not-shape = [
 ]
 ancestor-kinds = ["class_declaration"]
 ancestor-shape = [
-  "(class_declaration .. (type_inheritance_clause ':' (^ (declaration_identifier #XCTestCase))) ..)",
+  "(class_declaration .. 'final' .. (type_inheritance_clause ':' (^ (declaration_identifier #XCTestCase))) ..)",
 ]
 message = "a member of a test case that is not a test belongs to the test case alone; make it private"
 '''

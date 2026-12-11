@@ -22,11 +22,12 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
+presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["parameter_list"]
 shape = [
-  "(parameter_list .. (parameter .. default_argument_clause) ',' (& parameter (! (^ default_argument_clause)) (! (^ function_type))) ..)",
+  "(parameter_list .. (parameter .. default_argument_clause) ',' (& parameter (! (^ default_argument_clause)) (! (^ function_type)) (! (^ #escaping))) ..)",
 ]
 message = "put the parameters with default values at the end of the parameter list"
 '''
@@ -53,11 +54,15 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
+presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["constant_declaration"]
 shape = [
   "(constant_declaration 'let' (pattern_initializer (pattern (identifier_pattern (declaration_identifier Identifier/^(?!k[A-Z0-9_])/))) ..))",
+]
+not-shape = [
+  "(constant_declaration .. (^ (initializer '=' (postfix_expression (postfix_expression (primary_expression (declaration_identifier #Package))) (function_call_argument_clause ..)))) ..)",
 ]
 every-ancestor-kinds = ["code_block", "class_body", "struct_body", "extension_body", "protocol_body", "closure_expression", "union_style_enum", "raw_value_style_enum"]
 every-ancestor-not-shape = ["_"]
@@ -70,14 +75,18 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
+presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["function_call_argument_clause"]
+kinds = ["postfix_expression"]
 shape = [
-  "(function_call_argument_clause '(' (function_call_argument label_identifier ':' closure_expression) ')')",
-  "(function_call_argument_clause '(' (function_call_argument closure_expression) ')')",
-  "(function_call_argument_clause '(' (function_call_argument_list (+ (| (& function_call_argument (! (^ closure_expression))) ',')) (function_call_argument label_identifier ':' closure_expression)) ')')",
-  "(function_call_argument_clause '(' (function_call_argument_list (+ (| (& function_call_argument (! (^ closure_expression))) ',')) (function_call_argument closure_expression)) ')')",
+  "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument label_identifier ':' closure_expression) ')'))",
+  "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument closure_expression) ')'))",
+  "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument_list (+ (| (& function_call_argument (! (^ closure_expression))) ',')) (function_call_argument label_identifier ':' closure_expression)) ')'))",
+  "(postfix_expression .. (function_call_argument_clause '(' (function_call_argument_list (+ (| (& function_call_argument (! (^ closure_expression))) ',')) (function_call_argument closure_expression)) ')'))",
+]
+not-parent-shape = [
+  "(postfix_expression .. trailing_closure ..)",
 ]
 every-ancestor-kinds = ["condition_list"]
 every-ancestor-not-shape = ["_"]
@@ -191,6 +200,11 @@ shape = [
 every-ancestor-kinds = ["postfix_expression"]
 every-ancestor-not-shape = [
   "(^ #accessibilityLabel|accessibilityHidden)",
+  "(postfix_expression (postfix_expression (primary_expression (declaration_identifier #Label))) ..)",
+]
+ancestor-kinds = ["closure_expression"]
+not-ancestor-shape = [
+  "(closure_expression .. (^ (postfix_expression (postfix_expression (primary_expression (declaration_identifier #Text))) (function_call_argument_clause ..))) ..)",
 ]
 message = "give the image an accessibility label, or hide it from accessibility"
 '''
