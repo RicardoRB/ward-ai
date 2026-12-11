@@ -26,3 +26,8 @@ pub fn zero(value: Option<u32>) -> u32 {
 fn compute() -> u32 {
     3
 }
+
+// match v { Some(x) => x, None => 7 }
+pub fn described() -> &'static str {
+    "match v { Some(x) => x, None => 7 }"
+}

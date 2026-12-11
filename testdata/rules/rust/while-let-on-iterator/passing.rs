@@ -11,3 +11,8 @@ pub fn paired(items: Vec<u32>) {
         println!("{first} {second:?}");
     }
 }
+
+// while let Some(item) = iter.next() { go(item); }
+pub fn described() -> &'static str {
+    "while let Some(item) = iter.next() { go(item); }"
+}

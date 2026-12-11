@@ -15,3 +15,8 @@ pub fn peeking(mut stack: Vec<u32>) -> u32 {
     }
     sum
 }
+
+// while !stack.is_empty() { let top = stack.pop().unwrap(); }
+pub fn described() -> &'static str {
+    "while !stack.is_empty() { let top = stack.pop().unwrap(); }"
+}

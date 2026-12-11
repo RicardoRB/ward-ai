@@ -15,3 +15,8 @@ pub fn changed(value: Option<u32>) -> Result<u32, &'static str> {
         None => Err("missing"),
     }
 }
+
+// match v { Some(x) => Ok(x), None => Err("missing") }
+pub fn described() -> &'static str {
+    "match v { Some(x) => Ok(x), None => Err(\"missing\") }"
+}

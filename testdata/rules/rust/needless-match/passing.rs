@@ -15,3 +15,8 @@ pub fn wrapped(value: Result<u32, String>) -> Result<u32, usize> {
         Err(e) => Err(e.len()),
     }
 }
+
+// match v { Some(x) => Some(x), None => None }
+pub fn described() -> &'static str {
+    "match v { Some(x) => Some(x), None => None }"
+}

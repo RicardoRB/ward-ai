@@ -43,3 +43,8 @@ pub fn separate(a: bool) -> u8 {
     }
     3
 }
+
+// if ready { } else if ready { }
+pub fn described() -> &'static str {
+    "if ready { 1 } else if ready { 2 }"
+}

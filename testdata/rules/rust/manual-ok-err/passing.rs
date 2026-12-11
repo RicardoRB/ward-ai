@@ -18,3 +18,8 @@ pub fn logged(value: Result<u32, String>) -> Option<u32> {
         }
     }
 }
+
+// match r { Ok(v) => Some(v), Err(_) => None }
+pub fn described() -> &'static str {
+    "match r { Ok(v) => Some(v), Err(_) => None }"
+}

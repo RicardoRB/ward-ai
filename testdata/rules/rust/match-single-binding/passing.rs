@@ -17,3 +17,8 @@ pub fn constant(value: u32) -> u32 {
         _ => 2,
     }
 }
+
+// match value { v => use_it(v) }
+pub fn described() -> &'static str {
+    "match value { v => use_it(v) }"
+}

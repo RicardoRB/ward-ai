@@ -21,3 +21,8 @@ pub fn fresh(items: &mut [String]) {
         *item = String::from("x");
     }
 }
+
+// for item in items.iter_mut() { *item = 0; }
+pub fn described() -> &'static str {
+    "for item in items.iter_mut() { *item = 0; }"
+}

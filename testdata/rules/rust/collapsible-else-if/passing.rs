@@ -28,3 +28,8 @@ pub fn plain_else(ok: bool) -> u32 {
         2
     }
 }
+
+// if a { 1 } else { if b { 2 } else { 3 } }
+pub fn described() -> &'static str {
+    "if a { 1 } else { if b { 2 } else { 3 } }"
+}

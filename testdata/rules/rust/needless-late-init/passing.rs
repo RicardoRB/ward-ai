@@ -19,3 +19,8 @@ pub fn later(big: bool) -> u32 {
     n = 4;
     n
 }
+
+// let n; n = 4;
+pub fn described() -> &'static str {
+    "let n; n = 4;"
+}

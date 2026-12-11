@@ -5,3 +5,5 @@ pub fn label() -> &'static str {
 pub fn plain() -> &'static str {
     "ordinary text"
 }
+
+// a comment with a zero width space here: ​

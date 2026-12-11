@@ -15,3 +15,8 @@ pub fn truncating(path: &str) {
 pub fn read_only(path: &str) {
     let _ = OpenOptions::new().read(true).open(path);
 }
+
+// OpenOptions::new().append(true).truncate(true).open(path)
+pub fn described() -> &'static str {
+    "OpenOptions::new().append(true).truncate(true).open(path)"
+}

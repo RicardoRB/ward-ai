@@ -34,3 +34,8 @@ pub fn conditional(items: &[u32]) -> u32 {
     }
     total
 }
+
+// loop { break; }
+pub fn described() -> &'static str {
+    "loop { break; }"
+}

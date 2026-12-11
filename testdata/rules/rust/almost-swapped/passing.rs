@@ -22,3 +22,8 @@ pub fn separated(mut a: i32, mut b: i32) -> i32 {
     b = a;
     b
 }
+
+// a = b; b = a;
+pub fn described() -> &'static str {
+    "a = b; b = a;"
+}

@@ -40,3 +40,8 @@ pub fn pattern(a: Option<u8>, b: bool) {
         }
     }
 }
+
+// if a { if b { go(); } }
+pub fn described() -> &'static str {
+    "if a { if b { go(); } }"
+}

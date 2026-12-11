@@ -16,3 +16,8 @@ pub fn keeps(mut a: u32, b: u32) -> (u32, u32) {
     a = b;
     (a, held)
 }
+
+// let held = a; a = b; b = held;
+pub fn described() -> &'static str {
+    "let held = a; a = b; b = held;"
+}

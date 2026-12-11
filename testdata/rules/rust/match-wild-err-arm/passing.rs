@@ -11,3 +11,8 @@ pub fn fallback(value: Result<u32, String>) -> u32 {
         Err(_) => 0,
     }
 }
+
+// match r { Ok(v) => v, Err(_) => panic!("no") }
+pub fn described() -> &'static str {
+    "match r { Ok(v) => v, Err(_) => panic!(\"no\") }"
+}

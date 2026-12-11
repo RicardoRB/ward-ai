@@ -49,3 +49,8 @@ pub fn both_leave(value: u32) -> u32 {
         return 2;
     }
 }
+
+// if a { return 1; } else { go(); }
+pub fn described() -> &'static str {
+    "if a { return 1; } else { go(); }"
+}

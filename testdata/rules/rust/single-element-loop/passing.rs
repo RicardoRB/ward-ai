@@ -15,3 +15,8 @@ pub fn ranged() {
         println!("{item}");
     }
 }
+
+// for item in [name] { go(item); }
+pub fn described() -> &'static str {
+    "for item in [name] { go(item); }"
+}

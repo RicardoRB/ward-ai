@@ -35,3 +35,8 @@ pub fn more_work(items: Vec<Option<u32>>) -> u32 {
     }
     sum
 }
+
+// for item in items { if let Some(v) = item { sum += v; } }
+pub fn described() -> &'static str {
+    "for item in items { if let Some(v) = item { sum += v; } }"
+}

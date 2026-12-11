@@ -20,3 +20,8 @@ pub fn later(mut stack: Vec<u32>) {
         println!("{top}");
     }
 }
+
+// loop { let Some(top) = stack.pop() else { break }; }
+pub fn described() -> &'static str {
+    "loop { let Some(top) = stack.pop() else { break }; }"
+}

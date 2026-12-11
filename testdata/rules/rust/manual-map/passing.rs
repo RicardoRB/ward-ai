@@ -22,3 +22,8 @@ pub fn identity(value: Option<u32>) -> Option<u32> {
         None => None,
     }
 }
+
+// match v { Some(x) => Some(x + 1), None => None }
+pub fn described() -> &'static str {
+    "match v { Some(x) => Some(x + 1), None => None }"
+}

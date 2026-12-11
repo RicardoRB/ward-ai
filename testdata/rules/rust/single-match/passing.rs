@@ -25,3 +25,8 @@ pub fn three(value: u32) {
         _ => (),
     }
 }
+
+// match v { Some(x) => go(x), _ => () }
+pub fn described() -> &'static str {
+    "match v { Some(x) => go(x), _ => () }"
+}

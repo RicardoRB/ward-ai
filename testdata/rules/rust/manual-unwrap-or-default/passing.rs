@@ -15,3 +15,8 @@ pub fn changed(value: Option<u32>) -> u32 {
         None => 0,
     }
 }
+
+// match v { Some(x) => x, None => 0 }
+pub fn described() -> &'static str {
+    "match v { Some(x) => x, None => 0 }"
+}

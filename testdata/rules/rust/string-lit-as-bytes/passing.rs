@@ -13,3 +13,8 @@ pub fn wide() -> &'static [u8] {
 pub fn accented() -> &'static [u8] {
     "café".as_bytes()
 }
+
+// "GET /".as_bytes()
+pub fn described() -> &'static str {
+    "\"GET /\".as_bytes()"
+}

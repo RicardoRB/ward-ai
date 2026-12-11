@@ -9,3 +9,8 @@ pub fn small(c: char) -> bool {
 pub fn letters(c: char) -> bool {
     matches!(c, 'a'..='z' | 'A'..='Z')
 }
+
+// matches!(c, 'a'..='z') or ('0'..='9').contains(&c)
+pub fn described() -> &'static str {
+    "matches!(c, 'a'..='z') or ('0'..='9').contains(&c)"
+}

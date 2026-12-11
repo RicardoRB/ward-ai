@@ -11,7 +11,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["enumItem"]
-text = '^\w+(?:\{\}|\(\))$'
+shape = [
+  "(enumItem _ (enumItemStruct '{' '}'))",
+  "(enumItem _ (enumItemTuple '(' ')'))",
+]
 message = "a variant without fields needs no brackets"
 '''
 
@@ -25,7 +28,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["matchExpression"]
-spaced-text = '^match (?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])+? \{ Some \( (\w+) \) => Ok \( \1 \) , None => Err \( (?:-? ?[0-9][\w.]*|[A-Za-z_]\w*(?: :: [A-Za-z_]\w*)*|"[^"]*") \)(?: ,)? \}$'
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression (expression #Ok '(' $v ')') ',') (matchArm #None) '=>' (expression #Err '(' (| STRING_LITERAL INTEGER_LITERAL CHAR_LITERAL @chain) ')')) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression (expression #Ok '(' $v ')') ',') (matchArm #None) '=>' (expression #Err '(' (| STRING_LITERAL INTEGER_LITERAL CHAR_LITERAL @chain) ')') ',') '}')",
+]
 message = "the match turns an Option into a Result; call ok_or"
 '''
 
@@ -39,7 +45,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["matchArms"]
-spaced-text = '(?:^|[,}] )Err \( _ \) => (?:\{ )?(?:panic|unreachable|todo|unimplemented) !'
+shape = [
+  "(matchArms .. (tupleStructPattern #Err '(' '_' ')') '=>' (| (macroInvocation (simplePath #panic|unreachable|todo|unimplemented) '!' _) (matchArmExpression (macroInvocation (simplePath #panic|unreachable|todo|unimplemented) '!' _) ',') (blockExpression '{' (statements (macroInvocation (simplePath #panic|unreachable|todo|unimplemented) '!' _)) '}') (matchArmExpression (blockExpression '{' (statements (macroInvocation (simplePath #panic|unreachable|todo|unimplemented) '!' _)) '}') ',')) ..)",
+]
 message = "the arm throws the error away and panics; match the error and say what went wrong, or use expect"
 '''
 
@@ -53,8 +61,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["ifExpression"]
-spaced-text = '^if (?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])+? \{ (?:(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])*? ; )?(?:return|break|continue)\b(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^;{}"])* ; \} else \{ (?!.*\b(?:return|break|continue)\b(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^;{}"])* ; \}$).*[;}] \}$'
-not-parent-path = "ifExpression"
+shape = [
+  "(ifExpression 'if' _ (blockExpression '{' (statements .. (expressionStatement (expression 'return'|'break'|'continue' ..) ';')) '}') 'else' (blockExpression '{' (statements .. (statement ..)) '}'))",
+]
+not-shape = [
+  "(ifExpression 'if' _ _ 'else' (blockExpression '{' (statements .. (expressionStatement (expression 'return'|'break'|'continue' ..) ';')) '}'))",
+]
 message = "the if block always leaves, so the else is not needed; move its body after the if"
 '''
 
@@ -68,6 +80,8 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^"(?:(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^"\\\x80-\x{10FFFF}"])|\\[nrt0\\"\x27])*"\.as_bytes\(\)$'
+shape = [
+  "(expression STRING_LITERAL/^\\x22(?:[ -!#-\\[\\]-~]|\\\\[nrt0\\\\\\x22\\x27])*\\x22$/ '.' #as_bytes '(' ')')",
+]
 message = "write a byte string literal instead of converting a string literal"
 '''
