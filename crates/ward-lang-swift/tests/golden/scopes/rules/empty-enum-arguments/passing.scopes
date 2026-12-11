@@ -1,6 +1,7 @@
 module
   class Action @1:6
   function run @2:6
+  constant ward1032_0 @11:5
   class @1:1
     constant tap @1:20
   function @2:1
@@ -11,3 +12,4 @@ module
 references
   3:12 action read -> function parameter action @2:12
   5:9 print read -> unresolved
+  11:5 ward1032_0 write -> module constant ward1032_0 @11:5

@@ -21,3 +21,11 @@ final class Factory {
     };
   }
 }
+
+final class Text {
+  int next(String count) {
+    // return count++;
+    String note = "int count = 0; return count++;";
+    return note.length();
+  }
+}

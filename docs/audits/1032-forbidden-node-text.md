@@ -1,12 +1,11 @@
 # Audit of #1032: `forbidden-node` rules that match node text
 
-Every rule below reads a regex over the text of a node (`text`, `parent-text`, `scope-text` and the other `*-text` conditions of `forbidden-node`). The contract test `crates/ward-cli/tests/forbidden_node_text_contract.rs` fails for any such rule that is not in `testdata/catalog/forbidden-node-text-allowlist.txt` with a reason, and for any allowlist line whose rule no longer uses text.
+No `forbidden-node` rule reads a regex over the text of a node any more (`text`, `parent-text`, `scope-text` and the other `*-text` conditions of `forbidden-node`). The contract test `crates/ward-cli/tests/forbidden_node_text_contract.rs` fails for any such rule that is not in `testdata/catalog/forbidden-node-text-allowlist.txt` with a reason, and for any allowlist line whose rule no longer uses text. The allowlist is empty (header only); keep the file so that a new text rule needs an explicit, reasoned line.
 
 ## Counts
 
-- java: 1
-- python: 1
-- total: 217
+- rules still on the allowlist: 0 (java 0, python 0)
+- rules converted by #1032: every `forbidden-node` rule of Java, Kotlin, Python, TypeScript, JavaScript, Swift, Rust and C#
 
 ## Replacement
 
@@ -18,7 +17,7 @@ The `forbidden-node` check has structured syntax-tree conditions (`crates/ward-a
 - Also: `item*` repeats an item for any number of siblings, `!#a|b` is an identifier spelled otherwise, `$x:KIND` / `$"x:KIND` captures a token of that kind (single and double quotes of a string are dropped before comparing).
 - `scope-shape` / `not-scope-shape` need (or must lack) a shape in the nearest enclosing function, or the file.
 
-Rust (80 rules), C# (9 rules), Swift (96 rules), Kotlin (51 rules), Python (229 of 230 rules), TypeScript (146 rules) and JavaScript (128 rules) are converted: no allowlist line remains for them. Which condition replaces which regex family:
+Rust (80 rules), C# (9 rules), Swift (96 rules), Kotlin (51 rules), Python (230 rules), TypeScript (146 rules), JavaScript (128 rules) and Java are converted: no allowlist line remains. Which condition replaces which regex family:
 
 | regex family | replaced by |
 |---|---|
@@ -35,53 +34,44 @@ Rust (80 rules), C# (9 rules), Swift (96 rules), Kotlin (51 rules), Python (229 
 | an option of an object argument (`secure:false`) | `(^ (propertyAssignment #secure ':' BooleanLiteral/^false$/))` inside an `argument` |
 | a lookahead over the whole text (`(?!.*secure:)`) | `(& objectLiteral (! (^ #secure)))` |
 
-Each converted rule's passing fixture holds the violating line once in a comment and once in a string literal. Java and Python are not converted yet; their rows stay `pending #1032 conversion`.
+Each converted rule's passing fixture holds the violating line once in a comment and once in a string literal.
 
-#1018 (`ward:java/bshift-wrong-add-priority`) is already the native `shift-of-sum` check and has string-literal cases in its passing fixture. #1021 (`ward:java/co-compareto-results-min-value`) still uses `text` and `scope-text` and is in the allowlist.
+The last two rules needed the name of the matched node inside the scope condition, which `scope-shape` / `not-scope-shape` now read from the `$name` captures of the shape that matched (`Shape::bindings`, `Shape::matches_with`):
+
+- `ward:java/dls-dead-local-increment-in-return`: the node is `(expression $v:IDENTIFIER '++'|'--')` whose parent is a `return` statement; the scope shape needs a local variable or parameter `$v` of an integral type in the nearest method.
+- `ward:python/use-implicit-booleaness-not-comparison`: the node is a comparison of a name or field chain `$n` with an empty literal or constructor call; the scope shapes need `$n` to be assigned or annotated as a list, dict, set, tuple or str (or read with an empty `.get` default, or looped over `.split`), and the not-scope shapes exclude a name read with a one-argument `.get`, annotated optional, or compared with `None`. Behavior changes: the dead branch of the old regex (an empty literal on the left, which never fired because the name came from the left operand), a left operand that is not a plain name or field chain (`response["errors"] == []`) and a chain of comparisons no longer match; a `.` in the name is no longer a regex wildcard.
+
+#1018 (`ward:java/bshift-wrong-add-priority`) is already the native `shift-of-sum` check and has string-literal cases in its passing fixture. #1021 (`ward:java/co-compareto-results-min-value`) is converted as well.
 
 ## Native checks that run a regex over source or node text
 
-These are outside `forbidden-node` and were not changed. Counted as `JavaRegex::new` call sites per file (185 sites in 129 files); each site needs a reading to say whether the regex sees code text or a name. Most match names, paths or option values, which the issue leaves alone. The files with the most sites:
+These are outside `forbidden-node`. `git grep -n 'JavaRegex::new\|Regex::new' -- 'crates/*/src/*' ':!*semgrep*'` finds 304 lines (the earlier count of 185 was `JavaRegex::new` alone; the check files also reach their regexes through a local `regex(source)` helper, so the literals are what matter). Classes: (a) a name, an identifier or one token, or an anchored pattern over a fixed-shape snippet whose character classes cannot take a string literal or a comment; (b) config, paths, build files, messages, option values, comments and doc text that the rule reads on purpose; (c) an unanchored or `.*` pattern over the text of a whole code node, where a string literal or a comment can hold the pattern.
 
-- `crates/ward-lang-node/src/domain/checks/lint/comments.rs`: 5
-- `crates/ward-lang-jvm/src/application/checks/statements.rs`: 4
-- `crates/ward-lang-jvm/src/application/checks/typed.rs`: 4
-- `crates/ward-lang-jvm/src/domain/checks/kotlin/bugs/statements.rs`: 4
-- `crates/ward-lang-node/src/domain/checks/lint/declarations.rs`: 4
-- `crates/ward-lang-node/src/domain/checks/style/shell.rs`: 4
-- `crates/ward-lang-python/src/application/checks/configured.rs`: 4
-- `crates/ward-lang-swift/src/domain/summary.rs`: 4
-- `crates/ward-native-gates/src/application/secrets.rs`: 4
-- `crates/ward-analysis-engine/src/application/rule/subtypes.rs`: 3
-- `crates/ward-analysis-engine/src/domain/check/unreferenced_name.rs`: 3
-- `crates/ward-lang-jvm/src/domain/checks/foreach.rs`: 3
-- `crates/ward-lang-node/src/domain/checks/lint/typed/void_promises.rs`: 3
-- `crates/ward-lang-node/src/domain/checks/style/javadoc_method.rs`: 3
-- `crates/ward-lang-node/src/domain/flow/marks.rs`: 3
-- `crates/ward-lang-swift/src/domain/checks/conditions.rs`: 3
-- `crates/ward-analysis-engine/src/application/rule/generic.rs`: 2
-- `crates/ward-analysis-engine/src/domain/check/sources.rs`: 2
-- `crates/ward-lang-jvm/src/application/checks/declared_state.rs`: 2
-- `crates/ward-lang-jvm/src/application/checks/modifiers.rs`: 2
-- `crates/ward-lang-jvm/src/domain/checks/api_usage.rs`: 2
-- `crates/ward-lang-jvm/src/domain/checks/branches.rs`: 2
-- `crates/ward-lang-jvm/src/domain/checks/classes_more.rs`: 2
-- `crates/ward-lang-jvm/src/domain/checks/kotlin/tree.rs`: 2
-- `crates/ward-lang-jvm/src/domain/checks/literal_argument.rs`: 2
+| group | sites | class | notes |
+|---|---|---|---|
+| `ward-cli` (init, project, doctor, agent, analysis manifests) | 50 | b | build files, versions, paths, Gradle and Maven text, Swift manifests |
+| `ward-native-gates` (build policy, dependency, license, secrets) | 49 | b | build and lock files, licenses; the secret rules are `TEXT` rules |
+| `ward-regex-parity` | 2 | b | test tool |
+| `ward-analysis-engine` (rule options, glob, regex engine, sources, unreferenced names) | 23 | b | patterns of rule options and paths; `unreferenced_name` reads javadoc and KDoc text |
+| `ward-lang-openapi`, `ward-lang-android` | 7 | b | schema patterns, XML resource references |
+| `ward-lang-python/application`, `ward-lang-jvm/application`, `ward-lang-node/application`, `ward-lang-node/project` | 27 | b | the regex options of rule bodies compiled once; node config text |
+| `ward-lang-rust` | 8 | a | one whole attribute (`#[allow(..)]`), one path attribute, one identifier |
+| `ward-lang-swift` | 13 | a | anchored header and signature patterns, one comment pragma pattern |
+| `ward-lang-python` (domain) | 8 | a | anchored literal and call shapes, one regex over an f-string target |
+| `ward-lang-node` (checks 23, flow 15) | 38 | a (1 c) | anchored statement patterns, type annotation text, import statements, content-type literals |
+| `ward-lang-jvm` (checks 69, flow 10) | 79 | a (2 c) | anchored whole-text patterns over expressions and statements; javadoc patterns read comments (b) |
+| total | 304 | a 143, b 158, c 3 | |
 
-The full list: `git grep -c 'JavaRegex::new' -- 'crates/*/src/*' ':!*semgrep*'`.
+The review read every pattern literal of the Java and Node check modules (the helper `regex(source)` of each file) and flagged the ones that are unanchored or use `.*` over a whole node. Fixed (class c, all in rules of the `standard` preset), each with a passing fixture that holds the pattern in a string literal and a comment:
+
+| site | rule | change |
+|---|---|---|
+| `crates/ward-lang-jvm/src/domain/checks/class_shape.rs` (`return this.x;` inside `next()`) | `ward:java/pz-dont-reuse-entry-objects-in-iterators` | reads the value of each `return` statement node instead of a regex over the method text |
+| `crates/ward-lang-jvm/src/domain/checks/small_syntax.rs` (`System.getSecurityManager().check..`) | `ward:java/vsc-vulnerable-security-check-methods` | anchors the call pattern to the start of an `expression` node instead of searching the method text |
+| `crates/ward-lang-node/src/domain/checks/style/javadoc_method.rs` (`return[^;}]`) | `ward:typescript/javadoc-method`, `ward:javascript/javadoc-method` | looks for a `returnStatement` with an `expressionSequence` instead of a regex over the function text |
+
+Not individually proven and left as they are (anchored at the start or the end, or over a token that cannot hold a quote, so a string or comment cannot make them match, or not reached by a `standard` rule): the end-anchored `\.(isAnnotationPresent|getAnnotation..)\(..\.class\)$` of `non-runtime-annotation`, the `\bclass\s+(\w+)..` header pattern of `crates/ward-lang-jvm/src/domain/checks/kotlin/bugs/statements.rs`, `[\w.]+\.getRequestURI\(\)` of `crates/ward-lang-jvm/src/domain/flow/calls.rs` (taint source text), `(\w+)\.class` of `lifecycle.rs`, `Modifier\.([A-Z_]+)` of `junit_serial.rs` and `statements.rs`, and the unanchored `import ..from ..` patterns of `crates/ward-lang-node/src/domain/flow/imports.rs`. They read as class (a), but a later pass with a string-literal fixture each would settle them. The Swift, Python and Rust sites were classified from their patterns and call sites without a fixture per site.
 
 ## Rules
 
-
-### java
-
-| rule | node kinds | text regexes | plan |
-|---|---|---|---|
-| ward:java/dls-dead-local-increment-in-return | methodDeclaration | `text=(?:int\|long\|short\|byte\|char\|Integer\|Long)(\w+)[=;,)][\s\S]*return\1(?:\+\+\|--);` | pending #1032 conversion |
-
-### python
-
-| rule | node kinds | text regexes | plan |
-|---|---|---|---|
-| ward:python/use-implicit-booleaness-not-comparison | comparison | `text=(?:==\|!=)(?:\[\]\|\{\}\|\(\)\|''\|""\|list\(\)\|dict\(\)\|tuple\(\)\|set\(\)\|str\(\))\|^(?:\[\]\|\{\...` | kept: the not-scope-text guard substitutes the compared name into the scope regex, which no shape expresses |
+No rule remains. Earlier lists of Java and Python rules are removed with their allowlist lines.
