@@ -118,6 +118,12 @@ impl Related {
             components.len(),
             component.iter().filter(|id| id.is_some()).count()
         );
+        log::debug!(
+            "event=related-retained files={} graphs={} trees={}",
+            names.len(),
+            graphs.values().map(Vec::len).sum::<usize>(),
+            trees.len()
+        );
         let language: BTreeMap<&str, AnalysisLanguage> = units.iter().map(|unit| (unit.path(), unit.language())).collect();
         let mut texts: BTreeMap<&str, String> = units.iter().map(|unit| (unit.path(), sha256(unit.text()))).collect();
         Self {
@@ -489,6 +495,13 @@ type Parsed = (
     BTreeMap<String, Arc<RelatedFile>>,
 );
 
+/// Whether the rules of `language` read the syntax trees of the files a unit depends on. Only
+/// TypeScript and JavaScript do; keeping the tree of every other file holds the whole project's
+/// trees in memory for the length of the run (#1207).
+fn reads_related_trees(language: AnalysisLanguage) -> bool {
+    matches!(language, AnalysisLanguage::TypeScript | AnalysisLanguage::JavaScript)
+}
+
 fn parsed(units: &[SourceUnit], frontends: &[FrontendSupport], dependencies: &[DependencySupport]) -> Parsed {
     let mut summaries = BTreeMap::new();
     let mut graphs = BTreeMap::new();
@@ -513,11 +526,10 @@ fn parsed(units: &[SourceUnit], frontends: &[FrontendSupport], dependencies: &[D
         }
         if let Some(lowering) = lowering {
             graphs.insert(unit.path().to_owned(), lowering.lower(unit, &parsed.tree).graphs);
-            let file = RelatedFile {
-                unit: unit.clone(),
-                tree: parsed.tree,
-            };
-            trees.insert(unit.path().to_owned(), Arc::new(file));
+            if reads_related_trees(unit.language()) {
+                let file = RelatedFile { unit: unit.clone(), tree: parsed.tree };
+                trees.insert(unit.path().to_owned(), Arc::new(file));
+            }
         }
     }
     (summaries, graphs, trees)
@@ -669,6 +681,20 @@ mod tests {
         }
         let (_, alone) = related.of("C.java", &own(&related, "C.java"));
         assert!(!alone.in_component(), "C reads A and B, but neither reads C");
+    }
+
+    #[test]
+    fn a_java_file_keeps_no_syntax_tree_for_the_units_that_depend_on_it() {
+        let related = lowered(&[("A.java", "class A {}"), ("B.java", "class B {}")], vec![("A.java", "B.java")]);
+        assert!(related.trees.iter().all(Option::is_none), "no rule of Java reads the tree of a related file");
+        assert!(related.files_of("A.java").is_empty());
+        assert!(!related.is_empty(), "the graphs are still kept");
+    }
+
+    #[test]
+    fn only_typescript_and_javascript_read_the_trees_of_related_files() {
+        assert!(reads_related_trees(AnalysisLanguage::TypeScript) && reads_related_trees(AnalysisLanguage::JavaScript));
+        assert!(!reads_related_trees(AnalysisLanguage::Java) && !reads_related_trees(AnalysisLanguage::Kotlin));
     }
 
     #[test]

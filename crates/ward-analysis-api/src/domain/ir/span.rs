@@ -11,12 +11,13 @@ use std::ops::Range;
 /// positions of a Rust `str`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Span {
-    start_line: usize,
-    start_column: usize,
-    end_line: usize,
-    end_column: usize,
-    start_offset: usize,
-    end_offset: usize,
+    // 32 bits each: a tree holds millions of spans, and no source text has over 4 billion code points.
+    start_line: u32,
+    start_column: u32,
+    end_line: u32,
+    end_column: u32,
+    start_offset: u32,
+    end_offset: u32,
 }
 
 /// A position in a text: 1-based line and column, 0-based code point offset.
@@ -60,57 +61,58 @@ impl Span {
         if end_line < start_line || end_line == start_line && end_column < start_column {
             return Err(InvalidArgument::new("end precedes start"));
         }
+        let fit = |value: usize| u32::try_from(value).map_err(|_| InvalidArgument::new("a position is beyond 4 billion"));
         Ok(Self {
-            start_line,
-            start_column,
-            end_line,
-            end_column,
-            start_offset,
-            end_offset,
+            start_line: fit(start_line)?,
+            start_column: fit(start_column)?,
+            end_line: fit(end_line)?,
+            end_column: fit(end_column)?,
+            start_offset: fit(start_offset)?,
+            end_offset: fit(end_offset)?,
         })
     }
 
     /// The first line, 1-based.
     #[must_use]
     pub const fn start_line(&self) -> usize {
-        self.start_line
+        self.start_line as usize
     }
 
     /// The first column, 1-based, in code points.
     #[must_use]
     pub const fn start_column(&self) -> usize {
-        self.start_column
+        self.start_column as usize
     }
 
     /// The last line, 1-based.
     #[must_use]
     pub const fn end_line(&self) -> usize {
-        self.end_line
+        self.end_line as usize
     }
 
     /// The column of the last code point, 1-based.
     #[must_use]
     pub const fn end_column(&self) -> usize {
-        self.end_column
+        self.end_column as usize
     }
 
     /// The offset of the first code point, 0-based.
     #[must_use]
     pub const fn start_offset(&self) -> usize {
-        self.start_offset
+        self.start_offset as usize
     }
 
     /// The offset after the last code point.
     #[must_use]
     pub const fn end_offset(&self) -> usize {
-        self.end_offset
+        self.end_offset as usize
     }
 
     /// The bytes of `text` this span covers, or `None` when the span ends after the text.
     #[must_use]
     pub fn byte_range(&self, text: &str) -> Option<Range<usize>> {
-        let start = byte_of(text, self.start_offset)?;
-        let end = start + byte_of(&text[start..], self.end_offset - self.start_offset)?;
+        let start = byte_of(text, self.start_offset())?;
+        let end = start + byte_of(&text[start..], self.end_offset() - self.start_offset())?;
         Some(start..end)
     }
 

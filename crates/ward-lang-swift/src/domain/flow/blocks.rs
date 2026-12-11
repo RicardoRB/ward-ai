@@ -3,7 +3,6 @@
 
 use super::lowering::BodyLowering;
 use super::syntax::{between, child, step};
-use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{FlowEdgeKind, SyntaxNode};
 
 const CODE_BLOCK: &str = "code_block";
@@ -55,7 +54,7 @@ impl BodyLowering {
             let binding = SyntaxNode {
                 kind: "for_header".to_owned(),
                 span: between(&pattern.span, &iterable.span),
-                fields: BTreeMap::new(),
+                fields: ward_analysis_api::domain::ir::Fields::default(),
                 children: vec![pattern.clone(), iterable.clone()],
             };
             step(&mut self.flow, &binding);

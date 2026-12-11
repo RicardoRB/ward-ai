@@ -2,11 +2,10 @@
 
 use super::scalars::kind_of;
 use super::syntax;
-use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 pub(super) fn scalar(kind: &str, span: Span, value: String) -> SyntaxNode {
-    let fields = BTreeMap::from([(syntax::VALUE.to_owned(), value)]);
+    let fields = [(syntax::VALUE.to_owned(), value)].into();
     SyntaxNode {
         kind: kind.to_owned(),
         span,
@@ -38,7 +37,7 @@ pub(super) fn entry(key: SyntaxNode, value: SyntaxNode) -> SyntaxNode {
     SyntaxNode {
         kind: syntax::ENTRY.to_owned(),
         span: cover(&key.span, &value.span),
-        fields: BTreeMap::new(),
+        fields: ward_analysis_api::domain::ir::Fields::default(),
         children: vec![key, value],
     }
 }
@@ -57,7 +56,7 @@ fn collection(kind: &str, children: Vec<SyntaxNode>, whole: Span) -> SyntaxNode 
     SyntaxNode {
         kind: kind.to_owned(),
         span: whole,
-        fields: BTreeMap::new(),
+        fields: ward_analysis_api::domain::ir::Fields::default(),
         children,
     }
 }
