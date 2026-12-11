@@ -7,9 +7,10 @@ use crate::domain::check::{FlowView, ScopeView, UnitViews, visits};
 use crate::domain::rule::{
     CompiledRule, RuleCapability, RuleDefinition, RuleExecutionError, RuleMatch,
 };
-use ward_analysis_api::domain::ir::{AnalysisFinding, FindingDetail, SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{AnalysisFinding, Certainty, FindingDetail, SourceUnit, Span, SyntaxNode};
 use ward_analysis_api::domain::port::AnalysisFailed;
 use ward_analysis_api::domain::port::{FilePhase, FileWork, time};
+use ward_analysis_api::domain::types::UnitTypeFacts;
 
 /// Runs every rule that covers `unit`, in rule order, over one tree and one collector.
 pub(super) fn analyze_unit(
@@ -95,14 +96,36 @@ fn matches_of(
     views: &UnitViews,
 ) -> Result<Vec<RuleMatch>, AnalysisFailed> {
     let need = rule.needs();
-    let Some(facts) = frontend.type_facts().filter(|_| !need.is_none()) else {
+    if need.is_none() {
         return rule.matches_viewed(root, unit, views);
-    };
-    let spans: Vec<Span> = visits(root, &|kind| need.node_kinds.contains(kind))
-        .iter()
-        .map(|visit| visit.node.span)
-        .collect();
-    rule.matches_typed(root, unit, &facts.facts_of(unit, &spans, &need.facts))
+    }
+    // A rule that reads types still runs when the frontend has none: every fact is unknown.
+    let known = frontend.type_facts().map_or_else(Default::default, |facts| {
+        let spans: Vec<Span> = visits(root, &|kind| need.node_kinds.contains(kind))
+            .iter()
+            .map(|visit| visit.node.span)
+            .collect();
+        facts.facts_of(unit, &spans, &need.facts)
+    });
+    // Only a unit with no fact at all is recorded: a resolver that answered some spans may leave
+    // others out for a type it cannot name, and the rule stays silent there, as before.
+    let facts = if known.is_empty() { std::sync::Arc::new(known.recording()) } else { known };
+    let mut matches = rule.matches_typed(root, unit, &facts)?;
+    matches.extend(unresolved_matches(rule, &matches, &facts));
+    Ok(matches)
+}
+
+/// The places a rule asked a type fact about and found it unknown, as `low` matches: it could not
+/// decide there, and silence would hide what it might have found (#1030). A place the rule reports
+/// anyway is left out.
+fn unresolved_matches(rule: &dyn CompiledRule, found: &[RuleMatch], facts: &UnitTypeFacts) -> Vec<RuleMatch> {
+    let message = rule.unresolved_message();
+    facts
+        .unknown_spans()
+        .into_iter()
+        .filter(|span| !found.iter().any(|reported| reported.span.as_ref() == Some(span)))
+        .map(|span| RuleMatch::at(span, message.clone()).with_certainty(Certainty::Low))
+        .collect()
 }
 
 /// Records the matches that the unit's own declarations do not hide, as findings of the rule.
@@ -151,6 +174,7 @@ fn finding_of(
                 found.confidence,
                 found.assumptions.clone(),
             )
+            .with_certainty(found.certainty)
         })
 }
 

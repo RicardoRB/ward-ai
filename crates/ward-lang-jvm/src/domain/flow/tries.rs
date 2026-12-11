@@ -72,6 +72,7 @@ impl BodyLowering {
     }
 
     pub(super) fn return_statement(&mut self, node: &SyntaxNode, inner: &[&SyntaxNode]) {
+        self.record_regions(node);
         if inner.len() > MIN_WITH_OPERAND {
             self.value_statement(node, inner[VALUE_INDEX], true);
         } else {
@@ -81,6 +82,7 @@ impl BodyLowering {
     }
 
     pub(super) fn throw_statement(&mut self, node: &SyntaxNode) {
+        self.record_regions(node);
         self.flow.add(node.clone(), true);
         self.flow.tries().throw_out();
     }

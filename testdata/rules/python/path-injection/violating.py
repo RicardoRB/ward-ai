@@ -90,3 +90,60 @@ def name_of(table):
 def echo():
     table = request.args.get("table")
     return send_file(name_of(table))
+
+
+from pathlib import Path
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+
+api = FastAPI()
+BASE = Path("/srv/files")
+
+
+@api.get("/raw/{name}")
+async def unguarded(name: str):
+    return FileResponse(BASE.joinpath(name))
+
+
+@api.get("/unresolved/{name}")
+async def unresolved(name: str):
+    target = BASE.joinpath(name)
+    if not target.is_relative_to(BASE):
+        raise HTTPException(400)
+    return FileResponse(target)
+
+
+@api.get("/after/{name}")
+async def used_before_check(name: str):
+    target = BASE.joinpath(name).resolve()
+    response = FileResponse(target)
+    if not target.is_relative_to(BASE.resolve()):
+        raise HTTPException(400)
+    return response
+
+
+@api.get("/fall/{name}")
+async def no_exit(name: str):
+    target = BASE.joinpath(name).resolve()
+    if not target.is_relative_to(BASE.resolve()):
+        print("outside")
+    return FileResponse(target)
+
+
+@api.get("/text/{name}")
+async def text_type(name: str, other: str):
+    return FileResponse(BASE.joinpath(other))
+
+
+from typing import Annotated
+from violating_peer import Plain
+
+
+@api.get("/plain/{name}")
+async def plain(name: Plain):
+    return FileResponse(BASE.joinpath(name))
+
+
+@api.get("/annotated/{name}")
+async def annotated_str(name: Annotated[str, "path"]):
+    return FileResponse(BASE.joinpath(name))

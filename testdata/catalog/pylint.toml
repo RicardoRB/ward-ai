@@ -53,7 +53,7 @@ pylint = ["attribute-defined-outside-init"]
 [[rule]]
 name = "bad-builtin"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 pylint = ["bad-builtin"]
 
 [[rule]]
@@ -76,7 +76,7 @@ pylint = ["bad-docstring-quotes"]
 [[rule]]
 name = "bad-dunder-name"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 pylint = ["bad-dunder-name"]
 
 
@@ -165,7 +165,7 @@ pylint = ["condition-evals-to-constant"]
 [[rule]]
 name = "confusing-consecutive-elif"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 pylint = ["confusing-consecutive-elif"]
 
 [[rule]]
@@ -176,7 +176,7 @@ pylint = ["confusing-with-statement"]
 [[rule]]
 name = "consider-math-not-float"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 pylint = ["consider-math-not-float"]
 
 [[rule]]
@@ -187,7 +187,7 @@ pylint = ["consider-merging-isinstance"]
 [[rule]]
 name = "consider-refactoring-into-while-condition"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 pylint = ["consider-refactoring-into-while-condition"]
 
 [[rule]]
@@ -198,7 +198,7 @@ pylint = ["consider-swap-variables"]
 [[rule]]
 name = "consider-ternary-expression"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 pylint = ["consider-ternary-expression"]
 
 [[rule]]
@@ -210,7 +210,7 @@ pylint = ["consider-using-any-or-all"]
 [[rule]]
 name = "consider-using-assignment-expr"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 pylint = ["consider-using-assignment-expr"]
 
 [[rule]]
@@ -274,7 +274,7 @@ pylint = ["consider-using-ternary"]
 [[rule]]
 name = "consider-using-tuple"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 pylint = ["consider-using-tuple"]
 
 [[rule]]
@@ -660,19 +660,19 @@ pylint = ["multiple-class-sub-patterns"]
 [[rule]]
 name = "no-else-break"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["no-else-break"]
 
 [[rule]]
 name = "no-else-continue"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["no-else-continue"]
 
 [[rule]]
 name = "no-else-raise"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["no-else-raise"]
 
 [[rule]]
@@ -774,7 +774,7 @@ pylint = ["positional-only-arguments-expected"]
 [[rule]]
 name = "possibly-unused-variable"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["possibly-unused-variable"]
 
 [[rule]]
@@ -786,7 +786,7 @@ pylint = ["possibly-used-before-assignment"]
 [[rule]]
 name = "prefer-typing-namedtuple"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 pylint = ["prefer-typing-namedtuple"]
 
 [[rule]]
@@ -804,7 +804,7 @@ pylint = ["raising-non-exception"]
 [[rule]]
 name = "redefined-builtin"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["redefined-builtin"]
 
 [[rule]]
@@ -816,7 +816,7 @@ pylint = ["redundant-keyword-arg"]
 [[rule]]
 name = "redundant-u-string-prefix"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["redundant-u-string-prefix"]
 
 [[rule]]
@@ -828,7 +828,7 @@ pylint = ["redundant-unittest-assert"]
 [[rule]]
 name = "reimported"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["reimported"]
 
 [[rule]]
@@ -846,7 +846,7 @@ pylint = ["self-cls-assignment"]
 [[rule]]
 name = "shadowed-import"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["shadowed-import"]
 
 [[rule]]
@@ -858,13 +858,13 @@ pylint = ["signature-differs"]
 [[rule]]
 name = "simplifiable-condition"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["simplifiable-condition"]
 
 [[rule]]
 name = "simplifiable-if-expression"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["simplifiable-if-expression"]
 
 [[rule]]
@@ -900,19 +900,19 @@ pylint = ["super-init-not-called"]
 [[rule]]
 name = "super-with-arguments"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["super-with-arguments"]
 
 [[rule]]
 name = "too-few-public-methods"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["too-few-public-methods"]
 
 [[rule]]
 name = "too-many-ancestors"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["too-many-ancestors"]
 
 [[rule]]
@@ -924,7 +924,7 @@ pylint = ["too-many-function-args"]
 [[rule]]
 name = "too-many-instance-attributes"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["too-many-instance-attributes"]
 
 [[rule]]
@@ -942,7 +942,7 @@ pylint = ["too-many-star-expressions"]
 [[rule]]
 name = "too-many-try-statements"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 pylint = ["too-many-try-statements"]
 
 [[rule]]
@@ -1020,7 +1020,7 @@ pylint = ["unhashable-member"]
 [[rule]]
 name = "unnecessary-ellipsis"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["unnecessary-ellipsis"]
 
 [[rule]]
@@ -1033,7 +1033,7 @@ ruff = ["SIM201", "SIM202"]
 [[rule]]
 name = "unnecessary-pass"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["unnecessary-pass"]
 
 [[rule]]
@@ -1075,7 +1075,7 @@ pylint = ["unsupported-membership-test"]
 [[rule]]
 name = "unused-argument"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["unused-argument"]
 
 [[rule]]
@@ -1117,7 +1117,7 @@ pylint = ["use-sequence-for-iteration"]
 [[rule]]
 name = "use-yield-from"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["use-yield-from"]
 
 [[rule]]
@@ -1135,7 +1135,7 @@ pylint = ["used-prior-global-declaration"]
 [[rule]]
 name = "useless-parent-delegation"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 pylint = ["useless-parent-delegation"]
 
 [[rule]]
@@ -1147,7 +1147,7 @@ pylint = ["using-constant-test"]
 [[rule]]
 name = "while-used"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 pylint = ["while-used"]
 
 [[rule]]

@@ -786,6 +786,8 @@ check = "binary-operand-type"
 operators = ["|"]
 types = ["byte"]
 skip-nonnegative-constants = true
+either-operand = true
+skip-narrowing-cast = true
 message = "bitwise OR of a signed byte is sign-extended; mask it with 0xff first"
 '''
 
@@ -989,8 +991,10 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["methodDeclaration"]
-text = '^(?:java\.util\.)?Optional(?:Int|Long|Double)?(?:<[^(]*>)?\w+\([^)]*\)(?:throws[\w.,]+)?\{.*returnnull;'
+kinds = ["statement"]
+text = '^returnnull;$'
+ancestor-kinds = ["methodDeclaration", "lambdaExpression"]
+not-ancestor-text = '^(?!(?:java\.util\.)?Optional(?:Int|Long|Double)?(?:<[^(]*>)?\w+\([^)]*\)(?:throws[\w.,]+)?\{)'
 message = "method returns Optional but returns null; return Optional.empty()"
 '''
 
@@ -1059,8 +1063,11 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["methodDeclaration"]
-text = '(?:int|long|short|byte|char|Integer|Long)(\w+)[=;,)][\s\S]*return\1(?:\+\+|--);'
+kinds = ["expression"]
+text = '^\w+(?:\+\+|--)$'
+parent = ["statement"]
+parent-text = '^return'
+scope-text = '(?<![\w.])(?:int|long|short|byte|char|Integer|Long)%name%[=;,)]'
 message = "the increment of a local variable in a return statement is lost"
 '''
 

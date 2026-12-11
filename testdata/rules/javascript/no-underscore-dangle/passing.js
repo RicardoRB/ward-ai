@@ -1,0 +1,6 @@
+const visible = 1;
+const snake_case = 2;
+const o = { inner: 3 };
+console.info(o.inner, visible, snake_case, __dirname, __filename);
+const _ = require('lodash');
+console.info(_.map([]));

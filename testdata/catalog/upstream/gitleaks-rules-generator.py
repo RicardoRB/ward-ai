@@ -27,6 +27,21 @@ MULTILINE_RULES = {
     "kubernetes-secret-yaml",
     "private-key",
 }
+# Allowlist entries Ward adds to a Gitleaks rule (the Gitleaks configuration has no entry for them).
+# #1213: an IANA time-zone name under `key`, and a public GPG or PGP key fingerprint.
+WARD_ALLOWLISTS = {
+    "generic-api-key": [
+        {
+            "regexes": [
+                r"^(?:Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific)(?:/[A-Za-z][A-Za-z_-]*){1,2}$"
+            ]
+        },
+        {
+            "regexes": [r"(?i)\b(?:gpg|pgp)[ \t_-]+key\b[^\n]{0,40}?\b[0-9a-f]{40}\b"],
+            "regexTarget": "line",
+        },
+    ]
+}
 QUANTIFIER = re.compile(r"\{\d+(?:,\d*)?\}")
 
 
@@ -99,8 +114,9 @@ def rule(entry: dict) -> str:
         body.append(f"secret-group = {entry['secretGroup']}")
     if rid in MULTILINE_RULES:
         body.append('span = "text"')
-    if entry.get("allowlists"):
-        body.append("allowlists = [" + ", ".join(allowlist(a) for a in entry["allowlists"]) + "]")
+    lists = list(entry.get("allowlists", [])) + WARD_ALLOWLISTS.get(rid, [])
+    if lists:
+        body.append("allowlists = [" + ", ".join(allowlist(a) for a in lists) + "]")
     body.append('allowlist = "default"')
     text = "\n".join(body)
     assert "'''" not in text, rid

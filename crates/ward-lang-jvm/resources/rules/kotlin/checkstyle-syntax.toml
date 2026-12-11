@@ -1,0 +1,508 @@
+# Rows of the Checkstyle catalog files that read the syntax tree of Kotlin: names, modifiers,
+# imports, nesting, boolean expressions and the members of a class. A rule that cannot be sure
+# (a comparison with `true` may be on a nullable Boolean) reports with low certainty.
+
+[[rules]]
+id = "ward:kotlin/empty-catch-block"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "kotlin-empty-block"
+kinds = ["catchBlock"]
+after = "RPAREN"
+message = "this catch block is empty and swallows the exception"
+'''
+
+[[rules]]
+id = "ward:kotlin/avoid-star-import"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importHeader"]
+shape = ["(importHeader .. '*' ..)"]
+message = "import of every name of a package; import the names that are used"
+'''
+
+[[rules]]
+id = "ward:kotlin/suppress-warnings"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["annotation"]
+shape = ["(annotation LabelReference/^@Suppress(?:Warnings)?$/ ..)"]
+message = "the annotation hides a warning instead of fixing it"
+'''
+
+[[rules]]
+id = "ward:kotlin/hex-literal-case"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literalConstant"]
+shape = ["(literalConstant HexLiteral|LongLiteral|UnsignedLiteral/^0[xX][0-9A-Fa-f_]*[a-f]/)"]
+message = "hexadecimal digits are written in upper case"
+'''
+
+[[rules]]
+id = "ward:kotlin/illegal-import"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["importHeader"]
+name = "identifier"
+pattern = '(?!sun\.|jdk\.internal\.).*'
+message = "import of '{value}', a package that is internal to the JDK"
+'''
+
+[[rules]]
+id = "ward:kotlin/catch-parameter-name"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "naming"
+presets = ["standard", "strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["catchBlock"]
+name = "simpleIdentifier"
+skip = ["block", "userType"]
+pattern = '_|[a-z][A-Za-z0-9]*|`[^`]+`'
+message = "catch parameter name '{value}' does not match the name pattern of this rule"
+'''
+
+[[rules]]
+id = "ward:kotlin/lambda-parameter-name"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "naming"
+presets = ["standard", "strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["lambdaParameter"]
+name = "simpleIdentifier"
+skip = ["type", "userType"]
+pattern = '_|[a-z][A-Za-z0-9]*|`[^`]+`'
+message = "lambda parameter name '{value}' does not match the name pattern of this rule"
+'''
+
+[[rules]]
+id = "ward:kotlin/class-type-parameter-name"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "naming"
+presets = ["standard", "strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["typeParameter"]
+inside = ["classDeclaration>'class'"]
+not-inside = ["functionDeclaration", "classDeclaration>'interface'"]
+name = "simpleIdentifier"
+skip = ["type", "typeReference"]
+pattern = '[A-Z][A-Za-z0-9]*'
+message = "type parameter name '{value}' does not match the name pattern of this rule"
+'''
+
+[[rules]]
+id = "ward:kotlin/interface-type-parameter-name"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "naming"
+presets = ["standard", "strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["typeParameter"]
+inside = ["classDeclaration>'interface'"]
+not-inside = ["functionDeclaration"]
+name = "simpleIdentifier"
+skip = ["type", "typeReference"]
+pattern = '[A-Z][A-Za-z0-9]*'
+message = "type parameter name '{value}' does not match the name pattern of this rule"
+'''
+
+[[rules]]
+id = "ward:kotlin/method-type-parameter-name"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "naming"
+presets = ["standard", "strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["typeParameter"]
+inside = ["functionDeclaration>typeParameters"]
+name = "simpleIdentifier"
+skip = ["type", "typeReference"]
+pattern = '[A-Z][A-Za-z0-9]*'
+message = "type parameter name '{value}' does not match the name pattern of this rule"
+'''
+
+[[rules]]
+id = "ward:kotlin/local-variable-name"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "naming"
+presets = ["standard", "strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["statement>declaration>propertyDeclaration>'var'"]
+name = "simpleIdentifier"
+skip = ["modifierList", "annotation", "type", "expression"]
+pattern = '_|[a-z][A-Za-z0-9]*|`[^`]+`'
+message = "local variable name '{value}' does not match the name pattern of this rule"
+'''
+
+[[rules]]
+id = "ward:kotlin/local-final-variable-name"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "naming"
+presets = ["standard", "strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["statement>declaration>propertyDeclaration>'val'"]
+name = "simpleIdentifier"
+skip = ["modifierList", "annotation", "type", "expression"]
+pattern = '_|[a-z][A-Za-z0-9]*|`[^`]+`'
+message = "local value name '{value}' does not match the name pattern of this rule"
+'''
+
+[[rules]]
+id = "ward:kotlin/constant-name"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "naming"
+presets = ["standard", "strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["propertyDeclaration"]
+modifiers = ["const"]
+name = "simpleIdentifier"
+skip = ["modifierList", "annotation", "type", "expression"]
+pattern = '[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*'
+message = "constant name '{value}' does not match the name pattern of this rule"
+'''
+
+[[rules]]
+id = "ward:kotlin/package-name"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "naming"
+presets = ["standard", "strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["packageHeader"]
+name = "identifier"
+pattern = '[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*'
+message = "package name '{value}' does not match the name pattern of this rule"
+'''
+
+[[rules]]
+id = "ward:kotlin/abstract-class-name"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "naming"
+presets = ["strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "identifier-pattern"
+kinds = ["classDeclaration"]
+modifiers = ["abstract"]
+name = "simpleIdentifier"
+skip = ["modifierList", "annotation", "typeParameters"]
+pattern = 'Abstract.+'
+message = "abstract class name '{value}' does not match the name pattern of this rule"
+'''
+
+[[rules]]
+id = "ward:kotlin/parameter-name"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "naming"
+presets = ["standard", "strict"]
+options.pattern = { type = "regex" }
+body = '''
+check = "kotlin-parameter-name"
+pattern = '_|[a-z][A-Za-z0-9]*|`[^`]+`'
+message = "parameter name '{value}' does not match the name pattern of this rule"
+'''
+
+[[rules]]
+id = "ward:kotlin/abbreviation-as-word-in-name"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "naming"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "kotlin-abbreviation-name"
+max = 3
+message = "name '{value}' has a run of capitals longer than {max}; write the abbreviation as a word"
+'''
+
+[[rules]]
+id = "ward:kotlin/modifier-order"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "kotlin-modifier-order"
+message = "modifier '{value}' is out of the order of the Kotlin coding conventions"
+'''
+
+[[rules]]
+id = "ward:kotlin/redundant-import"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-redundant-import"
+message = "import of '{value}' is written twice or comes from the package of the file"
+'''
+
+[[rules]]
+id = "ward:kotlin/string-literal-equality"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "kotlin-string-literal-equality"
+message = "a string literal is compared by identity; compare with == instead"
+'''
+
+[[rules]]
+id = "ward:kotlin/simplify-boolean-expression"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-simplify-boolean-expression"
+message = "the comparison with a boolean literal can be simplified"
+'''
+
+[[rules]]
+id = "ward:kotlin/simplify-boolean-return"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-simplify-boolean-return"
+message = "the if returns true in one branch and false in the other; return the condition"
+'''
+
+[[rules]]
+id = "ward:kotlin/nested-if-depth"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "kotlin-nested-if-depth"
+max = 1
+message = "if is nested {value} deep; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:kotlin/nested-for-depth"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "kotlin-nested-for-depth"
+max = 1
+message = "for is nested {value} deep; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:kotlin/nested-try-depth"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "kotlin-nested-try-depth"
+max = 1
+message = "try is nested {value} deep; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:kotlin/collapsible-if-statements"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "kotlin-collapsible-if"
+message = "this if holds only another if; join the conditions with &&"
+'''
+
+[[rules]]
+id = "ward:kotlin/protected-member-in-final-class"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "kotlin-protected-in-final"
+message = "a class that cannot be extended declares a protected member; make it private or internal"
+'''
+
+[[rules]]
+id = "ward:kotlin/mutable-exception"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+body = '''
+check = "kotlin-mutable-exception"
+message = "an exception class has a var; make the state a val"
+'''
+
+[[rules]]
+id = "ward:kotlin/covariant-equals"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-covariant-equals"
+message = "equals takes a parameter that is not Any?, so it does not override equals(Any?)"
+'''
+
+[[rules]]
+id = "ward:kotlin/equals-hash-code"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "kotlin-equals-hash-code"
+message = "the class declares {value} without its counterpart; declare both equals and hashCode"
+'''
+
+[[rules]]
+id = "ward:kotlin/no-clone"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-no-clone"
+message = "the class declares clone; copy with a constructor or a copy function"
+'''
+
+[[rules]]
+id = "ward:kotlin/need-braces"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-need-braces"
+message = "the body of this statement is not in braces"
+'''
+
+[[rules]]
+id = "ward:kotlin/trailing-comment"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-trailing-comment"
+message = "the comment follows code on its line; put it on the line before"
+'''
+
+[[rules]]
+id = "ward:kotlin/executable-statement-count"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "descendant-count"
+kinds = ["functionDeclaration"]
+counted = ["statement"]
+max = 30
+message = "function has {value} statements; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:kotlin/lambda-body-length"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "lines"
+kinds = ["functionLiteral"]
+max = 10
+message = "lambda has {value} lines; the limit is {max}"
+'''

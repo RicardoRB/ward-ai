@@ -64,6 +64,13 @@ pub trait DependencyAdapters {
     /// The support for the project at `root` made of `units`; empty when the language has none in
     /// `units`.
     fn for_project(&self, root: &Path, units: &[SourceUnit]) -> Vec<DependencySupport>;
+
+    /// Text that changes whenever anything `for_project` reads besides the texts of `units` changes
+    /// (build files, configs and what they extend): the effective layout it resolves files with.
+    /// Empty for a language that reads only its units.
+    fn layout_digest(&self, _root: &Path, _units: &[SourceUnit]) -> String {
+        String::new()
+    }
 }
 
 /// The type facts of one language.

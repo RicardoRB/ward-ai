@@ -57,23 +57,29 @@ fn positions(
         .into_owned();
     let mut units = vec![SourceUnit::new(&name, AnalysisLanguage::Python, &text).expect("unit")];
     units.extend(peers(file));
-    let result = engine.0.run(&units, &engine.1, std::slice::from_ref(rule));
+    // a fixture with a peer file is a project: the frontends learn what the files declare
+    let supports: Vec<FrontendSupport> = if units.len() > 1 {
+        engine.1.iter().map(|support| support.for_units(&units, &BTreeMap::new())).collect()
+    } else {
+        engine.1.clone()
+    };
+    let result = engine.0.run(&units, &supports, std::slice::from_ref(rule));
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
         return Err("not run".to_owned());
     }
     let project = engine
         .0
-        .run_project(&units, &engine.1, std::slice::from_ref(rule));
+        .run_project(&units, &supports, std::slice::from_ref(rule));
     let symbols = engine.0.run_symbols(
         &units,
-        &engine.1,
+        &supports,
         &dependencies(),
         std::slice::from_ref(rule),
         &BTreeMap::new(),
     );
     let duplicates = engine
         .0
-        .run_duplicates(&units, &engine.1, std::slice::from_ref(rule));
+        .run_duplicates(&units, &supports, std::slice::from_ref(rule));
     Ok(result
         .findings()
         .iter()

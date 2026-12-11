@@ -6,7 +6,7 @@ description: Run configured quality gates.
 `ward check` runs the quality gates configured in `ward.toml` and reports the result.
 
 ```sh
-ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info] [--output <path>] [--profile <name>[,...]] [--gate <name>[,...]] [--path <path>] [--fail-fast] [--offline] [--jobs <n>|auto] [--learn-after <n>] [--max-findings <n>] [--timings] [--trace-file <path>]
+ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info] [--scope all|production] [--output <path>] [--profile <name>[,...]] [--gate <name>[,...]] [--path <path>] [--fail-fast] [--offline] [--jobs <n>|auto] [--learn-after <n>] [--max-findings <n>] [--show-low-confidence] [--timings] [--trace-file <path>]
 ```
 
 ## Options
@@ -18,13 +18,15 @@ ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info]
 | `--gate <name>[,...]` | Run only the checks with these `[checks.<name>]` names, without profiles. Repeat or comma-separate. See [Running one gate](#running-one-gate). Cannot be combined with `--profile`. | all checks of the selected profiles |
 | `--format text\|json\|sarif` | Report format. See [Output formats](#output-formats). Any other value is a usage error. | `text` |
 | `--severity error\|warning\|info` | Which findings and output to show. See [Severity](#severity). | `warning` |
+| `--scope all\|production` | Which findings of the `ward` gate to keep. `production` leaves out the findings in test files and gates fail only on what is kept. See [Production and test findings](#production-and-test-findings). | `all` |
 | `--output <path>` | Write the JSON or SARIF report to a file. See [Writing the report to a file](#writing-the-report-to-a-file). | stdout |
 | `--path <path>` | Run a [partial check](#partial-checks) for an edited file. Repeat for several. | no partial check |
 | `--fail-fast` | Stop after the first gate that does not pass. | off |
 | `--jobs <n>\|auto` | Analyze the files of the `ward` check on up to `n` threads at once; `auto` is one per processor. See [Parallel analysis](#parallel-analysis). | `WARD_JOBS`, or `auto` |
 | `--max-findings <n>` | List at most `n` findings per gate, in every format; `0` lists all. A negative value is a usage error. Overrides `max-findings` in [ward.toml](/configuration/ward-toml/#listed-findings). The full count stays in the summary. | `50` |
+| `--show-low-confidence` | List the findings of [low confidence](#confidence) in the text report. Without it, one line counts them. | off |
 | `--learn-after <n>` | Record recurring rule findings after `n` occurrences. Must be at least `1`. See [Learning](#learning). | off |
-| `--offline` | Make no network request. The [`vulnerabilities`](/configuration/vulnerabilities/) check then reads its stored databases, and ends with an execution error that names `ward vulnerabilities update` when one is missing, stale or corrupt. Other gates are not affected. The [`dependency-trust`](/configuration/dependency-trust/) check asks no registry and is reported as not verified. The [update check](/reference/environment-variables/#update-check) is skipped too. | off |
+| `--offline` | Make no network request. The [`vulnerabilities`](/configuration/vulnerabilities/) check then reads its stored databases, and ends with an execution error that names `ward vulnerabilities update` when one is missing, stale or corrupt. Other gates are not affected, and Maven and Gradle still run their build scripts, with `--offline` passed to them (see [resolving Maven and Gradle projects](/configuration/vulnerabilities/#resolving-maven-and-gradle-projects)). The [`dependency-trust`](/configuration/dependency-trust/) check asks no registry and is reported as not verified. The [update check](/reference/environment-variables/#update-check) is skipped too. | off |
 | `--timings` | At the end, print on stderr the time per phase of the `ward` check, its slowest rules and its slowest files. See [Where the time goes](#where-the-time-goes). | off |
 | `--trace-file <path>` | Write a trace of the `ward` check to `<path>`, relative to the current directory. See [Where the time goes](#where-the-time-goes). | off |
 | `--verbose` | Print diagnostics to stderr. See [Verbose diagnostics](#verbose-diagnostics). | off |
@@ -97,6 +99,16 @@ it looks minified, when:
 There is no setting that brings such files back in every run: rename the file so it no longer ends
 in `.min.js`, or keep it in its readable form.
 
+### Vendored code
+
+The `ward` gate also leaves out every file below a `vendor/` or `third_party/` folder, in any
+language: code copied from elsewhere that nobody in the project maintains. It follows the same path
+as minified scripts. The gate summary counts them (`3 vendored file(s) skipped`), the text report
+lists them in the `not analysed` block (the first 20 files, then `... N more`), and the JSON report
+lists them all in `skippedFiles` with the reason `vendored`. A file that `--path` names or that an
+agent edited is analysed all the same. A folder called `vendors` or a file called `vendor.js` is not
+vendored.
+
 ### Files over the size limit
 
 The `ward` gate does not analyse a source file of more than 1 MiB (1,048,576 bytes), in any
@@ -132,9 +144,27 @@ ward: 12 file(s) analysed, 30 read from the cache, 3 skipped (2 minified, 1 over
 ```
 
 `analysed` are the files Ward analysed in this run, `read from the cache` the ones whose earlier
-result was still valid, and `skipped` the files left out as minified or over the size limit; the
+result was still valid, and `skipped` the files left out as minified, vendored or over the size limit; the
 reasons are listed only when something was skipped. The JSON report holds the same numbers in
 `checks[].files`.
+
+### Production and test findings
+
+Every finding of the JSON report has a `scope` field, `production` or `test`. A finding is a `test`
+finding when its file is a test source by the same recognition as the `sources = "test"` parameter
+of the rules: a file under a `test`, `tests`, `__tests__`, `spec` or `Tests` folder, a `*Test.java`,
+`*Tests.kt` or `*Spec.swift` file, a `test_*.py` or `*_test.py` file, or a `*.test.*` or `*.spec.*`
+JavaScript or TypeScript file. A finding without a file is `production`. The text report adds a line
+under the status that counts the findings per scope:
+
+```text
+Findings: 12 production · 3 test
+```
+
+`--scope production` leaves the findings in test files out of the `ward` gate, before the gate
+decides its status, its error and warning counts and its categories. A gate whose only errors are
+in tests then passes. Other gates, such as `vulnerabilities` or a command gate, have no file scope
+and are not affected. The files the gate left out as minified or vendored stay listed.
 
 ### Parallel analysis
 
@@ -325,6 +355,23 @@ executed gate:
   when results were left out. The number left out is `findingsTotal` minus `findingsHidden` minus
   the results listed for that run; the text format prints it as `… N more`.
 - When Ward cannot run at all, SARIF mode writes nothing to stdout and reports the error on stderr.
+
+### Confidence
+
+Every finding has a confidence, `high` or `low`, apart from its severity: severity says how much the
+problem matters, confidence says how sure Ward is. A rule reports `low` when it cannot decide, for
+example when the type of a receiver is unknown or a symbol does not resolve. A finding is `high`
+unless a rule says otherwise.
+
+- A `low` finding never fails a gate, whatever its severity. It is not counted in the `errors` and
+  `warnings` of the gate or in its summary.
+- The text report ends with one line, such as `12 findings with low confidence; --show-low-confidence
+  to list them`. With `--show-low-confidence` it lists them instead.
+- `--format json` always lists `low` findings, with `"confidence": "low"`, and counts them in
+  `findingsLow`; see [JSON output](/reference/json-output/#confidence). SARIF results carry the same
+  value in `properties.confidence`.
+- The [agent hooks](/commands/hook/) and every other output written for an agent leave `low`
+  findings out.
 
 ### Severity
 

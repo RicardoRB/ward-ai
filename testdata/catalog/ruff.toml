@@ -1547,14 +1547,14 @@ ruff = ["FURB192"]
 [[rule]]
 name = "logging-string-format"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 ruff = ["G001"]
 pylint = ["logging-format-interpolation"]
 
 [[rule]]
 name = "logging-percent-format"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 ruff = ["G002"]
 pylint = ["logging-not-lazy"]
 
@@ -1567,7 +1567,7 @@ ruff = ["G003"]
 [[rule]]
 name = "logging-f-string"
 presets = ["standard", "strict"]
-category = "correctness"
+category = "style"
 ruff = ["G004"]
 pylint = ["logging-fstring-interpolation"]
 
@@ -3001,12 +3001,6 @@ category = "correctness"
 ruff = ["PYI001"]
 
 [[rule]]
-name = "complex-if-statement-in-stub"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI002"]
-
-[[rule]]
 name = "unrecognized-version-info-check"
 presets = ["strict"]
 category = "correctness"
@@ -3043,24 +3037,6 @@ category = "correctness"
 ruff = ["PYI008"]
 
 [[rule]]
-name = "pass-statement-stub-body"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI009"]
-
-[[rule]]
-name = "non-empty-stub-body"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI010"]
-
-[[rule]]
-name = "typed-argument-default-in-stub"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI011"]
-
-[[rule]]
 name = "pass-in-class-body"
 presets = ["strict"]
 category = "correctness"
@@ -3073,28 +3049,10 @@ category = "correctness"
 ruff = ["PYI013"]
 
 [[rule]]
-name = "argument-default-in-stub"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI014"]
-
-[[rule]]
-name = "assignment-default-in-stub"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI015"]
-
-[[rule]]
 name = "duplicate-union-member"
 presets = ["strict"]
 category = "correctness"
 ruff = ["PYI016"]
-
-[[rule]]
-name = "complex-assignment-in-stub"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI017"]
 
 [[rule]]
 name = "unused-private-type-var"
@@ -3107,18 +3065,6 @@ name = "custom-type-var-for-self"
 presets = ["strict"]
 category = "correctness"
 ruff = ["PYI019"]
-
-[[rule]]
-name = "quoted-annotation-in-stub"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI020"]
-
-[[rule]]
-name = "docstring-in-stub"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI021"]
 
 [[rule]]
 name = "collections-named-tuple"
@@ -3137,12 +3083,6 @@ name = "type-alias-without-annotation"
 presets = ["strict"]
 category = "correctness"
 ruff = ["PYI026"]
-
-[[rule]]
-name = "str-or-repr-defined-in-stub"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI029"]
 
 [[rule]]
 name = "unnecessary-literal-union"
@@ -3169,12 +3109,6 @@ category = "correctness"
 ruff = ["PYI034"]
 
 [[rule]]
-name = "unassigned-special-variable-in-stub"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI035"]
-
-[[rule]]
 name = "bad-exit-annotation"
 presets = ["strict"]
 category = "correctness"
@@ -3199,12 +3133,6 @@ category = "correctness"
 ruff = ["PYI043"]
 
 [[rule]]
-name = "future-annotations-in-stub"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI044"]
-
-[[rule]]
 name = "iter-method-return-iterable"
 presets = ["strict"]
 category = "correctness"
@@ -3223,34 +3151,16 @@ category = "correctness"
 ruff = ["PYI047"]
 
 [[rule]]
-name = "stub-body-multiple-statements"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI048"]
-
-[[rule]]
 name = "unused-private-typed-dict"
 presets = ["strict"]
 category = "correctness"
 ruff = ["PYI049"]
 
 [[rule]]
-name = "no-return-argument-annotation-in-stub"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI050"]
-
-[[rule]]
 name = "redundant-literal-union"
 presets = ["strict"]
 category = "correctness"
 ruff = ["PYI051"]
-
-[[rule]]
-name = "unannotated-assignment-in-stub"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI052"]
 
 [[rule]]
 name = "string-or-bytes-too-long"
@@ -3688,7 +3598,7 @@ ruff = ["RUF058"]
 [[rule]]
 name = "unused-unpacked-variable"
 presets = ["strict"]
-category = "correctness"
+category = "style"
 ruff = ["RUF059"]
 
 [[rule]]

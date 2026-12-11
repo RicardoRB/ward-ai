@@ -1,16 +1,79 @@
-# Status of the security rows in kotlin: "implemented" or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
+# Status of the security rows in kotlin: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
+allow-backup = "not-applicable"
+argument-injection = { status = "planned", issue = "#1089" }
+cdk-open-security-group = { status = "planned", issue = "#1089" }
+cdk-public-bucket = { status = "planned", issue = "#1089" }
+cdk-unencrypted-storage = { status = "planned", issue = "#1089" }
+cdk-wildcard-iam-policy = { status = "planned", issue = "#1089" }
+cleartext-transport = { status = "planned", issue = "#1089" }
+cleartext-url = { status = "planned", issue = "#1089" }
+code-injection = "not-applicable"
+constant-gcm-nonce = { status = "planned", issue = "#1089" }
+cookie-broad-scope = { status = "planned", issue = "#1089" }
+cookie-missing-http-only = { status = "planned", issue = "#1089" }
+cookie-missing-same-site = { status = "planned", issue = "#1089" }
+cookie-missing-secure = { status = "planned", issue = "#1089" }
+csrf-protection-disabled = { status = "planned", issue = "#1089" }
+debuggable-application = "not-applicable"
+django-insecure-settings = "not-applicable"
+dom-xss = { status = "planned", issue = "#1089" }
+ecb-mode = { status = "planned", issue = "#1089" }
 environment-injection = "implemented"
+exported-content-provider = "not-applicable"
+exported-receiver = "not-applicable"
+exported-service = "not-applicable"
 expression-injection = "implemented"
+flask-insecure-config = "not-applicable"
+hard-coded-credential = { status = "planned", issue = "#1089" }
+hard-coded-password = { status = "planned", issue = "#1089" }
+hard-coded-secret = { status = "planned", issue = "#1089" }
+header-injection = "not-applicable"
 header-splitting = "implemented"
+hostname-verification-disabled = { status = "planned", issue = "#1089" }
+identity-cipher = { status = "planned", issue = "#1089" }
+insecure-cookie = { status = "planned", issue = "#1089" }
+insecure-random = { status = "planned", issue = "#1089" }
 jndi-injection = "implemented"
+jwt-without-verification = { status = "planned", issue = "#1089" }
 ldap-injection = "implemented"
 log-forging = "implemented"
+missing-frame-protection = { status = "planned", issue = "#1089" }
+nosql-injection = { status = "planned", issue = "#1089" }
+path-injection = "not-applicable"
+permissive-cors = { status = "planned", issue = "#1089" }
+prototype-pollution = "not-applicable"
 regex-injection = "implemented"
+rsa-without-padding = { status = "planned", issue = "#1089" }
 script-injection = "implemented"
 server-side-request-forgery = "implemented"
 session-attribute-injection = "implemented"
+shell-option = "not-applicable"
+sql-built-from-parameter = { status = "planned", issue = "#1089" }
+sql-string-formatting = { status = "planned", issue = "#1089" }
+static-iv = { status = "planned", issue = "#1089" }
+template-autoescape-disabled = { status = "planned", issue = "#1089" }
+template-injection = { status = "planned", issue = "#1089" }
+tls-verification-disabled = "not-applicable"
+trust-all-certificates = { status = "planned", issue = "#1089" }
+unauthenticated-cbc = { status = "planned", issue = "#1089" }
+unfinished-aead = { status = "planned", issue = "#1089" }
+unsafe-deserialization-settings = { status = "planned", issue = "#1089" }
+unsafe-framework-trust = { status = "planned", issue = "#1089" }
+unsafe-public-function = "not-applicable"
 unsafe-reflection = "implemented"
 untrusted-deserialization = "implemented"
 untrusted-redirect = "implemented"
+untrusted-request-url = "not-applicable"
+userdefaults-secret = "not-applicable"
+weak-argon2-parameters = { status = "planned", issue = "#1089" }
+weak-cipher = { status = "planned", issue = "#1089" }
+weak-gcm-tag-length = { status = "planned", issue = "#1089" }
+weak-hash = { status = "planned", issue = "#1089" }
+weak-key-size = { status = "planned", issue = "#1089" }
+weak-password-hash = { status = "planned", issue = "#1089" }
+weak-random = "not-applicable"
+weak-tls-protocol = { status = "planned", issue = "#1089" }
+wildcard-post-message = { status = "planned", issue = "#1089" }
+xml-external-entities = { status = "planned", issue = "#1089" }
 xpath-injection = "implemented"

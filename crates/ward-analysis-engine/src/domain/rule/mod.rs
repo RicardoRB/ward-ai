@@ -16,7 +16,7 @@ pub use capability::RuleCapability;
 pub use compiled::{CompiledRule, RuleMatcher};
 pub use definition::{RuleConfigurationError, RuleDefinition};
 pub use fact_need::FactNeed;
-pub use glob::exclude_glob;
+pub use glob::{capture_glob, capture_names, exclude_glob, substitute_captures};
 pub use option::{OptionValue, RuleOption, RuleOptionType};
 pub use options_apply::apply_options;
 pub use preset::RulePreset;

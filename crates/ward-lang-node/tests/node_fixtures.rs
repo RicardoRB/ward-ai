@@ -213,6 +213,8 @@ fn positions(
         .chain(&project)
         .chain(&duplicates)
         .filter(|f| f.rule_id() == rule.id())
+        // a `low` finding is checked by the unknown-type contract, not here (#1030)
+        .filter(|f| f.certainty() == ward_analysis_api::domain::ir::Certainty::High)
         .filter(|f| {
             !f.file()
                 .is_some_and(|path| other_paths.iter().any(|o| o == path))
@@ -431,4 +433,69 @@ fn every_implemented_node_rule_matches_its_fixtures() {
         failures.len(),
         failures.join("\n")
     );
+}
+
+/// The fixture of the unknown-type case of a rule: `unknown-type.<ext>` when the folder has one, else
+/// the first violating file that reports. Returns the file and the suffix of its options.
+fn unknown_type_case(directory: &Path) -> (PathBuf, String) {
+    if let Some(own) = fixture(directory, "unknown-type") {
+        return (own, String::new());
+    }
+    let suffix = cases(directory)
+        .into_iter()
+        .map(|case| if case.is_empty() { case } else { format!("-{case}") })
+        .find(|suffix| !expected(directory, suffix).is_empty())
+        .expect("a violating fixture that reports");
+    let file = fixture(directory, &format!("violating{suffix}")).expect("the violating fixture");
+    (file, suffix)
+}
+
+/// A `TYPES` rule reports only `low` findings, never `high` ones and never silence, when it has no
+/// type fact (#1030): it runs its unknown-type case with no facts and must report exactly the
+/// `line:column:low` lines of `expected-unknown-type.txt`. `WARD_UNKNOWN_TYPE_WRITE=1` writes the
+/// files from what the rules report now.
+#[test]
+fn a_node_types_rule_reports_only_low_findings_when_the_type_is_unknown() {
+    let mut providers = node_providers();
+    providers.push(Box::new(TaintCheckProvider::new(node_spec_source())));
+    let engine = engine(CheckRegistry::new(providers).expect("registry"));
+    let write = std::env::var("WARD_UNKNOWN_TYPE_WRITE").is_ok_and(|value| value == "1");
+    let mut failures = Vec::new();
+    let mut checked = 0;
+    for rule in rules().into_iter().filter(|rule| rule.capability() == RuleCapability::Types) {
+        checked += 1;
+        let directory = fixtures_of(&rule);
+        let (file, suffix) = unknown_type_case(&directory);
+        let text = fs::read_to_string(&file).expect("fixture");
+        let language = *rule.languages().iter().next().expect("a language");
+        let unit = SourceUnit::new(unit_name(&file), language, &text).expect("unit");
+        let configured = apply_options(&rule, &options_of(&directory, &suffix)).expect("options");
+        let result = engine.0.run(std::slice::from_ref(&unit), &engine.1, std::slice::from_ref(&configured));
+        assert!(result.execution_errors().is_empty() && result.not_run().is_empty(), "{} did not run", rule.id());
+        let mut found: Vec<String> = result
+            .findings()
+            .iter()
+            .filter(|finding| finding.rule_id() == rule.id())
+            .map(|finding| format!("{}:{}:{}", finding.line().unwrap_or(0), finding.column().unwrap_or(0), finding.certainty().key()))
+            .collect();
+        found.sort();
+        found.dedup();
+        let expectation = directory.join("expected-unknown-type.txt");
+        if write && !found.is_empty() && found.iter().all(|line| line.ends_with(":low")) {
+            fs::write(&expectation, found.join("\n") + "\n").expect("write the expectation");
+        }
+        match fs::read_to_string(&expectation) {
+            Err(_) => failures.push(format!("{}: no expected-unknown-type.txt (it reports {found:?})", rule.id())),
+            Ok(text) => {
+                let wanted: Vec<String> = text.lines().filter(|line| !line.trim().is_empty()).map(str::to_owned).collect();
+                if wanted.is_empty() || wanted.iter().any(|line| !line.ends_with(":low")) {
+                    failures.push(format!("{}: expected-unknown-type.txt holds a line that is not line:column:low", rule.id()));
+                } else if wanted != found {
+                    failures.push(format!("{}: {found:?} != {wanted:?}", rule.id()));
+                }
+            }
+        }
+    }
+    assert!(checked > 0);
+    assert!(failures.is_empty(), "{} of {checked}:\n{}", failures.len(), failures.join("\n"));
 }

@@ -2,7 +2,7 @@
 
 [[rule]]
 name = "avoid-nested-blocks"
-not-applicable = { python = "Java block statements; Python has no bare nested blocks" }
+not-applicable = { kotlin = "Kotlin has no free-standing block statement; braces open the body of a construct or a lambda", python = "Java block statements; Python has no bare nested blocks" }
 checkstyle = ["AvoidNestedBlocks"]
 eslint = ["no-lone-blocks"]
 

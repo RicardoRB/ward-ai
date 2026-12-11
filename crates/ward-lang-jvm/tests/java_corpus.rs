@@ -4,9 +4,10 @@
 //! `JavaCorpusSmokeTest` runs them: one run over every file, no type facts (the rules that need
 //! them are listed as not run), each finding counted once per line. The report holds the totals of
 //! all six projects, so the test runs all six; it compares every line but the `#` header.
-//! It also fails when a file is left without analysis, when a label names no finding, when a rule
-//! has fewer than 3 labels (or fewer than its findings) and when a finding labelled fp is not
-//! listed with an open issue in `java-corpus-approximations.txt`.
+//! It also fails when a file is left without analysis, when a label names no finding, when a finding of the
+//! seeded sample of 20 per rule has no label, when a label has no reason, when a finding labelled fp is
+//! not listed in `java-corpus-approximations.txt` and when a rule is below its precision minimum
+//! (`tests/support/precision.rs` of `ward-analysis-engine`).
 //!
 //! Skipped unless `WARD_CORPUS_JAVA` is set. The sources sit in the folder `target/corpus/out/java`
 //! of the repository (see `ward-frontend/tests/java_corpus.rs`):
@@ -15,12 +16,15 @@
 //! WARD_CORPUS_JAVA=1 cargo test --release -p ward-lang-jvm --test java_corpus -- --nocapture
 //! ```
 
+#[path = "../../ward-analysis-engine/tests/support/precision.rs"]
+mod precision;
+use precision::{Place, label_problems, parse_labels, rule_line};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
 use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
     parse_modifier_table,
@@ -35,8 +39,6 @@ use ward_lang_jvm::application::JVM_RULE_FILES;
 const SECURITY: &str = "security";
 const SYNTAX: &str = "syntax";
 const DIFFERENTIAL: [&str; 7] = ["ruoyi", "mall", "eladmin", "ktor-samples", "fastapi-template", "nest", "vapor"];
-const SAMPLE: usize = 3;
-const LABELS: [&str; 3] = ["tp", "fp", "un"];
 /// Rules added after the committed report was written (the Java commit that added them did not
 /// regenerate it): the report does not list them, so the test leaves them out of the comparison.
 const NOT_IN_REPORT: [&str; 1] = ["ward:java/inverted-length-guard"];
@@ -139,9 +141,6 @@ fn sources(base: &Path) -> Vec<SourceUnit> {
         .collect()
 }
 
-/// A finding's rule and its `file:line`.
-type Place = (String, String);
-
 fn benchmark(name: &str) -> String {
     fs::read_to_string(repository().join(BENCHMARK).join(name)).unwrap_or_default()
 }
@@ -154,12 +153,9 @@ fn rows(text: &str) -> Vec<Vec<String>> {
         .collect()
 }
 
+/// The label of each labelled place; a label without a reason, or with another verdict, fails.
 fn labels() -> BTreeMap<Place, String> {
-    rows(&benchmark("java-corpus-labels.txt"))
-        .into_iter()
-        .filter(|row| row.len() >= SAMPLE)
-        .map(|row| ((row[0].clone(), row[1].clone()), row[2].clone()))
-        .collect()
+    parse_labels(&benchmark("java-corpus-labels.txt")).unwrap_or_else(|error| panic!("java-corpus-labels.txt: {error}"))
 }
 
 /// The places an approximation lists with a reason and an issue number.
@@ -169,13 +165,6 @@ fn approximated() -> BTreeSet<Place> {
         .filter(|row| row.len() == 4 && row[3].split('#').skip(1).any(|n| n.starts_with(|c: char| c.is_ascii_digit())))
         .map(|row| (row[0].clone(), row[1].clone()))
         .collect()
-}
-
-fn rule_line(rule: &RuleDefinition, found: &BTreeSet<Place>, labels: &BTreeMap<Place, String>) -> String {
-    let places: Vec<&Place> = found.iter().filter(|place| place.0 == rule.id()).collect();
-    let count = |label: &str| places.iter().filter(|place| labels.get(**place).is_some_and(|l| l == label)).count();
-    let [tp, fp, un] = LABELS.map(count);
-    format!("{} | findings {} | labelled {} | tp {tp} | fp {fp} | un {un}", rule.id(), places.len(), tp + fp + un)
 }
 
 /// The files of one corpus that no analysis reached: a unit-wide error or a syntax finding.
@@ -220,6 +209,13 @@ fn the_corpora_give_the_committed_report() {
         .chain(&project)
         .map(|f| (f.rule_id().to_owned(), format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0))))
         .collect();
+    let low: BTreeSet<Place> = result
+        .findings()
+        .iter()
+        .chain(&project)
+        .filter(|f| f.certainty() == Certainty::Low)
+        .map(|f| (f.rule_id().to_owned(), format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0))))
+        .collect();
     let failed: BTreeSet<String> = result
         .execution_errors()
         .iter()
@@ -245,7 +241,7 @@ fn the_corpora_give_the_committed_report() {
         .collect();
     report.push(format!("rules {} | not run (need type facts) {} | findings {}", rules.len(), not_run.len(), found.len()));
     report.extend(rules.iter().map(|rule| {
-        if not_run.contains(rule.id()) { format!("{} | not run", rule.id()) } else { rule_line(rule, &found, &labels) }
+        if not_run.contains(rule.id()) { format!("{} | not run", rule.id()) } else { rule_line(rule, &found, &low, &labels) }
     }));
     let committed: Vec<String> =
         benchmark("java-corpus-report.txt").lines().filter(|line| !line.starts_with('#')).map(str::to_owned).collect();
@@ -258,30 +254,12 @@ fn the_corpora_give_the_committed_report() {
         .map(|ours| format!("ours {ours} | committed {}", theirs.get(&key(ours)).map_or("-", |line| line.as_str())))
         .collect();
     differing.iter().for_each(|line| eprintln!("  differs: {line}"));
-    let without_finding: Vec<&Place> = labels.keys().filter(|place| !found.contains(*place)).collect();
-    let security: BTreeSet<&str> =
-        rules.iter().filter(|rule| rule.category() == "security").map(RuleDefinition::id).collect();
     // A finding of another rule in a differential project needs no label: its report shows a human the change.
-    let sampled: Vec<&Place> = found
-        .iter()
-        .filter(|place| {
-            security.contains(place.0.as_str()) || !DIFFERENTIAL.iter().any(|project| place.1.starts_with(&format!("{project}/")))
-        })
-        .collect();
-    let under_labelled: Vec<&str> = rules
-        .iter()
-        .map(RuleDefinition::id)
-        .filter(|id| {
-            let labelled = labels.keys().filter(|place| place.0 == *id).count();
-            labelled < SAMPLE.min(sampled.iter().filter(|place| place.0 == *id).count())
-        })
-        .collect();
-    let listed = approximated();
-    let unlisted: Vec<&Place> =
-        found.iter().filter(|place| labels.get(*place).is_some_and(|l| l == "fp") && !listed.contains(*place)).collect();
+    let unmet = label_problems(&rules, &found, &low, &labels, &approximated(), |place| {
+        rules.iter().any(|rule| rule.id() == place.0 && rule.category() == SECURITY)
+            || !DIFFERENTIAL.iter().any(|project| place.1.starts_with(&format!("{project}/")))
+    });
     assert!(failed.is_empty(), "files left without analysis: {failed:?}");
-    assert!(without_finding.is_empty(), "labels without a finding: {without_finding:?}");
-    assert!(under_labelled.is_empty(), "rules with too few labels: {under_labelled:?}");
-    assert!(unlisted.is_empty(), "false positives without an approximation with a reason and an open issue: {unlisted:?}");
+    assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");
     assert!(differing.is_empty() && report.len() == committed.len(), "{} report lines differ: {differing:?}", differing.len());
 }

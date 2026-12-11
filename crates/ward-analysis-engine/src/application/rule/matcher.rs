@@ -149,6 +149,13 @@ impl CompiledRule for CheckedRule {
         })
     }
 
+    fn unresolved_message(&self) -> String {
+        RuleBody::parse(self.definition.body())
+            .ok()
+            .and_then(|body| body.string("message").ok().flatten())
+            .map_or_else(|| self.definition.id().to_owned(), |text| text.replace("{value}", "?"))
+    }
+
     fn matches_viewed(
         &self,
         root: &SyntaxNode,

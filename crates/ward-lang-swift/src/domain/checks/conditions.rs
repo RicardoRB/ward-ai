@@ -177,10 +177,18 @@ pub fn blanket_disable_command(root: &SyntaxNode) -> Vec<Span> {
             continue;
         }
         let disable = captures.text(1) == "disable";
-        let (rules_start, _) = captures.range(4).unwrap_or((text.len(), text.len()));
-        for (start, end) in identifier.find_all(&text[rules_start..]) {
-            let rule = text[rules_start + start..rules_start + end].to_owned();
-            let index = text[..rules_start + start].encode_utf16().count();
+        // the offsets of the regex are code points, not bytes
+        let chars: Vec<char> = text.chars().collect();
+        let (rules_start, _) = captures.range(4).unwrap_or((chars.len(), chars.len()));
+        let tail: String = chars[rules_start..].iter().collect();
+        for (start, end) in identifier.find_all(&tail) {
+            let rule: String = chars[rules_start + start..rules_start + end]
+                .iter()
+                .collect();
+            let index: usize = chars[..rules_start + start]
+                .iter()
+                .map(|c| c.len_utf16())
+                .sum();
             let span = written(comment.span, index);
             if disable {
                 if disabled.contains_key(&rule) {

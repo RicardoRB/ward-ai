@@ -1,5 +1,5 @@
 //! The engine around the checks: skipped rules, failures, project rules, suppressions, threads.
-use super::common::{FixedFrontend, branch, forbidden, leaf, support, unit};
+use super::common::{FixedFrontend, MemoryCache, branch, forbidden, leaf, support, unit};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -12,13 +12,15 @@ use ward_analysis_api::domain::port::{
     SuppressionDeclared,
     WorkLimit,
 };
+use ward_analysis_api::domain::ir::Certainty;
+use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::application::rule::{
     BodyError, BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, DeclarativeRuleMatcher,
-    RuleEngine,
+    FixtureTypeFacts, RuleEngine, StageInputs,
 };
 use ward_analysis_engine::domain::check::{ProjectCheck, RuleCheck};
 use ward_analysis_engine::domain::rule::{
-    CompiledRule, ProjectFiles, ProjectMatch, RuleCapability, RuleDefinition, RuleExecutionError,
+    CompiledRule, FactNeed, ProjectFiles, ProjectMatch, RuleCapability, RuleDefinition, RuleExecutionError,
     RuleMatch, RuleMatcher,
 };
 
@@ -181,6 +183,27 @@ impl RuleCheck for FirstToken {
     }
 }
 
+/// Reports a name whose type the facts know, as a rule that reads types does; with no fact it is silent.
+struct ReadsType;
+
+impl RuleCheck for ReadsType {
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn needs(&self) -> FactNeed {
+        FactNeed::of(&["NAME"], &[FactKind::Type])
+    }
+
+    fn matches_typed(&self, root: &SyntaxNode, _unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+        root.children
+            .iter()
+            .filter(|node| node.kind == "NAME" && types.type_of(&node.span).is_some())
+            .map(|node| RuleMatch::at(node.span, "known"))
+            .collect()
+    }
+}
+
 struct Provider;
 
 impl CheckProvider for Provider {
@@ -197,6 +220,10 @@ impl CheckProvider for Provider {
             (
                 "manifests".to_owned(),
                 CheckFactory::new(|_| Ok(BuiltCheck::Project(Box::new(Manifests)))),
+            ),
+            (
+                "reads-type".to_owned(),
+                CheckFactory::new(|_| Ok(BuiltCheck::Unit(Box::new(ReadsType)))),
             ),
             (
                 "first-token".to_owned(),
@@ -440,4 +467,108 @@ fn a_frontend_the_run_does_not_know_leaves_the_unit_alone() {
     assert_eq!(result.not_run().len(), 1);
     assert_eq!(frontend.parses(), 0);
     let _ = frontend as Arc<dyn LanguageFrontend>;
+}
+
+/// #992: the project-wide stage reads its findings from the cache when nothing it reads changed.
+#[test]
+fn a_cached_project_stage_parses_nothing_and_an_edit_runs_it_again() {
+    let frontend = frontend(&["a.py", "b.py"]);
+    let rules = [rule_of(
+        "ward:python/fact",
+        Python,
+        RuleCapability::Syntax,
+        "check = \"project-fact\"",
+    )];
+    let units = [unit("a.py", Python, "x"), unit("b.py", Python, "x")];
+    let supports = [support(Python, &frontend)];
+    let engine = provider_engine();
+    let cache = MemoryCache::default();
+    let stage = |units: &[SourceUnit], extra: &str| {
+        engine.cached_stage(&cache, ("0.13.0", "project"), &[&rules], units, extra, || {
+            (engine.run_project(units, &supports, &rules), Vec::new())
+        })
+    };
+    let (cold, _, hit) = stage(&units, "");
+    assert!(!hit && !cold.is_empty());
+    let parsed = frontend.parses();
+    assert!(parsed > 0, "the cold stage parses the files");
+    let (warm, _, hit) = stage(&units, "");
+    assert!(hit, "the unchanged stage is read from the cache");
+    assert_eq!(warm, cold, "the cached findings equal the cold ones");
+    assert_eq!(frontend.parses(), parsed, "a cached stage parses nothing");
+    let edited = [unit("a.py", Python, "x "), unit("b.py", Python, "x")];
+    assert!(!stage(&edited, "").2, "an edited file runs the stage again");
+    assert!(!stage(&units, "manifest").2, "a changed manifest runs it again");
+    assert!(stage(&units, "").2, "the first inputs are still cached");
+}
+
+/// #992: each language's project rules are cached on their own, so an edit to a Python file runs
+/// no parse over the Java files.
+#[test]
+fn an_edit_to_one_language_leaves_the_cached_project_rules_of_another_untouched() {
+    let python = frontend(&["a.py"]);
+    let java = frontend(&["A.java"]);
+    let rule = |id: &str, language| rule_of(id, language, RuleCapability::Syntax, "check = \"project-fact\"");
+    let rules = [rule("ward:python/fact", Python), rule("ward:java/fact", Java)];
+    let supports = [support(Python, &python), support(Java, &java)];
+    let engine = provider_engine();
+    let cache = MemoryCache::default();
+    let run = |units: &[SourceUnit]| {
+        let inputs = StageInputs { cache: &cache, version: "0.13.0", extra: "", units, frontends: &supports };
+        engine.run_project_cached(&inputs, &rules, &ProjectFiles::empty())
+    };
+    let units = [unit("a.py", Python, "x"), unit("A.java", Java, "x")];
+    let cold = run(&units);
+    assert_eq!(cold.len(), 2);
+    let (python_parses, java_parses) = (python.parses(), java.parses());
+    assert!(python_parses > 0 && java_parses > 0);
+    assert_eq!(run(&units), cold, "the cached run equals the cold one");
+    assert_eq!((python.parses(), java.parses()), (python_parses, java_parses), "nothing is parsed when nothing changed");
+    let edited = [unit("a.py", Python, "x "), unit("A.java", Java, "x")];
+    assert_eq!(run(&edited).len(), 2);
+    assert!(python.parses() > python_parses, "the edited language runs again");
+    assert_eq!(java.parses(), java_parses, "the untouched language parses nothing");
+}
+
+/// The findings of the `reads-type` rule on `x` (line 1, column 1), with `facts` as the facts of the
+/// frontend, if any.
+fn type_reading_run(facts: Option<&str>) -> Vec<(Certainty, usize, usize)> {
+    let frontend = frontend(&["a.py"]);
+    let rule = rule_of(
+        "ward:python/reads-type",
+        Python,
+        RuleCapability::Types,
+        "check = \"reads-type\"\nmessage = \"the type of {value} is wrong\"\n",
+    );
+    let mut support = support(Python, &frontend);
+    if let Some(json) = facts {
+        support = support.with_type_facts(Arc::new(FixtureTypeFacts::parse(json).expect("facts")));
+    }
+    let result = provider_engine().run(&[unit("a.py", Python, "x")], &[support], &[rule]);
+    assert!(result.not_run().is_empty() && result.execution_errors().is_empty());
+    result
+        .findings()
+        .iter()
+        .map(|finding| (finding.certainty(), finding.line().unwrap_or(0), finding.column().unwrap_or(0)))
+        .collect()
+}
+
+#[test]
+fn a_types_rule_on_a_frontend_with_no_type_facts_runs_and_reports_low() {
+    assert_eq!(type_reading_run(None), [(Certainty::Low, 1, 1)]);
+}
+
+#[test]
+fn a_types_rule_with_an_empty_fact_set_reports_low() {
+    assert_eq!(type_reading_run(Some("{}")), [(Certainty::Low, 1, 1)]);
+}
+
+#[test]
+fn a_types_rule_reports_high_where_the_type_is_known() {
+    assert_eq!(type_reading_run(Some(r#"{"1:1": {"type": {"name": "int"}}}"#)), [(Certainty::High, 1, 1)]);
+}
+
+#[test]
+fn a_types_rule_stays_silent_where_a_resolver_answered_other_spans_only() {
+    assert!(type_reading_run(Some(r#"{"9:9": {"type": {"name": "int"}}}"#)).is_empty());
 }

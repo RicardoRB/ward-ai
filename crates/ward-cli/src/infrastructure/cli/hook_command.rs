@@ -265,7 +265,7 @@ fn failure_text(report: &CheckReport) -> String {
 fn record(result: &GateResult) -> String {
     let optional = |value: Option<&str>| value.map_or_else(|| "null".to_owned(), str::to_owned);
     let number = |value: Option<u32>| value.map_or_else(|| "null".to_owned(), |n| n.to_string());
-    let findings: Vec<String> = result.findings.items().iter().map(|finding| {
+    let findings: Vec<String> = result.findings.confident().map(|finding| {
         format!(
             "Finding[gateId={}, tool={}, ruleId={}, severity={}, message={}, file={}, line={}, column={}, helpUri={}, path=[{}], confidence={}, assumptions=[{}]]",
             result.name,
@@ -278,7 +278,7 @@ fn record(result: &GateResult) -> String {
             number(finding.column),
             optional(finding.help_uri.as_deref()),
             finding.path.iter().map(|step| format!("FindingStep[file={}, line={}, column={}, message={}]", step.file, step.line, step.column, step.message)).collect::<Vec<_>>().join(", "),
-            optional(finding.confidence.as_deref()),
+            optional(finding.flow_confidence.as_deref()),
             finding.assumptions.join(", "),
         )
     }).collect();
@@ -301,7 +301,7 @@ fn record(result: &GateResult) -> String {
         number(result.errors),
         number(result.warnings),
         findings.join(", "),
-        result.findings.items().len(),
+        result.findings.confident().count(),
         result.findings.limit(),
         result.prerequisite.as_ref().map_or_else(|| "null".to_owned(), |missing| format!("GatePrerequisite[kind=EXECUTABLE, executable={}, required=null, detected=null, remediation={}]", missing.executable, missing.remediation)),
         result.sections.iter().map(|section| format!("GateSection[name={}, errors={}, warnings={}]", section.name, section.errors, section.warnings)).collect::<Vec<_>>().join(", "),
@@ -342,6 +342,29 @@ fn bounded(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_failure_record_an_agent_reads_leaves_low_confidence_findings_out() {
+        use crate::domain::finding::{Certainty, Finding, FindingSeverity, GateFindings};
+        let finding = |rule: &str, certainty| Finding {
+            tool: "ward".to_owned(),
+            rule_id: rule.to_owned(),
+            severity: FindingSeverity::Error,
+            message: "m".to_owned(),
+            file: Some("a.py".to_owned()),
+            line: Some(1),
+            column: Some(1),
+            help_uri: None,
+            path: Vec::new(),
+            flow_confidence: None,
+            assumptions: Vec::new(),
+            certainty,
+        };
+        let items = vec![finding("ward:x/sure", Certainty::High), finding("ward:x/guess", Certainty::Low)];
+        let result = GateResult { findings: GateFindings::of(items), ..GateResult::new("ward", GateStatus::Failed) };
+        let text = record(&result);
+        assert!(text.contains("ruleId=ward:x/sure") && !text.contains("ward:x/guess") && text.contains("total=1"), "{text}");
+    }
 
     #[test]
     fn durations_print_like_java() {

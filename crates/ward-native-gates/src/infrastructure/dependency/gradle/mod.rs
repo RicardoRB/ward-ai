@@ -8,4 +8,5 @@ mod modules;
 mod tool;
 mod tsv;
 
+pub use lock_source::GradleLockfileOnly;
 pub use tool::GradleDependencySource;

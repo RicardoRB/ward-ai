@@ -147,12 +147,14 @@ checkstyle = ["JavadocThrowsOrder"]
 
 [[rule]]
 name = "javadoc-type"
+not-applicable = { python = "Javadoc tags and structure on a type declaration, which Python docstrings do not have" }
 category = "docs"
 presets = ["strict"]
 checkstyle = ["JavadocType"]
 
 [[rule]]
 name = "javadoc-variable"
+not-applicable = { python = "Javadoc comments on field declarations, which Python has no doc comment form for" }
 category = "docs"
 presets = ["strict"]
 checkstyle = ["JavadocVariable"]
@@ -180,6 +182,7 @@ checkstyle = ["MissingJavadocType"]
 
 [[rule]]
 name = "non-empty-atclause-description"
+not-applicable = { python = "Javadoc at-clauses, which Python docstrings do not have" }
 checkstyle = ["NonEmptyAtclauseDescription"]
 
 [[rule]]

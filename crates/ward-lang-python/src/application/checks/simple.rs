@@ -103,6 +103,33 @@ const CHECKS: &[(&str, Find)] = &[
         "redefined-slots-in-subclass",
         c::redefined_slots_in_subclass,
     ),
+    ("assert-print-message", c::assert_print_message),
+    ("composite-assertion", c::composite_assertion),
+    ("assert-always-false", c::assert_always_false),
+    ("assignment-in-assert", c::assignment_in_assert),
+    ("collapsible-else-if", c::collapsible_else_if),
+    ("super-with-parameters", c::super_with_parameters),
+    ("printf-string-formatting", c::printf_string_formatting),
+    (
+        "collection-literal-concatenation",
+        c::collection_literal_concatenation,
+    ),
+    (
+        "boolean-positional-value-in-call",
+        c::boolean_positional_value_in_call,
+    ),
+    (
+        "boolean-default-value-positional-argument",
+        c::boolean_default_value_positional_argument,
+    ),
+    (
+        "boolean-type-hint-positional-argument",
+        c::boolean_type_hint_positional_argument,
+    ),
+    ("builtin-variable-shadowing", c::builtin_variable_shadowing),
+    ("builtin-argument-shadowing", c::builtin_argument_shadowing),
+    ("bad-dunder-method-name", c::bad_dunder_method_name),
+    ("any-eq-ne-annotation", c::any_eq_ne_annotation),
 ];
 
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
