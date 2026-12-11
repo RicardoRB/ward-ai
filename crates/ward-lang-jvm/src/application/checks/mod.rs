@@ -14,6 +14,7 @@ mod numeric;
 mod serial_types;
 mod singles;
 mod statements;
+mod style;
 mod targets;
 pub mod taint;
 mod typed;
@@ -49,6 +50,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(numeric::checks());
         all.extend(api::checks());
         all.extend(misc::checks());
+        all.extend(style::checks());
         all.extend(modifiers::checks());
         all
     }

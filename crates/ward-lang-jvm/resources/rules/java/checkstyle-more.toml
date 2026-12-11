@@ -1,0 +1,265 @@
+# Checkstyle rows of the coding and misc groups that are decided by the shape of one file's syntax
+# tree: constructors, redundant semicolons, switch labels, assignments inside expressions, patterns,
+# unused names, number literal case and the main method. They are in the strict preset, as their
+# rows are. None of them matches the text of the code: they read node kinds, operators and names.
+
+[[rules]]
+id = "ward:java/exception-throw-should-use-context"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "throw-without-context"
+message = "exception is thrown without a message or a cause; give the constructor the context of the failure"
+'''
+
+[[rules]]
+id = "ward:java/no-cause-get-message-in-exception-constructor"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "cause-message-in-constructor"
+message = "the message of the caught exception is passed on without the exception; pass the exception as the cause"
+'''
+
+[[rules]]
+id = "ward:java/final-pattern-variable"
+language = "java"
+min-java-release = 16
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "unfinal-pattern-variable"
+message = "pattern variable is not declared final"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-semicolon-after-outer-type-declaration"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["';'"]
+parent = ["compilationunit"]
+message = "semicolon after a top-level type declaration is unnecessary"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-semicolon-after-type-member-declaration"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration>';'", "interfaceBodyDeclaration>';'"]
+message = "semicolon after a member declaration is unnecessary"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-semicolon-in-enumeration"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "enum-semicolon-only"
+message = "semicolon after the last enum constant is unnecessary, as the enum has no members after it"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-semicolon-in-try-with-resources"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["resourceSpecification>';'"]
+message = "semicolon after the last resource is unnecessary"
+'''
+
+[[rules]]
+id = "ward:java/default-comes-last"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "default-label-not-last"
+message = "the default label is not the last label of the switch; move it to the end"
+'''
+
+[[rules]]
+id = "ward:java/inner-assignment"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "inner-assignment"
+message = "assignment inside a larger expression; move it to its own statement"
+'''
+
+[[rules]]
+id = "ward:java/missing-ctor"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "required-node"
+kinds = ["classDeclaration"]
+not-modifiers = ["abstract"]
+descendant = ["constructorDeclaration"]
+skip = ["classDeclaration", "interfaceDeclaration", "enumDeclaration", "recordDeclaration"]
+message = "class declares no constructor and relies on the default one"
+'''
+
+[[rules]]
+id = "ward:java/uncommented-main"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "main-method"
+message = "main method is left in the code; remove it before release"
+'''
+
+[[rules]]
+id = "ward:java/hex-literal-case"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "text-pattern"
+target = "strings"
+kinds = ["HEX_LITERAL"]
+pattern = "^0[xX][0-9A-Fa-f_]*[a-f]"
+message = "hexadecimal literal {value} has lowercase digits; write the digits in uppercase"
+'''
+
+[[rules]]
+id = "ward:java/numerical-prefixes-infixes-suffixes-character-case"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "text-pattern"
+target = "strings"
+kinds = ["DECIMAL_LITERAL", "OCT_LITERAL", "HEX_LITERAL", "BINARY_LITERAL", "FLOAT_LITERAL", "HEX_FLOAT_LITERAL"]
+pattern = "^0[XB]|^(?!0[xX])[0-9][0-9_.]*E|^(?!0[xX])[0-9._eE+\\-]+[LFD]$|^0[xX][0-9a-fA-F_]*L$|^0[bB][01_]*L$|^0[xX][0-9a-fA-F_.]*P"
+message = "number literal {value} has an uppercase prefix, exponent or suffix; write them in lowercase"
+'''
+
+[[rules]]
+id = "ward:java/no-code-in-file"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "required-node"
+kinds = ["compilationunit", "compactCompilationUnit"]
+child = ["typeDeclaration", "packageDeclaration", "importDeclaration", "moduleDeclaration", "classBodyDeclaration"]
+message = "file holds no code, only comments or nothing"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-null-check-with-instance-of"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "redundant-null-check"
+message = "null check is redundant: instanceof is false for null"
+'''
+
+[[rules]]
+id = "ward:java/expression-over-block-lambda"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "block-lambda-return"
+message = "lambda body is a block with one return; write the expression as the body"
+'''
+
+[[rules]]
+id = "ward:java/unused-catch-parameter-should-be-unnamed"
+language = "java"
+min-java-release = 22
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "unused-catch-parameter"
+message = "catch parameter is never used; name it _"
+'''
+
+[[rules]]
+id = "ward:java/unused-try-resource-should-be-unnamed"
+language = "java"
+min-java-release = 22
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "unused-try-resource"
+message = "try resource is never used; name it _"
+'''
+
+[[rules]]
+id = "ward:java/unused-lambda-parameter-should-be-unnamed"
+language = "java"
+min-java-release = 22
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "unused-lambda-parameter"
+message = "lambda parameter is never used; name it _"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-type-arguments-with-record-pattern"
+language = "java"
+min-java-release = 21
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "record-pattern-type-arguments"
+message = "record pattern spells out type arguments that the compiler infers; remove them"
+'''
