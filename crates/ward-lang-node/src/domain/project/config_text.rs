@@ -62,6 +62,11 @@ pub fn add_tsconfig(text: &str, implied: &mut BTreeSet<String>) {
     if let Some(source) = first_group(&JSX_IMPORT_SOURCE, text) {
         add_packages(&[source], implied);
     }
+    add_tsconfig_types(text, implied);
+}
+
+/// Adds the packages whose types a tsconfig `types` list loads.
+pub fn add_tsconfig_types(text: &str, implied: &mut BTreeSet<String>) {
     if let Some(list) = first_group(&TYPES, text) {
         add_types(&all_matches(&QUOTED, &list), implied);
     }
@@ -100,7 +105,7 @@ pub fn add_angular(text: &str, implied: &mut BTreeSet<String>) {
     implied.extend(all_matches(&BUILDER, text).iter().map(|b| package_of(b)));
 }
 
-fn add_packages(specifiers: &[String], implied: &mut BTreeSet<String>) {
+pub(super) fn add_packages(specifiers: &[String], implied: &mut BTreeSet<String>) {
     implied.extend(
         specifiers
             .iter()

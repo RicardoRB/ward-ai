@@ -30,7 +30,11 @@ pub fn entry_paths(files: &ProjectFiles, paths: &BTreeSet<String>) -> BTreeSet<S
     let mut entries = conventional_entries(paths);
     entries.extend(index_html_entries(files, paths));
     let manifests = by_directory(files);
-    let commands = tool_commands::of(files, manifests.values());
+    let mut commands = tool_commands::of(files, manifests.values());
+    commands.extend(tool_commands::workflow_commands(files));
+    let mut seeds = commands.clone();
+    seeds.extend(tool_commands::documented(files));
+    commands.extend(tool_commands::shell_commands(&seeds, files));
     entries.extend(tool_commands::sources(&commands, paths));
     entries.extend(tool_commands::documented_sources(files, paths));
     entries.extend(tool_commands::compiled_sources(&commands, files, paths));

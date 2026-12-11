@@ -77,10 +77,16 @@ pub fn is_wanted(patterns: &BTreeSet<String>, relative: &str) -> bool {
     })
 }
 
-/// Whether a folder, hidden or not, holds files that a path pattern wants, so a walk enters it.
+/// Whether a folder, hidden or not, holds files that a path pattern wants, so a walk enters it: the
+/// folder names the leading folders of the pattern, a `*` folder of the pattern matching any one.
 #[must_use]
 pub fn leads_to_wanted(patterns: &BTreeSet<String>, folder: &str) -> bool {
-    patterns.iter().any(|pattern| pattern.starts_with(&format!("{folder}/")))
+    let names: Vec<&str> = folder.split('/').collect();
+    patterns.iter().any(|pattern| {
+        let parts: Vec<&str> = pattern.split('/').collect();
+        parts.len() > names.len()
+            && names.iter().zip(&parts).all(|(name, part)| glob_matches(part, name, true))
+    })
 }
 
 fn glob_matches(pattern: &str, text: &str, within_folder: bool) -> bool {
@@ -125,6 +131,10 @@ mod tests {
         assert!(!is_wanted(&patterns, "docs/.github/workflows/ci.yml"));
         assert!(is_wanted(&patterns, ".husky/pre-commit") && !is_wanted(&patterns, ".husky/_/h"));
         assert!(leads_to_wanted(&patterns, ".github") && leads_to_wanted(&patterns, ".github/workflows"));
+        let actions: BTreeSet<String> = [".github/actions/*/action.yml"].map(str::to_owned).into();
+        assert!(leads_to_wanted(&actions, ".github/actions/setup"));
+        assert!(is_wanted(&actions, ".github/actions/setup/action.yml"));
+        assert!(!leads_to_wanted(&actions, ".github/actions/setup/deep") && !leads_to_wanted(&actions, "src"));
         assert!(!leads_to_wanted(&patterns, ".vscode"));
     }
 }

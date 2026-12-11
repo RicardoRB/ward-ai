@@ -1,6 +1,8 @@
 //! The globals of a JavaScript runtime that the project configs declare for the files under them:
 //! a Deno config (`deno.json`, or a config whose `lib` holds `deno.ns`) declares `Deno`, and a
-//! `tsconfig` whose `types` hold the Bun type package declares `Bun`. The nearest folder up the
+//! `tsconfig` whose `types` hold the Bun type package declares `Bun`. A `tsconfig` whose `types`
+//! hold the Cloudflare Workers type package, or a `package.json` that depends on it, declares
+//! `WebSocketPair` and `HTMLRewriter`. The nearest folder up the
 //! path that declares any runtime decides, so the files of a project with no such config still
 //! report the name.
 
@@ -11,6 +13,9 @@ use std::collections::{BTreeMap, BTreeSet};
 const DENO: &str = "Deno";
 const BUN: &str = "Bun";
 const BUN_TYPES: [&str; 3] = ["bun", "bun-types", "@types/bun"];
+const WORKERS_TYPES: &str = "@cloudflare/workers-types";
+/// The globals the Cloudflare Workers runtime API documentation lists outside the web standards.
+const WORKERS: [&str; 2] = ["HTMLRewriter", "WebSocketPair"];
 
 /// The runtime globals each folder declares, by project-relative folder (`""` is the root).
 #[derive(Clone, Debug, Default)]
@@ -65,6 +70,9 @@ fn declared(name: &str, text: &str) -> BTreeSet<&'static str> {
     let readable = deno_config
         || (name.starts_with("tsconfig") || name.starts_with("deno.")) && name.ends_with(".json");
     let mut names = BTreeSet::new();
+    if name == "package.json" {
+        return workers_dependency(text).into_iter().flatten().collect();
+    }
     if deno_config {
         names.insert(DENO);
     }
@@ -78,7 +86,23 @@ fn declared(name: &str, text: &str) -> BTreeSet<&'static str> {
     if strings(options, "types").iter().any(|ty| BUN_TYPES.contains(&ty.as_str())) {
         names.insert(BUN);
     }
+    if strings(options, "types").iter().any(|ty| is_workers_types(ty)) {
+        names.extend(WORKERS);
+    }
     names
+}
+
+fn is_workers_types(name: &str) -> bool {
+    name == WORKERS_TYPES || name.strip_prefix(WORKERS_TYPES).is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// The Workers globals when the manifest depends on the Workers type package.
+fn workers_dependency(text: &str) -> Option<[&'static str; 2]> {
+    let config = tsconfig_text::parse(text)?;
+    ["dependencies", "devDependencies"]
+        .iter()
+        .any(|section| config.entries(section).iter().any(|member| member.key == WORKERS_TYPES))
+        .then_some(WORKERS)
 }
 
 fn strings(options: &[Member], key: &str) -> Vec<String> {
@@ -115,5 +139,20 @@ mod tests {
         assert_eq!(globals.of("deno/web/x/a.ts"), BTreeSet::from(["Deno"]));
         assert!(globals.of("node/src/a.ts").is_empty());
         assert!(globals.of("a.ts").is_empty());
+    }
+
+    #[test]
+    fn the_workers_type_package_declares_the_workers_globals_for_the_files_under_it() {
+        let globals = RuntimeGlobals::read(&files(&[
+            ("a/tsconfig.json", r#"{ "compilerOptions": { "types": ["@cloudflare/workers-types/2023-07-01"] } }"#),
+            ("b/package.json", r#"{ "devDependencies": { "@cloudflare/workers-types": "^4" } }"#),
+            ("c/package.json", r#"{ "dependencies": { "hono": "^4" } }"#),
+            ("d/tsconfig.json", r#"{ "compilerOptions": { "types": ["@cloudflare/workers-types-extra"] } }"#),
+        ]));
+        let expected = BTreeSet::from(["HTMLRewriter", "WebSocketPair"]);
+        assert_eq!(globals.of("a/src/x.ts"), expected);
+        assert_eq!(globals.of("b/src/x.ts"), expected);
+        assert!(globals.of("c/src/x.ts").is_empty());
+        assert!(globals.of("d/src/x.ts").is_empty());
     }
 }

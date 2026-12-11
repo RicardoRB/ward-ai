@@ -1,0 +1,6 @@
+jobs:
+  build:
+    steps:
+      # node scripts/unused.ts
+      - run: node scripts/other.ts
+      - run: node generate.ts

@@ -46,20 +46,25 @@ const MOCHA: [&str; 20] = [
     "xspecify",
 ];
 
-const VITEST: [&str; 13] = [
+const VITEST: [&str; 18] = [
     "afterAll",
     "afterEach",
+    "assert",
     "assertType",
     "bench",
     "beforeAll",
     "beforeEach",
+    "chai",
     "describe",
     "expect",
     "expectTypeOf",
     "it",
+    "onTestFailed",
+    "onTestFinished",
     "suite",
     "test",
     "vi",
+    "vitest",
 ];
 
 const TEST_EXTENSIONS: [&str; 8] = ["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts"];
