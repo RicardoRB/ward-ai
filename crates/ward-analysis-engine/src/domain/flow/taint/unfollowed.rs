@@ -92,6 +92,10 @@ impl<'a> Unfollowed<'a> {
 
     /// The graph with each unfollowed call marked.
     pub(super) fn apply(&self, graph: &ControlFlowGraph) -> ControlFlowGraph {
+        // a graph with no call to mark is shared, not copied
+        if !graph.blocks().iter().flat_map(|block| block.sites.iter()).any(|site| self.is_unfollowed(site)) {
+            return graph.clone();
+        }
         let blocks: Vec<BasicBlock> = graph
             .blocks()
             .iter()
