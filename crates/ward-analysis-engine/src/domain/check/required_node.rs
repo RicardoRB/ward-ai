@@ -1,6 +1,6 @@
 //! Reports each selected node that lacks what a requirement asks for.
 use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
 use super::{NodeFilter, RuleCheck, Visit};
 use crate::domain::rule::RuleMatch;
 
@@ -91,6 +91,8 @@ pub struct RequiredNodeCheck {
     pub requirement: Requirement,
     /// The message.
     pub message: String,
+    /// How sure a finding is: low when the rule needs facts the syntax tree does not hold.
+    pub certainty: Certainty,
 }
 
 impl RuleCheck for RequiredNodeCheck {
@@ -99,7 +101,7 @@ impl RuleCheck for RequiredNodeCheck {
             .select(root, unit.path())
             .into_iter()
             .filter(|visit| !self.requirement.met(visit))
-            .map(|visit| RuleMatch::at(visit.node.span, self.message.clone()))
+            .map(|visit| RuleMatch::at(visit.node.span, self.message.clone()).with_certainty(self.certainty))
             .collect()
     }
 

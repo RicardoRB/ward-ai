@@ -172,6 +172,7 @@ shape = [
   "(singleExpression (singleExpression (identifierName (identifier Identifier/^(?!(Array|Boolean|Date|Error|Function|Number|Object|RegExp|String|Symbol|BigInt)$)[A-Z]/))) (arguments ..))",
   "(singleExpression (singleExpression (identifier Identifier/^(?!(Array|Boolean|Date|Error|Function|Number|Object|RegExp|String|Symbol|BigInt)$)[A-Z]/)) (arguments ..))",
 ]
+certainty = "low"
 message = "a constructor name starts with a capital letter, and only a constructor is called with new"
 '''
 

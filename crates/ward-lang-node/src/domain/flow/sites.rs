@@ -162,6 +162,9 @@ impl<'a> SiteWalk<'a> {
     }
 
     fn other(&mut self, node: &SyntaxNode, inner: &[&SyntaxNode]) {
+        if is_runtime_slot(inner) {
+            return;
+        }
         self.children(node);
         if is_ternary(node) {
             let site = plain_site(FlowSiteKind::Call, TEST, "", vec![inner[0].span], node.span);
@@ -342,4 +345,14 @@ impl<'a> SiteWalk<'a> {
 
 fn key_test(key: Span, whole: Span) -> FlowSite {
     plain_site(FlowSiteKind::Call, TEST, "", vec![key], whole)
+}
+
+/// Whether the expression reads `process.argv[0]` or `process.argv[1]`: the path of the node binary
+/// and of the running script, which the runtime sets and a caller does not choose.
+fn is_runtime_slot(inner: &[&SyntaxNode]) -> bool {
+    inner.len() == 4
+        && text(inner[1]) == "["
+        && text(inner[3]) == "]"
+        && text(inner[0]) == "process.argv"
+        && matches!(text(inner[2]).as_str(), "0" | "1")
 }
