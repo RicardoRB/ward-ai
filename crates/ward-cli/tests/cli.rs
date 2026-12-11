@@ -80,7 +80,18 @@ fn normalise(text: &str, root: &Path) -> String {
         result.push('0');
         rest = tail.trim_start_matches(|c: char| c.is_ascii_digit());
     }
-    result + rest
+    without_file_counts(&(result + rest))
+}
+
+/// The text without the file counts of the `ward` gate (#1199): the goldens are the 0.12.4 output,
+/// which has none, and the counts of a run depend on its cache (`agent.rs` tests them).
+fn without_file_counts(text: &str) -> String {
+    let patterns = [
+        r#",\s*"files":\{"analysed":\d+,"fromCache":\d+,"skipped":\d+,"skippedByReason":\{[^}]*\}\}"#,
+        r#"(?m)^[A-Za-z][^\n:]*: \d+ file\(s\) analysed[^\n]*\n"#,
+        r#", \d+ file\(s\) analysed, \d+ read from the cache(, \d+ skipped \([^)]*\))?"#,
+    ];
+    patterns.iter().fold(text.to_owned(), |text, pattern| regex::Regex::new(pattern).expect("pattern").replace_all(&text, "").into_owned())
 }
 
 /// The root as the test made it and as the binary prints it: Windows runners give the

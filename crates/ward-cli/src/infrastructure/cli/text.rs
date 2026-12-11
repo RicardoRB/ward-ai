@@ -2,7 +2,8 @@
 //! the output of every gate that did not pass.
 
 use crate::domain::finding::{Finding, FindingScope, GateSection};
-use crate::domain::gate::{CheckReport, GateResult, GateStatus, OutputVisibility};
+use crate::domain::gate::{CheckReport, GateResult, GateStatus, OutputVisibility, SkippedFile};
+use crate::domain::{minified, oversize};
 use crate::domain::finding::SeverityThreshold;
 use crate::domain::learning::LearningOutcome;
 use crate::domain::gate_definitions;
@@ -81,6 +82,11 @@ pub fn summary(report: &CheckReport, threshold: SeverityThreshold, show_low: boo
         report.status_name(),
         tally(report)
     );
+    for result in &report.results {
+        if let Some(files) = result.files {
+            text.push_str(&format!("{}: {}\n", gate_definitions::display_name(&result.name), files.describe(&result.skipped_files)));
+        }
+    }
     text.push_str(&scope_counts(report));
     if let Some(prompts) = learning.map(|outcome| &outcome.prompts).filter(|prompts| !prompts.is_empty()) {
         text.push_str("\nLearning\n");
@@ -135,13 +141,21 @@ fn suppressed(result: &GateResult) -> String {
 
 /// The files a gate left out, one per line with its reason.
 fn skipped(result: &GateResult) -> String {
-    let mut lines: Vec<String> = result.skipped_files.iter().take(SKIPPED_LISTED).map(|file| format!("• {} ({})\n", file.path, file.reason)).collect();
+    let mut lines: Vec<String> = result.skipped_files.iter().take(SKIPPED_LISTED).map(|file| format!("• {} ({})\n", file.path, why(file))).collect();
     if result.skipped_files.len() > SKIPPED_LISTED {
         lines.push(format!("• … {} more\n", result.skipped_files.len() - SKIPPED_LISTED));
     }
-    let example = result.skipped_files.first().map_or("<file>", |file| file.path.as_str());
-    let route = format!("To analyse one, name it: ward check --gate {} --path {example}\n", result.name);
+    let nameable = |reason: &str| reason == minified::MINIFIED || reason == minified::VENDORED;
+    let route = match result.skipped_files.iter().find(|file| nameable(file.reason)) {
+        Some(file) => format!("To analyse one, name it: ward check --gate {} --path {}\n", result.name, file.path),
+        None => String::new(),
+    };
     format!("\n{}: not analysed\n{}{route}", gate_definitions::display_name(&result.name), lines.concat())
+}
+
+/// The reason of a skipped file, with its size and the limit when it was left out for its size.
+fn why(file: &SkippedFile) -> String {
+    file.bytes.map_or_else(|| file.reason.to_owned(), |bytes| format!("{}: {}", file.reason, oversize::describe(bytes)))
 }
 
 fn tally(report: &CheckReport) -> String {
@@ -261,7 +275,7 @@ mod tests {
 
     #[test]
     fn a_long_list_of_skipped_files_is_cut() {
-        let files = (0..25).map(|i| crate::domain::gate::SkippedFile { path: format!("vendor/{i}.js"), reason: "vendored" }).collect();
+        let files = (0..25).map(|i| SkippedFile::new(&format!("vendor/{i}.js"), "vendored")).collect();
         let text = summary(&report(vec![GateResult { skipped_files: files, ..GateResult::new("ward", GateStatus::Passed) }]), SeverityThreshold::Warning, false, None);
         assert!(text.contains("• vendor/19.js (vendored)\n• … 5 more\n"), "{text}");
         assert!(!text.contains("vendor/20.js"), "{text}");
@@ -269,10 +283,15 @@ mod tests {
 
     #[test]
     fn the_summary_lists_the_files_a_gate_did_not_analyse() {
-        let skipped = vec![crate::domain::gate::SkippedFile { path: "dist/app.min.js".to_owned(), reason: "minified" }];
-        let passed = GateResult { skipped_files: skipped, ..GateResult::new("ward", GateStatus::Passed) };
+        let skipped = vec![SkippedFile::minified("dist/app.min.js"), SkippedFile::too_large("gen/Big.java", 5_000_000)];
+        let files = Some(crate::domain::gate::FileCounts { analysed: 3, from_cache: 4 });
+        let passed = GateResult { skipped_files: skipped, files, ..GateResult::new("ward", GateStatus::Passed) };
         let text = summary(&report(vec![passed]), SeverityThreshold::Warning, false, None);
-        assert!(text.ends_with(": not analysed\n• dist/app.min.js (minified)\nTo analyse one, name it: ward check --gate ward --path dist/app.min.js\n"), "{text}");
+        assert!(text.contains("\nward: 3 file(s) analysed, 4 read from the cache, 2 skipped (1 minified, 1 over the size limit)\n"), "{text}");
+        assert!(
+            text.ends_with(": not analysed\n• dist/app.min.js (minified)\n• gen/Big.java (too-large: 5000000 bytes, over the limit of 1048576 bytes)\nTo analyse one, name it: ward check --gate ward --path dist/app.min.js\n"),
+            "{text}"
+        );
     }
 
     fn finding(severity: FindingSeverity, file: Option<&str>, line: Option<u32>, column: Option<u32>) -> Finding {

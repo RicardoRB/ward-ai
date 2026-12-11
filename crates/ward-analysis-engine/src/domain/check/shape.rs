@@ -10,7 +10,7 @@
 //!         | "(|" shape+ ")"          one of the shapes
 //!         | "(^" shape ")"           the node or a node below it has the shape
 //! item    = ".." | node | atom       ".." stands for any number of children
-//! atom    = ["$" name] ( "_" | "@chain" | "#" names | kinds ["/" regex "/"] )
+//! atom    = ["$" ["\""] name] ( "_" | "@chain" | "#" names | kinds ["/" regex "/"] )
 //! kinds   = kind ("|" kind)*         a node kind; a token kind is quoted, as in '=='
 //! ```
 //!
@@ -27,12 +27,14 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The token kinds a `@chain` may hold besides `'.'`.
-const CHAIN_KINDS: [&str; 5] = [
+const CHAIN_KINDS: [&str; 7] = [
     "NON_KEYWORD_IDENTIFIER",
     "RAW_IDENTIFIER",
     "IDENTIFIER",
     "INTEGER_LITERAL",
     "'self'",
+    "Identifier",
+    "'init'",
 ];
 
 /// A parsed shape.
@@ -42,9 +44,17 @@ pub struct Shape(Pattern);
 #[derive(Debug, Clone)]
 enum Pattern {
     Node { kinds: Vec<String>, items: Vec<Item> },
-    Leaf { capture: Option<String>, test: Test },
+    Leaf { capture: Option<Capture>, test: Test },
     Alternatives(Vec<Pattern>),
     Within(Box<Pattern>),
+}
+
+/// A `$name` or `$"name` capture; the second form binds the value of a string literal without its
+/// quotes, or of a template reference without its `$`, so `$"a` repeated meets `a`, `"a"` and `$a`.
+#[derive(Debug, Clone)]
+struct Capture {
+    name: String,
+    unquote: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -187,11 +197,15 @@ impl Parser {
     fn leaf(&mut self) -> Result<Pattern, String> {
         let capture = if self.peek() == Some('$') {
             self.at += 1;
+            let unquote = self.peek() == Some('"');
+            if unquote {
+                self.at += 1;
+            }
             let name = self.take_while(|c| c.is_ascii_alphanumeric() || c == '_');
             if name.is_empty() {
                 return Err("a shape capture '$' needs a name".to_owned());
             }
-            Some(name)
+            Some(Capture { name, unquote })
         } else {
             None
         };
@@ -325,7 +339,7 @@ impl Pattern {
                 })
             }
             Self::Leaf { capture, test } => {
-                test.holds(node) && bind(capture.as_deref(), node, captures)
+                test.holds(node) && bind(capture.as_ref(), node, captures)
             }
             Self::Alternatives(shapes) => shapes
                 .iter()
@@ -342,13 +356,22 @@ fn within(shape: &Pattern, node: &SyntaxNode, captures: &mut Captures) -> bool {
             .any(|child| within(shape, child, captures))
 }
 
-fn bind(name: Option<&str>, node: &SyntaxNode, captures: &mut Captures) -> bool {
-    let Some(name) = name else { return true };
-    let text = spaced_text(node);
+/// A string literal without its quotes, or a template reference without its `$`; any other text as it is.
+fn plain(text: &str) -> String {
+    let unquoted = text.strip_prefix('"').and_then(|rest| rest.strip_suffix('"'));
+    unquoted.or_else(|| text.strip_prefix('$')).unwrap_or(text).to_owned()
+}
+
+fn bind(capture: Option<&Capture>, node: &SyntaxNode, captures: &mut Captures) -> bool {
+    let Some(Capture { name, unquote }) = capture else { return true };
+    let mut text = spaced_text(node);
+    if *unquote {
+        text = plain(&text);
+    }
     match captures.iter().find(|(bound, _)| bound == name) {
         Some((_, first)) => *first == text,
         None => {
-            captures.push((name.to_owned(), text));
+            captures.push((name.clone(), text));
             true
         }
     }
@@ -500,6 +523,17 @@ mod tests {
         let other = binary(name("x"), "-", name("y"));
         assert!(holds("(expression $a _ $a)", &same));
         assert!(!holds("(expression $a _ $a)", &other));
+    }
+
+    #[test]
+    fn a_quoted_capture_meets_a_name_and_the_string_with_its_spelling() {
+        let pair = |left: SyntaxNode, right: SyntaxNode| node("case", vec![left, right]);
+        let text = || node("expression", vec![token("STRING_LITERAL", "\"a\"")]);
+        assert!(holds("(case $\"x $\"x)", &pair(name("a"), text())));
+        assert!(!holds("(case $\"x $\"x)", &pair(name("b"), text())));
+        assert!(!holds("(case $x $x)", &pair(name("a"), text())));
+        let reference = node("expression", vec![token("LineStrRef", "$a")]);
+        assert!(holds("(case $\"x $\"x)", &pair(name("a"), reference)));
     }
 
     #[test]

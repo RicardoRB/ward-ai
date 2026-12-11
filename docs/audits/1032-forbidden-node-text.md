@@ -7,20 +7,18 @@ Every rule below reads a regex over the text of a node (`text`, `parent-text`, `
 - JAVASCRIPT: 128
 - TYPESCRIPT: 146
 - java: 434
-- kotlin: 51
 - python: 230
-- swift: 96
-- total: 1085
+- total: 938
 
 ## Replacement
 
 The `forbidden-node` check has structured syntax-tree conditions (`crates/ward-analysis-engine/src/domain/check/shape.rs`). A `shape` is a pattern over the tree, never over joined text:
 
 - `(kinds item ..)`: a node whose direct code children match the items in order (comments are not children). `..` is a gap of any number of children. `(| a b)` is an alternative, `(^ a)` matches the node or any descendant.
-- `kind` or `'token'` matches a node or token kind. `#a|b` matches an identifier-like leaf spelled `a` or `b`, so a string literal `"a"` never matches. `kind/regex/` applies a regex to one token leaf only (the value of an identifier, a number or a string literal), never to a whole node. `@chain` matches a name or a field chain. `$x` captures a token that a later `$x` must repeat. `_` is any node.
+- `kind` or `'token'` matches a node or token kind. `#a|b` matches an identifier-like leaf spelled `a` or `b`, so a string literal `"a"` never matches. `kind/regex/` applies a regex to one token leaf only (the value of an identifier, a number or a string literal), never to a whole node. `@chain` matches a name or a field chain. `$x` captures a token that a later `$x` must repeat; `$"x` binds a string literal without its quotes, or a template reference without its `$`, so `$"a` repeated meets the name `a`, the string `"a"` and the reference `$a`. `_` is any node.
 - Keys: `shape` (any of), `not-shape`, `not-parent-shape`, `not-previous-shape` (the sibling before the `previous-of` node), `every-ancestor-shape` and `every-ancestor-not-shape` (for the ancestors named by `every-ancestor-kinds`).
 
-Rust (80 rules) and C# (9 rules) are converted: no allowlist line remains for them. Which condition replaces which regex family:
+Rust (80 rules), C# (9 rules), Swift (96 rules) and Kotlin (51 rules) are converted: no allowlist line remains for them. Which condition replaces which regex family:
 
 | regex family | replaced by |
 |---|---|
@@ -795,62 +793,6 @@ The full list: `git grep -c 'JavaRegex::new' -- 'crates/*/src/*' ':!*semgrep*'`.
 | ward:java/xor-power | expression | `text=^(?:2\|10)\^\d+$` | pending #1032 conversion |
 | ward:java/zone-id-of-z | expression | `text=^ZoneId\.of\("Z"\)$` | pending #1032 conversion |
 
-### kotlin
-
-| rule | node kinds | text regexes | plan |
-|---|---|---|---|
-| ward:kotlin/array-primitive | type | `text=^Array<(Int\|Long\|Short\|Byte\|Char\|Double\|Float\|Boolean)>$` | pending #1032 conversion |
-| ward:kotlin/double-mutability-for-collection | propertyDeclaration | `text=^(?:(?:override\|open\|final\|public)\s*)*val\w*?\s*(:\s*(MutableList\|MutableMap\|MutableSet\|ArrayLi...` | pending #1032 conversion |
-| ward:kotlin/equals-always-returns-true-or-false | functionDeclaration | `text=funequals\s*\([^)]*\)\s*(:\s*Boolean\s*)?(\{\s*(return\s*)?(true\|false)\s*\}\|=\s*(true\|false)\s*$)` | pending #1032 conversion |
-| ward:kotlin/equals-null-call | postfixUnaryExpression | `text=^(?!return\|throw)[^={};]*?\.equals\s*\(\s*null\s*\)` | pending #1032 conversion |
-| ward:kotlin/exception-raised-in-unexpected-location | functionDeclaration | `text=^(?:@\w+(?:\([^)]*\))?)*[a-z]*fun(?:equals\|finalize\|hashCode\|toString)\([^)]*\)[^{=]*[{=][\s\S]*throw` | pending #1032 conversion |
-| ward:kotlin/explicit-garbage-collection-call | postfixUnaryExpression | `text=^(System\s*\.\s*gc\|Runtime\s*\.\s*getRuntime\s*\(\s*\)\s*\.\s*gc)\s*\(\s*\)$` | pending #1032 conversion |
-| ward:kotlin/explicit-it-lambda-parameter | functionLiteral | `text=^\{\s*(?:it\s*(?::[^->,]*)?\|(?:[^->,]+,\s*)+it\s*(?::[^->,]*)?(?:,[^->]*)?)->` | pending #1032 conversion |
-| ward:kotlin/for-each-on-range | postfixUnaryExpression | `text=^\([^()]*(\.\.\|until\|downTo)[^()]*\)\s*\.\s*forEach\b` | pending #1032 conversion |
-| ward:kotlin/forbidden-void | simpleUserType | `text=^Void$` | pending #1032 conversion |
-| ward:kotlin/function-only-returning-constant | functionDeclaration | `text=^(?:@\w+)*(?:(?:private\|internal\|public\|protected\|final\|inline\|external\|suspend)\s*)*fun\s*(?:<...` | pending #1032 conversion |
-| ward:kotlin/global-coroutine-usage | postfixUnaryExpression | `text=^GlobalScope\.` | pending #1032 conversion |
-| ward:kotlin/illegal-catch | catchBlock | `not-previous-text=^catch\s*\(\s*(\w+)\s*:\s*(?:[\w.]+\.)?CancellationException\s*\)\s*\{[\s\S]*\bthrow\s*\1...` | pending #1032 conversion |
-| ward:kotlin/illegal-token-text | LineStrText,CharacterLiteral | `text=[\t\x0B\f\x85\xA0  -     　]` | pending #1032 conversion |
-| ward:kotlin/inject-dispatcher | postfixUnaryExpression | `not-ancestor-text=^(?:(?:@[\w.]+(?:\([^)]*\))?\|\w+)\s+)*@(?:\w+\.)*Provides\b; text=^Dispatchers\s*\.\s*(I...` | pending #1032 conversion |
-| ward:kotlin/instance-of-check-for-exception | catchBlock | `text=^catch\s*\(\s*(\w+)\s*:[^)]*\)\s*\{[\s\S]*(?:(?<![A-Za-z0-9_.])\1!?is[A-Z]\|when\(\1\)\{[^}]*is[A-Z])` | pending #1032 conversion |
-| ward:kotlin/iterator-has-next-calls-next-method | functionDeclaration | `text=funhasNext\s*\(\s*\)\s*(:\s*Boolean\s*)?\{[^}]*next\s*\(` | pending #1032 conversion |
-| ward:kotlin/iterator-not-throwing-no-such-element-exception | functionDeclaration | `text=^[^{=]*?overridefunnext\s*\(\s*\)(?![\s\S]*(?:NoSuchElementException\|\.next\(\)))` | pending #1032 conversion |
-| ward:kotlin/labeled-expression | LabelDefinition,RETURN_AT,CONTINUE_AT,BREAK_AT | `text=^(?!(?:this\|super)@)` | pending #1032 conversion |
-| ward:kotlin/lateinit-usage | propertyDeclaration | `text=^(?:(?:private\|internal\|protected\|public\|override\|open)\s*)*lateinit` | pending #1032 conversion |
-| ward:kotlin/no-finalizer | functionDeclaration | `text=^[^{=]*?fun\s*finalize\s*\(\s*\)` | pending #1032 conversion |
-| ward:kotlin/not-implemented-declaration | postfixUnaryExpression | `text=^(TODO\(\|throw\s*NotImplementedError\b)` | pending #1032 conversion |
-| ward:kotlin/object-extends-throwable | objectDeclaration | `text=^object\w*:(?:[\w.]+\.)?(\w*Exception\|\w*Error\|Throwable)\(` | pending #1032 conversion |
-| ward:kotlin/object-literal-to-lambda | objectLiteral | `text=^object\s*:\s*(?:Runnable\|Callable\|Comparator\|ThreadFactory\|Supplier\|Consumer\|Predicate\|Functio...` | pending #1032 conversion |
-| ward:kotlin/optional-abstract-keyword | classDeclaration | `text=^(?:@\w+)*(?:(?:public\|private\|protected\|internal)\s*)?abstract\s*interface` | pending #1032 conversion |
-| ward:kotlin/print-stack-trace | postfixUnaryExpression | `text=^printStackTrace\s*\(\s*\)$` | pending #1032 conversion |
-| ward:kotlin/redundant-higher-order-map-usage | postfixUnaryExpression | `text=^(?!\w*(?:[Mm]ap\|entries))\w+\.map\{\s*(?:it\|(\w+)\s*->\s*\1)\s*\}$` | pending #1032 conversion |
-| ward:kotlin/return-from-finally | jumpExpression | `text=^return` | pending #1032 conversion |
-| ward:kotlin/safe-cast | ifExpression | `text=^if\s*\(\s*(\w+)\s*(?:is\s*[^)]+\)\s*\{?\s*\1\s*\}?\s*else\s*\{?\s*null\|!is\s*[^)]+\)\s*\{?\s*null\s*...` | pending #1032 conversion |
-| ward:kotlin/serial-version-uid-in-serializable-class | classDeclaration,objectDeclaration | `text=^(?![\s\S]*serialVersionUID)(?:@\w+(?:\([^)]*\))?\s*)*(?:(?:public\|private\|protected\|internal\|data...` | pending #1032 conversion |
-| ward:kotlin/sleep-instead-of-delay | functionDeclaration | `text=suspendfun[\s\S]*Thread\.sleep\(` | pending #1032 conversion |
-| ward:kotlin/suspend-fun-with-coroutine-scope-receiver | functionDeclaration | `text=suspendfun(?:<[^>]*>)?(?:[\w.]+\.)?CoroutineScope\.` | pending #1032 conversion |
-| ward:kotlin/suspend-fun-with-flow-return-type | type | `text=^(?:[\w.]+\.)?Flow<; parent-text=^[^{=]*suspendfun; not-previous-text=[^:]` | pending #1032 conversion |
-| ward:kotlin/swallowed-exception | catchBlock | `text=^catch\s*\(\s*(?!_\|ignore\|expected)(\w+)\s*:\s*(?!(?:InterruptedException\|MalformedURLException\|Nu...` | pending #1032 conversion |
-| ward:kotlin/throwing-exception-from-finally | jumpExpression | `text=^throw` | pending #1032 conversion |
-| ward:kotlin/throwing-exceptions-without-message-or-cause | postfixUnaryExpression | `text=^(?:throw\s*)?(?:ArrayIndexOutOfBoundsException\|Exception\|IllegalArgumentException\|IllegalMonitorSt...` | pending #1032 conversion |
-| ward:kotlin/throwing-new-instance-of-same-exception | catchBlock | `text=^catch\s*\(\s*(\w+)\s*:\s*(\w+)\s*\)\s*\{[\s\S]*throw\2\(\1\)` | pending #1032 conversion |
-| ward:kotlin/unnecessary-abstract-class | classDeclaration | `text=^(?:@\w+)*(?:(?:public\|private\|protected\|internal)\s*)?abstract\s*class\s*\w+\s*(?:\(\s*\))?\s*\{(?...` | pending #1032 conversion |
-| ward:kotlin/unnecessary-filter | postfixUnaryExpression | `text=\.filter\s*\{[^{}]*\}\s*\.(?:size\|count\s*\(\s*\)\|isEmpty\s*\(\s*\)\|isNotEmpty\s*\(\s*\))$` | pending #1032 conversion |
-| ward:kotlin/unnecessary-inheritance | classDeclaration,objectDeclaration | `text=^[^{]*[:,]\s*(?:Any\|Object)\(\)` | pending #1032 conversion |
-| ward:kotlin/unnecessary-temporary-instantiation | postfixUnaryExpression | `text=^(?:Integer\|Long\|Short\|Byte\|Double\|Float\|Boolean\|Character)\([^()]*\)\.toString\(\)$` | pending #1032 conversion |
-| ward:kotlin/use-any-or-none-instead-of-find | equalityComparison | `text=\.(?:find\|firstOrNull\|lastOrNull)\s*(?:\{[^{}]*\}\|\([^()]*\))?\s*[!=]=\s*null` | pending #1032 conversion |
-| ward:kotlin/use-array-literals-in-annotations | valueArgument | `text=^(?:\w+\s*=\s*)?\w*arrayOf\s*\(` | pending #1032 conversion |
-| ward:kotlin/use-check-not-null | postfixUnaryExpression | `text=\bcheck\s*\(\s*[\w.]+\s*!=\s*null\s*\)` | pending #1032 conversion |
-| ward:kotlin/use-check-or-error | jumpExpression | `text=^throw\s*IllegalStateException\s*\(\s*(?:"[^"]*"\s*)?\)$` | pending #1032 conversion |
-| ward:kotlin/use-is-null-or-empty | disjunction | `text=^(\w+)\s*==\s*null\s*\\|\\|\s*\1\s*\.\s*(?:isEmpty\s*\(\s*\)\|size\s*==\s*0\|length\s*==\s*0)$` | pending #1032 conversion |
-| ward:kotlin/use-or-empty | elvisExpression | `text=\?:\s*(?:(?:emptyList\|emptySet\|emptyMap\|emptySequence\|listOf\|setOf\|mapOf\|sequenceOf\|arrayOf)\s...` | pending #1032 conversion |
-| ward:kotlin/use-require | ifExpression | `text=^if\s*\((?:[^()]\|\([^()]*\))*+\)\s*(?:\{\s*)?throw\s*IllegalArgumentException\s*\(\s*(?:"[^"]*"\s*)?\...` | pending #1032 conversion |
-| ward:kotlin/use-require-not-null | postfixUnaryExpression | `text=\brequire\s*\(\s*[\w.]+\s*!=\s*null\s*\)` | pending #1032 conversion |
-| ward:kotlin/useless-call-on-not-null | postfixUnaryExpression | `text=^(?:(?:"[^"]*"\|(?:listOf\|emptyList\|setOf\|mapOf\|mutableListOf\|mutableSetOf\|mutableMapOf\|sequenc...` | pending #1032 conversion |
-| ward:kotlin/useless-postfix-expression | statement | `text=^(\w+)=\1(?:\+\+\|--)$` | pending #1032 conversion |
-| ward:kotlin/wrong-equals-type-parameter | functionDeclaration | `text=funequals\s*\(\s*\w+\s*:\s*(?!Any\??\))[\w.?<>]+\s*\)` | pending #1032 conversion |
-
 ### python
 
 | rule | node kinds | text regexes | plan |
@@ -1086,104 +1028,3 @@ The full list: `git grep -c 'JavaRegex::new' -- 'crates/*/src/*' ':!*semgrep*'`.
 | ward:python/yoda-conditions | comparison | `text=^([\"'][^\"']*[\"']\|\d+)==` | pending #1032 conversion |
 | ward:python/zip-dict-keys-and-values | atom_expr | `text=^zip\((\w+)\.keys\(\),\1\.values\(\)\)` | pending #1032 conversion |
 | ward:python/zip-without-explicit-strict | atom_expr | `text=^zip\((?![\s\S]*\bstrict\s*=)` | pending #1032 conversion |
-
-### swift
-
-| rule | node kinds | text regexes | plan |
-|---|---|---|---|
-| ward:swift/array-init | postfix_expression | `text=\.map\{\$0\}$` | pending #1032 conversion |
-| ward:swift/block-based-kvo | postfix_expression,function_declaration | `text=(^[\w.]*\.addObserver\(.*forKeyPath\|funcobserveValue\(forKeyPath)` | pending #1032 conversion |
-| ward:swift/class-delegate-protocol | protocol_declaration | `text=^protocol\w*Delegate(?!:[^{]*(AnyObject\|class))(:[^{]*)?\{` | pending #1032 conversion |
-| ward:swift/compiler-protocol-init | postfix_expression | `text=^[\w.]+\((arrayLiteral\|dictionaryLiteral\|stringLiteral\|integerLiteral\|floatLiteral\|booleanLiteral...` | pending #1032 conversion |
-| ward:swift/computed-accessors-order | variable_declaration | `text=^[^{]*\{(?:nonmutating)?set[({]` | pending #1032 conversion |
-| ward:swift/contains-over-filter-count | expression | `text=\.filter(\(where:[^)]*\)\|\{.*\})\.count(==\|!=\|>)0` | pending #1032 conversion |
-| ward:swift/contains-over-filter-is-empty | expression | `text=\.filter(\(where:[^)]*\)\|\{.*\})\.isEmpty` | pending #1032 conversion |
-| ward:swift/contains-over-first-not-nil | expression | `text=\.(first\|firstIndex)(\(where:[^)]*\)\|\{.*\})\)?(!=\|==)nil` | pending #1032 conversion |
-| ward:swift/contains-over-range-nil-comparison | expression | `text=\.range\(of:[^)]*\)(!=\|==)nil` | pending #1032 conversion |
-| ward:swift/control-statement | if_statement,while_statement,guard_statement,switch_statement | `text=^(?:(?:if\|while)\([^()]*+(?:\([^()]*\)[^()]*+)*+\)\{\|switch\([^(),]*+(?:\([^()]*\)[^(),]*+)*+\)\{\|g...` | pending #1032 conversion |
-| ward:swift/discouraged-assert | postfix_expression | `text=^assert\(false[,)]` | pending #1032 conversion |
-| ward:swift/discouraged-direct-init | postfix_expression | `text=^(UIDevice\|Bundle\|NSError)(\.init)?\(\)$` | pending #1032 conversion |
-| ward:swift/discouraged-none-name | enum_case_name | `text=^none$` | pending #1032 conversion |
-| ward:swift/discouraged-optional-boolean | type_ | `text=^Bool\?$` | pending #1032 conversion |
-| ward:swift/discouraged-optional-collection | type_ | `text=^(\[[^\]]*\]\|Array<[^>]*>\|Dictionary<[^>]*>\|Set<[^>]*>)\?$` | pending #1032 conversion |
-| ward:swift/dynamic-inline | function_declaration,variable_declaration | `text=^(?=.*@inline\(__always\))(?=.*dynamic)` | pending #1032 conversion |
-| ward:swift/empty-catch-block | catch_clause | `text=\{\}$` | pending #1032 conversion |
-| ward:swift/empty-collection-literal | binary_expression | `text=^(==\|!=)(\[\]\|\[:\])$` | pending #1032 conversion |
-| ward:swift/empty-enum-arguments | enum_case_pattern | `text=\((?:let\|var)?_\)$` | pending #1032 conversion |
-| ward:swift/empty-parameters | function_type | `text=^\(Void\)->` | pending #1032 conversion |
-| ward:swift/empty-string | binary_expression | `text=^(==\|!=)""$` | pending #1032 conversion |
-| ward:swift/empty-xctest-method | function_declaration | `text=^functest\w*\(\)\{\}$` | pending #1032 conversion |
-| ward:swift/explicit-top-level-acl | class_declaration,struct_declaration,enum_declaration,protocol_declaration,function_declaration,variable_declaration,constant_declaration,typealias_declaration | `text=^(?!(@\w+\|static\|final\|class\|dynamic\|override\|lazy\|weak\|unowned\|required\|convenience\|mutati...` | pending #1032 conversion |
-| ward:swift/explicit-type-interface | pattern_initializer | `text=^(?!_=)\w+=` | pending #1032 conversion |
-| ward:swift/fatal-error-message | postfix_expression | `text=^fatalError\(\)$` | pending #1032 conversion |
-| ward:swift/first-where | expression | `text=\.filter(\(where:[^)]*\)\|\{[^}]*\})\.first(?![A-Za-z_(])` | pending #1032 conversion |
-| ward:swift/flatmap-over-map-reduce | expression | `text=\.map(\{.*\}\|\([^)]*\))\.reduce\(\[\],\+\)` | pending #1032 conversion |
-| ward:swift/ibinspectable-in-extension | variable_declaration | `text=^@IBInspectable` | pending #1032 conversion |
-| ward:swift/identical-operands | expression | `text=^([\w.]+)(==\|!=\|<=\|>=\|<\|>\|&&\|\\|\\|)\1$` | pending #1032 conversion |
-| ward:swift/implicit-getter | variable_declaration | `text=^[^{]*\{get\{(?!.*\}(?:nonmutating\|mutating)?set[({]).*\}\}$` | pending #1032 conversion |
-| ward:swift/implicit-optional-initialization | variable_declaration | `text=\?=nil$` | pending #1032 conversion |
-| ward:swift/is-disjoint | expression | `text=\.intersection\([^)]*\)\.isEmpty` | pending #1032 conversion |
-| ward:swift/joined-default-parameter | expression | `text=\.joined\(separator:""\)` | pending #1032 conversion |
-| ward:swift/large-tuple | tuple_type | `text=^\([^(),]+,[^(),]+,[^(),]+` | pending #1032 conversion |
-| ward:swift/last-where | expression | `text=\.filter(\(where:[^)]*\)\|\{[^}]*\})\.last(?![A-Za-z_(])` | pending #1032 conversion |
-| ward:swift/legacy-cggeometry-functions | postfix_expression | `text=^CGRect(Contains(Point\|Rect)\|Get(Height\|Max[XY]\|Mid[XY]\|Min[XY]\|Width)\|Inset\|Integral\|Interse...` | pending #1032 conversion |
-| ward:swift/legacy-constant | declaration_identifier | `text=^M_PI$` | pending #1032 conversion |
-| ward:swift/legacy-constructor | postfix_expression | `text=^(CG(Point\|Rect\|Size\|Vector)Make\|NSEdgeInsetsMake\|NSMake(Point\|Range\|Rect\|Size)\|UIEdgeInsetsM...` | pending #1032 conversion |
-| ward:swift/legacy-hashing | variable_declaration | `text=varhashValue(?![A-Za-z0-9_])` | pending #1032 conversion |
-| ward:swift/legacy-multiple | expression | `text=%\w+(==\|!=)0(?!\w)` | pending #1032 conversion |
-| ward:swift/legacy-nsgeometry-functions | postfix_expression | `text=^NS(ContainsRect\|EdgeInsetsEqual\|EqualPoints\|EqualRects\|EqualSizes\|Height\|InsetRect\|IntegralRec...` | pending #1032 conversion |
-| ward:swift/legacy-random | postfix_expression | `text=^(arc4random\|arc4random_uniform\|drand48)\(` | pending #1032 conversion |
-| ward:swift/legacy-swiftui-aspect-ratio | postfix_expression | `text=aspectRatio\(contentMode:(ContentMode)?\.(fit\|fill)\)` | pending #1032 conversion |
-| ward:swift/legacy-uigraphics-function | postfix_expression | `text=^UIGraphics(BeginImageContext(WithOptions)?\|EndImageContext\|GetImageFromCurrentImageContext)\(` | pending #1032 conversion |
-| ward:swift/modifier-order | declaration_modifiers,class_declaration,struct_declaration,enum_declaration,protocol_declaration | `text=^(static\|class\|final\|override\|required\|convenience\|dynamic\|lazy\|mutating\|nonmutating\|weak\|u...` | pending #1032 conversion |
-| ward:swift/multiple-closures-with-trailing-closure | postfix_expression | `text=\(\w+:\{[^{}]*\}\)\{` | pending #1032 conversion |
-| ward:swift/nimble-operator | postfix_expression | `text=^expect\(.*\)\.(to\|toNot\|notTo)\(equal\(` | pending #1032 conversion |
-| ward:swift/no-extension-access-modifier | extension_declaration | `text=^(?:@\w+)*(?:private\|fileprivate\|internal\|public\|open)extension` | pending #1032 conversion |
-| ward:swift/no-fallthrough-only | switch_case | `text=^(case[^:]*\|default):fallthrough$` | pending #1032 conversion |
-| ward:swift/non-optional-string-data-conversion | postfix_expression | `text=^"[^"]*"\.data\(using:\.utf8\)$` | pending #1032 conversion |
-| ward:swift/notification-center-detachment | postfix_expression | `text=\.removeObserver\(self(?:\)\|,\s*name:)` | pending #1032 conversion |
-| ward:swift/ns-number-init-as-function-reference | postfix_expression | `text=^(NSNumber\|NSDecimalNumber)\.init$` | pending #1032 conversion |
-| ward:swift/nslocalizedstring-key | postfix_expression | `text=^NSLocalizedString\((?!")` | pending #1032 conversion |
-| ward:swift/nslocalizedstring-require-bundle | postfix_expression | `text=^NSLocalizedString\((?!.*bundle:)` | pending #1032 conversion |
-| ward:swift/optional-data-string-conversion | postfix_expression | `text=^String(\.init)?\(decoding:.*,as:UTF8\.self\)$` | pending #1032 conversion |
-| ward:swift/override-in-extension | function_declaration,variable_declaration,subscript_declaration | `text=^(?:@\w+\|private\|fileprivate\|internal\|public\|open\|final\|static\|class\|dynamic\|required\|conve...` | pending #1032 conversion |
-| ward:swift/pattern-matching-keywords | enum_case_pattern | `text=\((let\|var)\w+,(let\|var)\w+` | pending #1032 conversion |
-| ward:swift/prefer-asset-symbols | postfix_expression | `text=^(UIImage\|NSImage\|UIColor\|NSColor\|Color)\(named:` | pending #1032 conversion |
-| ward:swift/prefer-nimble | postfix_expression | `text=^XCTAssert\w*\(` | pending #1032 conversion |
-| ward:swift/prefer-type-checking | expression | `text=as\?[\w.<>\[\]?]*\)?!=nil` | pending #1032 conversion |
-| ward:swift/prefer-zero-over-explicit-init | postfix_expression | `text=^(CGPoint\(x:0,y:0\)\|CGSize\(width:0,height:0\)\|CGRect\(x:0,y:0,width:0,height:0\)\|CGVector\(dx:0,d...` | pending #1032 conversion |
-| ward:swift/private-action | function_declaration | `text=^@IBAction(?!private\|fileprivate)` | pending #1032 conversion |
-| ward:swift/private-over-fileprivate | class_declaration,struct_declaration,enum_declaration,actor_declaration,protocol_declaration,function_declaration,constant_declaration,variable_declaration,typealias_declaration | `text=^fileprivate(?!\(set\))` | pending #1032 conversion |
-| ward:swift/private-subject | variable_declaration | `text=^(?!(@\w+)*(private\|fileprivate))(@\w+)*(var\|let)\w+[:=](PassthroughSubject\|CurrentValueSubject)` | pending #1032 conversion |
-| ward:swift/private-swiftui-state | variable_declaration | `text=^@State(?:Object)?+(?!private\|fileprivate)` | pending #1032 conversion |
-| ward:swift/private-unit-test | function_declaration | `text=^(@\w+)*(private\|fileprivate)functest\w*\(\)(async)?(throws)?\{` | pending #1032 conversion |
-| ward:swift/protocol-property-accessors-order | protocol_property_declaration | `text=\{setget\}` | pending #1032 conversion |
-| ward:swift/quick-discouraged-focused-test | postfix_expression | `text=^f(it\|describe\|context)\(.*\{.*\}$` | pending #1032 conversion |
-| ward:swift/quick-discouraged-pending-test | postfix_expression | `text=^x(it\|describe\|context)\(.*\{.*\}$` | pending #1032 conversion |
-| ward:swift/reduce-boolean | expression | `text=\.reduce\((true\|false)[,)]` | pending #1032 conversion |
-| ward:swift/reduce-into | expression | `text=\.reduce\(("[^"]*"\|\[\]\|\[:\]\|(Array\|Set\|Dictionary)<[^>]*>\(\))[,)]` | pending #1032 conversion |
-| ward:swift/redundant-discardable-let | constant_declaration | `text=^let_=` | pending #1032 conversion |
-| ward:swift/redundant-nil-coalescing | binary_expression | `text=^\?\?nil$` | pending #1032 conversion |
-| ward:swift/redundant-objc-attribute | function_declaration,variable_declaration | `text=^@objc(\(\w+\))?@IB(Action\|Outlet\|Inspectable\|Designable)` | pending #1032 conversion |
-| ward:swift/redundant-set-access-control | variable_declaration | `text=^(private\|fileprivate\|internal\|public)\1\(set\)` | pending #1032 conversion |
-| ward:swift/redundant-string-enum-value | raw_value_style_enum_case | `text=^([A-Za-z_]\w*)="\1"$` | pending #1032 conversion |
-| ward:swift/self-in-property-initialization | variable_declaration | `text=^(?!.*lazy)[^{]*=(?:(?!\{\s*(?:didSet\|willSet)\b).)*self\.` | pending #1032 conversion |
-| ward:swift/shorthand-operator | expression | `text=^(\w+)=\1[-+*/]\w` | pending #1032 conversion |
-| ward:swift/shorthand-optional-binding | optional_binding_condition | `text=^(let\|var)(\w+)=\2$` | pending #1032 conversion |
-| ward:swift/sorted-first-last | expression | `text=\.sorted(\(by:[^)]*\)\|\{.*\}\|\(\))?\.(first\|last)(?![A-Za-z_(])` | pending #1032 conversion |
-| ward:swift/static-operator | function_declaration | `text=^(?:@\w+(?:\([^)]*\))?\|[a-z]+(?:\([^)]*\))?)*func[/=\-+!*%<>&\|^~?.]` | pending #1032 conversion |
-| ward:swift/strict-fileprivate | access_level_modifier | `text=^fileprivate(\s*\(\s*set\s*\))?$` | pending #1032 conversion |
-| ward:swift/strong-iboutlet | variable_declaration | `text=^@IBOutlet(private\|fileprivate)?weak` | pending #1032 conversion |
-| ward:swift/syntactic-sugar | type_identifier | `text=^(Array\|Dictionary\|Optional)<` | pending #1032 conversion |
-| ward:swift/toggle-bool | expression | `text=^([\w.]+)=!\1$` | pending #1032 conversion |
-| ward:swift/unavailable-condition | if_statement | `text=^if#(available\|unavailable)\([^)]*\)\{\}` | pending #1032 conversion |
-| ward:swift/unavailable-function | function_declaration | `text=^(?!.*unavailable)func.*\{fatalError\([^)]*\)\}$` | pending #1032 conversion |
-| ward:swift/unneeded-break-in-switch | switch_case | `text=^(case[^:]*\|default):.+(?<![A-Za-z0-9_])break$` | pending #1032 conversion |
-| ward:swift/unneeded-throws-rethrows | function_declaration | `not-ancestor-text=^(?:(?!\bwhere\b)[^{<:]\|<[^>]*>)*:; text=^(?:@(?:(?!func)\w)++(?:\((?:[^()]\|\([^()]*\))...` | pending #1032 conversion |
-| ward:swift/untyped-error-in-catch | catch_clause | `text=^catch(let\|var)(?!\w+as)\w+\{` | pending #1032 conversion |
-| ward:swift/unused-control-flow-label | labeled_statement | `text=^(\w+):(?!.*(break\|continue)\1(?![A-Za-z0-9_]))` | pending #1032 conversion |
-| ward:swift/unused-enumerated | for_in_statement | `text=^for\((_,\w+\|\w+,_)\)in.*\.enumerated\(\)` | pending #1032 conversion |
-| ward:swift/unused-optional-binding | optional_binding_condition | `text=^(?:let\|var)_=` | pending #1032 conversion |
-| ward:swift/void-return | function_result | `text=^->\(\)$` | pending #1032 conversion |
-| ward:swift/weak-delegate | variable_declaration | `text=^(?!.*weak)[a-z]*var\w*[dD]elegate:(?![^={]*\{\s*(?!didSet\|willSet))` | pending #1032 conversion |
-| ward:swift/xctfail-message | postfix_expression | `text=^XCTFail\(\)$` | pending #1032 conversion |
