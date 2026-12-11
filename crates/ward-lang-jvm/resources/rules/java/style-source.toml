@@ -1,0 +1,350 @@
+# Rules on the shape of switches, declarations, expressions and comments that the syntax tree of
+# one file decides. Each is in the strict preset, as its catalog row is, and reads the tree through
+# a check of the Java family; none matches the text of the code. Rules that name a library class
+# (threads, obsolete collections, ThreadLocal, Objects.hash, fail, general exceptions) decide from
+# the name as written; they are Types rules that report with low certainty.
+
+[[rules]]
+id = "ward:java/modified-control-variable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "modified-control-variable"
+message = "the control variable '{value}' of the loop is changed inside its body"
+'''
+
+[[rules]]
+id = "ward:java/use-enhanced-switch"
+language = "java"
+min-java-release = 14
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "use-enhanced-switch"
+message = "this switch can be written with arrows; use the enhanced form"
+'''
+
+[[rules]]
+id = "ward:java/when-should-be-used"
+language = "java"
+min-java-release = 21
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "when-should-be-used"
+message = "the whole body of this case is an if; move its condition into a when guard"
+'''
+
+[[rules]]
+id = "ward:java/missing-null-case-in-switch"
+language = "java"
+min-java-release = 21
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "missing-null-case-in-switch"
+message = "this switch has pattern labels and no case null; null reaches it as a NullPointerException"
+'''
+
+[[rules]]
+id = "ward:java/traditional-switch-expression"
+language = "java"
+min-java-release = 14
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "traditional-switch-expression"
+message = "this switch expression uses colon labels and yield; write the cases with arrows"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-permits-clause"
+language = "java"
+min-java-release = 17
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "unnecessary-permits-clause"
+message = "every permitted type is declared in this file, so the permits clause can be left out"
+'''
+
+[[rules]]
+id = "ward:java/at-least-one-constructor"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "at-least-one-constructor"
+message = "the class declares no constructor; add one that states how it is created"
+'''
+
+[[rules]]
+id = "ward:java/avoid-field-name-matching-method-name"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "avoid-field-name-matching-method-name"
+message = "field '{value}' has the name of a method of this class, ignoring case"
+'''
+
+[[rules]]
+id = "ward:java/interface-with-only-statics"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "interface-with-only-statics"
+message = "the interface holds only static methods; make it a final class with a private constructor"
+'''
+
+[[rules]]
+id = "ward:java/non-final-static-field"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "non-final-static-field"
+message = "static field '{value}' is not final; shared mutable state is hard to reason about"
+'''
+
+[[rules]]
+id = "ward:java/redundant-override"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "redundant-override"
+message = "this override only calls the method it overrides with the same arguments; remove it"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-final"
+language = "java"
+min-java-release = 8
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "unnecessary-final"
+message = "final on a parameter or local variable adds nothing; remove it"
+'''
+
+[[rules]]
+id = "ward:java/comment-default-access-modifier"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "comment-default-access-modifier"
+message = "member has package visibility; write /* default */ before it or choose a modifier"
+'''
+
+[[rules]]
+id = "ward:java/thread-local-usage"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "thread-local-usage"
+message = "a ThreadLocal belongs in a static field, not in an instance field or a local variable"
+'''
+
+[[rules]]
+id = "ward:java/do-not-use-threads"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "do-not-use-threads"
+message = "threads and executor services are managed by the container; do not use them directly"
+'''
+
+[[rules]]
+id = "ward:java/use-concurrent-hash-map"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "use-concurrent-hash-map"
+message = "the variable is declared as Map; use ConcurrentMap when it is shared between threads"
+'''
+
+[[rules]]
+id = "ward:java/jdk-obsolete"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "jdk-obsolete"
+message = "{value} is obsolete; use a modern collection or builder"
+'''
+
+[[rules]]
+id = "ward:java/hash-code-in-objects-hash"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "hash-code-in-objects-hash"
+message = "Objects.hash hashes its arguments itself; pass the object, not its hashCode()"
+'''
+
+[[rules]]
+id = "ward:java/operator-precedence"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "operator-precedence"
+message = "mixed operators without parentheses; group them to show the intended precedence"
+'''
+
+[[rules]]
+id = "ward:java/throw-specific-exceptions"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "throw-specific-exceptions"
+message = "throw an exception type that says what went wrong, not a general one"
+'''
+
+[[rules]]
+id = "ward:java/complex-boolean-constant"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "complex-boolean-constant"
+message = "this condition has the same value every time; replace it with true or false"
+'''
+
+[[rules]]
+id = "ward:java/string-concat-to-text-block"
+language = "java"
+min-java-release = 15
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "string-concat-to-text-block"
+message = "string literals that each end a line are joined with +; write one text block"
+'''
+
+[[rules]]
+id = "ward:java/pattern-matching-instanceof"
+language = "java"
+min-java-release = 16
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "pattern-matching-instanceof"
+message = "the value is cast right after instanceof; bind it with a pattern: instanceof Type name"
+'''
+
+[[rules]]
+id = "ward:java/self-set"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "self-set"
+message = "the property is set to its own value"
+'''
+
+[[rules]]
+id = "ward:java/catch-fail"
+language = "java"
+capability = "TYPES"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "catch-fail"
+message = "fail(...) in a catch block hides the exception; declare it in throws and let the test fail"
+'''
+
+[[rules]]
+id = "ward:java/trailing-comment"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "trailing-comment"
+message = "the comment follows code on its line; put it on its own line"
+'''
+
+[[rules]]
+id = "ward:java/almost-javadoc"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "almost-javadoc"
+message = "this block comment holds Javadoc tags but is not a Javadoc comment; start it with /**"
+'''
+
+[[rules]]
+id = "ward:java/newline-at-end-of-file"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "newline-at-end-of-file"
+message = "the file does not end with a line ending"
+'''
+

@@ -15,6 +15,7 @@ mod nullness;
 mod numeric;
 mod serial_types;
 mod singles;
+mod source_style;
 mod statements;
 mod style;
 mod targets;
@@ -56,6 +57,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(bugs::checks());
         all.extend(bugs_declared::checks());
         all.extend(modifiers::checks());
+        all.extend(source_style::checks());
         all
     }
 }

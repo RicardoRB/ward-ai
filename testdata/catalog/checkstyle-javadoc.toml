@@ -37,6 +37,8 @@ checkstyle = ["InappropriateJavadocBlockTagsOnType"]
 name = "invalid-javadoc-position"
 not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
 checkstyle = ["InvalidJavadocPosition"]
+pmd = ["DanglingJavadoc"]
+errorprone = ["NotJavadoc"]
 
 [[rule]]
 name = "javadoc-block-tag-location"
@@ -184,6 +186,7 @@ checkstyle = ["MissingJavadocType"]
 name = "non-empty-atclause-description"
 not-applicable = { python = "Javadoc at-clauses, which Python docstrings do not have" }
 checkstyle = ["NonEmptyAtclauseDescription"]
+errorprone = ["EmptyBlockTag"]
 
 [[rule]]
 name = "prefer-code-or-snippet-javadoc-inline-tag"

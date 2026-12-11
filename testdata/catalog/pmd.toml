@@ -355,12 +355,6 @@ category = "style"
 pmd = ["ControlStatementBraces"]
 
 [[rule]]
-name = "dangling-javadoc"
-presets = ["strict"]
-category = "docs"
-pmd = ["DanglingJavadoc"]
-
-[[rule]]
 name = "data-class"
 pmd = ["DataClass"]
 
@@ -452,6 +446,7 @@ pmd = ["ExcessiveImports"]
 [[rule]]
 name = "excessive-parameter-list"
 pmd = ["ExcessiveParameterList"]
+errorprone = ["TooManyParameters"]
 
 [[rule]]
 name = "excessive-public-count"
@@ -541,6 +536,7 @@ pmd = ["IdenticalConditionalBranches"]
 [[rule]]
 name = "immutable-field"
 pmd = ["ImmutableField"]
+errorprone = ["FieldCanBeFinal"]
 
 [[rule]]
 name = "implicit-functional-interface"
@@ -567,6 +563,7 @@ pmd = ["InsecureCryptoIv"]
 [[rule]]
 name = "instantiable-utility-class"
 pmd = ["InstantiableUtilityClass"]
+errorprone = ["PrivateConstructorForUtilityClass"]
 
 [[rule]]
 name = "instantiation-to-get-class"
@@ -581,6 +578,7 @@ pmd = ["InsufficientStringBufferDeclaration"]
 [[rule]]
 name = "internal-api-usage"
 pmd = ["InternalApiUsage"]
+errorprone = ["SunApi"]
 
 [[rule]]
 name = "invalid-java-bean"
