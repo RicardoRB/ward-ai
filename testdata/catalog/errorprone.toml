@@ -419,12 +419,6 @@ category = "correctness"
 errorprone = ["CheckedExceptionNotThrown"]
 
 [[rule]]
-name = "class-can-be-static"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ClassCanBeStatic"]
-
-[[rule]]
 name = "class-initialization-deadlock"
 presets = ["strict"]
 category = "correctness"
@@ -831,12 +825,6 @@ name = "field-can-be-local"
 presets = ["strict"]
 category = "style"
 errorprone = ["FieldCanBeLocal"]
-
-[[rule]]
-name = "field-can-be-static"
-presets = ["strict"]
-category = "style"
-errorprone = ["FieldCanBeStatic"]
 
 [[rule]]
 name = "field-missing-nullable"
@@ -1762,12 +1750,6 @@ name = "missing-runtime-retention"
 errorprone = ["MissingRuntimeRetention"]
 
 [[rule]]
-name = "missing-summary"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["MissingSummary"]
-
-[[rule]]
 name = "missing-super-call"
 not-applicable = { kotlin = "the Kotlin counterpart is Android Lint, which is out of scope (maintainer decision); Error Prone checks Java only" }
 errorprone = ["MissingSuperCall"]
@@ -1977,12 +1959,6 @@ name = "non-final-static-field"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["NonFinalStaticField"]
-
-[[rule]]
-name = "non-overriding-equals"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["NonOverridingEquals"]
 
 [[rule]]
 name = "non-runtime-annotation"
@@ -2393,12 +2369,6 @@ errorprone = ["ReferenceEquality"]
 [[rule]]
 name = "refers-to-dagger-codegen"
 errorprone = ["RefersToDaggerCodegen"]
-
-[[rule]]
-name = "remove-unused-imports"
-presets = ["strict"]
-category = "style"
-errorprone = ["RemoveUnusedImports"]
 
 [[rule]]
 name = "required-modifiers"
@@ -3099,12 +3069,6 @@ errorprone = ["UnusedAnonymousClass"]
 [[rule]]
 name = "unused-collection-modified-in-place"
 errorprone = ["UnusedCollectionModifiedInPlace", "ModifiedButNotUsed"]
-
-[[rule]]
-name = "unused-exception"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["UnusedException"]
 
 [[rule]]
 name = "unused-nested-class"
