@@ -13,3 +13,8 @@ let stacked = Layout(
 // Layout(width: 1,
 //          height: 2)
 let note = "Layout(width: 1, height: 2)"
+
+let note2 = Label("""
+    first line \
+    second line
+    """, systemImage: "x")

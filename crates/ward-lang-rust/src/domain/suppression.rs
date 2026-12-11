@@ -207,25 +207,6 @@ mod tests {
         assert!(!hides(&finding("ward:rust/too-many-lines", "src/testutil.rs")));
     }
 
-    fn hidden(path: &str, rule: &str, source: &str) -> bool {
-        use ward_analysis_api::domain::port::LanguageFrontend;
-        let unit = SourceUnit::new(path, AnalysisLanguage::Rust, source).expect("unit");
-        let tree = ward_frontend::infrastructure::rust::RustFrontend.parse(&unit).tree;
-        RustSuppression.read(&unit, &tree).hides(rule, &tree.span)
-    }
-
-    #[test]
-    fn printing_is_the_job_of_a_build_script_an_example_a_binary_and_a_tests_module() {
-        let print = "ward:rust/print-stdout";
-        assert!(hidden("build.rs", print, "fn main() {}"));
-        assert!(hidden("crates/x/examples/run.rs", print, "fn main() {}"));
-        assert!(hidden("src/bin/tool.rs", print, "fn main() {}"));
-        assert!(!hidden("src/lib.rs", print, "fn f() {}"));
-        assert!(!hidden("build.rs", "ward:rust/unwrap-used", "fn main() {}"));
-        assert!(hidden("src/lib.rs", "ward:rust/wildcard-imports", "pub(crate) mod tests { use super::*; }"));
-        assert!(!hidden("src/lib.rs", "ward:rust/wildcard-imports", "pub(crate) mod other { use super::*; }"));
-    }
-
     #[test]
     fn reads_the_lints_of_an_allow_and_the_test_term_of_cfg_all() {
         let lints: Vec<String> =

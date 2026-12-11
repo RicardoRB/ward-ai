@@ -1,6 +1,11 @@
 module
   function loadData @1:6
   class Sales @2:8
+  function asURLRequest @5:6
+  function cURLDescription @6:6
+  function testHTTPBasicAuthentication @7:6
+  function `default` @8:6
+  function _response @9:6
   function @1:1
     block @1:17
   class @2:1
@@ -9,4 +14,14 @@ module
       parameter lhs @3:20
       parameter rhs @3:35
       block @3:58
+  function @5:1
+    block @5:21
+  function @6:1
+    block @6:24
+  function @7:1
+    block @7:36
+  function @8:1
+    block @8:18
+  function @9:1
+    block @9:18
 references

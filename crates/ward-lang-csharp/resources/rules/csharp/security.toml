@@ -22,6 +22,10 @@ shape = [
   "(local_variable_declarator $s:Simple_Identifier '=' (object_creation_expression 'new' (^ #BinaryFormatter|SoapFormatter|NetDataContractSerializer|LosFormatter|ObjectStateFormatter) ..))",
   "(expression (primary_expression $s:Simple_Identifier '.' #TypeNameHandling) '=' (primary_expression #TypeNameHandling '.' #All|Auto|Objects|Arrays))",
 ]
+high-shape = [
+  "(primary_expression (| (primary_expression .. '.' #DeserializeObject|DeserializeAnonymousType|DeserializeXNode|DeserializeXmlNode|Deserialize|PopulateObject|Populate) (primary_expression .. '.' #DeserializeObject|DeserializeAnonymousType|DeserializeXNode|DeserializeXmlNode|Deserialize|PopulateObject|Populate (type_argument_list ..))) '(' (argument_list .. (^ (| (object_creation_expression 'new' (^ #JsonSerializerSettings|JsonSerializer) .. (^ (| (member_initializer #TypeNameHandling '=' (primary_expression #TypeNameHandling '.' #All|Auto|Objects|Arrays)) (expression #TypeNameHandling '=' (primary_expression #TypeNameHandling '.' #All|Auto|Objects|Arrays))))) (array_creation_expression 'new' (^ #JsonSerializerSettings|JsonSerializer) .. (^ (| (member_initializer #TypeNameHandling '=' (primary_expression #TypeNameHandling '.' #All|Auto|Objects|Arrays)) (expression #TypeNameHandling '=' (primary_expression #TypeNameHandling '.' #All|Auto|Objects|Arrays))))))) ..) ')')",
+  "(primary_expression (primary_expression (object_creation_expression 'new' (^ #BinaryFormatter|SoapFormatter|NetDataContractSerializer|LosFormatter|ObjectStateFormatter) ..) '.' #Deserialize|UnsafeDeserialize|ReadObject) '(' ..)",
+]
 not-shape = [
   "(^ (| (member_initializer #SerializationBinder|Binder '=' _) (expression (| #SerializationBinder|Binder (primary_expression _ '.' #SerializationBinder|Binder)) '=' _)))",
 ]

@@ -44,10 +44,23 @@ impl UnusedBindings {
             ]
             .iter()
             .any(|flag| binding.has(*flag))
+            && Self::is_only_written(binding, scopes)
             && scopes
-                .uses_of(binding)
+                .scopes()
                 .iter()
-                .all(|usage| usage.access == ReferenceAccess::Write)
+                .filter(|scope| scope.id == binding.scope)
+                .flat_map(|scope| scope.bindings.iter())
+                .filter(|other| other.name == binding.name && other.declaration != binding.declaration)
+                .all(|other| Self::is_only_written(other, scopes))
+    }
+
+    /// Whether every use of `binding` is a write. A name declared twice in one scope, as `var`
+    /// allows, is one variable: a read of either declaration reads both.
+    fn is_only_written(binding: &Binding, scopes: &UnitScopes) -> bool {
+        scopes
+            .uses_of(binding)
+            .iter()
+            .all(|usage| usage.access == ReferenceAccess::Write)
     }
 
     /// The matches of each local binding `selected` accepts, in source order.

@@ -8,3 +8,12 @@ struct Logo: View {
         Text("Image(\"logo\")")
     }
 }
+struct Row: View {
+    var body: some View {
+        HStack {
+            Image(systemName: "person.fill")
+            Text(name)
+        }
+        Label { Text("Spot") } icon: { Image(systemName: "box.truck") }
+    }
+}

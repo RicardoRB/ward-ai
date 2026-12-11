@@ -85,12 +85,12 @@ receiver = "express.Request"
 [[sources]]
 kind = "member"
 name = "path"
-qualifier = "req"
+qualifier = "=req"
 
 [[sources]]
 kind = "member"
 name = "path"
-qualifier = "request"
+qualifier = "=request"
 
 [[sources]]
 kind = "member"

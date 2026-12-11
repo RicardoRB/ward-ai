@@ -2,6 +2,13 @@ module
   constant urlValue @1:5
   function place @2:6
   class Sales @3:8
+  constant testDirectoryURL @6:5
+  constant groupID @7:5
+  function updateUIViewController @8:6
+  constant userURLString @9:5
+  constant onHTTPResponse @10:5
+  constant retryableHTTPMethods @11:5
+  class JSONEncoding @12:8
   function @2:1
     parameter bounds @2:15
     parameter task @2:35
@@ -12,5 +19,13 @@ module
       parameter lhs @4:20
       parameter rhs @4:35
       block @4:58
+  function @8:1
+    block @8:31
+  class @12:1
 references
   1:5 urlValue write -> module constant urlValue @1:5
+  6:5 testDirectoryURL write -> module constant testDirectoryURL @6:5
+  7:5 groupID write -> module constant groupID @7:5
+  9:5 userURLString write -> module constant userURLString @9:5
+  10:5 onHTTPResponse write -> module constant onHTTPResponse @10:5
+  11:5 retryableHTTPMethods write -> module constant retryableHTTPMethods @11:5

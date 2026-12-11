@@ -9,7 +9,7 @@ use precision::{found_places, label_problems, read_corpus, rule_line};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use toml::Value;
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::{
     CheckRegistry, DeclarativeRuleMatcher, FrontendSupport, ModifierTables, RuleEngine, RuleFile,
@@ -110,7 +110,10 @@ fn positions(
         .iter()
         .chain(duplicates.iter())
         .filter(|f| f.rule_id() == rule.id())
-        .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
+        .map(|f| {
+            let low = if f.certainty() == Certainty::Low { ":low" } else { "" };
+            format!("{}:{}{low}", f.line().unwrap_or(0), f.column().unwrap_or(0))
+        })
         .collect())
 }
 

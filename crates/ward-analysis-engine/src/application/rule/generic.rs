@@ -24,7 +24,8 @@ const SHARED: [&str; 9] = [
 ];
 
 /// The parameters `forbidden-node` accepts besides the shared keys.
-const PARAMETERS: [&str; 35] = [
+const PARAMETERS: [&str; 36] = [
+    "high-shape",
     "every-ancestor-shape",
     "every-ancestor-not-shape",
     "shape",
@@ -129,6 +130,7 @@ fn scope(body: &RuleBody, key: &str) -> Result<String, BodyError> {
 fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
     Ok(Condition {
         shapes: shapes(body, "shape")?,
+        high_shapes: shapes(body, "high-shape")?,
         not_shapes: shapes(body, "not-shape")?,
         not_parent_shapes: shapes(body, "not-parent-shape")?,
         not_descendant_shapes: shapes(body, "not-descendant-shape")?,

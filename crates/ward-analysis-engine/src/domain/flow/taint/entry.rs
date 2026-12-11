@@ -11,6 +11,8 @@ const EXACT: &str = "=";
 /// The except-call marker of a sink that is safe in a text response.
 const TEXT_RESPONSE: &str = "<text-response>";
 const STRUCTURED_BODY: &str = "<structured-body>";
+const ROOTED_PATH: &str = "<rooted-path>";
+const FIXED_PATH: &str = "<fixed-path>";
 
 /// A source, sink, sanitizer or propagator.
 #[derive(Debug, Clone)]
@@ -73,6 +75,18 @@ impl TaintEntry {
     /// Whether an object or array literal makes the sink safe: the response serialises it as JSON.
     pub(super) fn safe_when_structured(&self) -> bool {
         self.except_calls.iter().any(|call| call == STRUCTURED_BODY)
+    }
+
+    /// Whether a `root` option in another argument makes the sink safe: the file is looked up
+    /// inside that directory and a path that climbs out of it is refused.
+    pub(super) fn safe_when_rooted(&self) -> bool {
+        self.except_calls.iter().any(|call| call == ROOTED_PATH)
+    }
+
+    /// Whether a value that begins with a fixed path (`'/user/' + id`) makes the sink safe: only
+    /// the path on this site can change, not the host.
+    pub(super) fn safe_when_fixed_path(&self) -> bool {
+        self.except_calls.iter().any(|call| call == FIXED_PATH)
     }
 
     /// Whether the call at `site` is one of the calls that make an argument safe.

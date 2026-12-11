@@ -46,6 +46,11 @@ public class Loader
         serializer.TypeNameHandling = TypeNameHandling.Arrays;
         return serializer.Deserialize<Order>(reader);
     }
+
+    public void Populated(string text, Order target)
+    {
+        JsonConvert.PopulateObject(text, target, new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Arrays });
+    }
 }
 
 public class Order

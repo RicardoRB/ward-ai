@@ -7,3 +7,7 @@ func run() {
     // items.forEach({ print($0) })
     let text = "items.forEach({ print($0) })"
 }
+func combine() {
+    publisher.sink(receiveCompletion: { _ in done() }) { value in print(value) }
+    make(transform: { $0 }, bufferingPolicy: .unbounded) { event in print(event) }
+}

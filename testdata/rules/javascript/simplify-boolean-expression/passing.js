@@ -4,3 +4,7 @@ const a = !x;
 const b = x && y;
 const c = x || y;
 const d = x ?? false;
+
+// With a truthy-or-falsy x these two give back x, not a boolean, so the literal is no noise.
+const e = x && true;
+const f = x || false;

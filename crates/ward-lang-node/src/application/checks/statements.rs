@@ -31,8 +31,13 @@ fn confusing_labels(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
 }
 
 fn else_after_jump(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let mut jumps = body.optional_strings("jumps")?;
+    if jumps.is_empty() {
+        jumps = ["returnStatement", "throwStatement"].map(str::to_owned).into();
+    }
     Ok(BuiltCheck::Unit(Box::new(ElseAfterJumpCheck::new(
         body.boolean_or("allow-else-if", true)?,
+        jumps,
         body.required("message")?,
     ))))
 }

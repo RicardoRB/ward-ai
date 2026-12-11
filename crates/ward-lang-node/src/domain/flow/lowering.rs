@@ -47,6 +47,7 @@ pub(super) struct FileFacts {
     pub(super) collections: HashSet<String>,
     pub(super) caches: HashMap<String, Vec<i64>>,
     pub(super) never: Arc<NeverCalls>,
+    pub(super) rewritten: Arc<Vec<(Span, String)>>,
 }
 
 /// The lowering of one body.
@@ -66,7 +67,7 @@ impl Lowering {
         Self {
             flow: ControlFlowBuilder::new(),
             accesses: Accesses::new(),
-            types: NodeTypes::new(Arc::clone(&facts.imports)),
+            types: NodeTypes::new(Arc::clone(&facts.imports), Arc::clone(&facts.rewritten)),
             guards: Guards::new(facts.tables.clone()),
             marks: ReturnMarks::new(facts.collections.clone(), facts.caches.clone()),
             imports: Arc::clone(&facts.imports),

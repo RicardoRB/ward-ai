@@ -8,3 +8,8 @@ const handler = (_request, response) => response.end();
 function onEvent(_event, payload) {
   return payload;
 }
+
+// A plain read of a name declared elsewhere is not a declaration or a member name.
+function readOnly(count) {
+  return _hidden + count;
+}
