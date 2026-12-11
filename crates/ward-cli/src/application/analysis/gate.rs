@@ -196,6 +196,9 @@ impl AnalysisGate {
             Some(minified::MINIFIED)
         } else if minified::vendored_path(unit.path()) {
             Some(minified::VENDORED)
+        } else if is_script(unit.language()) && minified::vendored_header(unit.text()) {
+            log::debug!("event=vendored-skipped by=header path={}", unit.path());
+            Some(minified::VENDORED)
         } else {
             None
         }
@@ -597,6 +600,21 @@ mod tests {
         assert_eq!((kept.findings().len(), suppressed.len()), (1, 0));
         let listed = results::with_suppressed(GateResult::new("ward", GateStatus::Passed), &[(finding, EslintSuppression { line: 2, rule: "no-eval".to_owned(), reason: Some("reviewed".to_owned()), directive: "eslint-disable-next-line" })]);
         assert_eq!((listed.suppressed.len(), listed.suppressed[0].reason.as_deref(), listed.suppressed[0].by.as_str()), (1, Some("reviewed"), "eslint-disable-next-line"));
+    }
+
+    #[test]
+    fn a_script_that_opens_with_a_library_banner_is_vendored_and_one_with_its_own_header_is_not() {
+        let banner = "/*! fooquery v1.2.3 | (c) Someone | MIT license */\nexport const a = 1;\n".to_owned();
+        let own = "/* Copyright (c) Acme Corp. */\nexport const a = 1;\n".to_owned();
+        let units = [
+            ("src/lib.js", AnalysisLanguage::JavaScript, banner.clone()),
+            ("src/own.js", AnalysisLanguage::JavaScript, own),
+            ("src/lib.py", AnalysisLanguage::Python, banner),
+        ];
+        let (kept, skipped) = skipped_of(&[], &units);
+        assert_eq!(kept, ["src/own.js", "src/lib.py"]);
+        assert_eq!(skipped, [SkippedFile::new("src/lib.js", "vendored")]);
+        assert_eq!(skipped_of(&["src/lib.js"], &units[..1]).1, Vec::new());
     }
 
     #[test]
