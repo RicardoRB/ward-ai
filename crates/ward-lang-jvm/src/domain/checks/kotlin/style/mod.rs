@@ -10,11 +10,13 @@ mod members;
 
 pub use boolean_operators::boolean_complexity;
 pub use docs::{
-    kdoc_method, kdoc_position, missing_kdoc_type, undocumented_function, undocumented_property,
+    kdoc_method, kdoc_position, missing_kdoc_type, undocumented_function, undocumented_member_property,
+    undocumented_property,
 };
 pub use kdoc_tags::{
-    kdoc_atclause_order, kdoc_deprecated_tag, kdoc_on_private_function, kdoc_on_private_property,
-    kdoc_outdated_param, kdoc_param_order,
+    kdoc_atclause_order, kdoc_deprecated_tag, kdoc_illegal_tag, kdoc_on_private_function,
+    kdoc_on_private_property, kdoc_outdated_param, kdoc_param_order, kdoc_tags_on_property,
+    kdoc_tags_on_type, kdoc_type_param,
 };
 pub use lines::{equals_on_signature_line, left_curly, package_spacing, right_curly};
 pub use layout::{multiple_declarations, one_statement_per_line, usage_distance};

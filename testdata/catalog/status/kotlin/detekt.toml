@@ -5,16 +5,16 @@ also-could-be-apply = "implemented"
 array-primitive = "implemented"
 avoid-referential-equality = "implemented"
 boolean-property-naming = "implemented"
-braces-on-when-statements = { status = "planned", issue = "#294" }
+braces-on-when-statements = "implemented"
 can-be-non-nullable = { status = "planned", issue = "#294" }
-cascading-call-wrapping = { status = "planned", issue = "#294" }
+cascading-call-wrapping = "implemented"
 cast-nullable-to-non-nullable-type = { status = "planned", issue = "#324" }
 cast-to-nullable-type = "implemented"
-class-ordering = { status = "planned", issue = "#294" }
+class-ordering = "implemented"
 comment-over-private-function = "implemented"
 comment-over-private-property = "implemented"
 complex-condition = "implemented"
-complex-interface = { status = "planned", issue = "#294" }
+complex-interface = "implemented"
 constructor-parameter-naming = "implemented"
 could-be-sequence = { status = "planned", issue = "#324" }
 data-class-contains-functions = "implemented"
@@ -46,7 +46,7 @@ equals-null-call = "implemented"
 equals-on-signature-line = "implemented"
 exception-raised-in-unexpected-location = "implemented"
 exit-outside-main = "implemented"
-explicit-collection-element-access-method = { status = "planned", issue = "#294" }
+explicit-collection-element-access-method = "implemented"
 explicit-garbage-collection-call = "implemented"
 explicit-it-lambda-parameter = "implemented"
 for-each-on-range = "implemented"
@@ -76,12 +76,12 @@ loop-with-too-many-jump-statements = "implemented"
 mandatory-braces-loops = "implemented"
 map-get-with-not-null-assertion-operator = "implemented"
 matching-declaration-name = "implemented"
-max-chained-calls-on-same-line = { status = "planned", issue = "#294" }
+max-chained-calls-on-same-line = "implemented"
 may-be-const = "implemented"
 member-name-equals-class-name = "implemented"
-method-overloading = { status = "planned", issue = "#294" }
+method-overloading = "implemented"
 missing-package-declaration = "implemented"
-multiline-lambda-it-parameter = { status = "planned", issue = "#294" }
+multiline-lambda-it-parameter = "implemented"
 multiline-raw-string-indentation = { status = "planned", issue = "#294" }
 named-arguments = { status = "planned", issue = "#294" }
 nested-classes-visibility = "implemented"
@@ -105,7 +105,7 @@ property-used-before-declaration = { status = "planned", issue = "#324" }
 redundant-explicit-type = "implemented"
 redundant-higher-order-map-usage = "implemented"
 redundant-suspend-modifier = "implemented"
-replace-safe-call-chain-with-run = { status = "planned", issue = "#294" }
+replace-safe-call-chain-with-run = "implemented"
 rethrow-caught-exception = "implemented"
 return-from-finally = "implemented"
 safe-cast = "implemented"
@@ -156,7 +156,7 @@ use-any-or-none-instead-of-find = "implemented"
 use-array-literals-in-annotations = "implemented"
 use-check-not-null = "implemented"
 use-check-or-error = "implemented"
-use-data-class = { status = "planned", issue = "#294" }
+use-data-class = "implemented"
 use-empty-counterpart = "implemented"
 use-if-empty-or-if-blank = "implemented"
 use-if-instead-of-when = "implemented"

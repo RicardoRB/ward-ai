@@ -118,3 +118,25 @@ impl NoTabsCheck {
         RuleMatch::at(span, self.message.clone())
     }
 }
+
+/// Reports the first line that ends in a carriage return before its line feed. The finding covers
+/// the carriage return.
+pub struct LineEndingCheck {
+    /// The message of the finding.
+    pub message: String,
+}
+
+impl RuleCheck for LineEndingCheck {
+    fn matches(&self, _root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+        let text = unit.text();
+        let Some(at) = text.find("\r\n") else {
+            return Vec::new();
+        };
+        let before = &text[..at];
+        let line = before.matches('\n').count() + 1;
+        let column = before.rsplit('\n').next().unwrap_or_default().chars().count() + 1;
+        let offset = before.chars().count();
+        let span = Span::new(line, column, line, column + 1, offset, offset + 1).unwrap_or(Span::NOWHERE);
+        vec![RuleMatch::at(span, self.message.clone())]
+    }
+}

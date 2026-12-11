@@ -8,3 +8,6 @@ ward:rust/separated-literal-suffix | ward:rust/unseparated-literal-suffix | one 
 ward:rust/pub-with-shorthand | ward:rust/pub-without-shorthand | one asks for pub(crate), the other for pub(in crate)
 ward:swift/array-trailing-comma | ward:swift/no-array-trailing-comma | one requires the trailing comma, the other forbids it
 ward:python/multi-line-summary-first-line | ward:python/multi-line-summary-second-line | one starts the summary of a multi-line docstring on the first line, the other on the second line
+ward:kotlin/array-trailing-comma | ward:kotlin/no-array-trailing-comma | one requires the trailing comma, the other forbids it
+ward:kotlin/annotation-location | ward:kotlin/annotation-on-same-line | one asks for annotations on their own line, the other for the line of the declaration
+ward:kotlin/import-order | ward:kotlin/custom-import-order | one sorts every import by character, the other puts java, javax and kotlin after the others

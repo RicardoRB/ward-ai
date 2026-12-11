@@ -39,7 +39,7 @@ errorprone = ["NonOverridingEquals"]
 name = "declaration-order"
 category = "style"
 presets = ["strict"]
-not-applicable = { swift = "the type-contents-order row covers the order of the members of a type", python = "Java member declaration order; Python class bodies have no declaration-order rule of this kind" }
+not-applicable = { swift = "the type-contents-order row covers the order of the members of a type", python = "Java member declaration order; Python class bodies have no declaration-order rule of this kind", kotlin = "Kotlin has no static variables and no visibility-grouped field order; the class-ordering row covers the order of the properties, constructors, functions and companion object of a class" }
 typescript-eslint = ["member-ordering"]
 checkstyle = ["DeclarationOrder"]
 

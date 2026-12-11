@@ -1,0 +1,147 @@
+# Structure rules for Kotlin that read the tree: member order, the size of an interface, overloads and data
+# holders, lambdas, safe-call chains, repeated strings, collection access and unused private properties.
+
+[[rules]]
+id = "ward:kotlin/class-ordering"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-class-ordering"
+message = "this member comes before one that should precede it; order properties and initializers, secondary constructors, functions, then the companion object"
+'''
+
+[[rules]]
+id = "ward:kotlin/complex-interface"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "kotlin-complex-interface"
+max = 10
+message = "the interface declares {value} members; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:kotlin/method-overloading"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "kotlin-method-overloading"
+max = 6
+message = "'{value}' is overloaded more than {max} times; give the overloads distinct names"
+'''
+
+[[rules]]
+id = "ward:kotlin/use-data-class"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-use-data-class"
+message = "this class only holds the properties of its constructor; make it a data class"
+'''
+
+[[rules]]
+id = "ward:kotlin/multiline-lambda-it-parameter"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "kotlin-multiline-lambda-it-parameter"
+message = "this lambda spans several lines and reads the implicit it; name its parameter"
+'''
+
+[[rules]]
+id = "ward:kotlin/replace-safe-call-chain-with-run"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "kotlin-replace-safe-call-chain-with-run"
+max = 2
+message = "the chain makes {value} safe calls; test the receiver once with ?.run { }"
+'''
+
+[[rules]]
+id = "ward:kotlin/multiple-string-literals"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.ignore = { type = "string-list" }
+options.ignore-contexts = { type = "string-list" }
+options.max-repeats = { type = "integer", min = 0 }
+options.min-length = { type = "integer", min = 0 }
+body = '''
+check = "literal"
+kinds = ["stringLiteral"]
+ignore = ['""']
+ignore-contexts = ["annotation", "unescapedAnnotation"]
+max-repeats = 3
+min-length = 3
+message = "string literal {value} is repeated {count} times; declare it as a constant"
+'''
+
+# shortcut: a mention of the name anywhere in the file, outside the declaration, counts as a use.
+[[rules]]
+id = "ward:kotlin/unused-private-field"
+language = "kotlin"
+capability = "SCOPES"
+severity = "error"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "kotlin-unused-private-property"
+message = "private property '{value}' is never used"
+'''
+
+# Without types the rule cannot tell a collection from another class that has a get method, so it
+# reports with low certainty, and with high certainty only on a collection the call itself builds.
+[[rules]]
+id = "ward:kotlin/explicit-collection-element-access-method"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = ["(postfixUnaryExpression _ .. (postfixUnaryOperation '.' (postfixUnaryExpression 'get' (valueArguments '(' (valueArgument _) RPAREN) ..)))"]
+high-shape = ["(postfixUnaryExpression #listOf|mutableListOf|arrayListOf|mapOf|mutableMapOf|hashMapOf|linkedMapOf|arrayOf (valueArguments ..) (postfixUnaryOperation '.' (postfixUnaryExpression 'get' (valueArguments '(' (valueArgument _) RPAREN) ..)))"]
+certainty = "low"
+message = "read the element with the index operator, as in list[index], instead of calling get"
+'''
+
+[[rules]]
+id = "ward:kotlin/expression-over-block-lambda"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["functionLiteral"]
+shape = ["(functionLiteral '{' .. (statements .. (statement (jumpExpression RETURN_AT _)) ..) '}')"]
+not-shape = ["(functionLiteral .. (statements .. (statement ..) .. (statement ..) ..) ..)"]
+message = "the lambda only returns a value with a labeled return; write the value as the last expression"
+'''

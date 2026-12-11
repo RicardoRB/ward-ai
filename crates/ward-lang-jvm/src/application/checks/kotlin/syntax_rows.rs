@@ -8,7 +8,22 @@ use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactor
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 /// The finders of this family, by check name.
-const FINDERS: [(&str, Find); 18] = [
+const FINDERS: [(&str, Find); 33] = [
+    ("kotlin-annotation-location", rows::annotation_location),
+    ("kotlin-annotation-on-same-line", rows::annotation_on_same_line),
+    ("kotlin-array-trailing-comma", rows::array_trailing_comma),
+    ("kotlin-braces-on-when-statements", rows::braces_on_when_statements),
+    ("kotlin-cascading-call-wrapping", rows::cascading_call_wrapping),
+    ("kotlin-class-ordering", rows::class_ordering),
+    ("kotlin-complex-interface", rows::complex_interface),
+    ("kotlin-custom-import-order", rows::custom_import_order),
+    ("kotlin-import-order", rows::import_order),
+    ("kotlin-max-chained-calls-on-same-line", rows::max_chained_calls_on_same_line),
+    ("kotlin-method-overloading", rows::method_overloading),
+    ("kotlin-multiline-lambda-it-parameter", rows::multiline_lambda_it_parameter),
+    ("kotlin-replace-safe-call-chain-with-run", rows::replace_safe_call_chain_with_run),
+    ("kotlin-unnecessary-fully-qualified-type", rows::unnecessary_fully_qualified_type),
+    ("kotlin-use-data-class", rows::use_data_class),
     ("kotlin-abbreviation-name", rows::abbreviation_as_word_in_name),
     ("kotlin-collapsible-if", rows::collapsible_if),
     ("kotlin-covariant-equals", rows::covariant_equals),

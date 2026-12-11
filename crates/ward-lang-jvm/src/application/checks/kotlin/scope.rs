@@ -25,6 +25,10 @@ pub(crate) fn checks() -> BTreeMap<String, CheckFactory> {
             CheckFactory::new(|body| build(ScopeRule::UnusedPrivateClass, body)),
         ),
         (
+            "kotlin-unused-private-property".to_owned(),
+            CheckFactory::new(|body| build(ScopeRule::UnusedPrivateProperty, body)),
+        ),
+        (
             "kotlin-var-could-be-val".to_owned(),
             CheckFactory::new(|body| build(ScopeRule::VarCouldBeVal, body)),
         ),

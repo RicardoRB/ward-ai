@@ -1,18 +1,18 @@
 # Status of the checkstyle-coding rows in kotlin: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-array-trailing-comma = { status = "planned", issue = "#294" }
+array-trailing-comma = "implemented"
 avoid-inline-conditionals = "not-applicable"
 avoid-no-argument-super-constructor-call = "implemented"
 constructors-declaration-grouping = "implemented"
 covariant-equals = "implemented"
-declaration-order = { status = "planned", issue = "#294" }
+declaration-order = "not-applicable"
 default-comes-last = "not-applicable"
 empty-statement = "implemented"
 equals-avoid-null = "not-applicable"
 equals-hash-code = "implemented"
 exception-throw-should-use-context = "not-applicable"
 explicit-initialization = "not-applicable"
-expression-over-block-lambda = { status = "planned", issue = "#294" }
+expression-over-block-lambda = "implemented"
 fall-through = "not-applicable"
 final-local-variable = "implemented"
 final-pattern-variable = "not-applicable"
@@ -30,7 +30,7 @@ missing-ctor = "not-applicable"
 missing-null-case-in-switch = "not-applicable"
 missing-switch-default = "not-applicable"
 modified-control-variable = "not-applicable"
-multiple-string-literals = { status = "planned", issue = "#294" }
+multiple-string-literals = "implemented"
 multiple-variable-declarations = "implemented"
 nested-for-depth = "implemented"
 nested-if-depth = "implemented"
@@ -64,7 +64,7 @@ unnecessary-type-arguments-with-record-pattern = "not-applicable"
 unused-catch-parameter-should-be-unnamed = "not-applicable"
 unused-lambda-parameter-should-be-unnamed = "not-applicable"
 unused-local-variable = "implemented"
-unused-private-field = { status = "planned", issue = "#294" }
+unused-private-field = "implemented"
 unused-try-resource-should-be-unnamed = "not-applicable"
 use-enhanced-switch = "not-applicable"
 variable-declaration-usage-distance = "implemented"

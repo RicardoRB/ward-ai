@@ -1,11 +1,23 @@
 //! The Kotlin checks of the catalog rows that read the syntax tree: names, modifiers, imports,
 //! boolean expressions, nesting and the members of a class. Each finder reports the places of one
 //! rule; `SyntaxRowCheck` pairs a finder with the options of its rule body.
+mod annotations;
+mod arrays;
+mod chains;
+mod classes;
 mod expressions;
+mod imports;
+mod lambdas;
 mod layout;
 mod members;
 mod names;
 
+pub use annotations::{annotation_location, annotation_on_same_line};
+pub use arrays::array_trailing_comma;
+pub use chains::{cascading_call_wrapping, max_chained_calls_on_same_line, replace_safe_call_chain_with_run};
+pub use classes::{class_ordering, complex_interface, method_overloading, use_data_class};
+pub use imports::{custom_import_order, import_order, unnecessary_fully_qualified_type};
+pub use lambdas::{braces_on_when_statements, multiline_lambda_it_parameter};
 pub use expressions::{
     collapsible_if, nested_for_depth, nested_if_depth, nested_try_depth, simplify_boolean_expression,
     simplify_boolean_return, string_literal_equality,
