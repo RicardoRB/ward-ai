@@ -840,6 +840,18 @@ reverse-dependency index, which the gate rewrites after every clean run. A rule 
 keys each file on the names of the files it imports and the files that import it, so an edit
 analyzes again only the files around the change. Deleting `.ward/cache/` still forces a full run.
 
+The project-wide rules (the rules over all files at once, the architecture tables and
+`ward-architecture.toml`, unused definitions, import cycles, and duplicate code) are cached in the
+same directory, one entry for each stage and, for the project rules and duplicate code, each group of rules that read the same languages. An
+entry is reused when no source file of those languages, no selected rule or its options, no manifest
+and no Ward version changed, and the layout the languages resolve imports with is the same (the
+source folders of a Maven or Gradle module, and the effective `tsconfig.json` options with their
+`extends` chain and the workspace packages). A second run with no change reads their findings and
+parses nothing for them. An edit to a Java file runs again only the Java project rules and the Java
+duplicate-code group. The unused-definition, import-cycle and architecture rules read every
+language's files, so an edit to any file runs them again; findings equal those of a cold run.
+`--verbose` prints `event=project-stage-cache stage=<name> outcome=hit|miss` for each stage.
+
 ### Java rules
 
 Ward ships thirteen Java rules. They are the structural checks of the strict

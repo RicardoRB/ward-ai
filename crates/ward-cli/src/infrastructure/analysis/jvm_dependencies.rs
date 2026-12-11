@@ -35,6 +35,10 @@ impl DependencyAdapters for JvmDependencyAdapters {
             DependencySupport { language: AnalysisLanguage::Kotlin, summarizer: Arc::new(KotlinFileSummarizer), resolver },
         ]
     }
+
+    fn layout_digest(&self, root: &Path, units: &[SourceUnit]) -> String {
+        if units.iter().any(|unit| matches!(unit.language(), AnalysisLanguage::Java | AnalysisLanguage::Kotlin)) { format!("{:?}", source_roots(root)) } else { String::new() }
+    }
 }
 
 struct Directories {

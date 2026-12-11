@@ -15,7 +15,7 @@ use std::sync::Arc;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, AnalysisSeverity, SourceUnit, finding_order};
 use ward_analysis_api::domain::port::DependencySupport;
-use ward_analysis_engine::application::rule::{architecture, FrontendSupport, RuleEngine, CYCLES, INDEPENDENCE, LAYERS};
+use ward_analysis_engine::application::rule::{architecture, FrontendSupport, RuleEngine, StageInputs, CYCLES, INDEPENDENCE, LAYERS};
 use ward_analysis_engine::application::selection::{bundled_conflicts, RuleSet};
 use ward_analysis_engine::domain::rule::architecture::{self as general, ArchitectureRule, ConstraintKind};
 use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleRunResult};
@@ -104,14 +104,19 @@ impl AnalysisGate {
         let cached = engine.run_cached(units, &frontends, rules, cache.as_ref(), &project_version(&toolkit.version, &frontends));
         log::debug!("event=ward-gate-cache analyzed={} cached={}", cached.analyzed, cached.cached);
         let run = cached.result;
+        let version = project_version(&toolkit.version, &frontends);
         let (findings, architecture_errors) = engine.phase("project rules", || {
             let mut findings = run.findings().to_vec();
-            findings.extend(engine.run_project_with_files(units, &frontends, rules, project));
             // The architecture rules read only the dependency edges, so only the symbols pass gets them.
             let symbols: Vec<RuleDefinition> = rules.iter().cloned().chain(self.architecture_rules()).chain(general_rules(architecture)).collect();
-            let (symbol_findings, architecture_errors) = engine.run_symbols_checked(units, &frontends, &dependencies, &symbols, &files);
+            // What the stages read besides the units: manifests, project files and the layout each language resolves files with.
+            let layout: String = toolkit.dependencies.iter().map(|adapters| adapters.layout_digest(root, units)).collect();
+            let extra = sha256(&format!("{files:?}{project:?}{layout}"));
+            let inputs = StageInputs { cache: cache.as_ref(), version: &version, extra: &extra, units, frontends: &frontends };
+            findings.extend(engine.run_project_cached(&inputs, rules, project));
+            let (symbol_findings, architecture_errors) = engine.run_symbols_cached(&inputs, &dependencies, &symbols, &files);
             findings.extend(symbol_findings);
-            findings.extend(engine.run_duplicates(units, &frontends, rules));
+            findings.extend(engine.run_duplicates_cached(&inputs, rules));
             (findings, architecture_errors)
         });
         let mut findings = RuleEngine::without_declared(findings, units, &frontends);
