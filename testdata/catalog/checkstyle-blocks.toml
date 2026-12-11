@@ -22,7 +22,6 @@ name = "empty-catch-block"
 detekt = ["EmptyCatchBlock"]
 pmd = ["EmptyCatchBlock"]
 checkstyle = ["EmptyCatchBlock"]
-ruff = ["S110"]
 
 # Swift (#596): the `else` of a multi-line `guard` has no brace before it.
 [[rule]]

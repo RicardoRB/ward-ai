@@ -1954,6 +1954,7 @@ name = "compare-to-empty-string"
 presets = ["strict"]
 category = "correctness"
 ruff = ["PLC1901"]
+pylint = ["use-implicit-booleaness-not-comparison-to-string"]
 
 [[rule]]
 name = "non-ascii-name"
@@ -2837,18 +2838,6 @@ name = "unprefixed-type-param"
 presets = ["strict"]
 category = "correctness"
 ruff = ["PYI001"]
-
-[[rule]]
-name = "pass-in-class-body"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI012"]
-
-[[rule]]
-name = "ellipsis-in-non-empty-class-body"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PYI013"]
 
 [[rule]]
 name = "duplicate-union-member"
@@ -4599,3 +4588,9 @@ name = "unnecessary-regular-expression-compile"
 presets = ["strict"]
 category = "experimental"
 ruff = ["unnecessary-regular-expression-compile"]
+
+[[rule]]
+name = "try-except-pass"
+presets = ["strict"]
+category = "error-handling"
+ruff = ["S110"]

@@ -3,7 +3,7 @@
 anon-inner-length = "not-applicable"
 executable-statement-count = { status = "planned", issue = "#297" }
 file-length = "implemented"
-lambda-body-length = { status = "planned", issue = "#297" }
+lambda-body-length = "not-applicable"
 line-length = "implemented"
 method-count = { status = "planned", issue = "#297" }
 method-length = "implemented"

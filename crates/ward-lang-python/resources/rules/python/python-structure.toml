@@ -1,0 +1,405 @@
+# Python rules over syntax-tree shapes of statements: control flow, loops, handlers, lambdas, class bodies, docstrings and library idioms.
+
+[[rules]]
+id = "ward:python/use-implicit-booleaness-not-comparison-to-zero"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comparison"]
+shape = [
+  "(comparison _ (comp_op '=='|'!=') NUMBER/^0$/)",
+  "(comparison NUMBER/^0$/ (comp_op '=='|'!=') _)",
+]
+certainty = "low"
+message = "comparing to zero; when the value is an integer, test its truth value (if value, if not value)"
+'''
+
+[[rules]]
+id = "ward:python/empty-type-checking-block"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_stmt"]
+shape = [
+  "(if_stmt 'if' (| #TYPE_CHECKING (atom_expr #typing (trailer '.' #TYPE_CHECKING))) ':' (| (block NEWLINE INDENT (simple_stmts 'pass'|'...' NEWLINE) DEDENT) (block (simple_stmts 'pass'|'...' NEWLINE))))",
+]
+message = "the TYPE_CHECKING block has no statement; remove it"
+'''
+
+[[rules]]
+id = "ward:python/collections-named-tuple"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #collections (trailer '.' #namedtuple) (trailer '(' ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #collections)) (import_from 'from' (| #collections (dotted_name #collections '.' ..)) 'import' ..))))",
+]
+message = "collections.namedtuple builds an untyped tuple; declare a typing.NamedTuple class"
+'''
+
+[[rules]]
+id = "ward:python/if-key-in-dict-del"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_stmt"]
+shape = [
+  "(if_stmt 'if' (comparison $k 'in' $d@chain) ':' (| (block NEWLINE INDENT (simple_stmts (del_stmt 'del' (atom_expr $d@chain (trailer '[' $k ']'))) NEWLINE) DEDENT) (block (simple_stmts (del_stmt 'del' (atom_expr $d@chain (trailer '[' $k ']'))) NEWLINE))))",
+]
+message = "the key is checked before it is deleted; use pop with a default value"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-key-check"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["and_test"]
+shape = [
+  "(and_test (comparison $k 'in' $d@chain) 'and' (atom_expr $d@chain (trailer '[' $k ']')))",
+]
+message = "the key is looked up twice; use d.get(key) when the value is wanted"
+'''
+
+[[rules]]
+id = "ward:python/check-and-remove-from-set"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_stmt"]
+shape = [
+  "(if_stmt 'if' (comparison $x 'in' $s@chain) ':' (| (block NEWLINE INDENT (simple_stmts (atom_expr $s@chain (trailer '.' #remove) (trailer '(' $x ')')) NEWLINE) DEDENT) (block (simple_stmts (atom_expr $s@chain (trailer '.' #remove) (trailer '(' $x ')')) NEWLINE))))",
+]
+certainty = "low"
+message = "the membership test before remove can be replaced by discard when the collection is a set"
+'''
+
+[[rules]]
+id = "ward:python/multiple-with-statements"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["with_stmt"]
+shape = [
+  "(with_stmt 'with' .. ':' (block NEWLINE INDENT (with_stmt ..) DEDENT))",
+]
+message = "the with statement only holds another with statement; join them into one with statement"
+'''
+
+[[rules]]
+id = "ward:python/try-except-in-loop"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["try_stmt"]
+shape = [
+  "(try_stmt .. (except_clause ..) ..)",
+  "(try_stmt .. 'except' ':' ..)",
+]
+inside = ["for_stmt", "while_stmt"]
+message = "the try statement is set up on each iteration of the loop; move it outside the loop when the loop can stop at the first error"
+'''
+
+[[rules]]
+id = "ward:python/dataclass-enum"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorated"]
+shape = [
+  "(decorated .. (decorator '@' (| #dataclass (atom_expr #dataclass (trailer '(' ..)) (atom_expr #dataclasses (trailer '.' #dataclass) ..)) NEWLINE) .. (classdef 'class' _ '(' (| #Enum|IntEnum|StrEnum|Flag|IntFlag (atom_expr #enum (trailer '.' #Enum|IntEnum|StrEnum|Flag|IntFlag)) (arglist .. (| #Enum|IntEnum|StrEnum|Flag|IntFlag (atom_expr #enum (trailer '.' #Enum|IntEnum|StrEnum|Flag|IntFlag))) ..)) ')' ':' ..))",
+]
+message = "an enumeration is not a dataclass; the decorator replaces the enumeration members' behavior"
+'''
+
+[[rules]]
+id = "ward:python/unaliased-collections-abc-set-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_from"]
+shape = [
+  "(import_from 'from' (dotted_name #collections '.' #abc) 'import' (| #Set (import_as_names .. #Set ..)))",
+  "(import_from 'from' (dotted_name #collections '.' #abc) 'import' '(' (import_as_names .. #Set ..) ')')",
+]
+message = "the Set of collections.abc is easy to take for the built-in set; import it as AbstractSet"
+'''
+
+[[rules]]
+id = "ward:python/typing-text-str-alias"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_from", "atom_expr"]
+shape = [
+  "(import_from 'from' #typing 'import' (| #Text (import_as_names .. #Text ..)))",
+  "(atom_expr #typing (trailer '.' #Text))",
+]
+message = "typing.Text is an alias of str kept for Python 2; use str"
+'''
+
+[[rules]]
+id = "ward:python/triple-single-quotes"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["funcdef", "classdef", "file_input"]
+shape = [
+  "(funcdef .. (block NEWLINE INDENT (simple_stmts (expr_stmt STRING/^[rRuU]?\\x27\\x27\\x27/) ..) ..))",
+  "(classdef .. (block NEWLINE INDENT (simple_stmts (expr_stmt STRING/^[rRuU]?\\x27\\x27\\x27/) ..) ..))",
+  "(file_input (simple_stmts (expr_stmt STRING/^[rRuU]?\\x27\\x27\\x27/) ..) ..)",
+]
+message = "the docstring is quoted with three single quotes; use three double quotes"
+'''
+
+[[rules]]
+id = "ward:python/math-constant"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["NUMBER"]
+shape = [
+  "NUMBER/^(?:3\\.14(?:1(?:5(?:9(?:2(?:6(?:5(?:3(?:5(?:8(?:9(?:7(?:9(?:3)?)?)?)?)?)?)?)?)?)?)?)?)?|2\\.71(?:8(?:2(?:8(?:1(?:8(?:2(?:8(?:4(?:5(?:9(?:0(?:4(?:5)?)?)?)?)?)?)?)?)?)?)?)?)?|6\\.28(?:3(?:1(?:8(?:5(?:3(?:0(?:7(?:1(?:7(?:9(?:5(?:8(?:6)?)?)?)?)?)?)?)?)?)?)?)?)?)$/",
+]
+message = "the number spells a constant of the math module; use math.pi, math.e or math.tau"
+'''
+
+[[rules]]
+id = "ward:python/slice-copy"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '[' ':' ']'))",
+]
+certainty = "low"
+message = "slicing the whole sequence copies it; call copy() on a list, dict or set"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-lambda"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["lambdef"]
+shape = [
+  "(lambdef 'lambda' $a@chain ':' (atom_expr $f@chain (trailer '(' $a@chain ')')))",
+  "(lambdef 'lambda' $a@chain ':' (atom_expr $f@chain (trailer '.' $m@chain) (trailer '(' $a@chain ')')))",
+  "(lambdef 'lambda' (varargslist $a@chain ',' $b@chain) ':' (atom_expr $f@chain (trailer '(' (arglist $a@chain ',' $b@chain) ')')))",
+  "(lambdef 'lambda' (varargslist $a@chain ',' $b@chain) ':' (atom_expr $f@chain (trailer '.' $m@chain) (trailer '(' (arglist $a@chain ',' $b@chain) ')')))",
+]
+not-shape = [
+  "(lambdef 'lambda' $a@chain ':' (atom_expr $a@chain ..))",
+  "(lambdef 'lambda' (varargslist $a@chain ',' $b@chain) ':' (atom_expr $a@chain ..))",
+  "(lambdef 'lambda' (varargslist $a@chain ',' $b@chain) ':' (atom_expr $b@chain ..))",
+]
+message = "the lambda only passes its arguments on to another callable; use the callable itself"
+'''
+
+[[rules]]
+id = "ward:python/deprecated-unittest-alias"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #self (trailer '.' #assertEquals|failUnlessEqual|assertNotEquals|failIfEqual|failUnless|assert_|failIf|failUnlessRaises|failUnlessAlmostEqual|assertAlmostEquals|failIfAlmostEqual|assertNotAlmostEquals|assertRegexpMatches|assertNotRegexpMatches|assertRaisesRegexp) (trailer '(' ..))",
+]
+inside = ["classdef"]
+message = "this unittest assertion name is a deprecated alias that Python 3.12 removed; use the current name"
+'''
+
+[[rules]]
+id = "ward:python/async-busy-wait"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["while_stmt"]
+shape = [
+  "(while_stmt 'while' _ ':' (| (block NEWLINE INDENT (simple_stmts (atom_expr 'await' #asyncio|trio|anyio (trailer '.' #sleep) (trailer '(' ..)) NEWLINE) DEDENT) (block (simple_stmts (atom_expr 'await' #asyncio|trio|anyio (trailer '.' #sleep) (trailer '(' ..)) NEWLINE))))",
+]
+message = "the loop polls a condition with sleep; wait for an event instead"
+'''
+
+[[rules]]
+id = "ward:python/async-function-with-timeout"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["async_stmt"]
+shape = [
+  "(async_stmt 'async' (funcdef 'def' _ (parameters '(' (| (| #timeout (tfpdef #timeout ..)) (typedargslist (| #timeout (tfpdef #timeout ..)) ..) (typedargslist .. ',' (| #timeout (tfpdef #timeout ..)) ..)) ..) ..))",
+]
+message = "the async function takes a timeout parameter; let the caller set the deadline with asyncio.timeout"
+'''
+
+[[rules]]
+id = "ward:python/redefined-loop-name"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["for_stmt"]
+shape = [
+  "(for_stmt 'for' $v@chain 'in' _ ':' (^ (expr_stmt $v@chain '='|'+='|'-='|'*='|'/='|'//='|'%='|'**='|'|='|'&='|'^='|'<<='|'>>='|'@=' ..)) ..)",
+]
+message = "the loop variable is assigned inside the loop body; use another name"
+'''
+
+[[rules]]
+id = "ward:python/empty-catch-block"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "error-handling"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["try_stmt"]
+shape = [
+  "(try_stmt .. (except_clause ..) ':' (| (block NEWLINE INDENT (simple_stmts 'pass'|'...' NEWLINE) DEDENT) (block (simple_stmts 'pass'|'...' NEWLINE))) ..)",
+  "(try_stmt .. 'except' ':' (| (block NEWLINE INDENT (simple_stmts 'pass'|'...' NEWLINE) DEDENT) (block (simple_stmts 'pass'|'...' NEWLINE))) ..)",
+]
+message = "the handler does nothing with the error; handle it, log it or let it propagate"
+'''
+
+[[rules]]
+id = "ward:python/try-except-pass"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "error-handling"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["try_stmt"]
+shape = [
+  "(try_stmt .. 'except' ':' (| (block NEWLINE INDENT (simple_stmts 'pass'|'...' NEWLINE) DEDENT) (block (simple_stmts 'pass'|'...' NEWLINE))) ..)",
+  "(try_stmt .. (except_clause 'except' #Exception|BaseException) ':' (| (block NEWLINE INDENT (simple_stmts 'pass'|'...' NEWLINE) DEDENT) (block (simple_stmts 'pass'|'...' NEWLINE))) ..)",
+]
+message = "the bare or Exception handler hides every error without doing anything; catch a narrower exception and handle it"
+'''
+
+[[rules]]
+id = "ward:python/missing-switch-default"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["match_stmt"]
+shape = [
+  "(match_stmt ..)",
+]
+not-shape = [
+  "(match_stmt .. (case_block 'case' '_' ..) ..)",
+  "(match_stmt .. (case_block 'case' NAME ':' ..) ..)",
+]
+message = "the match statement has no case that catches every other value; add a case _ branch"
+'''
+
+[[rules]]
+id = "ward:python/mutable-class-default"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt NAME/^(?!__)/ '=' (atom '['|'{' ..))",
+  "(expr_stmt NAME/^(?!__)/ '=' (atom_expr #list|dict|set (trailer '(' ..)))",
+  "(expr_stmt NAME/^(?!__)/ (annassign ':' _ '=' (atom '['|'{' ..)))",
+  "(expr_stmt NAME/^(?!__)/ (annassign ':' _ '=' (atom_expr #list|dict|set (trailer '(' ..))))",
+]
+inside = ["classdef"]
+not-inside = ["funcdef"]
+not-shape = [
+  "(expr_stmt _ (annassign ':' (| #ClassVar (atom_expr #ClassVar ..) (atom_expr #typing (trailer '.' #ClassVar) ..)) ..))",
+]
+message = "the class attribute is a mutable value shared by every instance; build it in __init__ or annotate it with ClassVar"
+'''
