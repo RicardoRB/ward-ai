@@ -8,3 +8,6 @@ export const sessions = session({
 export function sign(payload) {
   return jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
 }
+// secret: 'keyboard cat',
+const quoted1032 = "secret: 'keyboard cat',";
+const templated1032 = `secret: 'keyboard cat',`; // ward #1032

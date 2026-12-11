@@ -22,3 +22,6 @@ export function constantLiteral(x: any) {
   x.__proto__ = { a: 1 };
   x['__proto__'] = { name: 'base', ok: true, none: null };
 }
+// target.__proto__ = payload;
+const quoted1032 = "target.__proto__ = payload;";
+const templated1032 = `target.__proto__ = payload;`; // ward #1032

@@ -4,21 +4,19 @@ Every rule below reads a regex over the text of a node (`text`, `parent-text`, `
 
 ## Counts
 
-- JAVASCRIPT: 128
-- TYPESCRIPT: 146
 - java: 434
 - python: 230
-- total: 938
+- total: 664
 
 ## Replacement
 
 The `forbidden-node` check has structured syntax-tree conditions (`crates/ward-analysis-engine/src/domain/check/shape.rs`). A `shape` is a pattern over the tree, never over joined text:
 
-- `(kinds item ..)`: a node whose direct code children match the items in order (comments are not children). `..` is a gap of any number of children. `(| a b)` is an alternative, `(^ a)` matches the node or any descendant.
-- `kind` or `'token'` matches a node or token kind. `#a|b` matches an identifier-like leaf spelled `a` or `b`, so a string literal `"a"` never matches. `kind/regex/` applies a regex to one token leaf only (the value of an identifier, a number or a string literal), never to a whole node. `@chain` matches a name or a field chain. `$x` captures a token that a later `$x` must repeat; `$"x` binds a string literal without its quotes, or a template reference without its `$`, so `$"a` repeated meets the name `a`, the string `"a"` and the reference `$a`. `_` is any node.
+- `(kinds item ..)`: a node whose direct code children match the items in order (comments are not children). `..` is a gap of any number of children. `(| a b)` is an alternative, `(^ a)` matches the node or any descendant, `(! a)` a node that does not have the shape, `(& a b ..)` a node that has every shape, `(+ a)` as an item stands for one or more consecutive children that each match `a`.
+- `kind` or `'token'` matches a node or token kind. `#a|b` matches an identifier-like leaf spelled `a` or `b`, so a string literal `"a"` never matches. `kind/regex/` applies a regex to one token leaf only (the value of an identifier, a number or a string literal), never to a whole node. `@chain` matches a name or a field chain. `$x` captures a token that a later `$x` must repeat (`$x@chain` and `$x:KIND` capture only a chain or a token of that kind); `$"x` binds a string literal without its quotes, or a template reference without its `$`, so `$"a` repeated meets the name `a`, the string `"a"` and the reference `$a`. `_` is any node.
 - Keys: `shape` (any of), `not-shape`, `not-parent-shape`, `not-previous-shape` (the sibling before the `previous-of` node), `every-ancestor-shape` and `every-ancestor-not-shape` (for the ancestors named by `every-ancestor-kinds`).
 
-Rust (80 rules), C# (9 rules), Swift (96 rules) and Kotlin (51 rules) are converted: no allowlist line remains for them. Which condition replaces which regex family:
+Rust (80 rules), C# (9 rules), Swift (96 rules), Kotlin (51 rules), TypeScript (146 rules) and JavaScript (128 rules) are converted: no allowlist line remains for them. Which condition replaces which regex family:
 
 | regex family | replaced by |
 |---|---|
@@ -30,8 +28,12 @@ Rust (80 rules), C# (9 rules), Swift (96 rules) and Kotlin (51 rules) are conver
 | literal value (`"..."`, hex digits, suffixes) | `KIND/regex/` on one literal token |
 | modifier order and presence (C# fields) | `'public'`, `'static'`, `'readonly'` tokens in `member_declaration`, with `every-ancestor-shape` for the visibility of the enclosing types |
 | absence of a following token (`(?!.*throw)`) | `not-shape` with `(^ 'throw')` |
+| call of a global or a method (`eval(`, `.substr(`) | `(singleExpression #eval arguments)`, `(singleExpression (singleExpression _ '.' #substr) arguments)` |
+| the same operand twice (`a=a`, `a===a`, `x?x:y`) | `$a@chain` captures, repeated in the same shape |
+| an option of an object argument (`secure:false`) | `(^ (propertyAssignment #secure ':' BooleanLiteral/^false$/))` inside an `argument` |
+| a lookahead over the whole text (`(?!.*secure:)`) | `(& objectLiteral (! (^ #secure)))` |
 
-Each converted rule's passing fixture holds the violating line once in a comment and once in a string literal. The other languages are not converted yet; their rows stay `pending #1032 conversion`.
+Each converted rule's passing fixture holds the violating line once in a comment and once in a string literal. Java and Python are not converted yet; their rows stay `pending #1032 conversion`.
 
 #1018 (`ward:java/bshift-wrong-add-priority`) is already the native `shift-of-sum` check and has string-literal cases in its passing fixture. #1021 (`ward:java/co-compareto-results-min-value`) still uses `text` and `scope-text` and is in the allowlist.
 
@@ -69,290 +71,6 @@ The full list: `git grep -c 'JavaRegex::new' -- 'crates/*/src/*' ':!*semgrep*'`.
 
 ## Rules
 
-
-### JAVASCRIPT
-
-| rule | node kinds | text regexes | plan |
-|---|---|---|---|
-| ward:javascript/cookie-broad-scope | singleExpression | `text=^(?:(?:res\|response)\.cookie\|session\|cookieSession)\(.*\b(?:domain:[\"\x27]\.\|path:[\"\x27]/[\"\x2...` | pending #1032 conversion |
-| ward:javascript/cookie-missing-http-only | singleExpression | `text=^(?!.*\bhttpOnly:)(?:res\|response)\.cookie\((?:[^,(){}]\|\([^()]*\))+,(?:[^,(){}]\|\([^()]*\))+(?:,\{...` | pending #1032 conversion |
-| ward:javascript/cookie-missing-same-site | singleExpression | `text=^(?!.*\bsameSite:)(?:(?:res\|response)\.cookie\((?:[^,(){}]\|\([^()]*\))+,(?:[^,(){}]\|\([^()]*\))+(?:...` | pending #1032 conversion |
-| ward:javascript/cookie-missing-secure | singleExpression | `text=^(?!.*\bsecure:)(?:(?:res\|response)\.cookie\((?:[^,(){}]\|\([^()]*\))+,(?:[^,(){}]\|\([^()]*\))+(?:,\...` | pending #1032 conversion |
-| ward:javascript/dot-notation | StringLiteral | `text=^(.)[A-Za-z_$][A-Za-z0-9_$]*\1$` | pending #1032 conversion |
-| ward:javascript/ecb-mode | singleExpression | `text=^(?:\w+\.)?create(?:Cipher\|Cipheriv\|Decipher\|Decipheriv)\([\"\x27][\w-]*-(?i:ecb)[\"\x27],(?:[^()]\...` | pending #1032 conversion |
-| ward:javascript/empty-catch-block | block | `text=^\{\}$` | pending #1032 conversion |
-| ward:javascript/for-direction | iterationStatement | `text=^for\((?:var\|let\|const)?(?<v>\w+)(?:=[^;]*)?;\k<v>(?:<\|<=)[^;]*;(?:\k<v>--\|--\k<v>\|\k<v>-=\d+)\)\...` | pending #1032 conversion |
-| ward:javascript/hard-coded-secret | propertyAssignment,singleExpression | `text=^secret:[\"\x27][^"\x27$]+[\"\x27]$\|^jwt\.(?:sign\|verify)\(.*,[\"\x27][^"\x27]+[\"\x27](?:,\{[^{}]*\...` | pending #1032 conversion |
-| ward:javascript/insecure-cookie | singleExpression | `text=^(?:res\|response)\.cookie\(.*\b(?:secure\|httpOnly):false\b.*\)$\|^(?:session\|cookieSession)\(\{.*\b...` | pending #1032 conversion |
-| ward:javascript/insecure-random | variableDeclaration,propertyAssignment,functionDeclaration,methodDefinition,fieldDefinition,singleExpression | `text=(?s)^(?:\w+\s+\|\*\s*)*[\w$.]*(?:(?i:token\|secret\|passw(?:or)?d\|salt\|nonce\|session\|csrf\|uuid)\|...` | pending #1032 conversion |
-| ward:javascript/jwt-without-verification | propertyAssignment | `text=^algorithms?:\[?[\"\x27](?i:none)[\"\x27]\]?$` | pending #1032 conversion |
-| ward:javascript/missing-frame-protection | program | `text=^(?!.*(?i:x-frame-options\|frame-ancestors\|frameguard\|helmet\())(?=.*\bexpress\(\))` | pending #1032 conversion |
-| ward:javascript/need-braces | statement | `text=^(?!\{\|if\()` | pending #1032 conversion |
-| ward:javascript/no-access-key | jsxAttribute | `text=^accessKey(?:=\|$)` | pending #1032 conversion |
-| ward:javascript/no-accumulating-spread | singleExpression | `text=\.reduce\(\(?([\w$]+),[\w$]+\)?=>[\w$]*\(?\{\.\.\.\1` | pending #1032 conversion |
-| ward:javascript/no-adjacent-spaces-in-regex | RegularExpressionLiteral | `text=^/[^/]*  ` | pending #1032 conversion |
-| ward:javascript/no-alert | singleExpression | `text=^(window\.)?(alert\|confirm\|prompt)\(` | pending #1032 conversion |
-| ward:javascript/no-approximative-numeric-constant | numericLiteral | `text=^(?:2\.(?:718(?:2(?:8(?:1(?:8(?:2(?:8(?:4(?:5(?:9(?:0(?:4(?:5)?)?)?)?)?)?)?)?)?)?)?)?\|7183\|718282\|7...` | pending #1032 conversion |
-| ward:javascript/no-array-constructor | singleExpression | `text=^(new)?Array\(\)$\|^(new)?Array\([^,()]*,` | pending #1032 conversion |
-| ward:javascript/no-assign-in-expressions | ifStatement,iterationStatement | `text=^(if\|while)\([\w$.]+=[^=>]` | pending #1032 conversion |
-| ward:javascript/no-async-promise-executor | singleExpression | `text=^newPromise\(async(\(\|function)` | pending #1032 conversion |
-| ward:javascript/no-caller | singleExpression | `text=\.(caller\|callee)$` | pending #1032 conversion |
-| ward:javascript/no-case-declarations | variableStatement,classDeclaration,functionDeclaration | `text=^(let\|const\|class\|function\|async)` | pending #1032 conversion |
-| ward:javascript/no-compare-neg-zero | singleExpression | `text=-0$` | pending #1032 conversion |
-| ward:javascript/no-constant-condition | ifStatement,iterationStatement,singleExpression | `text=^(if\((true\|false\|null\|\d+\|"[^"]*"\|\x27[^\x27]*\x27)\)\|while\((false\|null\|\d+\|"[^"]*"\|\x27[^...` | pending #1032 conversion |
-| ward:javascript/no-control-regex | RegularExpressionLiteral | `text=\\x[01][0-9a-fA-F]\|\\u00[01][0-9a-fA-F]` | pending #1032 conversion |
-| ward:javascript/no-dangerously-set-inner-html | jsxAttribute | `text=^dangerouslySetInnerHTML(?:=\|$)` | pending #1032 conversion |
-| ward:javascript/no-default-export | exportStatement | `text=^exportdefault` | pending #1032 conversion |
-| ward:javascript/no-delete | singleExpression | `text=^delete` | pending #1032 conversion |
-| ward:javascript/no-delete-var | singleExpression | `text=^delete[\w$]+$` | pending #1032 conversion |
-| ward:javascript/no-distracting-elements | jsxOpeningElement,jsxSelfClosingElement | `text=^<(?:blink\|marquee)(?:[>/]\|[\w-]+=)` | pending #1032 conversion |
-| ward:javascript/no-div-regex | RegularExpressionLiteral | `text=^/=` | pending #1032 conversion |
-| ward:javascript/no-document-cookie | singleExpression | `text=^(window\.)?document\.cookie$` | pending #1032 conversion |
-| ward:javascript/no-empty-character-class | RegularExpressionLiteral | `text=(?<!\\)\[\]` | pending #1032 conversion |
-| ward:javascript/no-empty-pattern | objectLiteral,arrayLiteral | `text=^(\{\}\|\[\])$` | pending #1032 conversion |
-| ward:javascript/no-empty-static-block | classElement | `text=^static\{\}$` | pending #1032 conversion |
-| ward:javascript/no-eval | singleExpression | `text=^(window\.)?eval\(` | pending #1032 conversion |
-| ward:javascript/no-extend-native | singleExpression | `text=^(Object\|Array\|String\|Number\|Boolean\|Function\|Date\|RegExp\|Symbol\|Map\|Set\|Promise)\.prototype\.` | pending #1032 conversion |
-| ward:javascript/no-extra-boolean-cast | singleExpression | `text=^!!` | pending #1032 conversion |
-| ward:javascript/no-flat-map-identity | singleExpression | `text=\.flatMap\(\s*(\w+)\s*=>\s*\1\s*\)` | pending #1032 conversion |
-| ward:javascript/no-focused-tests | singleExpression | `text=^((describe\|it\|test)\.only\|f(describe\|it\|test))\(` | pending #1032 conversion |
-| ward:javascript/no-for-each | singleExpression | `text=^[\w$.]+\.forEach\(` | pending #1032 conversion |
-| ward:javascript/no-for-in | iterationStatement | `text=^for` | pending #1032 conversion |
-| ward:javascript/no-global-assign | singleExpression | `text=^(undefined\|NaN\|Infinity\|Object\|Array\|String\|Number\|Boolean\|Math\|JSON\|Date\|Symbol\|Promise\...` | pending #1032 conversion |
-| ward:javascript/no-global-eval | singleExpression | `text=^eval\(` | pending #1032 conversion |
-| ward:javascript/no-global-is-finite | singleExpression | `text=^(window\.)?isFinite\(` | pending #1032 conversion |
-| ward:javascript/no-global-is-nan | singleExpression | `text=^(window\.)?isNaN\(` | pending #1032 conversion |
-| ward:javascript/no-implied-eval | singleExpression | `text=^(window\.\|globalThis\.)?(setTimeout\|setInterval\|setImmediate)\(("\|\x27\|\x60)` | pending #1032 conversion |
-| ward:javascript/no-invalid-builtin-instantiation | singleExpression | `text=^new(Symbol\|BigInt)\([^)]*\)$` | pending #1032 conversion |
-| ward:javascript/no-iterator | singleExpression | `text=\.__iterator__$` | pending #1032 conversion |
-| ward:javascript/no-jsx-namespace | jsxElementName | `text=:` | pending #1032 conversion |
-| ward:javascript/no-misrefactored-shorthand-assign | singleExpression | `text=^([\w$.]+)(\+\|-\|\*\|/\|%\|&\|\\|\|\^\|<<\|>>)=\1\2` | pending #1032 conversion |
-| ward:javascript/no-namespace-import | importStatement | `text=^import\*as` | pending #1032 conversion |
-| ward:javascript/no-new-func | singleExpression | `text=^(new)?Function\(` | pending #1032 conversion |
-| ward:javascript/no-new-native-nonconstructor | singleExpression | `text=^new(Symbol\|BigInt)\(` | pending #1032 conversion |
-| ward:javascript/no-new-wrappers | singleExpression | `text=^new(String\|Number\|Boolean)\(` | pending #1032 conversion |
-| ward:javascript/no-obj-calls | singleExpression | `text=^(Math\|JSON\|Reflect\|Atomics)\(` | pending #1032 conversion |
-| ward:javascript/no-obsolete-tags | jsxElementName | `text=^(?:acronym\|applet\|basefont\|bgsound\|big\|blink\|center\|dir\|font\|frame\|frameset\|isindex\|keyge...` | pending #1032 conversion |
-| ward:javascript/no-process-env | singleExpression | `text=^process\.env(\.\|\[)` | pending #1032 conversion |
-| ward:javascript/no-proto | singleExpression | `text=\.__proto__$` | pending #1032 conversion |
-| ward:javascript/no-prototype-builtins | singleExpression | `text=^[\w$.]+\.(hasOwnProperty\|isPrototypeOf\|propertyIsEnumerable)\(` | pending #1032 conversion |
-| ward:javascript/no-re-export-all | exportStatement | `text=^export\*from` | pending #1032 conversion |
-| ward:javascript/no-regex-spaces | RegularExpressionLiteral | `text=(?<!\\) {2,}` | pending #1032 conversion |
-| ward:javascript/no-render-return-value | variableDeclaration | `text=^[\w$]+=ReactDOM\.render\(` | pending #1032 conversion |
-| ward:javascript/no-script-url | StringLiteral | `text=(?i)^["\x27\x60]javascript:` | pending #1032 conversion |
-| ward:javascript/no-self-assign | singleExpression | `text=^([\w$.]+)=\1$` | pending #1032 conversion |
-| ward:javascript/no-self-compare | singleExpression | `text=^([\w$.]+)(===\|!==\|==\|!=\|<=\|>=\|<\|>)\1$` | pending #1032 conversion |
-| ward:javascript/no-shadow-restricted-names | assignable,identifierOrKeyWord | `text=^(NaN\|Infinity\|undefined\|eval\|arguments)$` | pending #1032 conversion |
-| ward:javascript/no-skipped-tests | singleExpression | `text=^((describe\|it\|test)\.skip\|x(describe\|it\|test))\(` | pending #1032 conversion |
-| ward:javascript/no-sparse-arrays | elementList | `text=^(,\|[^\x22\x27\x60\[\]]*?,,)` | pending #1032 conversion |
-| ward:javascript/no-static-only-class | classDeclaration | `text=^class[\w$]+(extends[\w.$]+)?\{(static[^{};]*(\{[^{}]*\}\|;))+\}$` | pending #1032 conversion |
-| ward:javascript/no-string-case-mismatch | singleExpression | `text=^[\w$.]+\.toLowerCase\(\)(===?\|!==?)[\"\x27][^\"\x27]*[A-Z]\|^[\w$.]+\.toUpperCase\(\)(===?\|!==?)[\"...` | pending #1032 conversion |
-| ward:javascript/no-substr | singleExpression | `text=\.substr\(` | pending #1032 conversion |
-| ward:javascript/no-template-curly-in-string | StringLiteral | `text=\$\{[^}]+\}` | pending #1032 conversion |
-| ward:javascript/no-then-property | propertyAssignment | `text=^then\s*:` | pending #1032 conversion |
-| ward:javascript/no-this-in-static | classElement | `text=^static(async)?[\w$]+\(.*this[.\[]` | pending #1032 conversion |
-| ward:javascript/no-throw-literal | throwStatement | `text=^throw(["\x27\x60\d]\|null\|undefined\|true\|false)` | pending #1032 conversion |
-| ward:javascript/no-undef-init | variableDeclaration | `text=(?<![=!<>])=undefined$` | pending #1032 conversion |
-| ward:javascript/no-unneeded-ternary | singleExpression | `text=^.+\?(true:false\|false:true)$` | pending #1032 conversion |
-| ward:javascript/no-unused-instantiation | expressionStatement | `text=^new[\w$.]+\([^)]*\);?$` | pending #1032 conversion |
-| ward:javascript/no-unused-labels | labelledStatement | `text=^(\w+):(?![\s\S]*(?:break\|continue)\1(?![\w$]))` | pending #1032 conversion |
-| ward:javascript/no-unused-template-literal | singleExpression | `text=^[^$\\\r\n"\x27]*$` | pending #1032 conversion |
-| ward:javascript/no-useless-call | singleExpression | `text=^([\w$]+)(?:\.[\w$]+)*\.(call\|apply)\(\1[,)]` | pending #1032 conversion |
-| ward:javascript/no-useless-catch | tryStatement | `text=^(?!.*finally)[\s\S]*catch\(([\w$]+)\)\{throw\1;?\}$` | pending #1032 conversion |
-| ward:javascript/no-useless-catch-binding | catchProduction | `text=(?s)^catch\(([\w$]+)\)\{(throw\1;?\|(?!.*(?:(?<![\w$.])\|(?<=throw\|return\|typeof\|await\|void\|delet...` | pending #1032 conversion |
-| ward:javascript/no-useless-continue | iterationStatement | `text=^(for\|while)\(.*continue;?\}$` | pending #1032 conversion |
-| ward:javascript/no-useless-lone-block-statements | statement | `text=^\{(?![\s\S]*(?<![\w$])(let\|const\|class\|function)[\w$])[\s\S]*\}$` | pending #1032 conversion |
-| ward:javascript/no-useless-rename | importAliasName,exportAliasName | `text=^([\w$]+)as\1$` | pending #1032 conversion |
-| ward:javascript/no-useless-string-raw | singleExpression | `text=^String\.raw[^\\$]*$` | pending #1032 conversion |
-| ward:javascript/no-useless-switch-case | switchStatement | `text=case[^:;{}]+:default:` | pending #1032 conversion |
-| ward:javascript/no-xor-as-exponentiation | singleExpression | `text=^\d+\^\d+$` | pending #1032 conversion |
-| ward:javascript/permissive-cors | singleExpression | `text=^cors\(\)$\|^cors\(\{[^{}]*\borigin:(?:[\"\x27]\*[\"\x27]\|true)(?:,\|\})\|^(?:\w+\.)+(?:setHeader\|he...` | pending #1032 conversion |
-| ward:javascript/prefer-exponentiation-operator | singleExpression | `text=^Math\.pow\(` | pending #1032 conversion |
-| ward:javascript/prefer-numeric-literals | singleExpression | `text=^(Number\.)?parseInt\((?:[\"\x27][01]+[\"\x27],2\|[\"\x27][0-7]+[\"\x27],8\|[\"\x27][0-9a-fA-F]+[\"\x2...` | pending #1032 conversion |
-| ward:javascript/prefer-object-has-own | singleExpression | `text=^Object\.prototype\.hasOwnProperty\.call\(` | pending #1032 conversion |
-| ward:javascript/prefer-spread | singleExpression | `text=^[\w$.]+\.apply\((undefined\|null),` | pending #1032 conversion |
-| ward:javascript/prototype-pollution | singleExpression | `text=^(?=\w)[\w.\[\]"\x27]*__proto__[\w.\[\]"\x27]*=(?!\{(?:[\w"\x27]+:(?:-?[\d.]+\|"[^"]*"\|\x27[^\x27]*\x...` | pending #1032 conversion |
-| ward:javascript/radix | singleExpression | `text=^(Number\.)?parseInt\([^,]*\)$` | pending #1032 conversion |
-| ward:javascript/static-iv | singleExpression | `text=^(?:\w+\.)?create(?:Cipheriv\|Decipheriv)\(.*,(?:"[^"]*"\|\x27[^\x27]*\x27\|Buffer\.alloc\(\d+\)\|Buff...` | pending #1032 conversion |
-| ward:javascript/symbol-description | singleExpression | `text=^Symbol\(\)$` | pending #1032 conversion |
-| ward:javascript/tls-verification-disabled | propertyAssignment,singleExpression | `text=^(?:rejectUnauthorized\|strictSSL):false$\|^process\.env\.NODE_TLS_REJECT_UNAUTHORIZED=[\"\x27]?0[\"\x...` | pending #1032 conversion |
-| ward:javascript/unfinished-aead | functionBody | `text=^(?!.*\.final\()(?!.*return(?:\w+\.)?create)(?=.*\.update\().*\bcreate(?:Cipheriv\|Decipheriv)\([\"\x2...` | pending #1032 conversion |
-| ward:javascript/use-array-find | singleExpression | `text=\.filter\(.*\)\[0\]$` | pending #1032 conversion |
-| ward:javascript/use-date-now | singleExpression | `text=^newDate\(\)\.getTime\(\)$` | pending #1032 conversion |
-| ward:javascript/use-flat-map | singleExpression | `text=\.map\(.*\)\.flat\(\)$` | pending #1032 conversion |
-| ward:javascript/use-flat-math-min-max | singleExpression | `text=^Math\.(min\|max)\(\s*Math\.\1\(\|^Math\.(min\|max)\([^()]*,\s*Math\.\2\(` | pending #1032 conversion |
-| ward:javascript/use-index-of | singleExpression | `text=\.findIndex\(\(?([\w$]+)\)?=>\1===[\w$.]+\)$` | pending #1032 conversion |
-| ward:javascript/use-is-array | singleExpression | `text=^[\w$.]+instanceofArray$` | pending #1032 conversion |
-| ward:javascript/use-isnan | singleExpression | `text=^(Number\.)?NaN(===\|!==\|==\|!=\|<=\|>=\|<\|>)\|(===\|!==\|==\|!=\|<=\|>=\|<\|>)(Number\.)?NaN$` | pending #1032 conversion |
-| ward:javascript/use-json-import-attributes | importStatement | `text=from[\"\x27][^\"\x27]+\.json[\"\x27];?$` | pending #1032 conversion |
-| ward:javascript/use-math-min-max | singleExpression | `text=^([\w.]+) *[<>]=? *([\w.]+) *\? *\1 *: *\2$\|^([\w.]+) *[<>]=? *([\w.]+) *\? *\4 *: *\3$` | pending #1032 conversion |
-| ward:javascript/use-modern-math-apis | singleExpression | `text=^Math\.log\([^()]*\) *(\* *Math\.LOG10E\|/ *Math\.LN10)\b\|^Math\.log\([^()]*\) */ *Math\.LN2\b\|^Math...` | pending #1032 conversion |
-| ward:javascript/use-nodejs-import-protocol | importStatement | `text=from[\"\x27](assert\|buffer\|child_process\|cluster\|crypto\|dns\|events\|fs\|http\|https\|net\|os\|pa...` | pending #1032 conversion |
-| ward:javascript/use-number-to-fixed-digits-argument | singleExpression | `text=\.toFixed\(\)$` | pending #1032 conversion |
-| ward:javascript/use-simple-number-keys | propertyName | `text=^(0[xXoObB]\w*\|\d*_[\d_.]*\|\d+n)$` | pending #1032 conversion |
-| ward:javascript/use-throw-new-error | throwStatement | `text=^throw(Error\|TypeError\|RangeError\|SyntaxError\|ReferenceError\|EvalError\|URIError)\(` | pending #1032 conversion |
-| ward:javascript/use-trim-start-end | singleExpression | `text=^[\w$.]+\.trim(Left\|Right)\(\)$` | pending #1032 conversion |
-| ward:javascript/use-valid-for-direction | iterationStatement | `text=^for\([^;]*;[\w$]+<=?[^;]*;[\w$]+--\)\|^for\([^;]*;[\w$]+>=?[^;]*;[\w$]+\+\+\)` | pending #1032 conversion |
-| ward:javascript/use-while | iterationStatement | `text=^for\(;[^;]+;\)` | pending #1032 conversion |
-| ward:javascript/valid-typeof | singleExpression | `text=^(typeof[\w$.]+(===\|!==\|==\|!=)(?<q>["\x27])(?!(undefined\|object\|boolean\|number\|string\|function...` | pending #1032 conversion |
-| ward:javascript/weak-argon2-parameters | singleExpression | `text=^(?:\w+\.)?argon2\.hash\(.*,\{[^{}]*(?:\bmemoryCost:(?:\d{1,4}\|1[0-8]\d{3}\|19[0-3]\d{2}\|194[0-4]\d\...` | pending #1032 conversion |
-| ward:javascript/weak-cipher | singleExpression | `text=^(?:\w+\.)?create(?:Cipher\|Cipheriv\|Decipher\|Decipheriv)\([\"\x27](?i:des\|des-[\w-]+\|des3\|rc2\|r...` | pending #1032 conversion |
-| ward:javascript/weak-gcm-tag-length | singleExpression | `text=^(?:\w+\.)?create(?:Cipheriv\|Decipheriv)\([\"\x27][\w-]*-gcm[\"\x27],.*\bauthTagLength:(?:[0-9]\|1[01...` | pending #1032 conversion |
-| ward:javascript/weak-hash | singleExpression | `text=^(?:\w+\.)?createHash\([\"\x27](?i:md2\|md4\|md5\|sha-?1)[\"\x27]\)$\|^(?:\w+\.)*subtle\.digest\([\"\x...` | pending #1032 conversion |
-| ward:javascript/weak-key-size | singleExpression | `text=^(?:\w+\.)?generateKeyPair(?:Sync)?\([\"\x27]rsa[\"\x27],\{[^{}]*modulusLength:(?:512\|768\|1024\|1536...` | pending #1032 conversion |
-| ward:javascript/wildcard-post-message | singleExpression | `text=^(?:\w+\.)*postMessage\(.+,[\"\x27]\*[\"\x27](?:,\[[^\]]*\])?\)$` | pending #1032 conversion |
-| ward:javascript/xml-external-entities | propertyAssignment | `text=^(?:noent\|dtdload):true$` | pending #1032 conversion |
-
-### TYPESCRIPT
-
-| rule | node kinds | text regexes | plan |
-|---|---|---|---|
-| ward:typescript/cdk-open-security-group | singleExpression | `text=^[\w.!?]+\.addIngressRule\((?:\w+\.)*Peer\.(?:anyIpv4\(\)\|anyIpv6\(\)\|ipv4\([\"\x27]0\.0\.0\.0/0[\"\...` | pending #1032 conversion |
-| ward:typescript/cdk-public-bucket | singleExpression | `text=^new(?:\w+\.)*Bucket\(.*(?:\bpublicReadAccess:true\b\|\baccessControl:(?:\w+\.)*BucketAccessControl\.P...` | pending #1032 conversion |
-| ward:typescript/cdk-unencrypted-storage | singleExpression | `text=^new(?:\w+\.)*(?:Bucket\|Queue)\(.*\bencryption:(?:\w+\.)*(?:BucketEncryption\|QueueEncryption)\.UNENC...` | pending #1032 conversion |
-| ward:typescript/cdk-wildcard-iam-policy | singleExpression | `text=^new(?:\w+\.)*PolicyStatement\((?!.*\beffect:(?:\w+\.)*Effect\.DENY\b)(?=.*\bactions:\[(?:[^\]]*,)?[\"...` | pending #1032 conversion |
-| ward:typescript/cookie-broad-scope | singleExpression | `text=^(?:(?:res\|response)\.cookie\|session\|cookieSession)\(.*\b(?:domain:[\"\x27]\.\|path:[\"\x27]/[\"\x2...` | pending #1032 conversion |
-| ward:typescript/cookie-missing-http-only | singleExpression | `text=^(?!.*\bhttpOnly:)(?:res\|response)\.cookie\((?:[^,(){}]\|\([^()]*\))+,(?:[^,(){}]\|\([^()]*\))+(?:,\{...` | pending #1032 conversion |
-| ward:typescript/cookie-missing-same-site | singleExpression | `text=^(?!.*\bsameSite:)(?:(?:res\|response)\.cookie\((?:[^,(){}]\|\([^()]*\))+,(?:[^,(){}]\|\([^()]*\))+(?:...` | pending #1032 conversion |
-| ward:typescript/cookie-missing-secure | singleExpression | `text=^(?!.*\bsecure:)(?:(?:res\|response)\.cookie\((?:[^,(){}]\|\([^()]*\))+,(?:[^,(){}]\|\([^()]*\))+(?:,\...` | pending #1032 conversion |
-| ward:typescript/dot-notation | StringLiteral | `text=^(.)[A-Za-z_$][A-Za-z0-9_$]*\1$` | pending #1032 conversion |
-| ward:typescript/ecb-mode | singleExpression | `text=^(?:\w+\.)?create(?:Cipher\|Cipheriv\|Decipher\|Decipheriv)\([\"\x27][\w-]*-(?i:ecb)[\"\x27],(?:[^()]\...` | pending #1032 conversion |
-| ward:typescript/empty-catch-block | block | `text=^\{\}$` | pending #1032 conversion |
-| ward:typescript/for-direction | iterationStatement | `text=^for\((?:var\|let\|const)?(?<v>\w+)(?:=[^;]*)?;\k<v>(?:<\|<=)[^;]*;(?:\k<v>--\|--\k<v>\|\k<v>-=\d+)\)\...` | pending #1032 conversion |
-| ward:typescript/hard-coded-secret | propertyAssignment,singleExpression | `text=^secret:[\"\x27][^"\x27$]+[\"\x27]$\|^jwt\.(?:sign\|verify)\(.*,[\"\x27][^"\x27]+[\"\x27](?:,\{[^{}]*\...` | pending #1032 conversion |
-| ward:typescript/insecure-cookie | singleExpression | `text=^(?:res\|response)\.cookie\(.*\b(?:secure\|httpOnly):false\b.*\)$\|^(?:session\|cookieSession)\(\{.*\b...` | pending #1032 conversion |
-| ward:typescript/insecure-random | variableDeclaration,propertyAssignment,functionDeclaration,propertyMemberDeclaration,singleExpression | `text=(?s)^(?:\w+\s+\|\*\s*)*[\w$.]*(?:(?i:token\|secret\|passw(?:or)?d\|salt\|nonce\|session\|csrf\|uuid)\|...` | pending #1032 conversion |
-| ward:typescript/jwt-without-verification | propertyAssignment | `text=^algorithms?:\[?[\"\x27](?i:none)[\"\x27]\]?$` | pending #1032 conversion |
-| ward:typescript/missing-frame-protection | program | `text=^(?!.*(?i:x-frame-options\|frame-ancestors\|frameguard\|helmet\())(?=.*\bexpress\(\))` | pending #1032 conversion |
-| ward:typescript/need-braces | statement | `text=^(?!\{\|if\()` | pending #1032 conversion |
-| ward:typescript/no-access-key | jsxAttribute | `text=^accessKey(?:=\|$)` | pending #1032 conversion |
-| ward:typescript/no-accumulating-spread | singleExpression | `text=\.reduce\(\(?([\w$]+),[\w$]+\)?=>[\w$]*\(?\{\.\.\.\1` | pending #1032 conversion |
-| ward:typescript/no-adjacent-spaces-in-regex | RegularExpressionLiteral | `text=^/[^/]*  ` | pending #1032 conversion |
-| ward:typescript/no-alert | singleExpression | `text=^(window\.)?(alert\|confirm\|prompt)\(` | pending #1032 conversion |
-| ward:typescript/no-approximative-numeric-constant | numericLiteral | `text=^(?:2\.(?:718(?:2(?:8(?:1(?:8(?:2(?:8(?:4(?:5(?:9(?:0(?:4(?:5)?)?)?)?)?)?)?)?)?)?)?)?\|7183\|718282\|7...` | pending #1032 conversion |
-| ward:typescript/no-array-constructor | singleExpression | `text=^(new)?Array\(\)$\|^(new)?Array\([^,()]*,` | pending #1032 conversion |
-| ward:typescript/no-assign-in-expressions | ifStatement,iterationStatement | `text=^(if\|while)\([\w$.]+=[^=>]` | pending #1032 conversion |
-| ward:typescript/no-async-promise-executor | singleExpression | `text=^newPromise\(async(\(\|function)` | pending #1032 conversion |
-| ward:typescript/no-banned-types | typeReference | `text=^(String\|Boolean\|Number\|Symbol\|BigInt\|Object\|Function)$` | pending #1032 conversion |
-| ward:typescript/no-caller | singleExpression | `text=\.(caller\|callee)$` | pending #1032 conversion |
-| ward:typescript/no-case-declarations | variableStatement,classDeclaration,functionDeclaration | `text=^(let\|const\|class\|function\|async)` | pending #1032 conversion |
-| ward:typescript/no-compare-neg-zero | singleExpression | `text=-0$` | pending #1032 conversion |
-| ward:typescript/no-const-enum | enumDeclaration | `text=^(declare)?constenum` | pending #1032 conversion |
-| ward:typescript/no-constant-condition | ifStatement,iterationStatement,singleExpression | `text=^(if\((true\|false\|null\|\d+\|"[^"]*"\|\x27[^\x27]*\x27)\)\|while\((false\|null\|\d+\|"[^"]*"\|\x27[^...` | pending #1032 conversion |
-| ward:typescript/no-control-regex | RegularExpressionLiteral | `text=\\x[01][0-9a-fA-F]\|\\u00[01][0-9a-fA-F]` | pending #1032 conversion |
-| ward:typescript/no-dangerously-set-inner-html | jsxAttribute | `text=^dangerouslySetInnerHTML(?:=\|$)` | pending #1032 conversion |
-| ward:typescript/no-default-export | sourceElement | `text=^exportdefault` | pending #1032 conversion |
-| ward:typescript/no-delete | singleExpression | `text=^delete` | pending #1032 conversion |
-| ward:typescript/no-delete-var | singleExpression | `text=^delete[\w$]+$` | pending #1032 conversion |
-| ward:typescript/no-distracting-elements | jsxOpeningElement,jsxSelfClosingElement | `text=^<(?:blink\|marquee)(?:[>/]\|[\w-]+=)` | pending #1032 conversion |
-| ward:typescript/no-div-regex | RegularExpressionLiteral | `text=^/=` | pending #1032 conversion |
-| ward:typescript/no-document-cookie | singleExpression | `text=^(window\.)?document\.cookie$` | pending #1032 conversion |
-| ward:typescript/no-empty-character-class | RegularExpressionLiteral | `text=(?<!\\)\[\]` | pending #1032 conversion |
-| ward:typescript/no-empty-interface | interfaceDeclaration | `text=^(export)?(declare)?interface[\w$]+(<[^{]*>)?(extends[\w$.,<>]+)?\{\};?$` | pending #1032 conversion |
-| ward:typescript/no-empty-object-type | objectType | `text=^\{\}$` | pending #1032 conversion |
-| ward:typescript/no-empty-pattern | objectLiteral,arrayLiteral | `text=^(\{\}\|\[\])$` | pending #1032 conversion |
-| ward:typescript/no-empty-static-block | classElement | `text=^static\{\}$` | pending #1032 conversion |
-| ward:typescript/no-empty-type-parameters | typeParameters | `text=^<\s*>$` | pending #1032 conversion |
-| ward:typescript/no-eval | singleExpression | `text=^(window\.)?eval\(` | pending #1032 conversion |
-| ward:typescript/no-extend-native | singleExpression | `text=^(Object\|Array\|String\|Number\|Boolean\|Function\|Date\|RegExp\|Symbol\|Map\|Set\|Promise)\.prototype\.` | pending #1032 conversion |
-| ward:typescript/no-extra-boolean-cast | singleExpression | `text=^!!` | pending #1032 conversion |
-| ward:typescript/no-flat-map-identity | singleExpression | `text=\.flatMap\(\s*(\w+)\s*=>\s*\1\s*\)` | pending #1032 conversion |
-| ward:typescript/no-focused-tests | singleExpression | `text=^((describe\|it\|test)\.only\|f(describe\|it\|test))\(` | pending #1032 conversion |
-| ward:typescript/no-for-each | singleExpression | `text=^[\w$.]+\.forEach\(` | pending #1032 conversion |
-| ward:typescript/no-for-in | iterationStatement | `text=^for` | pending #1032 conversion |
-| ward:typescript/no-global-assign | singleExpression | `text=^(undefined\|NaN\|Infinity\|Object\|Array\|String\|Number\|Boolean\|Math\|JSON\|Date\|Symbol\|Promise\...` | pending #1032 conversion |
-| ward:typescript/no-global-eval | singleExpression | `text=^eval\(` | pending #1032 conversion |
-| ward:typescript/no-global-is-finite | singleExpression | `text=^(window\.)?isFinite\(` | pending #1032 conversion |
-| ward:typescript/no-global-is-nan | singleExpression | `text=^(window\.)?isNaN\(` | pending #1032 conversion |
-| ward:typescript/no-implied-eval | singleExpression,variableDeclaration | `text=^(window\.\|globalThis\.)?(setTimeout\|setInterval\|setImmediate)\(("\|\x27\|\x60)` | pending #1032 conversion |
-| ward:typescript/no-invalid-builtin-instantiation | singleExpression | `text=^new(Symbol\|BigInt)\([^)]*\)$` | pending #1032 conversion |
-| ward:typescript/no-iterator | singleExpression | `text=\.__iterator__$` | pending #1032 conversion |
-| ward:typescript/no-jsx-namespace | jsxElementName | `text=:` | pending #1032 conversion |
-| ward:typescript/no-misrefactored-shorthand-assign | singleExpression | `text=^([\w$.]+)(\+\|-\|\*\|/\|%\|&\|\\|\|\^\|<<\|>>)=\1\2` | pending #1032 conversion |
-| ward:typescript/no-namespace-import | importStatement | `text=^import\*as` | pending #1032 conversion |
-| ward:typescript/no-new-func | singleExpression | `text=^(new)?Function\(` | pending #1032 conversion |
-| ward:typescript/no-new-native-nonconstructor | singleExpression | `text=^new(Symbol\|BigInt)\(` | pending #1032 conversion |
-| ward:typescript/no-new-wrappers | singleExpression | `text=^new(String\|Number\|Boolean)\(` | pending #1032 conversion |
-| ward:typescript/no-non-null-assertion | singleExpression | `text=^[\w$.()\[\]]+!$` | pending #1032 conversion |
-| ward:typescript/no-obj-calls | singleExpression | `text=^(Math\|JSON\|Reflect\|Atomics)\(` | pending #1032 conversion |
-| ward:typescript/no-obsolete-tags | jsxElementName | `text=^(?:acronym\|applet\|basefont\|bgsound\|big\|blink\|center\|dir\|font\|frame\|frameset\|isindex\|keyge...` | pending #1032 conversion |
-| ward:typescript/no-process-env | singleExpression | `text=^process\.env(\.\|\[)` | pending #1032 conversion |
-| ward:typescript/no-proto | singleExpression | `text=\.__proto__$` | pending #1032 conversion |
-| ward:typescript/no-prototype-builtins | singleExpression | `text=^[\w$.]+\.(hasOwnProperty\|isPrototypeOf\|propertyIsEnumerable)\(` | pending #1032 conversion |
-| ward:typescript/no-re-export-all | exportStatement | `text=^export\*from` | pending #1032 conversion |
-| ward:typescript/no-regex-spaces | RegularExpressionLiteral | `text=(?<!\\) {2,}` | pending #1032 conversion |
-| ward:typescript/no-render-return-value | variableDeclaration | `text=^[\w$]+=ReactDOM\.render\(` | pending #1032 conversion |
-| ward:typescript/no-require-imports | singleExpression,importEqualsDeclaration | `text=^(require\(\|import[\w$]+=require\()` | pending #1032 conversion |
-| ward:typescript/no-script-url | StringLiteral | `text=(?i)^["\x27\x60]javascript:` | pending #1032 conversion |
-| ward:typescript/no-self-assign | singleExpression | `text=^([\w$.]+)=\1$` | pending #1032 conversion |
-| ward:typescript/no-self-compare | singleExpression | `text=^([\w$.]+)(===\|!==\|==\|!=\|<=\|>=\|<\|>)\1$` | pending #1032 conversion |
-| ward:typescript/no-shadow-restricted-names | assignable,identifierOrKeyWord | `text=^(NaN\|Infinity\|undefined\|eval\|arguments)$` | pending #1032 conversion |
-| ward:typescript/no-skipped-tests | singleExpression | `text=^((describe\|it\|test)\.skip\|x(describe\|it\|test))\(` | pending #1032 conversion |
-| ward:typescript/no-sparse-arrays | elementList | `text=^(,\|[^\x22\x27\x60\[\]]*?,,)` | pending #1032 conversion |
-| ward:typescript/no-static-only-class | classDeclaration | `text=^class[\w$]+(extends[\w.$]+)?\{(static[^{};]*(\{[^{}]*\}\|;))+\}$` | pending #1032 conversion |
-| ward:typescript/no-string-case-mismatch | singleExpression | `text=^[\w$.]+\.toLowerCase\(\)(===?\|!==?)[\"\x27][^\"\x27]*[A-Z]\|^[\w$.]+\.toUpperCase\(\)(===?\|!==?)[\"...` | pending #1032 conversion |
-| ward:typescript/no-substr | singleExpression | `text=\.substr\(` | pending #1032 conversion |
-| ward:typescript/no-template-curly-in-string | StringLiteral | `text=\$\{[^}]+\}` | pending #1032 conversion |
-| ward:typescript/no-then-property | propertyAssignment | `text=^then\s*:` | pending #1032 conversion |
-| ward:typescript/no-this-in-static | classElement | `text=^static(async)?[\w$]+\(.*this[.\[]` | pending #1032 conversion |
-| ward:typescript/no-throw-literal | throwStatement | `text=^throw(["\x27\x60\d]\|null\|undefined\|true\|false)` | pending #1032 conversion |
-| ward:typescript/no-undef-init | variableDeclaration | `text=(?<![=!<>])=undefined$` | pending #1032 conversion |
-| ward:typescript/no-unnecessary-type-constraint | typeParameter | `text=^[A-Za-z_$][A-Za-z0-9_$]*extends(any\|unknown)$` | pending #1032 conversion |
-| ward:typescript/no-unneeded-ternary | singleExpression | `text=^.+\?(true:false\|false:true)$` | pending #1032 conversion |
-| ward:typescript/no-unsafe-function-type | typeReference | `text=^Function(<.*)?$` | pending #1032 conversion |
-| ward:typescript/no-unused-instantiation | expressionStatement | `text=^new[\w$.]+\([^)]*\);?$` | pending #1032 conversion |
-| ward:typescript/no-unused-labels | labelledStatement | `text=^(\w+):(?![\s\S]*(?:break\|continue)\1(?![\w$]))` | pending #1032 conversion |
-| ward:typescript/no-unused-template-literal | singleExpression | `text=^[^$\\\r\n"\x27]*$` | pending #1032 conversion |
-| ward:typescript/no-useless-call | singleExpression | `text=^([\w$]+)(?:\.[\w$]+)*\.(call\|apply)\(\1[,)]` | pending #1032 conversion |
-| ward:typescript/no-useless-catch | tryStatement | `text=^(?!.*finally)[\s\S]*catch\(([\w$]+)\)\{throw\1;?\}$` | pending #1032 conversion |
-| ward:typescript/no-useless-catch-binding | catchProduction | `text=(?s)^catch\(([\w$]+)\)\{(throw\1;?\|(?!.*(?:(?<![\w$.])\|(?<=throw\|return\|typeof\|await\|void\|delet...` | pending #1032 conversion |
-| ward:typescript/no-useless-continue | iterationStatement | `text=^(for\|while)\(.*continue;?\}$` | pending #1032 conversion |
-| ward:typescript/no-useless-lone-block-statements | statement | `text=^\{(?![\s\S]*(?<![\w$])(let\|const\|class\|function)[\w$])[\s\S]*\}$` | pending #1032 conversion |
-| ward:typescript/no-useless-rename | importAliasName,exportAliasName | `text=^([\w$]+)as\1$` | pending #1032 conversion |
-| ward:typescript/no-useless-string-raw | singleExpression | `text=^String\.raw[^\\$]*$` | pending #1032 conversion |
-| ward:typescript/no-useless-switch-case | switchStatement | `text=case[^:;{}]+:default:` | pending #1032 conversion |
-| ward:typescript/no-wrapper-object-types | typeReference | `text=^(Boolean\|Number\|String\|Symbol\|BigInt\|Object)(<.*)?$` | pending #1032 conversion |
-| ward:typescript/no-xor-as-exponentiation | singleExpression | `text=^\d+\^\d+$` | pending #1032 conversion |
-| ward:typescript/permissive-cors | singleExpression | `text=^cors\(\)$\|^cors\(\{[^{}]*\borigin:(?:[\"\x27]\*[\"\x27]\|true)(?:,\|\})\|^(?:\w+\.)+(?:setHeader\|he...` | pending #1032 conversion |
-| ward:typescript/prefer-exponentiation-operator | singleExpression | `text=^Math\.pow\(` | pending #1032 conversion |
-| ward:typescript/prefer-literal-enum-member | enumMember | `text==(?!-?[0-9]+(?:\.[0-9]+)?$)(?![\x27"].*[\x27"]$)` | pending #1032 conversion |
-| ward:typescript/prefer-namespace-keyword | namespaceDeclaration | `text=^module[A-Za-z_$]` | pending #1032 conversion |
-| ward:typescript/prefer-numeric-literals | singleExpression | `text=^(Number\.)?parseInt\((?:[\"\x27][01]+[\"\x27],2\|[\"\x27][0-7]+[\"\x27],8\|[\"\x27][0-9a-fA-F]+[\"\x2...` | pending #1032 conversion |
-| ward:typescript/prefer-object-has-own | singleExpression | `text=^Object\.prototype\.hasOwnProperty\.call\(` | pending #1032 conversion |
-| ward:typescript/prefer-optional-chain | singleExpression | `text=^([\w$]+)&&\1\.[\w$.()]+$` | pending #1032 conversion |
-| ward:typescript/prefer-spread | singleExpression | `text=^[\w$.]+\.apply\((undefined\|null),` | pending #1032 conversion |
-| ward:typescript/prototype-pollution | singleExpression | `text=^(?=\w)[\w.\[\]"\x27]*__proto__[\w.\[\]"\x27]*=(?!\{(?:[\w"\x27]+:(?:-?[\d.]+\|"[^"]*"\|\x27[^\x27]*\x...` | pending #1032 conversion |
-| ward:typescript/radix | singleExpression,variableDeclaration | `text=^(Number\.)?parseInt\([^,]*\)$` | pending #1032 conversion |
-| ward:typescript/static-iv | singleExpression | `text=^(?:\w+\.)?create(?:Cipheriv\|Decipheriv)\(.*,(?:"[^"]*"\|\x27[^\x27]*\x27\|Buffer\.alloc\(\d+\)\|Buff...` | pending #1032 conversion |
-| ward:typescript/symbol-description | singleExpression | `text=^Symbol\(\)$` | pending #1032 conversion |
-| ward:typescript/tls-verification-disabled | propertyAssignment,singleExpression | `text=^(?:rejectUnauthorized\|strictSSL):false$\|^process\.env\.NODE_TLS_REJECT_UNAUTHORIZED=[\"\x27]?0[\"\x...` | pending #1032 conversion |
-| ward:typescript/unfinished-aead | functionBody | `text=^(?!.*\.final\()(?!.*return(?:\w+\.)?create)(?=.*\.update\().*\bcreate(?:Cipheriv\|Decipheriv)\([\"\x2...` | pending #1032 conversion |
-| ward:typescript/use-array-find | singleExpression | `text=\.filter\(.*\)\[0\]$` | pending #1032 conversion |
-| ward:typescript/use-date-now | singleExpression | `text=^newDate\(\)\.getTime\(\)$` | pending #1032 conversion |
-| ward:typescript/use-flat-map | singleExpression | `text=\.map\(.*\)\.flat\(\)$` | pending #1032 conversion |
-| ward:typescript/use-flat-math-min-max | singleExpression | `text=^Math\.(min\|max)\(\s*Math\.\1\(\|^Math\.(min\|max)\([^()]*,\s*Math\.\2\(` | pending #1032 conversion |
-| ward:typescript/use-index-of | singleExpression | `text=\.findIndex\(\(?([\w$]+)\)?=>\1===[\w$.]+\)$` | pending #1032 conversion |
-| ward:typescript/use-is-array | singleExpression | `text=^[\w$.]+instanceofArray$` | pending #1032 conversion |
-| ward:typescript/use-isnan | singleExpression | `text=^(Number\.)?NaN(===\|!==\|==\|!=\|<=\|>=\|<\|>)\|(===\|!==\|==\|!=\|<=\|>=\|<\|>)(Number\.)?NaN$` | pending #1032 conversion |
-| ward:typescript/use-json-import-attributes | importStatement | `text=from[\"\x27][^\"\x27]+\.json[\"\x27];?$` | pending #1032 conversion |
-| ward:typescript/use-math-min-max | singleExpression | `text=^([\w.]+) *[<>]=? *([\w.]+) *\? *\1 *: *\2$\|^([\w.]+) *[<>]=? *([\w.]+) *\? *\4 *: *\3$` | pending #1032 conversion |
-| ward:typescript/use-modern-math-apis | singleExpression | `text=^Math\.log\([^()]*\) *(\* *Math\.LOG10E\|/ *Math\.LN10)\b\|^Math\.log\([^()]*\) */ *Math\.LN2\b\|^Math...` | pending #1032 conversion |
-| ward:typescript/use-nodejs-import-protocol | importStatement | `text=from[\"\x27](assert\|buffer\|child_process\|cluster\|crypto\|dns\|events\|fs\|http\|https\|net\|os\|pa...` | pending #1032 conversion |
-| ward:typescript/use-number-to-fixed-digits-argument | singleExpression | `text=\.toFixed\(\)$` | pending #1032 conversion |
-| ward:typescript/use-shorthand-function-type | interfaceDeclaration | `text=^(export)?interface[\w$]+(<[^{]*>)?\{\([^)]*\):[^;,}]+;?\}$` | pending #1032 conversion |
-| ward:typescript/use-simple-number-keys | propertyName | `text=^(0[xXoObB]\w*\|\d*_[\d_.]*\|\d+n)$` | pending #1032 conversion |
-| ward:typescript/use-throw-new-error | throwStatement | `text=^throw(Error\|TypeError\|RangeError\|SyntaxError\|ReferenceError\|EvalError\|URIError)\(` | pending #1032 conversion |
-| ward:typescript/use-trim-start-end | singleExpression | `text=^[\w$.]+\.trim(Left\|Right)\(\)$` | pending #1032 conversion |
-| ward:typescript/use-valid-for-direction | iterationStatement | `text=^for\([^;]*;[\w$]+<=?[^;]*;[\w$]+--\)\|^for\([^;]*;[\w$]+>=?[^;]*;[\w$]+\+\+\)` | pending #1032 conversion |
-| ward:typescript/use-while | iterationStatement | `text=^for\(;[^;]+;\)` | pending #1032 conversion |
-| ward:typescript/valid-typeof | singleExpression | `text=^(typeof[\w$.]+(===\|!==\|==\|!=)(?<q>["\x27])(?!(undefined\|object\|boolean\|number\|string\|function...` | pending #1032 conversion |
-| ward:typescript/weak-argon2-parameters | singleExpression | `text=^(?:\w+\.)?argon2\.hash\(.*,\{[^{}]*(?:\bmemoryCost:(?:\d{1,4}\|1[0-8]\d{3}\|19[0-3]\d{2}\|194[0-4]\d\...` | pending #1032 conversion |
-| ward:typescript/weak-cipher | singleExpression | `text=^(?:\w+\.)?create(?:Cipher\|Cipheriv\|Decipher\|Decipheriv)\([\"\x27](?i:des\|des-[\w-]+\|des3\|rc2\|r...` | pending #1032 conversion |
-| ward:typescript/weak-gcm-tag-length | singleExpression | `text=^(?:\w+\.)?create(?:Cipheriv\|Decipheriv)\([\"\x27][\w-]*-gcm[\"\x27],.*\bauthTagLength:(?:[0-9]\|1[01...` | pending #1032 conversion |
-| ward:typescript/weak-hash | singleExpression | `text=^(?:\w+\.)?createHash\([\"\x27](?i:md2\|md4\|md5\|sha-?1)[\"\x27]\)$\|^(?:\w+\.)*subtle\.digest\([\"\x...` | pending #1032 conversion |
-| ward:typescript/weak-key-size | singleExpression | `text=^(?:\w+\.)?generateKeyPair(?:Sync)?\([\"\x27]rsa[\"\x27],\{[^{}]*modulusLength:(?:512\|768\|1024\|1536...` | pending #1032 conversion |
-| ward:typescript/wildcard-post-message | singleExpression | `text=^(?:\w+\.)*postMessage\(.+,[\"\x27]\*[\"\x27](?:,\[[^\]]*\])?\)$` | pending #1032 conversion |
-| ward:typescript/xml-external-entities | propertyAssignment | `text=^(?:noent\|dtdload):true$` | pending #1032 conversion |
 
 ### java
 

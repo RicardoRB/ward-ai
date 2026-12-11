@@ -20,3 +20,6 @@ export const denied = new iam.PolicyStatement({
   actions: ['*'],
   resources: ['*'],
 });
+// export const everything = new iam.PolicyStatement({
+const quoted1032 = "export const everything = new iam.PolicyStatement({";
+const templated1032 = `export const everything = new iam.PolicyStatement({`; // ward #1032
