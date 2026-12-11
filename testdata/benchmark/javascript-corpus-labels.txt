@@ -575,17 +575,17 @@ ward:javascript/new-cap | fastify/test/router-options.test.js:1121 | tp | capita
 ward:javascript/new-cap | fastify/test/schema-special-usage.test.js:374 | tp | capitalized Fastify({...}) called without new, an alias of the factory function
 ward:javascript/new-cap | fastify/test/schema-validation.test.js:1600 | tp | capitalized Fastify() called without new, an alias of the factory function
 ward:javascript/new-cap | fastify/test/web-api.test.js:281 | tp | capitalized Fastify() called without new, an alias of the factory function
-ward:javascript/no-await-in-loop | fastify/scripts/validate-ecosystem-links.js:120 | tp | awaits inside the loop one request at a time, which is what the rule names even though the order is chosen on purpose
-ward:javascript/no-await-in-loop | fastify/scripts/validate-ecosystem-links.js:124 | tp | an await of a sleep inside the loop, the shape the rule names even though it is the rate-limit delay
+ward:javascript/no-await-in-loop | fastify/scripts/validate-ecosystem-links.js:120 | fp | requests are deliberately sequential with a sleep between them for GitHub rate limiting
+ward:javascript/no-await-in-loop | fastify/scripts/validate-ecosystem-links.js:124 | fp | this await is the explicit rate-limit delay between requests, so it must run in the loop
 ward:javascript/no-await-in-loop | fastify/test/content-parser.test.js:410 | tp | independent inject calls per bad content type awaited one by one, could run together
 ward:javascript/no-await-in-loop | fastify/test/custom-parser.3.test.js:206 | tp | each iteration fetches and then awaits the body, iterations are independent and could be gathered
 ward:javascript/no-await-in-loop | fastify/test/custom-parser.4.test.js:37 | tp | independent inject calls over a table of cases awaited sequentially
 ward:javascript/no-await-in-loop | fastify/test/decorator.test.js:130 | tp | body reads of independent endpoint fetches awaited one per iteration
-ward:javascript/no-await-in-loop | fastify/test/http2/plain.test.js:120 | tp | awaits each subtest inside the loop, the shape the rule names even though subtests run in turn on purpose
+ward:javascript/no-await-in-loop | fastify/test/http2/plain.test.js:120 | fp | awaiting each node:test subtest in turn is the idiomatic way to run subtests, each starts its own server
 ward:javascript/no-await-in-loop | fastify/test/listen.4.test.js:105 | tp | independent fetch per local address, body awaited sequentially
 ward:javascript/no-await-in-loop | fastify/test/listen.4.test.js:133 | tp | independent fetch per local address, body awaited sequentially
-ward:javascript/no-await-in-loop | fastify/test/route-shorthand.test.js:50 | tp | awaits a request inside the loop, the shape the rule names even though the shared method variable forces the order
-ward:javascript/no-await-in-loop | fastify/test/route-shorthand.test.js:53 | tp | awaits a second request inside the loop, the shape the rule names even though the shared method variable forces the order
+ward:javascript/no-await-in-loop | fastify/test/route-shorthand.test.js:50 | fp | the handler reads shared currentMethod set per iteration, so requests must be sequential
+ward:javascript/no-await-in-loop | fastify/test/route-shorthand.test.js:53 | fp | the handler reads shared currentMethod set per iteration, so requests must be sequential
 ward:javascript/no-await-in-loop | fastify/test/router-compile.test.js:207 | tp | independent inject per HTTP method awaited one by one in the loop
 ward:javascript/no-await-in-loop | fastify/test/router-compile.test.js:210 | tp | second independent inject in each iteration awaited sequentially
 ward:javascript/no-await-in-loop | fastify/test/router-compile.test.js:213 | tp | third independent inject in each iteration awaited sequentially
@@ -1626,11 +1626,8 @@ ward:javascript/xss | express/test/app.param.js:128 | tp | res.send(req.params.u
 ward:javascript/xss | express/test/app.param.js:149 | tp | res.send(req.params.user) echoes the route parameter back as text/html
 ward:javascript/xss | express/test/app.param.js:171 | tp | the name route param is coerced to a string and sent as HTML
 ward:javascript/xss | express/test/app.param.js:188 | tp | the id route param is coerced to a string and sent as HTML
-ward:javascript/xss | express/test/app.param.js:20 | fp | app.param coerces the id with Number before the handler, so only a number is echoed
 ward:javascript/xss | express/test/app.param.js:209 | tp | handler echoes the raw id route param as HTML text with no escaping
 ward:javascript/xss | express/test/app.param.js:226 | tp | handler echoes the raw id route param as HTML text with no escaping
-ward:javascript/xss | express/test/app.param.js:25 | fp | reads req.params.id that the param callback set from Number(), so the output is numeric
-ward:javascript/xss | express/test/app.param.js:52 | fp | the id param is converted with Number in app.param before being sent
 ward:javascript/xss | express/test/app.route.js:47 | tp | res.send(req.params.foo) reflects the URL segment as HTML
 ward:javascript/xss | express/test/app.router.js:1107 | tp | route param id is concatenated into a string sent as HTML
 ward:javascript/xss | express/test/app.router.js:111 | tp | res.send(req.params.name) reflects the segment unescaped

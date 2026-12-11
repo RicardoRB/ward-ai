@@ -3,7 +3,7 @@
 # fastify v5.12.8, archive sha-256 08b47512fe93ce19e3530e129abd35f65f027426689a1f7e5edca1e27c97efb2.
 express | files 141 | not analysed 0
 fastify | files 267 | not analysed 0
-rules 397 | findings 41632
+rules 397 | findings 41629
 ward:javascript/accessor-pairs | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:javascript/array-callback-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:javascript/arrow-body-style | findings 128 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -95,7 +95,7 @@ ward:javascript/no-array-constructor | findings 0 | labelled 0 | tp 0 | fp 0 | u
 ward:javascript/no-assign-in-expressions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:javascript/no-async-promise-executor | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:javascript/no-autofocus | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-ward:javascript/no-await-in-loop | findings 24 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:javascript/no-await-in-loop | findings 24 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 24 | low labelled 20 | low tp 15 | fp 5 | un 0 | precision 75 %
 ward:javascript/no-base-to-string | findings 556 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 556 | low labelled 20 | low tp 0 | fp 20 | un 0 | precision 0 %
 ward:javascript/no-bitwise | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:javascript/no-blank-target | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
@@ -399,5 +399,5 @@ security | ward:javascript/weak-hash | findings 5 | labelled 5 | tp 5 | fp 0 | u
 security | ward:javascript/weak-key-size | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:javascript/wildcard-post-message | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 security | ward:javascript/xml-external-entities | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
-security | ward:javascript/xss | findings 52 | labelled 52 | tp 49 | fp 3 | un 0 | precision 94 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:javascript/xss | findings 49 | labelled 49 | tp 49 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward:javascript/yoda | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -

@@ -112,3 +112,31 @@ export function oneMember(req, res) {
 export function sliceText(req, res) {
   res.send(req.params.name.slice(0, 5));
 }
+
+// A param callback that only decodes the value does not make it safe, and other params stay raw.
+export function decodedParam(app) {
+  app.param('name', (req, res, next, name) => {
+    req.params.name = decodeURIComponent(name);
+    next();
+  });
+  app.get('/hi/:name', (req, res) => {
+    res.send('hi ' + req.params.name);
+  });
+}
+
+export function otherParam(app) {
+  app.param('id', (req, res, next, id) => {
+    req.params.id = Number(id);
+    next();
+  });
+  app.get('/hi/:name', (req, res) => {
+    res.send('hi ' + req.params.name);
+  });
+}
+
+// The conversion in another function does not cover this handler.
+export function elsewhere(app) {
+  app.get('/post/:id', (req, res) => {
+    res.send('post ' + req.params.id);
+  });
+}

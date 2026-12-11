@@ -3,6 +3,7 @@
 //! body that uses a construct the lowering does not handle is reported as a failure, and the other
 //! bodies are still lowered.
 
+use super::rewritten::rewritten_params;
 use super::facts::{collections, fixed_tables, object_caches};
 use super::imports::NodeImports;
 use super::lowering::{Failure, FileFacts, Lowering};
@@ -137,6 +138,7 @@ impl<'u> Collector<'u> {
                 collections: collections(tree),
                 caches: object_caches(tree),
                 never: Arc::new(NeverCalls::of(tree, project)),
+                rewritten: Arc::new(rewritten_params(tree)),
             },
             graphs: Vec::new(),
             failures: Vec::new(),

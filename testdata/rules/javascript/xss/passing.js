@@ -76,3 +76,14 @@ export function mapped(req, res) {
 export function slicePositions(req, res, names) {
   res.send('users ' + names.slice(req.params.from, req.params.to).join(', '));
 }
+
+// A param callback that converts the id with Number leaves handlers a number.
+export function numberedParam(app) {
+  app.param('id', (req, res, next, id) => {
+    req.params.id = Number(id);
+    next();
+  });
+  app.get('/post/:id', (req, res) => {
+    res.send('post ' + req.params.id);
+  });
+}

@@ -143,7 +143,9 @@ impl<'a> SiteWalk<'a> {
         } else if inner.len() == 2 && is_parenthesized_list(inner[1]) {
             self.call(inner[0], &parenthesized_values(inner[1]));
         } else if is_member(&inner) {
-            self.walk(inner[0]);
+            if !self.types.is_rewritten_param(&text(inner[0]), &text(inner[inner.len() - 1]), node.span) {
+                self.walk(inner[0]);
+            }
             let site = self.site_of(FlowSiteKind::MemberRead, node, &inner, &[]);
             self.found.push(site);
         } else if let Some(template) = template_of(node) {
