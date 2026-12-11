@@ -6,15 +6,15 @@ cdk-open-security-group = { status = "planned", issue = "#1089" }
 cdk-public-bucket = { status = "planned", issue = "#1089" }
 cdk-unencrypted-storage = { status = "planned", issue = "#1089" }
 cdk-wildcard-iam-policy = { status = "planned", issue = "#1089" }
-cleartext-transport = { status = "planned", issue = "#1089" }
+cleartext-transport = "implemented"
 cleartext-url = "implemented"
 code-injection = "not-applicable"
 constant-gcm-nonce = "implemented"
 cookie-broad-scope = { status = "planned", issue = "#1089" }
-cookie-missing-http-only = { status = "planned", issue = "#1089" }
+cookie-missing-http-only = "implemented"
 cookie-missing-same-site = { status = "planned", issue = "#1089" }
-cookie-missing-secure = { status = "planned", issue = "#1089" }
-csrf-protection-disabled = { status = "planned", issue = "#1089" }
+cookie-missing-secure = "implemented"
+csrf-protection-disabled = "implemented"
 debuggable-application = "not-applicable"
 django-insecure-settings = "not-applicable"
 dom-xss = "not-applicable"
@@ -26,8 +26,8 @@ exported-service = "not-applicable"
 expression-injection = "implemented"
 flask-insecure-config = "not-applicable"
 hard-coded-credential = { status = "planned", issue = "#1089" }
-hard-coded-password = { status = "planned", issue = "#1089" }
-hard-coded-secret = { status = "planned", issue = "#1089" }
+hard-coded-password = "implemented"
+hard-coded-secret = "implemented"
 header-injection = "not-applicable"
 header-splitting = "implemented"
 hostname-verification-disabled = "implemented"
@@ -52,7 +52,7 @@ shell-option = "not-applicable"
 sql-built-from-parameter = { status = "planned", issue = "#1089" }
 sql-string-formatting = { status = "planned", issue = "#1089" }
 static-iv = "implemented"
-template-autoescape-disabled = { status = "planned", issue = "#1089" }
+template-autoescape-disabled = "implemented"
 template-injection = { status = "planned", issue = "#1089" }
 tls-verification-disabled = "not-applicable"
 trust-all-certificates = "implemented"

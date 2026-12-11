@@ -1,0 +1,123 @@
+# Security rules for Kotlin that read framework and library settings: cookies, request forgery, template escaping, transport and literal credentials.
+
+[[rules]]
+id = "ward:kotlin/csrf-protection-disabled"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #csrf (valueArguments '(' RPAREN) (postfixUnaryOperation '.' (postfixUnaryExpression #disable (valueArguments '(' RPAREN) ..)) ..)",
+  "(postfixUnaryExpression #csrf (functionLiteral .. (^ (postfixUnaryExpression #disable (valueArguments '(' RPAREN) ..)) ..) ..)",
+  "(postfixUnaryExpression #csrf (valueArguments '(' (valueArgument (callableReference .. '::' #disable)) RPAREN) ..)",
+]
+message = "this turns off the CSRF protection, so a page on another site can make the browser send authenticated requests; keep it on and exempt only token-authenticated endpoints"
+'''
+
+[[rules]]
+id = "ward:kotlin/cookie-missing-secure"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression", "valueArgument", "expression"]
+shape = [
+  "(postfixUnaryExpression #secure|setUseSecureCookie (valueArguments '(' (valueArgument BooleanLiteral/^false$/) RPAREN) ..)",
+  "(valueArgument #secure '=' BooleanLiteral/^false$/)",
+  "(expression (postfixUnaryExpression _ (postfixUnaryOperation '.' (postfixUnaryExpression #secure))) assignmentOperator (postfixUnaryExpression BooleanLiteral/^false$/))",
+]
+message = "this cookie is not marked Secure, so the browser also sends it over plain HTTP; set Secure"
+'''
+
+[[rules]]
+id = "ward:kotlin/cookie-missing-http-only"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression", "valueArgument", "expression"]
+shape = [
+  "(postfixUnaryExpression #httpOnly|setUseHttpOnlyCookie (valueArguments '(' (valueArgument BooleanLiteral/^false$/) RPAREN) ..)",
+  "(postfixUnaryExpression #withHttpOnlyFalse (valueArguments '(' RPAREN) ..)",
+  "(valueArgument #httpOnly '=' BooleanLiteral/^false$/)",
+  "(expression (postfixUnaryExpression _ (postfixUnaryOperation '.' (postfixUnaryExpression #httpOnly))) assignmentOperator (postfixUnaryExpression BooleanLiteral/^false$/))",
+]
+message = "this cookie is readable by scripts on the page; set HttpOnly unless a script has to read it"
+'''
+
+[[rules]]
+id = "ward:kotlin/template-autoescape-disabled"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = ["(postfixUnaryExpression #autoEscaping|autoEscape|setAutoEscaping|setAutoEscape (valueArguments '(' (valueArgument BooleanLiteral/^false$/) RPAREN) ..)"]
+message = "the template engine no longer escapes the values it renders, so one value with markup becomes cross-site scripting; keep escaping on and mark single trusted values instead"
+'''
+
+[[rules]]
+id = "ward:kotlin/cleartext-transport"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #ConnectionSpec (postfixUnaryOperation '.' (postfixUnaryExpression #CLEARTEXT)) ..)",
+  "(postfixUnaryExpression #scheme (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^(?:http|ws)$/) '\"')) RPAREN) ..)",
+]
+message = "this allows a connection without TLS, so anyone on the path can read and change the traffic; use https"
+'''
+
+[[rules]]
+id = "ward:kotlin/hard-coded-password"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #PasswordAuthentication (valueArguments '(' _ ',' (valueArgument (postfixUnaryExpression (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText) '\"') (postfixUnaryOperation '.' (postfixUnaryExpression #toCharArray ..)))) RPAREN) ..)",
+  "(postfixUnaryExpression #PBEKeySpec (valueArguments '(' (valueArgument (postfixUnaryExpression (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText) '\"') (postfixUnaryOperation '.' (postfixUnaryExpression #toCharArray ..)))) ..) ..)",
+  "(postfixUnaryExpression #DriverManager (postfixUnaryOperation '.' (postfixUnaryExpression #getConnection (valueArguments '(' _ ',' _ ',' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText) '\"')) RPAREN) ..)) ..)",
+]
+message = "this password is a string literal in the source; read it from the environment or a secret store"
+'''
+
+[[rules]]
+id = "ward:kotlin/hard-coded-secret"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #SecretKeySpec (valueArguments '(' (valueArgument (postfixUnaryExpression (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText) '\"') (postfixUnaryOperation '.' (postfixUnaryExpression #toByteArray|encodeToByteArray ..)))) ..) ..)",
+  "(postfixUnaryExpression #Keys (postfixUnaryOperation '.' (postfixUnaryExpression #hmacShaKeyFor (valueArguments '(' (valueArgument (postfixUnaryExpression (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText) '\"') (postfixUnaryOperation '.' (postfixUnaryExpression #toByteArray|encodeToByteArray ..)))) RPAREN) ..)) ..)",
+  "(postfixUnaryExpression #Algorithm (postfixUnaryOperation '.' (postfixUnaryExpression #HMAC256|HMAC384|HMAC512 (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText) '\"')) RPAREN) ..)) ..)",
+]
+message = "this key or signing secret is a string literal in the source; read it from the environment or a secret store"
+'''
