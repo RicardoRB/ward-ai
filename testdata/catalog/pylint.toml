@@ -1048,6 +1048,7 @@ name = "unnecessary-ellipsis"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["unnecessary-ellipsis"]
+ruff = ["PYI013"]
 
 [[rule]]
 name = "unnecessary-negation"
@@ -1061,7 +1062,7 @@ name = "unnecessary-pass"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["unnecessary-pass"]
-ruff = ["PIE790"]
+ruff = ["PIE790", "PYI012"]
 
 [[rule]]
 name = "unpacking-non-sequence"
@@ -1110,12 +1111,6 @@ name = "use-implicit-booleaness-not-comparison"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["use-implicit-booleaness-not-comparison"]
-
-[[rule]]
-name = "use-implicit-booleaness-not-comparison-to-string"
-presets = ["strict"]
-category = "style"
-pylint = ["use-implicit-booleaness-not-comparison-to-string"]
 
 [[rule]]
 name = "use-implicit-booleaness-not-comparison-to-zero"

@@ -1,0 +1,41 @@
+# Python rules over typing annotations: Literal types.
+
+[[rules]]
+id = "ward:python/redundant-none-literal"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Literal (trailer '[' (| 'None' (subscriptlist .. 'None' ..)) ']'))",
+  "(atom_expr #typing|typing_extensions (trailer '.' #Literal) (trailer '[' (| 'None' (subscriptlist .. 'None' ..)) ']'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing|typing_extensions)) (import_from 'from' (| #typing|typing_extensions (dotted_name #typing|typing_extensions '.' ..)) 'import' ..))))",
+]
+message = "None inside Literal is the None type itself; write None, or Optional of the literal"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-nested-literal"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Literal (trailer '[' (| (| (atom_expr #Literal (trailer '[' ..)) (atom_expr #typing|typing_extensions (trailer '.' #Literal) (trailer '[' ..))) (subscriptlist .. (| (atom_expr #Literal (trailer '[' ..)) (atom_expr #typing|typing_extensions (trailer '.' #Literal) (trailer '[' ..))) ..)) ']'))",
+  "(atom_expr #typing|typing_extensions (trailer '.' #Literal) (trailer '[' (| (| (atom_expr #Literal (trailer '[' ..)) (atom_expr #typing|typing_extensions (trailer '.' #Literal) (trailer '[' ..))) (subscriptlist .. (| (atom_expr #Literal (trailer '[' ..)) (atom_expr #typing|typing_extensions (trailer '.' #Literal) (trailer '[' ..))) ..)) ']'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing|typing_extensions)) (import_from 'from' (| #typing|typing_extensions (dotted_name #typing|typing_extensions '.' ..)) 'import' ..))))",
+]
+message = "a Literal inside a Literal can be written as one Literal that lists every value"
+'''
