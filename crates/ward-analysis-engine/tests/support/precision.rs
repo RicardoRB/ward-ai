@@ -113,7 +113,9 @@ pub fn minimum(rule: &RuleDefinition) -> Option<u64> {
 
 /// The places of a rule that Ward is sure of, then those it guessed (`low`).
 fn split<'a>(rule: &str, found: &'a BTreeSet<Place>, low: &BTreeSet<Place>) -> (Vec<&'a Place>, Vec<&'a Place>) {
-    found.iter().filter(|place| place.0 == rule).partition(|place| !low.contains(*place))
+    // `found` is ordered by rule first: read only the range of this rule, not every finding.
+    let start = (rule.to_owned(), String::new());
+    found.range(start..).take_while(|place| place.0 == rule).partition(|place| !low.contains(*place))
 }
 
 /// The report line of a rule: its findings, then the labelled tp, fp, un and precision of the

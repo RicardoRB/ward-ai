@@ -26,3 +26,9 @@ final class QuotedJavaLooseCoupling {
   // ArrayList<String> names;
   private String quoted = "ArrayList<String> names;";
 }
+
+final class VectorOfAnotherLibrary {
+  // a Vector that the project or a library defines is not java.util.Vector
+  Vector embedding;
+  org.example.Vector other;
+}

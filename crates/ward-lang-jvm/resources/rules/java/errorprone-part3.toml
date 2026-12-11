@@ -188,9 +188,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (methodCall #assertEquals|assertSame (arguments '(' (expressionList $a:IDENTIFIER ',' $a) ')')))",
-  "(expression #Assert '.' (methodCall #assertEquals|assertSame (arguments '(' (expressionList $a:IDENTIFIER ',' $a) ')')))",
-  "(expression (| (methodCall #assertThat (arguments '(' $b:IDENTIFIER ')')) (expression #Truth '.' (methodCall #assertThat (arguments '(' $b:IDENTIFIER ')')))) '.' (methodCall #isEqualTo|isSameAs|isSameInstanceAs (arguments '(' $b ')')))",
+  "(expression (methodCall #assertSame (arguments '(' (expressionList $a:IDENTIFIER ',' $a) ')')))",
+  "(expression #Assert '.' (methodCall #assertSame (arguments '(' (expressionList $a:IDENTIFIER ',' $a) ')')))",
+  "(expression (| (methodCall #assertThat (arguments '(' $b:IDENTIFIER ')')) (expression #Truth '.' (methodCall #assertThat (arguments '(' $b:IDENTIFIER ')')))) '.' (methodCall #isSameAs|isSameInstanceAs (arguments '(' $b ')')))",
 ]
 message = "value asserted against itself; the assertion cannot fail"
 '''

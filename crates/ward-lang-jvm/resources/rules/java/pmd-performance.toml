@@ -14,8 +14,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression STRING_LITERAL/^\"\"$/ '+' (! (^ '+')))",
-  "(expression (! (^ '+')) '+' STRING_LITERAL/^\"\"$/)",
+  "(expression STRING_LITERAL/^\"\"$/ '+' (& (! (^ '+')) (! (expression (primary (literal STRING_LITERAL))))))",
+  "(expression (& (! (^ '+')) (! (expression (primary (literal STRING_LITERAL))))) '+' STRING_LITERAL/^\"\"$/)",
 ]
 message = "do not add empty strings; convert the other operand with String.valueOf instead"
 '''

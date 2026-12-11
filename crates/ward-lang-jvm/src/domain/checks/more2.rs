@@ -168,6 +168,26 @@ fn leaf_tokens(statement: &SyntaxNode) -> String {
         })
 }
 
+/// The tokens of a statement that run when it runs: a lambda body only runs when something calls it.
+fn executed_tokens(statement: &SyntaxNode) -> String {
+    fn collect(node: &SyntaxNode, out: &mut String) {
+        if node.kind == "lambdaExpression" {
+            return;
+        }
+        if node.children.is_empty() {
+            if !leaf_text(node).starts_with('"') {
+                out.push(' ');
+                out.push_str(leaf_text(node));
+            }
+            return;
+        }
+        node.children.iter().for_each(|child| collect(child, out));
+    }
+    let mut out = String::new();
+    collect(statement, &mut out);
+    out
+}
+
 fn exit_before_use(
     following: &[&SyntaxNode],
     name: &str,
@@ -194,7 +214,7 @@ fn exit_before_use(
         if is_impure(statement) && !throw.is_match(&written) {
             return false;
         }
-        exited = exited || exit.is_match(&written);
+        exited = exited || exit.is_match(&executed_tokens(statement));
     }
     false
 }

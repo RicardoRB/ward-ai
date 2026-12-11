@@ -5,7 +5,7 @@ use super::style_nodes::{call_arguments, call_name, token, type_declarations, ty
 use super::support::{FindBoxed, Hit, all_descendants};
 use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_engine::domain::check::{text, visits};
+use ward_analysis_engine::domain::check::{Visit, text, visits};
 
 const LOMBOK: [&str; 6] = ["Data", "Value", "Builder", "NoArgsConstructor", "AllArgsConstructor", "RequiredArgsConstructor"];
 
@@ -164,6 +164,12 @@ fn forwards_only(method: &SyntaxNode) -> bool {
     called == name(method) && arguments == parameter_names(method)
 }
 
+/// A `public` override can widen a protected method above it, which only a source of that method could tell; the
+/// methods of `Object` are public, so those are the only public overrides that count as redundant.
+fn widens_visibility(method: &Visit<'_>) -> bool {
+    modifiers(method).iter().any(|m| m == "public") && !matches!(name(method.node).as_str(), "equals" | "hashCode" | "toString")
+}
+
 /// An `@Override` that only passes its parameters on to the method of the same name above it.
 pub fn redundant_override() -> FindBoxed {
     Box::new(|root, _| {
@@ -175,6 +181,7 @@ pub fn redundant_override() -> FindBoxed {
                 held.iter().any(|m| m == "@Override") && only_override
             })
             .filter(|v| !matches!(name(v.node).as_str(), "clone" | "finalize"))
+            .filter(|v| !widens_visibility(v))
             .filter(|v| forwards_only(v.node))
             .filter_map(|v| kid(v.node, "identifier"))
             .map(|id| Hit::at(id.span))

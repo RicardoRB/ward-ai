@@ -7,3 +7,10 @@ class Joiner {
     return buf.toString();
   }
 }
+
+final class StyleCalls {
+  void run(Style style, Object first, Object shared) {
+    style.append(first, "a", shared, Boolean.TRUE);
+    style.append(first, "b", shared, Boolean.TRUE);
+  }
+}

@@ -59,3 +59,9 @@ class Helpers {
     return false;
   }
 }
+
+class Utilities {
+  static boolean equals(Object left, Object right) {
+    return false;
+  }
+}

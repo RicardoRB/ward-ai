@@ -38,3 +38,11 @@ class Child extends Base {
   // @Override void run() { super.run(); }
   String text = "void run() { super.run(); }";
 }
+
+class Widening extends Style {
+  // a public override can widen a protected method, so it is not redundant
+  @Override
+  public String separator() {
+    return super.separator();
+  }
+}

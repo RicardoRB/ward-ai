@@ -11,7 +11,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression 'new' (creator (| (createdName #Boolean) (createdName #java '.' #lang '.' #Boolean)) ..))",
+  "(expression 'new' (creator (| (createdName #Boolean) (createdName #java '.' #lang '.' #Boolean)) (classCreatorRest ..)))",
 ]
 message = "Boolean constructor allocates a new object; use Boolean.valueOf or the TRUE and FALSE constants"
 '''
@@ -27,7 +27,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression 'new' (creator (| (createdName #Byte|Short|Integer|Long|Character) (createdName #java '.' #lang '.' #Byte|Short|Integer|Long|Character)) ..))",
+  "(expression 'new' (creator (| (createdName #Byte|Short|Integer|Long|Character) (createdName #java '.' #lang '.' #Byte|Short|Integer|Long|Character)) (classCreatorRest ..)))",
 ]
 message = "boxed number constructor allocates a new object; use valueOf"
 '''
@@ -43,7 +43,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression 'new' (creator (| (createdName #Float|Double) (createdName #java '.' #lang '.' #Float|Double)) ..))",
+  "(expression 'new' (creator (| (createdName #Float|Double) (createdName #java '.' #lang '.' #Float|Double)) (classCreatorRest ..)))",
 ]
 message = "floating-point wrapper constructor allocates a new object; use valueOf"
 '''

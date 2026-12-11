@@ -50,7 +50,8 @@ fn names_in_set_up(class: &SyntaxNode) -> BTreeSet<String> {
     members::members(body)
         .into_iter()
         .filter(|m| {
-            members::declaration_of(m).kind == members::CONSTRUCTOR || kid(m, "block").is_some()
+            let instance_block = kid(m, "block").is_some() && kid(m, "'static'").is_none();
+            members::declaration_of(m).kind == members::CONSTRUCTOR || instance_block
         })
         .flat_map(leaves)
         .map(|l| leaf_text(l).to_owned())

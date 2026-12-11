@@ -5,3 +5,9 @@ final class Sample {
   String wardText79 = "new Boolean(true)";
   // new Boolean(true);
 }
+
+final class ArraysOfBoxes {
+  Object[] make() {
+    return new Object[] {new Boolean[] {}, new Integer[10], new Double[0][0]};
+  }
+}

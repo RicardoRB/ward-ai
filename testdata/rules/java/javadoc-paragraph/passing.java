@@ -9,3 +9,16 @@ class Passing {
   void run(int value) {
   }
 }
+
+final class Sample {
+  /**
+   * Shows the use.
+   *
+   * <pre>
+   * first();
+   *
+   * second();
+   * </pre>
+   */
+  void run() {}
+}
