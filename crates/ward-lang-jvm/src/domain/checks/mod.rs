@@ -151,3 +151,8 @@ pub mod unused_collection;
 pub mod unwritten_public_field;
 pub mod value_class;
 pub mod value_range;
+pub mod comment_style;
+pub mod declaration_style;
+pub mod expression_style;
+mod style_nodes;
+pub mod switch_style;
