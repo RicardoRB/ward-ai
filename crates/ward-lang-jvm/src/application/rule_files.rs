@@ -109,6 +109,7 @@ pub const JVM_RULE_FILES: &[(&str, &str)] = &[
     ("rules/kotlin/security-config.toml", include_str!("../../resources/rules/kotlin/security-config.toml")),
     ("rules/kotlin/security-crypto.toml", include_str!("../../resources/rules/kotlin/security-crypto.toml")),
     ("rules/kotlin/security-framework.toml", include_str!("../../resources/rules/kotlin/security-framework.toml")),
+    ("rules/kotlin/security-more.toml", include_str!("../../resources/rules/kotlin/security-more.toml")),
     ("rules/kotlin/security-taint.toml", include_str!("../../resources/rules/kotlin/security-taint.toml")),
     ("rules/kotlin/shape-checkstyle-more.toml", include_str!("../../resources/rules/kotlin/shape-checkstyle-more.toml")),
     ("rules/kotlin/shape-checkstyle.toml", include_str!("../../resources/rules/kotlin/shape-checkstyle.toml")),
@@ -117,6 +118,7 @@ pub const JVM_RULE_FILES: &[(&str, &str)] = &[
     ("rules/kotlin/size.toml", include_str!("../../resources/rules/kotlin/size.toml")),
     ("rules/kotlin/style-checkstyle.toml", include_str!("../../resources/rules/kotlin/style-checkstyle.toml")),
     ("rules/kotlin/style-more.toml", include_str!("../../resources/rules/kotlin/style-more.toml")),
+    ("rules/kotlin/style-shape.toml", include_str!("../../resources/rules/kotlin/style-shape.toml")),
     ("rules/kotlin/style.toml", include_str!("../../resources/rules/kotlin/style.toml")),
     ("rules/kotlin/syntax-style.toml", include_str!("../../resources/rules/kotlin/syntax-style.toml")),
 ];

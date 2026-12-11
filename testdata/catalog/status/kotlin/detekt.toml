@@ -1,7 +1,7 @@
 # Status of the detekt rows in kotlin: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
 absent-or-wrong-file-license = { status = "planned", issue = "#1089" }
-also-could-be-apply = { status = "planned", issue = "#294" }
+also-could-be-apply = "implemented"
 array-primitive = "implemented"
 avoid-referential-equality = "implemented"
 boolean-property-naming = "implemented"
@@ -114,7 +114,7 @@ sleep-instead-of-delay = "implemented"
 spacing-between-package-and-imports = "implemented"
 spread-operator = "implemented"
 string-literal-duplication = "implemented"
-string-should-be-raw-string = { status = "planned", issue = "#294" }
+string-should-be-raw-string = "implemented"
 suspend-fun-swallowed-cancellation = "implemented"
 suspend-fun-with-coroutine-scope-receiver = "implemented"
 suspend-fun-with-flow-return-type = "implemented"
@@ -130,7 +130,7 @@ unconditional-jump-statement-in-loop = "implemented"
 underscores-in-numeric-literals = "implemented"
 undocumented-public-property = "implemented"
 unnecessary-abstract-class = "implemented"
-unnecessary-annotation-use-site-target = { status = "planned", issue = "#294" }
+unnecessary-annotation-use-site-target = "implemented"
 unnecessary-apply = "implemented"
 unnecessary-backticks = "implemented"
 unnecessary-braces-around-trailing-lambda = "implemented"

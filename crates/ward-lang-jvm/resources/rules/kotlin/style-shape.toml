@@ -1,0 +1,53 @@
+# Style rules for Kotlin that read the shape of the syntax tree alone: escaped string literals, scope
+# function choice and annotation use-site targets.
+
+[[rules]]
+id = "ward:kotlin/string-should-be-raw-string"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["lineStringLiteral"]
+shape = ["(lineStringLiteral QUOTE_OPEN .. (lineStringContent LineStrEscapedChar/^[\\\\][\"\\\\]$/) .. (lineStringContent LineStrEscapedChar/^[\\\\][\"\\\\]$/) .. (lineStringContent LineStrEscapedChar/^[\\\\][\"\\\\]$/) ..)"]
+message = "the string escapes three or more quotes or backslashes; write it as a raw string with triple quotes"
+'''
+
+[[rules]]
+id = "ward:kotlin/also-could-be-apply"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #also (functionLiteral '{' .. (statements (statement (| (expression (postfixUnaryExpression #it (postfixUnaryOperation '.' ..)) ..) (postfixUnaryExpression #it (postfixUnaryOperation '.' ..)))) ..) '}'))",
+]
+not-shape = [
+  "(^ (functionLiteral (lambdaParameters ..) ..))",
+  "(^ (statements .. (statement (! (| (expression (postfixUnaryExpression #it (postfixUnaryOperation '.' ..)) ..) (postfixUnaryExpression #it (postfixUnaryOperation '.' ..))))) ..))",
+]
+message = "every statement of this also lambda starts from it; use apply, where the receiver is this"
+'''
+
+[[rules]]
+id = "ward:kotlin/unnecessary-annotation-use-site-target"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyDeclaration", "classParameter"]
+shape = [
+  "(propertyDeclaration (modifierList (^ (annotation (annotationUseSiteTarget '@property') ..))) ..)",
+  "(classParameter (modifierList (^ (annotation (annotationUseSiteTarget '@param') ..))) ..)",
+]
+message = "the use-site target repeats the one Kotlin picks by default here; remove it"
+'''
