@@ -1,6 +1,8 @@
-# Ward's Swift rules of the strict preset and every Swift security rule, with default options, and the Swift formatter, over every .swift file of two pinned projects (both MIT).
+# Ward's Swift rules of the strict preset and every Swift security rule, with default options, and the Swift formatter, over every .swift file of four pinned projects (MIT and Apache-2.0).
 # alamofire 5.12.2, archive sha-256 866871d47bd878ed393090d2fd643d0cdcc3517f83931852da6bc17ec317115b.
 # sample-food-truck 3954a769e99f3cc53297d94f2b960ceb2665b3d6, archive sha-256 d9041c035e9201dcb080de90226a9b5eb876b4a04db75ec321ae4674c0b4a86c.
+# nuke 14.0.0, archive sha-256 a1acaccd0d1dcf519309e2f9b11ad7c878e09963a60c96ca8275150bb1eafdac.
+# swift-argument-parser 1.8.2, archive sha-256 62bb12fb84d07d7f9ebbbbae205d32f941bcfecdcebdd09889f6e7f7f96f04ac.
 # A labelled finding is true (tp), false (fp) or undetermined (un), as read from the code at its line; the labels are in swift-corpus-labels.txt. A rule with more than 3 findings has a sample of at least 3 labelled, so its tp, fp and un describe the sample.
 # The security rules are text patterns (#559) and are listed last, apart.
 # The cost of the run is in swift-corpus-cost.txt.
