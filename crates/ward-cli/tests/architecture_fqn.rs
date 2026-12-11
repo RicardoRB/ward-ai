@@ -48,7 +48,7 @@ impl Project {
     }
 
     fn report(&self) -> String {
-        let output = Command::new(env!("CARGO_BIN_EXE_ward")).args(["check", "--gate", "ward", "-C"]).arg(&self.0).env("WARD_NO_UPDATE_CHECK", "1").output().expect("ward runs");
+        let output = Command::new(env!("CARGO_BIN_EXE_ward")).args(["check", "--gate", "ward", "--max-findings", "0", "-C"]).arg(&self.0).env("WARD_NO_UPDATE_CHECK", "1").output().expect("ward runs");
         format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr))
     }
 }

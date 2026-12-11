@@ -13,3 +13,10 @@ pub fn second(o: Option<u32>) -> u32 {
 pub fn described() -> &'static str {
 	"let v = match o { Some(v) => v, None => return 0 };"
 }
+pub fn parse(text: &str) -> Result<u8, String> {
+	let value = match text.parse::<u8>() {
+		Ok(value) => value,
+		Err(error) => return Err(error.to_string()),
+	};
+	Ok(value)
+}
