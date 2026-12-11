@@ -327,7 +327,7 @@ pub(crate) fn sink_value(expression: &SyntaxNode, first: bool) -> Option<&Syntax
     }
     if inner.len() == 3 && text(inner[0]) == "new" && inner[2].kind == "arguments" {
         let values = argument_values(inner[2]);
-        let argument = if first { values.first() } else { values.last() }?;
+        let argument = if first { values.first() } else { values.last() } ?;
         return Some(first_of(&parts(argument), SINGLE).unwrap_or(argument));
     }
     if inner.len() != 2 {

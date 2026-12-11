@@ -77,7 +77,8 @@ impl Walk {
     pub(super) fn namespace_declaration(&mut self, node: &SyntaxNode) {
         let found = parts(node);
         let name = first_of(&found, "namespaceName");
-        if let Some(leaf) = name.and_then(name_of) {
+        // A dotted name `a.b` binds only its first part `a` in the enclosing scope.
+        if let Some(leaf) = name.and_then(|dotted| parts(dotted).first().copied()).and_then(name_of) {
             self.builder
                 .declare(&text(leaf), BindingKind::Type, leaf.span, BTreeSet::new());
         }

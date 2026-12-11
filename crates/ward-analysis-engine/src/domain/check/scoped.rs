@@ -52,7 +52,7 @@ impl UnusedBindings {
                 .flat_map(|scope| scope.bindings.iter())
                 .filter(|other| other.name == binding.name && other.declaration != binding.declaration)
                 .all(|other| Self::is_only_written(other, scopes))
-            && !Self::read_through_type(binding, scopes)
+                && !Self::read_through_type(binding, scopes)
     }
 
     /// Whether a type of the same name and scope is read: `const x` and `type x` are one name, and

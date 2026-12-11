@@ -16,7 +16,7 @@ use ward_analysis_engine::domain::rule::RuleCapability;
 /// The configs read as text for what they declare (no-undef knows their globals), besides the
 /// config files of the implicit-use table, and the README files whose code blocks name the files a
 /// project runs.
-const MANIFESTS: [&str; 20] = [
+const MANIFESTS: [&str; 23] = [
     "package.json",
     "README.md",
     "deno.json",
@@ -32,11 +32,15 @@ const MANIFESTS: [&str; 20] = [
     ".mocharc.cjs",
     "vitest.workspace.ts",
     "vitest.workspace.js",
-    // read for the packages they import or run: MDX and CSS imports, CI workflows, Git hooks
+    // read for the packages and files they run: MDX and CSS imports, CI workflows and composite
+    // actions, Git hooks, shell scripts
     "*.mdx",
     "*.css",
     ".github/workflows/*.yml",
     ".github/workflows/*.yaml",
+    ".github/actions/*/action.yml",
+    ".github/actions/*/action.yaml",
+    "*.sh",
     ".husky/*",
 ];
 
