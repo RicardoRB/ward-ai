@@ -30674,6 +30674,25 @@
         }
       }
     },
+    "ward:javascript/abbreviation-as-word-in-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/accessor-pairs": {
       "type": "object",
       "additionalProperties": false,
@@ -30722,6 +30741,25 @@
       }
     },
     "ward:javascript/arrow-body-style": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/capitalized-comments": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -31335,6 +31373,44 @@
         }
       }
     },
+    "ward:javascript/google-method-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/google-non-constant-field-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/grouped-accessor-pairs": {
       "type": "object",
       "additionalProperties": false,
@@ -31937,6 +32013,25 @@
         }
       }
     },
+    "ward:javascript/local-final-variable-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/local-variable-name": {
       "type": "object",
       "additionalProperties": false,
@@ -32171,6 +32266,33 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:javascript/multiple-string-literals": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max-repeats": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min-length": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -32795,6 +32917,25 @@
       }
     },
     "ward:javascript/no-class-assign": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/no-code-in-file": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -34192,6 +34333,25 @@
       }
     },
     "ward:javascript/no-jsx-leaked-dollar": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/no-jsx-literals": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -36741,6 +36901,25 @@
         }
       }
     },
+    "ward:javascript/one-var": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/operator-assignment": {
       "type": "object",
       "additionalProperties": false,
@@ -37565,6 +37744,25 @@
         }
       }
     },
+    "ward:javascript/static-variable-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/strict": {
       "type": "object",
       "additionalProperties": false,
@@ -38051,6 +38249,25 @@
         }
       }
     },
+    "ward:javascript/use-consistent-curly-braces": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/use-date-now": {
       "type": "object",
       "additionalProperties": false,
@@ -38147,6 +38364,25 @@
       }
     },
     "ward:javascript/use-explicit-length-check": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/use-exports-last": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -38337,6 +38573,44 @@
       }
     },
     "ward:javascript/use-iframe-title": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/use-image-size": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:javascript/use-imports-first": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -38716,6 +38990,25 @@
         }
       }
     },
+    "ward:javascript/use-single-js-doc-asterisk": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:javascript/use-throw-new-error": {
       "type": "object",
       "additionalProperties": false,
@@ -38964,6 +39257,25 @@
         "allowed-distance": {
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "ward:javascript/vars-on-top": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -82184,6 +82496,25 @@
         }
       }
     },
+    "ward:typescript/abbreviation-as-word-in-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/abstract-class-name": {
       "type": "object",
       "additionalProperties": false,
@@ -82349,6 +82680,25 @@
       }
     },
     "ward:typescript/ban-tslint-comment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/capitalized-comments": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -82740,6 +83090,25 @@
       }
     },
     "ward:typescript/consistent-type-imports": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/constant-name": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -83282,6 +83651,44 @@
         },
         "allow-implicit": {
           "type": "boolean"
+        }
+      }
+    },
+    "ward:typescript/google-method-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/google-non-constant-field-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -83963,6 +84370,25 @@
         }
       }
     },
+    "ward:typescript/local-final-variable-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/local-variable-name": {
       "type": "object",
       "additionalProperties": false,
@@ -84235,6 +84661,33 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:typescript/multiple-string-literals": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max-repeats": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min-length": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -84935,6 +85388,25 @@
       }
     },
     "ward:typescript/no-class-assign": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/no-code-in-file": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -85975,6 +86447,25 @@
         }
       }
     },
+    "ward:typescript/no-evolving-types": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/no-ex-assign": {
       "type": "object",
       "additionalProperties": false,
@@ -86790,6 +87281,25 @@
       }
     },
     "ward:typescript/no-jsx-leaked-dollar": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/no-jsx-literals": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -89971,6 +90481,25 @@
         }
       }
     },
+    "ward:typescript/one-var": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/only-throw-error": {
       "type": "object",
       "additionalProperties": false,
@@ -91203,6 +91732,25 @@
         }
       }
     },
+    "ward:typescript/static-variable-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/strict": {
       "type": "object",
       "additionalProperties": false,
@@ -91793,6 +92341,25 @@
         }
       }
     },
+    "ward:typescript/use-consistent-curly-braces": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/use-date-now": {
       "type": "object",
       "additionalProperties": false,
@@ -91889,6 +92456,25 @@
       }
     },
     "ward:typescript/use-explicit-length-check": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/use-exports-last": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -92079,6 +92665,44 @@
       }
     },
     "ward:typescript/use-iframe-title": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/use-image-size": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:typescript/use-imports-first": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -92534,6 +93158,25 @@
         }
       }
     },
+    "ward:typescript/use-single-js-doc-asterisk": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:typescript/use-throw-new-error": {
       "type": "object",
       "additionalProperties": false,
@@ -92801,6 +93444,25 @@
         "allowed-distance": {
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "ward:typescript/vars-on-top": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -94602,9 +95264,11 @@
               "java.xpath-injection",
               "java.yoda-condition",
               "java.zone-id-of-z",
+              "javascript.abbreviation-as-word-in-name",
               "javascript.accessor-pairs",
               "javascript.array-callback-return",
               "javascript.arrow-body-style",
+              "javascript.capitalized-comments",
               "javascript.catch-parameter-name",
               "javascript.class-methods-use-this",
               "javascript.cleartext-transport",
@@ -94634,6 +95298,8 @@
               "javascript.func-style",
               "javascript.function-length",
               "javascript.getter-return",
+              "javascript.google-method-name",
+              "javascript.google-non-constant-field-name",
               "javascript.grouped-accessor-pairs",
               "javascript.guard-for-in",
               "javascript.hard-coded-secret",
@@ -94664,6 +95330,7 @@
               "javascript.knip-unlisted",
               "javascript.knip-unresolved",
               "javascript.line-length",
+              "javascript.local-final-variable-name",
               "javascript.local-variable-name",
               "javascript.log-forging",
               "javascript.logical-assignment-operators",
@@ -94675,6 +95342,7 @@
               "javascript.missing-javadoc-type",
               "javascript.missing-switch-default",
               "javascript.multiline-comment-leading-asterisk-presence",
+              "javascript.multiple-string-literals",
               "javascript.multiple-variable-declarations",
               "javascript.naming",
               "javascript.need-braces",
@@ -94707,6 +95375,7 @@
               "javascript.no-case-declarations",
               "javascript.no-children-prop",
               "javascript.no-class-assign",
+              "javascript.no-code-in-file",
               "javascript.no-comment-text",
               "javascript.no-common-js",
               "javascript.no-compare-neg-zero",
@@ -94778,6 +95447,7 @@
               "javascript.no-irregular-whitespace",
               "javascript.no-iterator",
               "javascript.no-jsx-leaked-dollar",
+              "javascript.no-jsx-literals",
               "javascript.no-jsx-namespace",
               "javascript.no-jsx-props-bind",
               "javascript.no-label-var",
@@ -94908,6 +95578,7 @@
               "javascript.numerical-prefixes-infixes-suffixes-character-case",
               "javascript.object-shorthand",
               "javascript.one-statement-per-line",
+              "javascript.one-var",
               "javascript.operator-assignment",
               "javascript.overload-methods-declaration-order",
               "javascript.parameter-assignment",
@@ -94948,6 +95619,7 @@
               "javascript.single-line-javadoc",
               "javascript.sql-injection",
               "javascript.static-iv",
+              "javascript.static-variable-name",
               "javascript.strict",
               "javascript.summary-javadoc",
               "javascript.symbol-description",
@@ -94972,12 +95644,14 @@
               "javascript.use-at-index",
               "javascript.use-button-type",
               "javascript.use-consistent-builtin-instantiation",
+              "javascript.use-consistent-curly-braces",
               "javascript.use-date-now",
               "javascript.use-default-switch-clause-last",
               "javascript.use-dom-node-text-content",
               "javascript.use-dom-query-selector",
               "javascript.use-error-message",
               "javascript.use-explicit-length-check",
+              "javascript.use-exports-last",
               "javascript.use-flat-map",
               "javascript.use-flat-math-min-max",
               "javascript.use-focusable-interactive",
@@ -94988,6 +95662,8 @@
               "javascript.use-html-lang",
               "javascript.use-iframe-sandbox",
               "javascript.use-iframe-title",
+              "javascript.use-image-size",
+              "javascript.use-imports-first",
               "javascript.use-index-of",
               "javascript.use-is-array",
               "javascript.use-isnan",
@@ -95007,6 +95683,7 @@
               "javascript.use-self-closing-elements",
               "javascript.use-semantic-elements",
               "javascript.use-simple-number-keys",
+              "javascript.use-single-js-doc-asterisk",
               "javascript.use-throw-new-error",
               "javascript.use-top-level-regex",
               "javascript.use-trim-start-end",
@@ -95020,6 +95697,7 @@
               "javascript.use-while",
               "javascript.valid-typeof",
               "javascript.variable-declaration-usage-distance",
+              "javascript.vars-on-top",
               "javascript.weak-argon2-parameters",
               "javascript.weak-cipher",
               "javascript.weak-gcm-tag-length",
@@ -97211,6 +97889,7 @@
               "swift.xml-external-entities",
               "swift.xpath-injection",
               "swift.yoda-condition",
+              "typescript.abbreviation-as-word-in-name",
               "typescript.abstract-class-name",
               "typescript.accessor-pairs",
               "typescript.adjacent-overload-signatures",
@@ -97219,6 +97898,7 @@
               "typescript.await-thenable",
               "typescript.ban-ts-comment",
               "typescript.ban-tslint-comment",
+              "typescript.capitalized-comments",
               "typescript.catch-parameter-name",
               "typescript.cdk-open-security-group",
               "typescript.cdk-public-bucket",
@@ -97239,6 +97919,7 @@
               "typescript.consistent-type-definitions",
               "typescript.consistent-type-exports",
               "typescript.consistent-type-imports",
+              "typescript.constant-name",
               "typescript.constructor-super",
               "typescript.constructors-declaration-grouping",
               "typescript.contextual-lifecycle",
@@ -97265,6 +97946,8 @@
               "typescript.func-style",
               "typescript.function-length",
               "typescript.getter-return",
+              "typescript.google-method-name",
+              "typescript.google-non-constant-field-name",
               "typescript.grouped-accessor-pairs",
               "typescript.guard-for-in",
               "typescript.hard-coded-secret",
@@ -97299,6 +97982,7 @@
               "typescript.knip-unlisted",
               "typescript.knip-unresolved",
               "typescript.line-length",
+              "typescript.local-final-variable-name",
               "typescript.local-variable-name",
               "typescript.log-forging",
               "typescript.logical-assignment-operators",
@@ -97312,6 +97996,7 @@
               "typescript.missing-javadoc-type",
               "typescript.missing-switch-default",
               "typescript.multiline-comment-leading-asterisk-presence",
+              "typescript.multiple-string-literals",
               "typescript.multiple-variable-declarations",
               "typescript.naming",
               "typescript.need-braces",
@@ -97348,6 +98033,7 @@
               "typescript.no-case-declarations",
               "typescript.no-children-prop",
               "typescript.no-class-assign",
+              "typescript.no-code-in-file",
               "typescript.no-comment-text",
               "typescript.no-common-js",
               "typescript.no-compare-neg-zero",
@@ -97401,6 +98087,7 @@
               "typescript.no-enum-trailing-comma",
               "typescript.no-eq-null",
               "typescript.no-eval",
+              "typescript.no-evolving-types",
               "typescript.no-ex-assign",
               "typescript.no-excessive-cognitive-complexity",
               "typescript.no-explicit-any",
@@ -97442,6 +98129,7 @@
               "typescript.no-irregular-whitespace",
               "typescript.no-iterator",
               "typescript.no-jsx-leaked-dollar",
+              "typescript.no-jsx-literals",
               "typescript.no-jsx-namespace",
               "typescript.no-jsx-props-bind",
               "typescript.no-label-var",
@@ -97604,6 +98292,7 @@
               "typescript.numerical-prefixes-infixes-suffixes-character-case",
               "typescript.object-shorthand",
               "typescript.one-statement-per-line",
+              "typescript.one-var",
               "typescript.only-throw-error",
               "typescript.operator-assignment",
               "typescript.overload-methods-declaration-order",
@@ -97662,6 +98351,7 @@
               "typescript.single-line-javadoc",
               "typescript.sql-injection",
               "typescript.static-iv",
+              "typescript.static-variable-name",
               "typescript.strict",
               "typescript.summary-javadoc",
               "typescript.symbol-description",
@@ -97691,12 +98381,14 @@
               "typescript.use-component-view-encapsulation",
               "typescript.use-consistent-array-type",
               "typescript.use-consistent-builtin-instantiation",
+              "typescript.use-consistent-curly-braces",
               "typescript.use-date-now",
               "typescript.use-default-switch-clause-last",
               "typescript.use-dom-node-text-content",
               "typescript.use-dom-query-selector",
               "typescript.use-error-message",
               "typescript.use-explicit-length-check",
+              "typescript.use-exports-last",
               "typescript.use-flat-map",
               "typescript.use-flat-math-min-max",
               "typescript.use-focusable-interactive",
@@ -97707,6 +98399,8 @@
               "typescript.use-html-lang",
               "typescript.use-iframe-sandbox",
               "typescript.use-iframe-title",
+              "typescript.use-image-size",
+              "typescript.use-imports-first",
               "typescript.use-index-of",
               "typescript.use-injectable-provided-in",
               "typescript.use-is-array",
@@ -97730,6 +98424,7 @@
               "typescript.use-semantic-elements",
               "typescript.use-shorthand-function-type",
               "typescript.use-simple-number-keys",
+              "typescript.use-single-js-doc-asterisk",
               "typescript.use-throw-new-error",
               "typescript.use-top-level-regex",
               "typescript.use-trim-start-end",
@@ -97744,6 +98439,7 @@
               "typescript.use-while",
               "typescript.valid-typeof",
               "typescript.variable-declaration-usage-distance",
+              "typescript.vars-on-top",
               "typescript.weak-argon2-parameters",
               "typescript.weak-cipher",
               "typescript.weak-gcm-tag-length",
@@ -99314,9 +100010,11 @@
               "java.xpath-injection",
               "java.yoda-condition",
               "java.zone-id-of-z",
+              "javascript.abbreviation-as-word-in-name",
               "javascript.accessor-pairs",
               "javascript.array-callback-return",
               "javascript.arrow-body-style",
+              "javascript.capitalized-comments",
               "javascript.catch-parameter-name",
               "javascript.class-methods-use-this",
               "javascript.cleartext-transport",
@@ -99346,6 +100044,8 @@
               "javascript.func-style",
               "javascript.function-length",
               "javascript.getter-return",
+              "javascript.google-method-name",
+              "javascript.google-non-constant-field-name",
               "javascript.grouped-accessor-pairs",
               "javascript.guard-for-in",
               "javascript.hard-coded-secret",
@@ -99376,6 +100076,7 @@
               "javascript.knip-unlisted",
               "javascript.knip-unresolved",
               "javascript.line-length",
+              "javascript.local-final-variable-name",
               "javascript.local-variable-name",
               "javascript.log-forging",
               "javascript.logical-assignment-operators",
@@ -99387,6 +100088,7 @@
               "javascript.missing-javadoc-type",
               "javascript.missing-switch-default",
               "javascript.multiline-comment-leading-asterisk-presence",
+              "javascript.multiple-string-literals",
               "javascript.multiple-variable-declarations",
               "javascript.naming",
               "javascript.need-braces",
@@ -99419,6 +100121,7 @@
               "javascript.no-case-declarations",
               "javascript.no-children-prop",
               "javascript.no-class-assign",
+              "javascript.no-code-in-file",
               "javascript.no-comment-text",
               "javascript.no-common-js",
               "javascript.no-compare-neg-zero",
@@ -99490,6 +100193,7 @@
               "javascript.no-irregular-whitespace",
               "javascript.no-iterator",
               "javascript.no-jsx-leaked-dollar",
+              "javascript.no-jsx-literals",
               "javascript.no-jsx-namespace",
               "javascript.no-jsx-props-bind",
               "javascript.no-label-var",
@@ -99620,6 +100324,7 @@
               "javascript.numerical-prefixes-infixes-suffixes-character-case",
               "javascript.object-shorthand",
               "javascript.one-statement-per-line",
+              "javascript.one-var",
               "javascript.operator-assignment",
               "javascript.overload-methods-declaration-order",
               "javascript.parameter-assignment",
@@ -99660,6 +100365,7 @@
               "javascript.single-line-javadoc",
               "javascript.sql-injection",
               "javascript.static-iv",
+              "javascript.static-variable-name",
               "javascript.strict",
               "javascript.summary-javadoc",
               "javascript.symbol-description",
@@ -99684,12 +100390,14 @@
               "javascript.use-at-index",
               "javascript.use-button-type",
               "javascript.use-consistent-builtin-instantiation",
+              "javascript.use-consistent-curly-braces",
               "javascript.use-date-now",
               "javascript.use-default-switch-clause-last",
               "javascript.use-dom-node-text-content",
               "javascript.use-dom-query-selector",
               "javascript.use-error-message",
               "javascript.use-explicit-length-check",
+              "javascript.use-exports-last",
               "javascript.use-flat-map",
               "javascript.use-flat-math-min-max",
               "javascript.use-focusable-interactive",
@@ -99700,6 +100408,8 @@
               "javascript.use-html-lang",
               "javascript.use-iframe-sandbox",
               "javascript.use-iframe-title",
+              "javascript.use-image-size",
+              "javascript.use-imports-first",
               "javascript.use-index-of",
               "javascript.use-is-array",
               "javascript.use-isnan",
@@ -99719,6 +100429,7 @@
               "javascript.use-self-closing-elements",
               "javascript.use-semantic-elements",
               "javascript.use-simple-number-keys",
+              "javascript.use-single-js-doc-asterisk",
               "javascript.use-throw-new-error",
               "javascript.use-top-level-regex",
               "javascript.use-trim-start-end",
@@ -99732,6 +100443,7 @@
               "javascript.use-while",
               "javascript.valid-typeof",
               "javascript.variable-declaration-usage-distance",
+              "javascript.vars-on-top",
               "javascript.weak-argon2-parameters",
               "javascript.weak-cipher",
               "javascript.weak-gcm-tag-length",
@@ -101923,6 +102635,7 @@
               "swift.xml-external-entities",
               "swift.xpath-injection",
               "swift.yoda-condition",
+              "typescript.abbreviation-as-word-in-name",
               "typescript.abstract-class-name",
               "typescript.accessor-pairs",
               "typescript.adjacent-overload-signatures",
@@ -101931,6 +102644,7 @@
               "typescript.await-thenable",
               "typescript.ban-ts-comment",
               "typescript.ban-tslint-comment",
+              "typescript.capitalized-comments",
               "typescript.catch-parameter-name",
               "typescript.cdk-open-security-group",
               "typescript.cdk-public-bucket",
@@ -101951,6 +102665,7 @@
               "typescript.consistent-type-definitions",
               "typescript.consistent-type-exports",
               "typescript.consistent-type-imports",
+              "typescript.constant-name",
               "typescript.constructor-super",
               "typescript.constructors-declaration-grouping",
               "typescript.contextual-lifecycle",
@@ -101977,6 +102692,8 @@
               "typescript.func-style",
               "typescript.function-length",
               "typescript.getter-return",
+              "typescript.google-method-name",
+              "typescript.google-non-constant-field-name",
               "typescript.grouped-accessor-pairs",
               "typescript.guard-for-in",
               "typescript.hard-coded-secret",
@@ -102011,6 +102728,7 @@
               "typescript.knip-unlisted",
               "typescript.knip-unresolved",
               "typescript.line-length",
+              "typescript.local-final-variable-name",
               "typescript.local-variable-name",
               "typescript.log-forging",
               "typescript.logical-assignment-operators",
@@ -102024,6 +102742,7 @@
               "typescript.missing-javadoc-type",
               "typescript.missing-switch-default",
               "typescript.multiline-comment-leading-asterisk-presence",
+              "typescript.multiple-string-literals",
               "typescript.multiple-variable-declarations",
               "typescript.naming",
               "typescript.need-braces",
@@ -102060,6 +102779,7 @@
               "typescript.no-case-declarations",
               "typescript.no-children-prop",
               "typescript.no-class-assign",
+              "typescript.no-code-in-file",
               "typescript.no-comment-text",
               "typescript.no-common-js",
               "typescript.no-compare-neg-zero",
@@ -102113,6 +102833,7 @@
               "typescript.no-enum-trailing-comma",
               "typescript.no-eq-null",
               "typescript.no-eval",
+              "typescript.no-evolving-types",
               "typescript.no-ex-assign",
               "typescript.no-excessive-cognitive-complexity",
               "typescript.no-explicit-any",
@@ -102154,6 +102875,7 @@
               "typescript.no-irregular-whitespace",
               "typescript.no-iterator",
               "typescript.no-jsx-leaked-dollar",
+              "typescript.no-jsx-literals",
               "typescript.no-jsx-namespace",
               "typescript.no-jsx-props-bind",
               "typescript.no-label-var",
@@ -102316,6 +103038,7 @@
               "typescript.numerical-prefixes-infixes-suffixes-character-case",
               "typescript.object-shorthand",
               "typescript.one-statement-per-line",
+              "typescript.one-var",
               "typescript.only-throw-error",
               "typescript.operator-assignment",
               "typescript.overload-methods-declaration-order",
@@ -102374,6 +103097,7 @@
               "typescript.single-line-javadoc",
               "typescript.sql-injection",
               "typescript.static-iv",
+              "typescript.static-variable-name",
               "typescript.strict",
               "typescript.summary-javadoc",
               "typescript.symbol-description",
@@ -102403,12 +103127,14 @@
               "typescript.use-component-view-encapsulation",
               "typescript.use-consistent-array-type",
               "typescript.use-consistent-builtin-instantiation",
+              "typescript.use-consistent-curly-braces",
               "typescript.use-date-now",
               "typescript.use-default-switch-clause-last",
               "typescript.use-dom-node-text-content",
               "typescript.use-dom-query-selector",
               "typescript.use-error-message",
               "typescript.use-explicit-length-check",
+              "typescript.use-exports-last",
               "typescript.use-flat-map",
               "typescript.use-flat-math-min-max",
               "typescript.use-focusable-interactive",
@@ -102419,6 +103145,8 @@
               "typescript.use-html-lang",
               "typescript.use-iframe-sandbox",
               "typescript.use-iframe-title",
+              "typescript.use-image-size",
+              "typescript.use-imports-first",
               "typescript.use-index-of",
               "typescript.use-injectable-provided-in",
               "typescript.use-is-array",
@@ -102442,6 +103170,7 @@
               "typescript.use-semantic-elements",
               "typescript.use-shorthand-function-type",
               "typescript.use-simple-number-keys",
+              "typescript.use-single-js-doc-asterisk",
               "typescript.use-throw-new-error",
               "typescript.use-top-level-regex",
               "typescript.use-trim-start-end",
@@ -102456,6 +103185,7 @@
               "typescript.use-while",
               "typescript.valid-typeof",
               "typescript.variable-declaration-usage-distance",
+              "typescript.vars-on-top",
               "typescript.weak-argon2-parameters",
               "typescript.weak-cipher",
               "typescript.weak-gcm-tag-length",
@@ -107155,6 +107885,9 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "abbreviation-as-word-in-name": {
+              "$ref": "#/$defs/ward:javascript~1abbreviation-as-word-in-name"
+            },
             "accessor-pairs": {
               "$ref": "#/$defs/ward:javascript~1accessor-pairs"
             },
@@ -107163,6 +107896,9 @@
             },
             "arrow-body-style": {
               "$ref": "#/$defs/ward:javascript~1arrow-body-style"
+            },
+            "capitalized-comments": {
+              "$ref": "#/$defs/ward:javascript~1capitalized-comments"
             },
             "catch-parameter-name": {
               "$ref": "#/$defs/ward:javascript~1catch-parameter-name"
@@ -107250,6 +107986,12 @@
             },
             "getter-return": {
               "$ref": "#/$defs/ward:javascript~1getter-return"
+            },
+            "google-method-name": {
+              "$ref": "#/$defs/ward:javascript~1google-method-name"
+            },
+            "google-non-constant-field-name": {
+              "$ref": "#/$defs/ward:javascript~1google-non-constant-field-name"
             },
             "grouped-accessor-pairs": {
               "$ref": "#/$defs/ward:javascript~1grouped-accessor-pairs"
@@ -107341,6 +108083,9 @@
             "line-length": {
               "$ref": "#/$defs/ward:javascript~1line-length"
             },
+            "local-final-variable-name": {
+              "$ref": "#/$defs/ward:javascript~1local-final-variable-name"
+            },
             "local-variable-name": {
               "$ref": "#/$defs/ward:javascript~1local-variable-name"
             },
@@ -107373,6 +108118,9 @@
             },
             "multiline-comment-leading-asterisk-presence": {
               "$ref": "#/$defs/ward:javascript~1multiline-comment-leading-asterisk-presence"
+            },
+            "multiple-string-literals": {
+              "$ref": "#/$defs/ward:javascript~1multiple-string-literals"
             },
             "multiple-variable-declarations": {
               "$ref": "#/$defs/ward:javascript~1multiple-variable-declarations"
@@ -107469,6 +108217,9 @@
             },
             "no-class-assign": {
               "$ref": "#/$defs/ward:javascript~1no-class-assign"
+            },
+            "no-code-in-file": {
+              "$ref": "#/$defs/ward:javascript~1no-code-in-file"
             },
             "no-comment-text": {
               "$ref": "#/$defs/ward:javascript~1no-comment-text"
@@ -107682,6 +108433,9 @@
             },
             "no-jsx-leaked-dollar": {
               "$ref": "#/$defs/ward:javascript~1no-jsx-leaked-dollar"
+            },
+            "no-jsx-literals": {
+              "$ref": "#/$defs/ward:javascript~1no-jsx-literals"
             },
             "no-jsx-namespace": {
               "$ref": "#/$defs/ward:javascript~1no-jsx-namespace"
@@ -108073,6 +108827,9 @@
             "one-statement-per-line": {
               "$ref": "#/$defs/ward:javascript~1one-statement-per-line"
             },
+            "one-var": {
+              "$ref": "#/$defs/ward:javascript~1one-var"
+            },
             "operator-assignment": {
               "$ref": "#/$defs/ward:javascript~1operator-assignment"
             },
@@ -108193,6 +108950,9 @@
             "static-iv": {
               "$ref": "#/$defs/ward:javascript~1static-iv"
             },
+            "static-variable-name": {
+              "$ref": "#/$defs/ward:javascript~1static-variable-name"
+            },
             "strict": {
               "$ref": "#/$defs/ward:javascript~1strict"
             },
@@ -108265,6 +109025,9 @@
             "use-consistent-builtin-instantiation": {
               "$ref": "#/$defs/ward:javascript~1use-consistent-builtin-instantiation"
             },
+            "use-consistent-curly-braces": {
+              "$ref": "#/$defs/ward:javascript~1use-consistent-curly-braces"
+            },
             "use-date-now": {
               "$ref": "#/$defs/ward:javascript~1use-date-now"
             },
@@ -108282,6 +109045,9 @@
             },
             "use-explicit-length-check": {
               "$ref": "#/$defs/ward:javascript~1use-explicit-length-check"
+            },
+            "use-exports-last": {
+              "$ref": "#/$defs/ward:javascript~1use-exports-last"
             },
             "use-flat-map": {
               "$ref": "#/$defs/ward:javascript~1use-flat-map"
@@ -108312,6 +109078,12 @@
             },
             "use-iframe-title": {
               "$ref": "#/$defs/ward:javascript~1use-iframe-title"
+            },
+            "use-image-size": {
+              "$ref": "#/$defs/ward:javascript~1use-image-size"
+            },
+            "use-imports-first": {
+              "$ref": "#/$defs/ward:javascript~1use-imports-first"
             },
             "use-index-of": {
               "$ref": "#/$defs/ward:javascript~1use-index-of"
@@ -108370,6 +109142,9 @@
             "use-simple-number-keys": {
               "$ref": "#/$defs/ward:javascript~1use-simple-number-keys"
             },
+            "use-single-js-doc-asterisk": {
+              "$ref": "#/$defs/ward:javascript~1use-single-js-doc-asterisk"
+            },
             "use-throw-new-error": {
               "$ref": "#/$defs/ward:javascript~1use-throw-new-error"
             },
@@ -108408,6 +109183,9 @@
             },
             "variable-declaration-usage-distance": {
               "$ref": "#/$defs/ward:javascript~1variable-declaration-usage-distance"
+            },
+            "vars-on-top": {
+              "$ref": "#/$defs/ward:javascript~1vars-on-top"
             },
             "weak-argon2-parameters": {
               "$ref": "#/$defs/ward:javascript~1weak-argon2-parameters"
@@ -115024,6 +115802,9 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "abbreviation-as-word-in-name": {
+              "$ref": "#/$defs/ward:typescript~1abbreviation-as-word-in-name"
+            },
             "abstract-class-name": {
               "$ref": "#/$defs/ward:typescript~1abstract-class-name"
             },
@@ -115047,6 +115828,9 @@
             },
             "ban-tslint-comment": {
               "$ref": "#/$defs/ward:typescript~1ban-tslint-comment"
+            },
+            "capitalized-comments": {
+              "$ref": "#/$defs/ward:typescript~1capitalized-comments"
             },
             "catch-parameter-name": {
               "$ref": "#/$defs/ward:typescript~1catch-parameter-name"
@@ -115107,6 +115891,9 @@
             },
             "consistent-type-imports": {
               "$ref": "#/$defs/ward:typescript~1consistent-type-imports"
+            },
+            "constant-name": {
+              "$ref": "#/$defs/ward:typescript~1constant-name"
             },
             "constructor-super": {
               "$ref": "#/$defs/ward:typescript~1constructor-super"
@@ -115185,6 +115972,12 @@
             },
             "getter-return": {
               "$ref": "#/$defs/ward:typescript~1getter-return"
+            },
+            "google-method-name": {
+              "$ref": "#/$defs/ward:typescript~1google-method-name"
+            },
+            "google-non-constant-field-name": {
+              "$ref": "#/$defs/ward:typescript~1google-non-constant-field-name"
             },
             "grouped-accessor-pairs": {
               "$ref": "#/$defs/ward:typescript~1grouped-accessor-pairs"
@@ -115288,6 +116081,9 @@
             "line-length": {
               "$ref": "#/$defs/ward:typescript~1line-length"
             },
+            "local-final-variable-name": {
+              "$ref": "#/$defs/ward:typescript~1local-final-variable-name"
+            },
             "local-variable-name": {
               "$ref": "#/$defs/ward:typescript~1local-variable-name"
             },
@@ -115326,6 +116122,9 @@
             },
             "multiline-comment-leading-asterisk-presence": {
               "$ref": "#/$defs/ward:typescript~1multiline-comment-leading-asterisk-presence"
+            },
+            "multiple-string-literals": {
+              "$ref": "#/$defs/ward:typescript~1multiple-string-literals"
             },
             "multiple-variable-declarations": {
               "$ref": "#/$defs/ward:typescript~1multiple-variable-declarations"
@@ -115434,6 +116233,9 @@
             },
             "no-class-assign": {
               "$ref": "#/$defs/ward:typescript~1no-class-assign"
+            },
+            "no-code-in-file": {
+              "$ref": "#/$defs/ward:typescript~1no-code-in-file"
             },
             "no-comment-text": {
               "$ref": "#/$defs/ward:typescript~1no-comment-text"
@@ -115594,6 +116396,9 @@
             "no-eval": {
               "$ref": "#/$defs/ward:typescript~1no-eval"
             },
+            "no-evolving-types": {
+              "$ref": "#/$defs/ward:typescript~1no-evolving-types"
+            },
             "no-ex-assign": {
               "$ref": "#/$defs/ward:typescript~1no-ex-assign"
             },
@@ -115716,6 +116521,9 @@
             },
             "no-jsx-leaked-dollar": {
               "$ref": "#/$defs/ward:typescript~1no-jsx-leaked-dollar"
+            },
+            "no-jsx-literals": {
+              "$ref": "#/$defs/ward:typescript~1no-jsx-literals"
             },
             "no-jsx-namespace": {
               "$ref": "#/$defs/ward:typescript~1no-jsx-namespace"
@@ -116203,6 +117011,9 @@
             "one-statement-per-line": {
               "$ref": "#/$defs/ward:typescript~1one-statement-per-line"
             },
+            "one-var": {
+              "$ref": "#/$defs/ward:typescript~1one-var"
+            },
             "only-throw-error": {
               "$ref": "#/$defs/ward:typescript~1only-throw-error"
             },
@@ -116377,6 +117188,9 @@
             "static-iv": {
               "$ref": "#/$defs/ward:typescript~1static-iv"
             },
+            "static-variable-name": {
+              "$ref": "#/$defs/ward:typescript~1static-variable-name"
+            },
             "strict": {
               "$ref": "#/$defs/ward:typescript~1strict"
             },
@@ -116464,6 +117278,9 @@
             "use-consistent-builtin-instantiation": {
               "$ref": "#/$defs/ward:typescript~1use-consistent-builtin-instantiation"
             },
+            "use-consistent-curly-braces": {
+              "$ref": "#/$defs/ward:typescript~1use-consistent-curly-braces"
+            },
             "use-date-now": {
               "$ref": "#/$defs/ward:typescript~1use-date-now"
             },
@@ -116481,6 +117298,9 @@
             },
             "use-explicit-length-check": {
               "$ref": "#/$defs/ward:typescript~1use-explicit-length-check"
+            },
+            "use-exports-last": {
+              "$ref": "#/$defs/ward:typescript~1use-exports-last"
             },
             "use-flat-map": {
               "$ref": "#/$defs/ward:typescript~1use-flat-map"
@@ -116511,6 +117331,12 @@
             },
             "use-iframe-title": {
               "$ref": "#/$defs/ward:typescript~1use-iframe-title"
+            },
+            "use-image-size": {
+              "$ref": "#/$defs/ward:typescript~1use-image-size"
+            },
+            "use-imports-first": {
+              "$ref": "#/$defs/ward:typescript~1use-imports-first"
             },
             "use-index-of": {
               "$ref": "#/$defs/ward:typescript~1use-index-of"
@@ -116581,6 +117407,9 @@
             "use-simple-number-keys": {
               "$ref": "#/$defs/ward:typescript~1use-simple-number-keys"
             },
+            "use-single-js-doc-asterisk": {
+              "$ref": "#/$defs/ward:typescript~1use-single-js-doc-asterisk"
+            },
             "use-throw-new-error": {
               "$ref": "#/$defs/ward:typescript~1use-throw-new-error"
             },
@@ -116622,6 +117451,9 @@
             },
             "variable-declaration-usage-distance": {
               "$ref": "#/$defs/ward:typescript~1variable-declaration-usage-distance"
+            },
+            "vars-on-top": {
+              "$ref": "#/$defs/ward:typescript~1vars-on-top"
             },
             "weak-argon2-parameters": {
               "$ref": "#/$defs/ward:typescript~1weak-argon2-parameters"

@@ -35,7 +35,10 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 52] = [
+const OPT_IN_ONLY: [&str; 54] = [
+    // the same file shape as no-empty-source, which the strict preset enables
+    "ward:javascript/no-code-in-file",
+    "ward:typescript/no-code-in-file",
     // the opposite of multi-line-summary-first-line, which the strict preset enables (rule-conflicts.txt)
     "ward:python/multi-line-summary-second-line",
     // the formatter puts every annotation on its own line
