@@ -38,7 +38,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:javax\.crypto\.)?Cipher\.getInstance\("(?:[^"/]+/(?i:ECB)/[^"]*|(?i:AES|AES_128|AES_192|AES_256))"\)$'
+shape = [
+  "(expression (| #Cipher (expression (expression (expression #javax) '.' #crypto) '.' #Cipher)) '.' (methodCall #getInstance (arguments '(' (expressionList STRING_LITERAL/^\"(?:[^\"\\/]+\\/(?i:ECB)\\/[^\"]*|(?i:AES|AES_128|AES_192|AES_256))\"$/) ')')))",
+]
 message = "ECB mode, which a bare AES name selects, encrypts equal blocks to equal output; use AES-GCM"
 '''
 
@@ -80,7 +82,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:java\.util\.)?Random\((?:[^()]|\([^()]*\))*\)$|^(?:java\.lang\.)?Math\.random\(\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #Random) (createdName #java '.' #util '.' #Random)) (classCreatorRest (arguments ..))))",
+  "(expression (| #Math (expression (expression (expression #java) '.' #lang) '.' #Math)) '.' (methodCall #random (arguments '(' ')')))",
+]
 message = "java.util.Random and Math.random are predictable; use SecureRandom for tokens, keys and identifiers"
 '''
 
@@ -109,7 +114,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:javax\.crypto\.)?NullCipher\(\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #NullCipher) (createdName #javax '.' #crypto '.' #NullCipher)) (classCreatorRest (arguments '(' ')'))))",
+]
 message = "NullCipher returns its input unchanged, so nothing is encrypted; use a Cipher for AES-GCM"
 '''
 
@@ -137,7 +144,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:javax\.crypto\.spec\.)?GCMParameterSpec\(\d+,(?:"[^"]*"\.getBytes\((?:[^()]|\([^()]*\))*\)|newbyte\[\d+\]|newbyte\[\]\{[^{}]*\})(?:,[^()]*)?\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #GCMParameterSpec) (createdName #javax '.' #crypto '.' #spec '.' #GCMParameterSpec)) (classCreatorRest (arguments '(' (expressionList DECIMAL_LITERAL ',' (| (expression STRING_LITERAL '.' (methodCall #getBytes ..)) (expression 'new' (creator (createdName (primitiveType 'byte')) (arrayCreatorRest '[' DECIMAL_LITERAL ']'))) (expression 'new' (creator (createdName (primitiveType 'byte')) (arrayCreatorRest '[' ']' (arrayInitializer ..))))) ..) ')'))))",
+]
 message = "this GCM nonce is written into the source; reusing a nonce under one key breaks both secrecy and authenticity, so generate a fresh one per message"
 '''
 

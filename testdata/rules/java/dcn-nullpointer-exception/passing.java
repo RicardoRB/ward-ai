@@ -6,4 +6,6 @@ final class Check {
       return;
     }
   }
+  String wardText68 = "catch (NullPointerException e) { }";
+  // catch (NullPointerException e) { }
 }

@@ -24,7 +24,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\(.*&\s*0\)\s*==\s*0$'
+shape = [
+  "(expression (primary '(' (expression _ '&' DECIMAL_LITERAL/^0$/) ')') '==' DECIMAL_LITERAL/^0$/)",
+]
 message = "{value} is always true: masking with 0 yields 0"
 '''
 
@@ -38,7 +40,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\(.*\|\s*[1-9]\d*\)\s*==\s*0$'
+shape = [
+  "(expression (primary '(' (expression _ '|' DECIMAL_LITERAL/^[1-9]\\d*$/) ')') '==' DECIMAL_LITERAL/^0$/)",
+]
 message = "{value} is always false: a bitwise OR with a nonzero value is never zero"
 '''
 
@@ -52,7 +56,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\(.*&\s*(0x80000000[lL]?|0x8000000000000000[lL])\)\s*(<\s*0|>=\s*0)$'
+shape = [
+  "(expression (primary '(' (expression _ '&' HEX_LITERAL/^0x(?:80000000[lL]?|8000000000000000[lL])$/) ')') '<'|'>=' DECIMAL_LITERAL/^0$/)",
+]
 message = "{value} tests the sign of a masked high bit; compare the masked value with 0 instead"
 '''
 
@@ -77,7 +83,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(\w+)\s*=\s*\1\s*(\+\+|--)$'
+shape = [
+  "(expression $v:IDENTIFIER '=' (expression $v '++'|'--'))",
+]
 message = "{value} assigns a variable to its own post-increment; the increment has no effect"
 '''
 
@@ -103,7 +111,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^set\(\s*(Calendar\.)?MONTH\s*,\s*12\s*\)$'
+shape = [
+  "(methodCall #set (arguments '(' (expressionList (| #MONTH (expression #Calendar '.' #MONTH)) ',' DECIMAL_LITERAL/^12$/) ')'))",
+]
 message = "month 12 is out of range; Calendar months are 0 to 11"
 '''
 
@@ -116,7 +126,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new\s*(java\.math\.)?BigDecimal\(\s*-?(\d+\.\d*|\.\d+)[dD]?\s*\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #BigDecimal) (createdName #java '.' #math '.' #BigDecimal)) (classCreatorRest (arguments '(' (expressionList (| FLOAT_LITERAL/^(?:\\d+\\.\\d*|\\.\\d+)[dD]?$/ (expression '-' FLOAT_LITERAL/^(?:\\d+\\.\\d*|\\.\\d+)[dD]?$/))) ')'))))",
+]
 message = "BigDecimal built from a double literal is not exact; use the String constructor"
 '''
 
@@ -130,7 +142,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(?:@[\w.]+|public|final|synchronized)*booleanhasNext\(\)[^{]*\{[\s\S]*(?:(?<![\w.])|this\.)next\('
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #hasNext (formalParameters '(' ')') .. (methodBody (^ (| (expression (methodCall #next ..)) (expression 'this' '.' (methodCall #next ..))))))))",
+]
 message = "hasNext() calls next(), which moves the iterator"
 '''
 
@@ -159,7 +173,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new[\w.<>]+(\[\])+\s*\{[^}]*\}\.toString\(\)$'
+shape = [
+  "(expression (expression 'new' (creator _ (arrayCreatorRest '[' ']' .. (arrayInitializer ..)))) '.' (methodCall #toString (arguments '(' ')')))",
+]
 message = "toString() on an array returns its identity, not its contents; use Arrays.toString"
 '''
 
@@ -187,7 +203,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(\w+)\.(containsAll|removeAll|retainAll)\(\s*\1\s*\)$'
+shape = [
+  "(expression $x:IDENTIFIER '.' (methodCall #containsAll|removeAll|retainAll (arguments '(' (expressionList $x) ')')))",
+]
 message = "{value} passes a collection to its own bulk operation; the result is fixed"
 '''
 
@@ -201,7 +219,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = 'booleanequals\(\s*(final)?Object\w+\)\s*\{\s*returnfalse;\s*\}'
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) _) ')') .. (methodBody (block '{' (blockStatement (statement 'return' BOOL_LITERAL/^false$/ ';')) '}')))))",
+]
 message = "equals(Object) always returns false"
 '''
 
@@ -215,7 +235,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(?:@\w+(?:\([^)]*\))?|public|protected|private|final|static)*booleanequals\(\s*(final)?Object\w+\)\s*\{\s*returntrue;\s*\}'
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) _) ')') .. (methodBody (block '{' (blockStatement (statement 'return' BOOL_LITERAL/^true$/ ';')) '}')))))",
+]
 message = "equals(Object) always returns true"
 '''
 
@@ -229,7 +251,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = 'booleanequals\(\s*(final)?Object\w+\)[\s\S]*getClass\(\)\.getName\(\)'
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) _) ')') .. (methodBody (^ (expression (| (expression (methodCall #getClass (arguments '(' ')'))) (expression _ '.' (methodCall #getClass (arguments '(' ')')))) '.' (methodCall #getName (arguments '(' ')'))))))))",
+]
 message = "equals compares class names; compare the Class objects instead"
 '''
 
@@ -243,7 +267,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["enumDeclaration"]
-text = 'booleanequals\(\s*(?!Object)[\w.<>\[\]]+\w+\s*\)'
+shape = [
+  "(^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (& typeType (! (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))))) _) ')') ..))",
+]
 message = "enum defines a covariant equals(); enum constants are compared with =="
 '''
 
@@ -257,8 +283,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = 'booleanequals\(\s*(?:final)?+(?!(?:java\.lang\.)?Object)[\w.<>\[\]]+\w+\s*\)'
-not-parent-text = 'booleanequals\((?:final)?(?:java\.lang\.)?Object\w+\)'
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (& typeType (! (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))))) _) ')') ..)))",
+]
+not-parent-shape = [
+  "(^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) _) ')') ..))",
+]
 message = "equals() does not override equals(Object), so collections never call it"
 '''
 
@@ -272,7 +302,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\(\s*(byte|char|short)\s*\)\s*(?:[\w.\[\]]+\.)?read\w*\([^)]*\)\s*[!=]=\s*-1$'
+shape = [
+  "(expression (expression '(' (typeType (primitiveType 'byte'|'char'|'short')) ')' (| (expression (methodCall IDENTIFIER/^read\\w*$/ ..)) (expression _ '.' (methodCall IDENTIFIER/^read\\w*$/ ..)))) '=='|'!=' (expression '-' DECIMAL_LITERAL/^1$/))",
+]
 message = "{value} narrows read() before the end-of-stream check; keep the int result"
 '''
 
@@ -286,7 +318,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^equals\(\s*null\s*\)$'
+shape = [
+  "(methodCall #equals (arguments '(' (expressionList 'null') ')'))",
+]
 message = "equals(null) is always false; compare with == null"
 '''
 
@@ -299,7 +333,10 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '[!=]=\s*(Double|Float)\.NaN\b|\b(Double|Float)\.NaN\s*[!=]='
+shape = [
+  "(expression _ '=='|'!=' (expression (| #Double|Float (expression (expression (expression #java) '.' #lang) '.' #Double|Float)) '.' #NaN))",
+  "(expression (expression (| #Double|Float (expression (expression (expression #java) '.' #lang) '.' #Double|Float)) '.' #NaN) '=='|'!=' _)",
+]
 message = "{value} compares with NaN, which is never equal to anything; use isNaN"
 '''
 
@@ -313,7 +350,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["forControl"]
-text = '^\(?(final)?(float|double)[^:]*;'
+shape = [
+  "(forControl (forInit (localVariableDeclaration .. (typeType (primitiveType 'float'|'double')) (variableDeclarators ..))) ..)",
+]
 message = "floating-point loop counter; use an integer and convert inside the loop"
 '''
 
@@ -326,7 +365,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(\w+)\.addAll\(\s*\1\s*\)$'
+shape = [
+  "(expression $x:IDENTIFIER '.' (methodCall #addAll (arguments '(' (expressionList $x) ')')))",
+]
 message = "{value} adds a collection to itself"
 '''
 
@@ -354,7 +395,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(java\.io\.)?ObjectOutputStream\(\s*new\s*(java\.io\.)?FileOutputStream\([^)]*,\s*true\s*\)'
+shape = [
+  "(expression 'new' (creator (| (createdName #ObjectOutputStream) (createdName #java '.' #io '.' #ObjectOutputStream)) (classCreatorRest (arguments '(' (expressionList (expression 'new' (creator (| (createdName #FileOutputStream) (createdName #java '.' #io '.' #FileOutputStream)) (classCreatorRest (arguments '(' (expressionList _ ',' BOOL_LITERAL/^true$/) ')')))) ..) ')'))))",
+]
 message = "appending to a file with ObjectOutputStream writes a second stream header that cannot be read"
 '''
 
@@ -368,7 +411,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(?:@\w+(?:\([^)]*\))?|public|protected|private|final|static|synchronized)*voidrun\(\s*\)(throws[^{]*)?\{[\s\S]*assert\w*\s*\('
+shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid 'void') #run (formalParameters '(' ')') .. (methodBody (^ (| (methodCall IDENTIFIER/^assert\\w*$/ ..) (statement 'assert' ..)))))))",
+]
 message = "assertion in run() is not reported to the test runner; assert on the test thread"
 '''
 
@@ -382,7 +427,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = 'static(?!Testsuite\(\)\{)[\w.<>\[\]]+suite\s*\(|suite\(\s*[\w.<>\[\]]+\w+'
+shape = [
+  "(classBodyDeclaration .. (modifier (classOrInterfaceModifier 'static')) .. (memberDeclaration (methodDeclaration (typeTypeOrVoid _) #suite (formalParameters '(' ')') ..)))",
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration .. #suite (formalParameters '(' _ .. ')') ..)))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType #Test ..)))) #suite (formalParameters '(' ')') .. (methodBody (block ..)))))",
+]
 message = "suite() must be static, take no arguments and return Test"
 '''
 
@@ -396,7 +447,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeDeclaration"]
-text = '^(?![\s\S]*voidtest\w*\s*\()[\s\S]*extends(junit\.framework\.)?TestCase\b'
+shape = [
+  "(typeDeclaration .. (classDeclaration .. 'extends' (typeType (| (classOrInterfaceType (classType #TestCase ..)) (classOrInterfaceType (classType (packageName #junit '.' #framework) '.' #TestCase ..)))) ..))",
+]
+not-shape = [
+  "(^ (methodDeclaration (typeTypeOrVoid 'void') IDENTIFIER/^test/ ..))",
+]
 message = "TestCase declares no test methods"
 '''
 
@@ -410,7 +466,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeDeclaration"]
-text = 'extends(junit\.framework\.)?TestCase\b(?![\s\S]*super\.setUp\s*\()[\s\S]*voidsetUp\s*\('
+shape = [
+  "(typeDeclaration .. (classDeclaration .. 'extends' (typeType (| (classOrInterfaceType (classType #TestCase ..)) (classOrInterfaceType (classType (packageName #junit '.' #framework) '.' #TestCase ..)))) .. (^ (methodDeclaration (typeTypeOrVoid 'void') #setUp ..))))",
+]
+not-shape = [
+  "(^ (expression 'super' '.' (methodCall #setUp ..)))",
+]
 message = "TestCase defines setUp() that does not call super.setUp()"
 '''
 
@@ -424,7 +485,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(public|protected|private)?Testsuite\s*\(\s*\)'
+shape = [
+  "(classBodyDeclaration (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType #Test ..)))) #suite (formalParameters '(' ')') ..)))",
+  "(classBodyDeclaration (modifier (classOrInterfaceModifier 'public'|'protected'|'private')) (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType #Test ..)))) #suite (formalParameters '(' ')') ..)))",
+]
 message = "TestCase implements a non-static suite() method"
 '''
 
@@ -438,7 +502,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeDeclaration"]
-text = 'extends(junit\.framework\.)?TestCase\b(?![\s\S]*super\.tearDown\s*\()[\s\S]*voidtearDown\s*\('
+shape = [
+  "(typeDeclaration .. (classDeclaration .. 'extends' (typeType (| (classOrInterfaceType (classType #TestCase ..)) (classOrInterfaceType (classType (packageName #junit '.' #framework) '.' #TestCase ..)))) .. (^ (methodDeclaration (typeTypeOrVoid 'void') #tearDown ..))))",
+]
+not-shape = [
+  "(^ (expression 'super' '.' (methodCall #tearDown ..)))",
+]
 message = "TestCase defines tearDown() that does not call super.tearDown()"
 '''
 
@@ -1008,7 +1077,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?![\s\S]*booleanequals\((?:final)?Object)[\s\S]*booleanequals\((?:final)?(?!Object)[\w.<>]+\w+\)'
+shape = [
+  "(& (! (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) _) ')') ..))) (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (& typeType (! (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))))) _) ')') ..)))",
+]
 message = "class defines equals with a parameter type other than Object and inherits equals(Object)"
 '''
 

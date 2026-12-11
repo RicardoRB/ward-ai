@@ -19,4 +19,6 @@ final class Check {
       throw new IllegalStateException();
     }
   }
+  String wardText7 = "assert a++ > 0;";
+  // assert b = c;
 }

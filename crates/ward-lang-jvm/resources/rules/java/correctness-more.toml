@@ -157,7 +157,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\([^()%]+%[^()]+\)\*[^*]'
+shape = [
+  "(expression (primary '(' (expression _ '%' _) ')') '*' _)",
+]
 message = "{value} multiplies a remainder, which is probably not what was meant; check the precedence"
 '''
 

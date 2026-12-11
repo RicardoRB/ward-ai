@@ -13,4 +13,6 @@ class Zone extends Base {
 class Named {
   void test_clone() {
   }
+  String wardText51 = "class A { public Object clone() { return null; } }";
+  // class A { public Object clone() { return null; } }
 }

@@ -8,4 +8,6 @@ class Passing {
   int getBar() {
     return 1;
   }
+  String wardText41 = "boolean getReady() { return true; }";
+  // boolean getReady() { return true; }
 }

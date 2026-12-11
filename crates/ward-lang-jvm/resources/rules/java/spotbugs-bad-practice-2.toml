@@ -10,7 +10,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["block"]
-text = '^\{[^{}]*?(\w+)\.putNextEntry\(new(java\.util\.jar\.)?JarEntry\([^;]*\)\);\1\.closeEntry\(\)'
+shape = [
+  "(block '{' .. (blockStatement (statement (expression $r:IDENTIFIER '.' (methodCall #putNextEntry (arguments '(' (expressionList (expression 'new' (creator (| (createdName #JarEntry) (createdName #java '.' #util '.' #jar '.' #JarEntry)) ..))) ')'))) ';')) (blockStatement (statement (expression $r:IDENTIFIER '.' (methodCall #closeEntry (arguments '(' ')'))) ';')) ..)",
+]
 message = "jar entry opened and closed with nothing written to it"
 '''
 
@@ -24,7 +26,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["block"]
-text = '^\{[^{}]*?(\w+)\.putNextEntry\(new(java\.util\.zip\.)?ZipEntry\([^;]*\)\);\1\.closeEntry\(\)'
+shape = [
+  "(block '{' .. (blockStatement (statement (expression $r:IDENTIFIER '.' (methodCall #putNextEntry (arguments '(' (expressionList (expression 'new' (creator (| (createdName #ZipEntry) (createdName #java '.' #util '.' #zip '.' #ZipEntry)) ..))) ')'))) ';')) (blockStatement (statement (expression $r:IDENTIFIER '.' (methodCall #closeEntry (arguments '(' ')'))) ';')) ..)",
+]
 message = "zip entry opened and closed with nothing written to it"
 '''
 
@@ -167,7 +171,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?![^{]*(?:Cloneable|extends))class[^{]*\{.*Objectclone\(\)'
+shape = [
+  "(& (classDeclaration 'class' ..) (! (classDeclaration .. 'extends' ..)) (! (classDeclaration 'class' .. 'implements' (^ #Cloneable) ..)) (^ (methodDeclaration (typeTypeOrVoid (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..))))) #clone (formalParameters '(' ')') ..)))",
+]
 message = "class defines clone but does not implement Cloneable"
 '''
 
@@ -181,7 +187,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '^(?:3\.14(?:1[0-9]*)?|2\.718[0-9]*)[dDfF]?$'
+shape = [
+  "FLOAT_LITERAL/^(?:3\\.14(?:1[0-9]*)?|2\\.718[0-9]*)[dDfF]?$/",
+]
 message = "rough value of a Math constant; use Math.PI or Math.E"
 '''
 
@@ -195,7 +203,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?!.*hashCode\(\))class.*booleanequals\(Object\w+\)'
+shape = [
+  "(& (classDeclaration 'class' ..) (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) _) ')') ..)) (! (^ (methodCall #hashCode (arguments '(' ')')))) (! (^ (methodDeclaration .. #hashCode (formalParameters '(' ')') ..))))",
+]
 message = "class overrides equals but not hashCode"
 '''
 
@@ -209,7 +219,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?!.*booleanequals\()class.*inthashCode\(\)'
+shape = [
+  "(& (classDeclaration 'class' ..) (! (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals ..))) (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'int'))) #hashCode (formalParameters '(' ')') ..)))",
+]
 message = "class overrides hashCode but not equals"
 '''
 

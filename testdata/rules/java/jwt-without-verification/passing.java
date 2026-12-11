@@ -10,4 +10,6 @@ class Tokens {
   Object verified(String token, Algorithm algorithm) {
     return JWT.require(algorithm).build().verify(token);
   }
+  String wardText210 = "JWT.decode(token)";
+  // JWT.decode(token);
 }

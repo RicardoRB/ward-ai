@@ -28,8 +28,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
+shape = [
+  "(& (classDeclaration 'class' $c ..) (! (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) _) ')') ..))) (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (classOrInterfaceType (classType $c))) _) ')') ..)))",
+]
 modifiers = ["abstract"]
-text = '^class(\w+)(?![\s\S]*booleanequals\((?:final)?Object\w+\))[\s\S]*booleanequals\((?:final)?\1\w+\)'
 message = "abstract class defines equals with its own type as the parameter, which does not override equals(Object)"
 '''
 
@@ -43,8 +45,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
+shape = [
+  "(& (classDeclaration 'class' $c ..) (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals (formalParameters '(' (formalParameter .. (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..)))) $o) ')') .. (methodBody (^ (| (expression (| (expression (methodCall #getClass (arguments '(' ')'))) (expression (| $o 'this') '.' (methodCall #getClass (arguments '(' ')')))) '=='|'!=' (primary (typeTypeOrVoid (typeType (classOrInterfaceType (classType $c)))) '.' 'class')) (expression (primary (typeTypeOrVoid (typeType (classOrInterfaceType (classType $c)))) '.' 'class') '=='|'!=' (| (expression (methodCall #getClass (arguments '(' ')'))) (expression (| $o 'this') '.' (methodCall #getClass (arguments '(' ')')))))))))))",
+]
 not-modifiers = ["final"]
-text = '^class(\w+)[\s\S]*booleanequals\((?:final)?Object(\w+)\)[\s\S]*(?:(?:\2\.|this\.)?getClass\(\)[=!]=\1\.class|\1\.class[=!]=(?:\2\.|this\.)?getClass\(\))'
 message = "equals compares getClass() with this class's literal, so it fails for subclasses; compare with getClass() or make the class final"
 '''
 
@@ -58,9 +62,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
+shape = [
+  "(fieldDeclaration (typeType (classOrInterfaceType (classType #String))) (variableDeclarators (variableDeclarator _ '=' (variableInitializer (| STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.){200,}\"$/ (expression STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.){200,}\"$/ ..))))) ';')",
+]
 modifiers = ["static", "final"]
 not-modifiers = ["private"]
-text = '^String\w+="(?:[^"\\]|\\.){200,}"'
 message = "huge String constant is copied into every class that uses it; make it private or load it from a resource"
 '''
 

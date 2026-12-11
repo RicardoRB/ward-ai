@@ -6,4 +6,6 @@ final class Check {
       return 2;
     }
   }
+  String wardText65 = "if (a) { x(); } else { x(); }";
+  // if (a) { x(); } else { x(); }
 }

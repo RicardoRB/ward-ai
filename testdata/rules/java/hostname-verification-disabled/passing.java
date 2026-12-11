@@ -9,4 +9,6 @@ class Verifiers {
   void defaults() {
     HttpsURLConnection.setDefaultHostnameVerifier(HttpsURLConnection.getDefaultHostnameVerifier());
   }
+  String wardText165 = "conn.setHostnameVerifier(NoopHostnameVerifier.INSTANCE)";
+  // conn.setHostnameVerifier((h, s) -> true);
 }

@@ -4,4 +4,6 @@ class Text {
     buf.append(foo).append("x");
     return buf.toString();
   }
+  String wardText62 = "sb.append(\"a\").append(\"b\")";
+  // sb.append("a").append("b");
 }

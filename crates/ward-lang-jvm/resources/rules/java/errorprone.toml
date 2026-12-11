@@ -79,7 +79,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^new\s*[\w.]*(Exception|Error|Throwable)\s*\((?:[^;()]|\([^;()]*\))*\)\s*;?$'
+shape = [
+  "(statement (expression 'new' (creator (createdName .. IDENTIFIER/(?:Exception|Error|Throwable)$/) (classCreatorRest (arguments ..)))) ';')",
+]
 not-parent-path = "blockStatement>switchRuleOutcome>switchLabeledRule>switchExpression>expression"
 message = "exception created but never thrown; add the throw or remove the statement"
 '''
@@ -93,7 +95,10 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:[\w.()]+\s*(?:==|!=)\s*(?:java\.lang\.)?(?:Double|Float)\.NaN|(?:java\.lang\.)?(?:Double|Float)\.NaN\s*(?:==|!=)\s*[\w.()]+)$'
+shape = [
+  "(expression _ '=='|'!=' (expression (| #Double|Float (expression (expression (expression #java) '.' #lang) '.' #Double|Float)) '.' #NaN))",
+  "(expression (expression (| #Double|Float (expression (expression (expression #java) '.' #lang) '.' #Double|Float)) '.' #NaN) '=='|'!=' _)",
+]
 message = "comparison with NaN is always unequal; use Double.isNaN or Float.isNaN"
 '''
 
@@ -107,7 +112,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new[^{"]*\(\s*\)\s*\{\s*\{'
+shape = [
+  "(expression 'new' (creator _ (classCreatorRest (arguments '(' ')') (classBody '{' (classBodyDeclaration block) ..))))",
+]
 message = "double-brace initialization creates an anonymous subclass; fill a collection with its constructor or a factory"
 '''
 
@@ -121,6 +128,8 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.]+\.class\.getClass\(\)$'
+shape = [
+  "(expression (primary (typeTypeOrVoid (typeType ..)) '.' 'class') '.' (methodCall #getClass (arguments '(' ')')))",
+]
 message = "getClass() on a class literal always returns Class.class; drop the call"
 '''

@@ -10,7 +10,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^.*\.set(?:Default)?(?:SSL)?HostnameVerifier\((?:NoopHostnameVerifier\.INSTANCE|(?:\w+\.)*ALLOW_ALL_HOSTNAME_VERIFIER|new(?:\w+\.)*(?:AllowAllHostnameVerifier|NoopHostnameVerifier)\(\)|\(\w+(?:,\w+)*\)->true)\)$'
+shape = [
+  "(expression _ '.' (methodCall IDENTIFIER/^set(?:Default)?(?:SSL)?HostnameVerifier$/ (arguments '(' (expressionList (| (expression #NoopHostnameVerifier '.' #INSTANCE) (expression @chain '.' #ALLOW_ALL_HOSTNAME_VERIFIER) #ALLOW_ALL_HOSTNAME_VERIFIER (expression 'new' (creator (createdName .. #AllowAllHostnameVerifier|NoopHostnameVerifier) (classCreatorRest (arguments '(' ')')))) (lambdaExpression (lambdaParameters ..) '->' (lambdaBody BOOL_LITERAL/^true$/)))) ')')))",
+]
 message = "this verifier accepts every host name, so a certificate for any host is trusted; keep the default verifier"
 '''
 
@@ -52,7 +54,11 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:java\.net\.)?URL\("(?:http|ftp)://(?!localhost|127\.0\.0\.1|\[::1\])[^"]*"\)$|^(?:java\.net\.)?URI\.create\("(?:http|ftp)://(?!localhost|127\.0\.0\.1|\[::1\])[^"]*"\)$|^new(?:\w+\.)*Http(?:Get|Post|Put|Delete)\("http://(?!localhost|127\.0\.0\.1|\[::1\])[^"]*"\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #URL) (createdName #java '.' #net '.' #URL)) (classCreatorRest (arguments '(' (expressionList STRING_LITERAL/^\"(?:http|ftp):\\/\\/(?!localhost|127\\.0\\.0\\.1|\\[::1\\])[^\"]*\"$/) ')'))))",
+  "(expression (| #URI (expression (expression (expression #java) '.' #net) '.' #URI)) '.' (methodCall #create (arguments '(' (expressionList STRING_LITERAL/^\"(?:http|ftp):\\/\\/(?!localhost|127\\.0\\.0\\.1|\\[::1\\])[^\"]*\"$/) ')')))",
+  "(expression 'new' (creator (createdName .. #HttpGet|HttpPost|HttpPut|HttpDelete) (classCreatorRest (arguments '(' (expressionList STRING_LITERAL/^\"http:\\/\\/(?!localhost|127\\.0\\.0\\.1|\\[::1\\])[^\"]*\"$/) ')'))))",
+]
 message = "this address uses http or ftp, which send data in clear text; use https"
 '''
 
@@ -66,6 +72,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^Jwts\.parser(?:Builder)?\(\)(?:\.\w+\((?:[^()]|\([^()]*\))*\))*\.parse(?:Claims|Plaintext)Jwt\((?:[^()]|\([^()]*\))*\)$|^(?:com\.auth0\.jwt\.)?JWT\.decode\((?:[^()]|\([^()]*\))*\)$|^(?:com\.auth0\.jwt\.algorithms\.)?Algorithm\.none\(\)$'
+shape = [
+  "(expression (^ (expression #Jwts '.' (methodCall #parser|parserBuilder (arguments '(' ')')))) '.' (methodCall #parseClaimsJwt|parsePlaintextJwt ..))",
+  "(expression (| #JWT (expression (expression (expression (expression #com) '.' #auth0) '.' #jwt) '.' #JWT)) '.' (methodCall #decode ..))",
+  "(expression (| #Algorithm (expression (expression (expression (expression (expression #com) '.' #auth0) '.' #jwt) '.' #algorithms) '.' #Algorithm)) '.' (methodCall #none (arguments '(' ')')))",
+]
 message = "this call reads a token without checking its signature, so anyone can forge it; verify it with a key"
 '''

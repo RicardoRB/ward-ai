@@ -98,7 +98,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?=class[^{]*implements[^{]*Cloneable)(?!.*Objectclone\()'
+shape = [
+  "(& (classDeclaration 'class' .. 'implements' (^ #Cloneable) ..) (! (^ (methodDeclaration (typeTypeOrVoid (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..))))) #clone ..))))",
+]
 message = "class implements Cloneable but does not define clone"
 '''
 
@@ -112,7 +114,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^(?!.*super\.clone\()[\w.]*[^\W_]clone\(\)(?:throws[\w.,]+)?\{'
+shape = [
+  "(methodDeclaration .. #clone (formalParameters '(' ')') .. (methodBody (block ..)))",
+]
+not-shape = [
+  "(^ (expression 'super' '.' (methodCall #clone ..)))",
+]
 message = "clone does not call super.clone()"
 '''
 
@@ -126,7 +133,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^voidfinalize\(\)(?:throws[\w.,]+)?\{\}$'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid 'void') #finalize (formalParameters '(' ')') .. (methodBody (block '{' '}')))",
+]
 message = "empty finalize overrides and disables the superclass finalizer; call super.finalize()"
 '''
 
@@ -140,7 +149,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?!.*(?:NoSuchElementException|\w\.next\(\)))class[^{]*implements[^{]*Iterator<[^{]*\{.*next\(\)'
+shape = [
+  "(& (classDeclaration 'class' .. 'implements' (^ (classType .. #Iterator (typeArguments ..))) ..) (! (^ #NoSuchElementException)) (! (^ (expression _ '.' (methodCall #next (arguments '(' ')'))))) (^ (methodDeclaration .. #next (formalParameters '(' ')') ..)))",
+]
 message = "Iterator whose next never throws NoSuchElementException"
 '''
 
@@ -154,7 +165,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?!.*booleanequals\()class[^{]*implements[^{]*Comparable<[^{]*\{.*intcompareTo\('
+shape = [
+  "(& (classDeclaration 'class' .. 'implements' (^ (classType .. #Comparable (typeArguments ..))) ..) (! (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) #equals ..))) (^ (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'int'))) #compareTo ..)))",
+]
 message = "class defines compareTo but uses Object.equals; override equals consistently"
 '''
 
@@ -168,6 +181,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["catchClause"]
-text = '^catch\((?:final)?(?:java\.lang\.)?(?:Exception|Throwable)\w+\)\{\}$'
+shape = [
+  "(catchClause 'catch' '(' .. (catchType (| (qualifiedName #Exception|Throwable) (qualifiedName #java '.' #lang '.' #Exception|Throwable))) IDENTIFIER ')' (block '{' '}'))",
+]
 message = "Exception or Throwable caught and dropped; handle or rethrow it"
 '''

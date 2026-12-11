@@ -5,4 +5,6 @@ class Copy {
       total += src[i];
     }
   }
+  String wardText12 = "for (int i = 0; i < n; i++) a[i] = b[i];";
+  // for (int i = 0; i < n; i++) a[i] = b[i];
 }

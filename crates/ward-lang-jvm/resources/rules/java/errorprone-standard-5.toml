@@ -10,7 +10,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\((?:[^()?:]+\?null:[^()?:]+|[^()?:]+\?[^()?:]+:null)\)\.\w+'
+shape = [
+  "(expression (primary '(' (| (expression _ '?' 'null' ':' _) (expression _ '?' _ ':' 'null')) ')') '.' ..)",
+]
 message = "a conditional with a null branch is dereferenced; the null branch throws a NullPointerException"
 '''
 
@@ -24,7 +26,20 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:[\w.]+\.)?\w+\((?:[^(),]+,)*?[\w.()]*\.(?:toMillis\(\),(?:[\w.]*\.)?TimeUnit\.(?!MILLISECONDS\b)|(?:toSeconds|getSeconds)\(\),(?:[\w.]*\.)?TimeUnit\.(?!SECONDS\b)|toNanos\(\),(?:[\w.]*\.)?TimeUnit\.(?!NANOSECONDS\b)|toMinutes\(\),(?:[\w.]*\.)?TimeUnit\.(?!MINUTES\b)|toHours\(\),(?:[\w.]*\.)?TimeUnit\.(?!HOURS\b)|toDays\(\),(?:[\w.]*\.)?TimeUnit\.(?!DAYS\b))\w+\)'
+shape = [
+  "(expression (methodCall IDENTIFIER (arguments '(' (expressionList .. (expression _ '.' (methodCall #toMillis (arguments '(' ')'))) ',' (expression (| #TimeUnit (expression @chain '.' #TimeUnit)) '.' IDENTIFIER/^(?!MILLISECONDS$)\\w+$/)) ')')))",
+  "(expression @chain '.' (methodCall IDENTIFIER (arguments '(' (expressionList .. (expression _ '.' (methodCall #toMillis (arguments '(' ')'))) ',' (expression (| #TimeUnit (expression @chain '.' #TimeUnit)) '.' IDENTIFIER/^(?!MILLISECONDS$)\\w+$/)) ')')))",
+  "(expression (methodCall IDENTIFIER (arguments '(' (expressionList .. (expression _ '.' (methodCall #toSeconds|getSeconds (arguments '(' ')'))) ',' (expression (| #TimeUnit (expression @chain '.' #TimeUnit)) '.' IDENTIFIER/^(?!SECONDS$)\\w+$/)) ')')))",
+  "(expression @chain '.' (methodCall IDENTIFIER (arguments '(' (expressionList .. (expression _ '.' (methodCall #toSeconds|getSeconds (arguments '(' ')'))) ',' (expression (| #TimeUnit (expression @chain '.' #TimeUnit)) '.' IDENTIFIER/^(?!SECONDS$)\\w+$/)) ')')))",
+  "(expression (methodCall IDENTIFIER (arguments '(' (expressionList .. (expression _ '.' (methodCall #toNanos (arguments '(' ')'))) ',' (expression (| #TimeUnit (expression @chain '.' #TimeUnit)) '.' IDENTIFIER/^(?!NANOSECONDS$)\\w+$/)) ')')))",
+  "(expression @chain '.' (methodCall IDENTIFIER (arguments '(' (expressionList .. (expression _ '.' (methodCall #toNanos (arguments '(' ')'))) ',' (expression (| #TimeUnit (expression @chain '.' #TimeUnit)) '.' IDENTIFIER/^(?!NANOSECONDS$)\\w+$/)) ')')))",
+  "(expression (methodCall IDENTIFIER (arguments '(' (expressionList .. (expression _ '.' (methodCall #toMinutes (arguments '(' ')'))) ',' (expression (| #TimeUnit (expression @chain '.' #TimeUnit)) '.' IDENTIFIER/^(?!MINUTES$)\\w+$/)) ')')))",
+  "(expression @chain '.' (methodCall IDENTIFIER (arguments '(' (expressionList .. (expression _ '.' (methodCall #toMinutes (arguments '(' ')'))) ',' (expression (| #TimeUnit (expression @chain '.' #TimeUnit)) '.' IDENTIFIER/^(?!MINUTES$)\\w+$/)) ')')))",
+  "(expression (methodCall IDENTIFIER (arguments '(' (expressionList .. (expression _ '.' (methodCall #toHours (arguments '(' ')'))) ',' (expression (| #TimeUnit (expression @chain '.' #TimeUnit)) '.' IDENTIFIER/^(?!HOURS$)\\w+$/)) ')')))",
+  "(expression @chain '.' (methodCall IDENTIFIER (arguments '(' (expressionList .. (expression _ '.' (methodCall #toHours (arguments '(' ')'))) ',' (expression (| #TimeUnit (expression @chain '.' #TimeUnit)) '.' IDENTIFIER/^(?!HOURS$)\\w+$/)) ')')))",
+  "(expression (methodCall IDENTIFIER (arguments '(' (expressionList .. (expression _ '.' (methodCall #toDays (arguments '(' ')'))) ',' (expression (| #TimeUnit (expression @chain '.' #TimeUnit)) '.' IDENTIFIER/^(?!DAYS$)\\w+$/)) ')')))",
+  "(expression @chain '.' (methodCall IDENTIFIER (arguments '(' (expressionList .. (expression _ '.' (methodCall #toDays (arguments '(' ')'))) ',' (expression (| #TimeUnit (expression @chain '.' #TimeUnit)) '.' IDENTIFIER/^(?!DAYS$)\\w+$/)) ')')))",
+]
 message = "the long comes from a Duration in one unit but the TimeUnit passed with it is another; use matching units or the Duration overload"
 '''
 
@@ -68,7 +83,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["localVariableDeclaration"]
-text = '=(?:[\w.]+\.)?at(?:Severe|Warning|Info|Config|Fine|Finer|Finest)\(\)(?:\.\w+\([^()]*\))*;?$'
+shape = [
+  "(localVariableDeclaration .. (variableDeclarators (variableDeclarator _ '=' (variableInitializer (^ (| (expression (methodCall #atSevere|atWarning|atInfo|atConfig|atFine|atFiner|atFinest (arguments '(' ')'))) (expression _ '.' (methodCall #atSevere|atWarning|atInfo|atConfig|atFine|atFiner|atFinest (arguments '(' ')')))))))) ..)",
+]
 message = "a Flogger log statement is split across statements; write logger.atInfo().log(...) as one chain"
 '''
 

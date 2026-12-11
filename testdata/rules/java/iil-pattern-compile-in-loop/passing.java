@@ -5,4 +5,6 @@ class CompileOk {
       p.matcher(x);
     }
   }
+  String wardText175 = "while (go) { Pattern.compile(p); }";
+  // while (go) { Pattern.compile(p); }
 }
