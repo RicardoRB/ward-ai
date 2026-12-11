@@ -73,6 +73,8 @@ pub struct Condition {
     pub not_shapes: Vec<Shape>,
     /// Shapes of which the parent must have none (`not-parent-shape`).
     pub not_parent_shapes: Vec<Shape>,
+    /// Shapes of which no node below this one may have one (`not-descendant-shape`).
+    pub not_descendant_shapes: Vec<Shape>,
     /// Shapes of which the nearest enclosing function, or the file, must have one (`scope-shape`).
     pub scope_shapes: Vec<Shape>,
     /// Shapes of which that scope must have none (`not-scope-shape`).
@@ -225,6 +227,15 @@ impl Condition {
             && !self.not_shapes.iter().any(|shape| shape.matches(visit.node))
             && visit.parent().is_none_or(|parent| {
                 !self.not_parent_shapes.iter().any(|shape| shape.matches(parent))
+            })
+            && !self.has_forbidden_descendant(visit.node)
+    }
+
+    fn has_forbidden_descendant(&self, node: &SyntaxNode) -> bool {
+        !self.not_descendant_shapes.is_empty()
+            && node.children.iter().any(|child| {
+                self.not_descendant_shapes.iter().any(|shape| shape.matches(child))
+                    || self.has_forbidden_descendant(child)
             })
     }
 

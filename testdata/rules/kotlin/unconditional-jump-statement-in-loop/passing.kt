@@ -21,3 +21,25 @@ fun f(xs: List<Int>): Int {
     val text = "while (true) { return }"
     return 0
 }
+
+fun skipBlanks(text: String): Int {
+    var at = 0
+    while (at < text.length) {
+        if (text[at] == ' ') {
+            at++
+            continue
+        }
+        return at
+    }
+    while (true) {
+        val next = at + 1
+        if (next > 3) break
+        at = next
+        when (next) {
+            2 -> continue
+            else -> at++
+        }
+        return at
+    }
+    return at
+}

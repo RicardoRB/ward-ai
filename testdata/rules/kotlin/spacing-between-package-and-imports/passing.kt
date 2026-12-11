@@ -1,4 +1,4 @@
-package fixture
+package fixture // a trailing comment
 
 import kotlin.math.max
 

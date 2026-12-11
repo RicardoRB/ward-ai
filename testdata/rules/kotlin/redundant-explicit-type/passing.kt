@@ -16,3 +16,18 @@ fun f() {
     // val z: Int = 1
     val text = "val z: Int = 1"
 }
+
+interface Named {
+    val serialName: String
+}
+
+object Described : Named {
+    override val serialName: String = "described"
+}
+
+fun inner() {
+    val box = object : Named {
+        override val serialName: String = "inner"
+    }
+    println(box)
+}

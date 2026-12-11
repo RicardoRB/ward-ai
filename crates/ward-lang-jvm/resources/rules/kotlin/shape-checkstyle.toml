@@ -113,7 +113,8 @@ language = "kotlin"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = ["strict"]
+# Off by default: it reports `public`, which a project in explicit API mode must write.
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["visibilityModifier"]

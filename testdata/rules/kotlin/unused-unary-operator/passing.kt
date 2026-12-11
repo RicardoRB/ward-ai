@@ -5,3 +5,11 @@ fun sum(): Int {
     val b = -a
     return listOf(b).map { -it }.first()
 }
+
+fun title() {
+    val text = StringBuilder()
+    with(text) {
+        +"Title:"
+        +"Body"
+    }
+}

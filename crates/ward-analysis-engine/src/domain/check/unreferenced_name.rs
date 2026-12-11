@@ -12,7 +12,7 @@ static KDOC_REFERENCE: LazyLock<JavaRegex> = LazyLock::new(|| JavaRegex::new(r"\
 /// The operator and delegate names Kotlin calls without naming them.
 static CONVENTION_NAME: LazyLock<JavaRegex> = LazyLock::new(|| {
     JavaRegex::new(
-        "getValue|setValue|provideDelegate|component\\d+|plus|minus|times|div|rem|mod|rangeTo|rangeUntil|unaryPlus|unaryMinus|not|inc|dec|get|set|contains|invoke|iterator|hasNext|next|compareTo|equals|plusAssign|minusAssign|timesAssign|divAssign|remAssign",
+        "getValue|setValue|provideDelegate|component\\d+|plus|minus|times|div|rem|mod|rangeTo|rangeUntil|unaryPlus|unaryMinus|not|inc|dec|get|set|contains|invoke|iterator|hasNext|next|compareTo|equals|assign|plusAssign|minusAssign|timesAssign|divAssign|remAssign",
     )
     .expect("valid pattern")
 });

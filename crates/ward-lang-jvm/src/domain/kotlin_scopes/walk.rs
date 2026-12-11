@@ -29,11 +29,16 @@ const SKIPPED: [&str; 11] = [
 /// The walk over one tree, with the scopes it has recorded so far.
 pub(super) struct Walk {
     pub(super) builder: ScopeBuilder,
+    /// The scope the next reads are made from, when it is not the current one.
+    pub(super) reads_from: Option<usize>,
 }
 
 impl Walk {
     pub(super) fn new(builder: ScopeBuilder) -> Self {
-        Self { builder }
+        Self {
+            builder,
+            reads_from: None,
+        }
     }
 
     pub(super) fn finish(self) -> UnitScopes {

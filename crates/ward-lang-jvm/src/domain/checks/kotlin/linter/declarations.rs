@@ -335,13 +335,19 @@ impl RuleCheck for TrailingLambdaParenthesesCheck {
         let mut found = Vec::new();
         for visit in of_kind(root, "callSuffix") {
             for pair in visit.node.children.windows(2) {
-                if empty_arguments(&pair[0]) && pair[1].kind == "annotatedLambda" {
+                if empty_arguments(&pair[0]) && is_plain_lambda(&pair[1]) {
                     found.push(RuleMatch::at(pair[0].span, self.message.clone()));
                 }
             }
         }
         found
     }
+}
+
+/// A lambda without a leading name: the grammar reads a bare name before a lambda, as in the
+/// infix call `bind<T>() with singleton { }`, as an annotation of that lambda.
+fn is_plain_lambda(node: &SyntaxNode) -> bool {
+    node.kind == "annotatedLambda" && node.children.iter().all(|c| c.kind != "unescapedAnnotation")
 }
 
 fn empty_arguments(node: &SyntaxNode) -> bool {

@@ -76,6 +76,7 @@ shape = [
   "(whileExpression .. (controlStructureBody (block '{' (statements .. (statement (jumpExpression 'break'|'return' ..)) (anysemi ..)*) '}')))",
   "(doWhileExpression 'do' (controlStructureBody (block '{' (statements .. (statement (jumpExpression 'break'|'return' ..)) (anysemi ..)*) '}')) ..)",
 ]
+not-descendant-shape = ["(jumpExpression 'continue' ..)"]
 message = "the last statement of the loop body always leaves the loop, so the loop runs at most once; use an if or restructure it"
 '''
 

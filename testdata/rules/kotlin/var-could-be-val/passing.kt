@@ -21,3 +21,9 @@ class Circle : Shape() {
         visible = true
     }
 }
+
+fun scan(text: String): Int {
+    var failedAt = -1
+    js("failedAt = text.length")
+    return failedAt
+}

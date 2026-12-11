@@ -1,0 +1,4 @@
+# Ward's TypeScript rules of the strict preset and every TypeScript security rule, over every source file of 2 pinned projects (MIT).
+# hono v5.0.1, archive sha-256 72d7106eaa2d6787c97547adcb0f93a4243f0e79c8e55bee2ff5a5227289fe84.
+# zod v4.6.7, archive sha-256 61ab877cbc2a76a568011a13847e2c0a81b029d54c84bcbbc8c1c4ad58181752.
+# NOT GENERATED: the TypeScript frontend cannot parse 12 files of these projects (generic call signatures in interfaces, in/out variance on type parameters), so the test stops before it writes a report. No counts are committed.

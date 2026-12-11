@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 13] = [
+const OPT_IN_ONLY: [&str; 15] = [
     // the formatter puts every annotation on its own line
     "ward:java/annotation-on-same-line",
     // declaring a variable near its use is the usual style, and PMD's quickstart omits it
@@ -58,6 +58,10 @@ const OPT_IN_ONLY: [&str; 13] = [
     "ward:rust/missing-assert-message",
     "ward:rust/multiple-inherent-impl",
     "ward:rust/single-use-lifetimes",
+    // reports `public`, which a Kotlin project in explicit API mode must write (#1033)
+    "ward:kotlin/redundant-modifier",
+    // without types it cannot tell whether the runCatching block calls a suspending function (#1033)
+    "ward:kotlin/suspend-fun-swallowed-cancellation",
 ];
 
 const SECURITY_PAGE: &str = "security";

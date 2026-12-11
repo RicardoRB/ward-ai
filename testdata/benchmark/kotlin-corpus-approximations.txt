@@ -1,0 +1,1 @@
+# False positives of the Kotlin corpus run that are known and open: rule | place | reason | #issue. None: every false positive of a high-confidence finding was fixed at its rule.

@@ -96,7 +96,11 @@ impl P {
                 });
                 p.need(c, T::Arrow)?;
                 p.nls(c);
-                return p.then(c, Self::control_structure_body);
+                p.then(c, Self::control_structure_body)?;
+                if p.at(T::Semicolon) {
+                    p.then(c, Self::semi)?;
+                }
+                return Some(());
             }
             p.then(c, Self::when_condition)?;
             p.star(c, |p, c| {

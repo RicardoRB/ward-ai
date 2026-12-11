@@ -108,6 +108,7 @@ pub fn package_spacing(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> 
         t.span.start_offset() >= name.span.end_offset()
             && !text_of(t).trim().is_empty()
             && text_of(t) != ";"
+            && t.span.start_line() != name.span.end_line()
     });
     match next {
         Some(next) if next.span.start_line() != name.span.end_line() + BLANK_LINES + 1 => {

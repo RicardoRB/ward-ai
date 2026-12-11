@@ -38,3 +38,14 @@ class Shadow {
         println(state)
     }
 }
+
+interface Reply {
+    val code: Int
+}
+
+fun reply(source: () -> Int): Reply {
+    val code = source()
+    return object : Reply {
+        override val code: Int = code
+    }
+}
