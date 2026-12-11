@@ -9,3 +9,5 @@ class Child: Base {
         self.init()
     }
 }
+
+let converted = [1, 2].map(String.init)

@@ -7,197 +7,283 @@
 # Regenerate: ./mvnw -pl ward-cli -am -Dtest=SwiftCorpusSmokeTest -Dward.corpus.swift=<dir> -Djacoco.skip=true -Dward.benchmark.write=true -Dsurefire.failIfNoSpecifiedTests=false test
 alamofire | files 101 | not analysed 0
 sample-food-truck | files 82 | not analysed 0
-rules 192 | not run (need type facts) 1 | findings 17510
-ward:swift/abbreviation-as-word-in-name | findings 453 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/annotation-location | findings 51 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/anonymous-argument-in-multiline-closure | findings 126 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/array-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/assign-only-property | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/async-without-await | findings 6 | labelled 6 | tp 6 | fp 0 | un 0
-ward:swift/blanket-disable-command | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/block-based-kvo | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/capture-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/catch-parameter-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/class-delegate-protocol | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/class-type-parameter-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/closure-parameter-position | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:swift/comment-spacing | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
-ward:swift/compiler-protocol-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/complexity | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
-ward:swift/computed-accessors-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/constant-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/constructors-declaration-grouping | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/contains-over-filter-count | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/contains-over-filter-is-empty | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/contains-over-first-not-nil | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/contains-over-range-nil-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/control-statement | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/custom-import-order | findings 64 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/deployment-target | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/discouraged-assert | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/discouraged-direct-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/discouraged-none-name | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:swift/discouraged-optional-boolean | findings 41 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/discouraged-optional-collection | findings 19 | labelled 3 | tp 2 | fp 0 | un 1
-ward:swift/duplicate-code | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/duplicate-conditions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/duplicate-enum-cases | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/duplicate-imports | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/duplicated-key-in-dictionary-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/dynamic-inline | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/empty-catch-block | findings 9 | labelled 3 | tp 0 | fp 0 | un 3
-ward:swift/empty-collection-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/empty-enum-arguments | findings 4 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/empty-parameters | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/empty-string | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:swift/empty-xctest-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/explicit-acl | findings 2438 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/explicit-enum-raw-value | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/explicit-type-interface | findings 4157 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/fallthrough | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:swift/fatal-error-message | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/file-length | findings 32 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/final-test-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/first-where | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/flatmap-over-map-reduce | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/for-where | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
-ward:swift/force-cast | findings 4 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/force-try | findings 34 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/function-length | findings 20 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/function-name-whitespace | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/google-method-name | findings 259 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/google-non-constant-field-name | findings 18 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/google-right-curly | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:swift/hidden-field | findings 167 | labelled 3 | tp 2 | fp 0 | un 1
-ward:swift/ibinspectable-in-extension | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/identical-operands | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/implicit-getter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/implicit-optional-initialization | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/implicit-return | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/inclusive-language | findings 2 | labelled 2 | tp 1 | fp 0 | un 1
-ward:swift/invalid-swiftlint-command | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/invisible-character | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/is-disjoint | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/javadoc-method | findings 45 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/joined-default-parameter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/lambda-parameter-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/large-tuple | findings 4 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/last-where | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/left-curly | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/legacy-cggeometry-functions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/legacy-constant | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/legacy-constructor | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/legacy-hashing | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/legacy-multiple | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:swift/legacy-nsgeometry-functions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/legacy-random | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:swift/legacy-swiftui-aspect-ratio | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/legacy-uigraphics-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/let-var-whitespace | findings 11 | labelled 3 | tp 2 | fp 0 | un 1
-ward:swift/line-length | findings 2984 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/local-final-variable-name | findings 16 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/local-variable-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/magic-number | findings 885 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/mark | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/missing-docs | findings 181 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/missing-javadoc-type | findings 26 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/modifier-order | findings 4 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/multiline-comment-leading-asterisk-presence | findings 82 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/multiple-closures-with-trailing-closure | findings 8 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/multiple-variable-declarations | findings 4 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/nesting | findings 14 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/nimble-operator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/no-extension-access-modifier | findings 26 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/no-fallthrough-only | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/no-magic-numbers | findings 871 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/non-empty-atclause-description | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:swift/non-optional-string-data-conversion | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/notification-center-detachment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/ns-number-init-as-function-reference | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/nslocalizedstring-key | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/nslocalizedstring-require-bundle | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
-ward:swift/nsobject-prefer-isequal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/one-statement-per-line | findings 72 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/optional-data-string-conversion | findings 6 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/orphaned-doc-comment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/overload-methods-declaration-order | findings 35 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/override-in-extension | findings 6 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/parameter-count | findings 55 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/parameter-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/pattern-matching-keywords | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/period-spacing | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/prefer-asset-symbols | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/prefer-nimble | findings 2366 | labelled 3 | tp 0 | fp 0 | un 3
-ward:swift/prefer-type-checking | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
-ward:swift/prefer-zero-over-explicit-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/private-action | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:swift/private-over-fileprivate | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/private-subject | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/private-swiftui-state | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:swift/private-unit-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/protocol-property-accessors-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/quick-discouraged-focused-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/quick-discouraged-pending-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/reduce-boolean | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/reduce-into | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/redundant-discardable-let | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/redundant-nil-coalescing | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/redundant-objc-attribute | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/redundant-protocol | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/redundant-public-accessibility | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/redundant-sendable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/redundant-set-access-control | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/redundant-string-enum-value | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/redundant-void-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/regexp-singleline | findings 582 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/self-in-property-initialization | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/shorthand-operator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/shorthand-optional-binding | findings 12 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/sorted-enum-cases | findings 177 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/sorted-first-last | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:swift/static-operator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/static-over-final-class | findings 1 | labelled 1 | tp 0 | fp 0 | un 1
-ward:swift/static-variable-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/strong-iboutlet | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/summary-javadoc | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/switch-case-on-newline | findings 84 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/syntactic-sugar | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/todo-comment | findings 8 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/toggle-bool | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/trailing-semicolon | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/type-body-length | findings 32 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/type-contents-order | findings 334 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/type-name | findings 49 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/typesafe-array-init | not run
-ward:swift/unavailable-condition | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/unavailable-function | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:swift/unneeded-break-in-switch | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/unneeded-override | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/unneeded-synthesized-initializer | findings 4 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/unneeded-throws-rethrows | findings 6 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/untyped-error-in-catch | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:swift/unused-closure-parameter | findings 5 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/unused-control-flow-label | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/unused-declaration | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/unused-enumerated | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/unused-local-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/unused-optional-binding | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/unused-parameter | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
-ward:swift/unused-setter-value | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
-ward:swift/valid-ibinspectable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/variable-declaration-usage-distance | findings 568 | labelled 3 | tp 3 | fp 0 | un 0
-ward:swift/vertical-parameter-alignment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/void-function-in-ternary | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/void-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/weak-delegate | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:swift/xctfail-message | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
-security | ward:swift/cleartext-url | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-security | ward:swift/command-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-security | ward:swift/hard-coded-credential | findings 4 | labelled 3 | tp 3 | fp 0 | un 0
-security | ward:swift/path-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-security | ward:swift/sql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-security | ward:swift/userdefaults-secret | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-security | ward:swift/weak-cipher | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-security | ward:swift/weak-hash | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-security | ward:swift/weak-random | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+rules 278 | not run (need type facts) 0 | findings 18309
+ward:swift/accessibility-trait-for-button | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/annotation-location | findings 51 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/anonymous-argument-in-multiline-closure | findings 126 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/array-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/assign-only-property | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/async-without-await | findings 6 | labelled 6 | tp 6 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/avoid-inline-conditionals | findings 77 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/avoid-nested-blocks | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/balanced-xctest-lifecycle | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/blanket-disable-command | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/block-based-kvo | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/boolean-expression-complexity | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/capture-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/catch-parameter-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/class-delegate-protocol | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/class-type-parameter-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/closure-body-length | findings 45 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/closure-parameter-position | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/comma-inheritance | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/comment-spacing | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/compiler-protocol-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/complexity | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/computed-accessors-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/conditional-returns-on-newline | findings 216 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/constant-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/constructors-declaration-grouping | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/contains-over-filter-count | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/contains-over-filter-is-empty | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/contains-over-first-not-nil | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/contains-over-range-nil-comparison | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/control-statement | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/convenience-type | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/custom-import-order | findings 64 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/default-comes-last | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/deployment-target | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/direct-return | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/discarded-notification-center-observer | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/discouraged-assert | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/discouraged-direct-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/discouraged-none-name | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/discouraged-object-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/discouraged-optional-boolean | findings 41 | labelled 20 | tp 19 | fp 1 | un 0 | precision 95 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/discouraged-optional-collection | findings 19 | labelled 19 | tp 19 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/duplicate-code | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/duplicate-conditions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/duplicate-enum-cases | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/duplicate-imports | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/duplicated-key-in-dictionary-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/dynamic-inline | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/empty-collection-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/empty-control-block | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/empty-count | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/empty-enum-arguments | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/empty-parameters | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/empty-string | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/empty-xctest-method | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/enum-case-associated-values-count | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/executable-statement-count | findings 9 | labelled 9 | tp 9 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/explicit-acl | findings 2438 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/explicit-enum-raw-value | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/explicit-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/explicit-initialization | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/explicit-type-interface | findings 4161 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/expression-over-block-lambda | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/fallthrough | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/fatal-error-message | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/file-length | findings 32 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/final-test-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/first-where | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/flatmap-over-map-reduce | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/for-where | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/force-cast | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/force-try | findings 34 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/force-unwrapping | findings 92 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/function-length | findings 20 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/function-name-whitespace | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/google-right-curly | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/hex-literal-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/hidden-field | findings 167 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/ibinspectable-in-extension | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/identical-operands | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/implicit-getter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/implicit-optional-initialization | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/implicit-return | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/implicitly-unwrapped-optional | findings 19 | labelled 19 | tp 18 | fp 1 | un 0 | precision 94 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/inclusive-language | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/invalid-swiftlint-command | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/invisible-character | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/is-disjoint | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/javadoc-method | findings 40 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/joined-default-parameter | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/lambda-body-length | findings 292 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/lambda-parameter-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/large-tuple | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/last-where | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/left-curly | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/legacy-cggeometry-functions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/legacy-constant | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/legacy-constructor | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/legacy-hashing | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/legacy-multiple | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/legacy-nsgeometry-functions | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/legacy-objc-type | findings 9 | labelled 9 | tp 9 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/legacy-random | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/legacy-swiftui-aspect-ratio | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/legacy-uigraphics-function | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/let-var-whitespace | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/line-length | findings 2984 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/local-doc-comment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/local-final-variable-name | findings 16 | labelled 16 | tp 15 | fp 1 | un 0 | precision 93 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/local-variable-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/lower-acl-than-parent | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/magic-number | findings 885 | labelled 20 | tp 19 | fp 1 | un 0 | precision 95 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/mark | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/method-count | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/missing-docs | findings 181 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/missing-javadoc-type | findings 26 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/modifier-order | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/multiline-call-arguments | findings 7 | labelled 7 | tp 7 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/multiline-comment-leading-asterisk-presence | findings 82 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/multiple-closures-with-trailing-closure | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/multiple-string-literals | findings 153 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/multiple-variable-declarations | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/nested-for-depth | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/nested-if-depth | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/nested-try-depth | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/nesting | findings 14 | labelled 14 | tp 14 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/nimble-operator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/no-array-trailing-comma | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/no-code-in-file | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/no-empty-block | findings 66 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/no-extension-access-modifier | findings 26 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/no-fallthrough-only | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/no-magic-numbers | findings 871 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/non-empty-atclause-description | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/non-optional-string-data-conversion | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/non-overridable-class-declaration | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/notification-center-detachment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/ns-number-init-as-function-reference | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/nslocalizedstring-key | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/nslocalizedstring-require-bundle | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/nsobject-prefer-isequal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/number-separator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/numerical-prefixes-infixes-suffixes-character-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/one-declaration-per-file | findings 219 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/one-statement-per-line | findings 72 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/operator-usage-whitespace | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/optional-data-string-conversion | findings 6 | labelled 6 | tp 6 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/optional-enum-case-matching | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/orphaned-doc-comment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/overload-methods-declaration-order | findings 35 | labelled 20 | tp 19 | fp 1 | un 0 | precision 95 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/overridden-super-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/override-in-extension | findings 6 | labelled 6 | tp 6 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/parameter-count | findings 55 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/parameter-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/pattern-matching-keywords | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/period-spacing | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/prefer-asset-symbols | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/prefer-condition-list | findings 14 | labelled 14 | tp 14 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/prefer-key-path | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/prefer-nimble | findings 2366 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/prefer-self-type-over-type-of-self | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/prefer-type-checking | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/prefer-zero-over-explicit-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/private-action | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/private-outlet | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/private-over-fileprivate | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/private-subject | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/private-swiftui-state | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/private-unit-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/prohibited-interface-builder | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/prohibited-super-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/protocol-property-accessors-order | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/quick-discouraged-focused-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/quick-discouraged-pending-test | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/raw-value-for-camel-cased-codable-enum | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/reduce-boolean | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/reduce-into | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/redundant-discardable-let | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/redundant-final | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/redundant-modifier | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/redundant-nil-coalescing | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/redundant-objc-attribute | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/redundant-protocol | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/redundant-public-accessibility | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/redundant-sendable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/redundant-set-access-control | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/redundant-string-enum-value | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/redundant-type-annotation | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/redundant-void-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/regexp-singleline | findings 582 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/required-deinit | findings 185 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/return-count | findings 28 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/return-value-from-void-function | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/self-binding | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/shorthand-operator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/shorthand-optional-binding | findings 12 | labelled 12 | tp 12 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/simplify-boolean-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/single-test-class | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/sorted-enum-cases | findings 177 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/sorted-first-last | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/static-operator | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/static-over-final-class | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/static-variable-name | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/strong-iboutlet | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/summary-javadoc | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/superfluous-else | findings 18 | labelled 18 | tp 18 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/switch-case-on-newline | findings 84 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/syntactic-sugar | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/todo-comment | findings 8 | labelled 8 | tp 8 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/toggle-bool | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/trailing-comment | findings 50 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/trailing-semicolon | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/type-body-length | findings 32 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/type-contents-order | findings 334 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/type-name | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/typesafe-array-init | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unavailable-condition | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unavailable-function | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unhandled-throwing-task | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unnecessary-parentheses | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unneeded-break-in-switch | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unneeded-override | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unneeded-throws-rethrows | findings 11 | labelled 11 | tp 11 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unowned-variable-capture | findings 39 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/untyped-error-in-catch | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unused-closure-parameter | findings 5 | labelled 5 | tp 5 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unused-control-flow-label | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unused-declaration | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unused-enumerated | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unused-local-variable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unused-optional-binding | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unused-parameter | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/unused-setter-value | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/valid-ibinspectable | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/variable-declaration-usage-distance | findings 568 | labelled 20 | tp 20 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/vertical-parameter-alignment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/void-function-in-ternary | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/void-return | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/weak-delegate | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/xctfail-message | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+ward:swift/yoda-condition | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/cleartext-transport | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/cleartext-url | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/command-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/constant-gcm-nonce | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/cookie-broad-scope | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/cookie-missing-http-only | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/cookie-missing-same-site | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/cookie-missing-secure | findings 2 | labelled 2 | tp 2 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/ecb-mode | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/expression-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/hard-coded-credential | findings 4 | labelled 4 | tp 4 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/hard-coded-password | findings 3 | labelled 3 | tp 3 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/hard-coded-secret | findings 6 | labelled 6 | tp 6 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/hostname-verification-disabled | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/insecure-cookie | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/path-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/permissive-cors | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/rsa-without-padding | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/script-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/shell-option | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/sql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/sql-string-formatting | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/static-iv | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/tls-verification-disabled | findings 1 | labelled 1 | tp 1 | fp 0 | un 0 | precision 100 % | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/unauthenticated-cbc | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/unsafe-deserialization-settings | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/unsafe-reflection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/untrusted-deserialization | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/userdefaults-secret | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/weak-cipher | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/weak-hash | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/weak-key-size | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/weak-password-hash | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/weak-random | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/weak-tls-protocol | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
+security | ward:swift/xml-external-entities | findings 0 | labelled 0 | tp 0 | fp 0 | un 0 | precision - | low 0 | low labelled 0 | low tp 0 | fp 0 | un 0 | precision -
 ward format | files 183 | need formatting 160 | refused or broken 0

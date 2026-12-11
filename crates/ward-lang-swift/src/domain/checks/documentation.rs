@@ -113,7 +113,7 @@ fn has_parameter(comment: &str, name: &str) -> bool {
 }
 
 fn has_tag(comment: &str, tag: &str) -> bool {
-    hit(&compile(&format!(r"-\s*{tag}\s*:")), comment)
+    hit(&compile(&format!(r"(?i)-\s*{tag}\s*:")), comment)
 }
 
 /// `swift-doc-summary`: a run of documentation comments whose first paragraph does not end a

@@ -1,208 +1,1120 @@
-# Labels of the Swift corpus run (SwiftCorpusSmokeTest), decided by reading the code at the line.
+# Labels of the Swift corpus run (swift_corpus.rs), decided by reading the code at the line.
 # Format: rule | file:line | tp, fp or un | reason.
 # tp: the line is a real instance of what the rule names. fp: it is not. un: it cannot be decided from the code read.
-# A rule with at most 3 findings has every finding here; a rule with more has a sample of 3: one in the application
-# (sample-food-truck) where the rule reports there, then library and test code of Alamofire. For a rule about a
-# convention (a name pattern, a length, a documentation tag) tp means that the code breaks the convention as the rule
-# states it; where the default convention is not the one of Swift the label is fp and the reason says so.
-ward:swift/abbreviation-as-word-in-name | sample-food-truck/App/Store/SocialFeedPlusSettings.swift:79 | tp | the declared name has two or more capital letters in a row (URL, NS), which the rule forbids
-ward:swift/abbreviation-as-word-in-name | alamofire/Source/Core/Session.swift:294 | tp | the declared name has two or more capital letters in a row (URL, NS), which the rule forbids
-ward:swift/abbreviation-as-word-in-name | alamofire/Tests/ParameterEncodingTests.swift:99 | tp | the declared name has two or more capital letters in a row (URL, NS), which the rule forbids
-ward:swift/annotation-location | sample-food-truck/App/Store/SocialFeedPlusSettings.swift:79 | tp | an attribute with arguments, or several attributes, stands on the line of the declaration
-ward:swift/annotation-location | alamofire/Source/Core/Session.swift:572 | tp | an attribute with arguments, or several attributes, stands on the line of the declaration
-ward:swift/annotation-location | alamofire/Tests/ConcurrencyTests.swift:538 | tp | an attribute with arguments, or several attributes, stands on the line of the declaration
-ward:swift/closure-parameter-position | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:85 | tp | the closure parameters start on the line after the opening brace
-ward:swift/comment-spacing | sample-food-truck/App/Orders/OrdersTable.swift:115 | tp | no space after the slashes
-ward:swift/comment-spacing | sample-food-truck/App/Orders/OrdersTable.swift:119 | tp | no space after the slashes
-ward:swift/complexity | alamofire/Source/Core/Request.swift:1179 | tp | a long function with many guard, if and loop branches; the count was not recomputed by hand
-ward:swift/complexity | alamofire/Source/Features/URLEncodedFormEncoder.swift:581 | tp | a long function with many guard, if and loop branches; the count was not recomputed by hand
-ward:swift/custom-import-order | sample-food-truck/App/Store/StoreSupportView.swift:10 | tp | the import is not in alphabetical order after the one before it
-ward:swift/custom-import-order | sample-food-truck/App/Account/AccountView.swift:9 | tp | FoodTruckKit comes after SwiftUI in the same list of imports, out of alphabetical order
-ward:swift/custom-import-order | sample-food-truck/App/App.swift:9 | tp | FoodTruckKit comes after SwiftUI in the same list of imports, out of alphabetical order
-ward:swift/empty-catch-block | alamofire/Source/Core/DataStreamRequest.swift:331 | un | the catch block holds only a comment that says the error is ignored on purpose; the rule text does not say whether a comment counts
-ward:swift/empty-catch-block | alamofire/Tests/MultipartFormDataTests.swift:222 | un | the catch block holds only a comment that says the error is ignored on purpose; the rule text does not say whether a comment counts
-ward:swift/empty-catch-block | alamofire/Example/Source/DetailViewController.swift:138 | un | the catch block holds only a comment that says the error is ignored on purpose; the rule text does not say whether a comment counts
-ward:swift/empty-enum-arguments | alamofire/Source/Core/AFError.swift:594 | tp | the case pattern binds its only argument to _
-ward:swift/empty-enum-arguments | alamofire/Source/Core/AFError.swift:592 | tp | the case pattern binds its only argument to _
-ward:swift/empty-enum-arguments | alamofire/Source/Core/AFError.swift:593 | tp | the case pattern binds its only argument to _
-ward:swift/file-length | alamofire/Source/Features/Combine.swift:25 | tp | the file is longer than 500 lines
-ward:swift/file-length | alamofire/Tests/RequestTests.swift:25 | tp | the file is longer than 500 lines
-ward:swift/file-length | alamofire/Source/Core/AFError.swift:25 | tp | the file is longer than 500 lines
-ward:swift/for-where | sample-food-truck/App/Orders/OrderDetailView.swift:116 | tp | the loop body is one if without else
-ward:swift/for-where | alamofire/Source/Features/ServerTrustEvaluation.swift:361 | tp | the loop body is one if without else
-ward:swift/force-cast | alamofire/Tests/URLProtocolTests.swift:88 | tp | as! in the line
-ward:swift/force-cast | alamofire/Example/Source/AppDelegate.swift:37 | tp | as! in the line
-ward:swift/force-cast | alamofire/Example/Source/AppDelegate.swift:38 | tp | as! in the line
-ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:589 | tp | try! in the line
-ward:swift/force-try | alamofire/Tests/LeaksTests.swift:42 | tp | try! in the line
-ward:swift/force-try | alamofire/Tests/LeaksTests.swift:78 | tp | try! in the line
-ward:swift/function-length | sample-food-truck/FoodTruckKit/Sources/Brand/BrandHeader.swift:99 | tp | the function is longer than 60 lines
-ward:swift/function-length | alamofire/Source/Core/Request.swift:1179 | tp | the function is longer than 60 lines
-ward:swift/function-length | alamofire/Tests/DownloadTests.swift:671 | tp | the function is longer than 60 lines
-ward:swift/google-method-name | sample-food-truck/App/City/DetailedMapView.swift:68 | tp | the name has capital letters in a row (NS, URL), which the pattern of this rule forbids
-ward:swift/google-method-name | alamofire/Source/Core/Request.swift:948 | tp | the name has capital letters in a row (NS, URL), which the pattern of this rule forbids
-ward:swift/google-method-name | alamofire/Tests/RequestTests.swift:1412 | tp | the name has capital letters in a row (NS, URL), which the pattern of this rule forbids
-ward:swift/google-non-constant-field-name | sample-food-truck/FoodTruckKit/Sources/Brand/BrandHeader.swift:172 | tp | the name does not match the pattern: one lowercase letter before a capital, or one letter
-ward:swift/google-non-constant-field-name | alamofire/Source/Core/Request.swift:105 | tp | the name does not match the pattern: one lowercase letter before a capital, or one letter
-ward:swift/google-non-constant-field-name | alamofire/Tests/ParameterEncoderTests.swift:1199 | tp | the name does not match the pattern: one lowercase letter before a capital, or one letter
-ward:swift/google-right-curly | sample-food-truck/FoodTruckKit/Sources/Store/StoreActor.swift:84 | tp | else if starts a line after a closing brace and a comment
-ward:swift/hidden-field | alamofire/Source/Core/Session.swift:971 | tp | a parameter or local has the name of a property of the type
-ward:swift/hidden-field | alamofire/Tests/ServerTrustEvaluatorTests.swift:130 | un | a local in a static function; the property it would hide was not found by reading the file
-ward:swift/hidden-field | alamofire/Example/Source/DetailViewController.swift:109 | tp | a local bound by if let has the name of a property of the type
-ward:swift/inclusive-language | alamofire/Example/Source/MasterViewController.swift:2 | un | the word is in the file header comment, as part of the file name
-ward:swift/inclusive-language | alamofire/Example/Source/MasterViewController.swift:28 | tp | the type name contains master
-ward:swift/javadoc-method | alamofire/Source/Core/URLConvertible+URLRequestConvertible.swift:84 | tp | the documentation comment has no tag for this parameter or result
-ward:swift/javadoc-method | alamofire/Source/Core/AFError.swift:239 | tp | the documentation comment has no tag for this parameter or result
-ward:swift/javadoc-method | alamofire/Source/Core/AFError.swift:247 | tp | the documentation comment has no tag for this parameter or result
-ward:swift/large-tuple | sample-food-truck/Widgets/SegmentedGauge.swift:162 | tp | the function returns a tuple of four members
-ward:swift/large-tuple | alamofire/Source/Core/SessionDelegate.swift:93 | tp | a typealias of a tuple type of three labelled members
-ward:swift/large-tuple | alamofire/Source/Core/WebSocketRequest.swift:134 | tp | an array of a tuple type of three labelled members
-ward:swift/legacy-random | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:143 | tp | drand48 is a legacy C generator
-ward:swift/line-length | sample-food-truck/FoodTruckKit/Sources/Donut/DiagonalDonutStackLayout.swift:20 | tp | the line is longer than 100 characters
-ward:swift/line-length | alamofire/Source/Features/AuthenticationInterceptor.swift:168 | tp | the line is longer than 100 characters
-ward:swift/line-length | alamofire/Tests/OfflineRetrierTests.swift:144 | tp | the line is longer than 100 characters
-ward:swift/local-final-variable-name | sample-food-truck/App/General/FlowLayout.swift:37 | tp | the name does not match the pattern: a capital second letter, one capital letter or a leading underscore
-ward:swift/local-final-variable-name | alamofire/Source/Features/NetworkReachabilityManager.swift:287 | tp | the name does not match the pattern: a capital second letter, one capital letter or a leading underscore
-ward:swift/local-final-variable-name | alamofire/Tests/ConcurrencyTests.swift:839 | tp | the name does not match the pattern: a capital second letter, one capital letter or a leading underscore
-ward:swift/magic-number | sample-food-truck/App/Truck/SocialFeedPostView.swift:71 | tp | a number literal other than -1, 0, 1 and 2 in an expression
-ward:swift/magic-number | alamofire/Source/Features/RequestCompression.swift:108 | tp | a number literal other than -1, 0, 1 and 2 in an expression
-ward:swift/magic-number | alamofire/Tests/RequestInterceptorTests.swift:519 | tp | a number literal other than -1, 0, 1 and 2 in an expression
-ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Donut/DonutView.swift:57 | tp | a public type without a documentation comment
-ward:swift/missing-javadoc-type | alamofire/Tests/NSLoggingEventMonitor.swift:28 | tp | a public type without a documentation comment
-ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:19 | tp | a public type without a documentation comment
-ward:swift/modifier-order | sample-food-truck/FoodTruckKit/Sources/Donut/DonutRenderer.swift:11 | tp | static or override stands before the access level
-ward:swift/modifier-order | alamofire/Source/Core/UploadRequest.swift:148 | tp | static or override stands before the access level
-ward:swift/modifier-order | alamofire/Source/Core/DownloadRequest.swift:227 | tp | static or override stands before the access level
-ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/Truck/SocialFeedView.swift:1 | tp | the lines of the block comment have no leading asterisk; it is the licence header of the sample
-ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/Account/AccountView.swift:1 | tp | the lines of the block comment have no leading asterisk; it is the licence header of the sample
-ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/Account/SignUpView.swift:1 | tp | the lines of the block comment have no leading asterisk; it is the licence header of the sample
-ward:swift/multiple-closures-with-trailing-closure | alamofire/Tests/CombineTests.swift:452 | tp | a closure argument in parentheses and a trailing closure in one call
-ward:swift/multiple-closures-with-trailing-closure | alamofire/Tests/CombineTests.swift:1453 | tp | a closure argument in parentheses and a trailing closure in one call
-ward:swift/multiple-closures-with-trailing-closure | alamofire/Tests/CombineTests.swift:1454 | tp | a closure argument in parentheses and a trailing closure in one call
-ward:swift/multiple-variable-declarations | alamofire/Tests/AuthenticationTests.swift:89 | tp | one let declares two constants
-ward:swift/multiple-variable-declarations | alamofire/Tests/AuthenticationTests.swift:181 | tp | one let declares two constants
-ward:swift/multiple-variable-declarations | alamofire/Tests/AuthenticationTests.swift:61 | tp | one let declares two constants
-ward:swift/nesting | sample-food-truck/Widgets/SegmentedGauge.swift:101 | tp | a type declared inside a type that is itself nested
-ward:swift/nesting | alamofire/Source/Core/WebSocketRequest.swift:44 | tp | a type declared inside a type that is itself nested
-ward:swift/nesting | alamofire/Tests/SessionTests.swift:193 | tp | a type declared inside a type that is itself nested
-ward:swift/non-empty-atclause-description | alamofire/Source/Features/Concurrency.swift:613 | tp | - Returns: has no text
-ward:swift/one-statement-per-line | alamofire/Source/Core/RequestTaskMap.swift:150 | tp | two statements on one line, separated by a semicolon
-ward:swift/one-statement-per-line | alamofire/Tests/CombineTests.swift:93 | tp | two statements on one line, separated by a semicolon
-ward:swift/one-statement-per-line | alamofire/Source/Core/Protected.swift:39 | tp | two statements on one line, separated by a semicolon
-ward:swift/optional-data-string-conversion | alamofire/Source/Core/DataStreamRequest.swift:571 | tp | String(decoding:as: UTF8.self) on Data
-ward:swift/optional-data-string-conversion | alamofire/Tests/ResponseSerializationTests.swift:1382 | tp | String(decoding:as: UTF8.self) on Data
-ward:swift/optional-data-string-conversion | alamofire/Source/Core/DataStreamRequest.swift:428 | tp | String(decoding:as: UTF8.self) on Data
-ward:swift/overload-methods-declaration-order | sample-food-truck/FoodTruckKit/Sources/Order/OrderSummary.swift:32 | tp | another member stands between two functions of the same base name
-ward:swift/overload-methods-declaration-order | alamofire/Source/Features/EventMonitor.swift:287 | tp | another member stands between two functions of the same base name
-ward:swift/overload-methods-declaration-order | alamofire/Tests/NSLoggingEventMonitor.swift:147 | tp | another member stands between two functions of the same base name
-ward:swift/override-in-extension | alamofire/Example/Source/DetailViewController.swift:149 | tp | an override inside an extension
-ward:swift/override-in-extension | alamofire/Example/Source/DetailViewController.swift:158 | tp | an override inside an extension
-ward:swift/override-in-extension | alamofire/Example/Source/DetailViewController.swift:181 | tp | an override inside an extension
-ward:swift/parameter-count | sample-food-truck/FoodTruckKit/Sources/Order/Order.swift:30 | tp | more than 5 parameters
-ward:swift/parameter-count | alamofire/Source/Core/Session.swift:612 | tp | more than 5 parameters
-ward:swift/parameter-count | alamofire/Tests/TestHelpers.swift:373 | tp | more than 5 parameters
-ward:swift/prefer-type-checking | alamofire/Tests/RequestTests.swift:1821 | tp | as? compared with nil
-ward:swift/prefer-type-checking | alamofire/Tests/RequestTests.swift:1844 | tp | as? compared with nil
-ward:swift/regexp-singleline | sample-food-truck/App/Truck/SocialFeedContent.swift:58 | tp | spaces at the end of the line
-ward:swift/regexp-singleline | sample-food-truck/App/Account/AccountView.swift:119 | tp | spaces at the end of the line
-ward:swift/regexp-singleline | sample-food-truck/App/Account/AccountView.swift:18 | tp | spaces at the end of the line
-ward:swift/static-over-final-class | alamofire/Source/Core/DownloadRequest.swift:65 | un | class func in a class that the file does not mark final; the finding needs the declaration of the class to decide
-ward:swift/summary-javadoc | alamofire/Source/Core/AFError.swift:246 | tp | the first paragraph of the documentation comment ends without a period
-ward:swift/summary-javadoc | alamofire/Source/Features/EventMonitor.swift:221 | tp | the first paragraph of the documentation comment ends without a period
-ward:swift/summary-javadoc | sample-food-truck/App/Navigation/DetailColumn.swift:24 | tp | the first paragraph of the documentation comment ends without a period
-ward:swift/todo-comment | alamofire/Source/Core/WebSocketRequest.swift:225 | tp | a TODO: comment
-ward:swift/todo-comment | alamofire/Source/Core/Request.swift:399 | tp | a TODO: comment
-ward:swift/todo-comment | alamofire/Source/Core/SessionDelegate.swift:294 | tp | a TODO: comment
-ward:swift/type-body-length | alamofire/Source/Core/WebSocketRequest.swift:34 | tp | the type body is longer than 300 lines
-ward:swift/type-body-length | alamofire/Tests/RequestInterceptorTests.swift:241 | tp | the type body is longer than 300 lines
-ward:swift/type-body-length | alamofire/Source/Core/DataRequest.swift:28 | tp | the type body is longer than 300 lines
-ward:swift/type-name | sample-food-truck/App/Store/SocialFeedPlusSettings.swift:139 | tp | the type name has an underscore
-ward:swift/type-name | alamofire/Source/Features/URLEncodedFormEncoder.swift:481 | tp | the type name starts with an underscore
-ward:swift/type-name | sample-food-truck/App/Account/AccountView.swift:115 | tp | the type name has an underscore
-ward:swift/unneeded-synthesized-initializer | sample-food-truck/Widgets/SegmentedGauge.swift:34 | tp | the initializer assigns each parameter to the property of the same name; the type gets the same memberwise initializer
-ward:swift/unneeded-synthesized-initializer | alamofire/Source/Core/Instant.swift:37 | tp | the initializer assigns each parameter to the property of the same name; the type gets the same memberwise initializer
-ward:swift/unneeded-synthesized-initializer | alamofire/Tests/AuthenticationInterceptorTests.swift:40 | tp | the initializer assigns each parameter to the property of the same name; the type gets the same memberwise initializer
-ward:swift/unused-closure-parameter | sample-food-truck/App/Truck/SalesHistoryView.swift:50 | tp | the closure never uses the named parameter
-ward:swift/unused-closure-parameter | sample-food-truck/App/Donut/TopDonutSalesChart.swift:55 | tp | the closure never uses the named parameter
-ward:swift/unused-closure-parameter | sample-food-truck/App/Truck/Cards/TruckOrdersCard.swift:64 | tp | the closure never uses the named parameter
-ward:swift/unused-parameter | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:107 | tp | the body never uses the parameter
-ward:swift/unused-parameter | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:71 | tp | the body never uses the parameter
-ward:swift/unused-setter-value | alamofire/Source/Features/AlamofireExtended.swift:53 | tp | the setter body is empty
-ward:swift/unused-setter-value | alamofire/Source/Features/AlamofireExtended.swift:59 | tp | the setter body is empty
-ward:swift/variable-declaration-usage-distance | sample-food-truck/App/General/FlowLayout.swift:57 | tp | several statements stand between the declaration and the first use; the count was not recomputed by hand
-ward:swift/variable-declaration-usage-distance | alamofire/Source/Features/URLEncodedFormEncoder.swift:237 | tp | several statements stand between the declaration and the first use; the count was not recomputed by hand
-ward:swift/variable-declaration-usage-distance | alamofire/Tests/RedirectHandlerTests.swift:42 | tp | several statements stand between the declaration and the first use; the count was not recomputed by hand
-ward:swift/xctfail-message | alamofire/Tests/DownloadTests.swift:1076 | tp | XCTFail() without a message
-ward:swift/xctfail-message | alamofire/Tests/DownloadTests.swift:958 | tp | XCTFail() without a message
-ward:swift/xctfail-message | alamofire/Tests/ResponseTests.swift:585 | tp | XCTFail() without a message
-ward:swift/hard-coded-credential | alamofire/Tests/AuthenticationTests.swift:61 | tp | the second constant of a declaration of two is a password literal
-ward:swift/hard-coded-credential | alamofire/Tests/AuthenticationTests.swift:89 | tp | the second constant of a declaration of two is a password literal
-ward:swift/hard-coded-credential | alamofire/Tests/AuthenticationTests.swift:181 | tp | the second constant of a declaration of two is a password literal
-ward:swift/async-without-await | alamofire/Tests/ConcurrencyTests.swift:484 | tp | a local async function whose body never awaits
-ward:swift/async-without-await | alamofire/Tests/ConcurrencyTests.swift:510 | tp | a local async function whose body never awaits
-ward:swift/async-without-await | alamofire/Tests/ConcurrencyTests.swift:538 | tp | a local async function whose body never awaits
-ward:swift/async-without-await | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:117 | tp | a private async function whose body never awaits
-ward:swift/async-without-await | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:105 | tp | a public async function whose body never awaits
-ward:swift/async-without-await | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:137 | tp | a private async function whose body never awaits
-ward:swift/discouraged-optional-boolean | alamofire/Source/Core/DataRequest.swift:60 | tp | an optional Bool parameter
-ward:swift/discouraged-optional-boolean | alamofire/Source/Core/Session.swift:680 | tp | an optional Bool parameter
-ward:swift/discouraged-optional-boolean | sample-food-truck/App/City/CityView.swift:24 | tp | an optional Bool state property
-ward:swift/discouraged-optional-collection | alamofire/Example/Source/AppDelegate.swift:36 | un | the optional collection is the parameter type of a UIKit delegate method, which cannot change
-ward:swift/discouraged-optional-collection | alamofire/Tests/RequestTests.swift:1131 | tp | an optional array variable
-ward:swift/discouraged-optional-collection | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:76 | tp | an optional dictionary variable
-ward:swift/empty-string | alamofire/Tests/RequestTests.swift:1364 | tp | a comparison with an empty string literal
-ward:swift/fallthrough | sample-food-truck/FoodTruckKit/Sources/Store/StoreProductController.swift:60 | tp | a fallthrough statement
-ward:swift/fatal-error-message | sample-food-truck/App/Truck/SalesHistoryView.swift:97 | tp | fatalError without a message
-ward:swift/fatal-error-message | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:93 | tp | fatalError without a message
-ward:swift/fatal-error-message | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:98 | tp | fatalError without a message
-ward:swift/legacy-multiple | sample-food-truck/App/Truck/Cards/TruckOrdersCard.swift:125 | tp | a remainder compared with zero
-ward:swift/no-extension-access-modifier | sample-food-truck/App/General/FlowLayout.swift:116 | tp | an access modifier on an extension
-ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Topping.swift:10 | tp | an access modifier on an extension
-ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Truck.swift:15 | tp | an access modifier on an extension
-ward:swift/nslocalizedstring-require-bundle | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:28 | tp | NSLocalizedString without a bundle in a Swift package whose strings are not in the main bundle
-ward:swift/nslocalizedstring-require-bundle | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:31 | tp | NSLocalizedString without a bundle in a Swift package whose strings are not in the main bundle
-ward:swift/prefer-nimble | alamofire/Tests/AuthenticationInterceptorTests.swift:1003 | un | an XCTAssert call in a project that does not use Nimble, so whether a matcher is wanted is the project's choice
-ward:swift/prefer-nimble | alamofire/Tests/RequestTests.swift:1357 | un | an XCTAssert call in a project that does not use Nimble, so whether a matcher is wanted is the project's choice
-ward:swift/prefer-nimble | alamofire/Tests/WebSocketTests.swift:687 | un | an XCTAssert call in a project that does not use Nimble, so whether a matcher is wanted is the project's choice
-ward:swift/private-action | alamofire/Example/Source/DetailViewController.swift:74 | tp | an IBAction that is not private
-ward:swift/shorthand-optional-binding | sample-food-truck/App/City/CityView.swift:71 | tp | bindings that repeat the name, as in let willRainSoon = willRainSoon
-ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/Donut/Donut.swift:33 | tp | if let topping = topping
-ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/Store/StoreSubscriptionController.swift:103 | tp | if let groupID = groupID
-ward:swift/sorted-first-last | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:182 | tp | sorted(by:) followed by first
-ward:swift/unavailable-function | alamofire/Source/Core/Request.swift:700 | tp | a function whose body is only fatalError and that is not marked unavailable
-ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1479 | tp | a test function that is async throws and contains no try
-ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1495 | tp | a test function that is async throws and contains no try
-ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1515 | tp | a test function that is async throws and contains no try
-ward:swift/untyped-error-in-catch | sample-food-truck/App/Orders/OrderDetailView.swift:107 | tp | catch let error without a cast
-ward:swift/discouraged-none-name | alamofire/Tests/BaseTestCase.swift:32 | tp | an enum case declared with the name none
-ward:swift/private-swiftui-state | sample-food-truck/App/Navigation/DetailColumn.swift:22 | tp | a @State property that is not private
-ward:swift/anonymous-argument-in-multiline-closure | alamofire/Source/Core/DownloadRequest.swift:174 | tp | $0 in a closure of several lines
-ward:swift/anonymous-argument-in-multiline-closure | alamofire/Source/Core/DownloadRequest.swift:175 | tp | $0 in a closure of several lines
-ward:swift/anonymous-argument-in-multiline-closure | alamofire/Source/Core/SessionDelegate.swift:81 | tp | $0 in a closure of several lines
-ward:swift/explicit-acl | alamofire/Example/Source/AppDelegate.swift:28 | tp | a class without an access modifier
-ward:swift/explicit-acl | alamofire/Example/Source/AppDelegate.swift:31 | tp | a property without an access modifier
-ward:swift/explicit-acl | alamofire/Example/Source/AppDelegate.swift:35 | tp | a method without an access modifier
-ward:swift/explicit-type-interface | alamofire/Example/Source/AppDelegate.swift:37 | tp | a local constant without a type annotation
-ward:swift/explicit-type-interface | alamofire/Example/Source/AppDelegate.swift:38 | tp | a local constant without a type annotation
-ward:swift/explicit-type-interface | alamofire/Example/Source/DetailViewController.swift:121 | tp | a local constant without a type annotation
-ward:swift/implicit-return | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:178 | tp | a getter of one expression that writes return
-ward:swift/implicit-return | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:182 | tp | a getter of one expression that writes return
-ward:swift/implicit-return | sample-food-truck/FoodTruckKit/Sources/Store/Subscription.swift:52 | tp | a getter of one expression that writes return
-ward:swift/let-var-whitespace | sample-food-truck/App/Donut/DonutGalleryGrid.swift:18 | un | the property follows an #if block that holds only another property; whether SwiftLint separates them was not checked
-ward:swift/let-var-whitespace | sample-food-truck/App/Donut/TopFiveDonutsChart.swift:33 | tp | a property right after the closing brace of a nested type
-ward:swift/let-var-whitespace | sample-food-truck/App/Donut/TopFiveDonutsView.swift:56 | tp | a property right after the closing brace of a nested type
-ward:swift/missing-docs | alamofire/Source/Core/ParameterEncoding.swift:333 | tp | a public property without a documentation comment
-ward:swift/missing-docs | alamofire/Source/Core/WebSocketRequest.swift:517 | tp | a public method without a documentation comment
-ward:swift/missing-docs | alamofire/Source/Extensions/URLRequest+Alamofire.swift:34 | tp | a public method without a documentation comment
-ward:swift/no-magic-numbers | alamofire/Example/Source/DetailViewController.swift:182 | tp | a literal 2 as the number of sections
-ward:swift/no-magic-numbers | alamofire/Example/Source/DetailViewController.swift:201 | tp | a literal 300 as a row height
-ward:swift/no-magic-numbers | alamofire/Example/Source/MasterViewController.swift:88 | tp | a literal 3 compared with a section index
-ward:swift/sorted-enum-cases | alamofire/Example/Source/DetailViewController.swift:30 | tp | headers comes before body
-ward:swift/sorted-enum-cases | alamofire/Source/Core/AFError.swift:102 | tp | the cases of the enum are not in alphabetical order, customValidationFailed comes later
-ward:swift/sorted-enum-cases | alamofire/Source/Core/AFError.swift:104 | tp | the cases of the enum are not in alphabetical order, customValidationFailed comes later
-ward:swift/switch-case-on-newline | alamofire/Source/Core/DownloadRequest.swift:188 | tp | the statement starts on the line of the case
-ward:swift/switch-case-on-newline | alamofire/Source/Core/DownloadRequest.swift:189 | tp | the statement starts on the line of the case
-ward:swift/switch-case-on-newline | alamofire/Source/Core/ParameterEncoder.swift:133 | tp | the statement starts on the line of the case
-ward:swift/type-contents-order | alamofire/Example/Source/DetailViewController.swift:33 | tp | an instance property before the type property numberFormatter
-ward:swift/type-contents-order | alamofire/Example/Source/DetailViewController.swift:49 | tp | an instance property before the type property numberFormatter
-ward:swift/type-contents-order | alamofire/Example/Source/DetailViewController.swift:50 | tp | an instance property before the type property numberFormatter
+# A rule with at most 20 findings has every finding here; a rule with more has a sample of 20 drawn with a fixed seed
+# (tests/support/precision.rs of ward-analysis-engine), so the same 20 on every run. A security rule is labelled in full.
+# For a rule about a convention (a name pattern, a length, a documentation tag) tp means that the code breaks the
+# convention as the rule states it; where the default convention is not the one of Swift the label is fp and the reason says so.
+ward:swift/accessibility-trait-for-button | sample-food-truck/App/Orders/OrderCompleteView.swift:30 | tp | a tap gesture on a view stands in for a button and carries no button trait
+ward:swift/accessibility-trait-for-button | sample-food-truck/App/Store/SubscriptionStoreView.swift:239 | tp | a tap gesture on a view stands in for a button and carries no button trait
+ward:swift/accessibility-trait-for-button | sample-food-truck/App/Store/UnlockFeatureView.swift:42 | tp | a tap gesture on a view stands in for a button and carries no button trait
+ward:swift/accessibility-trait-for-button | sample-food-truck/FoodTruckKit/Sources/Donut/DonutBoxView.swift:64 | tp | a tap gesture on a view stands in for a button and carries no button trait
+ward:swift/annotation-location | alamofire/Source/Core/Session.swift:572 | tp | the attributes share the line with the function declaration, so the declaration is not placed on its own line
+ward:swift/annotation-location | alamofire/Tests/ConcurrencyTests.swift:484 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | alamofire/Tests/ConcurrencyTests.swift:538 | tp | the attributes share the line with the function declaration, so the declaration is not placed on its own line
+ward:swift/annotation-location | alamofire/Tests/ConcurrencyTests.swift:794 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | alamofire/Tests/WebSocketTests.swift:11 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/App/Donut/DonutGalleryGrid.swift:16 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/App/Donut/DonutGalleryGrid.swift:18 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/App/Navigation/ContentView.swift:27 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/App/Orders/OrderCompleteView.swift:13 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/App/Orders/OrdersView.swift:20 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/App/Store/SocialFeedPlusSettings.swift:14 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/App/Store/SocialFeedPlusSettings.swift:16 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/App/Store/SubscriptionStoreView.swift:16 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/App/Store/SubscriptionStoreView.swift:315 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/App/Truck/SocialFeedView.swift:78 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/FoodTruckKit/Sources/Donut/DonutRenderer.swift:20 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/Widgets/OrdersWidget.swift:73 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/Widgets/SegmentedGauge.swift:89 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/Widgets/TruckActivityWidget.swift:54 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/annotation-location | sample-food-truck/Widgets/TruckActivityWidget.swift:84 | tp | an attribute with arguments, or a second attribute, shares the line of the declaration
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Source/Core/DownloadRequest.swift:174 | tp | the closure spans several lines and still reads its argument as a numbered shorthand
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Source/Features/EventMonitor.swift:360 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Source/Features/EventMonitor.swift:518 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Tests/AuthenticationInterceptorTests.swift:1037 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Tests/AuthenticationInterceptorTests.swift:759 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Tests/AuthenticationInterceptorTests.swift:902 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Tests/ProtectedTests.swift:225 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Tests/RequestTests.swift:1063 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Tests/RequestTests.swift:1183 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Tests/RequestTests.swift:1236 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Tests/RequestTests.swift:1350 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Tests/SessionTests.swift:1046 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Tests/SessionTests.swift:1159 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Tests/SessionTests.swift:1318 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Tests/SessionTests.swift:1614 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | alamofire/Tests/UploadTests.swift:807 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:37 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:153 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:155 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/anonymous-argument-in-multiline-closure | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:85 | tp | a closure that spans several lines refers to its argument as $0
+ward:swift/async-without-await | alamofire/Tests/ConcurrencyTests.swift:484 | tp | the function is marked async but nothing in its body awaits
+ward:swift/async-without-await | alamofire/Tests/ConcurrencyTests.swift:510 | tp | the function is marked async but nothing in its body awaits
+ward:swift/async-without-await | alamofire/Tests/ConcurrencyTests.swift:538 | tp | the function is marked async but nothing in its body awaits
+ward:swift/async-without-await | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:105 | tp | the function is marked async but nothing in its body awaits
+ward:swift/async-without-await | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:117 | tp | the function is marked async but nothing in its body awaits
+ward:swift/async-without-await | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:137 | tp | the function is marked async but nothing in its body awaits
+ward:swift/avoid-inline-conditionals | alamofire/Source/Core/ParameterEncoder.swift:179 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | alamofire/Source/Core/Request.swift:619 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | alamofire/Source/Core/SessionDelegate.swift:311 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | alamofire/Source/Features/MultipartFormData.swift:376 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | alamofire/Source/Features/NetworkReachabilityManager.swift:282 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | alamofire/Source/Features/ResponseSerialization.swift:94 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | alamofire/Source/Features/URLEncodedFormEncoder.swift:1094 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | alamofire/Source/Features/URLEncodedFormEncoder.swift:1104 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | alamofire/Source/Features/URLEncodedFormEncoder.swift:97 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | alamofire/Tests/RequestInterceptorTests.swift:736 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | alamofire/Tests/RetryPolicyTests.swift:305 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | sample-food-truck/App/City/CityView.swift:138 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | sample-food-truck/App/Donut/DonutGalleryGrid.swift:44 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | sample-food-truck/App/Truck/SalesHistoryView.swift:36 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | sample-food-truck/App/Truck/SocialFeedPostView.swift:28 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | sample-food-truck/App/Truck/SocialFeedView.swift:97 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | sample-food-truck/FoodTruckKit/Sources/General/Interpolation.swift:66 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:40 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | sample-food-truck/Widgets/SegmentedGauge.swift:70 | tp | a ternary conditional expression is used inline
+ward:swift/avoid-inline-conditionals | sample-food-truck/Widgets/TruckActivityWidget.swift:99 | tp | a ternary conditional expression is used inline
+ward:swift/balanced-xctest-lifecycle | alamofire/Tests/BaseTestCase.swift:29 | tp | the test case sets up in one lifecycle method without the balancing teardown
+ward:swift/closure-body-length | alamofire/Source/Core/DownloadRequest.swift:267 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | alamofire/Source/Core/DownloadRequest.swift:376 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | alamofire/Source/Core/HTTPHeaders.swift:380 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | alamofire/Source/Core/HTTPHeaders.swift:389 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | alamofire/Source/Core/Request.swift:614 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | alamofire/Source/Features/AuthenticationInterceptor.swift:268 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | alamofire/Tests/SessionTests.swift:346 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | alamofire/Tests/SessionTests.swift:350 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | alamofire/Tests/WebSocketTests.swift:401 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | sample-food-truck/App/Account/AccountView.swift:23 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | sample-food-truck/App/Account/SignUpView.swift:35 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | sample-food-truck/App/Donut/DonutEditor.swift:110 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | sample-food-truck/App/Donut/DonutGallery.swift:100 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | sample-food-truck/App/General/WidthThresholdReader.swift:62 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | sample-food-truck/App/Orders/OrderCompleteView.swift:28 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | sample-food-truck/App/Orders/OrdersTable.swift:26 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | sample-food-truck/App/Store/SubscriptionStoreView.swift:35 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | sample-food-truck/App/Truck/SalesHistoryView.swift:26 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | sample-food-truck/FoodTruckKit/Sources/Brand/BrandHeader.swift:34 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-body-length | sample-food-truck/FoodTruckKit/Sources/Donut/DonutView.swift:22 | tp | the closure spans more lines than the limit of 30
+ward:swift/closure-parameter-position | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:85 | tp | the closure parameters sit on the line after the opening brace instead of next to it
+ward:swift/comma-inheritance | alamofire/Source/Core/UploadRequest.swift:177 | tp | the inherited types are joined with & where the rule wants commas
+ward:swift/comma-inheritance | alamofire/Source/Features/AuthenticationInterceptor.swift:49 | tp | the inherited types are joined with & where the rule wants commas
+ward:swift/comma-inheritance | alamofire/Source/Features/ResponseSerialization.swift:64 | tp | the inherited types are joined with & where the rule wants commas
+ward:swift/comment-spacing | sample-food-truck/App/Orders/OrdersTable.swift:115 | tp | the commented-out line has no space after the comment slashes
+ward:swift/comment-spacing | sample-food-truck/App/Orders/OrdersTable.swift:119 | tp | the commented-out line has no space after the comment slashes
+ward:swift/complexity | alamofire/Source/Core/Request.swift:1179 | tp | the function has more branches than the limit allows
+ward:swift/complexity | alamofire/Source/Features/URLEncodedFormEncoder.swift:581 | tp | the function has more branches than the limit allows
+ward:swift/conditional-returns-on-newline | alamofire/Source/Core/AFError.swift:317 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Source/Core/AFError.swift:333 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Source/Core/AFError.swift:424 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Source/Core/AFError.swift:430 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Source/Core/Request.swift:576 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Source/Core/Session.swift:1266 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Source/Core/Session.swift:1280 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Source/Extensions/Result+Alamofire.swift:52 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Source/Features/NetworkReachabilityManager.swift:246 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Source/Features/OfflineRetrier.swift:133 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Source/Features/URLEncodedFormEncoder.swift:992 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Tests/AFError+AlamofireTests.swift:233 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Tests/AFError+AlamofireTests.swift:272 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Tests/AFError+AlamofireTests.swift:282 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Tests/AFError+AlamofireTests.swift:356 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Tests/AFError+AlamofireTests.swift:386 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Tests/AFError+AlamofireTests.swift:399 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Tests/DownloadTests.swift:539 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Tests/DownloadTests.swift:644 | tp | the condition and its return share one line
+ward:swift/conditional-returns-on-newline | alamofire/Tests/ValidationTests.swift:772 | tp | the condition and its return share one line
+ward:swift/cookie-missing-same-site | alamofire/Tests/RequestTests.swift:1261 | tp | the cookie properties set no SameSite attribute
+ward:swift/cookie-missing-same-site | alamofire/Tests/RequestTests.swift:1289 | tp | the cookie properties set no SameSite attribute
+ward:swift/cookie-missing-secure | alamofire/Tests/RequestTests.swift:1261 | tp | the cookie properties set no Secure attribute
+ward:swift/cookie-missing-secure | alamofire/Tests/RequestTests.swift:1289 | tp | the cookie properties set no Secure attribute
+ward:swift/custom-import-order | sample-food-truck/App/Account/SignUpView.swift:10 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/App/City/CityView.swift:11 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/App/City/RecommendedParkingSpotCard.swift:9 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/App/Donut/DonutGallery.swift:9 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/App/Donut/ShowTopDonutsIntentView.swift:9 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/App/Donut/TopDonutSalesChart.swift:9 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/App/Donut/TopFiveDonutsView.swift:10 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/App/Orders/OrderDetailView.swift:9 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/App/Orders/OrdersTable.swift:9 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/App/Store/RefundView.swift:10 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/App/Store/RefundView.swift:9 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/App/Store/SocialFeedPlusSettings.swift:10 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/App/Store/StoreSupportView.swift:10 | tp | the imports are not in alphabetical order
+ward:swift/custom-import-order | sample-food-truck/App/Store/SubscriptionStoreView.swift:9 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/App/Truck/Cards/TruckOrdersCard.swift:9 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:11 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:12 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:9 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/FoodTruckKit/Sources/Store/StoreProductController.swift:10 | tp | the import comes after one that sorts later by name
+ward:swift/custom-import-order | sample-food-truck/Widgets/OrdersWidget.swift:10 | tp | the import comes after one that sorts later by name
+ward:swift/direct-return | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:151 | tp | a local is assigned and returned on the next statement
+ward:swift/discouraged-none-name | alamofire/Tests/BaseTestCase.swift:32 | tp | an enum case is named none, which reads as an absent optional
+ward:swift/discouraged-optional-boolean | alamofire/Source/Core/DataRequest.swift:60 | tp | the value is an optional Bool, which has three states
+ward:swift/discouraged-optional-boolean | alamofire/Source/Core/DataStreamRequest.swift:132 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Source/Core/DownloadRequest.swift:155 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Source/Core/Request.swift:281 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Source/Core/Request.swift:86 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Source/Core/Session.swift:1114 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Source/Core/Session.swift:1130 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Source/Core/Session.swift:474 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Source/Core/Session.swift:526 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Source/Core/Session.swift:655 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Source/Core/Session.swift:717 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Source/Core/Session.swift:784 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Source/Features/ResponseSerialization.swift:136 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Source/Features/URLEncodedFormEncoder.swift:694 | fp | the signature is fixed by the standard encoding container protocol
+ward:swift/discouraged-optional-boolean | alamofire/Tests/TestHelpers.swift:378 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Tests/TestHelpers.swift:398 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Tests/TestHelpers.swift:412 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Tests/TestHelpers.swift:443 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Tests/TestHelpers.swift:459 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-boolean | alamofire/Tests/TestHelpers.swift:471 | tp | a Bool is declared optional
+ward:swift/discouraged-optional-collection | alamofire/Example/Source/AppDelegate.swift:36 | tp | the value is an optional collection where an empty collection would do
+ward:swift/discouraged-optional-collection | alamofire/Source/Core/AFError.swift:423 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | alamofire/Source/Core/AFError.swift:532 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | alamofire/Source/Features/URLEncodedFormEncoder.swift:554 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | alamofire/Tests/RequestTests.swift:1059 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | alamofire/Tests/RequestTests.swift:1082 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | alamofire/Tests/RequestTests.swift:1105 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | alamofire/Tests/RequestTests.swift:1106 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | alamofire/Tests/RequestTests.swift:1130 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | alamofire/Tests/RequestTests.swift:1131 | tp | the value is an optional collection where an empty collection would do
+ward:swift/discouraged-optional-collection | alamofire/Tests/RequestTests.swift:1178 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | alamofire/Tests/RequestTests.swift:1206 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | alamofire/Tests/RequestTests.swift:1228 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | alamofire/Tests/RequestTests.swift:1267 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | alamofire/Tests/RequestTests.swift:1295 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | alamofire/Tests/RequestTests.swift:1317 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | alamofire/Tests/TestHelpers.swift:499 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:112 | tp | a collection is declared optional where an empty one would do
+ward:swift/discouraged-optional-collection | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:76 | tp | the value is an optional collection where an empty collection would do
+ward:swift/empty-enum-arguments | alamofire/Source/Core/AFError.swift:592 | tp | the pattern lists a placeholder for the associated value that can be left out
+ward:swift/empty-enum-arguments | alamofire/Source/Core/AFError.swift:593 | tp | the pattern lists a placeholder for the associated value that can be left out
+ward:swift/empty-enum-arguments | alamofire/Source/Core/AFError.swift:594 | tp | the pattern lists a placeholder for the associated value that can be left out
+ward:swift/empty-enum-arguments | alamofire/Source/Core/AFError.swift:595 | tp | an enum case pattern lists an ignored associated value that can be left out
+ward:swift/empty-string | alamofire/Tests/RequestTests.swift:1364 | tp | the comparison uses an empty string literal instead of an emptiness check
+ward:swift/executable-statement-count | alamofire/Source/Core/Request.swift:1179 | tp | the function has more statements than the limit of 30
+ward:swift/executable-statement-count | alamofire/Tests/ConcurrencyTests.swift:705 | tp | the function has more statements than the limit of 30
+ward:swift/executable-statement-count | alamofire/Tests/DataStreamTests.swift:1077 | tp | the function has more statements than the limit of 30
+ward:swift/executable-statement-count | alamofire/Tests/DataStreamTests.swift:1271 | tp | the function has more statements than the limit of 30
+ward:swift/executable-statement-count | alamofire/Tests/DownloadTests.swift:418 | tp | the function has more statements than the limit of 30
+ward:swift/executable-statement-count | alamofire/Tests/DownloadTests.swift:473 | tp | the function has more statements than the limit of 30
+ward:swift/executable-statement-count | alamofire/Tests/UploadTests.swift:864 | tp | the function has more statements than the limit of 30
+ward:swift/executable-statement-count | alamofire/Tests/WebSocketTests.swift:565 | tp | the function has more statements than the limit of 30
+ward:swift/executable-statement-count | sample-food-truck/Widgets/SegmentedGauge.swift:106 | tp | the function has more statements than the limit of 30
+ward:swift/explicit-acl | alamofire/Source/Features/Validation.swift:36 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/CacheTests.swift:237 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/CombineTests.swift:510 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/DownloadTests.swift:563 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/FileManager+AlamofireTests.swift:56 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/NetworkReachabilityManagerTests.swift:156 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/ParameterEncodingTests.swift:395 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/RequestTests.swift:475 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/ResponseSerializationTests.swift:588 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/ResponseSerializationTests.swift:750 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/ResponseSerializationTests.swift:78 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/RetryPolicyTests.swift:429 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/ServerTrustEvaluatorTests.swift:407 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/ServerTrustEvaluatorTests.swift:493 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/ServerTrustEvaluatorTests.swift:528 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/SessionTests.swift:496 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | alamofire/Tests/URLProtocolTests.swift:33 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | sample-food-truck/App/City/CityView.swift:43 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | sample-food-truck/App/Truck/SalesHistoryView.swift:129 | tp | a member is declared with no access modifier
+ward:swift/explicit-acl | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:150 | tp | a member is declared with no access modifier
+ward:swift/explicit-type-interface | alamofire/Source/Core/SessionDelegate.swift:381 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/AuthenticationInterceptorTests.swift:268 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/AuthenticationInterceptorTests.swift:977 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/ConcurrencyTests.swift:115 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/ConcurrencyTests.swift:323 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/DownloadTests.swift:487 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/DownloadTests.swift:506 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/ParameterEncoderTests.swift:1192 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/ParameterEncoderTests.swift:656 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/RequestTests.swift:1498 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/ResponseSerializationTests.swift:275 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/ResponseSerializationTests.swift:419 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/ServerTrustEvaluatorTests.swift:1286 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/ServerTrustEvaluatorTests.swift:1368 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/SessionTests.swift:1207 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/SessionTests.swift:1628 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/SessionTests.swift:299 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/SessionTests.swift:641 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | alamofire/Tests/ValidationTests.swift:750 | tp | a local or property is declared with an inferred type
+ward:swift/explicit-type-interface | sample-food-truck/FoodTruckKit/Sources/Order/OrderSummary.swift:33 | tp | a local or property is declared with an inferred type
+ward:swift/fallthrough | sample-food-truck/FoodTruckKit/Sources/Store/StoreProductController.swift:60 | tp | the case falls through to the next one
+ward:swift/fatal-error-message | sample-food-truck/App/Truck/SalesHistoryView.swift:97 | tp | fatalError is called without a message
+ward:swift/fatal-error-message | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:93 | tp | fatalError is called without a message
+ward:swift/fatal-error-message | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:98 | tp | fatalError is called without a message
+ward:swift/file-length | alamofire/Source/Core/DataStreamRequest.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Source/Core/DownloadRequest.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Source/Core/Request.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Source/Core/WebSocketRequest.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Source/Features/Combine.swift:25 | tp | the file is longer than the limit of 500 lines
+ward:swift/file-length | alamofire/Source/Features/ResponseSerialization.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Source/Features/ServerTrustEvaluation.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Tests/AuthenticationInterceptorTests.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Tests/CombineTests.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Tests/DataStreamTests.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Tests/DownloadTests.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Tests/MultipartFormDataTests.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Tests/ParameterEncoderTests.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Tests/RequestInterceptorTests.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Tests/ResponseSerializationTests.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Tests/ResponseTests.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Tests/ServerTrustEvaluatorTests.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Tests/SessionTests.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Tests/TestHelpers.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/file-length | alamofire/Tests/UploadTests.swift:25 | tp | the file has more lines than the limit of 500
+ward:swift/for-where | alamofire/Source/Features/ServerTrustEvaluation.swift:361 | tp | the loop body is a single if and could use a where clause
+ward:swift/for-where | sample-food-truck/App/Orders/OrderDetailView.swift:116 | tp | the loop body is a single if and could use a where clause
+ward:swift/force-cast | alamofire/Example/Source/AppDelegate.swift:37 | tp | the code forces a cast with as!
+ward:swift/force-cast | alamofire/Example/Source/AppDelegate.swift:38 | tp | the code forces a cast with as!
+ward:swift/force-cast | alamofire/Tests/RetryPolicyTests.swift:149 | tp | a forced cast with as!
+ward:swift/force-cast | alamofire/Tests/URLProtocolTests.swift:88 | tp | the code forces a cast with as!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:200 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:256 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:286 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:302 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:337 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:359 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:396 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:527 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:568 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:574 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:636 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:666 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:681 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:685 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:720 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:726 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:745 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/MultipartFormDataTests.swift:788 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/RequestTests.swift:240 | tp | a forced try with try!
+ward:swift/force-try | alamofire/Tests/TestHelpers.swift:302 | tp | a forced try with try!
+ward:swift/force-unwrapping | alamofire/Example/Source/AppDelegate.swift:37 | tp | a force unwrap with !
+ward:swift/force-unwrapping | alamofire/Example/Source/DetailViewController.swift:159 | tp | a force unwrap with !
+ward:swift/force-unwrapping | alamofire/Example/Source/DetailViewController.swift:161 | tp | a force unwrap with !
+ward:swift/force-unwrapping | alamofire/Example/Source/DetailViewController.swift:190 | tp | a force unwrap with !
+ward:swift/force-unwrapping | alamofire/Example/Source/MasterViewController.swift:56 | tp | a force unwrap with !
+ward:swift/force-unwrapping | alamofire/Source/Features/ResponseSerialization.swift:157 | tp | a force unwrap with !
+ward:swift/force-unwrapping | alamofire/Source/Features/ResponseSerialization.swift:487 | tp | a force unwrap with !
+ward:swift/force-unwrapping | alamofire/Tests/MultipartFormDataTests.swift:257 | tp | a force unwrap with !
+ward:swift/force-unwrapping | alamofire/Tests/MultipartFormDataTests.swift:360 | tp | a force unwrap with !
+ward:swift/force-unwrapping | alamofire/Tests/MultipartFormDataTests.swift:803 | tp | a force unwrap with !
+ward:swift/force-unwrapping | alamofire/Tests/ParameterEncoderTests.swift:164 | tp | a force unwrap with !
+ward:swift/force-unwrapping | alamofire/Tests/ParameterEncoderTests.swift:177 | tp | a force unwrap with !
+ward:swift/force-unwrapping | alamofire/Tests/ParameterEncodingTests.swift:75 | tp | a force unwrap with !
+ward:swift/force-unwrapping | alamofire/Tests/ResponseSerializationTests.swift:1410 | tp | a force unwrap with !
+ward:swift/force-unwrapping | alamofire/Tests/TLSEvaluationTests.swift:41 | tp | a force unwrap with !
+ward:swift/force-unwrapping | sample-food-truck/App/City/CityView.swift:111 | tp | a force unwrap with !
+ward:swift/force-unwrapping | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:182 | tp | a force unwrap with !
+ward:swift/force-unwrapping | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:203 | tp | a force unwrap with !
+ward:swift/force-unwrapping | sample-food-truck/App/Truck/SalesHistoryView.swift:120 | tp | a force unwrap with !
+ward:swift/force-unwrapping | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:80 | tp | a force unwrap with !
+ward:swift/function-length | alamofire/Source/Core/DataRequest.swift:243 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Source/Core/DownloadRequest.swift:372 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Source/Core/Request.swift:1179 | tp | the function body is longer than the limit
+ward:swift/function-length | alamofire/Source/Features/MultipartFormData.swift:198 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Tests/AuthenticationInterceptorTests.swift:1268 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Tests/ConcurrencyTests.swift:705 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Tests/DataStreamTests.swift:1077 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Tests/DataStreamTests.swift:1161 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Tests/DataStreamTests.swift:1271 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Tests/DataStreamTests.swift:273 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Tests/DataStreamTests.swift:346 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Tests/DownloadTests.swift:671 | tp | the function body is longer than the limit
+ward:swift/function-length | alamofire/Tests/MultipartFormDataTests.swift:735 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Tests/SessionTests.swift:1963 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Tests/UploadTests.swift:214 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Tests/UploadTests.swift:719 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Tests/ValidationTests.swift:262 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Tests/WebSocketTests.swift:380 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | alamofire/Tests/WebSocketTests.swift:565 | tp | the function spans more lines than the limit of 60
+ward:swift/function-length | sample-food-truck/FoodTruckKit/Sources/Brand/BrandHeader.swift:99 | tp | the function body is longer than the limit
+ward:swift/google-right-curly | sample-food-truck/FoodTruckKit/Sources/Store/StoreActor.swift:84 | tp | the else does not follow the closing brace on the same line
+ward:swift/hard-coded-credential | alamofire/Tests/AuthenticationTests.swift:181 | tp | a literal user name and password are written in the code, here in a test
+ward:swift/hard-coded-credential | alamofire/Tests/AuthenticationTests.swift:61 | tp | a literal user name and password are written in the code, here in a test
+ward:swift/hard-coded-credential | alamofire/Tests/AuthenticationTests.swift:89 | tp | a literal user name and password are written in the code, here in a test
+ward:swift/hard-coded-credential | alamofire/Tests/DataStreamTests.swift:1239 | tp | a user name and password literal are declared together
+ward:swift/hard-coded-password | alamofire/Tests/AuthenticationTests.swift:161 | tp | a password literal is passed to an authentication call
+ward:swift/hard-coded-password | alamofire/Tests/AuthenticationTests.swift:41 | tp | a password literal is passed to an authentication call
+ward:swift/hard-coded-password | alamofire/Tests/SessionTests.swift:150 | tp | a password literal is passed to an authentication call
+ward:swift/hard-coded-secret | alamofire/Tests/AuthenticationInterceptorTests.swift:1151 | tp | an access token literal is built into a credential
+ward:swift/hard-coded-secret | alamofire/Tests/AuthenticationInterceptorTests.swift:1206 | tp | an access token literal is built into a credential
+ward:swift/hard-coded-secret | alamofire/Tests/AuthenticationInterceptorTests.swift:515 | tp | an access token literal is built into a credential
+ward:swift/hard-coded-secret | alamofire/Tests/AuthenticationInterceptorTests.swift:551 | tp | an access token literal is built into a credential
+ward:swift/hard-coded-secret | alamofire/Tests/AuthenticationInterceptorTests.swift:935 | tp | an access token literal is built into a credential
+ward:swift/hard-coded-secret | alamofire/Tests/AuthenticationInterceptorTests.swift:975 | tp | an access token literal is built into a credential
+ward:swift/hidden-field | alamofire/Source/Core/AFError.swift:498 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Source/Core/AFError.swift:621 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Source/Core/ParameterEncoder.swift:59 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Source/Core/Request.swift:434 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Source/Core/Request.swift:479 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Source/Core/Request.swift:520 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Source/Core/Request.swift:700 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Source/Core/Session.swift:219 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Source/Core/Session.swift:473 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Source/Core/Session.swift:574 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Source/Core/WebSocketRequest.swift:98 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Source/Features/AuthenticationInterceptor.swift:339 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Source/Features/Combine.swift:107 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Source/Features/Combine.swift:327 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Source/Features/RequestInterceptor.swift:267 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | alamofire/Tests/TestHelpers.swift:204 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | sample-food-truck/App/Orders/OrderCompleteView.swift:97 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | sample-food-truck/App/Orders/OrderCompleteView.swift:98 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | sample-food-truck/FoodTruckKit/Sources/Store/StoreMessagesManager.swift:54 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hidden-field | sample-food-truck/FoodTruckKit/Sources/Store/StoreProductController.swift:28 | tp | a local or parameter has the name of a property of the enclosing type
+ward:swift/hostname-verification-disabled | alamofire/Source/Features/ServerTrustEvaluation.swift:649 | tp | the SSL policy is created with no host name, so the host name is not checked
+ward:swift/implicit-return | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:178 | tp | the single expression is returned with an explicit return
+ward:swift/implicit-return | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:182 | tp | the single expression is returned with an explicit return
+ward:swift/implicit-return | sample-food-truck/FoodTruckKit/Sources/Store/Subscription.swift:52 | tp | the single expression is returned with an explicit return
+ward:swift/implicitly-unwrapped-optional | alamofire/Example/Source/MasterViewController.swift:31 | fp | an interface outlet is the accepted use of an implicitly unwrapped optional
+ward:swift/implicitly-unwrapped-optional | alamofire/Example/Source/MasterViewController.swift:35 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/CacheTests.swift:57 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/CacheTests.swift:58 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/ConcurrencyTests.swift:720 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/ConcurrencyTests.swift:721 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/RequestInterceptorTests.swift:307 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/RequestInterceptorTests.swift:326 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/RequestInterceptorTests.swift:346 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/RequestInterceptorTests.swift:367 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/RequestInterceptorTests.swift:410 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/RequestInterceptorTests.swift:428 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/RequestInterceptorTests.swift:447 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/RequestInterceptorTests.swift:491 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/RequestInterceptorTests.swift:513 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/RequestInterceptorTests.swift:536 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/RequestInterceptorTests.swift:98 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/TLSEvaluationTests.swift:54 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/implicitly-unwrapped-optional | alamofire/Tests/URLProtocolTests.swift:124 | tp | a variable is declared with an implicitly unwrapped optional type
+ward:swift/inclusive-language | alamofire/Example/Source/MasterViewController.swift:2 | tp | the name uses the word master
+ward:swift/inclusive-language | alamofire/Example/Source/MasterViewController.swift:28 | tp | the name uses the word master
+ward:swift/javadoc-method | alamofire/Source/Core/AFError.swift:239 | tp | the documentation of the function lacks a tag its signature needs
+ward:swift/javadoc-method | alamofire/Source/Core/DownloadRequest.swift:238 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Core/HTTPHeaders.swift:338 | tp | the documentation of the function lacks a tag its signature needs
+ward:swift/javadoc-method | alamofire/Source/Core/Protected.swift:113 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Core/Protected.swift:38 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Core/Protected.swift:46 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Core/Response.swift:162 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Core/Response.swift:202 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Core/Response.swift:344 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Core/SessionDelegate.swift:48 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Core/URLConvertible+URLRequestConvertible.swift:84 | tp | the documentation of the function lacks a tag its signature needs
+ward:swift/javadoc-method | alamofire/Source/Extensions/Result+Alamofire.swift:108 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Extensions/Result+Alamofire.swift:82 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Features/Concurrency.swift:868 | tp | the documentation of the function lacks a tag its signature needs
+ward:swift/javadoc-method | alamofire/Source/Features/OfflineRetrier.swift:211 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Features/OfflineRetrier.swift:228 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Features/ServerTrustEvaluation.swift:422 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Features/ServerTrustEvaluation.swift:91 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Features/Validation.swift:173 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/javadoc-method | alamofire/Source/Features/Validation.swift:223 | tp | the documentation has no tag for a parameter, the result or the thrown error
+ward:swift/lambda-body-length | alamofire/Source/Core/DataRequest.swift:247 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | alamofire/Source/Core/DataRequest.swift:99 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | alamofire/Source/Core/DataStreamRequest.swift:303 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | alamofire/Source/Core/DownloadRequest.swift:376 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | alamofire/Tests/CombineTests.swift:1327 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | alamofire/Tests/LeaksTests.swift:73 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | alamofire/Tests/ProtectedTests.swift:184 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | alamofire/Tests/SessionTests.swift:350 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | alamofire/Tests/URLProtocolTests.swift:131 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | sample-food-truck/App/Account/SignUpView.swift:50 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | sample-food-truck/App/City/CityView.swift:55 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | sample-food-truck/App/Donut/DonutGallery.swift:100 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | sample-food-truck/App/Donut/DonutGalleryGrid.swift:60 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | sample-food-truck/App/Store/SubscriptionStoreView.swift:240 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | sample-food-truck/App/Truck/Cards/TruckDonutsCard.swift:83 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | sample-food-truck/App/Truck/SocialFeedPostView.swift:18 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | sample-food-truck/App/Truck/SocialFeedPostView.swift:32 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | sample-food-truck/App/Truck/SocialFeedView.swift:29 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | sample-food-truck/App/Truck/TruckView.swift:56 | tp | the closure spans more lines than the limit of 10
+ward:swift/lambda-body-length | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:78 | tp | the closure spans more lines than the limit of 10
+ward:swift/large-tuple | alamofire/Source/Core/SessionDelegate.swift:93 | tp | the tuple has more members than the limit
+ward:swift/large-tuple | alamofire/Source/Core/WebSocketRequest.swift:134 | tp | the tuple has more members than the limit
+ward:swift/large-tuple | alamofire/Tests/ConcurrencyTests.swift:852 | tp | a tuple with more than two members
+ward:swift/large-tuple | sample-food-truck/Widgets/SegmentedGauge.swift:162 | tp | the tuple has more members than the limit
+ward:swift/legacy-multiple | sample-food-truck/App/Truck/Cards/TruckOrdersCard.swift:125 | tp | a remainder test is used where isMultiple(of:) states the intent
+ward:swift/legacy-objc-type | alamofire/Example/Source/DetailViewController.swift:209 | tp | a Foundation reference type (NSNumber, NSString, NSData ...) is named
+ward:swift/legacy-objc-type | alamofire/Source/Core/ParameterEncoding.swift:207 | tp | a Foundation reference type (NSNumber, NSString, NSData ...) is named
+ward:swift/legacy-objc-type | alamofire/Source/Core/ParameterEncoding.swift:343 | tp | a Foundation reference type (NSNumber, NSString, NSData ...) is named
+ward:swift/legacy-objc-type | alamofire/Source/Features/MultipartFormData.swift:246 | tp | a Foundation reference type (NSNumber, NSString, NSData ...) is named
+ward:swift/legacy-objc-type | alamofire/Source/Features/RequestCompression.swift:109 | tp | a Foundation reference type (NSNumber, NSString, NSData ...) is named
+ward:swift/legacy-objc-type | alamofire/Tests/CacheTests.swift:74 | tp | a Foundation reference type (NSNumber, NSString, NSData ...) is named
+ward:swift/legacy-objc-type | alamofire/Tests/CachedResponseHandlerTests.swift:209 | tp | a Foundation reference type (NSNumber, NSString, NSData ...) is named
+ward:swift/legacy-objc-type | alamofire/Tests/MultipartFormDataTests.swift:846 | tp | a Foundation reference type (NSNumber, NSString, NSData ...) is named
+ward:swift/legacy-objc-type | alamofire/Tests/URLProtocolTests.swift:88 | tp | a Foundation reference type (NSNumber, NSString, NSData ...) is named
+ward:swift/legacy-random | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:143 | tp | a C random function is used where the Swift random API exists
+ward:swift/let-var-whitespace | sample-food-truck/App/Donut/DonutGalleryGrid.swift:18 | tp | the declaration touches the statement beside it without a blank line
+ward:swift/let-var-whitespace | sample-food-truck/App/Donut/TopFiveDonutsChart.swift:33 | tp | the declaration touches the statement beside it without a blank line
+ward:swift/let-var-whitespace | sample-food-truck/App/Donut/TopFiveDonutsView.swift:56 | tp | the declaration touches the statement beside it without a blank line
+ward:swift/let-var-whitespace | sample-food-truck/App/General/WidthThresholdReader.swift:26 | tp | a let or var declaration touches the statement beside it with no blank line
+ward:swift/let-var-whitespace | sample-food-truck/App/Navigation/ContentView.swift:87 | tp | a let or var declaration touches the statement beside it with no blank line
+ward:swift/let-var-whitespace | sample-food-truck/App/Navigation/DetailColumn.swift:63 | tp | a let or var declaration touches the statement beside it with no blank line
+ward:swift/let-var-whitespace | sample-food-truck/App/Orders/OrderRow.swift:41 | tp | a let or var declaration touches the statement beside it with no blank line
+ward:swift/let-var-whitespace | sample-food-truck/App/Store/SocialFeedPlusSettings.swift:76 | tp | a let or var declaration touches the statement beside it with no blank line
+ward:swift/let-var-whitespace | sample-food-truck/App/Store/SubscriptionStoreView.swift:311 | tp | a let or var declaration touches the statement beside it with no blank line
+ward:swift/let-var-whitespace | sample-food-truck/App/Truck/SalesHistoryChart.swift:66 | tp | a let or var declaration touches the statement beside it with no blank line
+ward:swift/let-var-whitespace | sample-food-truck/App/Truck/TruckView.swift:121 | tp | a let or var declaration touches the statement beside it with no blank line
+ward:swift/line-length | alamofire/Source/Core/DataRequest.swift:363 | tp | the line is 109 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Core/DataStreamRequest.swift:32 | tp | the line is 120 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Core/DataStreamRequest.swift:539 | tp | the line is 102 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Core/DataStreamRequest.swift:581 | tp | the line is 111 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Core/DownloadRequest.swift:593 | tp | the line is 105 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Core/Session.swift:28 | tp | the line is 120 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Core/SessionDelegate.swift:310 | tp | the line is 113 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Features/Combine.swift:211 | tp | the line is 102 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Features/Combine.swift:562 | tp | the line is 118 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Features/Concurrency.swift:523 | tp | the line is 113 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Features/EventMonitor.swift:828 | tp | the line is 108 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Features/OfflineRetrier.swift:78 | tp | the line is 115 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Features/ResponseSerialization.swift:208 | tp | the line is 113 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Features/ResponseSerialization.swift:357 | tp | the line is 110 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Features/ResponseSerialization.swift:458 | tp | the line is 120 characters, over the limit of 100
+ward:swift/line-length | alamofire/Source/Features/ServerTrustEvaluation.swift:277 | tp | the line is 109 characters, over the limit of 100
+ward:swift/line-length | alamofire/Tests/ResponseSerializationTests.swift:312 | tp | the line is 117 characters, over the limit of 100
+ward:swift/line-length | alamofire/Tests/SessionTests.swift:491 | tp | the line is 120 characters, over the limit of 100
+ward:swift/line-length | alamofire/Tests/TLSEvaluationTests.swift:263 | tp | the line is 120 characters, over the limit of 100
+ward:swift/line-length | alamofire/Tests/TLSEvaluationTests.swift:355 | tp | the line is 154 characters, over the limit of 100
+ward:swift/local-final-variable-name | alamofire/Source/Features/NetworkReachabilityManager.swift:282 | tp | the local constant name does not match the lower camel case pattern of the rule
+ward:swift/local-final-variable-name | alamofire/Source/Features/NetworkReachabilityManager.swift:283 | tp | the local constant name does not match the lower camel case pattern of the rule
+ward:swift/local-final-variable-name | alamofire/Source/Features/NetworkReachabilityManager.swift:287 | tp | the local name does not follow the lowerCamelCase pattern of the rule
+ward:swift/local-final-variable-name | alamofire/Source/Features/NetworkReachabilityManager.swift:288 | tp | the local constant name does not match the lower camel case pattern of the rule
+ward:swift/local-final-variable-name | alamofire/Tests/ConcurrencyTests.swift:836 | tp | the local constant name does not match the lower camel case pattern of the rule
+ward:swift/local-final-variable-name | alamofire/Tests/ConcurrencyTests.swift:837 | tp | the local constant name does not match the lower camel case pattern of the rule
+ward:swift/local-final-variable-name | alamofire/Tests/ConcurrencyTests.swift:838 | tp | the local constant name does not match the lower camel case pattern of the rule
+ward:swift/local-final-variable-name | alamofire/Tests/ConcurrencyTests.swift:839 | tp | the local name does not follow the lowerCamelCase pattern of the rule
+ward:swift/local-final-variable-name | alamofire/Tests/ConcurrencyTests.swift:840 | tp | the local constant name does not match the lower camel case pattern of the rule
+ward:swift/local-final-variable-name | alamofire/Tests/ConcurrencyTests.swift:841 | tp | the local constant name does not match the lower camel case pattern of the rule
+ward:swift/local-final-variable-name | alamofire/Tests/WebSocketTests.swift:210 | fp | the name is a keyword quoted with backticks and is plain lower case
+ward:swift/local-final-variable-name | sample-food-truck/App/General/FlowLayout.swift:104 | tp | the local constant name does not match the lower camel case pattern of the rule
+ward:swift/local-final-variable-name | sample-food-truck/App/General/FlowLayout.swift:34 | tp | the local constant name does not match the lower camel case pattern of the rule
+ward:swift/local-final-variable-name | sample-food-truck/App/General/FlowLayout.swift:37 | tp | the local name does not follow the lowerCamelCase pattern of the rule
+ward:swift/local-final-variable-name | sample-food-truck/App/Truck/Cards/TruckOrdersCard.swift:125 | tp | the local constant name does not match the lower camel case pattern of the rule
+ward:swift/local-final-variable-name | sample-food-truck/App/Truck/Cards/TruckOrdersCard.swift:126 | tp | the local constant name does not match the lower camel case pattern of the rule
+ward:swift/magic-number | alamofire/Source/Features/MultipartFormData.swift:95 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/AuthenticationInterceptorTests.swift:917 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/DownloadTests.swift:681 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/OfflineRetrierTests.swift:145 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/OfflineRetrierTests.swift:190 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/ParameterEncoderTests.swift:695 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/ParameterEncoderTests.swift:707 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/RedirectHandlerTests.swift:86 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/RequestTests.swift:1071 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/RequestTests.swift:1245 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/RequestTests.swift:736 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/RetryPolicyTests.swift:274 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/RetryPolicyTests.swift:418 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/SessionTests.swift:1115 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/SessionTests.swift:1413 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | alamofire/Tests/UploadTests.swift:258 | fp | the literal 1.0 is the value 1, which the rule leaves alone
+ward:swift/magic-number | sample-food-truck/App/Store/UnlockFeatureView.swift:96 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Topping.swift:71 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | sample-food-truck/FoodTruckKit/Sources/Order/Order.swift:167 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/magic-number | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:33 | tp | a numeric literal other than -1, 0, 1 or 2 is used inline
+ward:swift/method-count | alamofire/Source/Core/Request.swift:29 | tp | the type declares more methods than the limit
+ward:swift/method-count | alamofire/Source/Core/Session.swift:30 | tp | the type declares more methods than the limit
+ward:swift/method-count | alamofire/Source/Features/EventMonitor.swift:225 | tp | the type declares more methods than the limit
+ward:swift/method-count | alamofire/Source/Features/EventMonitor.swift:315 | tp | the type declares more methods than the limit
+ward:swift/method-count | alamofire/Source/Features/EventMonitor.swift:591 | tp | the type declares more methods than the limit
+ward:swift/method-count | alamofire/Tests/AuthenticationInterceptorTests.swift:29 | tp | the type declares more methods than the limit
+ward:swift/method-count | alamofire/Tests/InspectorEventMonitor.swift:28 | tp | the type declares more methods than the limit
+ward:swift/method-count | alamofire/Tests/NSLoggingEventMonitor.swift:28 | tp | the type declares more methods than the limit
+ward:swift/method-count | alamofire/Tests/ParameterEncoderTests.swift:195 | tp | the type declares more methods than the limit
+ward:swift/method-count | alamofire/Tests/ParameterEncodingTests.swift:35 | tp | the type declares more methods than the limit
+ward:swift/method-count | alamofire/Tests/SessionTests.swift:29 | tp | the type declares more methods than the limit
+ward:swift/missing-docs | alamofire/Source/Features/EventMonitor.swift:240 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | alamofire/Source/Features/EventMonitor.swift:264 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | alamofire/Source/Features/EventMonitor.swift:269 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | alamofire/Source/Features/EventMonitor.swift:278 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/City/City.swift:18 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/Donut/Donut.swift:148 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/Donut/Donut.swift:95 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Dough.swift:55 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Topping.swift:133 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Topping.swift:155 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Topping.swift:62 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/General/Images.swift:15 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/General/TaskSeconds.swift:11 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/Order/OrderSummary.swift:32 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/Order/OrderSummary.swift:45 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/Store/StoreActor.swift:14 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/Store/StoreMessagesManager.swift:18 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/Store/StoreMessagesManager.swift:89 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/Store/Subscription.swift:40 | tp | a public declaration has no documentation comment
+ward:swift/missing-docs | sample-food-truck/FoodTruckKit/Sources/Truck.swift:10 | tp | a public declaration has no documentation comment
+ward:swift/missing-javadoc-type | alamofire/Tests/NSLoggingEventMonitor.swift:28 | tp | the public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:19 | tp | the public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Brand/BrandHeader.swift:10 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Brand/BrandHeader.swift:14 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/City/City.swift:11 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/City/ParkingSpot.swift:11 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Donut/DiagonalDonutStackLayout.swift:12 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Donut/DonutRenderer.swift:10 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Donut/DonutSales.swift:10 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Donut/DonutView.swift:12 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Donut/DonutView.swift:57 | tp | the public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Donut/FlavorProfile.swift:10 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Donut/FlavorProfile.swift:84 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:195 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Order/Order.swift:11 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Order/Order.swift:192 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Order/OrderSummary.swift:10 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Store/StoreMessagesManager.swift:72 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Store/Subscription.swift:40 | tp | a public type has no documentation comment
+ward:swift/missing-javadoc-type | sample-food-truck/FoodTruckKit/Sources/Truck.swift:10 | tp | a public type has no documentation comment
+ward:swift/modifier-order | alamofire/Source/Core/DownloadRequest.swift:227 | tp | the access level comes after another modifier
+ward:swift/modifier-order | alamofire/Source/Core/UploadRequest.swift:148 | tp | the access level comes after another modifier
+ward:swift/modifier-order | alamofire/Source/Core/WebSocketRequest.swift:256 | tp | an access modifier comes after another modifier
+ward:swift/modifier-order | sample-food-truck/FoodTruckKit/Sources/Donut/DonutRenderer.swift:11 | tp | the access level comes after another modifier
+ward:swift/multiline-call-arguments | alamofire/Tests/CombineTests.swift:1245 | tp | the arguments of a call that spans lines share lines unevenly
+ward:swift/multiline-call-arguments | alamofire/Tests/CombineTests.swift:244 | tp | the arguments of a call that spans lines share lines unevenly
+ward:swift/multiline-call-arguments | alamofire/Tests/CombineTests.swift:764 | tp | the arguments of a call that spans lines share lines unevenly
+ward:swift/multiline-call-arguments | alamofire/Tests/RequestTests.swift:1322 | tp | the arguments of a call that spans lines share lines unevenly
+ward:swift/multiline-call-arguments | alamofire/Tests/TestHelpers.swift:474 | tp | the arguments of a call that spans lines share lines unevenly
+ward:swift/multiline-call-arguments | sample-food-truck/App/Orders/OrderDetailView.swift:103 | tp | the arguments of a call that spans lines share lines unevenly
+ward:swift/multiline-call-arguments | sample-food-truck/App/Orders/OrderDetailView.swift:133 | tp | the arguments of a call that spans lines share lines unevenly
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/City/CityWeatherCard.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/Donut/DonutGallery.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/Donut/ShowTopDonutsIntent.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/Donut/ShowTopDonutsIntentView.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/Donut/TopFiveDonutsChart.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/Donut/TopFiveDonutsView.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/Navigation/Sidebar.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/Orders/OrderDetailView.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/Orders/OrdersTable.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/Truck/Cards/CardNavigationHeaderLabelStyle.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/App/Truck/Cards/TruckOrdersCard.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/FoodTruckKit/Sources/Donut/Donut.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/FoodTruckKit/Sources/Donut/FlavorProfile.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Dough.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Ingredient.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/FoodTruckKit/Sources/Store/StoreMessagesManager.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/FoodTruckKit/Sources/Store/StoreProductController.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/FoodTruckKit/Sources/Store/Subscription.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/FoodTruckKit/Sources/Truck.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiline-comment-leading-asterisk-presence | sample-food-truck/Widgets/DailyDonutWidget.swift:1 | tp | a block comment has lines that do not start with an asterisk
+ward:swift/multiple-closures-with-trailing-closure | alamofire/Tests/CombineTests.swift:1454 | tp | a call that passes two closures uses trailing closure syntax for the last one
+ward:swift/multiple-closures-with-trailing-closure | alamofire/Tests/CombineTests.swift:1482 | tp | a call passes one closure in parentheses and a second as the trailing closure
+ward:swift/multiple-closures-with-trailing-closure | alamofire/Tests/CombineTests.swift:453 | tp | a call passes one closure in parentheses and a second as the trailing closure
+ward:swift/multiple-closures-with-trailing-closure | alamofire/Tests/CombineTests.swift:481 | tp | a call passes one closure in parentheses and a second as the trailing closure
+ward:swift/multiple-string-literals | alamofire/Tests/AuthenticationInterceptorTests.swift:1151 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/CombineTests.swift:39 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/DataStreamTests.swift:39 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/DataStreamTests.swift:41 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/DownloadTests.swift:781 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/MultipartFormDataTests.swift:108 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/MultipartFormDataTests.swift:176 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/NetworkReachabilityManagerTests.swift:42 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/ParameterEncoderTests.swift:683 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/ProtectedTests.swift:32 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/RequestTests.swift:1681 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/RequestTests.swift:40 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/ServerTrustEvaluatorTests.swift:216 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/ServerTrustEvaluatorTests.swift:689 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/SessionTests.swift:1562 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/SessionTests.swift:1708 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/TLSEvaluationTests.swift:155 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/UploadTests.swift:35 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/UploadTests.swift:415 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-string-literals | alamofire/Tests/WebSocketTests.swift:19 | tp | the same string literal appears more than the allowed number of times in the file
+ward:swift/multiple-variable-declarations | alamofire/Tests/AuthenticationTests.swift:181 | tp | one statement declares two variables
+ward:swift/multiple-variable-declarations | alamofire/Tests/AuthenticationTests.swift:61 | tp | one statement declares two variables
+ward:swift/multiple-variable-declarations | alamofire/Tests/AuthenticationTests.swift:89 | tp | one statement declares two variables
+ward:swift/multiple-variable-declarations | alamofire/Tests/DataStreamTests.swift:1239 | tp | one statement declares several variables
+ward:swift/nested-if-depth | alamofire/Source/Features/URLEncodedFormEncoder.swift:610 | tp | if statements nest deeper than the limit
+ward:swift/nesting | alamofire/Source/Core/AFError.swift:140 | tp | a type is nested deeper than the limit
+ward:swift/nesting | alamofire/Source/Core/AFError.swift:86 | tp | a type is nested deeper than the limit
+ward:swift/nesting | alamofire/Source/Core/WebSocketRequest.swift:119 | tp | a type is nested deeper than the limit
+ward:swift/nesting | alamofire/Source/Core/WebSocketRequest.swift:44 | tp | the type is nested deeper than the rule allows
+ward:swift/nesting | alamofire/Source/Features/Concurrency.swift:942 | tp | a type is nested deeper than the limit
+ward:swift/nesting | alamofire/Source/Features/MultipartFormData.swift:53 | tp | a type is nested deeper than the limit
+ward:swift/nesting | alamofire/Source/Features/NetworkReachabilityManager.swift:62 | tp | a type is nested deeper than the limit
+ward:swift/nesting | alamofire/Tests/RequestInterceptorTests.swift:645 | tp | a type is nested deeper than the limit
+ward:swift/nesting | alamofire/Tests/ResponseSerializationTests.swift:1218 | tp | a type is nested deeper than the limit
+ward:swift/nesting | alamofire/Tests/SessionTests.swift:193 | tp | the type is nested deeper than the rule allows
+ward:swift/nesting | alamofire/Tests/SessionTests.swift:91 | tp | a type is nested deeper than the limit
+ward:swift/nesting | sample-food-truck/App/General/FlowLayout.swift:47 | tp | a type is nested deeper than the limit
+ward:swift/nesting | sample-food-truck/Widgets/SegmentedGauge.swift:101 | tp | the type is nested deeper than the rule allows
+ward:swift/nesting | sample-food-truck/Widgets/SegmentedGauge.swift:80 | tp | a type is nested deeper than the limit
+ward:swift/no-empty-block | alamofire/Source/Core/DataStreamRequest.swift:560 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Core/HTTPHeaders.swift:32 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/EventMonitor.swift:239 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/EventMonitor.swift:244 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/EventMonitor.swift:248 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/EventMonitor.swift:268 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/EventMonitor.swift:274 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/EventMonitor.swift:275 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/EventMonitor.swift:276 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/EventMonitor.swift:280 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/EventMonitor.swift:284 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/EventMonitor.swift:292 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/EventMonitor.swift:309 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/EventMonitor.swift:310 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/EventMonitor.swift:311 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/ResponseSerialization.swift:83 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Source/Features/ServerTrustEvaluation.swift:445 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Tests/CombineTests.swift:1245 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Tests/NetworkReachabilityManagerTests.swift:163 | tp | a block between braces holds no statement
+ward:swift/no-empty-block | alamofire/Tests/RequestInterceptorTests.swift:190 | tp | a block between braces holds no statement
+ward:swift/no-extension-access-modifier | sample-food-truck/App/General/FlowLayout.swift:116 | tp | the access level is written on the extension instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:15 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/City/City.swift:17 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Donut/Donut.swift:203 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Donut/Donut.swift:62 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Donut/DonutSales.swift:29 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Dough.swift:10 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Glaze.swift:20 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Ingredient.swift:18 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Ingredient.swift:22 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Topping.swift:10 | tp | the access level is written on the extension instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Topping.swift:141 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Topping.swift:20 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Topping.swift:94 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/General/Images.swift:10 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/General/Interpolation.swift:10 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/General/Interpolation.swift:38 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Store/StoreActor.swift:146 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Store/StoreMessagesManager.swift:88 | tp | the extension carries an access modifier instead of its members
+ward:swift/no-extension-access-modifier | sample-food-truck/FoodTruckKit/Sources/Truck.swift:15 | tp | the access level is written on the extension instead of its members
+ward:swift/no-magic-numbers | alamofire/Source/Features/MultipartFormData.swift:129 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | alamofire/Tests/AuthenticationInterceptorTests.swift:1119 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | alamofire/Tests/AuthenticationInterceptorTests.swift:1382 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | alamofire/Tests/AuthenticationInterceptorTests.swift:878 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | alamofire/Tests/DataStreamTests.swift:266 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | alamofire/Tests/DataStreamTests.swift:996 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | alamofire/Tests/DownloadTests.swift:537 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | alamofire/Tests/ParameterEncoderTests.swift:707 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | alamofire/Tests/RedirectHandlerTests.swift:169 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | alamofire/Tests/RequestModifierTests.swift:206 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | alamofire/Tests/RetryPolicyTests.swift:206 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | alamofire/Tests/RetryPolicyTests.swift:387 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | alamofire/Tests/RetryPolicyTests.swift:446 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | alamofire/Tests/RetryPolicyTests.swift:453 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | alamofire/Tests/SessionTests.swift:1074 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | sample-food-truck/App/Account/SignUpView.swift:79 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | sample-food-truck/App/Truck/Cards/TruckOrdersCard.swift:102 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | sample-food-truck/App/Truck/SocialFeedView.swift:111 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | sample-food-truck/FoodTruckKit/Sources/City/City.swift:48 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/no-magic-numbers | sample-food-truck/FoodTruckKit/Sources/General/TaskSeconds.swift:12 | tp | a bare numeric literal is used where a named constant is wanted
+ward:swift/non-empty-atclause-description | alamofire/Source/Features/Concurrency.swift:613 | tp | the documentation tag has no description
+ward:swift/nslocalizedstring-require-bundle | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:28 | tp | NSLocalizedString is called without a bundle argument
+ward:swift/nslocalizedstring-require-bundle | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:31 | tp | NSLocalizedString is called without a bundle argument
+ward:swift/one-declaration-per-file | alamofire/Source/Core/DataStreamRequest.swift:518 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | alamofire/Source/Features/RequestInterceptor.swift:150 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | alamofire/Tests/DownloadTests.swift:417 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | alamofire/Tests/DownloadTests.swift:77 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | alamofire/Tests/DownloadTests.swift:776 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | alamofire/Tests/MultipartFormDataTests.swift:33 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | alamofire/Tests/MultipartFormDataTests.swift:57 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | alamofire/Tests/MultipartFormDataTests.swift:800 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | alamofire/Tests/MultipartFormDataTests.swift:88 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | alamofire/Tests/RequestInterceptorTests.swift:34 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | alamofire/Tests/RequestTests.swift:1013 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | alamofire/Tests/ResponseSerializationTests.swift:580 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | alamofire/Tests/SessionTests.swift:1702 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | alamofire/Tests/UploadTests.swift:820 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | sample-food-truck/App/Account/SignUpView.swift:123 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | sample-food-truck/App/Donut/DonutEditor.swift:163 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | sample-food-truck/App/Store/SocialFeedPlusSettings.swift:74 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | sample-food-truck/App/Truck/Cards/TruckOrdersCard.swift:83 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | sample-food-truck/FoodTruckKit/Sources/Donut/DonutBoxView.swift:59 | tp | the file declares more than one top-level type
+ward:swift/one-declaration-per-file | sample-food-truck/Widgets/ParkingSpotAccessory.swift:77 | tp | the file declares more than one top-level type
+ward:swift/one-statement-per-line | alamofire/Source/Core/RequestTaskMap.swift:126 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Source/Core/Session.swift:1357 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Source/Features/RequestInterceptor.swift:271 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/AuthenticationInterceptorTests.swift:109 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/CombineTests.swift:1022 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/CombineTests.swift:1095 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/CombineTests.swift:1118 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/CombineTests.swift:1141 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/CombineTests.swift:116 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/CombineTests.swift:1215 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/CombineTests.swift:139 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/CombineTests.swift:271 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/CombineTests.swift:70 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/CombineTests.swift:93 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/DownloadTests.swift:958 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/RequestInterceptorTests.swift:533 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/RequestModifierTests.swift:107 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/RequestModifierTests.swift:61 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/RequestTests.swift:1398 | tp | two statements share one line
+ward:swift/one-statement-per-line | alamofire/Tests/RequestTests.swift:965 | tp | two statements share one line
+ward:swift/optional-data-string-conversion | alamofire/Source/Core/DataStreamRequest.swift:428 | tp | the data is converted with the decoding initializer that never fails instead of the failable one
+ward:swift/optional-data-string-conversion | alamofire/Source/Core/DataStreamRequest.swift:571 | tp | the data is converted with the decoding initializer that never fails instead of the failable one
+ward:swift/optional-data-string-conversion | alamofire/Source/Core/Request.swift:1237 | tp | String(decoding:as:) is used where the failable String(data:encoding:) is wanted
+ward:swift/optional-data-string-conversion | alamofire/Tests/ResponseSerializationTests.swift:1370 | tp | String(decoding:as:) is used where the failable String(data:encoding:) is wanted
+ward:swift/optional-data-string-conversion | alamofire/Tests/ResponseSerializationTests.swift:1382 | tp | the data is converted with the decoding initializer that never fails instead of the failable one
+ward:swift/optional-data-string-conversion | alamofire/Tests/TestHelpers.swift:486 | tp | String(decoding:as:) is used where the failable String(data:encoding:) is wanted
+ward:swift/overload-methods-declaration-order | alamofire/Source/Core/DownloadRequest.swift:453 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Source/Core/Session.swift:336 | fp | the reported line is a type declaration, not a method
+ward:swift/overload-methods-declaration-order | alamofire/Source/Core/SessionDelegate.swift:171 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Source/Core/WebSocketRequest.swift:229 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Source/Features/EventMonitor.swift:140 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Source/Features/EventMonitor.swift:146 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Source/Features/EventMonitor.swift:152 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Source/Features/EventMonitor.swift:283 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Source/Features/EventMonitor.swift:285 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Source/Features/EventMonitor.swift:287 | tp | overloads of one name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Source/Features/EventMonitor.swift:493 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Source/Features/EventMonitor.swift:848 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Source/Features/EventMonitor.swift:856 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Source/Features/EventMonitor.swift:864 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Source/Features/ServerTrustEvaluation.swift:547 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Tests/InspectorEventMonitor.swift:175 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Tests/InspectorEventMonitor.swift:191 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Tests/NSLoggingEventMonitor.swift:147 | tp | overloads of one name are not declared next to each other
+ward:swift/overload-methods-declaration-order | alamofire/Tests/NSLoggingEventMonitor.swift:191 | tp | methods with the same base name are not declared next to each other
+ward:swift/overload-methods-declaration-order | sample-food-truck/FoodTruckKit/Sources/Order/OrderSummary.swift:32 | tp | overloads of one name are not declared next to each other
+ward:swift/override-in-extension | alamofire/Example/Source/DetailViewController.swift:149 | tp | an override is declared in an extension
+ward:swift/override-in-extension | alamofire/Example/Source/DetailViewController.swift:158 | tp | an override is declared in an extension
+ward:swift/override-in-extension | alamofire/Example/Source/DetailViewController.swift:181 | tp | an override is declared in an extension
+ward:swift/override-in-extension | alamofire/Example/Source/DetailViewController.swift:185 | tp | an override is declared in an extension
+ward:swift/override-in-extension | alamofire/Example/Source/DetailViewController.swift:198 | tp | an override is declared in an extension
+ward:swift/override-in-extension | alamofire/Example/Source/DetailViewController.swift:207 | tp | an override is declared in an extension
+ward:swift/parameter-count | alamofire/Source/Core/DataRequest.swift:413 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Core/DataRequest.swift:443 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Core/DataRequest.swift:54 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Core/DataStreamRequest.swift:125 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Core/DownloadRequest.swift:536 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Core/DownloadRequest.swift:599 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Core/Session.swift:1062 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Core/Session.swift:201 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Core/Session.swift:318 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Core/Session.swift:367 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Core/Session.swift:779 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Core/Session.swift:899 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Features/Concurrency.swift:466 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Features/URLEncodedFormEncoder.swift:410 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Features/URLEncodedFormEncoder.swift:667 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Source/Features/URLEncodedFormEncoder.swift:974 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Tests/TestHelpers.swift:356 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Tests/TestHelpers.swift:394 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | alamofire/Tests/TestHelpers.swift:467 | tp | the function takes more parameters than the limit of 5
+ward:swift/parameter-count | sample-food-truck/FoodTruckKit/Sources/Order/Order.swift:30 | tp | the initializer takes more parameters than the limit
+ward:swift/prefer-condition-list | alamofire/Example/Source/MasterViewController.swift:88 | tp | conditions joined with && sit in one if or guard that could use a condition list
+ward:swift/prefer-condition-list | alamofire/Source/Features/Concurrency.swift:363 | tp | conditions joined with && sit in one if or guard that could use a condition list
+ward:swift/prefer-condition-list | alamofire/Source/Features/Concurrency.swift:574 | tp | conditions joined with && sit in one if or guard that could use a condition list
+ward:swift/prefer-condition-list | alamofire/Source/Features/MultipartFormData.swift:176 | tp | conditions joined with && sit in one if or guard that could use a condition list
+ward:swift/prefer-condition-list | alamofire/Source/Features/MultipartFormData.swift:234 | tp | conditions joined with && sit in one if or guard that could use a condition list
+ward:swift/prefer-condition-list | alamofire/Source/Features/MultipartFormData.swift:457 | tp | conditions joined with && sit in one if or guard that could use a condition list
+ward:swift/prefer-condition-list | alamofire/Source/Features/ServerTrustEvaluation.swift:570 | tp | conditions joined with && sit in one if or guard that could use a condition list
+ward:swift/prefer-condition-list | alamofire/Tests/LeaksTests.swift:54 | tp | conditions joined with && sit in one if or guard that could use a condition list
+ward:swift/prefer-condition-list | alamofire/Tests/LeaksTests.swift:90 | tp | conditions joined with && sit in one if or guard that could use a condition list
+ward:swift/prefer-condition-list | alamofire/Tests/SessionTests.swift:140 | tp | conditions joined with && sit in one if or guard that could use a condition list
+ward:swift/prefer-condition-list | alamofire/Tests/SessionTests.swift:149 | tp | conditions joined with && sit in one if or guard that could use a condition list
+ward:swift/prefer-condition-list | sample-food-truck/App/General/FlowLayout.swift:61 | tp | conditions joined with && sit in one if or guard that could use a condition list
+ward:swift/prefer-condition-list | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:192 | tp | conditions joined with && sit in one if or guard that could use a condition list
+ward:swift/prefer-condition-list | sample-food-truck/FoodTruckKit/Sources/Donut/DonutStackView.swift:27 | tp | conditions joined with && sit in one if or guard that could use a condition list
+ward:swift/prefer-key-path | alamofire/Source/Features/Concurrency.swift:794 | tp | a closure that only reads a property could be a key path
+ward:swift/prefer-key-path | alamofire/Source/Features/Concurrency.swift:823 | tp | a closure that only reads a property could be a key path
+ward:swift/prefer-nimble | alamofire/Tests/AuthenticationInterceptorTests.swift:1006 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/AuthenticationInterceptorTests.swift:170 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/AuthenticationInterceptorTests.swift:690 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/AuthenticationTests.swift:82 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/ConcurrencyTests.swift:598 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/DownloadTests.swift:763 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/DownloadTests.swift:888 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/NetworkReachabilityManagerTests.swift:74 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/ParameterEncodingTests.swift:458 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/RequestTests.swift:1122 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/RequestTests.swift:1280 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/ResponseSerializationTests.swift:1053 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/ResponseSerializationTests.swift:1054 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/ResponseSerializationTests.swift:656 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/ResponseTests.swift:73 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/SessionTests.swift:630 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/SessionTests.swift:803 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/TLSEvaluationTests.swift:188 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/UploadTests.swift:48 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-nimble | alamofire/Tests/WebSocketTests.swift:443 | tp | an XCTAssert call is used where the rule prefers Nimble
+ward:swift/prefer-type-checking | alamofire/Tests/RequestTests.swift:1821 | tp | a cast compared to nil is used where an is check would do
+ward:swift/prefer-type-checking | alamofire/Tests/RequestTests.swift:1844 | tp | a cast compared to nil is used where an is check would do
+ward:swift/private-action | alamofire/Example/Source/DetailViewController.swift:74 | tp | the action method is not private
+ward:swift/private-outlet | alamofire/Example/Source/MasterViewController.swift:31 | tp | an outlet is declared with no private access
+ward:swift/private-swiftui-state | sample-food-truck/App/Navigation/DetailColumn.swift:22 | tp | the state property is not private
+ward:swift/prohibited-interface-builder | alamofire/Example/Source/MasterViewController.swift:31 | tp | the view is wired through an Interface Builder outlet
+ward:swift/redundant-modifier | sample-food-truck/FoodTruckKit/Sources/Store/StoreProductController.swift:20 | tp | internal is the default access level and is written out
+ward:swift/redundant-modifier | sample-food-truck/FoodTruckKit/Sources/Store/StoreProductController.swift:51 | tp | internal is the default access level and is written out
+ward:swift/redundant-modifier | sample-food-truck/FoodTruckKit/Sources/Store/StoreSubscriptionController.swift:100 | tp | internal is the default access level and is written out
+ward:swift/redundant-modifier | sample-food-truck/FoodTruckKit/Sources/Store/StoreSubscriptionController.swift:34 | tp | internal is the default access level and is written out
+ward:swift/redundant-modifier | sample-food-truck/FoodTruckKit/Sources/Store/StoreSubscriptionController.swift:81 | tp | internal is the default access level and is written out
+ward:swift/regexp-singleline | sample-food-truck/App/Donut/DonutGalleryGrid.swift:39 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/App/Donut/TopDonutSalesChart.swift:68 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/App/Navigation/Sidebar.swift:59 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/App/Orders/OrderRow.swift:13 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/App/Orders/OrdersView.swift:46 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/App/Store/SocialFeedPlusSettings.swift:85 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/App/Store/StoreSupportView.swift:16 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/App/Store/SubscriptionStoreView.swift:210 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/App/Store/UnlockFeatureView.swift:17 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:129 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:184 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/FoodTruckKit/Sources/Donut/DonutBoxView.swift:30 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Topping.swift:73 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/FoodTruckKit/Sources/Order/Order.swift:188 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/Widgets/DailyDonutWidget.swift:61 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/Widgets/OrdersWidget.swift:25 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/Widgets/OrdersWidget.swift:65 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/Widgets/ParkingSpotAccessory.swift:50 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/Widgets/TruckActivityWidget.swift:106 | tp | the line is made of whitespace only
+ward:swift/regexp-singleline | sample-food-truck/Widgets/TruckActivityWidget.swift:55 | tp | the line is made of whitespace only
+ward:swift/required-deinit | alamofire/Source/Features/MultipartUpload.swift:28 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Source/Features/RequestInterceptor.swift:221 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Source/Features/RetryPolicy.swift:380 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/ConcurrencyTests.swift:262 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/ConcurrencyTests.swift:703 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/ConcurrencyTests.swift:796 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/DataStreamTests.swift:693 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/MultipartFormDataTests.swift:57 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/ProtectedTests.swift:85 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/RequestTests.swift:1368 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/ResponseSerializationTests.swift:1188 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/ResponseSerializationTests.swift:519 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/RetryPolicyTests.swift:429 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/ServerTrustEvaluatorTests.swift:139 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/ServerTrustEvaluatorTests.swift:673 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/SessionTests.swift:29 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/TLSEvaluationTests.swift:47 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/URLProtocolTests.swift:29 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/Tests/ValidationTests.swift:413 | tp | the class declares no deinit
+ward:swift/required-deinit | alamofire/watchOS Example/watchOS Example WatchKit Extension/HostingController.swift:29 | tp | the class declares no deinit
+ward:swift/return-count | alamofire/Example/Source/DetailViewController.swift:185 | tp | the function has more return statements than the limit
+ward:swift/return-count | alamofire/Source/Core/RequestTaskMap.swift:115 | tp | the function has more return statements than the limit
+ward:swift/return-count | alamofire/Source/Core/RequestTaskMap.swift:131 | tp | the function has more return statements than the limit
+ward:swift/return-count | alamofire/Source/Core/Response.swift:428 | tp | the function has more return statements than the limit
+ward:swift/return-count | alamofire/Source/Core/Session.swift:1246 | tp | the function has more return statements than the limit
+ward:swift/return-count | alamofire/Source/Core/SessionDelegate.swift:128 | tp | the function has more return statements than the limit
+ward:swift/return-count | alamofire/Source/Core/UploadRequest.swift:110 | tp | the function has more return statements than the limit
+ward:swift/return-count | alamofire/Source/Extensions/Result+Alamofire.swift:82 | tp | the function has more return statements than the limit
+ward:swift/return-count | alamofire/Source/Features/MultipartFormData.swift:198 | tp | the function has more return statements than the limit
+ward:swift/return-count | alamofire/Source/Features/MultipartFormData.swift:552 | tp | the function has more return statements than the limit
+ward:swift/return-count | alamofire/Source/Features/RequestCompression.swift:70 | tp | the function has more return statements than the limit
+ward:swift/return-count | alamofire/Source/Features/RetryPolicy.swift:326 | tp | the function has more return statements than the limit
+ward:swift/return-count | alamofire/Source/Features/Validation.swift:105 | tp | the function has more return statements than the limit
+ward:swift/return-count | alamofire/Tests/URLProtocolTests.swift:68 | tp | the function has more return statements than the limit
+ward:swift/return-count | sample-food-truck/App/General/WidthThresholdReader.swift:39 | tp | the function has more return statements than the limit
+ward:swift/return-count | sample-food-truck/App/Truck/SalesHistoryView.swift:81 | tp | the function has more return statements than the limit
+ward:swift/return-count | sample-food-truck/FoodTruckKit/Sources/General/Images.swift:15 | tp | the function has more return statements than the limit
+ward:swift/return-count | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:104 | tp | the function has more return statements than the limit
+ward:swift/return-count | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:77 | tp | the function has more return statements than the limit
+ward:swift/return-count | sample-food-truck/Widgets/SegmentedGauge.swift:162 | tp | the function has more return statements than the limit
+ward:swift/return-value-from-void-function | alamofire/Source/Features/MultipartFormData.swift:442 | tp | a value expression is returned from a function that returns nothing
+ward:swift/return-value-from-void-function | alamofire/Source/Features/MultipartFormData.swift:447 | tp | a value expression is returned from a function that returns nothing
+ward:swift/return-value-from-void-function | alamofire/Source/Features/MultipartFormData.swift:491 | tp | a value expression is returned from a function that returns nothing
+ward:swift/shorthand-optional-binding | sample-food-truck/App/City/CityView.swift:71 | tp | the binding repeats the name where the shorthand form is available
+ward:swift/shorthand-optional-binding | sample-food-truck/App/Orders/OrderCompleteView.swift:97 | tp | an optional binding repeats the name where the short form is wanted
+ward:swift/shorthand-optional-binding | sample-food-truck/App/Orders/OrderCompleteView.swift:98 | tp | an optional binding repeats the name where the short form is wanted
+ward:swift/shorthand-optional-binding | sample-food-truck/App/Store/SocialFeedPlusSettings.swift:103 | tp | an optional binding repeats the name where the short form is wanted
+ward:swift/shorthand-optional-binding | sample-food-truck/App/Store/SubscriptionStoreView.swift:246 | tp | an optional binding repeats the name where the short form is wanted
+ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/Donut/Donut.swift:30 | tp | an optional binding repeats the name where the short form is wanted
+ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/Donut/Donut.swift:33 | tp | the binding repeats the name where the shorthand form is available
+ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/Order/Order.swift:57 | tp | an optional binding repeats the name where the short form is wanted
+ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:125 | tp | an optional binding repeats the name where the short form is wanted
+ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:95 | tp | an optional binding repeats the name where the short form is wanted
+ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/Store/StoreProductController.swift:28 | tp | an optional binding repeats the name where the short form is wanted
+ward:swift/shorthand-optional-binding | sample-food-truck/FoodTruckKit/Sources/Store/StoreSubscriptionController.swift:103 | tp | the binding repeats the name where the shorthand form is available
+ward:swift/sorted-enum-cases | alamofire/Source/Core/AFError.swift:102 | tp | the enum cases are not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Source/Core/AFError.swift:104 | tp | the enum cases are not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Source/Core/AFError.swift:172 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Source/Core/AFError.swift:55 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Source/Core/AFError.swift:59 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Source/Core/WebSocketRequest.swift:47 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Source/Features/AuthenticationInterceptor.swift:206 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Source/Features/RequestInterceptor.swift:69 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Source/Features/RequestInterceptor.swift:75 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Source/Features/URLEncodedFormEncoder.swift:179 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Source/Features/URLEncodedFormEncoder.swift:207 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Source/Features/URLEncodedFormEncoder.swift:212 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Source/Features/URLEncodedFormEncoder.swift:550 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Source/Features/URLEncodedFormEncoder.swift:88 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Tests/CacheTests.swift:51 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Tests/ServerTrustEvaluatorTests.swift:71 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | alamofire/Tests/ServerTrustEvaluatorTests.swift:78 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | sample-food-truck/App/Account/SignUpView.swift:15 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | sample-food-truck/FoodTruckKit/Sources/Order/Order.swift:193 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-enum-cases | sample-food-truck/FoodTruckKit/Sources/Order/Order.swift:196 | tp | the enum case is not in alphabetical order
+ward:swift/sorted-first-last | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:182 | tp | the code sorts a collection only to take its first element
+ward:swift/static-over-final-class | alamofire/Source/Core/DownloadRequest.swift:65 | tp | a class method of a final class is declared with class instead of static
+ward:swift/summary-javadoc | alamofire/Source/Core/AFError.swift:246 | tp | the first sentence of the documentation does not end with a period
+ward:swift/summary-javadoc | alamofire/Source/Features/EventMonitor.swift:221 | tp | the first sentence of the documentation does not end with a period
+ward:swift/summary-javadoc | sample-food-truck/App/Navigation/DetailColumn.swift:24 | tp | the first sentence of the documentation does not end with a period
+ward:swift/superfluous-else | alamofire/Source/Core/Request.swift:1104 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | alamofire/Source/Core/Session.swift:1415 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | alamofire/Source/Features/MultipartFormData.swift:350 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | alamofire/Source/Features/MultipartFormData.swift:553 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | alamofire/Source/Features/MultipartUpload.swift:31 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | alamofire/Source/Features/RetryPolicy.swift:329 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | alamofire/Source/Features/ServerTrustEvaluation.swift:702 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | alamofire/Source/Features/Validation.swift:85 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | alamofire/Tests/SessionTests.swift:178 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | sample-food-truck/App/Account/SignUpView.swift:115 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | sample-food-truck/App/Store/RefundView.swift:79 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | sample-food-truck/App/Truck/SocialFeedPostView.swift:56 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | sample-food-truck/App/Truck/TruckView.swift:98 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | sample-food-truck/FoodTruckKit/Sources/Donut/DonutSales.swift:21 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | sample-food-truck/FoodTruckKit/Sources/General/Interpolation.swift:67 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | sample-food-truck/FoodTruckKit/Sources/Model/FoodTruckModel.swift:153 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | sample-food-truck/FoodTruckKit/Sources/Order/Order.swift:114 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/superfluous-else | sample-food-truck/Widgets/SegmentedGauge.swift:55 | tp | the if block always leaves the scope, so the else is unneeded
+ward:swift/switch-case-on-newline | alamofire/Source/Core/ParameterEncoder.swift:133 | tp | the case body is written on the same line as the case label
+ward:swift/switch-case-on-newline | alamofire/Source/Core/ParameterEncoding.swift:75 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | alamofire/Source/Core/RequestTaskMap.swift:126 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | alamofire/Source/Core/Session.swift:1179 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | alamofire/Source/Features/URLEncodedFormEncoder.swift:121 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | alamofire/Source/Features/URLEncodedFormEncoder.swift:216 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | alamofire/Source/Features/URLEncodedFormEncoder.swift:218 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | alamofire/Source/Features/URLEncodedFormEncoder.swift:221 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | alamofire/Source/Features/URLEncodedFormEncoder.swift:75 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | alamofire/Tests/DataStreamTests.swift:435 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | alamofire/Tests/DataStreamTests.swift:497 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | alamofire/Tests/TestHelpers.swift:56 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | sample-food-truck/App/Donut/DonutGallery.swift:165 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | sample-food-truck/App/General/FlowLayout.swift:119 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | sample-food-truck/App/General/FlowLayout.swift:130 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | sample-food-truck/App/Store/SubscriptionStoreView.swift:120 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | sample-food-truck/FoodTruckKit/Sources/Donut/FlavorProfile.swift:33 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | sample-food-truck/FoodTruckKit/Sources/Donut/FlavorProfile.swift:34 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | sample-food-truck/FoodTruckKit/Sources/Donut/FlavorProfile.swift:40 | tp | the case body is on the same line as the case label
+ward:swift/switch-case-on-newline | sample-food-truck/FoodTruckKit/Sources/Donut/FlavorProfile.swift:44 | tp | the case body is on the same line as the case label
+ward:swift/tls-verification-disabled | alamofire/Tests/TLSEvaluationTests.swift:552 | tp | the evaluator in use accepts any server trust, so TLS verification is off
+ward:swift/todo-comment | alamofire/Source/Core/Request.swift:399 | tp | a to-do comment is left in the code
+ward:swift/todo-comment | alamofire/Source/Core/SessionDelegate.swift:294 | tp | a to-do comment is left in the code
+ward:swift/todo-comment | alamofire/Source/Core/SessionDelegate.swift:304 | tp | a TODO comment
+ward:swift/todo-comment | alamofire/Source/Core/WebSocketRequest.swift:191 | tp | a TODO comment
+ward:swift/todo-comment | alamofire/Source/Core/WebSocketRequest.swift:225 | tp | a to-do comment is left in the code
+ward:swift/todo-comment | alamofire/Source/Core/WebSocketRequest.swift:266 | tp | a TODO comment
+ward:swift/todo-comment | alamofire/Source/Core/WebSocketRequest.swift:293 | tp | a TODO comment
+ward:swift/todo-comment | alamofire/Source/Core/WebSocketRequest.swift:355 | tp | a TODO comment
+ward:swift/trailing-comment | alamofire/Source/Core/DownloadRequest.swift:119 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Source/Core/Instant.swift:46 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Source/Core/Session.swift:519 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Source/Core/UploadRequest.swift:30 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Source/Core/WebSocketRequest.swift:25 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Source/Features/MultipartUpload.swift:28 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Source/Features/RetryPolicy.swift:41 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Source/Features/RetryPolicy.swift:43 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Source/Features/RetryPolicy.swift:52 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Source/Features/RetryPolicy.swift:54 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Tests/AuthenticationInterceptorTests.swift:787 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Tests/CacheTests.swift:69 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Tests/InternalRequestTests.swift:52 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Tests/ParameterEncodingTests.swift:253 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Tests/ServerTrustEvaluatorTests.swift:1021 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Tests/ServerTrustEvaluatorTests.swift:1023 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Tests/ValidationTests.swift:808 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Tests/ValidationTests.swift:816 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | alamofire/Tests/ValidationTests.swift:878 | tp | a comment follows code on the same line
+ward:swift/trailing-comment | sample-food-truck/FoodTruckKit/Sources/Store/StoreMessagesManager.swift:94 | tp | a comment follows code on the same line
+ward:swift/type-body-length | alamofire/Source/Core/DataRequest.swift:28 | tp | the type body is longer than the limit
+ward:swift/type-body-length | alamofire/Source/Core/Request.swift:29 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Source/Core/Session.swift:30 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Source/Features/EventMonitor.swift:591 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Source/Features/URLEncodedFormEncoder.swift:54 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/AuthenticationInterceptorTests.swift:29 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/CombineTests.swift:1033 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/CombineTests.swift:31 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/CombineTests.swift:506 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/DataStreamTests.swift:28 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/DownloadTests.swift:77 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/MultipartFormDataTests.swift:412 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/MultipartFormDataTests.swift:88 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/ParameterEncoderTests.swift:195 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/ParameterEncodingTests.swift:35 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/RequestTests.swift:1013 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/RequestTests.swift:30 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/ResponseSerializationTests.swift:782 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/TLSEvaluationTests.swift:47 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-body-length | alamofire/Tests/UploadTests.swift:280 | tp | the type body spans more lines than the limit of 300
+ward:swift/type-contents-order | alamofire/Source/Core/AFError.swift:35 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | alamofire/Source/Core/AFError.swift:84 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | alamofire/Source/Core/RequestTaskMap.swift:39 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | alamofire/Source/Core/Session.swift:393 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | alamofire/Source/Features/Combine.swift:41 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | alamofire/Source/Features/OfflineRetrier.swift:39 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | alamofire/Tests/TestHelpers.swift:192 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | alamofire/Tests/TestHelpers.swift:216 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | alamofire/Tests/TestHelpers.swift:238 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | sample-food-truck/App/Store/SubscriptionStoreView.swift:165 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | sample-food-truck/App/Store/UnlockFeatureView.swift:16 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | sample-food-truck/App/Truck/Cards/TruckWeatherCard.swift:16 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:105 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | sample-food-truck/FoodTruckKit/Sources/Account/AccountStore.swift:109 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | sample-food-truck/FoodTruckKit/Sources/Brand/BrandHeader.swift:19 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | sample-food-truck/FoodTruckKit/Sources/Donut/Ingredients/Ingredient.swift:13 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:22 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:50 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:71 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-contents-order | sample-food-truck/FoodTruckKit/Sources/Store/StoreMessagesManager.swift:15 | tp | a member of a later kind is declared before a member of an earlier kind in the same type
+ward:swift/type-name | alamofire/Source/Features/URLEncodedFormEncoder.swift:481 | tp | the type name starts with an underscore, which the name pattern of the rule does not allow
+ward:swift/unavailable-function | alamofire/Source/Core/Request.swift:700 | tp | the function only stops the program and could be marked unavailable
+ward:swift/unhandled-throwing-task | sample-food-truck/App/Account/AccountView.swift:48 | tp | a Task closure contains try and its error is never handled
+ward:swift/unhandled-throwing-task | sample-food-truck/App/Store/SocialFeedPlusSettings.swift:39 | tp | a Task closure contains try and its error is never handled
+ward:swift/unhandled-throwing-task | sample-food-truck/App/Store/StoreSupportView.swift:32 | tp | a Task closure contains try and its error is never handled
+ward:swift/unhandled-throwing-task | sample-food-truck/App/Truck/Cards/TruckOrdersCard.swift:65 | tp | a Task closure contains try and its error is never handled
+ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1479 | tp | the function is marked throws but its body never throws
+ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1495 | tp | the function is marked throws but its body never throws
+ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1515 | tp | the function is marked throws but its body never throws
+ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1546 | tp | the function is marked throws but no call in it throws
+ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1569 | tp | the function is marked throws but no call in it throws
+ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1605 | tp | the function is marked throws but no call in it throws
+ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1621 | tp | the function is marked throws but no call in it throws
+ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1641 | tp | the function is marked throws but no call in it throws
+ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1660 | tp | the function is marked throws but no call in it throws
+ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1689 | tp | the function is marked throws but no call in it throws
+ward:swift/unneeded-throws-rethrows | alamofire/Tests/RequestTests.swift:1724 | tp | the function is marked throws but no call in it throws
+ward:swift/unowned-variable-capture | alamofire/Source/Core/DataRequest.swift:145 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Source/Core/DownloadRequest.swift:314 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Source/Core/WebSocketRequest.swift:434 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Source/Features/Concurrency.swift:101 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Source/Features/Concurrency.swift:177 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Source/Features/Concurrency.swift:39 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Source/Features/Concurrency.swift:52 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Source/Features/Concurrency.swift:701 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Source/Features/Validation.swift:161 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Source/Features/Validation.swift:176 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Source/Features/Validation.swift:189 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Source/Features/Validation.swift:239 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Source/Features/Validation.swift:303 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Tests/DownloadTests.swift:538 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Tests/DownloadTests.swift:643 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Tests/DownloadTests.swift:744 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Tests/RequestTests.swift:700 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Tests/SessionTests.swift:1994 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Tests/UploadTests.swift:904 | tp | a closure captures a variable as unowned
+ward:swift/unowned-variable-capture | alamofire/Tests/WebSocketTests.swift:356 | tp | a closure captures a variable as unowned
+ward:swift/untyped-error-in-catch | sample-food-truck/App/Orders/OrderDetailView.swift:107 | tp | the catch binds the error with let instead of a bare catch
+ward:swift/unused-closure-parameter | sample-food-truck/App/Donut/TopDonutSalesChart.swift:55 | tp | the closure parameter is never used in its body
+ward:swift/unused-closure-parameter | sample-food-truck/App/Truck/Cards/TruckOrdersCard.swift:64 | tp | the closure parameter is never used in its body
+ward:swift/unused-closure-parameter | sample-food-truck/App/Truck/SalesHistoryView.swift:50 | tp | the closure parameter is never used in its body
+ward:swift/unused-closure-parameter | sample-food-truck/App/Truck/SocialFeedView.swift:28 | tp | a closure parameter is never used, so it should be _
+ward:swift/unused-closure-parameter | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:114 | tp | a closure parameter is never used, so it should be _
+ward:swift/unused-parameter | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:107 | tp | a parameter of the function is never read in its body
+ward:swift/unused-parameter | sample-food-truck/FoodTruckKit/Sources/Order/OrderGenerator.swift:71 | tp | a parameter of the function is never read in its body
+ward:swift/unused-setter-value | alamofire/Source/Features/AlamofireExtended.swift:53 | tp | the setter ignores the value it receives
+ward:swift/unused-setter-value | alamofire/Source/Features/AlamofireExtended.swift:59 | tp | the setter ignores the value it receives
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/AuthenticationInterceptorTests.swift:864 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/CombineTests.swift:229 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/CombineTests.swift:443 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/DataStreamTests.swift:610 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/DataStreamTests.swift:854 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/DataStreamTests.swift:986 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/RequestModifierTests.swift:145 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/RequestTests.swift:1130 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/RequestTests.swift:1417 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/RequestTests.swift:208 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/ResponseSerializationTests.swift:1195 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/SessionTests.swift:671 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/TLSEvaluationTests.swift:285 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/ValidationTests.swift:113 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/ValidationTests.swift:346 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/ValidationTests.swift:459 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/WebSocketTests.swift:261 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/WebSocketTests.swift:582 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | alamofire/Tests/WebSocketTests.swift:70 | tp | the variable is declared far from its first use
+ward:swift/variable-declaration-usage-distance | sample-food-truck/App/General/FlowLayout.swift:54 | tp | the variable is declared far from its first use
+ward:swift/xctfail-message | alamofire/Tests/DownloadTests.swift:1076 | tp | XCTFail is called without a message
+ward:swift/xctfail-message | alamofire/Tests/DownloadTests.swift:958 | tp | XCTFail is called without a message
+ward:swift/xctfail-message | alamofire/Tests/ResponseTests.swift:585 | tp | XCTFail is called without a message

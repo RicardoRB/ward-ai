@@ -1,1 +1,6 @@
 # rule | file:line | reason | open issue. A finding labelled fp fails SwiftCorpusSmokeTest unless it is listed here.
+ward:swift/discouraged-optional-boolean | alamofire/Source/Features/URLEncodedFormEncoder.swift:694 | the signature is fixed by the standard encoding container protocol | #1031
+ward:swift/implicitly-unwrapped-optional | alamofire/Example/Source/MasterViewController.swift:31 | an interface outlet is the accepted use of an implicitly unwrapped optional | #1031
+ward:swift/local-final-variable-name | alamofire/Tests/WebSocketTests.swift:210 | the name is a keyword quoted with backticks and is plain lower case | #1031
+ward:swift/magic-number | alamofire/Tests/UploadTests.swift:258 | the literal 1.0 is the value 1, which the rule leaves alone | #1031
+ward:swift/overload-methods-declaration-order | alamofire/Source/Core/Session.swift:336 | the reported line is a type declaration, not a method | #1031
