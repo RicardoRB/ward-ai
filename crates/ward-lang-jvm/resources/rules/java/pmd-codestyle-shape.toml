@@ -106,6 +106,8 @@ capability = "SYNTAX"
 severity = "error"
 category = "style"
 presets = ["standard", "strict"]
+# Known limit (#1031): a class with a supertype that is not from the JDK is skipped, because a qualified name there often avoids a member type or
+# constant the supertype inherits, and this rule has no type facts to tell. The cost: some real unnecessary qualifiers in such classes are not reported.
 body = '''
 check = "unnecessary-qualified-type"
 message = "type '{value}' is written fully qualified but its simple name is in scope"

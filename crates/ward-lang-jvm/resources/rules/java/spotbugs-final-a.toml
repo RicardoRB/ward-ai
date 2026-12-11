@@ -9,7 +9,7 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "assert-on-parameter"
-message = "the argument of a public method is checked with assert; throw an exception instead"
+message = "the argument of a public or protected method is checked with assert; throw an exception instead"
 '''
 
 [[rules]]

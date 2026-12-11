@@ -109,3 +109,17 @@ fn the_folder_a_project_was_scanned_in_is_no_first_party_module() {
     ];
     assert_eq!(project_lines("wrong-import-order", &sources), vec!["flask/tests/test_late.py:2"]);
 }
+
+#[test]
+fn a_definition_in_a_tests_folder_is_reported_with_low_certainty() {
+    let sources = [
+        ("app/tests/support/factory.py", "def create():\n    return 1\n"),
+        ("app/tools/plain.py", "def create_plain():\n    return 1\n"),
+    ];
+    let low = ward_analysis_api::domain::ir::Certainty::Low;
+    let high = ward_analysis_api::domain::ir::Certainty::High;
+    assert_eq!(
+        symbol_certainties("unused-function", &sources, &[]),
+        vec![("app/tests/support/factory.py:1".to_owned(), low), ("app/tools/plain.py:1".to_owned(), high)]
+    );
+}

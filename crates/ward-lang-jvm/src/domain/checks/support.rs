@@ -135,6 +135,8 @@ pub struct Hit {
     pub value: String,
     /// What `{max}` stands for when it differs per place; empty keeps the rule's own limit.
     pub limit: String,
+    /// Whether this place alone is reported with low certainty.
+    pub low: bool,
 }
 
 impl Hit {
@@ -145,6 +147,7 @@ impl Hit {
             span,
             value: String::new(),
             limit: String::new(),
+            low: false,
         }
     }
 
@@ -155,6 +158,7 @@ impl Hit {
             span,
             value: value.into(),
             limit: String::new(),
+            low: false,
         }
     }
 
@@ -165,7 +169,15 @@ impl Hit {
             span,
             value: value.into(),
             limit: limit.into(),
+            low: false,
         }
+    }
+
+    /// The same place, reported with low certainty.
+    #[must_use]
+    pub const fn low(mut self) -> Self {
+        self.low = true;
+        self
     }
 }
 
@@ -213,7 +225,10 @@ impl RuleCheck for FindCheck {
     fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
         (self.find)(root, unit)
             .into_iter()
-            .map(|hit| RuleMatch::at(hit.span, self.fill(&hit)).with_certainty(self.certainty))
+            .map(|hit| {
+                let certainty = if hit.low { Certainty::Low } else { self.certainty };
+                RuleMatch::at(hit.span, self.fill(&hit)).with_certainty(certainty)
+            })
             .collect()
     }
 }

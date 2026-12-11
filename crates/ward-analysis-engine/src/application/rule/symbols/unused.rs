@@ -118,7 +118,10 @@ fn rule_findings(
                 .declared
                 .iter()
                 .filter(|symbol| symbol.kind == kind && reports(mode, &symbol.name, names) && !exempt(strategy, symbol))
-                .filter_map(|symbol| finding(rule, &summary.path, symbol, message(mode, kind, &symbol.name)))
+                .filter_map(|symbol| {
+                    let uncertain = matches!(strategy, Strategy::Python) && in_test_folder(&summary.path);
+                    finding(rule, &summary.path, symbol, message(mode, kind, &symbol.name), uncertain)
+                })
         })
         .collect()
 }
@@ -160,6 +163,14 @@ fn scans_python(path: &str) -> bool {
         && !name.ends_with(&format!("_{TEST_PREFIX}{PYTHON_SUFFIX}"))
 }
 
+/// Whether a folder of `path` is named `tests` or `test`: a runner or a loader gives the modules
+/// there to the code under test by name (an app factory, a plugin), so no file spells them and a
+/// finding there has low certainty.
+fn in_test_folder(path: &str) -> bool {
+    let folders = path.rsplit_once('/').map_or("", |(folders, _)| folders);
+    folders.split('/').any(|folder| folder == "tests" || folder == TEST_PREFIX)
+}
+
 /// Whether `symbol` is exempt from every unused-definition rule: a dunder or sunder protocol name
 /// such as `_value_`, a test, a Django form cleaner, or the `main` entry point.
 fn exempt_python(symbol: &Symbol) -> bool {
@@ -176,6 +187,7 @@ fn finding(
     path: &str,
     symbol: &Symbol,
     message: String,
+    uncertain: bool,
 ) -> Option<AnalysisFinding> {
     let detail = FindingDetail {
         rule_id: rule.id().to_owned(),
@@ -184,7 +196,7 @@ fn finding(
     };
     let position = (symbol.span.start_line(), symbol.span.start_column());
     let found = AnalysisFinding::new(detail, Some(path.to_owned()), Some(position)).ok()?;
-    Some(if symbol.detail == FOREIGN_ATTRIBUTE { found.with_certainty(Certainty::Low) } else { found })
+    Some(if uncertain || symbol.detail == FOREIGN_ATTRIBUTE { found.with_certainty(Certainty::Low) } else { found })
 }
 
 /// The identifiers that the template files spell, such as the `get_n_down` of
