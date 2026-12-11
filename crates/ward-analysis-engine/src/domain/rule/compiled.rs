@@ -41,6 +41,11 @@ pub trait CompiledRule: Send + Sync {
         self.matches(root, unit)
     }
 
+    /// The message of a match the rule cannot decide because a type fact is unknown (#1030).
+    fn unresolved_message(&self) -> String {
+        format!("{} (a type it reads is unknown)", self.definition().id())
+    }
+
     /// The matches in the tree of `unit`, given its scopes and graphs.
     ///
     /// # Errors
