@@ -32,3 +32,5 @@ python flask 36a6183d453925f09bc37b2a8bffdb1eb1b5f18eae384c037c179b07aac88477 ht
 python httpx 0e2e1e903838c6b2bfaade93724a1c69545ac6bef98a1cfa57c9ac49bc60f15b https://github.com/encode/httpx/archive/refs/tags/0.29.0.tar.gz
 rust fd 8991b6504cac33c00528050622dfe3f2a0db1be1a6faf99f69b46d1a8f737dc5 https://github.com/sharkdp/fd/archive/refs/tags/v10.5.2.tar.gz
 rust zoxide 86f29b85c02341f05d41407357bb061934ad0e9cb4c620cb14be39bf45a36508 https://github.com/ajeetdsouza/zoxide/archive/refs/tags/v0.11.0.tar.gz
+csharp clean-architecture 95dcc09be3f41a653e0be83336e5cf403eab4312cc4d1b624a078dcda5698657 https://github.com/ardalis/CleanArchitecture/archive/refs/tags/v12.0.1.tar.gz
+csharp fluentvalidation 032d72c9ba72cc915fbccee8bb5cabe9d61329285269ebbc9f6dbe4326dd68ad https://github.com/FluentValidation/FluentValidation/archive/refs/tags/12.2.0.tar.gz

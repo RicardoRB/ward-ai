@@ -211,7 +211,7 @@ fn corpus_units(corpus: &str, root: &Path) -> Vec<SourceUnit> {
         .collect()
 }
 
-/// Every C# rule over the eShop and Newtonsoft.Json corpora gives the committed per-rule counts
+/// Every C# rule over the eShop, Newtonsoft.Json, Clean Architecture and FluentValidation corpora gives the committed per-rule counts
 /// (distinct lines)
 /// and file counts of `benchmark/csharp-corpus-report.txt` (`CSharpCorpusSmokeTest`). Skipped
 /// unless `WARD_CORPUS_CSHARP` is set; the sources sit in `target/corpus/out/csharp` of the
@@ -232,6 +232,8 @@ fn the_corpora_give_the_committed_counts() {
     let projects = [
         ("newtonsoft-json", "Newtonsoft.Json-13.0.4"),
         ("eshop", "eShop-ab10e4c68fd26369578ebfb3fd1ccf3b867d0444"),
+        ("clean-architecture", "CleanArchitecture-12.0.1"),
+        ("fluentvalidation", "FluentValidation-12.2.0"),
     ];
     let engine = engine();
     let rules = rules();
@@ -271,6 +273,6 @@ fn the_corpora_give_the_committed_counts() {
         .map(|line| line.split(" | labelled").next().unwrap_or(line).to_owned())
         .collect();
     let mut ours = lines;
-    ours[2..].sort();
+    ours[4..].sort();
     assert_eq!(ours, committed);
 }
