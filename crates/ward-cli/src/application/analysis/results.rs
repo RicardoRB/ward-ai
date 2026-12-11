@@ -3,6 +3,7 @@
 
 use crate::domain::finding::{Finding, FindingSeverity, FindingStep, GateFindings, GateSection};
 use crate::domain::gate::{GateResult, GateStatus, SkippedFile};
+use crate::domain::{minified, oversize};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity};
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleExecutionError, RuleNotRun, RuleRunResult};
@@ -37,12 +38,25 @@ pub fn result(name: &str, run: &RuleRunResult, rules: &[RuleDefinition]) -> Gate
     }
 }
 
-/// `result` with the files the gate left out, counted in its summary.
+/// `run` with more execution errors, such as the files that were not analysed.
+pub fn with_errors(run: RuleRunResult, more: Vec<RuleExecutionError>) -> RuleRunResult {
+    if more.is_empty() {
+        return run;
+    }
+    let errors = run.execution_errors().iter().cloned().chain(more).collect();
+    RuleRunResult::new(run.findings().to_vec(), errors, run.not_run().to_vec())
+}
+
+/// `result` with the files the gate left out, counted by reason in its summary.
 pub fn with_skipped(result: GateResult, skipped: Vec<SkippedFile>) -> GateResult {
     if skipped.is_empty() {
         return result;
     }
-    let summary = result.summary.map(|summary| format!("{summary}, {} minified file(s) skipped", skipped.len()));
+    let count = |reason: &str| skipped.iter().filter(|file| file.reason == reason).count();
+    let (minified, too_large) = (count(minified::MINIFIED), count(oversize::TOO_LARGE));
+    let parts = [(minified, "minified file(s) skipped"), (too_large, "file(s) over the size limit not analysed")];
+    let counted: String = parts.iter().filter(|(count, _)| *count > 0).map(|(count, what)| format!(", {count} {what}")).collect();
+    let summary = result.summary.map(|summary| format!("{summary}{counted}"));
     GateResult { summary, skipped_files: skipped, ..result }
 }
 
@@ -165,10 +179,12 @@ mod tests {
     #[test]
     fn skipped_files_are_kept_and_counted_in_the_summary() {
         let passed = GateResult { summary: Some("2 rule(s), 0 finding(s)".to_owned()), ..GateResult::new("ward", GateStatus::Passed) };
-        let skipped = vec![SkippedFile { path: "a.min.js".to_owned(), reason: "minified" }];
+        let skipped = vec![SkippedFile::minified("a.min.js")];
         let result = with_skipped(passed.clone(), skipped.clone());
         assert_eq!((result.summary.as_deref(), result.skipped_files), (Some("2 rule(s), 0 finding(s), 1 minified file(s) skipped"), skipped));
         assert_eq!(with_skipped(passed.clone(), Vec::new()), passed);
+        let both = with_skipped(passed, vec![SkippedFile::minified("a.min.js"), SkippedFile::too_large("B.java", 5_000_000), SkippedFile::too_large("C.java", 6_000_000)]);
+        assert_eq!(both.summary.as_deref(), Some("2 rule(s), 0 finding(s), 1 minified file(s) skipped, 2 file(s) over the size limit not analysed"));
     }
 
     fn finding(rule: &str, severity: AnalysisSeverity, file: &str, line: usize) -> AnalysisFinding {

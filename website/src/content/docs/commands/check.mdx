@@ -89,6 +89,30 @@ it looks minified, when:
 There is no setting that brings such files back in every run: rename the file so it no longer ends
 in `.min.js`, or keep it in its readable form.
 
+### Files over the size limit
+
+The `ward` gate does not analyse a source file of more than 1 MiB (1,048,576 bytes), in any
+language. A generated or vendored file that large costs memory and time out of proportion (a Python
+file of 1 MB of dense code takes about 3.1 GB and five minutes under load; one of 4 MB takes over
+3.5 GB and five minutes of CPU), and Ward checks the size on disk before it reads the file, so an
+oversized file never enters memory. Every file of the corpora Ward is tested on is under the limit,
+except minified bundles; the largest other one is 853 KB. The limit is the same for Java, Kotlin, Python, C#, Swift, Rust, TypeScript and
+JavaScript, and no setting changes it. A JavaScript or TypeScript file is read up to 8 MiB, so that
+a large bundle is still recognised as [minified](#minified-scripts) and listed as such.
+
+A file over the limit is reported, never dropped quietly:
+
+- When nobody named it, it is listed with the other files that were left out: the gate summary
+  counts it (`1 file(s) over the size limit not analysed`), the text report lists it under
+  `not analysed` as `too-large` with its size and the limit, and the JSON report lists it in
+  `checks[].skippedFiles` with `bytes` and `limit`. The other files are analysed as usual and the
+  gate passes if they do.
+- When `--path` names it, or an agent edited it (see above), the gate **fails** with the status
+  `EXECUTION_ERROR` and a line `<file>: not analysed: <size> bytes, over the limit of <limit>
+  bytes`. Naming a file is a request to check it, so a gate that cannot is not a pass, and an agent
+  cannot get a huge file past the gate by editing it. Split the file, or keep generated code out of
+  the project's sources (for example in an ignored folder), to clear the error.
+
 ### Parallel analysis
 
 The checks run one after another, in the order of `ward.toml`. The `ward` check analyzes its files

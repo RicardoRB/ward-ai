@@ -212,3 +212,44 @@ fn the_turn_end_check_analyses_a_minified_looking_file_the_turn_changed() {
     let response = String::from_utf8_lossy(&out.stdout).into_owned();
     assert_eq!(response.trim(), "{\"decision\":\"block\",\"reason\":\"ward: 1 rule(s), 1 finding(s)\"}");
 }
+
+/// A Python project with one file over the size limit (`ward_cli::domain::oversize`, 1 MiB), whose
+/// text is one valid statement per line, and one small file.
+fn oversized_project() -> Repository {
+    let repository = Repository::new(".");
+    let checks = "version = 2\n\n[checks.ward]\nuses = \"ward\"\nprofiles = [\"default\", \"edit\"]\nrules = [\"ward:python/print-empty-string\"]\n";
+    fs::write(repository.0.join("ward.toml"), checks).expect("ward.toml");
+    fs::write(repository.0.join("small.py"), "print(\"\")\n").expect("small.py");
+    fs::write(repository.0.join("generated.py"), "print(\"\")\n".repeat(110_000)).expect("generated.py");
+    repository
+}
+
+#[test]
+fn a_source_file_over_the_size_limit_is_listed_with_its_size_and_the_rest_is_analysed() {
+    let repository = oversized_project();
+    let out = repository.ward(&["check", "--format", "json"], "");
+    let json = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert!(json.contains("\"skippedFiles\":[{\"file\":\"generated.py\",\"reason\":\"too-large\",\"bytes\":1100000,\"limit\":1048576}]"), "{json}");
+    assert!(json.contains("\"file\":\"small.py\""), "{json}");
+    let text = String::from_utf8_lossy(&repository.ward(&["check"], "").stdout).into_owned();
+    assert!(text.contains("generated.py (too-large: 1100000 bytes, over the limit of 1048576 bytes)"), "{text}");
+}
+
+#[test]
+fn a_source_file_over_the_size_limit_that_path_names_fails_the_gate() {
+    let repository = oversized_project();
+    let out = repository.ward(&["check", "--gate", "ward", "--path", "generated.py", "--format", "json"], "");
+    let json = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert_ne!(out.status.code(), Some(0), "{json}");
+    assert!(json.contains("EXECUTION_ERROR") && json.contains("generated.py: not analysed: 1100000 bytes, over the limit of 1048576 bytes"), "{json}");
+}
+
+#[test]
+fn a_hook_event_that_edits_a_file_over_the_size_limit_is_blocked_not_passed() {
+    let repository = oversized_project();
+    let event = "{\"hook_event_name\":\"PostToolUse\",\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"generated.py\"}}";
+    let out = repository.ward(&["hook", "claude-code", "--event-stdin"], event);
+    let feedback = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert_eq!(out.status.code(), Some(2), "{feedback}");
+    assert!(feedback.contains("analysis error"), "{feedback}");
+}

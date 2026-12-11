@@ -78,6 +78,20 @@ pub struct GateResult {
 pub struct SkippedFile {
     pub path: String,
     pub reason: &'static str,
+    /// The size of a file left out for its size, in bytes.
+    pub bytes: Option<u64>,
+}
+
+impl SkippedFile {
+    /// A minified script.
+    pub fn minified(path: &str) -> SkippedFile {
+        SkippedFile { path: path.to_owned(), reason: crate::domain::minified::MINIFIED, bytes: None }
+    }
+
+    /// A file of `bytes` bytes, over the size limit.
+    pub fn too_large(path: &str, bytes: u64) -> SkippedFile {
+        SkippedFile { path: path.to_owned(), reason: crate::domain::oversize::TOO_LARGE, bytes: Some(bytes) }
+    }
 }
 
 impl GateResult {

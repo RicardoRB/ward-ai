@@ -1,12 +1,13 @@
 //! The `ward` gate: chooses the rules of the check, runs them over the project's source units and
 //! reports the findings.
 
-use super::ports::{ArchitectureFile, LanguageTypeFacts, ProjectManifests, RuleConfigurationFiles, RuleToolkit, SourceUnits};
+use super::ports::{is_script, ArchitectureFile, LanguageTypeFacts, ProjectManifests, RuleConfigurationFiles, RuleToolkit, SourceUnits, TooLarge};
 use crate::domain::config::WardError;
 use super::results;
 use crate::domain::config::AnalysisSettings;
 use crate::domain::gate::{GateResult, GateStatus, QualityGate, SkippedFile};
 use crate::domain::minified;
+use crate::domain::oversize;
 use crate::domain::project::Project;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -18,7 +19,7 @@ use ward_analysis_api::domain::port::DependencySupport;
 use ward_analysis_engine::application::rule::{architecture, FrontendSupport, RuleEngine, CYCLES, INDEPENDENCE, LAYERS};
 use ward_analysis_engine::application::selection::{bundled_conflicts, RuleSet};
 use ward_analysis_engine::domain::rule::architecture::{self as general, ArchitectureRule, ConstraintKind};
-use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleRunResult};
+use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleRunResult};
 
 /// The findings of the `ward` rules of one check; with `focus` only those in the edited files.
 pub struct AnalysisGate {
@@ -167,14 +168,32 @@ impl AnalysisGate {
         if !skipped.is_empty() {
             log::info!("event=source-skipped reason={} files={}", minified::MINIFIED, skipped.len());
         }
-        (kept, skipped.iter().map(|unit| SkippedFile { path: unit.path().to_owned(), reason: minified::MINIFIED }).collect())
+        (kept, skipped.iter().map(|unit| SkippedFile::minified(unit.path())).collect())
+    }
+
+    /// The units without the files over the size limit, which are never analysed: those nobody
+    /// named are listed as skipped, and those `--path` names or an agent edited become analysis
+    /// errors, so the gate cannot pass a file it did not look at. `too_large` holds the files the
+    /// reader did not read; the units over the limit join them.
+    fn without_oversized(&self, units: Vec<SourceUnit>, mut too_large: Vec<TooLarge>) -> (Vec<SourceUnit>, Vec<SkippedFile>, Vec<RuleExecutionError>) {
+        let (large, kept): (Vec<SourceUnit>, Vec<SourceUnit>) = units.into_iter().partition(|unit| unit.text().len() as u64 > oversize::MAX_FILE_BYTES);
+        too_large.extend(large.iter().map(|unit| TooLarge { path: unit.path().to_owned(), bytes: unit.text().len() as u64 }));
+        too_large.sort_by(|left, right| left.path.cmp(&right.path));
+        if !too_large.is_empty() {
+            log::info!("event=source-skipped reason={} files={} limit={}", oversize::TOO_LARGE, too_large.len(), oversize::MAX_FILE_BYTES);
+        }
+        let (named, listed): (Vec<TooLarge>, Vec<TooLarge>) = too_large.into_iter().partition(|file| self.named(&file.path));
+        let errors = named.iter().map(|file| RuleExecutionError { rule_id: None, path: Some(file.path.clone()), reason: format!("not analysed: {}", oversize::describe(file.bytes)) }).collect();
+        (kept, listed.iter().map(|file| SkippedFile::too_large(&file.path, file.bytes)).collect(), errors)
+    }
+
+    fn named(&self, path: &str) -> bool {
+        self.focus.iter().chain(&self.settings.named).any(|named| named == path)
     }
 
     fn minified(&self, unit: &SourceUnit) -> bool {
-        let script = matches!(unit.language(), AnalysisLanguage::JavaScript | AnalysisLanguage::TypeScript);
         let name = unit.path().rsplit('/').next().unwrap_or_default();
-        let named = self.focus.iter().chain(&self.settings.named).any(|path| path == unit.path());
-        script && !named && (minified::minified_name(name) || minified::minified_text(unit.text()))
+        is_script(unit.language()) && !self.named(unit.path()) && (minified::minified_name(name) || minified::minified_text(unit.text()))
     }
 
     fn focused(&self, findings: Vec<AnalysisFinding>) -> Vec<AnalysisFinding> {
@@ -213,13 +232,16 @@ impl QualityGate for AnalysisGate {
             Err(problem) => return results::configuration_error(&self.name, &[problem]),
         };
         let files = self.toolkit.engine.phase("discovery", || {
-            let read = self.sources.read(&project.root, &self.toolkit.languages());
-            read.and_then(|units| Ok((units, self.project_files(&project.root)?)))
+            let read = self.sources.read_files(&project.root, &self.toolkit.languages());
+            read.and_then(|found| Ok((found, self.project_files(&project.root)?)))
         });
         match files {
-            Ok((units, manifests)) => {
-                let (units, skipped) = self.without_minified(units);
-                results::with_skipped(results::result(&self.name, &self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed)), &rules), skipped)
+            Ok((found, manifests)) => {
+                let (units, mut skipped) = self.without_minified(found.units);
+                let (units, oversized, unanalysed) = self.without_oversized(units, found.too_large);
+                skipped.extend(oversized);
+                let run = self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed));
+                results::with_skipped(results::result(&self.name, &results::with_errors(run, unanalysed), &rules), skipped)
             }
             Err(error) => GateResult { summary: Some(error.0.clone()), stderr: error.0, ..GateResult::new(&self.name, GateStatus::ExecutionError) },
         }
@@ -512,13 +534,47 @@ mod tests {
         ];
         let (kept, skipped) = skipped_of(&[], &units);
         assert_eq!(kept, ["src/pixels.ts", "src/add.ts", "tool.py"]);
-        assert_eq!(skipped, [SkippedFile { path: "lib/vendor.min.js".to_owned(), reason: "minified" }, SkippedFile { path: "dist/app.js".to_owned(), reason: "minified" }]);
+        assert_eq!(skipped, [SkippedFile::minified("lib/vendor.min.js"), SkippedFile::minified("dist/app.js")]);
     }
 
     #[test]
     fn a_minified_script_that_path_names_is_analysed() {
         let (kept, skipped) = skipped_of(&["dist/app.js"], &[("dist/app.js", AnalysisLanguage::JavaScript, bundle())]);
         assert_eq!((kept, skipped), (vec!["dist/app.js".to_owned()], Vec::new()));
+    }
+
+    fn gate_with_focus(focus: &[&str]) -> AnalysisGate {
+        let files = (Rc::new(Sources(Ok(Vec::new()))) as Rc<dyn SourceUnits>, Rc::new(Configuration(None)) as Rc<dyn RuleConfigurationFiles>);
+        let focus: Vec<String> = focus.iter().map(|path| (*path).to_owned()).collect();
+        AnalysisGate::new("ward", settings(&[], &[]), &focus, toolkit(&[]), files)
+    }
+
+    #[test]
+    fn a_file_over_the_limit_that_nobody_named_is_listed_as_not_analysed() {
+        let large = vec![TooLarge { path: "gen/Big.java".to_owned(), bytes: 9_000_000 }];
+        let (kept, skipped, errors) = gate_with_focus(&[]).without_oversized(Vec::new(), large);
+        assert_eq!(skipped, [SkippedFile::too_large("gen/Big.java", 9_000_000)]);
+        assert!(kept.is_empty() && errors.is_empty());
+    }
+
+    #[test]
+    fn a_file_over_the_limit_that_path_names_is_an_analysis_error_never_a_pass() {
+        let large = vec![TooLarge { path: "gen/Big.java".to_owned(), bytes: 9_000_000 }, TooLarge { path: "gen/Other.java".to_owned(), bytes: 5_000_000 }];
+        let (_, skipped, errors) = gate_with_focus(&["gen/Big.java"]).without_oversized(Vec::new(), large);
+        assert_eq!(skipped, [SkippedFile::too_large("gen/Other.java", 5_000_000)]);
+        assert_eq!(errors, [RuleExecutionError { rule_id: None, path: Some("gen/Big.java".to_owned()), reason: "not analysed: 9000000 bytes, over the limit of 1048576 bytes".to_owned() }]);
+        let status = results::result("ward", &results::with_errors(RuleRunResult::default(), errors), &[]);
+        assert_eq!(status.status, GateStatus::ExecutionError);
+        assert!(status.stderr.contains("gen/Big.java") && status.stderr.contains("9000000 bytes"), "{}", status.stderr);
+    }
+
+    #[test]
+    fn a_unit_over_the_limit_is_left_out_and_a_small_one_is_kept() {
+        let big = format!("{}\n", "x = 1".repeat(oversize::MAX_FILE_BYTES as usize / 4));
+        let units = vec![SourceUnit::new("big.py", AnalysisLanguage::Python, big.as_str()).expect("unit"), SourceUnit::new("small.py", AnalysisLanguage::Python, "x = 1\n").expect("unit")];
+        let (kept, skipped, _) = gate_with_focus(&[]).without_oversized(units, Vec::new());
+        assert_eq!((kept.iter().map(|unit| unit.path()).collect::<Vec<_>>(), skipped.len()), (vec!["small.py"], 1));
+        assert_eq!(skipped[0].path, "big.py");
     }
 
     fn manifest_gate(manifests: Rc<Manifests>) -> GateResult {
