@@ -12,6 +12,7 @@ use ward_analysis_engine::domain::regex::JavaRegex;
 
 const ALIAS: &str = "=";
 const EXCEPTIONS: &str = "\\w*(?:Exception|Error|Warning)|KeyboardInterrupt|SystemExit|GeneratorExit|StopIteration|StopAsyncIteration";
+const ENUMS: &str = "Enum|IntEnum|StrEnum|Flag|IntFlag|ReprEnum";
 const NOTHING: &str = "(?!)";
 
 /// The classes of a project: the dotted names of their bases by dotted name. A name through which
@@ -22,6 +23,27 @@ pub type ProjectClasses = BTreeMap<String, Vec<String>>;
 #[must_use]
 pub fn exceptions(project: &ProjectContext) -> ProjectClasses {
     scan(project, EXCEPTIONS)
+}
+
+/// The dotted names of the classes of the project that derive from an enum class.
+#[must_use]
+pub fn enums(project: &ProjectContext) -> BTreeSet<String> {
+    let classes = scan(project, ENUMS);
+    classes
+        .keys()
+        .filter(|name| derives_enum(&classes, name, 0))
+        .cloned()
+        .collect()
+}
+
+fn derives_enum(classes: &ProjectClasses, id: &str, depth: usize) -> bool {
+    depth <= classes.len()
+        && bases_of(classes, id).iter().any(|base| {
+            let last = base.rsplit('.').next().unwrap_or(base);
+            let root = ENUMS.split('|').any(|name| name == last)
+                && (base == last || base.starts_with("enum."));
+            root || derives_enum(classes, base, depth + 1)
+        })
 }
 
 /// The class that `id` names, following the re-exports of the project.

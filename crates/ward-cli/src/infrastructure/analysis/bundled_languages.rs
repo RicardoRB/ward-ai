@@ -161,7 +161,7 @@ fn toolkit(registry: CheckRegistry, tables: BundledModifiers, catalog: Vec<RuleD
         frontends: vec![
             support(AnalysisLanguage::Python, Arc::new(PythonFrontend))
                 .with_scopes(Arc::new(PythonScopes::new(Arc::new(PythonBuiltins))))
-                .with_flow(Arc::new(PythonControlFlow))
+                .with_flow(Arc::new(PythonControlFlow::default()))
                 .with_capabilities([RuleCapability::Symbols, RuleCapability::Taint])
                 .with_manifests(PYTHON_TEMPLATES.map(str::to_owned)),
             support(AnalysisLanguage::OpenApi, Arc::new(OpenApiLanguageFrontend)),

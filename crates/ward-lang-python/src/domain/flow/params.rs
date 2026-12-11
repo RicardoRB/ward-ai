@@ -1,6 +1,7 @@
 //! The parameters of a function: their accesses and the sites that mark them as input.
 
-use super::super::syntax::{children, is_token, text, tokens};
+use super::super::syntax::{children, is_token, text, tokens, words};
+use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{
     AccessKind, FlowSite, FlowSiteKind, SyntaxNode, VariableAccess,
 };
@@ -8,6 +9,15 @@ use ward_analysis_api::domain::ir::{
 /// The mark every input parameter carries.
 pub const ANY: &str = "#parameter";
 const NOT_INPUT: [&str; 4] = ["self", "cls", "request", "response"];
+/// Route decorators whose framework converts a parameter to its annotated type before the call.
+const ROUTES: [&str; 8] = [
+    "@route", "@get", "@post", "@put", "@delete", "@patch", "@head", "@options",
+];
+/// Types that cannot carry a path, whatever the request holds.
+const SAFE_TYPES: [&str; 11] = [
+    "UUID", "int", "bool", "float", "Decimal", "date", "datetime", "Enum", "IntEnum", "StrEnum",
+    "Flag",
+];
 
 /// The accesses and sites of a function's parameters.
 #[derive(Clone, Debug, Default)]
@@ -17,8 +27,13 @@ pub struct Parameters {
 }
 
 impl Parameters {
-    /// The parameters of `definition`, with the decorators of the function.
-    pub fn of(definition: &SyntaxNode, decorators: &[&SyntaxNode]) -> Self {
+    /// The parameters of `definition`, with the decorators of the function and the enum classes
+    /// of the file (a route parameter of such a type is no input).
+    pub fn of(
+        definition: &SyntaxNode,
+        decorators: &[&SyntaxNode],
+        enums: &HashSet<String>,
+    ) -> Self {
         let found = children(definition, "parameters");
         let Some(first) = found.first() else {
             return Self::default();
@@ -27,7 +42,7 @@ impl Parameters {
         collect_names(first, &mut names);
         let accesses = names.into_iter().map(access).collect();
         let sites = if definition.kind == "funcdef" {
-            parameter_sites(definition, decorators)
+            parameter_sites(definition, decorators, enums)
         } else {
             Vec::new()
         };
@@ -68,18 +83,28 @@ pub fn decorators_of(decorated: &SyntaxNode) -> Vec<&SyntaxNode> {
         .collect()
 }
 
-fn parameter_sites(definition: &SyntaxNode, decorators: &[&SyntaxNode]) -> Vec<FlowSite> {
+fn parameter_sites(
+    definition: &SyntaxNode,
+    decorators: &[&SyntaxNode],
+    enums: &HashSet<String>,
+) -> Vec<FlowSite> {
     let marks: Vec<String> = decorators.iter().filter_map(|d| mark(d)).collect();
+    let converted = marks.iter().any(|m| ROUTES.contains(&m.as_str()));
     let mut sites = Vec::new();
     for parameters in children(definition, "parameters") {
         for list in children(parameters, "typedargslist") {
-            list_sites(list, &marks, &mut sites);
+            list_sites(list, &marks, converted.then_some(enums), &mut sites);
         }
     }
     sites
 }
 
-fn list_sites(list: &SyntaxNode, marks: &[String], sites: &mut Vec<FlowSite>) {
+fn list_sites(
+    list: &SyntaxNode,
+    marks: &[String],
+    converted: Option<&HashSet<String>>,
+    sites: &mut Vec<FlowSite>,
+) {
     let parts = &list.children;
     for (index, child) in parts.iter().enumerate() {
         if child.kind != "tfpdef" {
@@ -88,6 +113,9 @@ fn list_sites(list: &SyntaxNode, marks: &[String], sites: &mut Vec<FlowSite>) {
         let Some(name) = children(child, "name").first().copied() else {
             continue;
         };
+        if converted.is_some_and(|enums| is_converted(child, enums)) {
+            continue;
+        }
         let identifier = super::super::syntax::identifier(name);
         let annotations = annotations_of(&identifier, marks, parts, index);
         if !annotations.is_empty() {
@@ -150,4 +178,52 @@ fn called_name(expression: &SyntaxNode) -> Option<String> {
 
 fn word(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_'
+}
+
+/// Whether every type the annotation names (`T`, `m.T`, `Optional[T]`, `T | None`) cannot carry a path.
+fn is_converted(parameter: &SyntaxNode, enums: &HashSet<String>) -> bool {
+    let all = words(parameter);
+    let Some(colon) = all.iter().position(|word| word == ":") else {
+        return false;
+    };
+    let mut names: Vec<&str> = Vec::new();
+    let mut after_dot = false;
+    for word in annotated(&all[colon + 1..]).iter().map(String::as_str) {
+        match word {
+            "." => after_dot = true,
+            "[" | "]" | "|" | "," => after_dot = false,
+            _ if after_dot => {
+                after_dot = false;
+                names.pop();
+                names.push(word);
+            }
+            _ => names.push(word),
+        }
+    }
+    names.retain(|name| !matches!(*name, "Optional" | "Union" | "None"));
+    !names.is_empty()
+        && names
+            .iter()
+            .all(|name| SAFE_TYPES.contains(name) || enums.contains(*name))
+}
+
+/// The first argument of `Annotated[...]` (also `typing.Annotated`), or the words as they are.
+fn annotated(words: &[String]) -> &[String] {
+    let Some(at) = words.iter().position(|word| word == "Annotated") else {
+        return words;
+    };
+    if words.get(at + 1).is_none_or(|word| word != "[") {
+        return words;
+    }
+    let inner = &words[at + 2..];
+    let mut depth = 0;
+    for (index, word) in inner.iter().enumerate() {
+        match word.as_str() {
+            "[" | "(" => depth += 1,
+            "]" | ")" if depth > 0 => depth -= 1,
+            "," | "]" if depth == 0 => return &inner[..index],
+            _ => {}
+        }
+    }
+    inner
 }
