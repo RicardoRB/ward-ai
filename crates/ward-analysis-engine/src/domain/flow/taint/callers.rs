@@ -162,6 +162,9 @@ pub(super) fn findings(
     reported: &mut BTreeSet<usize>,
 ) -> Vec<TaintFinding> {
     let mut found = Vec::new();
+    if !project.has_callers() {
+        return found;
+    }
     let mut seeded: Option<TaintSpec> = None;
     for (graph, marked) in graphs.iter().zip(own) {
         let Some(passed) = key_of(graph).and_then(|key| project.callers_of(&key, graph)) else { continue };
