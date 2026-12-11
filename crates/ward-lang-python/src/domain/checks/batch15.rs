@@ -470,7 +470,7 @@ pub fn mutable_dataclass_default(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<H
                         && is_token(equals, "=")
                         && !words(annotation).iter().any(|w| w == "ClassVar")
                         && is_mutable_literal(value))
-                    .then(|| Hit::at(value.span))
+                        .then(|| Hit::at(value.span))
                 })
                 .collect::<Vec<_>>()
         })
