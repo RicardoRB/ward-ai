@@ -146,3 +146,20 @@ fn an_edit_to_a_typescript_file_leaves_the_java_stages_cached() {
     let java: Vec<&String> = stages.iter().filter(|stage| stage.contains(":{Java}")).collect();
     assert!(!java.is_empty() && java.iter().all(|stage| stage.ends_with("outcome=hit")), "{stages:?}");
 }
+
+/// #992: the unused-definition rules read every language's files, as a run without the cache does,
+/// so an edit to a file of another language runs them again and the findings equal a cold run's.
+#[test]
+fn an_edit_to_another_language_runs_the_unused_definition_rules_again_with_the_cold_findings() {
+    let project = Project::new();
+    project.write("tools/a.py", "def used_nowhere():\n    return 1\n");
+    project.write("web/b.js", "export const b = 1;\n");
+    project.write("ward-rules.toml", "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"python.unused-function\"]\n");
+    let (first, _) = project.check();
+    assert!(first.iter().any(|finding| finding.contains("used_nowhere")), "{first:?}");
+    assert!(all(&project.check().1, "hit"));
+    project.write("web/b.js", "used_nowhere();\n");
+    let (edited, stages) = project.check();
+    assert!(stages.iter().any(|stage| stage.contains("stage=symbols") && stage.ends_with("outcome=miss")), "{stages:?}");
+    assert_eq!(project.cold().check().0, edited, "the cached run equals the cold run");
+}

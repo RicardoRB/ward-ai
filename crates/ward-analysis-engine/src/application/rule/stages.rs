@@ -6,7 +6,6 @@ use super::frontend::FrontendSupport;
 use super::symbols;
 use crate::domain::rule::{ProjectFiles, RuleDefinition, RuleExecutionError};
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, SourceUnit};
 use ward_analysis_api::domain::port::{AnalysisCache, DependencySupport};
 
@@ -41,21 +40,18 @@ impl RuleEngine {
         groups.into_iter().flat_map(|(languages, own)| self.group(inputs, "project", &languages, &own, || (self.run_project_with_files(&of(inputs.units, &languages), inputs.frontends, &own, files), Vec::new())).0).collect()
     }
 
-    /// The findings and architecture errors of the symbols rules among `rules`. Rules that read
-    /// the same languages (those of a resolver they share included) run together over those units.
+    /// The findings and architecture errors of the symbols rules among `rules`. They read the
+    /// summaries of every unit of every language, as a run without the cache does (an
+    /// unused-definition rule counts a name spelled in any file), so one entry holds them all and
+    /// an edit to any unit runs the stage again.
     #[must_use]
     pub fn run_symbols_cached(&self, inputs: &StageInputs, dependencies: &[DependencySupport], rules: &[RuleDefinition], files: &BTreeMap<String, String>) -> Outcome {
-        let mut groups: BTreeMap<Languages, Vec<RuleDefinition>> = BTreeMap::new();
-        for rule in rules.iter().filter(|rule| symbols::is_chosen(rule)) {
-            groups.entry(with_resolver_peers(rule.languages().iter().copied().collect(), dependencies)).or_default().push(rule.clone());
+        let own: Vec<RuleDefinition> = rules.iter().filter(|rule| symbols::is_chosen(rule)).cloned().collect();
+        if own.is_empty() {
+            return Outcome::default();
         }
-        let mut found = Outcome::default();
-        for (languages, own) in groups {
-            let (findings, errors) = self.group(inputs, "symbols", &languages, &own, || self.run_symbols_checked(&of(inputs.units, &languages), inputs.frontends, dependencies, &own, files));
-            found.0.extend(findings);
-            found.1.extend(errors);
-        }
-        found
+        let everything: Languages = inputs.units.iter().map(SourceUnit::language).collect();
+        self.group(inputs, "symbols", &everything, &own, || self.run_symbols_checked(inputs.units, inputs.frontends, dependencies, &own, files))
     }
 
     /// The findings of the duplicate-code rules among `rules`; each language is compared and cached
@@ -87,17 +83,6 @@ fn project_reads(rule: &RuleDefinition, frontends: &[FrontendSupport]) -> Langua
     let extra = frontends.iter().filter(|frontend| rule.covers(frontend.language())).flat_map(|frontend| frontend.project_languages().iter().copied());
     reads.extend(extra);
     reads
-}
-
-/// `languages` and every language that shares a dependency resolver with one of them.
-fn with_resolver_peers(mut languages: Languages, dependencies: &[DependencySupport]) -> Languages {
-    let peers: Vec<AnalysisLanguage> = dependencies
-        .iter()
-        .filter(|own| languages.contains(&own.language))
-        .flat_map(|own| dependencies.iter().filter(|other| Arc::ptr_eq(&own.resolver, &other.resolver)).map(|other| other.language))
-        .collect();
-    languages.extend(peers);
-    languages
 }
 
 /// Joins the groups whose languages overlap, until none does.
