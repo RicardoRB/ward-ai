@@ -2,6 +2,7 @@
 
 accessor-pairs = "implemented"
 array-callback-return = "implemented"
+arrow-body-style = "implemented"
 block-scoped-var = { status = "planned", issue = "#296" }
 capitalized-comments = { status = "planned", issue = "#296" }
 class-methods-use-this = "implemented"

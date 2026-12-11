@@ -12,7 +12,7 @@ equals-avoid-null = "not-applicable"
 equals-hash-code = "not-applicable"
 exception-throw-should-use-context = "not-applicable"
 explicit-initialization = { status = "planned", issue = "#296" }
-expression-over-block-lambda = "implemented"
+expression-over-block-lambda = { status = "planned", issue = "#296" }
 fall-through = { status = "planned", issue = "#296" }
 final-local-variable = "implemented"
 final-pattern-variable = "not-applicable"
@@ -24,7 +24,7 @@ illegal-throws = "not-applicable"
 illegal-token = "not-applicable"
 illegal-token-text = "implemented"
 illegal-type = "not-applicable"
-inner-assignment = "implemented"
+inner-assignment = { status = "planned", issue = "#296" }
 magic-number = "implemented"
 missing-ctor = "not-applicable"
 missing-null-case-in-switch = "not-applicable"

@@ -53,11 +53,9 @@ detekt = ["NewLineAtEndOfFile"]
 
 [[rule]]
 name = "no-code-in-file"
-ids = { typescript = "ward:typescript/no-empty-source", javascript = "ward:javascript/no-empty-source" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["NoCodeInFile"]
-biome = ["noEmptySource"]
 
 [[rule]]
 name = "numerical-prefixes-infixes-suffixes-character-case"

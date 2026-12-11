@@ -8,6 +8,7 @@ no-approximative-numeric-constant = "implemented"
 no-aria-hidden-on-focusable = "implemented"
 no-aria-unsupported-elements = "implemented"
 no-array-index-key = "implemented"
+no-assign-in-expressions = "implemented"
 no-autofocus = "implemented"
 no-banned-types = "not-applicable"
 no-barrel-file = "implemented"
@@ -39,6 +40,7 @@ no-duplicate-test-hooks = { status = "planned", issue = "#329" }
 no-duplicated-spread-props = "implemented"
 no-dynamic-namespace-import-access = "implemented"
 no-empty-interface = "not-applicable"
+no-empty-source = "implemented"
 no-empty-type-parameters = "not-applicable"
 no-enum = "not-applicable"
 no-evolving-types = { status = "planned", issue = "#329" }
@@ -185,6 +187,7 @@ use-better-dom-traversing = { status = "planned", issue = "#329" }
 use-button-type = "implemented"
 use-component-export-only-modules = { status = "planned", issue = "#296" }
 use-consistent-array-type = "not-applicable"
+use-consistent-arrow-return = { status = "planned", issue = "#296" }
 use-consistent-builtin-instantiation = "implemented"
 use-consistent-curly-braces = { status = "planned", issue = "#296" }
 use-consistent-member-accessibility = { status = "planned", issue = "#296" }

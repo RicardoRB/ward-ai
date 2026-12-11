@@ -87,13 +87,10 @@ checkstyle = ["ExplicitInitialization"]
 
 [[rule]]
 name = "expression-over-block-lambda"
-ids = { typescript = "ward:typescript/arrow-body-style", javascript = "ward:javascript/arrow-body-style" }
 category = "style"
 presets = ["strict"]
 not-applicable = { python = "Java block lambdas; Python lambdas are expressions only" }
 checkstyle = ["ExpressionOverBlockLambda"]
-eslint = ["arrow-body-style"]
-biome = ["useConsistentArrowReturn"]
 
 [[rule]]
 name = "fall-through"
@@ -179,14 +176,12 @@ checkstyle = ["IllegalType"]
 
 [[rule]]
 name = "inner-assignment"
-ids = { typescript = "ward:typescript/no-assign-in-expressions", javascript = "ward:javascript/no-assign-in-expressions" }
 not-applicable = { kotlin = "Kotlin assignments are statements, not expressions, and cannot be nested in another expression", swift = "An assignment is a statement in Swift, not an expression, so it cannot sit inside a condition or another expression", python = "An assignment is a statement in Python and cannot sit inside another expression, except the walrus operator that the language provides for it and that named-expr-without-context checks" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["InnerAssignment"]
 eslint = ["no-cond-assign"]
 errorprone = ["AssignmentExpression"]
-biome = ["noAssignInExpressions"]
 
 [[rule]]
 name = "magic-number"
