@@ -126,13 +126,26 @@ language = "csharp"
 capability = "SYNTAX"
 severity = "warning"
 category = "security"
+presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["literal"]
+kinds = ["primary_expression", "object_creation_expression", "member_initializer", "expression", "variable_declarator", "local_variable_declarator", "constant_declarator", "property_declaration"]
 shape = [
-  "(literal String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/)",
+  "(primary_expression (primary_expression .. '.' #GetAsync|GetStringAsync|GetStreamAsync|GetByteArrayAsync|GetFromJsonAsync|PostAsync|PostAsJsonAsync|PutAsync|PutAsJsonAsync|PatchAsync|DeleteAsync|DownloadString|DownloadStringAsync|DownloadData|DownloadDataAsync|DownloadFile|DownloadFileAsync|OpenRead|OpenReadAsync|UploadString|UploadStringAsync) '(' (argument_list String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/ ..) ')')",
+  "(primary_expression (primary_expression #WebRequest|HttpWebRequest|FtpWebRequest '.' #Create|CreateHttp) '(' (argument_list String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/) ')')",
+  "(object_creation_expression 'new' #HttpRequestMessage '(' (argument_list _ ',' (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/) ..) ')')",
+  "(object_creation_expression 'new' #HttpClient|WebClient|RestClient|GrpcChannel '(' (argument_list (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/) ..) ')')",
+  "(primary_expression (primary_expression #GrpcChannel '.' #ForAddress) '(' (argument_list (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/) ..) ')')",
+  "(member_initializer Simple_Identifier/(?i)^[a-z0-9_]*(?:baseaddress|baseurl|baseuri|serviceurl|serviceuri|apiurl|apiuri|endpoint|host|authority)$/ '=' (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/))",
+  "(expression (| Simple_Identifier/(?i)^[a-z0-9_]*(?:baseaddress|baseurl|baseuri|serviceurl|serviceuri|apiurl|apiuri|endpoint|host|authority)$/ (primary_expression _ '.' Simple_Identifier/(?i)^[a-z0-9_]*(?:baseaddress|baseurl|baseuri|serviceurl|serviceuri|apiurl|apiuri|endpoint|host|authority)$/)) '=' (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/))",
+  "(variable_declarator Simple_Identifier/(?i)^[a-z0-9_]*(?:baseaddress|baseurl|baseuri|serviceurl|serviceuri|apiurl|apiuri|endpoint|host|authority)$/ '=' (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/))",
+  "(local_variable_declarator Simple_Identifier/(?i)^[a-z0-9_]*(?:baseaddress|baseurl|baseuri|serviceurl|serviceuri|apiurl|apiuri|endpoint|host|authority)$/ '=' (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/))",
+  "(constant_declarator Simple_Identifier/(?i)^[a-z0-9_]*(?:baseaddress|baseurl|baseuri|serviceurl|serviceuri|apiurl|apiuri|endpoint|host|authority)$/ '=' (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/))",
+  "(property_declaration .. Simple_Identifier/(?i)^[a-z0-9_]*(?:baseaddress|baseurl|baseuri|serviceurl|serviceuri|apiurl|apiuri|endpoint|host|authority)$/ (property_body .. '=' (^ String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/) ';'))",
+  "(expression (| Simple_Identifier/(?i)^address$/ (primary_expression _ '.' Simple_Identifier/(?i)^address$/)) '=' (| (object_creation_expression 'new' #Uri '(' (argument_list String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/ ..) ')') (object_creation_expression 'new' '(' (argument_list String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/ ..) ')')))",
+  "(member_initializer Simple_Identifier/(?i)^address$/ '=' (| (object_creation_expression 'new' #Uri '(' (argument_list String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/ ..) ')') (object_creation_expression 'new' '(' (argument_list String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/ ..) ')')))",
 ]
-message = "this address uses http, so the traffic can be read and changed on the way; use https"
+message = "this http address is where a connection is opened, so the traffic can be read and changed on the way; use https"
 '''
 
 [[rules]]
