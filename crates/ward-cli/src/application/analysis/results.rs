@@ -2,8 +2,7 @@
 //! findings.
 
 use crate::domain::finding::{Finding, FindingSeverity, FindingStep, GateFindings, GateSection};
-use crate::domain::gate::{GateResult, GateStatus, SkippedFile};
-use crate::domain::{minified, oversize};
+use crate::domain::gate::{FileCounts, GateResult, GateStatus, SkippedFile};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity};
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleExecutionError, RuleNotRun, RuleRunResult};
@@ -47,17 +46,13 @@ pub fn with_errors(run: RuleRunResult, more: Vec<RuleExecutionError>) -> RuleRun
     RuleRunResult::new(run.findings().to_vec(), errors, run.not_run().to_vec())
 }
 
-/// `result` with the files the gate left out, counted by reason in its summary.
-pub fn with_skipped(result: GateResult, skipped: Vec<SkippedFile>) -> GateResult {
-    if skipped.is_empty() {
-        return result;
-    }
-    let count = |reason: &str| skipped.iter().filter(|file| file.reason == reason).count();
-    let (minified, too_large) = (count(minified::MINIFIED), count(oversize::TOO_LARGE));
-    let parts = [(minified, "minified file(s) skipped"), (too_large, "file(s) over the size limit not analysed")];
-    let counted: String = parts.iter().filter(|(count, _)| *count > 0).map(|(count, what)| format!(", {count} {what}")).collect();
-    let summary = result.summary.map(|summary| format!("{summary}{counted}"));
-    GateResult { summary, skipped_files: skipped, ..result }
+/// `result` with the files the run analysed, took from the cache and left out, all counted in its
+/// summary: `, 12 file(s) analysed, 30 read from the cache, 3 skipped (2 minified, 1 over the size
+/// limit)`.
+pub fn with_files(result: GateResult, counts: FileCounts, skipped: Vec<SkippedFile>) -> GateResult {
+    let counted = counts.describe(&skipped);
+    let summary = result.summary.map(|summary| format!("{summary}, {counted}"));
+    GateResult { summary, skipped_files: skipped, files: Some(counts), ..result }
 }
 
 /// Unanalysed code is never a pass: errors, then rules that cannot run, then the findings.
@@ -177,14 +172,19 @@ mod tests {
     use ward_analysis_api::domain::ir::{AnalysisLanguage, Confidence, FindingDetail, FlowStep, Span};
 
     #[test]
-    fn skipped_files_are_kept_and_counted_in_the_summary() {
+    fn files_are_counted_by_what_happened_to_them_in_the_summary() {
         let passed = GateResult { summary: Some("2 rule(s), 0 finding(s)".to_owned()), ..GateResult::new("ward", GateStatus::Passed) };
         let skipped = vec![SkippedFile::minified("a.min.js")];
-        let result = with_skipped(passed.clone(), skipped.clone());
-        assert_eq!((result.summary.as_deref(), result.skipped_files), (Some("2 rule(s), 0 finding(s), 1 minified file(s) skipped"), skipped));
-        assert_eq!(with_skipped(passed.clone(), Vec::new()), passed);
-        let both = with_skipped(passed, vec![SkippedFile::minified("a.min.js"), SkippedFile::too_large("B.java", 5_000_000), SkippedFile::too_large("C.java", 6_000_000)]);
-        assert_eq!(both.summary.as_deref(), Some("2 rule(s), 0 finding(s), 1 minified file(s) skipped, 2 file(s) over the size limit not analysed"));
+        let counts = FileCounts { analysed: 12, from_cache: 30 };
+        let result = with_files(passed.clone(), counts, skipped.clone());
+        assert_eq!(
+            (result.summary.as_deref(), result.skipped_files, result.files),
+            (Some("2 rule(s), 0 finding(s), 12 file(s) analysed, 30 read from the cache, 1 skipped (1 minified)"), skipped, Some(counts))
+        );
+        let none = with_files(passed.clone(), counts, Vec::new());
+        assert_eq!(none.summary.as_deref(), Some("2 rule(s), 0 finding(s), 12 file(s) analysed, 30 read from the cache"));
+        let both = with_files(passed, counts, vec![SkippedFile::minified("a.min.js"), SkippedFile::too_large("B.java", 5_000_000), SkippedFile::too_large("C.java", 6_000_000)]);
+        assert_eq!(both.summary.as_deref(), Some("2 rule(s), 0 finding(s), 12 file(s) analysed, 30 read from the cache, 3 skipped (1 minified, 2 over the size limit)"));
     }
 
     fn finding(rule: &str, severity: AnalysisSeverity, file: &str, line: usize) -> AnalysisFinding {

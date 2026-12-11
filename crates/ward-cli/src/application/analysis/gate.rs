@@ -5,7 +5,7 @@ use super::ports::{is_script, ArchitectureFile, LanguageTypeFacts, ProjectManife
 use crate::domain::config::WardError;
 use super::results;
 use crate::domain::config::AnalysisSettings;
-use crate::domain::gate::{GateResult, GateStatus, QualityGate, SkippedFile};
+use crate::domain::gate::{FileCounts, GateResult, GateStatus, QualityGate, SkippedFile};
 use crate::domain::minified;
 use crate::domain::oversize;
 use crate::domain::project::Project;
@@ -88,7 +88,7 @@ impl AnalysisGate {
     /// whole project (project rules, unused definitions and import cycles from the summaries,
     /// duplicate code). The cache key of a unit holds the project's digest and what the unit
     /// follows into other files.
-    fn analyse(&self, root: &Path, sources: (&[SourceUnit], &ProjectFiles), rules: &[RuleDefinition], set: &RuleSet, extras: (&ArchitectureFile, &[LanguageTypeFacts])) -> RuleRunResult {
+    fn analyse(&self, root: &Path, sources: (&[SourceUnit], &ProjectFiles), rules: &[RuleDefinition], set: &RuleSet, extras: (&ArchitectureFile, &[LanguageTypeFacts])) -> (RuleRunResult, FileCounts) {
         let (units, project) = sources;
         let (architecture, typed) = extras;
         let toolkit = &self.toolkit;
@@ -120,7 +120,7 @@ impl AnalysisGate {
         findings.dedup();
         let kept = self.focused(excluded(findings, set));
         let errors = run.execution_errors().iter().cloned().chain(architecture_errors).collect();
-        RuleRunResult::new(kept, errors, run.not_run().to_vec())
+        (RuleRunResult::new(kept, errors, run.not_run().to_vec()), FileCounts { analysed: cached.analyzed, from_cache: cached.cached })
     }
 
     /// The rules of the check's `layers`, `cycles` and `independence` tables, as 0.12.x builds them.
@@ -240,8 +240,8 @@ impl QualityGate for AnalysisGate {
                 let (units, mut skipped) = self.without_minified(found.units);
                 let (units, oversized, unanalysed) = self.without_oversized(units, found.too_large);
                 skipped.extend(oversized);
-                let run = self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed));
-                results::with_skipped(results::result(&self.name, &results::with_errors(run, unanalysed), &rules), skipped)
+                let (run, counts) = self.analyse(&project.root, (&units, &manifests), &rules, &set, (&architecture, &typed));
+                results::with_files(results::result(&self.name, &results::with_errors(run, unanalysed), &rules), counts, skipped)
             }
             Err(error) => GateResult { summary: Some(error.0.clone()), stderr: error.0, ..GateResult::new(&self.name, GateStatus::ExecutionError) },
         }
@@ -492,7 +492,7 @@ mod tests {
     fn rules_without_a_frontend_are_not_run_and_never_pass() {
         let result = gate(settings(&["ward:python/a"], &[]), &[], Ok(Vec::new()), None);
         assert_eq!(result.status, GateStatus::Unavailable);
-        assert_eq!(result.summary.as_deref(), Some("1 rule(s) not run"));
+        assert_eq!(result.summary.as_deref(), Some("1 rule(s) not run, 0 file(s) analysed, 0 read from the cache"));
     }
 
     #[test]

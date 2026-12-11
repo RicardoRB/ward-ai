@@ -210,7 +210,7 @@ fn the_turn_end_check_analyses_a_minified_looking_file_the_turn_changed() {
     }
     let out = repository.ward(&["hook", "claude-code", "--event-stdin"], "{\"hook_event_name\":\"Stop\"}");
     let response = String::from_utf8_lossy(&out.stdout).into_owned();
-    assert_eq!(response.trim(), "{\"decision\":\"block\",\"reason\":\"ward: 1 rule(s), 1 finding(s)\"}");
+    assert_eq!(response.trim(), "{\"decision\":\"block\",\"reason\":\"ward: 1 rule(s), 1 finding(s), 1 file(s) analysed, 0 read from the cache\"}");
 }
 
 /// A Python project with one file over the size limit (`ward_cli::domain::oversize`, 1 MiB), whose
@@ -252,4 +252,31 @@ fn a_hook_event_that_edits_a_file_over_the_size_limit_is_blocked_not_passed() {
     let feedback = String::from_utf8_lossy(&out.stderr).into_owned();
     assert_eq!(out.status.code(), Some(2), "{feedback}");
     assert!(feedback.contains("analysis error"), "{feedback}");
+}
+
+/// A JavaScript project with one script that ends in a source map comment, one hand-written script
+/// with a single long string, and one plain script.
+fn build_output_project() -> Repository {
+    let repository = Repository::new(".");
+    let checks = "version = 2\n\n[checks.ward]\nuses = \"ward\"\nrules = [\"ward:javascript/no-debugger\"]\n";
+    fs::write(repository.0.join("ward.toml"), checks).expect("ward.toml");
+    fs::write(repository.0.join("package.json"), "{\"name\":\"p\",\"version\":\"1.0.0\"}\n").expect("package.json");
+    fs::write(repository.0.join("built.js"), "function a() {\n  debugger;\n}\n//# sourceMappingURL=built.js.map\n").expect("built.js");
+    let long_string = format!("function b() {{\n  return 1;\n}}\nconst LOGO = \"{}\";\n", "QUJD".repeat(2_000));
+    fs::write(repository.0.join("hand.js"), long_string).expect("hand.js");
+    fs::write(repository.0.join("plain.js"), "function c() {\n  debugger;\n}\n").expect("plain.js");
+    repository
+}
+
+#[test]
+fn the_run_summary_counts_analysed_cached_and_skipped_files_with_the_reason_in_text_and_json() {
+    let repository = build_output_project();
+    let json = String::from_utf8_lossy(&repository.ward(&["check", "--format", "json"], "").stdout).into_owned();
+    assert!(json.contains("\"files\":{\"analysed\":2,\"fromCache\":0,\"skipped\":1,\"skippedByReason\":{\"minified\":1}}"), "{json}");
+    assert!(json.contains("\"skippedFiles\":[{\"file\":\"built.js\",\"reason\":\"minified\"}]"), "{json}");
+    assert!(json.contains("2 file(s) analysed, 0 read from the cache, 1 skipped (1 minified)"), "{json}");
+    // The second run reads the two analysed files from the cache.
+    let text = String::from_utf8_lossy(&repository.ward(&["check"], "").stdout).into_owned();
+    assert!(text.contains("\nward: 0 file(s) analysed, 2 read from the cache, 1 skipped (1 minified)\n"), "{text}");
+    assert!(text.contains("built.js (minified)"), "{text}");
 }

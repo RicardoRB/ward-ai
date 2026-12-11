@@ -80,6 +80,11 @@ pub fn summary(report: &CheckReport, threshold: SeverityThreshold, learning: Opt
         report.status_name(),
         tally(report)
     );
+    for result in &report.results {
+        if let Some(files) = result.files {
+            text.push_str(&format!("{}: {}\n", gate_definitions::display_name(&result.name), files.describe(&result.skipped_files)));
+        }
+    }
     if let Some(prompts) = learning.map(|outcome| &outcome.prompts).filter(|prompts| !prompts.is_empty()) {
         text.push_str("\nLearning\n");
         prompts.iter().for_each(|prompt| text.push_str(&format!("• {} ({} occurrences): {}\n", gate_definitions::display_name(&prompt.gate), prompt.occurrences, prompt.instruction())));
@@ -191,8 +196,10 @@ mod tests {
     #[test]
     fn the_summary_lists_the_files_a_gate_did_not_analyse() {
         let skipped = vec![SkippedFile::minified("dist/app.min.js"), SkippedFile::too_large("gen/Big.java", 5_000_000)];
-        let passed = GateResult { skipped_files: skipped, ..GateResult::new("ward", GateStatus::Passed) };
+        let files = Some(crate::domain::gate::FileCounts { analysed: 3, from_cache: 4 });
+        let passed = GateResult { skipped_files: skipped, files, ..GateResult::new("ward", GateStatus::Passed) };
         let text = summary(&report(vec![passed]), SeverityThreshold::Warning, None);
+        assert!(text.contains("\nward: 3 file(s) analysed, 4 read from the cache, 2 skipped (1 minified, 1 over the size limit)\n"), "{text}");
         assert!(
             text.ends_with(": not analysed\n• dist/app.min.js (minified)\n• gen/Big.java (too-large: 5000000 bytes, over the limit of 1048576 bytes)\nTo analyse a minified one, name it: ward check --gate ward --path dist/app.min.js\n"),
             "{text}"
