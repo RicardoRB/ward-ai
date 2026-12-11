@@ -12,3 +12,11 @@ final class Account {
 
   void rename(String id) {}
 }
+
+final class Limits {
+  private static final int LIMIT = 10;
+
+  boolean within(int limit) {
+    return limit < LIMIT;
+  }
+}

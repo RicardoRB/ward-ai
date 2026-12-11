@@ -28,3 +28,5 @@ final class QuotedJavaTestClassWithoutTestCases {
   // class ParserTest {
   private String quoted = "class ParserTest {";
 }
+
+abstract class BaseTests {}

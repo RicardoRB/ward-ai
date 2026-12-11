@@ -43,9 +43,12 @@ category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["methodDeclaration"]
+kinds = ["classBodyDeclaration"]
 shape = [
-  "(methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) IDENTIFIER/^get[A-Z][\\w$]*$/ (formalParameters '(' ')') ..)",
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) IDENTIFIER/^get[A-Z][\\w$]*$/ (formalParameters '(' ')') ..)))",
+]
+not-shape = [
+  "(^ (annotation '@' (qualifiedName .. IDENTIFIER/^Override$/) ..))",
 ]
 message = "a boolean getter is named is..., has... or similar; do not start it with get"
 '''

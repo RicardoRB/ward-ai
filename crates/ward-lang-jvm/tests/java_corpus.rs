@@ -2,7 +2,7 @@
 //! (Commons Lang, PetClinic, Spring Data Examples, RuoYi, mall and eladmin), compared with the
 //! committed per-rule counts of `testdata/benchmark/java-corpus-report.txt`, as
 //! `JavaCorpusSmokeTest` runs them: one run over every file, no type facts (the rules that need
-//! them are listed as not run), each finding counted once per line. The report holds the totals of
+//! them are listed as not run: without facts each reports every place it asked about as low), each finding counted once per line. The report holds the totals of
 //! all six projects, so the test runs all six; it compares every line but the `#` header.
 //! It also fails when a file is left without analysis, when a label names no finding, when a finding of the
 //! seeded sample of 20 per rule has no label, when a label has no reason, when a finding labelled fp is
@@ -30,7 +30,7 @@ use ward_analysis_engine::application::rule::{
     parse_modifier_table,
 };
 use ward_analysis_engine::domain::check::ModifierTable;
-use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
+use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RulePreset};
 use ward_frontend::infrastructure::java::JavaFrontend;
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_jvm::infrastructure::support::java_support;
@@ -169,8 +169,12 @@ fn the_corpora_give_the_committed_report() {
     let rules = only(rules);
     let units = sources(&repository().join("target/corpus/out/java"));
     let (runner, frontends) = engine();
-    let result = runner.run(&units, &frontends, &rules);
-    let project = runner.run_project(&units, &frontends, &rules);
+    // A rule that reads types has no facts here: it would report every place it asked about as `low`
+    // (#1030), which says nothing about the rule. Its row is `not run`, as the header says.
+    let typed: BTreeSet<String> = rules.iter().filter(|rule| rule.capability() == RuleCapability::Types).map(|rule| rule.id().to_owned()).collect();
+    let runnable: Vec<RuleDefinition> = rules.iter().filter(|rule| !typed.contains(rule.id())).cloned().collect();
+    let result = runner.run(&units, &frontends, &runnable);
+    let project = runner.run_project(&units, &frontends, &runnable);
     eprintln!("run: {} files, {:.1}s", units.len(), start.elapsed().as_secs_f64());
     let errors: BTreeSet<String> =
         result.execution_errors().iter().filter_map(|e| Some(format!("{} | {}", e.rule_id.as_ref()?, e.reason))).collect();
@@ -196,7 +200,10 @@ fn the_corpora_give_the_committed_report() {
         )
         .collect();
     let (labels, approximations) = read_corpus(&repository().join(BENCHMARK), "java-corpus");
-    let not_run: BTreeSet<&str> = result.not_run().iter().map(|rule| rule.rule_id.as_str()).collect();
+    let not_run: BTreeSet<&str> = typed.iter().map(String::as_str).collect();
+    // The places of the run, for the one who labels them: `rule | file:line | low or high`.
+    let dump: Vec<String> = found.iter().map(|place| format!("{} | {} | {}", place.0, place.1, if low.contains(place) { "low" } else { "high" })).collect();
+    fs::write(repository().join("target/java-corpus-findings.txt"), dump.join("\n") + "\n").expect("write the findings");
     let mut report: Vec<String> = CORPORA
         .iter()
         .map(|(name, _)| {
@@ -212,7 +219,7 @@ fn the_corpora_give_the_committed_report() {
     let committed: Vec<String> =
         benchmark("java-corpus-report.txt").lines().filter(|line| !line.starts_with('#')).map(str::to_owned).collect();
     fs::write(repository().join("target/java-corpus-report.txt"), report.join("\n") + "\n").expect("write the report");
-    let key = |line: &str| line.split(" | ").next().unwrap_or_default().to_owned();
+    let key = |line: &str| line.split(" | findings").next().unwrap_or_default().to_owned();
     let theirs: BTreeMap<String, &String> = committed.iter().map(|line| (key(line), line)).collect();
     let differing: Vec<String> = report
         .iter()
@@ -221,8 +228,9 @@ fn the_corpora_give_the_committed_report() {
         .collect();
     differing.iter().for_each(|line| eprintln!("  differs: {line}"));
     // A finding of another rule in a differential project needs no label: its report shows a human the change.
+    let security: BTreeSet<&str> = rules.iter().filter(|rule| rule.category() == SECURITY).map(RuleDefinition::id).collect();
     let unmet = label_problems(&rules, &found, &low, &labels, &approximations, |place| {
-        rules.iter().any(|rule| rule.id() == place.0 && rule.category() == SECURITY)
+        security.contains(place.0.as_str())
             || !DIFFERENTIAL.iter().any(|project| place.1.starts_with(&format!("{project}/")))
     });
     assert!(failed.is_empty(), "files left without analysis: {failed:?}");

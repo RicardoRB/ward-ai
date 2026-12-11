@@ -33,3 +33,10 @@ public final class Shown {
     void go();
   }
 }
+
+class ConverterOfText implements java.util.function.Function<String, Integer> {
+  // the interface requires the method to be public, with or without an annotation
+  public Integer apply(String text) {
+    return text.length();
+  }
+}

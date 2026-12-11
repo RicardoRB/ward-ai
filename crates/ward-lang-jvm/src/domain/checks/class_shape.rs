@@ -128,14 +128,30 @@ pub fn class_shape(mode: Mode) -> FindBoxed {
     })
 }
 
+fn top_level_commas(call: &str) -> usize {
+    let mut depth = 0_i32;
+    let mut commas = 0;
+    for c in call.chars() {
+        match c {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => depth -= 1,
+            ',' if depth == 1 => commas += 1,
+            _ => {}
+        }
+    }
+    commas
+}
+
 /// Two statements in a row that append to the same builder.
 pub fn consecutive_appends() -> FindBoxed {
     let append = regex("^(\\w+)\\.append\\((?:[^()]|\\([^()]*\\))*+\\);$");
     Box::new(move |root, _| {
         let builder = |node: &SyntaxNode| {
-            append
-                .captures(&text(node))
-                .map(|found| found.text(1).to_owned())
+            let written = text(node);
+            // A builder appends one value, or a slice of three; more arguments mean another API.
+            (top_level_commas(&written) <= 2)
+                .then(|| append.captures(&written).map(|found| found.text(1).to_owned()))
+                .flatten()
         };
         let mut hits = Vec::new();
         for block in visits(root, &|k| k == "block") {

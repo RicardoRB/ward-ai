@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 
 static JAVADOC_REFERENCE: LazyLock<JavaRegex> =
-    LazyLock::new(|| JavaRegex::new(r"(?:\{@(?:link|linkplain|value)|@see|@throws|@exception)\s+([\w.$]+)").expect("valid pattern"));
+    LazyLock::new(|| JavaRegex::new(r"(?:\{@(?:link|linkplain|value)|@see|@throws|@exception)\s+((?:[\w.$]+)?(?:#[\w$]+(?:\([^)]*\))?)?)").expect("valid pattern"));
 static KDOC_REFERENCE: LazyLock<JavaRegex> = LazyLock::new(|| JavaRegex::new(r"\[([\w.$]+)]").expect("valid pattern"));
 /// The operator and delegate names Kotlin calls without naming them.
 static CONVENTION_NAME: LazyLock<JavaRegex> = LazyLock::new(|| {

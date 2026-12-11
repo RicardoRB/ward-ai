@@ -33,3 +33,13 @@ class Passing {
     return length;
   }
 }
+
+class LambdaThrows {
+  void run(java.util.concurrent.Callable<String> caller) throws Exception {
+    final String first = "kept";
+    final java.util.function.Supplier<String> failing = () -> {
+      throw new IllegalStateException();
+    };
+    System.out.println(first + failing);
+  }
+}

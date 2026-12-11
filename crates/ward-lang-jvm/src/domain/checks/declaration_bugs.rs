@@ -234,9 +234,14 @@ fn own_parameters<'a>(node: &'a SyntaxNode, out: &mut Vec<&'a SyntaxNode>) {
     }
 }
 
+/// The names of the fields that are not constants; a constant is spelled in capitals by convention.
 fn field_names(body: &SyntaxNode) -> BTreeSet<String> {
     field_members(body)
         .into_iter()
+        .filter(|(holder, _)| {
+            let held = modifiers_of(holder);
+            !(held.contains("static") && held.contains("final"))
+        })
         .flat_map(|(_, field)| declarator_ids(field))
         .filter_map(|id| kid(id, "identifier").map(text))
         .collect()

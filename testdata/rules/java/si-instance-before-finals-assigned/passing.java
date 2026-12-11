@@ -15,3 +15,14 @@ final class Quiet {
 
   Quiet() {}
 }
+
+final class StaticBlockOnly {
+  static final StaticBlockOnly EMPTY = new StaticBlockOnly();
+  static final java.util.Map<String, StaticBlockOnly> COMMON = new java.util.HashMap<>();
+
+  static {
+    COMMON.put("empty", EMPTY);
+  }
+
+  StaticBlockOnly() {}
+}

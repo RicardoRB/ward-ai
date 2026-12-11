@@ -36,3 +36,13 @@ final class Helpers {
     return Stream.of("a");
   }
 }
+
+final class ImplicitFactory {
+  private static Object[] checksNames() {
+    return new Object[0];
+  }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.MethodSource
+  void checksNames(String name) {}
+}

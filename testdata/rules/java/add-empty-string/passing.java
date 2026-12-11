@@ -11,3 +11,9 @@ class Strings {
       y + ""
       """;
 }
+
+final class LiteralJoin {
+  String join(String name) {
+    return "" + "prefix " + name;
+  }
+}

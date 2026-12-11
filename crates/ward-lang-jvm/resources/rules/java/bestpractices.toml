@@ -121,7 +121,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression _ '.' (methodCall #equals (arguments '(' STRING_LITERAL ')')))",
+  "(expression (& expression (! (expression (primary (literal STRING_LITERAL))))) '.' (methodCall #equals (arguments '(' STRING_LITERAL ')')))",
 ]
 message = "compare with the literal as the receiver: \"literal\".equals(value)"
 '''
@@ -139,7 +139,7 @@ kinds = ["typeType"]
 not-inside = ["expression>'::'", "primary>'class'"]
 not-parent-path = "classDeclaration"
 shape = [
-  "(typeType (| (classType (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList)) (classType (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList)) (classType (packageName #java '.' #util) '.' (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList) typeArguments)))",
+  "(typeType (| (classType (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList)) (classType (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList)) (classType (packageName #java '.' #util) '.' (typeIdentifier #ArrayList|LinkedList|HashMap|HashSet|TreeMap|TreeSet|LinkedHashMap|LinkedHashSet|Vector|Hashtable|ConcurrentHashMap|CopyOnWriteArrayList) typeArguments)))",
 ]
 message = "declared as the implementation type; declare it as its interface"
 '''

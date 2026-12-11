@@ -822,6 +822,7 @@ not-shape = [
   "(^ (methodDeclaration 'void' IDENTIFIER/^test\\w*$/ ..))",
   "(classDeclaration .. 'extends' (typeType (^ IDENTIFIER/(?:Test|Tests|TestCase)$/)) ..)",
 ]
+not-parent-shape = ["(typeDeclaration .. (classOrInterfaceModifier 'abstract') ..)"]
 message = "class named as a test has no test methods"
 '''
 
@@ -946,9 +947,9 @@ category = "correctness"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["methodCall"]
+kinds = ["expression"]
 shape = [
-  "(methodCall #getClassLoader (arguments '(' ')'))",
+  "(expression (& expression (! (expression (primary identifier)))) '.' (methodCall #getClassLoader (arguments '(' ')')))",
 ]
 message = "getClassLoader may not work in J2EE; use Thread.currentThread().getContextClassLoader()"
 '''

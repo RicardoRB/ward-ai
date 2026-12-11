@@ -246,12 +246,13 @@ category = "complexity"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["methodDeclaration"]
+kinds = ["classBodyDeclaration"]
 shape = [
-  "(methodDeclaration _ $n (formalParameters ..) (methodBody (block '{' (| (statement (expression 'super' '.' (methodCall $n _)) ';') (statement 'return' (expression 'super' '.' (methodCall $n _)) ';')) '}')))",
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration _ $n (formalParameters ..) (methodBody (block '{' (| (statement (expression 'super' '.' (methodCall $n _)) ';') (statement 'return' (expression 'super' '.' (methodCall $n _)) ';')) '}')))))",
 ]
 not-shape = [
-  "(methodDeclaration .. (formalParameters (^ annotation)) ..)",
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration .. (formalParameters (^ annotation)) ..)))",
+  "(classBodyDeclaration .. (modifier 'public') ..)",
 ]
 message = "method only calls the overridden method with the same name; remove the override"
 '''
