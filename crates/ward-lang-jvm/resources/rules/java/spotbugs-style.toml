@@ -12,7 +12,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()\[\]]*\.(?:toLowerCase|toUpperCase)\(\)$'
+shape = [
+  "(expression _ '.' (methodCall #toLowerCase|toUpperCase (arguments '(' ')')))",
+]
 message = "locale-dependent case conversion; pass a Locale, such as Locale.ROOT"
 '''
 
@@ -42,7 +44,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.]*getConnection\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*,"[^"]+"\)$'
+shape = [
+  "(expression (methodCall #getConnection (arguments '(' (expressionList _ .. ',' STRING_LITERAL/^\"[^\"]+\"$/) ')')))",
+  "(expression @chain '.' (methodCall #getConnection (arguments '(' (expressionList _ .. ',' STRING_LITERAL/^\"[^\"]+\"$/) ')')))",
+]
 message = "database password is a constant string; read it from configuration"
 '''
 
@@ -56,7 +61,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.]*getConnection\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*,""\)$'
+shape = [
+  "(expression (methodCall #getConnection (arguments '(' (expressionList _ .. ',' STRING_LITERAL/^\"\"$/) ')')))",
+  "(expression @chain '.' (methodCall #getConnection (arguments '(' (expressionList _ .. ',' STRING_LITERAL/^\"\"$/) ')')))",
+]
 message = "database password is empty"
 '''
 
@@ -70,7 +78,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:java\.io\.)?(?:File|FileReader|FileWriter|FileInputStream|FileOutputStream|RandomAccessFile)\("(?:/|[A-Za-z]:\\{1,2})'
+shape = [
+  "(expression 'new' (creator (| (createdName #File|FileReader|FileWriter|FileInputStream|FileOutputStream|RandomAccessFile) (createdName #java '.' #io '.' #File|FileReader|FileWriter|FileInputStream|FileOutputStream|RandomAccessFile)) (classCreatorRest (arguments '(' (expressionList STRING_LITERAL/^\"(?:\\/|[A-Za-z]:\\\\{1,2})/ ..) ')'))))",
+]
 message = "absolute file name is hardcoded; resolve it against a configured directory"
 '''
 
@@ -84,7 +94,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()\[\]]*\.substring\(0\)$'
+shape = [
+  "(expression _ '.' (methodCall #substring (arguments '(' (expressionList DECIMAL_LITERAL/^0$/) ')')))",
+]
 message = "substring(0) returns the same string"
 '''
 
@@ -145,7 +157,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()\[\]]+%1[lL]?$'
+shape = [
+  "(expression _ '%' DECIMAL_LITERAL/^1[lL]?$/)",
+]
 message = "remainder by 1 is always 0"
 '''
 
@@ -159,7 +173,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()\[\]]+%2(?:==1|>0)$'
+shape = [
+  "(expression (expression _ '%' DECIMAL_LITERAL/^2$/) '==' DECIMAL_LITERAL/^1$/)",
+  "(expression (expression _ '%' DECIMAL_LITERAL/^2$/) '>' DECIMAL_LITERAL/^0$/)",
+]
 message = "x % 2 == 1 is false for negative odd numbers; test x % 2 != 0"
 '''
 
@@ -206,7 +223,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\((?:byte|short)\)\(?\w+>>>\w+\)?$'
+shape = [
+  "(expression '(' (typeType (primitiveType 'byte'|'short')) ')' (primary '(' (expression (| IDENTIFIER integerLiteral) '>' '>' '>' (| IDENTIFIER integerLiteral)) ')'))",
+  "(expression (expression '(' (typeType (primitiveType 'byte'|'short')) ')' (| IDENTIFIER integerLiteral)) '>' '>' '>' (| IDENTIFIER integerLiteral))",
+]
 message = "unsigned right shift cast to byte or short loses the shifted bits"
 '''
 
@@ -220,7 +240,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\w+(?:\|0|\^0|<<0|>>>?0|&-1)[lL]?$'
+shape = [
+  "(expression (| IDENTIFIER integerLiteral) '|'|'^' DECIMAL_LITERAL/^0[lL]?$/)",
+  "(expression (| IDENTIFIER integerLiteral) '<' '<' DECIMAL_LITERAL/^0[lL]?$/)",
+  "(expression (| IDENTIFIER integerLiteral) '>' '>' DECIMAL_LITERAL/^0[lL]?$/)",
+  "(expression (| IDENTIFIER integerLiteral) '>' '>' '>' DECIMAL_LITERAL/^0[lL]?$/)",
+  "(expression (| IDENTIFIER integerLiteral) '&' (expression '-' DECIMAL_LITERAL/^1[lL]?$/))",
+]
 message = "bit operation leaves the value unchanged"
 '''
 
@@ -253,7 +279,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["catchClause"]
-text = '^catch\([^)]*NullPointerException'
+shape = [
+  "(catchClause 'catch' '(' .. (catchType .. (| (qualifiedName #NullPointerException) (qualifiedName #java '.' #lang '.' #NullPointerException)) ..) ..)",
+]
 message = "catches NullPointerException; check for null instead"
 '''
 
@@ -390,7 +418,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:javax\.servlet\.http\.|jakarta\.servlet\.http\.)?Cookie\(.*\.getParameter\(.*\)\)$'
+shape = [
+  "(expression 'new' (creator (| (| (createdName #Cookie) (createdName #javax '.' #servlet '.' #http '.' #Cookie)) (| (createdName #Cookie) (createdName #jakarta '.' #servlet '.' #http '.' #Cookie))) (classCreatorRest (arguments '(' (expressionList .. (^ (methodCall #getParameter ..))) ')'))))",
+]
 message = "request parameter is used in a cookie without validation"
 '''
 
@@ -404,7 +434,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()]*\.(?:setHeader|addHeader)\(.*\.getParameter\(.*\)\)$'
+shape = [
+  "(expression _ '.' (methodCall #setHeader|addHeader (arguments '(' (expressionList .. (^ (methodCall #getParameter ..))) ')')))",
+]
 message = "request parameter is written to a response header without validation"
 '''
 
@@ -418,7 +450,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^assert[^:;]*(?:\+\+|--|[^=!<>]=[^=])'
+shape = [
+  "(statement 'assert' (^ (| (expression _ '='|'+='|'-='|'*='|'/='|'&='|'|='|'^='|'>>='|'>>>='|'<<='|'%=' _) (expression _ '++'|'--') (expression '++'|'--' _))) ..)",
+]
 message = "assertion changes state; it does not run when assertions are disabled"
 '''
 
@@ -432,7 +466,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^assert[^:;]*\.(?:add|remove|put|set|clear|push|pop|poll|offer|delete|write|append|insert|increment|decrement|reset)\w*\('
+shape = [
+  "(statement 'assert' (^ (expression _ '.' (methodCall IDENTIFIER/^(?:add|remove|put|set|clear|push|pop|poll|offer|delete|write|append|insert|increment|decrement|reset)\\w*$/ ..))) ..)",
+]
 message = "assertion calls a method that changes state; it does not run when assertions are disabled"
 '''
 
@@ -446,7 +482,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^if\(.+?\)(?:(\{.+\})else\1|([^{}]+;)else\2)$'
+shape = [
+  "(statement 'if' '(' _ ')' $a 'else' $a)",
+]
 message = "both branches of the if are the same"
 '''
 

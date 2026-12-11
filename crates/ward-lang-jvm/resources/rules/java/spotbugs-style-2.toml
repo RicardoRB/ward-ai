@@ -34,8 +34,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
+shape = [
+  "(methodDeclaration (typeTypeOrVoid 'void') #finalize (formalParameters '(' ')') ..)",
+]
 modifiers = ["public"]
-text = '^voidfinalize\(\)'
 message = "finalize is public; make it protected"
 '''
 
@@ -142,7 +144,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:[\w.()]+(?:==|!=)\d+\.\d+[fFdD]?|\d+\.\d+[fFdD]?(?:==|!=)[\w.()]+)$'
+shape = [
+  "(expression _ '=='|'!=' FLOAT_LITERAL/^\\d+\\.\\d+[fFdD]?$/)",
+  "(expression FLOAT_LITERAL/^\\d+\\.\\d+[fFdD]?$/ '=='|'!=' _)",
+]
 message = "floating point values are compared with == or !=; compare within a tolerance"
 '''
 
@@ -173,7 +178,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\w+instanceofObject$'
+shape = [
+  "(expression IDENTIFIER 'instanceof' (typeType (classOrInterfaceType (classType #Object))))",
+]
 message = "instanceof Object is true for every non-null value"
 '''
 
@@ -221,7 +228,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()\[\]]*\.setAccessible\(true\)$'
+shape = [
+  "(expression _ '.' (methodCall #setAccessible (arguments '(' (expressionList BOOL_LITERAL/^true$/) ')')))",
+]
 message = "setAccessible(true) should run inside a doPrivileged block"
 '''
 

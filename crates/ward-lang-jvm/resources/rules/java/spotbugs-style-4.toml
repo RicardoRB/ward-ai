@@ -48,7 +48,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^switch\(.*case[^:;]+:([^:]+?;)case[^:;]+:\1'
+shape = [
+  "(statement 'switch' '(' _ ')' '{' .. (switchBlockStatementGroup (+ (| switchLabel ':')) $b) (switchBlockStatementGroup (+ (| switchLabel ':')) $b) .. '}')",
+]
 message = "two switch clauses have the same body"
 '''
 
@@ -78,7 +80,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.indexOf\("(?:[^"\\]|\\.)"(?:,\w+)?\)$'
+shape = [
+  "(expression _ '.' (methodCall #indexOf (arguments '(' (expressionList STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.)\"$/) ')')))",
+  "(expression _ '.' (methodCall #indexOf (arguments '(' (expressionList STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.)\"$/ ',' (| IDENTIFIER integerLiteral)) ')')))",
+]
 message = "indexOf with a one-character string; use a char"
 '''
 
@@ -92,7 +97,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.lastIndexOf\("(?:[^"\\]|\\.)"(?:,\w+)?\)$'
+shape = [
+  "(expression _ '.' (methodCall #lastIndexOf (arguments '(' (expressionList STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.)\"$/) ')')))",
+  "(expression _ '.' (methodCall #lastIndexOf (arguments '(' (expressionList STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.)\"$/ ',' (| IDENTIFIER integerLiteral)) ')')))",
+]
 message = "lastIndexOf with a one-character string; use a char"
 '''
 
@@ -106,8 +114,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
+shape = [
+  "(expression (| #Pattern (expression (expression (expression (expression #java) '.' #util) '.' #regex) '.' #Pattern)) '.' (methodCall #compile ..))",
+]
 inside = ["statement>'for'", "statement>'while'", "statement>'do'"]
-text = '^(?:java\.util\.regex\.)?Pattern\.compile\('
 message = "Pattern.compile in a loop; compile once before the loop"
 '''
 
@@ -121,8 +131,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
+shape = [
+  "(expression _ '.' (methodCall #prepareStatement ..))",
+]
 inside = ["statement>'for'", "statement>'while'", "statement>'do'"]
-text = '^[\w.]*\.prepareStatement\('
 message = "prepareStatement in a loop; prepare once before the loop"
 '''
 
@@ -135,7 +147,9 @@ category = "performance"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:Integer|Long|Short|Byte|Double|Float|Boolean)\.valueOf\(.*\)\.\w+Value\(\)$'
+shape = [
+  "(expression (expression (expression #Integer|Long|Short|Byte|Double|Float|Boolean) '.' (methodCall #valueOf ..)) '.' (methodCall IDENTIFIER/^\\w+Value$/ (arguments '(' ')')))",
+]
 message = "a boxed value is built only to be unboxed; use the parse method"
 '''
 
@@ -149,7 +163,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^assertTrue\(.*instanceof'
+shape = [
+  "(expression (methodCall #assertTrue (arguments '(' (expressionList .. (^ 'instanceof') ..) ')')))",
+]
 message = "assertTrue on an instanceof check; use assertInstanceOf"
 '''
 
@@ -163,7 +179,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.toArray\(new[\w.]+\[\w+(?:\.\w+)*\.size\(\)\]\)$'
+shape = [
+  "(expression _ '.' (methodCall #toArray (arguments '(' (expressionList (expression 'new' (creator _ (arrayCreatorRest '[' (expression @chain '.' (methodCall #size (arguments '(' ')'))) ']')))) ')')))",
+]
 message = "toArray with a presized array is slower than a zero-length array"
 '''
 
@@ -177,7 +195,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\(\w+&\w+\)>0$'
+shape = [
+  "(expression (primary '(' (expression (| IDENTIFIER integerLiteral) '&' (| IDENTIFIER integerLiteral)) ')') '>' DECIMAL_LITERAL/^0$/)",
+]
 message = "signed check of a bit mask; compare with != 0"
 '''
 

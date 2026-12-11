@@ -85,7 +85,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeType"]
+shape = [
+  "(typeType .. '[' ']')",
+  "(typeType .. '...')",
+]
 parent = ["recordComponent"]
-text = '(\[\]|\.\.\.)$'
 message = "record component of an array type; an array is mutable and has no value equality, so use a list or a value type"
 '''

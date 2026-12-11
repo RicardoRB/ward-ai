@@ -43,7 +43,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^newThread\(newThread\('
+shape = [
+  "(expression 'new' (creator (createdName #Thread) (classCreatorRest (arguments '(' (expressionList (expression 'new' (creator (createdName #Thread) ..)) ..) ')'))))",
+]
 message = "a Thread is passed where a Runnable is expected"
 '''
 

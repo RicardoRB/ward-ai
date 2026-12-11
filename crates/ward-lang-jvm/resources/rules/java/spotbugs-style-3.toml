@@ -22,7 +22,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^return\w+(?:[-+*/%&|^]|<<|>>>?)?=[^=]'
+shape = [
+  "(statement 'return' (expression IDENTIFIER '='|'+='|'-='|'*='|'/='|'%='|'&='|'|='|'^='|'<<='|'>>='|'>>>=' _) ';')",
+]
 message = "return assigns to a local that is dead after the return"
 '''
 
@@ -35,7 +37,9 @@ category = "security"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:java\.net\.)?URLClassLoader\('
+shape = [
+  "(expression 'new' (creator (| (createdName #URLClassLoader) (createdName #java '.' #net '.' #URLClassLoader)) ..))",
+]
 message = "a class loader is created outside doPrivileged"
 '''
 
@@ -132,7 +136,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
+shape = [
+  "(^ (classBodyDeclaration .. (modifier (classOrInterfaceModifier 'protected')) .. (memberDeclaration (fieldDeclaration ..))))",
+]
 modifiers = ["final"]
-text = '[{;}]protected(?:[\w<>\[\],.?]+)(?:=|;)'
 message = "final class declares a protected field"
 '''

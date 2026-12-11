@@ -9,4 +9,6 @@ class Endpoints {
   Object local() {
     return URI.create("http://localhost:8080/health");
   }
+  String wardText49 = "new URL(\"http://example.com\")";
+  // new URL("http://example.com");
 }

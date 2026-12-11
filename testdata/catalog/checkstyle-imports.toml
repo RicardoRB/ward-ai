@@ -20,7 +20,7 @@ pylint = ["wildcard-import"]
 
 [[rule]]
 name = "avoid-static-import"
-not-applicable = { kotlin = "Kotlin has no static import; importing a member of an object is an ordinary import", python = "Python has no static import" }
+not-applicable = { kotlin = "Kotlin has no static import; importing a member of an object is an ordinary import", python = "Python has no static import", swift = "Swift has no static import" }
 ids = { java = "ward:java/static-import" }
 checkstyle = ["AvoidStaticImport"]
 
@@ -65,6 +65,7 @@ checkstyle = ["ModuleImportOrder"]
 
 [[rule]]
 name = "redundant-import"
+not-applicable = { swift = "Swift has no implicit import of the own module or package; a repeated import is reported by duplicate-imports" }
 ids = { java = "ward:java/redundant-import" }
 checkstyle = ["RedundantImport"]
 

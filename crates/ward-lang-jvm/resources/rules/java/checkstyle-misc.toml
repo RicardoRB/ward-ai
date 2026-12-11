@@ -25,7 +25,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["STRING_LITERAL", "CHAR_LITERAL", "TEXT_BLOCK"]
-text = '(?<!\\)(\\\\)*\\u+[0-9a-fA-F]{4}'
+shape = [
+  "STRING_LITERAL|CHAR_LITERAL|TEXT_BLOCK/(?<!\\\\)(\\\\\\\\)*\\\\u+[0-9a-fA-F]{4}/",
+]
 message = "literal uses a Unicode escape; write the character itself"
 '''
 
@@ -39,7 +41,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variableDeclaratorId"]
-text = '\]$'
+shape = [
+  "(variableDeclaratorId .. ']')",
+]
 message = "array brackets follow the name; put them on the type"
 '''
 

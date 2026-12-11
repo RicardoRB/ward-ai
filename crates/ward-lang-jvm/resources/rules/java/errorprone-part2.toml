@@ -60,6 +60,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:this(==|!=)null|null(==|!=)this)$'
+shape = [
+  "(expression 'this' '=='|'!=' 'null')",
+  "(expression 'null' '=='|'!=' 'this')",
+]
 message = "this is never null; remove the comparison"
 '''

@@ -11,8 +11,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["identifier"]
+shape = [
+  "(identifier IDENTIFIER/\\$/)",
+]
 parent = ["classDeclaration", "interfaceDeclaration", "enumDeclaration", "recordDeclaration", "methodDeclaration", "variableDeclaratorId", "constructorDeclaration"]
-text = '\$'
 message = "the name contains a dollar sign; use letters and digits"
 '''
 
@@ -26,7 +28,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:System|Runtime\.getRuntime\(\))\.(?:loadLibrary|load)\('
+shape = [
+  "(expression (| #System (expression (expression #Runtime) '.' (methodCall #getRuntime (arguments '(' ')')))) '.' (methodCall #loadLibrary|load ..))",
+]
 message = "native code is loaded here; it ties the program to a platform and breaks the JVM's guarantees"
 '''
 
@@ -40,7 +44,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^booleanget[A-Z][\w$]*\(\)'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (primitiveType 'boolean'))) IDENTIFIER/^get[A-Z][\\w$]*$/ (formalParameters '(' ')') ..)",
+]
 message = "a boolean getter is named is..., has... or similar; do not start it with get"
 '''
 
@@ -53,7 +59,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["variableDeclaratorId"]
-text = '\]$'
+shape = [
+  "(variableDeclaratorId .. ']')",
+]
 message = "array brackets follow the name; put them on the type"
 '''
 
@@ -67,7 +75,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^if\((?:(?![^()&|?]*(?:!=null\)|null!=))[^()&|?]*!=[^()&|?]*|![^()&|?=]*)\)\{[^{}]*\}else(?!if)'
+shape = [
+  "(statement 'if' '(' (| (& (expression _ '!=' _) (! (^ 'null'))) (expression '!' _)) ')' (statement (block '{' .. '}')) 'else' (! (statement 'if' ..)))",
+]
+not-shape = [
+  "(statement 'if' '(' (^ '('|'&&'|'||'|'?') ')' ..)",
+]
 message = "a negated condition with an else branch is hard to read; swap the branches"
 '''
 
@@ -93,7 +106,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^class[\w$]+(?:<.*>)?extendsObject(?:implements|permits|\{)'
+shape = [
+  "(classDeclaration 'class' _ .. 'extends' (typeType (classOrInterfaceType (classType #Object))) ..)",
+]
 message = "every class extends Object; remove the extends clause"
 '''
 
@@ -107,8 +122,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration", "interfaceCommonBodyDeclaration"]
+shape = [
+  "(methodDeclaration|interfaceCommonBodyDeclaration .. (formalParameters '(' .. (^ (variableModifier 'final')) .. ')') .. (methodBody ';'))",
+]
 not-modifiers = ["native"]
-text = '\((?:[^()]*,)?final[^()]*\);$'
 message = "a parameter of a method without a body is final; the modifier has no effect there"
 '''
 
@@ -122,7 +139,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["forControl"]
-text = '^;[^;]+;$'
+shape = [
+  "(forControl ';' _ ';')",
+]
 message = "a for loop with only a condition is a while loop"
 '''
 
@@ -136,7 +155,15 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["lambdaExpression"]
-text = '^(?:\(\)->(?!new[A-Z])[\w$.]+\(\)|\(?([\w$]+)\)?->(?:(?!new[A-Z])[\w$.]+\(\1\)|\1\.[\w$]+\(\)))$'
+shape = [
+  "(lambdaExpression (lambdaParameters '(' ')') '->' (lambdaBody (| (expression (methodCall IDENTIFIER (arguments '(' ')'))) (expression @chain '.' (methodCall IDENTIFIER (arguments '(' ')'))))))",
+  "(lambdaExpression (lambdaParameters $p) '->' (lambdaBody (expression (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
+  "(lambdaExpression (lambdaParameters $p) '->' (lambdaBody (expression @chain '.' (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
+  "(lambdaExpression (lambdaParameters $p) '->' (lambdaBody (expression $p '.' (methodCall IDENTIFIER (arguments '(' ')')))))",
+  "(lambdaExpression (lambdaParameters '(' $p ')') '->' (lambdaBody (expression (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
+  "(lambdaExpression (lambdaParameters '(' $p ')') '->' (lambdaBody (expression @chain '.' (methodCall IDENTIFIER (arguments '(' (expressionList $p) ')')))))",
+  "(lambdaExpression (lambdaParameters '(' $p ')') '->' (lambdaBody (expression $p '.' (methodCall IDENTIFIER (arguments '(' ')')))))",
+]
 message = "the lambda only calls a method; use a method reference"
 '''
 
@@ -150,7 +177,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^void(?:get|to)[A-Z]'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid 'void') IDENTIFIER/^(?:get|to)[A-Z]/ ..)",
+]
 message = "the method name says it returns a value, but it returns void"
 '''
 

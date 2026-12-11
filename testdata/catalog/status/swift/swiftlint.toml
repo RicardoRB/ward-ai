@@ -1,19 +1,19 @@
 # Status of the swiftlint rows in swift: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
-accessibility-label-for-image = { status = "planned", issue = "#338" }
-accessibility-trait-for-button = { status = "planned", issue = "#338" }
+accessibility-label-for-image = "implemented"
+accessibility-trait-for-button = "implemented"
 anonymous-argument-in-multiline-closure = "implemented"
 array-init = "implemented"
 async-without-await = "implemented"
 attributes = { status = "planned", issue = "#298" }
-balanced-xctest-lifecycle = { status = "planned", issue = "#338" }
+balanced-xctest-lifecycle = "implemented"
 blanket-disable-command = "implemented"
 block-based-kvo = "implemented"
 capture-variable = "implemented"
 class-delegate-protocol = "implemented"
 closure-body-length = "implemented"
 closure-parameter-position = "implemented"
-comma-inheritance = { status = "planned", issue = "#298" }
+comma-inheritance = "implemented"
 comment-spacing = "implemented"
 compiler-protocol-init = "implemented"
 computed-accessors-order = "implemented"
@@ -26,7 +26,7 @@ contrasted-opening-brace = { status = "planned", issue = "#298" }
 control-statement = "implemented"
 convenience-type = { status = "planned", issue = "#338" }
 deployment-target = "implemented"
-direct-return = { status = "planned", issue = "#298" }
+direct-return = "implemented"
 discarded-notification-center-observer = "implemented"
 discouraged-assert = "implemented"
 discouraged-default-parameter = { status = "planned", issue = "#338" }
@@ -46,7 +46,7 @@ empty-enum-arguments = "implemented"
 empty-parameters = "implemented"
 empty-string = "implemented"
 empty-xctest-method = "implemented"
-enum-case-associated-values-count = { status = "planned", issue = "#298" }
+enum-case-associated-values-count = "implemented"
 expiring-todo = { status = "planned", issue = "#338" }
 explicit-acl = "implemented"
 explicit-enum-raw-value = "implemented"
@@ -67,7 +67,7 @@ for-where = "implemented"
 force-cast = "implemented"
 force-try = "implemented"
 force-unwrapping = "implemented"
-function-default-parameter-at-end = { status = "planned", issue = "#338" }
+function-default-parameter-at-end = "implemented"
 function-name-whitespace = "implemented"
 generic-type-name = "implemented"
 ibinspectable-in-extension = "implemented"
@@ -106,7 +106,7 @@ no-extension-access-modifier = "implemented"
 no-fallthrough-only = "implemented"
 no-grouping-extension = { status = "planned", issue = "#338" }
 non-optional-string-data-conversion = "implemented"
-non-overridable-class-declaration = { status = "planned", issue = "#298" }
+non-overridable-class-declaration = "implemented"
 notification-center-detachment = "implemented"
 ns-number-init-as-function-reference = "implemented"
 nslocalizedstring-key = "implemented"
@@ -131,7 +131,7 @@ prefer-self-in-static-references = { status = "planned", issue = "#298" }
 prefer-self-type-over-type-of-self = "implemented"
 prefer-type-checking = "implemented"
 prefer-zero-over-explicit-init = "implemented"
-prefixed-toplevel-constant = { status = "planned", issue = "#298" }
+prefixed-toplevel-constant = "implemented"
 private-action = "implemented"
 private-outlet = "implemented"
 private-over-fileprivate = "implemented"
@@ -155,7 +155,7 @@ redundant-self = { status = "planned", issue = "#298" }
 redundant-sendable = "implemented"
 redundant-set-access-control = "implemented"
 redundant-string-enum-value = "implemented"
-redundant-type-annotation = { status = "planned", issue = "#338" }
+redundant-type-annotation = "implemented"
 redundant-void-return = "implemented"
 required-deinit = { status = "planned", issue = "#338" }
 required-enum-case = { status = "planned", issue = "#338" }
@@ -172,18 +172,18 @@ static-operator = "implemented"
 static-over-final-class = "implemented"
 strict-fileprivate = "implemented"
 strong-iboutlet = "implemented"
-superfluous-else = { status = "planned", issue = "#298" }
+superfluous-else = "implemented"
 switch-case-on-newline = "implemented"
 syntactic-sugar = "implemented"
 test-case-accessibility = { status = "planned", issue = "#338" }
 toggle-bool = "implemented"
-trailing-closure = { status = "planned", issue = "#298" }
+trailing-closure = "implemented"
 trailing-semicolon = "implemented"
 type-contents-order = "implemented"
 typesafe-array-init = "implemented"
 unavailable-condition = "implemented"
 unavailable-function = "implemented"
-unhandled-throwing-task = { status = "planned", issue = "#338" }
+unhandled-throwing-task = "implemented"
 unneeded-break-in-switch = "implemented"
 unneeded-escaping = { status = "planned", issue = "#338" }
 unneeded-override = "implemented"

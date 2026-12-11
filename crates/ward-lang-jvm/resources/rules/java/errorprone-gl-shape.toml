@@ -11,7 +11,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeDeclaration"]
-text = '^(?:@\w+(?:\.\w+)*(?:\([^()]*\))?|public|protected|private|abstract|final|static|strictfp)*?@(?:\w+\.)*(?:Singleton|SessionScoped|RequestScoped|ApplicationScoped|ConversationScoped|ViewScoped|Dependent)(?=\(|@|public|protected|private|abstract|final|static|strictfp|class)(?:\([^()]*\))?(?:@\w+(?:\.\w+)*(?:\([^()]*\))?|public|protected|private|abstract|final|static|strictfp)*?class[^{]*\{.*@(?:\w+\.)*Assisted'
+shape = [
+  "(typeDeclaration .. (classOrInterfaceModifier (annotation '@' (qualifiedName .. #Singleton|SessionScoped|RequestScoped|ApplicationScoped|ConversationScoped|ViewScoped|Dependent) ..)) .. (classDeclaration .. (^ (annotation '@' (qualifiedName .. #Assisted) ..))))",
+]
 message = "a class with an assisted constructor must not have a scope annotation; the factory creates a new instance each time"
 '''
 

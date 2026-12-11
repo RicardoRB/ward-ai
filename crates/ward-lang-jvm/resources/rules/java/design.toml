@@ -27,7 +27,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["catchClause"]
-text = '(?s)^catch\((?:final)?[\w.<>?,&|]+?(\w+)\)\{throw\1;\}$'
+shape = [
+  "(catchClause 'catch' '(' .. (catchType ..) $e ')' (block '{' (blockStatement (statement 'throw' $e ';')) '}'))",
+]
 message = "catch block only rethrows the exception; remove the catch or handle the exception"
 '''
 
@@ -41,7 +43,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["catchClause"]
-text = '(?s)^catch\((?:final)?([\w.]+?)(\w+)\)\{thrownew\1\(\2\);\}$'
+shape = [
+  "(catchClause 'catch' '(' .. (catchType $t) $e ')' (block '{' (blockStatement (statement 'throw' (expression 'new' (creator $t (classCreatorRest (arguments '(' (expressionList $e) ')')))) ';')) '}'))",
+]
 message = "catch block throws a new instance of the same exception; rethrow it or add context"
 '''
 
@@ -55,7 +59,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^thrownew(java\.lang\.)?NullPointerException\('
+shape = [
+  "(statement 'throw' (expression 'new' (creator (| (createdName #NullPointerException) (createdName #java '.' #lang '.' #NullPointerException)) ..)) ';')",
+]
 message = "throws a NullPointerException manually; use Objects.requireNonNull or IllegalArgumentException"
 '''
 
@@ -69,8 +75,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["qualifiedNameList"]
+shape = [
+  "(qualifiedNameList .. (| (qualifiedName #RuntimeException|IllegalArgumentException|IllegalStateException|NullPointerException|IndexOutOfBoundsException|UnsupportedOperationException|ClassCastException|ArithmeticException|NumberFormatException) (qualifiedName #java '.' #lang '.' #RuntimeException|IllegalArgumentException|IllegalStateException|NullPointerException|IndexOutOfBoundsException|UnsupportedOperationException|ClassCastException|ArithmeticException|NumberFormatException)) ..)",
+]
 parent = ["methodDeclaration"]
-text = '(^|,)\s*(java\.lang\.)?(RuntimeException|IllegalArgumentException|IllegalStateException|NullPointerException|IndexOutOfBoundsException|UnsupportedOperationException|ClassCastException|ArithmeticException|NumberFormatException)\s*($|,)'
 message = "method declares an unchecked exception in its throws clause; document it in the Javadoc instead"
 '''
 
@@ -84,7 +92,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '(?s)^if\s*\([^{]*\)\s*\{\s*if\s*\([^{]*\)\s*\{[^{}]*\}\s*\}$'
+shape = [
+  "(statement 'if' '(' _ ')' (statement (block '{' (blockStatement (statement 'if' '(' _ ')' (statement (block '{' .. '}')))) '}')))",
+]
 message = "nested if statements without else can be merged with &&"
 '''
 
@@ -98,8 +108,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeType"]
+shape = [
+  "(typeType (| (classOrInterfaceType (classType #Error ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Error ..))))",
+]
 parent = ["classDeclaration"]
-text = '^(java\.lang\.)?Error$'
 message = "class extends java.lang.Error; extend Exception or RuntimeException instead"
 '''
 
@@ -141,9 +153,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
+shape = [
+  "(fieldDeclaration .. (variableDeclarators .. (variableDeclarator _ '=' (variableInitializer (| STRING_LITERAL CHAR_LITERAL integerLiteral floatLiteral BOOL_LITERAL (expression '-' (| integerLiteral floatLiteral)))))) ';')",
+]
 modifiers = ["final"]
 not-modifiers = ["static"]
-text = '(?s)=\s*(?:"[^"\\]*+(?:\\.[^"\\]*+)*+"|\x27[^\x27\\]*+(?:\\.[^\x27\\]*+)*+\x27|-?\d[\w.]*|true|false)\s*;\s*$'
 message = "final field initialized with a constant could be static"
 '''
 

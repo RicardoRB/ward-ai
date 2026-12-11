@@ -34,14 +34,14 @@ pub struct CallSpec {
     pub in_class_base: Option<String>,
 }
 
-struct Call {
-    awaited: bool,
-    path: Vec<String>,
-    arguments: Vec<Vec<String>>,
-    after: Vec<String>,
+pub(super) struct Call {
+    pub(super) awaited: bool,
+    pub(super) path: Vec<String>,
+    pub(super) arguments: Vec<Vec<String>>,
+    pub(super) after: Vec<String>,
 }
 
-fn tokens(node: &SyntaxNode) -> Vec<String> {
+pub(super) fn tokens(node: &SyntaxNode) -> Vec<String> {
     leaves(node).into_iter().map(text).collect()
 }
 
@@ -55,7 +55,7 @@ fn dotted_prefix(words: &[String]) -> Option<(Vec<String>, usize)> {
     words.get(at).is_some_and(|w| w == "(").then_some((path, at))
 }
 
-fn split_arguments(words: &[String]) -> Option<(Vec<Vec<String>>, usize)> {
+pub(super) fn split_arguments(words: &[String]) -> Option<(Vec<Vec<String>>, usize)> {
     let mut depth = 0_usize;
     let mut arguments = vec![Vec::new()];
     for (at, word) in words.iter().enumerate() {
@@ -83,7 +83,7 @@ fn split_arguments(words: &[String]) -> Option<(Vec<Vec<String>>, usize)> {
     None
 }
 
-fn parse_call(node: &SyntaxNode) -> Option<Call> {
+pub(super) fn parse_call(node: &SyntaxNode) -> Option<Call> {
     let all = tokens(node);
     let words = all.strip_prefix(&["await".to_owned()]).unwrap_or(&all);
     let (path, open) = dotted_prefix(words)?;
@@ -96,15 +96,15 @@ fn parse_call(node: &SyntaxNode) -> Option<Call> {
     })
 }
 
-fn is_keyword(argument: &[String]) -> bool {
+pub(super) fn is_keyword(argument: &[String]) -> bool {
     argument.len() > 2 && argument[1] == "=" && is_identifier(&argument[0])
 }
 
-fn is_splat(argument: &[String]) -> bool {
+pub(super) fn is_splat(argument: &[String]) -> bool {
     argument.first().is_some_and(|w| w == "*" || w == "**")
 }
 
-fn resolve(path: &[String], aliases: &Aliases, defined: &BTreeSet<String>) -> Option<String> {
+pub(super) fn resolve(path: &[String], aliases: &Aliases, defined: &BTreeSet<String>) -> Option<String> {
     let (head, rest) = path.split_first()?;
     match aliases.get(head) {
         Some(target) => Some(std::iter::once(target.as_str()).chain(rest.iter().map(String::as_str)).collect::<Vec<_>>().join(".")),
@@ -115,7 +115,7 @@ fn resolve(path: &[String], aliases: &Aliases, defined: &BTreeSet<String>) -> Op
 }
 
 /// Whether a function around the call binds the bare name the call uses, so it is not a builtin.
-fn rebound(visit: &Visit<'_>, path: &[String]) -> bool {
+pub(super) fn rebound(visit: &Visit<'_>, path: &[String]) -> bool {
     let [name] = path else { return false };
     visit.ancestors.iter().filter(|a| a.kind == "funcdef").any(|function| {
         parameter_names(function).contains(name) || assigned_names(function).contains(name)

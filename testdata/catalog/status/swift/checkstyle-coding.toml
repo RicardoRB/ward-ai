@@ -11,8 +11,8 @@ empty-statement = { status = "planned", issue = "#298" }
 equals-avoid-null = "not-applicable"
 equals-hash-code = "not-applicable"
 exception-throw-should-use-context = "not-applicable"
-explicit-initialization = { status = "planned", issue = "#298" }
-expression-over-block-lambda = { status = "planned", issue = "#298" }
+explicit-initialization = "implemented"
+expression-over-block-lambda = "implemented"
 fall-through = "not-applicable"
 final-local-variable = "not-applicable"
 final-pattern-variable = "not-applicable"
@@ -24,21 +24,21 @@ illegal-throws = "not-applicable"
 illegal-token = { status = "planned", issue = "#298" }
 illegal-token-text = "not-applicable"
 illegal-type = { status = "planned", issue = "#298" }
-inner-assignment = { status = "planned", issue = "#298" }
+inner-assignment = "not-applicable"
 magic-number = "implemented"
 missing-ctor = "not-applicable"
 missing-null-case-in-switch = "not-applicable"
 missing-switch-default = "not-applicable"
 modified-control-variable = "not-applicable"
-multiple-string-literals = { status = "planned", issue = "#298" }
+multiple-string-literals = "implemented"
 multiple-variable-declarations = "implemented"
-nested-for-depth = { status = "planned", issue = "#298" }
-nested-if-depth = { status = "planned", issue = "#298" }
-nested-try-depth = { status = "planned", issue = "#298" }
-no-array-trailing-comma = { status = "planned", issue = "#298" }
+nested-for-depth = "implemented"
+nested-if-depth = "implemented"
+nested-try-depth = "implemented"
+no-array-trailing-comma = "implemented"
 no-cause-get-message-in-exception-constructor = "not-applicable"
 no-clone = "not-applicable"
-no-enum-trailing-comma = { status = "planned", issue = "#298" }
+no-enum-trailing-comma = "not-applicable"
 no-finalizer = "not-applicable"
 one-statement-per-line = "implemented"
 overload-methods-declaration-order = "implemented"
@@ -46,9 +46,9 @@ package-declaration = "not-applicable"
 parameter-assignment = "not-applicable"
 pattern-variable-assignment = "not-applicable"
 require-this = { status = "planned", issue = "#298" }
-return-count = { status = "planned", issue = "#298" }
+return-count = "implemented"
 simplify-boolean-expression = "implemented"
-simplify-boolean-return = { status = "planned", issue = "#298" }
+simplify-boolean-return = "implemented"
 string-literal-equality = "not-applicable"
 super-clone = "not-applicable"
 super-finalize = "not-applicable"

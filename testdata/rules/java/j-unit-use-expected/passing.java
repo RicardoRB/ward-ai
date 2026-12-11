@@ -19,4 +19,6 @@ final class Depth {
   interface Cursor {
     RuntimeException fail(String message);
   }
+  String wardText207 = "try { run(); fail(); } catch (Exception e) {}";
+  // try { run(); fail(); } catch (Exception e) {}
 }

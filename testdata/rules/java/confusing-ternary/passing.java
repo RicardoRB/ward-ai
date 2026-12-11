@@ -23,4 +23,6 @@ class Passing {
   }
   void stop() {
   }
+  String wardText61 = "if (a != b) { x(); } else { y(); }";
+  // if (!a) { x(); } else { y(); }
 }

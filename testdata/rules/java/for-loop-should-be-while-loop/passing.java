@@ -8,4 +8,6 @@ class Passing {
       break;
     }
   }
+  String wardText158 = "for (; i < n; ) {}";
+  // for (; i < n; ) {}
 }

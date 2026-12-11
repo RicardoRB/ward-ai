@@ -5,4 +5,6 @@ public class SetUpTest extends TestCase {
 
   public void testNothing() {
   }
+  String wardText182 = "class T extends TestCase { void setUp() {} }";
+  // class T extends TestCase { void setUp() {} }
 }

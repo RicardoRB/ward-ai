@@ -11,4 +11,6 @@ final class Maps {
   Object parse() {
     return new StringBuilder().append("function f() { { return 2 } }");
   }
+  String wardText113 = "new ArrayList<>() {{ add(1); }}";
+  // new ArrayList<>() {{ add(1); }};
 }
