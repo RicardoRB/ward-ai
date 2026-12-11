@@ -1,0 +1,22 @@
+
+class Formatter {
+  constructor() {
+    this.scale = 2;
+  }
+  static create() {
+    return new Formatter();
+  }
+  apply(items) {
+    return items.map((item) => item * this.scale);
+  }
+  get size() {
+    return this.scale;
+  }
+  describe() {
+    return super.toString();
+  }
+  field = () => 1;
+  abstractLike;
+}
+// class A { m() { return 1; } }
+const text = 'class A { m() { return 1; } }';

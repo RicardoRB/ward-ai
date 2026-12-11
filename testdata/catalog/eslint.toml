@@ -119,22 +119,10 @@ eslint = ["guard-for-in"]
 biome = ["useGuardForIn"]
 
 [[rule]]
-name = "id-denylist"
-presets = ["strict"]
-category = "style"
-eslint = ["id-denylist"]
-
-[[rule]]
 name = "id-length"
 presets = ["strict"]
 category = "style"
 eslint = ["id-length"]
-
-[[rule]]
-name = "id-match"
-presets = ["strict"]
-category = "style"
-eslint = ["id-match"]
 
 [[rule]]
 name = "init-declarations"
@@ -592,31 +580,6 @@ biome = ["noRedeclare"]
 [[rule]]
 name = "no-regex-spaces"
 eslint = ["no-regex-spaces"]
-
-[[rule]]
-name = "no-restricted-exports"
-presets = ["strict"]
-category = "style"
-eslint = ["no-restricted-exports"]
-
-[[rule]]
-name = "no-restricted-globals"
-presets = ["strict"]
-category = "style"
-eslint = ["no-restricted-globals"]
-biome = ["noRestrictedGlobals"]
-
-[[rule]]
-name = "no-restricted-properties"
-presets = ["strict"]
-category = "style"
-eslint = ["no-restricted-properties"]
-
-[[rule]]
-name = "no-restricted-syntax"
-presets = ["strict"]
-category = "style"
-eslint = ["no-restricted-syntax"]
 
 [[rule]]
 name = "no-return-assign"

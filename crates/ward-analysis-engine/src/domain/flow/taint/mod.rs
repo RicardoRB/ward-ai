@@ -13,6 +13,7 @@ mod local;
 mod member_collections;
 mod member_lookups;
 mod origins;
+mod overlay;
 mod returns;
 mod sanitized;
 mod seeds;
