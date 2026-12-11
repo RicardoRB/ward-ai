@@ -216,7 +216,7 @@ fn followed(
     let flowing = project.filter(|project| project.follows_flows());
     let known = flowing.map(|project| project.fields.clone()).unwrap_or_default();
     let mut fields = fields::seeded(&own, &effective, known, flowing.is_some());
-    if flowing.is_some() && methods.values().any(|method| fields::reads_tainted(&method.graph, &fields)) {
+    if flowing.is_some() && methods.values().any(|method| fields::method_reads_tainted(method, &fields)) {
         effective = summarized(spec, &methods, &own, project, reused, &fields);
         fields = fields::seeded(&own, &effective, fields, true);
     }
@@ -299,7 +299,7 @@ pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpe
     let mut readers = BTreeSet::new();
     if flows {
         fields = fields::seeded(&own, &derived(spec, &methods, &summaries), Fields::new(), true);
-        if methods.values().any(|method| fields::reads_tainted(&method.graph, &fields)) {
+        if methods.values().any(|method| fields::method_reads_tainted(method, &fields)) {
             summaries = super::summary::computed_after(spec, &methods, &fields, &history);
             #[cfg(any(test, feature = "verify-shared"))]
             assert!(
@@ -308,7 +308,7 @@ pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpe
             );
             fields = fields::seeded(&own, &derived(spec, &methods, &summaries), fields, true);
         }
-        readers = methods.values().filter(|method| fields::reads_tainted(&method.graph, &fields)).map(|method| method.name.clone()).collect();
+        readers = methods.values().filter(|method| fields::method_reads_tainted(method, &fields)).map(|method| method.name.clone()).collect();
         let effective = derived(spec, &methods, &summaries);
         let run_spec = if fields.is_empty() { effective } else { fields::with_statics(&effective, &fields) };
         callers = callers::of(&own, &methods, &summaries, &run_spec, &fields);
@@ -350,12 +350,16 @@ fn marked(
         .iter()
         .map(|(key, method)| reading.analysed(key, method).then(|| marks(&method.graph)))
         .collect();
-    // a graph that is the body of a method marked above is that method's marked graph
+    // In the project every graph is marked and nearly each is the body of a method marked above,
+    // so it takes that method's marked graph; a file's few graphs are marked as they are.
     let mut at: HashMap<&str, Vec<usize>> = HashMap::new();
-    for (index, method) in methods.values().enumerate() {
-        at.entry(method.graph.body()).or_default().push(index);
+    let mut listed: Vec<&LocalMethod> = Vec::new();
+    if matches!(reading, Reading::Project) {
+        listed = methods.values().collect();
+        for (index, method) in methods.values().enumerate() {
+            at.entry(method.graph.body()).or_default().push(index);
+        }
     }
-    let listed: Vec<&LocalMethod> = methods.values().collect();
     let own: Vec<ControlFlowGraph> = graphs
         .iter()
         .map(|graph| {

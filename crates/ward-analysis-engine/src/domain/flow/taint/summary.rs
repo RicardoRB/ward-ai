@@ -234,7 +234,7 @@ pub(super) fn summaries(
 fn relevant(spec: &TaintSpec, methods: &BTreeMap<String, LocalMethod>, own: &[ControlFlowGraph], fields: &Fields) -> bool {
     methods
         .values()
-        .any(|method| has_source(&method.graph, spec) || may_reach_sink(&method.graph, spec) || fields::reads_tainted(&method.graph, fields))
+        .any(|method| has_source(&method.graph, spec) || may_reach_sink(&method.graph, spec) || fields::method_reads_tainted(method, fields))
         || own
         .iter()
         .any(|graph| has_source(graph, spec) && has_sink(graph, spec))
@@ -514,11 +514,11 @@ fn summarize(
             if same {
                 return previous.get(pick.key).map(|summary| (pick.key.clone(), summary.clone()));
             }
-            if let Some(earlier) = earlier.filter(|earlier| !fields::reads_tainted(&pick.method.graph, fields) && !pick.named.any_named(earlier.moved)) {
+            if let Some(earlier) = earlier.filter(|earlier| !fields::method_reads_tainted(pick.method, fields) && !pick.named.any_named(earlier.moved)) {
                 return earlier.summaries.get(pick.key).map(|summary| (pick.key.clone(), summary.clone()));
             }
             let validated = validating::of(pick.method, &kinds, rounds.methods, &validating);
-            let summary = if fields::reads_tainted(&pick.method.graph, fields) {
+            let summary = if fields::method_reads_tainted(pick.method, fields) {
                 let widened = fields::spec_for(&pick.method.graph, spec, fields);
                 of(pick.method, &widened, &with_parameter_source(&widened), validated, &pick.reaching)
             } else {

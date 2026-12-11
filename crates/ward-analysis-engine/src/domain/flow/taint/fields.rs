@@ -160,13 +160,21 @@ pub(super) fn spec_for<'s>(graph: &ControlFlowGraph, spec: &'s TaintSpec, fields
 /// Whether `graph` reads a field that is tainted in its class.
 pub(super) fn reads_tainted(graph: &ControlFlowGraph, fields: &Fields) -> bool {
     let tainted = LocalMethod::owner_of(graph).and_then(|owner| fields.get(&owner));
-    tainted.is_some_and(|names| {
-        graph
+    tainted.is_some_and(|names| reads(graph, names))
+}
+
+/// Like `reads_tainted` for a method, whose class is known without reading its body name.
+pub(super) fn method_reads_tainted(method: &LocalMethod, fields: &Fields) -> bool {
+    fields.get(&method.owner).is_some_and(|names| reads(&method.graph, names))
+}
+
+fn reads(graph: &ControlFlowGraph, names: &BTreeSet<String>) -> bool {
+    !names.is_empty()
+        && graph
             .blocks()
             .iter()
             .flat_map(|block| block.sites.iter())
             .any(|site| site.kind == FlowSiteKind::MemberRead && site.qualifier == THIS && names.contains(&site.name))
-    })
 }
 
 /// `spec` with the tainted fields of every class as sources where another class reads them as
