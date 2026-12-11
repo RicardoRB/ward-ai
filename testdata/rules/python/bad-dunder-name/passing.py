@@ -4,3 +4,5 @@ class Money:
 
     def __repr__(self):
         return "Money"
+# def __money__(self):
+_quoted = 'def __money__(self):'

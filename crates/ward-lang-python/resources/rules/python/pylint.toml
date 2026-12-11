@@ -11,7 +11,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classdef"]
-text = '^class[^(]*\((?:[^,()]*,)*([\w.]+),(?:[^,()]*,)*\1[,)]'
+shape = [
+  "(classdef 'class' _ '(' (arglist .. $b@chain ',' .. $b@chain ..) ..)",
+]
 message = "duplicate base class in the class definition"
 '''
 
@@ -39,7 +41,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^__all__=[\"']"
+shape = [
+  "(expr_stmt #__all__ '=' STRING)",
+]
 message = "__all__ must be a tuple or a list"
 '''
 
@@ -180,7 +184,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^[\"'][^\"']*[\"']\\.(?:strip|lstrip|rstrip)\\([\"'][^\"']*(.)[^\"']*\\1"
+shape = [
+  "(atom_expr STRING (trailer '.' #strip|lstrip|rstrip) (trailer '(' STRING/^[\"'][^\"']*(.)[^\"']*\\1/ ')'))",
+]
 message = "strip call contains duplicate characters"
 '''
 
