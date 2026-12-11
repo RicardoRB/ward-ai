@@ -10,3 +10,16 @@ class Plain(val a: Int) {
 }
 // data class Commented(val a: Int) { fun f() {} }
 val text = "data class Texted(val a: Int) { fun f() {} }"
+object Helpers {
+    fun twice(value: Int): Int = value * 2
+}
+interface Pool {
+    fun take(): Int
+    fun release(value: Int)
+}
+expect object Buffers {
+    fun open(): Int
+}
+class Holder {
+    fun count(): Int = 0
+}

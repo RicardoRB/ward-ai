@@ -214,3 +214,10 @@ fn an_if_without_else_in_a_when_branch_leaves_else_to_the_when() {
     let tree = tree_of(inline).unwrap();
     assert_eq!(tree.matches("whenEntry").count(), 2, "{tree}");
 }
+
+#[test]
+fn a_semicolon_ends_the_else_branch_of_a_when() {
+    let text = "fun f(x: Int) = when (x) {\n    1 -> 2\n    else -> 3;\n}\n";
+    let tree = tree_of(text).unwrap();
+    assert_eq!(tree.matches("whenEntry").count(), 2, "{tree}");
+}

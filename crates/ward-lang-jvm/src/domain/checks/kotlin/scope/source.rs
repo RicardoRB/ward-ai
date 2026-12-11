@@ -47,6 +47,21 @@ impl Source {
         }
     }
 
+    /// The modifiers of a type written before its `class`, `interface` or `object` keyword, from
+    /// its start; a modifier of the primary constructor does not count.
+    #[must_use]
+    pub fn modifiers_before_type(&self, start: usize) -> String {
+        let header = self.header(start);
+        let keyword = ["class", "interface", "object"]
+            .iter()
+            .filter_map(|word| word_starts(&header, word).first().copied())
+            .min();
+        match keyword {
+            Some(at) => header.chars().take(at).collect(),
+            None => header,
+        }
+    }
+
     /// Whether the declaration has an annotation on its line or on the line before it.
     #[must_use]
     pub fn annotated(&self, name: Span) -> bool {

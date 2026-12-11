@@ -113,6 +113,7 @@ pub(super) fn private_members<'a>(scopes: &'a UnitScopes, source: &Source) -> Ve
 fn unused_member(binding: &Binding, source: &Source) -> bool {
     let prefix = source.prefix_on_line(binding.declaration);
     binding.kind == BindingKind::Function
+        && binding.name != "main"
         && has_word(&prefix, "private")
         && !has_word(&prefix, "operator")
         && !source.annotated_besides(binding.declaration, "Composable")

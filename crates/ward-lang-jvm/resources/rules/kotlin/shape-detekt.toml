@@ -52,6 +52,8 @@ not-shape = ["(functionDeclaration (functionModifierList .. 'override' ..) ..)"]
 parent = ["classMemberDeclaration"]
 every-ancestor-kinds = ["classDeclaration"]
 every-ancestor-shape = ["(classDeclaration (modifierList .. 'data' ..) ..)"]
+ancestor-kinds = ["classDeclaration"]
+ancestor-shape = ["(classDeclaration (modifierList .. 'data' ..) ..)"]
 message = "a data class holds data; move this function out of it (conversion functions named toX and overrides are allowed)"
 '''
 
@@ -121,6 +123,7 @@ shape = [
   "(propertyDeclaration .. (variableDeclaration _ ':' (type #Float)) '=' RealLiteral/[fF]$/)",
 ]
 inside = ["statements"]
+not-shape = ["(propertyDeclaration (modifierList .. 'override' ..) ..)"]
 message = "the type of this local variable follows from its value; leave the explicit type out"
 '''
 
@@ -130,7 +133,9 @@ language = "kotlin"
 capability = "SYNTAX"
 severity = "warning"
 category = "concurrency"
-presets = ["strict"]
+# Off by default: without types the rule cannot tell a suspending call from a plain one inside
+# the block, and a block with no suspending call cannot swallow a cancellation.
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]

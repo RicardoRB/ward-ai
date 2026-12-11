@@ -158,8 +158,8 @@ jobs:
 
   # The rules over the pinned corpora (the sources are only unpacked, never committed), compared with the
   # committed per-rule counts of testdata/benchmark. One job per language: each fetches only its own archive
-  # groups and runs only its own test, so a rule change fails only the language it changes. To add a language
-  # (Kotlin, TypeScript, JavaScript, Rust), add a row: `groups` are the `archives.txt` groups to fetch and `run`
+  # groups and runs only its own test, so a rule change fails only the language it changes. To add a language,
+  # add a row: `groups` are the `archives.txt` groups to fetch and `run`
   # is the corpus test command, with its WARD_CORPUS_* variable in front.
   corpus:
     name: corpus ${{ matrix.name }}
@@ -183,6 +183,9 @@ jobs:
           - name: node
             groups: got juice
             run: WARD_CORPUS_GOT=1 WARD_CORPUS_JUICE_SHOP=1 cargo test --locked --release -p ward-cli --test node_corpus
+          - name: kotlin
+            groups: kotlin
+            run: WARD_CORPUS_KOTLIN=1 cargo test --locked --release -p ward-lang-jvm --test kotlin_corpus
           - name: csharp
             groups: csharp
             run: WARD_CORPUS_CSHARP=1 cargo test --locked --release -p ward-lang-csharp --test csharp_fixtures corpora

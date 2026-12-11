@@ -8,6 +8,7 @@ import kotlin.properties.ReadOnlyProperty
 import demo.ext.component1
 import demo.ext.getValue
 import demo.ext.plus
+import demo.ext.assign
 import demo.ext.describe
 import java.util.concurrent.TimeUnit
 import org.junit.Test
