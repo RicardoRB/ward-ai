@@ -6,7 +6,7 @@ use super::super::syntax::{
 use super::imports::Aliases;
 use super::literals;
 use super::params::Parameters;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 const NEVER_RETURN: [&str; 14] = [
@@ -431,4 +431,28 @@ pub fn enum_classes(tree: &SyntaxNode) -> HashSet<String> {
             return enums;
         }
     }
+}
+
+/// `local` with the names this file gives to the enum classes of other project files: imported by
+/// name, or reached through an imported module (`models.Kind`).
+#[must_use]
+pub fn imported_enums(
+    imports: &Aliases,
+    project: &BTreeSet<String>,
+    mut local: HashSet<String>,
+) -> HashSet<String> {
+    for (alias, target) in imports {
+        if project.contains(target) {
+            local.insert(alias.clone());
+        }
+        let prefix = format!("{target}.");
+        local.extend(
+            project
+                .iter()
+                .filter_map(|name| name.strip_prefix(&prefix))
+                .filter(|rest| !rest.contains('.'))
+                .map(str::to_owned),
+        );
+    }
+    local
 }

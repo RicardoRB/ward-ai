@@ -194,6 +194,27 @@ fn python_warm_and_cold_runs_agree_after_every_edit() {
     );
 }
 
+const PYTHON_KINDS_ENUM: &str = "from enum import Enum\n\n\nclass Kind(str, Enum):\n    small = \"small.webp\"\n";
+const PYTHON_KINDS_PLAIN: &str = "class Kind(str):\n    pass\n";
+const PYTHON_ROUTES: &str = "from fastapi import FastAPI\nfrom fastapi.responses import FileResponse\n\nfrom kinds import Kind\n\napp = FastAPI()\n\n\n@app.get(\"/raw/{name}\")\nasync def raw(name: str):\n    return FileResponse(name)\n\n\n@app.get(\"/kind/{kind}\")\nasync def typed(kind: Kind):\n    return FileResponse(kind.value)\n";
+
+#[test]
+fn python_enum_declared_in_another_file_is_part_of_the_cache_key() {
+    let warm = Project::new(&[("kinds.py", PYTHON_KINDS_ENUM), ("routes.py", PYTHON_ROUTES)]);
+    for (path, text) in &configuration("**/*.py", "python.path-injection") {
+        warm.write(path, text);
+    }
+    let (base, _) = warm.check();
+    assert_eq!(base.len(), 1, "only the untyped route is reported: {base:?}");
+    for (name, text) in [("plain class", PYTHON_KINDS_PLAIN), ("enum again", PYTHON_KINDS_ENUM)] {
+        warm.write("kinds.py", text);
+        let (found, _) = warm.check();
+        let (cold, _) = warm.cold().check();
+        assert_eq!(found, cold, "{name}: warm and cold differ");
+        assert_eq!(found.len(), if text == PYTHON_KINDS_ENUM { 1 } else { 2 }, "{name}: {found:?}");
+    }
+}
+
 const JAVA_WEB: &str = "package shop;\n\nimport javax.servlet.http.HttpServletRequest;\n\npublic class Web {\n    public void handle(HttpServletRequest request) throws Exception {\n        Shell.run(request.getParameter(\"cmd\"));\n    }\n}\n";
 const JAVA_BASE: &str = "package shop;\n\npublic class Shell {\n    public static void run(String command) throws Exception {\n        String line = command;\n        Runtime.getRuntime().exec(line);\n    }\n}\n";
 

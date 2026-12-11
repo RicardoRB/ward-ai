@@ -3,33 +3,38 @@
 use super::super::syntax::{children, first_of_kind, text, tokens};
 use super::declarations::{declared_names, has_star_import};
 use super::facts::{
-    FileFacts, NeverFacts, callee_aliases, declared_never, enum_classes, inner_aliases, test_cases,
-    top_level_functions,
+    FileFacts, NeverFacts, callee_aliases, declared_never, enum_classes, imported_enums,
+    inner_aliases, test_cases, top_level_functions,
 };
 use super::imports::{self, module_name};
 use super::literals;
 use super::lowering::Lowering;
 use super::params::{Parameters, decorators_of};
+use crate::domain::scopes::project;
+use std::collections::BTreeSet;
 use std::collections::HashSet;
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, ControlFlowGraph, FindingDetail, SourceUnit, Span,
     SyntaxNode,
 };
-use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult};
+use ward_analysis_api::domain::port::{ControlFlowLowering, ControlFlowResult, ProjectContext};
 
 const MODULE: &str = "<module>";
 const VARIADIC: &str = "(*)";
 const SELF_NEVER: [&str; 2] = ["self.fail", "self.skipTest"];
 
 /// The control-flow lowering of Python.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct PythonControlFlow;
+#[derive(Clone, Debug, Default)]
+pub struct PythonControlFlow {
+    project_enums: BTreeSet<String>,
+}
 
 impl ControlFlowLowering for PythonControlFlow {
     fn lower(&self, unit: &SourceUnit, tree: &SyntaxNode) -> ControlFlowResult {
         let mut graphs = Vec::new();
         let mut failures = Vec::new();
-        let facts = file_facts(unit, tree);
+        let facts = file_facts(unit, tree, &self.project_enums);
         let module = body(MODULE, tree, &Parameters::default(), tree.span, &facts);
         keep(module, &mut graphs, &mut failures);
         let mut definitions = Vec::new();
@@ -38,6 +43,20 @@ impl ControlFlowLowering for PythonControlFlow {
             keep(graph, &mut graphs, &mut failures);
         }
         ControlFlowResult { graphs, failures }
+    }
+
+    fn for_project(&self, project: &ProjectContext) -> Option<Arc<dyn ControlFlowLowering>> {
+        Some(Arc::new(Self {
+            project_enums: project::enums(project),
+        }))
+    }
+
+    fn project_digest(&self) -> String {
+        self.project_enums
+            .iter()
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 }
 
@@ -60,9 +79,10 @@ fn keep(
     }
 }
 
-fn file_facts(unit: &SourceUnit, tree: &SyntaxNode) -> FileFacts {
+fn file_facts(unit: &SourceUnit, tree: &SyntaxNode, project_enums: &BTreeSet<String>) -> FileFacts {
     let imports = imports::of(tree, None);
     let project_imports = imports::of(tree, Some(unit.path()));
+    let enums = imported_enums(&project_imports, project_enums, enum_classes(tree));
     let owner = module_name(unit.path()).map_or_else(String::new, |module| format!("{module}#"));
     FileFacts {
         imports,
@@ -76,7 +96,7 @@ fn file_facts(unit: &SourceUnit, tree: &SyntaxNode) -> FileFacts {
             imports: project_imports,
         },
         aliases: callee_aliases(tree),
-        enums: enum_classes(tree),
+        enums,
     }
 }
 

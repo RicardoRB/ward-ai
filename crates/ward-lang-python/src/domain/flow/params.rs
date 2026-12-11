@@ -188,7 +188,7 @@ fn is_converted(parameter: &SyntaxNode, enums: &HashSet<String>) -> bool {
     };
     let mut names: Vec<&str> = Vec::new();
     let mut after_dot = false;
-    for word in all[colon + 1..].iter().map(String::as_str) {
+    for word in annotated(&all[colon + 1..]).iter().map(String::as_str) {
         match word {
             "." => after_dot = true,
             "[" | "]" | "|" | "," => after_dot = false,
@@ -205,4 +205,25 @@ fn is_converted(parameter: &SyntaxNode, enums: &HashSet<String>) -> bool {
         && names
             .iter()
             .all(|name| SAFE_TYPES.contains(name) || enums.contains(*name))
+}
+
+/// The first argument of `Annotated[...]` (also `typing.Annotated`), or the words as they are.
+fn annotated(words: &[String]) -> &[String] {
+    let Some(at) = words.iter().position(|word| word == "Annotated") else {
+        return words;
+    };
+    if words.get(at + 1).is_none_or(|word| word != "[") {
+        return words;
+    }
+    let inner = &words[at + 2..];
+    let mut depth = 0;
+    for (index, word) in inner.iter().enumerate() {
+        match word.as_str() {
+            "[" | "(" => depth += 1,
+            "]" | ")" if depth > 0 => depth -= 1,
+            "," | "]" if depth == 0 => return &inner[..index],
+            _ => {}
+        }
+    }
+    inner
 }

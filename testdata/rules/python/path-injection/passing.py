@@ -167,3 +167,24 @@ async def real(name: str):
     if os.path.commonpath([target, "/srv/files"]) != "/srv/files":
         raise HTTPException(400)
     return FileResponse(target)
+
+
+from typing import Annotated
+from fastapi import Path as PathParam
+import passing_peer
+from passing_peer import Color, Shade
+
+
+@api.get("/imported/{color}/{shade}")
+async def imported(color: Color, shade: Annotated[Shade, PathParam(title="shade")]):
+    return FileResponse(BASE.joinpath(color.value, shade.value))
+
+
+@api.get("/module/{color}")
+async def through_module(color: passing_peer.Color):
+    return FileResponse(BASE.joinpath(color.value))
+
+
+@api.get("/annotated/{item_id}")
+async def annotated(item_id: Annotated[UUID, PathParam(title="id")]):
+    return FileResponse(BASE.joinpath(str(item_id)))

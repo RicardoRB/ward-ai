@@ -133,3 +133,17 @@ async def no_exit(name: str):
 @api.get("/text/{name}")
 async def text_type(name: str, other: str):
     return FileResponse(BASE.joinpath(other))
+
+
+from typing import Annotated
+from violating_peer import Plain
+
+
+@api.get("/plain/{name}")
+async def plain(name: Plain):
+    return FileResponse(BASE.joinpath(name))
+
+
+@api.get("/annotated/{name}")
+async def annotated_str(name: Annotated[str, "path"]):
+    return FileResponse(BASE.joinpath(name))
