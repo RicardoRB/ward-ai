@@ -60,7 +60,7 @@ check = "forbidden-node"
 certainty = "low"
 kinds = ["function_declaration"]
 shape = [
-  "(function_declaration (function_head .. (declaration_modifiers .. (declaration_modifier (access_level_modifier 'public'|'open')) ..) 'func') .. (function_body (code_block .. (^ #unsafeBitCast|withUnsafePointer|withUnsafeMutablePointer|withUnsafeBytes|withUnsafeMutableBytes|withMemoryRebound|assumingMemoryBound|bindMemory|unsafeDowncast|takeUnretainedValue|takeRetainedValue) ..)))",
+  "(function_declaration (function_head .. (declaration_modifiers .. (declaration_modifier (access_level_modifier 'public'|'open')) ..) 'func') .. (function_body (code_block .. (^ #unsafeBitCast|withUnsafePointer|withUnsafeMutablePointer|withUnsafeBytes|withUnsafeMutableBytes|withMemoryRebound|assumingMemoryBound|bindMemory|unsafeDowncast|takeUnretainedValue|takeRetainedValue|fromOpaque|unsafelyUnwrapped|withUnsafeTemporaryAllocation|withUnsafeBufferPointer|withUnsafeMutableBufferPointer) ..)))",
 ]
 message = "a public function uses unchecked memory, so its callers rely on checks the compiler does not make; keep that code in a private function and check the arguments first"
 '''
@@ -78,8 +78,12 @@ certainty = "low"
 kinds = ["postfix_expression", "implicit_member_expression"]
 shape = [
   "(postfix_expression (postfix_expression _ '.' #unverified) (function_call_argument_clause ..))",
-  "(postfix_expression _ '.' #unsecured)",
-  "(implicit_member_expression '.' #unsecured)",
+  "(postfix_expression (postfix_expression _ '.' #addUnsecuredNone) (function_call_argument_clause ..))",
+  "(postfix_expression _ '.' #unsecuredNone)",
+  "(implicit_member_expression '.' #unsecuredNone)",
+]
+not-root-shape = [
+  "(! (^ (import_declaration 'import' (import_path (import_path_identifier (declaration_identifier #JWTKit|JWT))))))",
 ]
 message = "the token is read without checking its signature, so anyone can forge its claims; verify it with a key"
 '''

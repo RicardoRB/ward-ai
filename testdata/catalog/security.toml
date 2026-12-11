@@ -173,7 +173,7 @@ sources = ["https://github.com/expressjs/session#secret", "https://github.com/au
 [[rule]]
 name = "header-injection"
 cwe = ["CWE-113"]
-sources = ["https://expressjs.com/en/5x/api.html#res.set", "https://nodejs.org/docs/latest-v22.x/api/http.html#responsesetheadername-value", "https://cwe.mitre.org/data/definitions/113.html", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.iheaderdictionary", "https://developer.apple.com/documentation/foundation/urlrequest", "https://docs.vapor.codes/basics/response/"]
+sources = ["https://expressjs.com/en/5x/api.html#res.set", "https://nodejs.org/docs/latest-v22.x/api/http.html#responsesetheadername-value", "https://cwe.mitre.org/data/definitions/113.html", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.iheaderdictionary", "https://developer.apple.com/documentation/foundation/urlrequest"]
 not-applicable = { java = "the header-splitting row covers it", kotlin = "the header-splitting row covers it", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -215,7 +215,7 @@ not-applicable = { typescript = "JNDI is a JVM API and the language has no equiv
 [[rule]]
 name = "jwt-without-verification"
 cwe = ["CWE-347"]
-sources = ["https://javadoc.io/doc/io.jsonwebtoken/jjwt-api/latest/io/jsonwebtoken/JwtParser.html", "https://javadoc.io/doc/com.auth0/java-jwt/latest/com/auth0/jwt/JWT.html", "https://cwe.mitre.org/data/definitions/347.html", "https://github.com/auth0/node-jsonwebtoken#jwtverifytoken-secretorpublickey-options-callback", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.identitymodel.tokens.tokenvalidationparameters"]
+sources = ["https://javadoc.io/doc/io.jsonwebtoken/jjwt-api/latest/io/jsonwebtoken/JwtParser.html", "https://javadoc.io/doc/com.auth0/java-jwt/latest/com/auth0/jwt/JWT.html", "https://cwe.mitre.org/data/definitions/347.html", "https://github.com/auth0/node-jsonwebtoken#jwtverifytoken-secretorpublickey-options-callback", "https://learn.microsoft.com/en-us/dotnet/api/microsoft.identitymodel.tokens.tokenvalidationparameters", "https://docs.vapor.codes/security/jwt/", "https://github.com/vapor/jwt-kit/blob/main/Sources/JWTKit/JWTKeyCollection.swift", "https://github.com/vapor/jwt-kit/blob/main/Sources/JWTKit/None/JWTKeyCollection+UnsecuredNone.swift"]
 not-applicable = { android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin" }
 
 [[rule]]
@@ -368,7 +368,7 @@ not-applicable = { android = "the android analysis reads manifests and resources
 [[rule]]
 name = "unsafe-public-function"
 cwe = ["CWE-676"]
-sources = ["https://doc.rust-lang.org/reference/unsafe-keyword.html", "https://doc.rust-lang.org/reference/unsafety.html", "https://doc.rust-lang.org/nomicon/safe-unsafe-meaning.html", "https://cwe.mitre.org/data/definitions/676.html"]
+sources = ["https://doc.rust-lang.org/reference/unsafe-keyword.html", "https://doc.rust-lang.org/reference/unsafety.html", "https://doc.rust-lang.org/nomicon/safe-unsafe-meaning.html", "https://cwe.mitre.org/data/definitions/676.html", "https://developer.apple.com/documentation/swift/unsafebitcast(_:to:)", "https://developer.apple.com/documentation/swift/unmanaged", "https://developer.apple.com/documentation/swift/array/withunsafebytes(_:)"]
 not-applicable = { java = "the language has no unsafe keyword or unchecked-memory construct", kotlin = "the language has no unsafe keyword or unchecked-memory construct", typescript = "the language has no unsafe keyword or unchecked-memory construct", javascript = "the language has no unsafe keyword or unchecked-memory construct", android = "the android analysis reads manifests and resources; this weakness is a source-code rule of java and kotlin", csharp = "C# requires the unsafe modifier on a method that uses unchecked memory, so such code is never hidden behind a safe-looking public function" }
 
 [[rule]]

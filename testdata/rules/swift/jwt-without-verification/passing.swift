@@ -1,12 +1,13 @@
-import JWTKit
-
-// signers.unverified(token, as: Payload.self) is only a comment here.
-func readClaims(_ signers: JWTSigners, token: String) throws -> Payload {
-  return try signers.verify(token, as: Payload.self)
+// The file imports no JWT library, so the same names are not a token check.
+func readClaims(_ store: Store, token: String) throws -> Payload {
+  return try store.unverified(token, as: Payload.self)
 }
 
-func configure(_ signers: JWTSigners, secret: String) {
-  signers.use(.hs256(key: secret))
-  let note = "signers.use(.unsecured)"
-  _ = note
+func configure(_ store: Store) {
+  store.addUnsecuredNone()
 }
+
+let signer = Store.unsecuredNone
+
+// keys.unverified(token, as: Payload.self) is only a comment here.
+let note = "keys.addUnsecuredNone()"
