@@ -9,6 +9,7 @@ use super::shared::site_count;
 use super::typed_calls::typed_parameters;
 use ward_analysis_api::domain::ir::ControlFlowGraph;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::hash::{BuildHasherDefault, Hasher};
 use std::sync::Arc;
 
 /// What the analysis reads about one graph.
@@ -16,7 +17,7 @@ use std::sync::Arc;
 pub(super) struct GraphFacts {
     /// The external key `owner#name/arity` and `name/arity` of the method the graph is the body of,
     /// when it has an owner.
-    pub(super) external: Option<(String, String)>,
+    pub(super) external: Option<(Arc<str>, Arc<str>)>,
     /// The graph as a method of a related file, when its body names one.
     pub(super) method: Option<LocalMethod>,
     /// The `name/arity` of every call of the graph.
@@ -34,23 +35,23 @@ pub(super) struct GraphFacts {
     /// The `(supertype, subtype)` the graph declares.
     pub(super) subtype: Option<(String, String)>,
     /// The `name/arity` of the method the graph is the body of.
-    pub(super) declared: Option<String>,
+    pub(super) declared: Option<Arc<str>>,
     /// The owner of that method and its simple name, when it has an owner.
-    pub(super) owners: Vec<String>,
+    pub(super) owners: Vec<Arc<str>>,
 }
 
 impl GraphFacts {
     fn of(graph: &ControlFlowGraph) -> Self {
         let signature = LocalMethod::signature(graph);
-        let declared = signature.as_ref().map(|signature| signature.name_key());
+        let declared = signature.as_ref().map(|signature| Arc::from(signature.name_key()));
         let owners = signature
             .as_ref()
             .filter(|signature| !signature.owner.is_empty())
-            .map(|signature| vec![signature.owner.clone(), super::unfollowed::simple_name(&signature.owner).to_owned()])
+            .map(|signature| vec![Arc::from(signature.owner.as_str()), Arc::from(super::unfollowed::simple_name(&signature.owner))])
             .unwrap_or_default();
         let external = signature
             .filter(|signature| !signature.owner.is_empty())
-            .map(|signature| (format!("{}#{}", signature.owner, signature.name_key()), signature.name_key()));
+            .map(|signature| (Arc::from(format!("{}#{}", signature.owner, signature.name_key())), Arc::from(signature.name_key())));
         let method = LocalMethod::parse(graph).map(|method| method.into_external(false));
         let calls = super::file::call_keys(std::slice::from_ref(graph)).into_iter().collect();
         let (typed, checked, qualifiers) = match &method {
@@ -76,14 +77,14 @@ impl GraphFacts {
 /// The facts of the graphs of a project, found by the identity of the graph.
 #[derive(Debug, Default)]
 pub struct GraphCatalog {
-    facts: HashMap<(usize, usize), GraphFacts>,
+    facts: HashMap<(usize, usize), GraphFacts, Quick>,
 }
 
 impl GraphCatalog {
     /// The facts of `graphs`.
     #[must_use]
     pub fn of(graphs: &[ControlFlowGraph]) -> Self {
-        let facts: HashMap<(usize, usize), GraphFacts> = graphs.iter().map(|graph| (identity(graph), GraphFacts::of(graph))).collect();
+        let facts: HashMap<(usize, usize), GraphFacts, Quick> = graphs.iter().map(|graph| (identity(graph), GraphFacts::of(graph))).collect();
         log::debug!("event=taint-graph-catalog graphs={}", facts.len());
         Self { facts }
     }
@@ -98,4 +99,30 @@ impl GraphCatalog {
 /// keeps and a rewritten graph does not.
 fn identity(graph: &ControlFlowGraph) -> (usize, usize) {
     (graph.body().as_ptr() as usize, graph.blocks().as_ptr() as usize)
+}
+
+/// The hasher of the maps that every file builds over its closure. Their keys are method keys and
+/// places that the project made itself, so the default hasher's protection against chosen keys
+/// costs more than it protects.
+pub(super) type Quick = BuildHasherDefault<Fnv>;
+
+/// FNV-1a.
+pub(super) struct Fnv(u64);
+
+impl Default for Fnv {
+    fn default() -> Self {
+        Self(0xcbf2_9ce4_8422_2325)
+    }
+}
+
+impl Hasher for Fnv {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        for byte in bytes {
+            self.0 = (self.0 ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
 }

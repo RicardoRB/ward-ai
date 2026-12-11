@@ -4,7 +4,7 @@ use super::local::LocalMethod;
 use super::shared::{ExternalIndex, FileShared, Reused};
 use super::member_lookups::Lookups;
 use super::spec::TaintSpec;
-use super::catalog::GraphCatalog;
+use super::catalog::{GraphCatalog, Quick};
 use super::summary::{ProjectSummaries, summarized, summarized_shared};
 use super::unfollowed::{Declared, Unfollowed};
 use super::{analysis, fields};
@@ -323,7 +323,7 @@ pub(super) fn reach_through<'g>(
 ) -> BTreeMap<String, LocalMethod> {
     let mut found: BTreeMap<String, LocalMethod> = BTreeMap::new();
     let mut pending: Vec<String> = called.iter().cloned().collect();
-    let mut visited: HashSet<String> = HashSet::new();
+    let mut visited: HashSet<String, Quick> = HashSet::default();
     let own_keys: BTreeSet<String> = own
         .iter()
         .filter_map(LocalMethod::signature)
@@ -334,7 +334,7 @@ pub(super) fn reach_through<'g>(
             continue;
         }
         for key in index.named(&name) {
-            if found.contains_key(key) || own_keys.contains(key) {
+            if found.contains_key(&**key) || own_keys.contains(&**key) {
                 continue;
             }
             let Some(graph) = index.unique(key, skipped).map(&graph_at) else {
@@ -348,7 +348,7 @@ pub(super) fn reach_through<'g>(
                 Some(held) => pending.extend(held.calls.iter().cloned()),
                 None => pending.extend(call_keys(std::slice::from_ref(graph))),
             }
-            found.insert(key.clone(), method);
+            found.insert(key.to_string(), method);
         }
     }
     found

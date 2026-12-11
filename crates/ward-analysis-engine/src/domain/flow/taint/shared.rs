@@ -3,7 +3,7 @@
 //! files of one dependency component (the files whose closure with themselves is the same set)
 //! share the parts that read every graph of that set, built once by the first file that needs them.
 
-use super::catalog::GraphCatalog;
+use super::catalog::{GraphCatalog, Quick};
 use super::dispatched::{self, Known};
 use super::file::{call_keys, reach_through};
 use super::local::LocalMethod;
@@ -286,15 +286,15 @@ impl<'a> Every<'a> {
 /// other graph declares, as an index of the related graphs alone would.
 #[derive(Debug, Default)]
 pub(super) struct ExternalIndex {
-    keys: HashMap<String, Vec<usize>>,
+    keys: HashMap<Arc<str>, Vec<usize>, Quick>,
     /// The keys of each `name/arity`, in key order.
-    by_name: HashMap<String, Vec<String>>,
+    by_name: HashMap<Arc<str>, Vec<Arc<str>>, Quick>,
 }
 
 impl ExternalIndex {
     pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>, catalog: Option<&GraphCatalog>) -> Self {
-        let mut keys: HashMap<String, Vec<usize>> = HashMap::new();
-        let mut by_name: HashMap<String, Vec<String>> = HashMap::new();
+        let mut keys: HashMap<Arc<str>, Vec<usize>, Quick> = HashMap::default();
+        let mut by_name: HashMap<Arc<str>, Vec<Arc<str>>, Quick> = HashMap::default();
         for (at, graph) in graphs.enumerate() {
             let (key, name_key) = match catalog.and_then(|catalog| catalog.get(graph)) {
                 Some(known) => match &known.external {
@@ -306,7 +306,7 @@ impl ExternalIndex {
                         continue;
                     };
                     let name_key = signature.name_key();
-                    (format!("{}#{name_key}", signature.owner), name_key)
+                    (Arc::from(format!("{}#{name_key}", signature.owner)), Arc::from(name_key))
                 }
             };
             match keys.get_mut(&key) {
@@ -322,7 +322,7 @@ impl ExternalIndex {
     }
 
     /// The keys of `name_key`, in key order.
-    pub(super) fn named(&self, name_key: &str) -> &[String] {
+    pub(super) fn named(&self, name_key: &str) -> &[Arc<str>] {
         self.by_name.get(name_key).map_or(&[], Vec::as_slice)
     }
 

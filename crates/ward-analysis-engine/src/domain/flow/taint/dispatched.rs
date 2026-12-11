@@ -9,10 +9,11 @@
 //! declares the method. A validated use (`what:validator@index`) is renamed the same way, by the
 //! validator it names and its `ward:arity:` annotation.
 
-use super::catalog::GraphCatalog;
+use super::catalog::{GraphCatalog, Quick};
 use super::local::LocalMethod;
 use super::spec::{Entries, TaintSpec};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSite, FlowSiteKind};
 
 const CREATED_AS: &str = "ward:created-as:";
@@ -22,7 +23,7 @@ const ARITY: &str = "ward:arity:";
 /// The methods the graphs declare, as `owner#name/arity`, and the subtypes of each type.
 #[derive(Debug, PartialEq)]
 pub(super) struct Known {
-    methods: HashSet<String>,
+    methods: HashSet<Arc<str>, Quick>,
     subtypes: BTreeMap<String, BTreeSet<String>>,
 }
 
@@ -33,18 +34,18 @@ pub(super) fn apply(graphs: &[ControlFlowGraph], known: &Known, spec: &TaintSpec
 
 /// The methods and subtypes that `graphs` declare.
 pub(super) fn known<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>, catalog: Option<&GraphCatalog>) -> Known {
-    let mut methods = HashSet::new();
+    let mut methods = HashSet::default();
     let mut subtypes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for graph in graphs {
         if let Some(facts) = catalog.and_then(|catalog| catalog.get(graph)) {
-            methods.extend(facts.external.iter().map(|(key, _)| key.clone()));
+            methods.extend(facts.external.iter().map(|(key, _)| Arc::clone(key)));
             if let Some((supertype, subtype)) = &facts.subtype {
                 subtypes.entry(supertype.clone()).or_default().insert(subtype.clone());
             }
             continue;
         }
         if let Some(method) = LocalMethod::signature(graph).filter(|method| !method.owner.is_empty()) {
-            methods.insert(format!("{}#{}", method.owner, method.name_key()));
+            methods.insert(Arc::from(format!("{}#{}", method.owner, method.name_key())));
         }
         if let Some((supertype, subtype)) = subtype_of(graph) {
             subtypes.entry(supertype).or_default().insert(subtype);
@@ -103,7 +104,7 @@ fn owner_of(site: &FlowSite, known: &Known, spec: &TaintSpec) -> Option<String> 
         return site
             .receiver_type
             .clone()
-            .filter(|kind| known.methods.contains(&format!("{kind}#{key}")));
+            .filter(|kind| known.methods.contains(format!("{kind}#{key}").as_str()));
     }
     direct_owner(site, known, &key).or_else(|| only_implementor(site, known, &key))
 }
@@ -130,13 +131,13 @@ fn direct_owner(site: &FlowSite, known: &Known, key: &str) -> Option<String> {
         .iter()
         .find_map(|annotation| annotation.strip_prefix(CREATED_AS).map(str::to_owned));
     let full = created.or_else(|| site.receiver_type.clone())?;
-    if known.methods.contains(&format!("{full}#{key}")) {
+    if known.methods.contains(format!("{full}#{key}").as_str()) {
         return Some(full);
     }
     let simple = full.rsplit('.').next().unwrap_or(&full).to_owned();
     known
         .methods
-        .contains(&format!("{simple}#{key}"))
+        .contains(format!("{simple}#{key}").as_str())
         .then_some(simple)
 }
 
@@ -153,7 +154,7 @@ fn only_implementor(site: &FlowSite, known: &Known, key: &str) -> Option<String>
     }
     let owners: Vec<String> = found
         .into_iter()
-        .filter(|owner| known.methods.contains(&format!("{owner}#{key}")))
+        .filter(|owner| known.methods.contains(format!("{owner}#{key}").as_str()))
         .collect();
     match owners.as_slice() {
         [only] => Some(only.clone()),
