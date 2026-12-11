@@ -15,7 +15,7 @@ eqeqeq = "implemented"
 for-direction = "implemented"
 func-name-matching = { status = "planned", issue = "#296" }
 func-names = "implemented"
-func-style = { status = "planned", issue = "#296" }
+func-style = "implemented"
 getter-return = "implemented"
 grouped-accessor-pairs = "implemented"
 guard-for-in = "implemented"
@@ -144,7 +144,7 @@ one-var = { status = "planned", issue = "#296" }
 operator-assignment = "implemented"
 prefer-arrow-callback = "implemented"
 prefer-const = "implemented"
-prefer-destructuring = { status = "planned", issue = "#296" }
+prefer-destructuring = "implemented"
 prefer-exponentiation-operator = "implemented"
 prefer-named-capture-group = "implemented"
 prefer-numeric-literals = "implemented"

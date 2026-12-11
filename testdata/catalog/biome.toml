@@ -243,6 +243,7 @@ biome = ["noEmptyTypeParameters"]
 
 [[rule]]
 name = "no-enum"
+not-applicable = { javascript = "TypeScript enum declarations have no JavaScript counterpart" }
 presets = ["strict"]
 category = "style"
 biome = ["noEnum"]
@@ -1088,6 +1089,7 @@ biome = ["useComponentExportOnlyModules"]
 
 [[rule]]
 name = "use-consistent-array-type"
+not-applicable = { javascript = "TypeScript array types have no JavaScript counterpart" }
 presets = ["strict"]
 category = "style"
 biome = ["useConsistentArrayType"]
@@ -1143,12 +1145,6 @@ biome = ["useControlLabel"]
 [[rule]]
 name = "use-date-now"
 biome = ["useDateNow"]
-
-[[rule]]
-name = "use-default-switch-clause"
-presets = ["strict"]
-category = "style"
-biome = ["useDefaultSwitchClause"]
 
 [[rule]]
 name = "use-default-switch-clause-last"
