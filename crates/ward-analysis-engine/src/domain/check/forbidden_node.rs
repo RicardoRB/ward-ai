@@ -76,6 +76,8 @@ pub struct Position {
 pub struct Condition {
     /// Shapes of the syntax tree of which the node must have one (`shape`).
     pub shapes: Vec<Shape>,
+    /// Shapes that report a node they match with high certainty although the check is low (`high-shape`).
+    pub high_shapes: Vec<Shape>,
     /// Shapes of which the node must have none (`not-shape`).
     pub not_shapes: Vec<Shape>,
     /// Shapes of which the parent must have none (`not-parent-shape`).
@@ -155,6 +157,16 @@ impl ForbiddenNodeCheck {
     }
 }
 
+impl ForbiddenNodeCheck {
+    fn certainty_of(&self, node: &SyntaxNode) -> Certainty {
+        if self.condition.high_shapes.iter().any(|shape| shape.matches(node)) {
+            Certainty::High
+        } else {
+            self.certainty
+        }
+    }
+}
+
 impl RuleCheck for ForbiddenNodeCheck {
     fn node_kinds(&self) -> BTreeSet<String> {
         self.filter.plain_kinds()
@@ -172,7 +184,7 @@ impl RuleCheck for ForbiddenNodeCheck {
                         .replace("{value}", &text(visit.node))
                         .replace("{max}", ""),
                 )
-                .with_certainty(self.certainty)
+                .with_certainty(self.certainty_of(visit.node))
             })
             .collect()
     }
