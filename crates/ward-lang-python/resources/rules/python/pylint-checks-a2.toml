@@ -143,6 +143,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^reversed\\(\\{.*\\}\\)$"
+shape = [
+  "(atom_expr #reversed (trailer '(' (atom '{' ..) ')'))",
+]
 message = "reversed() of a set or dict literal, which is not a sequence"
 '''
