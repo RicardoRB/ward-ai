@@ -4585,8 +4585,8 @@ ward:java/modified-control-variable | jsoup/src/main/java/org/jsoup/parser/Token
 ward:java/modified-control-variable | jsoup/src/main/java/org/jsoup/select/Elements.java:656 | tp | enhanced-for variable e is reassigned to sib inside the body
 ward:java/modifier-order | jsoup/src/main/java/org/jsoup/helper/HttpConnection.java:411 | tp | abstract is written after static, JLS order is abstract then static
 ward:java/modifier-order | jsoup/src/main/java/org/jsoup/parser/Token.java:540 | tp | final is written before static, JLS order is static then final
-ward:java/module-directive-order | jsoup/src/main/java11/module-info.java:10 | tp | requires directive appears after the exports block but requires should come first
-ward:java/module-directive-order | jsoup/src/main/java11/module-info.java:11 | tp | requires directive appears after the exports block but requires should come first
+ward:java/module-directive-order | jsoup/src/main/java11/module-info.java:10 | tp | the requires directives follow the exports block, while the configured order puts requires first
+ward:java/module-directive-order | jsoup/src/main/java11/module-info.java:11 | tp | the requires directives follow the exports block, while the configured order puts requires first
 ward:java/module-directive-order | jsoup/src/main/java11/module-info.java:9 | tp | first requires directive follows six exports directives, wrong group order
 ward:java/ms-mutable-array | jsoup/src/main/java/org/jsoup/internal/SharedConstants.java:14 | tp | public static final String array FormSubmitTags is non-empty and mutable
 ward:java/multi-variable-declaration | jsoup/src/main/java/org/jsoup/nodes/Range.java:245 | tp | field declaration declares four int variables in one statement

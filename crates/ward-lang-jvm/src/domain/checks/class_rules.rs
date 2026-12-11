@@ -181,6 +181,69 @@ fn declares(owner: &SyntaxNode, name: &str) -> bool {
         .any(|n| n.kind == "variableDeclaratorId" && text(n) == name)
 }
 
+// ---- delegating-override ----
+
+/// A non-public method whose body only calls `super.<same name>` with its own parameters, in order.
+/// A public override can widen the visibility of the method it overrides, and an annotated
+/// parameter is changed by the override, so neither is reported.
+pub fn delegating_override() -> FindBoxed {
+    Box::new(|root, _| {
+        visits(root, &|k| k == "classBodyDeclaration")
+            .into_iter()
+            .filter(|visit| {
+                let public = visit.node.children.iter().any(|c| c.kind == "modifier" && text(c) == "public");
+                !public && visit.node.children.iter().any(is_delegating_method)
+            })
+            .map(|visit| Hit::at(visit.node.span))
+            .collect()
+    })
+}
+
+fn is_delegating_method(member: &SyntaxNode) -> bool {
+    let Some(method) = member.children.iter().find(|c| c.kind == "methodDeclaration").or_else(|| {
+        member.children.iter().find(|c| c.kind == "memberDeclaration").and_then(|m| m.children.iter().find(|c| c.kind == "methodDeclaration"))
+    }) else {
+        return false;
+    };
+    let [_, name, params, .., body] = method.children.as_slice() else {
+        return false;
+    };
+    if all_descendants(params).iter().any(|n| n.kind == "annotation") {
+        return false;
+    }
+    let names: Vec<String> = all_descendants(params)
+        .into_iter()
+        .filter(|n| n.kind == "variableDeclaratorId")
+        .map(text)
+        .collect();
+    delegated_arguments(body, &text(name)).is_some_and(|args| args == names)
+}
+
+/// The arguments of the one `super.<name>(...)` statement that makes up `body`.
+fn delegated_arguments(body: &SyntaxNode, name: &str) -> Option<Vec<String>> {
+    let block = body.children.iter().find(|c| c.kind == "block")?;
+    let [_, wrapper, _] = block.children.as_slice() else {
+        return None;
+    };
+    let statement = wrapper.children.first().filter(|c| c.kind == "statement")?;
+    let expression = statement.children.iter().find(|c| c.kind == "expression")?;
+    let [sup, dot, call] = expression.children.as_slice() else {
+        return None;
+    };
+    let [callee, arguments] = call.children.as_slice() else {
+        return None;
+    };
+    let plain = statement.children.len() == 2 || statement.children.first().is_some_and(|c| c.kind == "'return'");
+    (text(sup) == "super" && dot.kind == "'.'" && call.kind == "methodCall" && text(callee) == name && plain).then(|| {
+        arguments
+            .children
+            .iter()
+            .filter(|c| c.kind == "expressionList")
+            .flat_map(|list| list.children.iter().filter(|c| c.kind != "','").map(text))
+            .collect()
+    })
+}
+
 // ---- pattern-compile-in-loop ----
 
 fn is_loop(node: &SyntaxNode) -> bool {

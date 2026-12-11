@@ -188,6 +188,8 @@ capability = "SYNTAX"
 severity = "warning"
 category = "complexity"
 presets = ["standard", "strict"]
+# Known limit (#1031): a function that returns a bare one-argument Result<T> (an alias that may hide a different error type) is skipped, because
+# the question mark may convert the error and this rule has no type facts to tell. The cost: a real needless question mark there is not reported.
 body = '''
 check = "forbidden-node"
 kinds = ["function_"]

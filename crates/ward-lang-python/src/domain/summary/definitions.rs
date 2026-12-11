@@ -84,6 +84,8 @@ const LIBRARY_HOOKS: [(&str, &[&str]); 5] = [
 ];
 
 // A string that names a class or function by its dotted path, as a Django setting does.
+const ATTRIBUTE_BUILTINS: [&str; 4] = ["getattr", "hasattr", "setattr", "delattr"];
+const SETATTR_ARGUMENTS: usize = 3;
 static DOTTED_PATH: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(r#"^["'][A-Za-z_][A-Za-z0-9_]*(?:[.:][A-Za-z_][A-Za-z0-9_]*)+["']$"#).ok());
 static WORD: LazyLock<Option<Regex>> =
@@ -178,10 +180,8 @@ fn add_leaf_names(word: &str, names: &mut BTreeSet<String>) {
         names.insert(word.to_owned());
     } else if DOTTED_PATH.as_ref().is_some_and(|dotted| dotted.is_match(word)) {
         // "app.backends.EmailBackend" or "package.module:factory" names the target by its last part.
-        let inner = &word[..word.len() - 1];
+        let inner = &word[1..word.len() - 1];
         names.insert(inner[inner.rfind(['.', ':']).map_or(0, |dot| dot + 1)..].to_owned());
-    } else if let Some(name) = quoted_reference(word) {
-        names.insert(name.to_owned());
     } else if is_f_string(word) {
         // Every word counts, so {self.port} uses the attribute port.
         if let Some(pattern) = WORD.as_ref() {
@@ -190,16 +190,9 @@ fn add_leaf_names(word: &str, names: &mut BTreeSet<String>) {
     }
 }
 
-/// The name of a string that is only a name or a call of one, `"factory"` or `'factory("a", 1)'`,
-/// which a loader by name (an app factory, a dispatch table) resolves to the definition.
-fn quoted_reference(word: &str) -> Option<&str> {
-    let quote = word.chars().next().filter(|c| matches!(c, '\'' | '"'))?;
-    let inner = word.strip_prefix(quote)?.strip_suffix(quote)?;
-    let name = inner.split('(').next()?;
-    (is_identifier(name) && (name.len() == inner.len() || inner.ends_with(')'))).then_some(name)
-}
-
-/// The attribute that `getattr(x, "name")` or `hasattr(x, "name")` names.
+/// The attribute that `getattr(x, "name")`, `hasattr(x, "name")`, `setattr(x, "name", v)` or
+/// `delattr(x, "name")` names: the built-in functions that resolve an attribute by its string
+/// (https://docs.python.org/3/library/functions.html). No other string counts as a reference.
 fn add_attribute_literal(node: &SyntaxNode, names: &mut BTreeSet<String>) {
     // The call's arguments follow the callee, and a call may be followed by more trailers.
     if node.kind != "atom_expr" || node.children.len() < 2 {
@@ -207,17 +200,17 @@ fn add_attribute_literal(node: &SyntaxNode, names: &mut BTreeSet<String>) {
     }
     let trailer = &node.children[1];
     let callee = dotted_name(&node.children[0]);
-    if trailer.kind != "trailer" || (callee != "getattr" && callee != "hasattr") {
+    if trailer.kind != "trailer" || !ATTRIBUTE_BUILTINS.contains(&callee.as_str()) {
         return;
     }
     let arguments: Vec<&SyntaxNode> = children(trailer, "arglist")
         .into_iter()
         .flat_map(|list| children(list, "argument"))
         .collect();
-    let valid = if callee == "getattr" {
-        (GETATTR_MIN_ARGUMENTS..=GETATTR_MAX_ARGUMENTS).contains(&arguments.len())
-    } else {
-        arguments.len() == HASATTR_ARGUMENTS
+    let valid = match callee.as_str() {
+        "getattr" => (GETATTR_MIN_ARGUMENTS..=GETATTR_MAX_ARGUMENTS).contains(&arguments.len()),
+        "setattr" => arguments.len() == SETATTR_ARGUMENTS,
+        _ => arguments.len() == HASATTR_ARGUMENTS,
     };
     let name = valid
         .then(|| string_literal(arguments[NAME_ARGUMENT]))

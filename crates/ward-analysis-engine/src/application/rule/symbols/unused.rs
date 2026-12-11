@@ -158,6 +158,14 @@ fn scans_python(path: &str) -> bool {
         && !DISCOVERED_FILES.contains(&name)
         && !name.starts_with(&format!("{TEST_PREFIX}_"))
         && !name.ends_with(&format!("_{TEST_PREFIX}{PYTHON_SUFFIX}"))
+        && !in_test_folder(path)
+}
+
+/// Whether a folder of `path` is named `tests` or `test`: a runner or a loader gives the modules
+/// there to the code under test by name (an app factory, a plugin), so no file spells them.
+fn in_test_folder(path: &str) -> bool {
+    let folders = path.rsplit_once('/').map_or("", |(folders, _)| folders);
+    folders.split('/').any(|folder| folder == "tests" || folder == TEST_PREFIX)
 }
 
 /// Whether `symbol` is exempt from every unused-definition rule: a dunder or sunder protocol name

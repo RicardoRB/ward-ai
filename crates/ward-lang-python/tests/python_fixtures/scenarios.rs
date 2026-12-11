@@ -109,3 +109,12 @@ fn the_folder_a_project_was_scanned_in_is_no_first_party_module() {
     ];
     assert_eq!(project_lines("wrong-import-order", &sources), vec!["flask/tests/test_late.py:2"]);
 }
+
+#[test]
+fn a_module_in_a_tests_folder_is_not_scanned_for_unused_definitions() {
+    let sources = [
+        ("app/tests/support/factory.py", "def create():\n    return 1\n"),
+        ("app/tools/plain.py", "def create_plain():\n    return 1\n"),
+    ];
+    assert_eq!(symbol_places("unused-function", &sources, &[]), vec!["app/tools/plain.py:1"]);
+}

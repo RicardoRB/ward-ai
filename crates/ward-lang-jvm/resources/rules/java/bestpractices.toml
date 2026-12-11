@@ -317,6 +317,8 @@ capability = "SYNTAX"
 severity = "error"
 category = "style"
 presets = ["standard", "strict"]
+# Known limit (#1031): only the calls and constructors listed below are reported, because a string equal to a charset name is otherwise ordinary
+# text (compared, asserted, written into a document). The cost: a charset name given to a call that is not listed, or kept in a variable, is not reported.
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]

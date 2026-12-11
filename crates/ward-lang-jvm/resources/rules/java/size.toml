@@ -229,6 +229,8 @@ category = "complexity"
 presets = ["strict"]
 options.max = { type = "integer", min = 0 }
 options.excluded-classes = { type = "string-list" }
+# Known limit (#1031): the types a class declares itself, nested ones included, are not counted as its fan-out, since it needs no import or
+# dependency for them. The cost: a class with many nested types that it also uses heavily counts lower than a reader may expect.
 body = '''
 check = "class-coupling"
 types = ["classOrInterfaceType", "createdName"]
