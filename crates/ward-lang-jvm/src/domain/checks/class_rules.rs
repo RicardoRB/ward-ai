@@ -183,18 +183,19 @@ fn declares(owner: &SyntaxNode, name: &str) -> bool {
 
 // ---- delegating-override ----
 
-/// A non-public method whose body only calls `super.<same name>` with its own parameters, in order.
-/// A public override can widen the visibility of the method it overrides, and an annotated
-/// parameter is changed by the override, so neither is reported.
+/// A method whose body only calls `super.<same name>` with its own parameters, in order. A public
+/// one may widen the visibility of a protected super method, which needs types to tell, so it has
+/// low certainty; an annotated parameter is changed by the override, so it is not reported.
 pub fn delegating_override() -> FindBoxed {
     Box::new(|root, _| {
         visits(root, &|k| k == "classBodyDeclaration")
             .into_iter()
-            .filter(|visit| {
+            .filter(|visit| visit.node.children.iter().any(is_delegating_method))
+            .map(|visit| {
                 let public = visit.node.children.iter().any(|c| c.kind == "modifier" && text(c) == "public");
-                !public && visit.node.children.iter().any(is_delegating_method)
+                let hit = Hit::at(visit.node.span);
+                if public { hit.low() } else { hit }
             })
-            .map(|visit| Hit::at(visit.node.span))
             .collect()
     })
 }
