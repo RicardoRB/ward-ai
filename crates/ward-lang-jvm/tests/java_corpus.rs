@@ -1,8 +1,8 @@
 //! The Java rules of the `strict` preset and every Java security rule over the eight pinned corpora
 //! (Commons Lang, PetClinic, Spring Data Examples, RuoYi, mall, eladmin, jsoup and PetClinic Microservices), compared with the
 //! committed per-rule counts of `testdata/benchmark/java-corpus-report.txt`, as
-//! `JavaCorpusSmokeTest` runs them: one run over every file, no type facts (the rules that need
-//! them are listed as not run: without facts each reports every place it asked about as low), each finding counted once per line. The report holds the totals of
+//! `JavaCorpusSmokeTest` runs them: one run over every file (the rules that need
+//! them run over the native type facts of the JDK classes, as the gate gives them without a `java-classpath`; without a JDK they are listed as not run), each finding counted once per line. The report holds the totals of
 //! all eight projects, so the test runs all eight; it compares every line but the `#` header.
 //! It also fails when a file is left without analysis, when a label names no finding, when a finding of the
 //! seeded sample of 20 per rule has no label, when a label has no reason, when a finding labelled fp is
@@ -32,6 +32,9 @@ use ward_analysis_engine::application::rule::{
 use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RulePreset};
 use ward_frontend::infrastructure::java::JavaFrontend;
+use ward_frontend::infrastructure::kotlin::KotlinFrontend;
+use ward_lang_jvm::domain::types::JavaTypeFacts;
+use ward_lang_jvm::infrastructure::types::jdk_for_release;
 use ward_lang_jvm::application::checks::java_providers;
 use ward_lang_jvm::infrastructure::support::java_support;
 use ward_lang_jvm::application::JVM_RULE_FILES;
@@ -92,14 +95,22 @@ impl ModifierTables for JavaModifiers {
     }
 }
 
-/// An engine over the Java frontend and its control flow, without type facts.
+/// An engine over the Java frontend and its control flow. As the gate does for a project with no
+/// `java-classpath`, it gives the frontend the native type facts over the JDK classes; the corpora
+/// hold no build output, so no library jars are known and the release is the JDK's own.
+/// Without a JDK there are no facts and the rules that need them are not run.
 fn engine() -> (RuleEngine, Vec<FrontendSupport>) {
     let path = repository().join("crates/ward-lang-jvm/resources/rules/modifiers/java.toml");
     let text = fs::read_to_string(&path).expect("the modifier table");
     let table = parse_modifier_table("java.toml", &text).expect("modifier table");
     let registry = CheckRegistry::new(java_providers()).expect("registry");
     let matcher = DeclarativeRuleMatcher::with_modifiers(registry, Arc::new(JavaModifiers(table)));
-    (RuleEngine::new(Arc::new(matcher)), vec![java_support(Arc::new(JavaFrontend))])
+    let support = java_support(Arc::new(JavaFrontend));
+    let support = match jdk_for_release(None) {
+        Some(jdk) => support.with_type_facts(Arc::new(JavaTypeFacts::new(jdk, Arc::new(KotlinFrontend)))),
+        None => support,
+    };
+    (RuleEngine::new(Arc::new(matcher)), vec![support])
 }
 
 /// `WARD_CORPUS_RULE=a,b` runs only the rules with those ids and prints each of their findings
@@ -171,9 +182,10 @@ fn the_corpora_give_the_committed_report() {
     let rules = only(rules);
     let units = sources(&repository().join("target/corpus/out/java"));
     let (runner, frontends) = engine();
-    // A rule that reads types has no facts here: it would report every place it asked about as `low`
+    // Without facts a rule that reads types would report every place it asked about as `low`
     // (#1030), which says nothing about the rule. Its row is `not run`, as the header says.
-    let typed: BTreeSet<String> = rules.iter().filter(|rule| rule.capability() == RuleCapability::Types).map(|rule| rule.id().to_owned()).collect();
+    let has_facts = frontends.iter().all(|support| support.type_facts().is_some());
+    let typed: BTreeSet<String> = rules.iter().filter(|rule| !has_facts && rule.capability() == RuleCapability::Types).map(|rule| rule.id().to_owned()).collect();
     let runnable: Vec<RuleDefinition> = rules.iter().filter(|rule| !typed.contains(rule.id())).cloned().collect();
     let result = runner.run(&units, &frontends, &runnable);
     let project = runner.run_project(&units, &frontends, &runnable);
