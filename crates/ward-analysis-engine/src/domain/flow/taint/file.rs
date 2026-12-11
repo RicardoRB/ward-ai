@@ -4,7 +4,7 @@ use super::local::LocalMethod;
 use super::shared::{ExternalIndex, FileShared, Reused};
 use super::member_lookups::Lookups;
 use super::spec::TaintSpec;
-use super::summary::{ProjectSummaries, summarized};
+use super::summary::{ProjectSummaries, summarized, summarized_shared};
 use super::unfollowed::{Declared, Unfollowed};
 use super::{analysis, fields};
 use super::{bound_getters, dispatched, guarded_calls, typed_calls};
@@ -165,7 +165,10 @@ fn prepare_shared(
     if methods.is_empty() {
         return (own, spec.clone());
     }
-    let effective = summarized(spec, &methods, &own, project, Some(&reused));
+    let effective = match project {
+        Some(project) => summarized_shared(spec, &methods, &own, project, Some(&reused)),
+        None => summarized(spec, &methods, &own, None, Some(&reused)),
+    };
     (own, effective)
 }
 
@@ -181,9 +184,8 @@ fn verify_preparation(
     prepared: &(Vec<ControlFlowGraph>, TaintSpec),
 ) {
     let alone = prepare_alone(graphs, related, project, declared, members);
-    let entries = |spec: &TaintSpec| format!("{:?}", (&spec.sources, &spec.sinks, &spec.sanitizers, &spec.propagators));
     assert!(
-        alone.0 == prepared.0 && entries(&alone.1) == entries(&prepared.1),
+        alone.0 == prepared.0 && alone.1.dump() == prepared.1.dump(),
         "shared taint part `reached method facts` changed the preparation of a file for one rule"
     );
 }
@@ -424,10 +426,6 @@ pub(super) mod tests {
         ]
     }
 
-    fn entries(spec: &TaintSpec) -> String {
-        format!("{:?}", (&spec.sources, &spec.sinks, &spec.sanitizers, &spec.propagators))
-    }
-
     #[test]
     fn rules_that_share_the_facts_of_the_reached_methods_prepare_what_each_prepares_alone() {
         let (own, related) = file();
@@ -439,7 +437,7 @@ pub(super) mod tests {
             let (shared_own, shared_spec) = prepare_shared(&own, &related, &shared, None, spec, true);
             let (alone_own, alone_spec) = prepare_alone(&own, &related, None, spec, true);
             assert_eq!(shared_own, alone_own, "rule {index}: marked graphs");
-            assert_eq!(entries(&shared_spec), entries(&alone_spec), "rule {index}: effective specification");
+            assert_eq!(shared_spec.dump(), alone_spec.dump(), "rule {index}: effective specification");
         }
     }
 
