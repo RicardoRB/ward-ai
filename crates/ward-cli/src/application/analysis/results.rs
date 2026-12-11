@@ -3,8 +3,7 @@
 
 use super::suppressed::Suppressed;
 use crate::domain::finding::{Certainty, Finding, FindingSeverity, FindingStep, GateFindings, GateSection, SuppressedFinding};
-use crate::domain::gate::{GateResult, GateStatus, SkippedFile};
-use crate::domain::minified;
+use crate::domain::gate::{FileCounts, GateResult, GateStatus, SkippedFile};
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity};
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleExecutionError, RuleNotRun, RuleRunResult};
@@ -39,19 +38,22 @@ pub fn result(name: &str, run: &RuleRunResult, rules: &[RuleDefinition]) -> Gate
     }
 }
 
-/// `result` with the files the gate left out, counted in its summary.
-pub fn with_skipped(result: GateResult, skipped: Vec<SkippedFile>) -> GateResult {
-    if skipped.is_empty() {
-        return result;
+/// `run` with more execution errors, such as the files that were not analysed.
+pub fn with_errors(run: RuleRunResult, more: Vec<RuleExecutionError>) -> RuleRunResult {
+    if more.is_empty() {
+        return run;
     }
-    let counted: Vec<String> = [minified::MINIFIED, minified::VENDORED]
-        .into_iter()
-        .map(|reason| (reason, skipped.iter().filter(|file| file.reason == reason).count()))
-        .filter(|(_, files)| *files > 0)
-        .map(|(reason, files)| format!(", {files} {reason} file(s) skipped"))
-        .collect();
-    let summary = result.summary.map(|summary| format!("{summary}{}", counted.concat()));
-    GateResult { summary, skipped_files: skipped, ..result }
+    let errors = run.execution_errors().iter().cloned().chain(more).collect();
+    RuleRunResult::new(run.findings().to_vec(), errors, run.not_run().to_vec())
+}
+
+/// `result` with the files the run analysed, took from the cache and left out, all counted in its
+/// summary: `, 12 file(s) analysed, 30 read from the cache, 3 skipped (2 minified, 1 over the size
+/// limit)`.
+pub fn with_files(result: GateResult, counts: FileCounts, skipped: Vec<SkippedFile>) -> GateResult {
+    let counted = counts.describe(&skipped);
+    let summary = result.summary.map(|summary| format!("{summary}, {counted}"));
+    GateResult { summary, skipped_files: skipped, files: Some(counts), ..result }
 }
 
 /// `result` with the findings the project suppressed itself, which stay out of its counts and
@@ -184,20 +186,27 @@ mod tests {
     use ward_analysis_api::domain::ir::{AnalysisLanguage, Confidence, FindingDetail, FlowStep, Span};
 
     #[test]
-    fn skipped_files_are_kept_and_counted_in_the_summary() {
+    fn files_are_counted_by_what_happened_to_them_in_the_summary() {
         let passed = GateResult { summary: Some("2 rule(s), 0 finding(s)".to_owned()), ..GateResult::new("ward", GateStatus::Passed) };
-        let skipped = vec![SkippedFile { path: "a.min.js".to_owned(), reason: "minified" }];
-        let result = with_skipped(passed.clone(), skipped.clone());
-        assert_eq!((result.summary.as_deref(), result.skipped_files), (Some("2 rule(s), 0 finding(s), 1 minified file(s) skipped"), skipped));
-        assert_eq!(with_skipped(passed.clone(), Vec::new()), passed);
+        let skipped = vec![SkippedFile::minified("a.min.js")];
+        let counts = FileCounts { analysed: 12, from_cache: 30 };
+        let result = with_files(passed.clone(), counts, skipped.clone());
+        assert_eq!(
+            (result.summary.as_deref(), result.skipped_files, result.files),
+            (Some("2 rule(s), 0 finding(s), 12 file(s) analysed, 30 read from the cache, 1 skipped (1 minified)"), skipped, Some(counts))
+        );
+        let none = with_files(passed.clone(), counts, Vec::new());
+        assert_eq!(none.summary.as_deref(), Some("2 rule(s), 0 finding(s), 12 file(s) analysed, 30 read from the cache"));
+        let both = with_files(passed, counts, vec![SkippedFile::minified("a.min.js"), SkippedFile::too_large("B.java", 5_000_000), SkippedFile::too_large("C.java", 6_000_000)]);
+        assert_eq!(both.summary.as_deref(), Some("2 rule(s), 0 finding(s), 12 file(s) analysed, 30 read from the cache, 3 skipped (1 minified, 2 over the size limit)"));
     }
 
     #[test]
     fn vendored_files_are_counted_apart_from_minified_ones() {
         let passed = GateResult { summary: Some("2 rule(s), 0 finding(s)".to_owned()), ..GateResult::new("ward", GateStatus::Passed) };
-        let skipped = ["a.min.js", "vendor/b.js", "third_party/c.py"].map(|path| SkippedFile { path: path.to_owned(), reason: if path.ends_with(".min.js") { "minified" } else { "vendored" } });
-        let result = with_skipped(passed, skipped.to_vec());
-        assert_eq!(result.summary.as_deref(), Some("2 rule(s), 0 finding(s), 1 minified file(s) skipped, 2 vendored file(s) skipped"));
+        let skipped = ["a.min.js", "vendor/b.js", "third_party/c.py"].map(|path| SkippedFile::new(path, if path.ends_with(".min.js") { "minified" } else { "vendored" }));
+        let result = with_files(passed, FileCounts { analysed: 1, from_cache: 0 }, skipped.to_vec());
+        assert_eq!(result.summary.as_deref(), Some("2 rule(s), 0 finding(s), 1 file(s) analysed, 0 read from the cache, 3 skipped (1 minified, 2 vendored)"));
     }
 
     fn finding(rule: &str, severity: AnalysisSeverity, file: &str, line: usize) -> AnalysisFinding {
