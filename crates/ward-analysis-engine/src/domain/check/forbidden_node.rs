@@ -6,7 +6,7 @@ use super::walk::{Visit, first_leaf, leaf_text, spaced_text, text};
 use crate::domain::regex::JavaRegex;
 use crate::domain::rule::RuleMatch;
 use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
 
 /// The keywords a pattern may name with a leading `^keyword`.
 const KEYWORDS: [&str; 14] = [
@@ -108,6 +108,7 @@ pub struct ForbiddenNodeCheck {
     filter: NodeFilter,
     condition: Condition,
     message: String,
+    certainty: Certainty,
 }
 
 impl ForbiddenNodeCheck {
@@ -118,7 +119,14 @@ impl ForbiddenNodeCheck {
             filter,
             condition,
             message,
+            certainty: Certainty::High,
         }
+    }
+
+    /// The same check, reporting each match with `certainty`.
+    #[must_use]
+    pub fn with_certainty(self, certainty: Certainty) -> Self {
+        Self { certainty, ..self }
     }
 }
 
@@ -139,6 +147,7 @@ impl RuleCheck for ForbiddenNodeCheck {
                         .replace("{value}", &text(visit.node))
                         .replace("{max}", ""),
                 )
+                .with_certainty(self.certainty)
             })
             .collect()
     }

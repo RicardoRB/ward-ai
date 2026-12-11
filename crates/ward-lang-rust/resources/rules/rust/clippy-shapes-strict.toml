@@ -1,0 +1,87 @@
+# Rust rules for code shapes that only the strict preset selects: Clippy's pedantic, nursery and restriction groups.
+# The tree text is read with its tokens separated by one space.
+
+[[rules]]
+id = "ward:rust/empty-enum-variants-with-brackets"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enumItem"]
+shape = [
+  "(enumItem _ (enumItemStruct '{' '}'))",
+  "(enumItem _ (enumItemTuple '(' ')'))",
+]
+message = "a variant without fields needs no brackets"
+'''
+
+[[rules]]
+id = "ward:rust/manual-ok-or"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression (expression #Ok '(' $v ')') ',') (matchArm #None) '=>' (expression #Err '(' (| STRING_LITERAL INTEGER_LITERAL CHAR_LITERAL @chain) ')')) '}')",
+  "(matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some '(' $v@chain ')') '=>' (matchArmExpression (expression #Ok '(' $v ')') ',') (matchArm #None) '=>' (expression #Err '(' (| STRING_LITERAL INTEGER_LITERAL CHAR_LITERAL @chain) ')') ',') '}')",
+]
+message = "the match turns an Option into a Result; call ok_or"
+'''
+
+[[rules]]
+id = "ward:rust/match-wild-err-arm"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchArms"]
+shape = [
+  "(matchArms .. (tupleStructPattern #Err '(' '_' ')') '=>' (| (macroInvocation (simplePath #panic|unreachable|todo|unimplemented) '!' _) (matchArmExpression (macroInvocation (simplePath #panic|unreachable|todo|unimplemented) '!' _) ',') (blockExpression '{' (statements (macroInvocation (simplePath #panic|unreachable|todo|unimplemented) '!' _)) '}') (matchArmExpression (blockExpression '{' (statements (macroInvocation (simplePath #panic|unreachable|todo|unimplemented) '!' _)) '}') ',')) ..)",
+]
+message = "the arm throws the error away and panics; match the error and say what went wrong, or use expect"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-else"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' _ (blockExpression '{' (statements .. (expressionStatement (expression 'return'|'break'|'continue' ..) ';')) '}') 'else' (blockExpression '{' (statements .. (statement ..)) '}'))",
+]
+not-shape = [
+  "(ifExpression 'if' _ _ 'else' (blockExpression '{' (statements .. (expressionStatement (expression 'return'|'break'|'continue' ..) ';')) '}'))",
+]
+message = "the if block always leaves, so the else is not needed; move its body after the if"
+'''
+
+[[rules]]
+id = "ward:rust/string-lit-as-bytes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression STRING_LITERAL/^\\x22(?:[ -!#-\\[\\]-~]|\\\\[nrt0\\\\\\x22\\x27])*\\x22$/ '.' #as_bytes '(' ')')",
+]
+message = "write a byte string literal instead of converting a string literal"
+'''
