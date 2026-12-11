@@ -23,3 +23,11 @@ rules = ["SA1409"]
 [[group]]
 reason = "a spelling guess that also flags ordinary names such as isReady, and the analyzer pack turns it off by default"
 rules = ["SA1305"]
+
+[[group]]
+reason = "the check opens the file or the XPath target that an include element names, which is another file than the one analysed"
+rules = ["SA1645", "SA1646"]
+
+[[group]]
+reason = "a spelling check needs a dictionary and a culture, and the syntax tree holds no word list"
+rules = ["SA1650"]

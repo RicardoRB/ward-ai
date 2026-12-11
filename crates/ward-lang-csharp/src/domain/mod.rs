@@ -2,7 +2,10 @@
 
 pub mod api;
 pub mod dependency;
+pub mod documentation;
 pub mod flow;
+mod ordering;
+pub mod scan;
 pub mod scopes;
 pub mod suppression;
 pub mod syntax;

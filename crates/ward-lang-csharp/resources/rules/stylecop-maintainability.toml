@@ -161,3 +161,16 @@ shape = [
 ]
 message = "remove the parentheses that add nothing"
 '''
+
+[[rules]]
+id = "ward:csharp/multiline-trailing-comma"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "multiline-trailing-comma"
+message = "end a multi-line list with a trailing comma"
+'''

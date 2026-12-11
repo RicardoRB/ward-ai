@@ -100,3 +100,16 @@ shape = [
 ]
 message = "name each element of a tuple type in a member signature"
 '''
+
+[[rules]]
+id = "ward:csharp/block-header-comment"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "block-header-comment"
+message = "move the comment into the block or above the statement"
+'''

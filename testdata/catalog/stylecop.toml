@@ -119,22 +119,7 @@ stylecop = ["SA1122"]
 [[rule]]
 name = "stylecop-documentation"
 category = "docs"
-stylecop = ["SA1600", "SA1601", "SA1602", "SA1603", "SA1604", "SA1605", "SA1606", "SA1607", "SA1608", "SA1609", "SA1610", "SA1611", "SA1612", "SA1613", "SA1614", "SA1615", "SA1616", "SA1617", "SA1618", "SA1619", "SA1620", "SA1621", "SA1622", "SA1623", "SA1624", "SA1625", "SA1626", "SA1627", "SA1628", "SA1629", "SA1630", "SA1631", "SA1632", "SA1633", "SA1634", "SA1635", "SA1636", "SA1637", "SA1638", "SA1639", "SA1640", "SA1641", "SA1642", "SA1643", "SA1644", "SA1645", "SA1646", "SA1647", "SA1648", "SA1649", "SA1650", "SA1651", "SA1653", "SA1654"]
-
-[[rule]]
-name = "stylecop-maintainability"
-category = "style"
-stylecop = ["SA1413"]
-
-[[rule]]
-name = "stylecop-ordering"
-category = "style"
-stylecop = ["SA1202", "SA1204", "SA1208", "SA1209", "SA1210", "SA1211", "SA1214", "SA1216", "SA1217"]
-
-[[rule]]
-name = "stylecop-readability"
-category = "style"
-stylecop = ["SA1108"]
+stylecop = ["SA1609", "SA1610", "SA1628", "SA1630", "SA1631", "SA1632", "SA1633", "SA1634", "SA1635", "SA1636", "SA1637", "SA1638", "SA1639", "SA1640", "SA1641", "SA1644", "SA1653", "SA1654"]
 
 [[rule]]
 name = "type-name-pascal-case"
@@ -327,3 +312,249 @@ name = "identifier-latin-letters"
 presets = ["strict"]
 category = "naming"
 stylecop = ["SA1317"]
+
+[[rule]]
+name = "alias-using-last"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1209"]
+
+[[rule]]
+name = "block-header-comment"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1108"]
+
+[[rule]]
+name = "constructor-summary-standard-text"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1642"]
+
+[[rule]]
+name = "copied-parameter-documentation"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1625"]
+
+[[rule]]
+name = "destructor-summary-standard-text"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1643"]
+
+[[rule]]
+name = "documentation-default-summary"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1608"]
+
+[[rule]]
+name = "documentation-slashes-in-code"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1626"]
+
+[[rule]]
+name = "documentation-summary-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1604", "SA1605"]
+
+[[rule]]
+name = "documentation-summary-text-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1606", "SA1607"]
+
+[[rule]]
+name = "documentation-text-not-empty"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1627"]
+
+[[rule]]
+name = "documentation-text-period-end"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1629"]
+
+[[rule]]
+name = "documentation-valid-xml"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1603"]
+
+[[rule]]
+name = "element-documentation-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1600"]
+
+[[rule]]
+name = "enum-member-documentation-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1602"]
+
+[[rule]]
+name = "file-name-first-type"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1649"]
+
+[[rule]]
+name = "include-documentation-attributes"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1647"]
+
+[[rule]]
+name = "inheritdoc-without-inheritance"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1648"]
+
+[[rule]]
+name = "member-access-order"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1202"]
+
+[[rule]]
+name = "multiline-trailing-comma"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1413"]
+
+[[rule]]
+name = "parameter-documentation-name-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1613"]
+
+[[rule]]
+name = "parameter-documentation-order"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1612"]
+
+[[rule]]
+name = "parameter-documentation-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1611"]
+
+[[rule]]
+name = "parameter-documentation-text-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1614"]
+
+[[rule]]
+name = "partial-element-documentation-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1601"]
+
+[[rule]]
+name = "placeholder-documentation-element"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1651"]
+
+[[rule]]
+name = "property-summary-accessors"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1623"]
+
+[[rule]]
+name = "property-summary-restricted-accessor"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1624"]
+
+[[rule]]
+name = "readonly-field-order"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1214"]
+
+[[rule]]
+name = "return-documentation-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1615"]
+
+[[rule]]
+name = "return-documentation-text-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1616"]
+
+[[rule]]
+name = "static-member-order"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1204"]
+
+[[rule]]
+name = "static-using-before-namespace"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1216"]
+
+[[rule]]
+name = "system-using-first"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1208"]
+
+[[rule]]
+name = "type-parameter-documentation-name-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1621"]
+
+[[rule]]
+name = "type-parameter-documentation-order"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1620"]
+
+[[rule]]
+name = "type-parameter-documentation-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1618", "SA1619"]
+
+[[rule]]
+name = "type-parameter-documentation-text-required"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1622"]
+
+[[rule]]
+name = "using-alias-alphabetical"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1211"]
+
+[[rule]]
+name = "using-namespace-alphabetical"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1210"]
+
+[[rule]]
+name = "using-static-alphabetical"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1217"]
+
+[[rule]]
+name = "void-return-documented"
+presets = ["strict"]
+category = "docs"
+stylecop = ["SA1617"]
