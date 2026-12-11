@@ -3,3 +3,8 @@ final class T {
     Object x = Thread.ofVirtual().name("worker-", 0);
   }
 }
+
+final class QuotedJavaThreadBuilderNameWithPlaceholder {
+  // Object x = Thread.ofVirtual().name("worker-%d");
+  private String quoted = "Object x = Thread.ofVirtual().name(\"worker-%d\");";
+}

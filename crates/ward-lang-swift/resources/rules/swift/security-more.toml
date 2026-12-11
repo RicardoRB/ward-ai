@@ -1,0 +1,411 @@
+# Security rules for Swift (epic #1092, batch 2): cryptography, transport security, cookies and deserialization,
+# read from the syntax tree. Written from the Apple CryptoKit, CommonCrypto, Network, Security, Foundation and
+# WebKit documentation, the Vapor documentation and the MITRE CWE entries named in the catalog rows. Fixtures are
+# written from scratch.
+
+[[rules]]
+id = "ward:swift/constant-gcm-nonce"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression (postfix_expression _ '.' #Nonce) (function_call_argument_clause '(' (function_call_argument #data ':' (postfix_expression #Data (function_call_argument_clause '(' (| (function_call_argument #count ':' _) (function_call_argument array_literal) (function_call_argument (postfix_expression string_literal '.' #utf8)) (function_call_argument_list (function_call_argument #repeating ':' _) ..)) ')'))) ')'))",
+]
+message = "the nonce is built from constant bytes, so two messages share it and AES-GCM loses its secrecy and authenticity; use AES.GCM.Nonce() for a random one"
+'''
+
+[[rules]]
+id = "ward:swift/static-iv"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression #CCCrypt (function_call_argument_clause '(' (function_call_argument_list _ ',' _ ',' _ ',' _ ',' _ ',' (function_call_argument (| nil_literal array_literal)) ',' ..) ')'))",
+]
+message = "the initialization vector is nil or a literal, so it is the same for every message; pass random bytes from SecRandomCopyBytes"
+'''
+
+[[rules]]
+id = "ward:swift/ecb-mode"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["declaration_identifier", "postfix_expression"]
+shape = [
+  "(declaration_identifier #kCCOptionECBMode)",
+  "(postfix_expression #ECB (function_call_argument_clause '(' ')'))",
+]
+message = "ECB mode encrypts equal blocks to equal ciphertext and leaks the structure of the data; use AES-GCM from CryptoKit"
+'''
+
+[[rules]]
+id = "ward:swift/rsa-without-padding"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["declaration_identifier", "implicit_member_expression", "postfix_expression"]
+shape = [
+  "(declaration_identifier #kSecKeyAlgorithmRSAEncryptionRaw|kSecPaddingNone)",
+  "(implicit_member_expression '.' #rsaEncryptionRaw)",
+  "(postfix_expression _ '.' #rsaEncryptionRaw)",
+]
+message = "textbook RSA without padding is deterministic and malleable; use an OAEP algorithm such as rsaEncryptionOAEPSHA256"
+'''
+
+[[rules]]
+id = "ward:swift/weak-key-size"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["dictionary_literal"]
+shape = [
+  "(& dictionary_literal (^ #kSecAttrKeyTypeRSA) (^ (dictionary_literal_item (^ #kSecAttrKeySizeInBits) ':' (^ Decimal_literal/^(?:[0-9]{1,3}|1[0-9]{3})$/))))",
+]
+message = "an RSA key shorter than 2048 bits can be factored with the resources of an attacker; ask for 2048 bits or more"
+'''
+
+[[rules]]
+id = "ward:swift/weak-tls-protocol"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["implicit_member_expression", "postfix_expression", "declaration_identifier"]
+shape = [
+  "(implicit_member_expression '.' #TLSv10|TLSv11|DTLSv10|SSLv3|tlsProtocol1|tlsProtocol11|sslProtocol2|sslProtocol3)",
+  "(postfix_expression _ '.' #TLSv10|TLSv11|DTLSv10|SSLv3|tlsProtocol1|tlsProtocol11|sslProtocol2|sslProtocol3)",
+  "(declaration_identifier #kSSLProtocol2|kSSLProtocol3|kTLSProtocol1|kTLSProtocol11)",
+]
+message = "this protocol version is obsolete and has known attacks; allow TLS 1.2 or TLS 1.3 only"
+'''
+
+[[rules]]
+id = "ward:swift/tls-verification-disabled"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression #URLCredential (function_call_argument_clause '(' (function_call_argument #trust ':' _) ')'))",
+  "(postfix_expression #DisabledTrustEvaluator (function_call_argument_clause '(' ')'))",
+]
+every-ancestor-kinds = ["function_declaration"]
+every-ancestor-not-shape = [
+  "(^ #SecTrustEvaluateWithError|SecTrustEvaluate|SecTrustEvaluateAsyncWithError|SecTrustEvaluateAsync)",
+]
+message = "the server certificate is accepted without evaluating the trust, so anyone on the network can pose as the server; call SecTrustEvaluateWithError first"
+'''
+
+[[rules]]
+id = "ward:swift/hostname-verification-disabled"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression #SecPolicyCreateSSL (function_call_argument_clause '(' (function_call_argument_list (function_call_argument 'true') ',' (function_call_argument nil_literal)) ')'))",
+]
+message = "the SSL policy has no host name, so a certificate of any other host is accepted; pass the host name to SecPolicyCreateSSL"
+'''
+
+[[rules]]
+id = "ward:swift/cleartext-transport"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "postfix_expression"]
+shape = [
+  "(expression (postfix_expression _ '.' #scheme) (binary_expressions (binary_expression (binary_operator '=') Static_string_literal/^\"http\"$/)))",
+  "(postfix_expression #NWConnection (function_call_argument_clause '(' (function_call_argument_list .. (function_call_argument #using ':' (implicit_member_expression '.' #tcp)) ..) ')'))",
+]
+message = "the connection carries data without TLS, so it can be read and changed on the network; use https or the .tls parameters"
+'''
+
+[[rules]]
+id = "ward:swift/cookie-missing-secure"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(& (postfix_expression #HTTPCookie (function_call_argument_clause '(' (function_call_argument #properties ':' dictionary_literal) ')')) (! (^ #secure)))",
+  "(& (postfix_expression (postfix_expression #HTTPCookies '.' #Value) function_call_argument_clause) (! (^ #isSecure)))",
+]
+message = "the cookie is not marked secure, so it is also sent over plain http; set the secure property"
+'''
+
+[[rules]]
+id = "ward:swift/cookie-missing-same-site"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression", "function_call_argument"]
+shape = [
+  "(& (postfix_expression #HTTPCookie (function_call_argument_clause '(' (function_call_argument #properties ':' dictionary_literal) ')')) (! (^ #sameSitePolicy)))",
+  "(function_call_argument #sameSite ':' (| nil_literal (implicit_member_expression '.' 'none')))",
+]
+message = "the cookie has no SameSite policy, so the browser sends it with cross-site requests; set .lax or .strict"
+'''
+
+[[rules]]
+id = "ward:swift/cookie-missing-http-only"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(& (postfix_expression (postfix_expression #HTTPCookies '.' #Value) function_call_argument_clause) (! (^ #isHTTPOnly)))",
+]
+message = "the cookie is readable by scripts of the page; set isHTTPOnly to true"
+'''
+
+[[rules]]
+id = "ward:swift/cookie-broad-scope"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["dictionary_literal_item", "function_call_argument"]
+shape = [
+  "(dictionary_literal_item (^ #domain) ':' (^ Static_string_literal/^\"\\./))",
+  "(function_call_argument #domain ':' (^ Static_string_literal/^\"\\./))",
+]
+message = "a domain with a leading dot sends the cookie to every subdomain; name the one host that needs it"
+'''
+
+[[rules]]
+id = "ward:swift/insecure-cookie"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_call_argument"]
+shape = [
+  "(function_call_argument #isSecure|isHTTPOnly ':' 'false')",
+]
+message = "the cookie switches off a protection that the browser applies to it; remove the false and set it to true"
+'''
+
+[[rules]]
+id = "ward:swift/xml-external-entities"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "implicit_member_expression", "postfix_expression"]
+shape = [
+  "(expression (postfix_expression _ '.' #shouldResolveExternalEntities) (binary_expressions (binary_expression (binary_operator '=') 'true')))",
+  "(implicit_member_expression '.' #nodeLoadExternalEntitiesAlways)",
+  "(postfix_expression _ '.' #nodeLoadExternalEntitiesAlways)",
+]
+message = "the parser loads external entities, so a document can read local files or call servers; leave external entities off"
+'''
+
+[[rules]]
+id = "ward:swift/untrusted-deserialization"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression _ '.' #unarchiveObject|unarchiveTopLevelObjectWithData)",
+  "(postfix_expression #NSKeyedUnarchiver (function_call_argument_clause '(' (function_call_argument #forReadingWith ':' _) ')'))",
+]
+message = "this unarchiving call creates objects of any class named in the data; use unarchivedObject(ofClass:from:), which requires secure coding"
+'''
+
+[[rules]]
+id = "ward:swift/unsafe-deserialization-settings"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (postfix_expression _ '.' #requiresSecureCoding) (binary_expressions (binary_expression (binary_operator '=') 'false')))",
+]
+message = "secure coding is switched off, so the unarchiver creates objects of any class named in the data; leave requiresSecureCoding true"
+'''
+
+[[rules]]
+id = "ward:swift/permissive-cors"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_call_argument", "dictionary_literal_item"]
+shape = [
+  "(function_call_argument #allowedOrigin ':' (implicit_member_expression '.' #all))",
+  "(function_call_argument #allowedOrigin ':' (postfix_expression (implicit_member_expression '.' #custom) (function_call_argument_clause '(' (function_call_argument Static_string_literal/^\"\\*\"$/) ')')))",
+  "(dictionary_literal_item Static_string_literal/^\"Access-Control-Allow-Origin\"$/ ':' Static_string_literal/^\"\\*\"$/)",
+]
+message = "every web site may read the responses of this server; list the origins that need access"
+'''
+
+[[rules]]
+id = "ward:swift/expression-injection"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression #NSPredicate|NSExpression (function_call_argument_clause '(' (| (function_call_argument #format ':' (^ Interpolated_string_literal)) (function_call_argument_list (function_call_argument #format ':' (^ Interpolated_string_literal)) ..)) ')'))",
+]
+message = "a value is interpolated into the format of the predicate, so it can change the expression; pass it as an argument with %@"
+'''
+
+[[rules]]
+id = "ward:swift/sql-string-formatting"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression #sqlite3_exec|sqlite3_prepare|sqlite3_prepare_v2|sqlite3_prepare_v3 (function_call_argument_clause '(' (function_call_argument_list .. (function_call_argument (^ Interpolated_string_literal)) ..) ')'))",
+  "(postfix_expression (postfix_expression _ '.' #executeQuery|executeUpdate|execute) (function_call_argument_clause '(' (| (function_call_argument (^ Interpolated_string_literal)) (function_call_argument_list (function_call_argument (^ Interpolated_string_literal)) ..)) ')'))",
+]
+message = "the SQL text is built by interpolation, so a value can change the statement; bind values as parameters"
+'''
+
+[[rules]]
+id = "ward:swift/script-injection"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression (postfix_expression _ '.' #evaluateScript|evaluateJavaScript) (function_call_argument_clause '(' (| (function_call_argument (^ Interpolated_string_literal)) (function_call_argument_list (function_call_argument (^ Interpolated_string_literal)) ..)) ')'))",
+]
+message = "the script is built by interpolation, so a value can change what it does; pass values through arguments or encode them as JSON"
+'''
+
+[[rules]]
+id = "ward:swift/unauthenticated-cbc"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression #CCCrypt|CCCryptorCreate function_call_argument_clause)",
+]
+message = "CommonCrypto encrypts in CBC or another mode without authentication, so the data can be changed unnoticed; use AES-GCM from CryptoKit"
+'''
+
+[[rules]]
+id = "ward:swift/weak-password-hash"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression #CCKeyDerivationPBKDF (function_call_argument_clause '(' (function_call_argument_list _ ',' _ ',' _ ',' _ ',' _ ',' _ ',' (function_call_argument Decimal_literal/^[0-9]{1,4}$/) ',' ..) ')'))",
+]
+message = "the key derivation runs fewer than 10000 rounds, so passwords can be guessed quickly; use several hundred thousand rounds"
+'''
+
+[[rules]]
+id = "ward:swift/shell-option"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (postfix_expression _ '.' #arguments) (binary_expressions (binary_expression (binary_operator '=') (array_literal '[' (array_literal_items (array_literal_item Static_string_literal/^\"-c\"$/) ..) ']'))))",
+]
+message = "the process runs its arguments through a shell; start the program itself and pass each argument separately"
+'''

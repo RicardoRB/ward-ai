@@ -20,3 +20,8 @@ class SumOk {
     return total + n;
   }
 }
+
+final class QuotedJavaSbscUseStringbufferConcatenation {
+  // s += "x";
+  private String quoted = "s += \"x\";";
+}

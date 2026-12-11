@@ -83,7 +83,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^(?!.*testEquals\(\))new(?:[\w.]*\.)?EqualsTester\('
+shape = [
+  "(statement (| (expression 'new' (creator (createdName .. #EqualsTester) ..)) (expression (expression 'new' (creator (createdName .. #EqualsTester) ..)) '.' _) (expression (expression (expression 'new' (creator (createdName .. #EqualsTester) ..)) '.' _) '.' _) (expression (expression (expression (expression 'new' (creator (createdName .. #EqualsTester) ..)) '.' _) '.' _) '.' _) (expression (expression (expression (expression (expression 'new' (creator (createdName .. #EqualsTester) ..)) '.' _) '.' _) '.' _) '.' _) (expression (expression (expression (expression (expression (expression 'new' (creator (createdName .. #EqualsTester) ..)) '.' _) '.' _) '.' _) '.' _) '.' _) (expression (expression (expression (expression (expression (expression (expression 'new' (creator (createdName .. #EqualsTester) ..)) '.' _) '.' _) '.' _) '.' _) '.' _) '.' _) (expression (expression (expression (expression (expression (expression (expression (expression 'new' (creator (createdName .. #EqualsTester) ..)) '.' _) '.' _) '.' _) '.' _) '.' _) '.' _) '.' _) (expression (expression (expression (expression (expression (expression (expression (expression (expression 'new' (creator (createdName .. #EqualsTester) ..)) '.' _) '.' _) '.' _) '.' _) '.' _) '.' _) '.' _) '.' _)) ';')",
+]
+not-shape = [
+  "(^ (methodCall #testEquals (arguments '(' ')')))",
+]
 message = "an EqualsTester checks nothing until testEquals() is called on it"
 '''
 

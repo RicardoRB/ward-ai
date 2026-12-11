@@ -73,7 +73,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^class(\w+)(?=[\s\S]*static\1\w*[Ii]nstance\(\))(?=[\s\S]*(?:public(?:static|final|volatile)+\1\w+[=;]|static(?:final|volatile)*\1(\w+)[=;][\s\S]*static\1\w*[Ii]nstance\(\)\{(?:[^{}]|\{[^{}]*\})*return\2;|static\1\w*[Ii]nstance\(\)\{(?:[^{}]|\{[^{}]*\})*return(\w+);[\s\S]*static(?:final|volatile)*\1\3[=;]))(?=[\s\S]*(?:(?:public|protected)\1\(|(?<=[{};])\1\())'
+shape = [
+  "(& (classDeclaration 'class' $n:IDENTIFIER ..) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'static') .. (methodDeclaration (typeTypeOrVoid (typeType (classType (typeIdentifier $n:IDENTIFIER)))) IDENTIFIER/[Ii]nstance$/ (formalParameters '(' ')') ..)))) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'public') .. (modifier 'static'|'final'|'volatile') .. (fieldDeclaration (typeType (classType (typeIdentifier $n:IDENTIFIER))) ..)))) (classDeclaration .. (^ (| (classBodyDeclaration .. (modifier 'public'|'protected') .. (constructorDeclaration $n:IDENTIFIER ..)) (classBodyDeclaration (constructorDeclaration $n:IDENTIFIER ..))))))",
+  "(& (classDeclaration 'class' $n:IDENTIFIER ..) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'static') .. (methodDeclaration (typeTypeOrVoid (typeType (classType (typeIdentifier $n:IDENTIFIER)))) IDENTIFIER/[Ii]nstance$/ (formalParameters '(' ')') .. (^ (statement 'return' $f ';')))))) (classDeclaration .. (^ (classBodyDeclaration .. (modifier 'static') .. (fieldDeclaration (typeType (classType (typeIdentifier $n:IDENTIFIER))) (variableDeclarators (variableDeclarator (variableDeclaratorId $f:IDENTIFIER) ..) ..) ..)))) (classDeclaration .. (^ (| (classBodyDeclaration .. (modifier 'public'|'protected') .. (constructorDeclaration $n:IDENTIFIER ..)) (classBodyDeclaration (constructorDeclaration $n:IDENTIFIER ..))))))",
+]
 message = "singleton has a constructor that is not private, so other code can create more instances"
 '''
 
@@ -87,7 +90,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^class(\w+)[\s\S]*?(?<!synchronized)static(?!synchronized)\1getInstance\(\)\{if\(\w+==null\)(?!.{0,200}synchronized)'
+shape = [
+  "(classDeclaration 'class' $n:IDENTIFIER .. (^ (& (classBodyDeclaration .. (modifier 'static') .. (methodDeclaration (typeTypeOrVoid (typeType (classType (typeIdentifier $n:IDENTIFIER)))) #getInstance (formalParameters '(' ')') .. (methodBody (block '{' (& (statement 'if' '(' (expression IDENTIFIER '==' 'null') ')' ..) (! (^ 'synchronized'))) ..)))) (! (classBodyDeclaration .. (modifier 'synchronized') ..)))))",
+]
 message = "lazy singleton getter is not synchronized, so two threads can create two instances"
 '''
 
@@ -101,7 +106,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression", "statement"]
-text = '^([^|&()"\x27]+)(?:\|\||&&)\1$|^if\(([^()]+)\)[\s\S]*?elseif\(\2\)'
+shape = [
+  "(expression $a '||' $a)",
+  "(expression $a '&&' $a)",
+  "(statement 'if' '(' $c ')' _ 'else' (statement 'if' '(' $c ')' ..))",
+  "(statement 'if' '(' $c ')' _ 'else' (statement 'if' '(' _ ')' _ 'else' (statement 'if' '(' $c ')' ..)))",
+  "(statement 'if' '(' $c ')' _ 'else' (statement 'if' '(' _ ')' _ 'else' (statement 'if' '(' _ ')' _ 'else' (statement 'if' '(' $c ')' ..))))",
+]
 message = "the same condition is tested twice"
 '''
 
@@ -115,7 +126,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^switch\(.*?case[^:]*:(\w+)=(?!=)[^;]*;case[^:]*:\1=(?!=)'
+shape = [
+  "(statement 'switch' '(' _ ')' '{' .. (switchBlockStatementGroup .. switchLabel ':' (statement (expression $v:IDENTIFIER '=' _) ';')) (switchBlockStatementGroup switchLabel ':' (statement (expression $v '=' _) ';') ..) .. '}')",
+]
 message = "the value stored here is overwritten by the next case, which this case falls through to"
 '''
 
@@ -129,7 +142,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^switch\(.*?case[^:]*:(\w+)=(?!=)[^;]*;(?:case[^:]*|default):throw'
+shape = [
+  "(statement 'switch' '(' _ ')' '{' .. (switchBlockStatementGroup .. switchLabel ':' (statement (expression $v:IDENTIFIER '=' _) ';')) (switchBlockStatementGroup switchLabel ':' (statement 'throw' ..) ..) .. '}')",
+]
 message = "the value stored here is lost because this case falls through to a throw"
 '''
 
@@ -143,7 +158,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(?:(?:public|protected|private|final|abstract)+)?class\w+extends(?:java\.lang\.)?ThreadLocal'
+shape = [
+  "(classBodyDeclaration .. (classDeclaration 'class' _ .. 'extends' (typeType (| (classType (typeIdentifier #ThreadLocal) ..) (classType (packageName #java '.' #lang) '.' (typeIdentifier #ThreadLocal) ..))) ..))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (modifier 'static') ..)",
+]
 message = "non-static inner class of a ThreadLocal subclass keeps its outer instance alive; make it static"
 '''
 
@@ -157,7 +177,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\([^()%]+%[^()]+\)\*[^*]'
+shape = [
+  "(expression (primary '(' (expression _ '%' _) ')') '*' _)",
+]
 message = "{value} multiplies a remainder, which is probably not what was meant; check the precedence"
 '''
 

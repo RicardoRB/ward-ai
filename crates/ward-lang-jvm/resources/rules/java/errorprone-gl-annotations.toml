@@ -11,8 +11,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
+shape = [
+  "(statement IDENTIFIER ':' (! (statement 'for'|'while'|'do' ..)))",
+]
 with-child = ["':'"]
-text = '^[\w$]+:(?!for\(|while\(|do\{)'
 message = "a label is only for a loop; remove it or put it on the loop"
 '''
 

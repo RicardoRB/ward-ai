@@ -3,3 +3,8 @@ final class Literals {
     return "ward".equals(value);
   }
 }
+
+final class QuotedJavaStringLiteralEquality {
+  // return value == "ward";
+  private String quoted = "return value == \"ward\";";
+}

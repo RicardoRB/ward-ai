@@ -17,9 +17,9 @@ no-barrel-file = { status = "planned", issue = "#329" }
 no-before-interactive-script-outside-document = { status = "planned", issue = "#329" }
 no-blank-target = "implemented"
 no-bun-modules = { status = "planned", issue = "#329" }
-no-children-prop = { status = "planned", issue = "#329" }
+no-children-prop = "implemented"
 no-comment-text = "implemented"
-no-common-js = { status = "planned", issue = "#296" }
+no-common-js = "implemented"
 no-component-hook-factories = { status = "planned", issue = "#329" }
 no-conditional-expect = { status = "planned", issue = "#329" }
 no-confusing-labels = "implemented"
@@ -44,7 +44,7 @@ no-dynamic-namespace-import-access = "implemented"
 no-empty-interface = "implemented"
 no-empty-source = { status = "planned", issue = "#329" }
 no-empty-type-parameters = "implemented"
-no-enum = { status = "planned", issue = "#296" }
+no-enum = "implemented"
 no-evolving-types = { status = "planned", issue = "#329" }
 no-excessive-cognitive-complexity = { status = "planned", issue = "#329" }
 no-excessive-lines-per-file = { status = "planned", issue = "#296" }
@@ -60,15 +60,15 @@ no-global-dirname-filename = "implemented"
 no-global-eval = "implemented"
 no-global-is-finite = "implemented"
 no-global-is-nan = "implemented"
-no-head-element = { status = "planned", issue = "#296" }
+no-head-element = "implemented"
 no-head-import-in-document = { status = "planned", issue = "#329" }
 no-header-scope = "implemented"
 no-identical-test-title = { status = "planned", issue = "#329" }
-no-img-element = { status = "planned", issue = "#329" }
+no-img-element = "implemented"
 no-implicit-any-let = "implemented"
-no-implicit-boolean = { status = "planned", issue = "#296" }
+no-implicit-boolean = "implemented"
 no-import-cycles = { status = "planned", issue = "#329" }
-no-inline-styles = { status = "planned", issue = "#329" }
+no-inline-styles = "implemented"
 no-interactive-element-to-noninteractive-role = "implemented"
 no-invalid-builtin-instantiation = "implemented"
 no-invalid-file-input-accept = { status = "planned", issue = "#329" }
@@ -90,7 +90,7 @@ no-negation-in-equality-check = { status = "planned", issue = "#329" }
 no-nested-component-definitions = { status = "planned", issue = "#329" }
 no-nested-promises = { status = "planned", issue = "#329" }
 no-next-async-client-component = { status = "planned", issue = "#329" }
-no-nodejs-modules = { status = "planned", issue = "#329" }
+no-nodejs-modules = "implemented"
 no-non-scalable-viewport = { status = "planned", issue = "#329" }
 no-noninteractive-element-interactions = "implemented"
 no-noninteractive-element-to-interactive-role = "implemented"
@@ -98,16 +98,16 @@ no-noninteractive-tabindex = "implemented"
 no-obsolete-tags = "implemented"
 no-parameter-assign = { status = "planned", issue = "#296" }
 no-parameters-only-used-in-recursion = { status = "planned", issue = "#329" }
-no-playwright-element-handle = { status = "planned", issue = "#329" }
-no-playwright-eval = { status = "planned", issue = "#329" }
-no-playwright-force-option = { status = "planned", issue = "#329" }
+no-playwright-element-handle = "implemented"
+no-playwright-eval = "implemented"
+no-playwright-force-option = "implemented"
 no-playwright-missing-await = { status = "planned", issue = "#329" }
-no-playwright-networkidle = { status = "planned", issue = "#329" }
-no-playwright-page-pause = { status = "planned", issue = "#329" }
+no-playwright-networkidle = "implemented"
+no-playwright-page-pause = "implemented"
 no-playwright-useless-await = { status = "planned", issue = "#329" }
-no-playwright-wait-for-navigation = { status = "planned", issue = "#329" }
-no-playwright-wait-for-selector = { status = "planned", issue = "#329" }
-no-playwright-wait-for-timeout = { status = "planned", issue = "#329" }
+no-playwright-wait-for-navigation = "implemented"
+no-playwright-wait-for-selector = "implemented"
+no-playwright-wait-for-timeout = "implemented"
 no-positive-tabindex = "implemented"
 no-private-imports = { status = "planned", issue = "#329" }
 no-process-env = "implemented"
@@ -121,7 +121,7 @@ no-react-native-raw-text = { status = "planned", issue = "#329" }
 no-react-object-type-as-default-prop = { status = "planned", issue = "#329" }
 no-react-prop-assignments = { status = "planned", issue = "#329" }
 no-react-specific-props = { status = "planned", issue = "#329" }
-no-react-string-refs = { status = "planned", issue = "#329" }
+no-react-string-refs = "implemented"
 no-redundant-alt = "implemented"
 no-redundant-default-export = { status = "planned", issue = "#329" }
 no-redundant-roles = "implemented"
@@ -132,7 +132,7 @@ no-return-in-finally = "implemented"
 no-secrets = { status = "planned", issue = "#329" }
 no-self-import = { status = "planned", issue = "#329" }
 no-shadow = { status = "planned", issue = "#329" }
-no-shouty-constants = { status = "planned", issue = "#296" }
+no-shouty-constants = "implemented"
 no-skipped-tests = "implemented"
 no-solid-destructured-props = { status = "planned", issue = "#329" }
 no-static-element-interactions = "implemented"
@@ -143,10 +143,10 @@ no-suspicious-semicolon-in-jsx = "implemented"
 no-svelte-export-let = { status = "planned", issue = "#329" }
 no-svelte-unnecessary-state-wrap = { status = "planned", issue = "#329" }
 no-svg-without-title = "implemented"
-no-sync-scripts = { status = "planned", issue = "#329" }
+no-sync-scripts = "implemented"
 no-tailwind-arbitrary-value = { status = "planned", issue = "#329" }
 no-tailwind-raw-colors = { status = "planned", issue = "#329" }
-no-ternary = { status = "planned", issue = "#296" }
+no-ternary = "implemented"
 no-then-property = "implemented"
 no-this-in-static = "implemented"
 no-this-outside-of-class = { status = "planned", issue = "#329" }
@@ -170,7 +170,7 @@ no-useless-fragments = "implemented"
 no-useless-lone-block-statements = "implemented"
 no-useless-string-raw = "implemented"
 no-useless-switch-case = "implemented"
-no-useless-undefined = { status = "planned", issue = "#329" }
+no-useless-undefined = "implemented"
 no-void-elements-with-children = "implemented"
 no-void-type-return = "implemented"
 no-vue-arrow-func-in-watch = { status = "planned", issue = "#329" }
@@ -190,12 +190,12 @@ use-aria-activedescendant-with-tabindex = "implemented"
 use-aria-props-for-role = "implemented"
 use-aria-props-supported-by-role = "implemented"
 use-array-find = "implemented"
-use-array-some = { status = "planned", issue = "#329" }
-use-at-index = { status = "planned", issue = "#296" }
+use-array-some = "implemented"
+use-at-index = "implemented"
 use-better-dom-traversing = { status = "planned", issue = "#329" }
 use-button-type = "implemented"
 use-component-export-only-modules = { status = "planned", issue = "#296" }
-use-consistent-array-type = { status = "planned", issue = "#296" }
+use-consistent-array-type = "implemented"
 use-consistent-arrow-return = { status = "planned", issue = "#296" }
 use-consistent-builtin-instantiation = { status = "planned", issue = "#296" }
 use-consistent-curly-braces = { status = "planned", issue = "#296" }
@@ -205,13 +205,12 @@ use-consistent-object-definitions = { status = "planned", issue = "#296" }
 use-consistent-test-it = { status = "planned", issue = "#329" }
 use-control-label = { status = "planned", issue = "#329" }
 use-date-now = "implemented"
-use-default-switch-clause = { status = "planned", issue = "#296" }
 use-default-switch-clause-last = "implemented"
 use-disposables = { status = "planned", issue = "#329" }
 use-dom-node-text-content = "implemented"
-use-dom-query-selector = { status = "planned", issue = "#329" }
+use-dom-query-selector = "implemented"
 use-error-cause = { status = "planned", issue = "#296" }
-use-error-message = { status = "planned", issue = "#329" }
+use-error-message = "implemented"
 use-exhaustive-dependencies = { status = "planned", issue = "#329" }
 use-exhaustive-switch-cases = { status = "planned", issue = "#329" }
 use-expect = { status = "planned", issue = "#329" }

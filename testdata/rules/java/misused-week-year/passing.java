@@ -4,3 +4,8 @@ final class T {
     Object y = new SimpleDateFormat("YYYY-ww");
   }
 }
+
+final class QuotedJavaMisusedWeekYear {
+  // Object x = DateTimeFormatter.ofPattern("YYYY-MM-dd");
+  private String quoted = "Object x = DateTimeFormatter.ofPattern(\"YYYY-MM-dd\");";
+}

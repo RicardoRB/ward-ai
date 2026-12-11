@@ -13,7 +13,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^""\+[^+]+$|^[^+]+\+""$'
+shape = [
+  "(expression STRING_LITERAL/^\"\"$/ '+' (! (^ '+')))",
+  "(expression (! (^ '+')) '+' STRING_LITERAL/^\"\"$/)",
+]
 message = "do not add empty strings; convert the other operand with String.valueOf instead"
 '''
 
@@ -27,7 +30,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^append\("(?:[^"\\]|\\.)"\)$'
+shape = [
+  "(methodCall #append (arguments '(' (expressionList STRING_LITERAL/^\"(?:[^\"\\\\]|\\\\.)\"$/) ')'))",
+]
 message = "appending a one-character string; pass a char to append instead"
 '''
 
@@ -41,7 +46,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement>'for'"]
-text = '^for\(.*\)\{?\w+\[(\w+)\]=\w+\[\1\];\}?$'
+shape = [
+  "(statement 'for' '(' .. ')' (| (statement (block '{' (blockStatement (statement (expression (expression IDENTIFIER '[' $i:IDENTIFIER ']') '=' (expression IDENTIFIER '[' $i ']')) ';')) '}')) (statement (expression (expression IDENTIFIER '[' $i:IDENTIFIER ']') '=' (expression IDENTIFIER '[' $i ']')) ';')))",
+]
 message = "array elements are copied one by one; use Arrays.copyOf or System.arraycopy"
 '''
 
@@ -55,7 +62,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:java\.util\.)?(?:Gregorian)?Calendar\.getInstance\(\)\.(?:getTime|getTimeInMillis)\(\)$|^new(?:java\.util\.)?GregorianCalendar\(\)\.(?:getTime|getTimeInMillis)\(\)$'
+shape = [
+  "(expression (expression (| #Calendar|GregorianCalendar (expression (expression (expression #java) '.' #util) '.' #Calendar|GregorianCalendar)) '.' (methodCall #getInstance (arguments '(' ')'))) '.' (methodCall #getTime|getTimeInMillis (arguments '(' ')')))",
+  "(expression (expression 'new' (creator (| (createdName #GregorianCalendar) (createdName #java '.' #util '.' #GregorianCalendar)) (classCreatorRest (arguments '(' ')')))) '.' (methodCall #getTime|getTimeInMillis (arguments '(' ')')))",
+]
 message = "a Calendar is created only to read the current time; use new Date() or java.time instead"
 '''
 
@@ -70,7 +80,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:java\.io\.)?(?:File(?:Input|Output)Stream|File(?:Reader|Writer))\([^()]*+(?:\([^()]*\)[^()]*+)*+\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #FileInputStream|FileOutputStream|FileReader|FileWriter) (createdName #java '.' #io '.' #FileInputStream|FileOutputStream|FileReader|FileWriter)) (classCreatorRest (arguments ..))))",
+]
 message = "file streams are finalized by the garbage collector; use java.nio.file.Files instead"
 '''
 
@@ -96,7 +108,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:java\.math\.)?Big(?:Integer|Decimal)\((?:"0\.?"|"1"|"10"|0|1|10)\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #BigInteger|BigDecimal) (createdName #java '.' #math '.' #BigInteger|BigDecimal)) (classCreatorRest (arguments '(' (expressionList (| STRING_LITERAL/^\"(?:0\\.?|1|10)\"$/ DECIMAL_LITERAL/^(?:0|1|10)$/)) ')'))))",
+]
 message = "BigInteger and BigDecimal already have constants for this value; use ZERO, ONE or TEN"
 '''
 
@@ -110,7 +124,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.]+\.append\((?:"[^"\\]*+(?:\\.[^"\\]*+)*+"|\x27(?:[^\x27\\]|\\.)*\x27|-?\d+)\)\.append\((?:"[^"\\]*+(?:\\.[^"\\]*+)*+"|\x27(?:[^\x27\\]|\\.)*\x27|-?\d+)\)$'
+shape = [
+  "(expression (expression @chain '.' (methodCall #append (arguments '(' (expressionList (| STRING_LITERAL CHAR_LITERAL DECIMAL_LITERAL (expression '-' DECIMAL_LITERAL))) ')'))) '.' (methodCall #append (arguments '(' (expressionList (| STRING_LITERAL CHAR_LITERAL DECIMAL_LITERAL (expression '-' DECIMAL_LITERAL))) ')')))",
+]
 message = "consecutive appends of literals; join the literals into one append"
 '''
 
@@ -124,7 +140,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.]+\.trim\(\)\.(?:isEmpty\(\)|length\(\)(?:==0|>0|!=0))$'
+shape = [
+  "(expression (expression @chain '.' (methodCall #trim (arguments '(' ')'))) '.' (methodCall #isEmpty (arguments '(' ')')))",
+  "(expression (expression (expression @chain '.' (methodCall #trim (arguments '(' ')'))) '.' (methodCall #length (arguments '(' ')'))) '=='|'>'|'!=' DECIMAL_LITERAL/^0$/)",
+]
 message = "trim() copies the string to check it is blank; use isBlank() instead"
 '''
 
@@ -153,7 +172,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^toArray\(new[\w.]+\[(?!0\])[^\]]+\]\)$'
+shape = [
+  "(methodCall #toArray (arguments '(' (expression 'new' (creator _ (arrayCreatorRest '[' (! DECIMAL_LITERAL/^0$/) ']'))) ')'))",
+]
 message = "toArray with a sized array allocates it twice; pass a zero-length array instead"
 '''
 
@@ -193,7 +214,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement>'switch'"]
-text = '^switch\((?=.*(?<=[{;}])(?:case|default)(?![A-Za-z_$]))(?:(?!(?<=[{;}])(?:case|default)(?![A-Za-z_$])).)*(?:(?<=[{;}])(?:case|default)(?![A-Za-z_$])(?:(?!(?<=[{;}])(?:case|default)(?![A-Za-z_$])).)*){0,2}\}$'
+shape = [
+  "(statement 'switch' '(' _ ')' '{' (switchBlockStatementGroup switchLabel ':' blockStatement*) '}')",
+  "(statement 'switch' '(' _ ')' '{' (switchBlockStatementGroup switchLabel ':' switchLabel ':' blockStatement*) '}')",
+  "(statement 'switch' '(' _ ')' '{' (switchBlockStatementGroup switchLabel ':' blockStatement*) (switchBlockStatementGroup switchLabel ':' blockStatement*) '}')",
+]
 message = "switch with fewer than three branches; use if instead"
 '''
 
@@ -207,7 +232,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement>'for'"]
-text = '^for\(int(\w+)=0;\1<\w+\.length;(?:\1\+\+|\+\+\1|\1\+=1)\)\{?\w+\.add\(\w+\[\1\]\);\}?$'
+shape = [
+  "(statement 'for' '(' (forControl (forInit (localVariableDeclaration 'int' (variableDeclarators (variableDeclarator $i:IDENTIFIER '=' DECIMAL_LITERAL/^0$/)))) ';' (expression $i '<' (expression _ '.' #length)) ';' (expressionList (| (expression $i '++') (expression '++' $i) (expression $i '+=' DECIMAL_LITERAL/^1$/)))) ')' (| (statement (expression $l:IDENTIFIER '.' (methodCall #add (arguments '(' (expression $a:IDENTIFIER '[' $i ']') ')'))) ';') (statement (block '{' (statement (expression $l:IDENTIFIER '.' (methodCall #add (arguments '(' (expression $a:IDENTIFIER '[' $i ']') ')'))) ';') '}'))))",
+]
 message = "elements are copied from an array into a list in a loop; use Arrays.asList instead"
 '''
 
@@ -251,7 +278,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["statement"]
 inside = ["statement>'for'", "statement>'while'", "statement>'do'"]
-text = '^[\w.]+\+="[^"\\]*+(?:\\.[^"\\]*+)*+";$'
+shape = [
+  "(statement (expression @chain '+=' STRING_LITERAL) ';')",
+]
 message = "a String is extended with += inside a loop; append to a StringBuilder instead"
 '''
 
@@ -265,7 +294,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.]+\.toString\(\)\.(?:length\(\)|equals\(""\))$'
+shape = [
+  "(expression (expression @chain '.' (methodCall #toString (arguments '(' ')'))) '.' (| (methodCall #length (arguments '(' ')')) (methodCall #equals (arguments '(' STRING_LITERAL/^\"\"$/ ')'))))",
+]
 message = "toString() only to read the length or test for emptiness; call length() on the builder instead"
 '''
 
@@ -279,7 +310,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:"[^"\\]*+(?:\\.[^"\\]*+)*+"|[\w.]+)\+String\.valueOf\([^()]*+(?:\([^()]*\)[^()]*+)*+\)$'
+shape = [
+  "(expression (| STRING_LITERAL @chain) '+' (expression #String '.' (methodCall #valueOf (arguments ..))))",
+]
 message = "String.valueOf is not needed when appending to a string; append the value directly"
 '''
 

@@ -5,4 +5,6 @@ class Pool {
   }
 
   void cleanup() {}
+  String wardText152 = "void finalize() { run(); }";
+  // void finalize() { run(); }
 }

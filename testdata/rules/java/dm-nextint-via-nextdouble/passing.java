@@ -3,4 +3,6 @@ final class Sample {
     java.util.Random r = new java.util.Random();
     int v = r.nextInt(n);
   }
+  String wardText88 = "(int) r.nextDouble() * 10";
+  // int wardComment88 = (int) (r.nextDouble() * 10);
 }

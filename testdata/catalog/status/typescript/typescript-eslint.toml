@@ -5,13 +5,13 @@ await-thenable = "implemented"
 ban-ts-comment = "implemented"
 ban-tslint-comment = "implemented"
 class-literal-property-style = "implemented"
-consistent-generic-constructors = { status = "planned", issue = "#296" }
+consistent-generic-constructors = "implemented"
 consistent-indexed-object-style = "implemented"
 consistent-type-assertions = "implemented"
 consistent-type-definitions = "implemented"
 consistent-type-exports = "implemented"
 consistent-type-imports = "implemented"
-explicit-function-return-type = { status = "planned", issue = "#296" }
+explicit-function-return-type = "implemented"
 explicit-member-accessibility = "implemented"
 explicit-module-boundary-types = { status = "planned", issue = "#296" }
 max-params = { status = "planned", issue = "#296" }

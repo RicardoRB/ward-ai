@@ -8,3 +8,8 @@ class Registry implements java.io.Serializable {
     return instance;
   }
 }
+
+final class QuotedJavaSingSingletonImplementsSerializable {
+  // class Registry implements java.io.Serializable {
+  private String quoted = "class Registry implements java.io.Serializable {";
+}

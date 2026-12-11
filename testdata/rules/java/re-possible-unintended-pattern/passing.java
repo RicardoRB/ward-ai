@@ -3,3 +3,8 @@ final class Hashes {
     return text.split("\\.");
   }
 }
+
+final class QuotedJavaRePossibleUnintendedPattern {
+  // return text.split(".");
+  private String quoted = "return text.split(\".\");";
+}

@@ -20,4 +20,6 @@ class StaticHelper {
   boolean open(java.lang.reflect.Field field) {
     return Helpers.setAccessible(true, field) && java.util.Objects.nonNull(field);
   }
+  String wardText11 = "f.setAccessible(true)";
+  // f.setAccessible(true);
 }

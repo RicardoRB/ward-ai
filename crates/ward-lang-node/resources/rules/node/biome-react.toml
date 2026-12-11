@@ -1,0 +1,235 @@
+# Rules for React markup in TypeScript and JavaScript (issue #1088): props, elements and scripts.
+
+[[rules]]
+id = "ward:typescript/no-children-prop"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute #children ..)",
+]
+message = "pass children between the tags of the element, not in the children prop"
+'''
+
+[[rules]]
+id = "ward:javascript/no-children-prop"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute #children ..)",
+]
+message = "pass children between the tags of the element, not in the children prop"
+'''
+
+[[rules]]
+id = "ward:typescript/no-react-string-refs"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute", "singleExpression"]
+shape = [
+  "(jsxAttribute #ref '=' JsxStringLiteral)",
+  "(singleExpression 'this' '.' #refs)",
+]
+message = "string refs are removed from React; use a ref object or a ref callback"
+'''
+
+[[rules]]
+id = "ward:javascript/no-react-string-refs"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute", "singleExpression"]
+shape = [
+  "(jsxAttribute #ref '=' JsxStringLiteral)",
+  "(singleExpression 'this' '.' #refs)",
+]
+message = "string refs are removed from React; use a ref object or a ref callback"
+'''
+
+[[rules]]
+id = "ward:typescript/no-head-element"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxElementName"]
+shape = [
+  "#head",
+]
+parent = ["jsxOpeningElement", "jsxSelfClosingElement"]
+message = "use the head component of the framework instead of the head element"
+'''
+
+[[rules]]
+id = "ward:javascript/no-head-element"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxElementName"]
+shape = [
+  "#head",
+]
+parent = ["jsxOpeningElement", "jsxSelfClosingElement"]
+message = "use the head component of the framework instead of the head element"
+'''
+
+[[rules]]
+id = "ward:typescript/no-img-element"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxElementName"]
+shape = [
+  "#img",
+]
+parent = ["jsxOpeningElement", "jsxSelfClosingElement"]
+message = "use the image component of the framework instead of the img element"
+'''
+
+[[rules]]
+id = "ward:javascript/no-img-element"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxElementName"]
+shape = [
+  "#img",
+]
+parent = ["jsxOpeningElement", "jsxSelfClosingElement"]
+message = "use the image component of the framework instead of the img element"
+'''
+
+[[rules]]
+id = "ward:typescript/no-inline-styles"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute #style ..)",
+]
+message = "move the style to a class or a style sheet instead of an inline style prop"
+'''
+
+[[rules]]
+id = "ward:javascript/no-inline-styles"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute #style ..)",
+]
+message = "move the style to a class or a style sheet instead of an inline style prop"
+'''
+
+[[rules]]
+id = "ward:typescript/no-implicit-boolean"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier)",
+]
+message = "write the boolean prop with an explicit true value"
+'''
+
+[[rules]]
+id = "ward:javascript/no-implicit-boolean"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxAttribute"]
+shape = [
+  "(jsxAttribute JsxIdentifier)",
+]
+message = "write the boolean prop with an explicit true value"
+'''
+
+[[rules]]
+id = "ward:typescript/no-sync-scripts"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxOpeningElement", "jsxSelfClosingElement"]
+shape = [
+  "(jsxOpeningElement .. (jsxElementName #script) .. (jsxAttribute #src ..) ..)",
+  "(jsxSelfClosingElement .. (jsxElementName #script) .. (jsxAttribute #src ..) ..)",
+]
+not-shape = ["(^ (jsxAttribute #async|defer ..))"]
+message = "load the script with the async or defer attribute so it does not block rendering"
+'''
+
+[[rules]]
+id = "ward:javascript/no-sync-scripts"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxOpeningElement", "jsxSelfClosingElement"]
+shape = [
+  "(jsxOpeningElement .. (jsxElementName #script) .. (jsxAttribute #src ..) ..)",
+  "(jsxSelfClosingElement .. (jsxElementName #script) .. (jsxAttribute #src ..) ..)",
+]
+not-shape = ["(^ (jsxAttribute #async|defer ..))"]
+message = "load the script with the async or defer attribute so it does not block rendering"
+'''

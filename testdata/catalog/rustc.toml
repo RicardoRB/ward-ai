@@ -39,7 +39,7 @@ rustc = ["missing-docs"]
 
 [[rule]]
 name = "named-arguments-used-positionally"
-category = "style"
+category = "suspicious"
 rustc = ["named-arguments-used-positionally"]
 
 [[rule]]
@@ -86,7 +86,7 @@ rustc = ["repeated-reprs"]
 
 [[rule]]
 name = "rust-unconditional-recursion"
-category = "style"
+category = "correctness"
 ids = { rust = "ward:rust/unconditional-recursion" }
 rustc = ["unconditional-recursion"]
 
@@ -113,7 +113,7 @@ rustc = ["special-module-name"]
 
 [[rule]]
 name = "text-direction-codepoint-in-comment"
-category = "style"
+category = "security"
 rustc = ["text-direction-codepoint-in-comment"]
 
 [[rule]]
@@ -140,7 +140,7 @@ rustc = ["unused-braces"]
 
 [[rule]]
 name = "unused-doc-comments"
-category = "style"
+category = "suspicious"
 rustc = ["unused-doc-comments"]
 
 [[rule]]
@@ -149,7 +149,7 @@ rustc = ["unused-import-braces"]
 
 [[rule]]
 name = "unused-labels"
-category = "style"
+category = "suspicious"
 rustc = ["unused-labels"]
 
 [[rule]]

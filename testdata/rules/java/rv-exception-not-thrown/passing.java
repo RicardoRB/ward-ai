@@ -32,3 +32,8 @@ final class Hashes {
     }
   }
 }
+
+final class QuotedJavaRvExceptionNotThrown {
+  // new IllegalStateException("bad");
+  private String quoted = "new IllegalStateException(\"bad\");";
+}

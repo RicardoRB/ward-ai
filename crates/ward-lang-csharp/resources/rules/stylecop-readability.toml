@@ -1,0 +1,102 @@
+# C# readability rules of the StyleCop family. Written from scratch; each rule is a generic check
+# of the engine over the Ward-owned C# grammar.
+
+[[rules]]
+id = "ward:csharp/stray-semicolon-statement"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["embedded_statement"]
+parent = ["statement"]
+shape = [
+  "(embedded_statement empty_statement)",
+]
+message = "remove the empty statement"
+'''
+
+[[rules]]
+id = "ward:csharp/default-value-type-constructor"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression"]
+shape = [
+  "(object_creation_expression 'new' simple_type '(' ')')",
+]
+message = "use default(T) instead of calling the parameterless constructor of a value type"
+'''
+
+[[rules]]
+id = "ward:csharp/combined-field-declaration"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = '''
+check = "count"
+kinds = ["variable_declarators"]
+counted = ["variable_declarator"]
+max = 1
+message = "one declaration holds {value} fields; declare each field on its own"
+'''
+
+[[rules]]
+id = "ward:csharp/literal-suffix-notation"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["cast_expression"]
+shape = [
+  "(cast_expression '(' 'long'|'ulong'|'uint'|'float'|'double'|'decimal' ')' Integer_Literal|Real_Literal)",
+]
+message = "write the number with a literal suffix instead of casting it"
+'''
+
+[[rules]]
+id = "ward:csharp/tuple-syntax"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["namespace_or_type_name"]
+shape = [
+  "(namespace_or_type_name #ValueTuple type_argument_list)",
+  "(namespace_or_type_name #System '.' #ValueTuple type_argument_list)",
+]
+message = "use the tuple syntax instead of ValueTuple<...>"
+'''
+
+[[rules]]
+id = "ward:csharp/tuple-element-names-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["tuple_type_element"]
+inside = ["member_declaration"]
+not-inside = ["block", "local_function_declaration", "lambda_expression"]
+shape = [
+  "(tuple_type_element type_)",
+]
+message = "name each element of a tuple type in a member signature"
+'''

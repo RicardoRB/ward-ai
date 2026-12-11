@@ -12,7 +12,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^ZoneId\.of\("Z"\)$'
+shape = [
+  "(expression #ZoneId '.' (methodCall #of (arguments '(' STRING_LITERAL/^\"Z\"$/ ')')))",
+]
 message = "ZoneId.of(\"Z\") names the UTC zone; use ZoneOffset.UTC instead"
 '''
 
@@ -25,7 +27,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '^(0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)l$'
+shape = [
+  "(literal DECIMAL_LITERAL|HEX_LITERAL/^(?:0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)l$/)",
+]
 message = "long literal {value} uses a lower-case l suffix that reads like the digit 1; use L"
 '''
 
@@ -39,7 +43,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^throw\s*null;?$'
+shape = [
+  "(statement 'throw' 'null' ';')",
+]
 message = "throws null, which fails with a NullPointerException; throw a real exception"
 '''
 
@@ -65,7 +71,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(java\.lang\.)?String(Builder|Buffer)\(\x27[^\x27]\x27\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #StringBuilder|StringBuffer) (createdName #java '.' #lang '.' #StringBuilder|StringBuffer)) (classCreatorRest (arguments '(' CHAR_LITERAL ')'))))",
+]
 message = "builder created from a char, which is read as a capacity; pass a String instead"
 '''
 
@@ -79,7 +87,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^new\s*[\w.]*(Exception|Error|Throwable)\s*\((?:[^;()]|\([^;()]*\))*\)\s*;?$'
+shape = [
+  "(statement (expression 'new' (creator (createdName .. IDENTIFIER/(?:Exception|Error|Throwable)$/) (classCreatorRest (arguments ..)))) ';')",
+]
 not-parent-path = "blockStatement>switchRuleOutcome>switchLabeledRule>switchExpression>expression"
 message = "exception created but never thrown; add the throw or remove the statement"
 '''
@@ -93,7 +103,10 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:[\w.()]+\s*(?:==|!=)\s*(?:java\.lang\.)?(?:Double|Float)\.NaN|(?:java\.lang\.)?(?:Double|Float)\.NaN\s*(?:==|!=)\s*[\w.()]+)$'
+shape = [
+  "(expression _ '=='|'!=' (expression (| #Double|Float (expression (expression (expression #java) '.' #lang) '.' #Double|Float)) '.' #NaN))",
+  "(expression (expression (| #Double|Float (expression (expression (expression #java) '.' #lang) '.' #Double|Float)) '.' #NaN) '=='|'!=' _)",
+]
 message = "comparison with NaN is always unequal; use Double.isNaN or Float.isNaN"
 '''
 
@@ -107,7 +120,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new[^{"]*\(\s*\)\s*\{\s*\{'
+shape = [
+  "(expression 'new' (creator _ (classCreatorRest (arguments '(' ')') (classBody '{' (classBodyDeclaration block) ..))))",
+]
 message = "double-brace initialization creates an anonymous subclass; fill a collection with its constructor or a factory"
 '''
 
@@ -121,6 +136,8 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.]+\.class\.getClass\(\)$'
+shape = [
+  "(expression (primary (typeTypeOrVoid (typeType ..)) '.' 'class') '.' (methodCall #getClass (arguments '(' ')')))",
+]
 message = "getClass() on a class literal always returns Class.class; drop the call"
 '''

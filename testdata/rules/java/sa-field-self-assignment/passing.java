@@ -5,3 +5,8 @@ final class Box {
     this.size = 0;
   }
 }
+
+final class QuotedJavaSaFieldSelfAssignment {
+  // this.size = this.size;
+  private String quoted = "this.size = this.size;";
+}

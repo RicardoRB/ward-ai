@@ -3,3 +3,8 @@ final class Hashes {
     return Thread.interrupted();
   }
 }
+
+final class QuotedJavaStiInterruptedOnCurrentthread {
+  // return Thread.currentThread().interrupted();
+  private String quoted = "return Thread.currentThread().interrupted();";
+}

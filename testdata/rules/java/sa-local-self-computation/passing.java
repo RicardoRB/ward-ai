@@ -9,3 +9,8 @@ final class Box {
     return new boolean[] {true ^ true, false | false, 1 - 1 == 0};
   }
 }
+
+final class QuotedJavaSaLocalSelfComputation {
+  // return value ^ value;
+  private String quoted = "return value ^ value;";
+}

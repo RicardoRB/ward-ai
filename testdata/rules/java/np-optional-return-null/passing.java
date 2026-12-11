@@ -23,3 +23,8 @@ final class Mapped {
     return Optional.of(key).map(f);
   }
 }
+
+final class QuotedJavaNpOptionalReturnNull {
+  // return null;
+  private String quoted = "return null;";
+}

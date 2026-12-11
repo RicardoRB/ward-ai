@@ -17,3 +17,8 @@ class Mappers {
     Object build();
   }
 }
+
+final class QuotedJavaUnsafeDeserializationSettings {
+  // mapper.enableDefaultTyping();
+  private String quoted = "mapper.enableDefaultTyping();";
+}

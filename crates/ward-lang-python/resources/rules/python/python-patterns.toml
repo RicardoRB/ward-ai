@@ -1,0 +1,807 @@
+# Python rules over syntax-tree shapes: legacy spellings, logging calls, call shapes and risky imports.
+
+[[rules]]
+id = "ward:python/delete-full-slice"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["del_stmt"]
+shape = [
+  "(del_stmt 'del' (atom_expr _ (trailer '[' (subscript_ ':') ']')))",
+  "(del_stmt 'del' (atom_expr _ (trailer '[' ':' ']')))",
+]
+message = "del of a full slice empties the list; call clear() instead"
+'''
+
+[[rules]]
+id = "ward:python/datetime-timezone-utc"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #datetime (trailer '.' #timezone) (trailer '.' #utc))",
+]
+message = "datetime.timezone.utc has the shorter alias datetime.UTC"
+'''
+
+[[rules]]
+id = "ward:python/decimal-from-float-literal"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Decimal (trailer '(' NUMBER/^(?:\\d+\\.\\d*|\\.\\d+|\\d+(?=[eE]))(?:[eE][+-]?\\d+)?$/ ')'))",
+  "(atom_expr #decimal (trailer '.' #Decimal) (trailer '(' NUMBER/^(?:\\d+\\.\\d*|\\.\\d+|\\d+(?=[eE]))(?:[eE][+-]?\\d+)?$/ ')'))",
+]
+message = "Decimal of a float literal keeps the binary rounding error; pass the number as a string"
+'''
+
+[[rules]]
+id = "ward:python/compare-to-empty-string"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comparison"]
+shape = [
+  "(comparison .. (comp_op '=='|'!=') STRING/^[rRuU]?(?:\"\"|'')$/)",
+  "(comparison STRING/^[rRuU]?(?:\"\"|'')$/ (comp_op '=='|'!=') ..)",
+]
+message = "comparison with an empty string; test the value for truthiness instead"
+'''
+
+[[rules]]
+id = "ward:python/byte-string-usage"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr", "import_from"]
+shape = [
+  "(atom_expr #typing (trailer '.' #ByteString))",
+  "(atom_expr #collections (trailer '.' #abc) (trailer '.' #ByteString))",
+  "(import_from 'from' #typing 'import' (^ #ByteString))",
+  "(import_from 'from' (dotted_name #collections '.' #abc) 'import' (^ #ByteString))",
+]
+message = "ByteString is deprecated; use bytes, or a Buffer protocol type for any bytes-like value"
+'''
+
+[[rules]]
+id = "ward:python/default-factory-kwarg"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #defaultdict (trailer '(' (| (argument #default_factory '=' _) (arglist .. (argument #default_factory '=' _) ..)) ..) ..)",
+  "(atom_expr #collections (trailer '.' #defaultdict) (trailer '(' (| (argument #default_factory '=' _) (arglist .. (argument #default_factory '=' _) ..)) ..) ..)",
+]
+message = "default_factory passed by keyword is stored as a dict entry, not used as the factory; pass it positionally"
+'''
+
+[[rules]]
+id = "ward:python/datetime-min-max"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #datetime (trailer '.' #datetime) (trailer '.' #min|max))",
+]
+message = "datetime.min and datetime.max have no time zone; add one with replace(tzinfo=...)"
+'''
+
+[[rules]]
+id = "ward:python/deprecated-c-element-tree"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (| (dotted_name #xml '.' #etree '.' #cElementTree) (dotted_as_name (dotted_name #xml '.' #etree '.' #cElementTree) ..) (dotted_as_names .. (| (dotted_name #xml '.' #etree '.' #cElementTree) (dotted_as_name (dotted_name #xml '.' #etree '.' #cElementTree) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #etree '.' #cElementTree) 'import' ..)",
+  "(import_name 'import' (| (dotted_name #xml '.' #etree '.' #cElementTree '.' ..) (dotted_as_name (dotted_name #xml '.' #etree '.' #cElementTree '.' ..) ..) (dotted_as_names .. (| (dotted_name #xml '.' #etree '.' #cElementTree '.' ..) (dotted_as_name (dotted_name #xml '.' #etree '.' #cElementTree '.' ..) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #etree '.' #cElementTree '.' ..) 'import' ..)",
+  "(import_from 'from' (dotted_name #xml '.' #etree) 'import' (^ #cElementTree))",
+  "(import_from 'from' (dotted_name #xml '.' #etree) 'import' (^ #cElementTree))",
+]
+message = "xml.etree.cElementTree was removed in Python 3.9; import xml.etree.ElementTree"
+'''
+
+[[rules]]
+id = "ward:python/deprecated-mock-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (| #mock (dotted_as_name #mock ..) (dotted_as_names .. (| #mock (dotted_as_name #mock ..)) ..)))",
+  "(import_from 'from' #mock 'import' ..)",
+  "(import_from 'from' (dotted_name #mock '.' ..) 'import' ..)",
+]
+message = "the mock package is part of the standard library as unittest.mock"
+'''
+
+[[rules]]
+id = "ward:python/bad-file-permissions"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #os (trailer '.' #chmod|fchmod|lchmod) (trailer '(' (arglist _ ',' NUMBER/^0[oO][0-7]*[2367]$/ ..) ')'))",
+]
+message = "the mode makes the file writable by every user; drop the write bit of others"
+'''
+
+[[rules]]
+id = "ward:python/direct-logger-instantiation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #logging (trailer '.' #Logger) (trailer '(' ..))",
+]
+message = "logging.Logger is built by logging.getLogger(); a Logger made directly is not registered"
+'''
+
+[[rules]]
+id = "ward:python/del-attr-with-constant"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #delattr (trailer '(' (arglist _ ',' STRING/^[rRuU]?(?:\"[A-Za-z_][A-Za-z_0-9]*\"|'[A-Za-z_][A-Za-z_0-9]*')$/) ')'))",
+]
+message = "delattr() with a constant name; use the del statement"
+'''
+
+[[rules]]
+id = "ward:python/non-unique-enums"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classdef"]
+shape = [
+  "(classdef 'class' _ '(' (| #Enum|IntEnum|StrEnum|Flag|IntFlag (atom_expr #enum (trailer '.' #Enum|IntEnum|StrEnum|Flag|IntFlag))) ')' ':' (block .. (simple_stmts (expr_stmt NAME '=' $v:NUMBER) ..) .. (simple_stmts (expr_stmt NAME '=' $v:NUMBER) ..) ..))",
+  "(classdef 'class' _ '(' (| #Enum|IntEnum|StrEnum|Flag|IntFlag (atom_expr #enum (trailer '.' #Enum|IntEnum|StrEnum|Flag|IntFlag))) ')' ':' (block .. (simple_stmts (expr_stmt NAME '=' $v:STRING) ..) .. (simple_stmts (expr_stmt NAME '=' $v:STRING) ..) ..))",
+]
+message = "two members of the enum have the same value, so the second is an alias of the first; give each its own value"
+'''
+
+[[rules]]
+id = "ward:python/redundant-open-modes"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #open (trailer '(' (arglist _ ',' STRING/^[\"'](?:r|rt|tr|U|rU|Ur)[\"']$/ ..) ')'))",
+  "(atom_expr #open (trailer '(' (arglist _ ',' (argument #mode '=' STRING/^[\"'](?:r|rt|tr|U|rU|Ur)[\"']$/) ..) ')'))",
+  "(atom_expr #open (trailer '(' (arglist .. (argument #mode '=' STRING/^[\"'](?:r|rt|tr|U|rU|Ur)[\"']$/) ..) ')'))",
+]
+message = "the mode only repeats the default of open(); leave it out"
+'''
+
+[[rules]]
+id = "ward:python/os-error-alias"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["except_clause", "raise_stmt"]
+shape = [
+  "(except_clause 'except' #IOError|EnvironmentError|WindowsError ..)",
+  "(except_clause 'except' (atom_expr #socket|select (trailer '.' #error)) ..)",
+  "(raise_stmt 'raise' #IOError|EnvironmentError|WindowsError ..)",
+  "(raise_stmt 'raise' (atom_expr #IOError|EnvironmentError|WindowsError (trailer '(' ..)) ..)",
+]
+message = "this name is an alias of OSError since Python 3.3; use OSError"
+'''
+
+[[rules]]
+id = "ward:python/replace-stdout-stderr"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #subprocess (trailer '.' #run) (trailer '(' (arglist .. (argument #stdout '=' (| #PIPE (atom_expr #subprocess (trailer '.' #PIPE)))) .. (argument #stderr '=' (| #PIPE (atom_expr #subprocess (trailer '.' #PIPE)))) ..) ')'))",
+  "(atom_expr #subprocess (trailer '.' #run) (trailer '(' (arglist .. (argument #stderr '=' (| #PIPE (atom_expr #subprocess (trailer '.' #PIPE)))) .. (argument #stdout '=' (| #PIPE (atom_expr #subprocess (trailer '.' #PIPE)))) ..) ')'))",
+]
+message = "stdout and stderr both set to PIPE; pass capture_output=True"
+'''
+
+[[rules]]
+id = "ward:python/replace-universal-newlines"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #subprocess (trailer '.' #run|Popen|check_output|call|check_call) (trailer '(' (| (argument #universal_newlines '=' 'True') (arglist .. (argument #universal_newlines '=' 'True') ..)) ')'))",
+]
+message = "universal_newlines=True is the old name of text=True"
+'''
+
+[[rules]]
+id = "ward:python/open-alias"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #io (trailer '.' #open) (trailer '(' ..))",
+]
+message = "io.open is an alias of the built-in open"
+'''
+
+[[rules]]
+id = "ward:python/native-literals"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #str (trailer '(' STRING/^(?:\"[^\"\\\\]*\"|'[^'\\\\]*')$/ ')'))",
+  "(atom_expr #bytes (trailer '(' STRING/^[bB](?:\"[^\"\\\\]*\"|'[^'\\\\]*')$/ ')'))",
+  "(atom_expr #int (trailer '(' NUMBER/^\\d+$/ ')'))",
+  "(atom_expr #float (trailer '(' NUMBER/^\\d+\\.\\d*$/ ')'))",
+  "(atom_expr #bool (trailer '(' 'True'|'False' ')'))",
+  "(atom_expr #str|bytes|int|float|bool (trailer '(' ')'))",
+]
+message = "the call only converts a literal to its own type; write the literal"
+'''
+
+[[rules]]
+id = "ward:python/format-literals"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr STRING/^[rRuU]?[\"'][^{}]*\\{0(?:[!:][^{}]*)?\\}[^{}]*[\"']$/ (trailer '.' #format) (trailer '(' ..))",
+  "(atom_expr STRING/^[rRuU]?[\"'][^{}]*\\{0(?:[!:][^{}]*)?\\}[^{}]*\\{1(?:[!:][^{}]*)?\\}[^{}]*[\"']$/ (trailer '.' #format) (trailer '(' ..))",
+  "(atom_expr STRING/^[rRuU]?[\"'][^{}]*\\{0(?:[!:][^{}]*)?\\}[^{}]*\\{1(?:[!:][^{}]*)?\\}[^{}]*\\{2(?:[!:][^{}]*)?\\}[^{}]*[\"']$/ (trailer '.' #format) (trailer '(' ..))",
+]
+message = "the placeholders are numbered in order; leave the numbers out"
+'''
+
+[[rules]]
+id = "ward:python/root-logger-call"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #logging (trailer '.' #debug|info|warning|warn|error|critical|exception|log|fatal) (trailer '(' ..))",
+]
+message = "this call goes to the root logger; use a logger from logging.getLogger(__name__)"
+'''
+
+[[rules]]
+id = "ward:python/logging-exc-info"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #logging|log|logger|_logger|LOGGER|LOG (trailer '.' #error) (trailer '(' (arglist .. (argument #exc_info '=' 'True') ..) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #logging|log|logger|_logger|LOGGER|LOG) (trailer '.' #error) (trailer '(' (arglist .. (argument #exc_info '=' 'True') ..) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #getLogger) (trailer '(' ..) (trailer '.' #error) (trailer '(' (arglist .. (argument #exc_info '=' 'True') ..) ..) ..)",
+  "(atom_expr #getLogger (trailer '(' ..) (trailer '.' #error) (trailer '(' (arglist .. (argument #exc_info '=' 'True') ..) ..) ..)",
+]
+message = "error() with exc_info=True; call exception() instead"
+'''
+
+[[rules]]
+id = "ward:python/logging-redundant-exc-info"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #logging|log|logger|_logger|LOGGER|LOG (trailer '.' #exception) (trailer '(' (arglist .. (argument #exc_info '=' 'True') ..) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #logging|log|logger|_logger|LOGGER|LOG) (trailer '.' #exception) (trailer '(' (arglist .. (argument #exc_info '=' 'True') ..) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #getLogger) (trailer '(' ..) (trailer '.' #exception) (trailer '(' (arglist .. (argument #exc_info '=' 'True') ..) ..) ..)",
+  "(atom_expr #getLogger (trailer '(' ..) (trailer '.' #exception) (trailer '(' (arglist .. (argument #exc_info '=' 'True') ..) ..) ..)",
+]
+message = "exception() already adds the traceback; drop exc_info=True"
+'''
+
+[[rules]]
+id = "ward:python/logging-string-concat"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #logging|log|logger|_logger|LOGGER|LOG (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (expr STRING '+' ..) (expr .. '+' STRING ..) (arglist (| (expr STRING '+' ..) (expr .. '+' STRING ..)) ',' ..)) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #logging|log|logger|_logger|LOGGER|LOG) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (expr STRING '+' ..) (expr .. '+' STRING ..) (arglist (| (expr STRING '+' ..) (expr .. '+' STRING ..)) ',' ..)) ..) ..)",
+  "(atom_expr name (trailer '.' _)* (trailer '.' #getLogger) (trailer '(' ..) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (expr STRING '+' ..) (expr .. '+' STRING ..) (arglist (| (expr STRING '+' ..) (expr .. '+' STRING ..)) ',' ..)) ..) ..)",
+  "(atom_expr #getLogger (trailer '(' ..) (trailer '.' #debug|info|warning|warn|error|exception|critical|fatal) (trailer '(' (| (expr STRING '+' ..) (expr .. '+' STRING ..) (arglist (| (expr STRING '+' ..) (expr .. '+' STRING ..)) ',' ..)) ..) ..)",
+]
+message = "the log message is joined with +; pass the parts as arguments of the logger"
+'''
+
+[[rules]]
+id = "ward:python/invalid-get-logger-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #getLogger (trailer '(' #__file__|__cached__ ')'))",
+  "(atom_expr #logging (trailer '.' #getLogger) (trailer '(' #__file__|__cached__ ')'))",
+]
+message = "a logger named after the file path is outside the module hierarchy; pass __name__"
+'''
+
+[[rules]]
+id = "ward:python/readlines-in-for"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["for_stmt"]
+shape = [
+  "(for_stmt 'for' _ 'in' (atom_expr .. (trailer '.' #readlines) (trailer '(' ')')) ':' ..)",
+]
+message = "readlines() reads the whole file; iterate over the file object"
+'''
+
+[[rules]]
+id = "ward:python/single-item-membership-test"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["comparison"]
+shape = [
+  "(comparison .. (| (comp_op 'in') (comp_op 'not' 'in')) (| (atom '[' (| NUMBER STRING NAME 'None' 'True' 'False') ']') (atom '(' (testlist_comp (| NUMBER STRING NAME 'None' 'True' 'False') ',') ')') (atom '{' (| NUMBER STRING NAME 'None' 'True' 'False') '}')))",
+]
+message = "membership test against one item; compare with == instead"
+'''
+
+[[rules]]
+id = "ward:python/iteration-over-set"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["for_stmt"]
+shape = [
+  "(for_stmt 'for' _ 'in' (atom '{' (dictorsetmaker (| NUMBER STRING) ',' ..) '}') ':' ..)",
+]
+message = "a set has no fixed order; iterate over a tuple or list so the order is the same every run"
+'''
+
+[[rules]]
+id = "ward:python/multiple-starts-ends-with"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["or_test"]
+shape = [
+  "(or_test .. (atom_expr $x:NAME (trailer '.' #startswith) (trailer '(' ..)) 'or' (atom_expr $x:NAME (trailer '.' #startswith) (trailer '(' ..)) ..)",
+  "(or_test .. (atom_expr $x:NAME (trailer '.' #endswith) (trailer '(' ..)) 'or' (atom_expr $x:NAME (trailer '.' #endswith) (trailer '(' ..)) ..)",
+]
+message = "call startswith or endswith once with a tuple of prefixes or suffixes"
+'''
+
+[[rules]]
+id = "ward:python/assert"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["assert_stmt"]
+shape = [
+  "(assert_stmt 'assert' ..)",
+]
+not-root-shape = [
+  "(^ (import_name 'import' (| #pytest #unittest (dotted_as_name #pytest ..) (dotted_as_name #unittest ..) (dotted_as_names .. (| #pytest #unittest) ..))))",
+  "(^ (import_from 'from' #pytest|unittest 'import' ..))",
+  "(^ (import_from 'from' (dotted_name #unittest '.' ..) 'import' ..))",
+]
+message = "assert is removed when Python runs with -O; raise an exception for a check that must hold"
+'''
+
+[[rules]]
+id = "ward:python/dunder-function-name"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["funcdef"]
+shape = [
+  "(funcdef 'def' NAME/^__.*__$/ ..)",
+]
+not-inside = [
+  "classdef",
+  "funcdef",
+]
+message = "names that start and end with two underscores are reserved for Python; rename the function"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-pickle-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (| #pickle (dotted_as_name #pickle ..) (dotted_as_names .. (| #pickle (dotted_as_name #pickle ..)) ..)))",
+  "(import_from 'from' #pickle 'import' ..)",
+  "(import_name 'import' (| #cPickle (dotted_as_name #cPickle ..) (dotted_as_names .. (| #cPickle (dotted_as_name #cPickle ..)) ..)))",
+  "(import_from 'from' #cPickle 'import' ..)",
+  "(import_name 'import' (| #dill (dotted_as_name #dill ..) (dotted_as_names .. (| #dill (dotted_as_name #dill ..)) ..)))",
+  "(import_from 'from' #dill 'import' ..)",
+  "(import_name 'import' (| #shelve (dotted_as_name #shelve ..) (dotted_as_names .. (| #shelve (dotted_as_name #shelve ..)) ..)))",
+  "(import_from 'from' #shelve 'import' ..)",
+]
+message = "this module loads objects by running code from the data; use it only on data you wrote, or pick a plain format such as json"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-subprocess-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (| #subprocess (dotted_as_name #subprocess ..) (dotted_as_names .. (| #subprocess (dotted_as_name #subprocess ..)) ..)))",
+  "(import_from 'from' #subprocess 'import' ..)",
+]
+message = "subprocess starts other programs; check that no input reaches the command line"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-telnetlib-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (| #telnetlib (dotted_as_name #telnetlib ..) (dotted_as_names .. (| #telnetlib (dotted_as_name #telnetlib ..)) ..)))",
+  "(import_from 'from' #telnetlib 'import' ..)",
+]
+message = "telnet sends everything, passwords included, as plain text; use an encrypted channel"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-ftplib-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (| #ftplib (dotted_as_name #ftplib ..) (dotted_as_names .. (| #ftplib (dotted_as_name #ftplib ..)) ..)))",
+  "(import_from 'from' #ftplib 'import' ..)",
+]
+message = "FTP sends everything, passwords included, as plain text; use an encrypted channel"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-xml-etree-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (| (dotted_name #xml '.' #etree '.' #ElementTree) (dotted_as_name (dotted_name #xml '.' #etree '.' #ElementTree) ..) (dotted_as_names .. (| (dotted_name #xml '.' #etree '.' #ElementTree) (dotted_as_name (dotted_name #xml '.' #etree '.' #ElementTree) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #etree '.' #ElementTree) 'import' ..)",
+  "(import_name 'import' (| (dotted_name #xml '.' #etree '.' #ElementTree '.' ..) (dotted_as_name (dotted_name #xml '.' #etree '.' #ElementTree '.' ..) ..) (dotted_as_names .. (| (dotted_name #xml '.' #etree '.' #ElementTree '.' ..) (dotted_as_name (dotted_name #xml '.' #etree '.' #ElementTree '.' ..) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #etree '.' #ElementTree '.' ..) 'import' ..)",
+  "(import_from 'from' (dotted_name #xml '.' #etree) 'import' (^ #ElementTree))",
+  "(import_name 'import' (| (dotted_name #xml '.' #etree '.' #cElementTree) (dotted_as_name (dotted_name #xml '.' #etree '.' #cElementTree) ..) (dotted_as_names .. (| (dotted_name #xml '.' #etree '.' #cElementTree) (dotted_as_name (dotted_name #xml '.' #etree '.' #cElementTree) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #etree '.' #cElementTree) 'import' ..)",
+  "(import_name 'import' (| (dotted_name #xml '.' #etree '.' #cElementTree '.' ..) (dotted_as_name (dotted_name #xml '.' #etree '.' #cElementTree '.' ..) ..) (dotted_as_names .. (| (dotted_name #xml '.' #etree '.' #cElementTree '.' ..) (dotted_as_name (dotted_name #xml '.' #etree '.' #cElementTree '.' ..) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #etree '.' #cElementTree '.' ..) 'import' ..)",
+  "(import_from 'from' (dotted_name #xml '.' #etree) 'import' (^ #cElementTree))",
+]
+message = "this XML parser expands entities from untrusted input; parse untrusted XML with a hardened parser"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-xml-minidom-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (| (dotted_name #xml '.' #dom '.' #minidom) (dotted_as_name (dotted_name #xml '.' #dom '.' #minidom) ..) (dotted_as_names .. (| (dotted_name #xml '.' #dom '.' #minidom) (dotted_as_name (dotted_name #xml '.' #dom '.' #minidom) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #dom '.' #minidom) 'import' ..)",
+  "(import_name 'import' (| (dotted_name #xml '.' #dom '.' #minidom '.' ..) (dotted_as_name (dotted_name #xml '.' #dom '.' #minidom '.' ..) ..) (dotted_as_names .. (| (dotted_name #xml '.' #dom '.' #minidom '.' ..) (dotted_as_name (dotted_name #xml '.' #dom '.' #minidom '.' ..) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #dom '.' #minidom '.' ..) 'import' ..)",
+  "(import_from 'from' (dotted_name #xml '.' #dom) 'import' (^ #minidom))",
+]
+message = "this XML parser expands entities from untrusted input; parse untrusted XML with a hardened parser"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-xml-pulldom-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (| (dotted_name #xml '.' #dom '.' #pulldom) (dotted_as_name (dotted_name #xml '.' #dom '.' #pulldom) ..) (dotted_as_names .. (| (dotted_name #xml '.' #dom '.' #pulldom) (dotted_as_name (dotted_name #xml '.' #dom '.' #pulldom) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #dom '.' #pulldom) 'import' ..)",
+  "(import_name 'import' (| (dotted_name #xml '.' #dom '.' #pulldom '.' ..) (dotted_as_name (dotted_name #xml '.' #dom '.' #pulldom '.' ..) ..) (dotted_as_names .. (| (dotted_name #xml '.' #dom '.' #pulldom '.' ..) (dotted_as_name (dotted_name #xml '.' #dom '.' #pulldom '.' ..) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #dom '.' #pulldom '.' ..) 'import' ..)",
+  "(import_from 'from' (dotted_name #xml '.' #dom) 'import' (^ #pulldom))",
+]
+message = "this XML parser expands entities from untrusted input; parse untrusted XML with a hardened parser"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-xml-sax-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (| (dotted_name #xml '.' #sax) (dotted_as_name (dotted_name #xml '.' #sax) ..) (dotted_as_names .. (| (dotted_name #xml '.' #sax) (dotted_as_name (dotted_name #xml '.' #sax) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #sax) 'import' ..)",
+  "(import_name 'import' (| (dotted_name #xml '.' #sax '.' ..) (dotted_as_name (dotted_name #xml '.' #sax '.' ..) ..) (dotted_as_names .. (| (dotted_name #xml '.' #sax '.' ..) (dotted_as_name (dotted_name #xml '.' #sax '.' ..) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #sax '.' ..) 'import' ..)",
+  "(import_from 'from' #xml 'import' (^ #sax))",
+]
+message = "this XML parser expands entities from untrusted input; parse untrusted XML with a hardened parser"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-xml-expat-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (| (dotted_name #xml '.' #dom '.' #expatbuilder) (dotted_as_name (dotted_name #xml '.' #dom '.' #expatbuilder) ..) (dotted_as_names .. (| (dotted_name #xml '.' #dom '.' #expatbuilder) (dotted_as_name (dotted_name #xml '.' #dom '.' #expatbuilder) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #dom '.' #expatbuilder) 'import' ..)",
+  "(import_name 'import' (| (dotted_name #xml '.' #dom '.' #expatbuilder '.' ..) (dotted_as_name (dotted_name #xml '.' #dom '.' #expatbuilder '.' ..) ..) (dotted_as_names .. (| (dotted_name #xml '.' #dom '.' #expatbuilder '.' ..) (dotted_as_name (dotted_name #xml '.' #dom '.' #expatbuilder '.' ..) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #dom '.' #expatbuilder '.' ..) 'import' ..)",
+  "(import_from 'from' (dotted_name #xml '.' #dom) 'import' (^ #expatbuilder))",
+]
+message = "this XML parser expands entities from untrusted input; parse untrusted XML with a hardened parser"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-pycrypto-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (| #Crypto (dotted_as_name #Crypto ..) (dotted_as_names .. (| #Crypto (dotted_as_name #Crypto ..)) ..)))",
+  "(import_from 'from' #Crypto 'import' ..)",
+]
+message = "this cryptography package is no longer maintained; use a maintained library"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-pyghmi-import"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_name", "import_from"]
+shape = [
+  "(import_name 'import' (| #pyghmi (dotted_as_name #pyghmi ..) (dotted_as_names .. (| #pyghmi (dotted_as_name #pyghmi ..)) ..)))",
+  "(import_from 'from' #pyghmi 'import' ..)",
+]
+message = "IPMI sends credentials in a way that can be attacked; use it only on an isolated network"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-mktemp-usage"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #tempfile (trailer '.' #mktemp) (trailer '(' ..))",
+]
+message = "mktemp returns a name another process can take before the file is created; use mkstemp or NamedTemporaryFile"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-telnet-usage"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #telnetlib (trailer '.' #Telnet) (trailer '(' ..) ..)",
+]
+message = "telnet sends everything, passwords included, as plain text; use an encrypted channel"
+'''
+
+[[rules]]
+id = "ward:python/suspicious-mark-safe-usage"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #mark_safe (trailer '(' ..))",
+  "(atom_expr #safestring (trailer '.' #mark_safe) (trailer '(' ..))",
+]
+message = "mark_safe turns off escaping for the value; check that no user input reaches it"
+'''

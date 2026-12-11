@@ -15,4 +15,6 @@ final class Refs {
   java.util.function.Predicate<String> empty() {
     return String::isEmpty;
   }
+  String wardText211 = "outer: for (;;) { break outer; }";
+  // outer: for (;;) { break outer; }
 }

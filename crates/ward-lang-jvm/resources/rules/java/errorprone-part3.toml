@@ -11,7 +11,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:java\.util\.)?Arrays\.asList\(\)$'
+shape = [
+  "(expression (| #Arrays (expression (expression #java '.' #util) '.' #Arrays)) '.' (methodCall #asList (arguments '(' ')')))",
+]
 message = "Arrays.asList() with no arguments is an empty-varargs call that is easy to misread; use List.of() or Collections.emptyList()"
 '''
 
@@ -25,7 +27,10 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:new(?:java\.text\.)?SimpleDateFormat|(?:java\.time\.format\.)?DateTimeFormatter\.ofPattern)\("(?=[^"]*M)(?![^"]*d)[^"]*D[^"]*"'
+shape = [
+  "(expression 'new' (creator (| (createdName #SimpleDateFormat) (createdName #java '.' #text '.' #SimpleDateFormat)) (classCreatorRest (| (arguments '(' STRING_LITERAL/^\"(?=[^\"]*M)(?![^\"]*d)[^\"]*D[^\"]*\"$/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"(?=[^\"]*M)(?![^\"]*d)[^\"]*D[^\"]*\"$/ ',' ..) ')')))))",
+  "(expression (| #DateTimeFormatter (expression (expression (expression #java '.' #time) '.' #format) '.' #DateTimeFormatter)) '.' (methodCall #ofPattern (| (arguments '(' STRING_LITERAL/^\"(?=[^\"]*M)(?![^\"]*d)[^\"]*D[^\"]*\"$/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"(?=[^\"]*M)(?![^\"]*d)[^\"]*D[^\"]*\"$/ ',' ..) ')'))))",
+]
 message = "date pattern uses D (day of year) together with M (month); use d for the day of the month"
 '''
 
@@ -39,7 +44,10 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:new(?:java\.text\.)?SimpleDateFormat|(?:java\.time\.format\.)?DateTimeFormatter\.ofPattern)\("(?![^"]*w)[^"]*Y[^"]*"'
+shape = [
+  "(expression 'new' (creator (| (createdName #SimpleDateFormat) (createdName #java '.' #text '.' #SimpleDateFormat)) (classCreatorRest (| (arguments '(' STRING_LITERAL/^\"(?![^\"]*w)[^\"]*Y[^\"]*\"$/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"(?![^\"]*w)[^\"]*Y[^\"]*\"$/ ',' ..) ')')))))",
+  "(expression (| #DateTimeFormatter (expression (expression (expression #java '.' #time) '.' #format) '.' #DateTimeFormatter)) '.' (methodCall #ofPattern (| (arguments '(' STRING_LITERAL/^\"(?![^\"]*w)[^\"]*Y[^\"]*\"$/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"(?![^\"]*w)[^\"]*Y[^\"]*\"$/ ',' ..) ')'))))",
+]
 message = "date pattern uses Y (week year) without a week field; use y for the calendar year"
 '''
 
@@ -53,7 +61,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?<v>(?:this\.)?\w+)\.(?:addAll|removeAll|retainAll|containsAll)\(\k<v>\)$'
+shape = [
+  "(expression $v@chain '.' (methodCall #addAll|removeAll|retainAll|containsAll (arguments '(' $v ')')))",
+]
 message = "collection passed to its own bulk method; the call is a no-op or an error"
 '''
 
@@ -67,7 +77,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = "^(?:java\\.util\\.)?Collections\\.nCopies\\('(?:[^'\\\\]|\\\\.)+',"
+shape = [
+  "(expression (| #Collections (expression (expression #java '.' #util) '.' #Collections)) '.' (methodCall #nCopies (arguments '(' (expressionList CHAR_LITERAL ',' ..) ')')))",
+]
 message = "Collections.nCopies takes a count first; a char here is widened to an int count"
 '''
 
@@ -81,7 +93,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:java\.util\.)?Optional\.of\([^()]*+(?:\([^()]*\)[^()]*+)*+\)\.(?:isPresent|isEmpty|get|orElse|orElseGet|orElseThrow|ifPresent|ifPresentOrElse)\([^()]*+(?:\([^()]*\)[^()]*+)*+\)$'
+shape = [
+  "(expression (expression (| #Optional (expression (expression #java '.' #util) '.' #Optional)) '.' (methodCall #of (arguments ..))) '.' (methodCall #isPresent|isEmpty|get|orElse|orElseGet|orElseThrow|ifPresent|ifPresentOrElse (arguments ..)))",
+]
 message = "method called on Optional.of(...) always gives the same result; use the value directly"
 '''
 
@@ -95,7 +109,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\((?:int|long)\)(?:Math\.random\(\)|\w+(?:\.\w+)*\.nextDouble\(\))$'
+shape = [
+  "(expression '(' (typeType 'int'|'long') ')' (| (expression #Math '.' (methodCall #random (arguments '(' ')'))) (expression @chain '.' (methodCall #nextDouble (arguments '(' ')')))))",
+]
 message = "a random double between 0 and 1 is cast to an integer type, so the result is always 0; scale it before the cast"
 '''
 
@@ -109,7 +125,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:\w+\.)+nextInt\(\)%[\w.]+(?:\(\))?$'
+shape = [
+  "(expression (expression @chain '.' (methodCall #nextInt (arguments '(' ')'))) '%' (| @chain DECIMAL_LITERAL (methodCall _ (arguments '(' ')')) (expression @chain '.' (methodCall _ (arguments '(' ')')))))",
+]
 message = "nextInt() % n can be negative; use nextInt(n)"
 '''
 
@@ -138,7 +156,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:2|10)\^\d+$'
+shape = [
+  "(expression DECIMAL_LITERAL/^(?:2|10)$/ '^' DECIMAL_LITERAL)",
+]
 message = "^ is bitwise XOR, not a power; use 1 << n or a floating-point constant"
 '''
 
@@ -167,7 +187,11 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:(?:Assert\.)?assert(?:Equals|Same)\((?<a>\w+),\k<a>\)|(?:Truth\.)?assertThat\((?<b>\w+)\)\.is(?:EqualTo|SameAs|SameInstanceAs)\(\k<b>\))$'
+shape = [
+  "(expression (methodCall #assertEquals|assertSame (arguments '(' (expressionList $a:IDENTIFIER ',' $a) ')')))",
+  "(expression #Assert '.' (methodCall #assertEquals|assertSame (arguments '(' (expressionList $a:IDENTIFIER ',' $a) ')')))",
+  "(expression (| (methodCall #assertThat (arguments '(' $b:IDENTIFIER ')')) (expression #Truth '.' (methodCall #assertThat (arguments '(' $b:IDENTIFIER ')')))) '.' (methodCall #isEqualTo|isSameAs|isSameInstanceAs (arguments '(' $b ')')))",
+]
 message = "value asserted against itself; the assertion cannot fail"
 '''
 
@@ -181,7 +205,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["annotation"]
-text = '^@SuppressWarnings\(.*"deprecated"'
+shape = [
+  "(annotation '@' #SuppressWarnings (^ STRING_LITERAL/^\"deprecated\"$/))",
+]
 message = "@SuppressWarnings(\"deprecated\") does not suppress anything; the name is \"deprecation\""
 '''
 
@@ -195,7 +221,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^Thread\.of(?:Virtual|Platform)\(\)(?:\.\w+\([^()]*\))*\.name\("[^"]*%[^"]*"\)$'
+shape = [
+  "(expression (^ (expression #Thread '.' (methodCall #ofVirtual|ofPlatform (arguments '(' ')')))) '.' (methodCall #name (arguments '(' STRING_LITERAL/^\"[^\"]*%[^\"]*\"$/ ')')))",
+]
 message = "a format placeholder in a thread name is not filled in; pass a counter as the second argument"
 '''
 
@@ -225,7 +253,10 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:Preconditions\.)?check(?:Argument|State|NotNull)\([^",]*,"[^"]*%[^s%"]'
+shape = [
+  "(expression (methodCall #checkArgument|checkState|checkNotNull (arguments '(' (expressionList _ ',' STRING_LITERAL/^\"[^\"]*%[^s%\"]/ ..) ')')))",
+  "(expression #Preconditions '.' (methodCall #checkArgument|checkState|checkNotNull (arguments '(' (expressionList _ ',' STRING_LITERAL/^\"[^\"]*%[^s%\"]/ ..) ')')))",
+]
 message = "Guava Preconditions messages accept only %s placeholders"
 '''
 
@@ -239,7 +270,12 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration", "interfaceDeclaration", "enumDeclaration", "recordDeclaration"]
-text = '^(?:class|interface|enum|record)var(?:[<({]|extends|implements|permits)'
+shape = [
+  "(classDeclaration 'class' (| #var 'var') ..)",
+  "(interfaceDeclaration 'interface' (| #var 'var') ..)",
+  "(enumDeclaration 'enum' (| #var 'var') ..)",
+  "(recordDeclaration 'record' (| #var 'var') ..)",
+]
 message = "a type named var shadows the var keyword for local variable declarations; rename it"
 '''
 
@@ -253,7 +289,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '[\x{202A}-\x{202E}\x{2066}-\x{2069}]'
+shape = [
+  "(literal STRING_LITERAL|TEXT_BLOCK|CHAR_LITERAL/[\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]/)",
+]
 message = "string contains a Unicode directionality control character that can make the code read differently from how it runs"
 '''
 
@@ -267,7 +305,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '^"""(?:[^\\]++|\\[^s]|\\s(?=[ \t]*(?:\r?\n|""")))*+\\s(?![ \t]*(?:\r?\n|"""))'
+shape = [
+  "(literal TEXT_BLOCK/^\"\"\"(?:[^\\\\]++|\\\\[^s]|\\\\s(?=[ \\t]*(?:\\r?\\n|\"\"\")))*+\\\\s(?![ \\t]*(?:\\r?\\n|\"\"\"))/)",
+]
 message = "\\s inside a text block is easy to miss when it is not at the end of a line; use a space or end the line with it"
 '''
 
@@ -281,6 +321,8 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeDeclaration"]
-text = '^(?:@[\w.]+(?:\([^()]*\))?|public|protected|private|abstract|final|static|sealed|non-sealed|strictfp)*@(?:[\w.]*\.)?CanIgnoreReturnValue(?:\([^()]*\))?(?:@[\w.]+(?:\([^()]*\))?|public|protected|private|abstract|final|static|sealed|non-sealed|strictfp)*(?:class|interface|enum|record)'
+shape = [
+  "(typeDeclaration .. (classOrInterfaceModifier (annotation '@' (qualifiedName .. IDENTIFIER/^CanIgnoreReturnValue$/) ..)) ..)",
+]
 message = "@CanIgnoreReturnValue on a type applies to every method; annotate the methods instead"
 '''

@@ -9,3 +9,8 @@ class Modes {
     return Cipher.getInstance("AES/CTR/NoPadding");
   }
 }
+
+final class QuotedJavaUnauthenticatedCbc {
+  // return Cipher.getInstance("AES/CBC/PKCS5Padding");
+  private String quoted = "return Cipher.getInstance(\"AES/CBC/PKCS5Padding\");";
+}

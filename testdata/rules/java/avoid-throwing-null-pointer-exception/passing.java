@@ -4,4 +4,6 @@ final class Guard {
       throw new IllegalArgumentException("value is required");
     }
   }
+  String wardText29 = "throw new NullPointerException();";
+  // throw new NullPointerException();
 }

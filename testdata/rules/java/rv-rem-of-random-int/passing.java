@@ -3,3 +3,8 @@ final class Check {
     return random.nextInt(size);
   }
 }
+
+final class QuotedJavaRvRemOfRandomInt {
+  // return random.nextInt() % size;
+  private String quoted = "return random.nextInt() % size;";
+}

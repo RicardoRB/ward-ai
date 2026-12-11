@@ -1,0 +1,103 @@
+# Rules of errorprone-2.53.0 that Ward does not implement, with the reason for each group.
+
+[[group]]
+reason = "naming rule for the bug patterns of the reference checker's own plugin API; Ward rules are named by a fixed catalog convention"
+rules = [
+  "BugPatternNaming",
+]
+
+[[group]]
+reason = "checks that a custom bug checker of the reference tool is registered and run; Ward has no plugin checkers to register"
+rules = [
+  "RuleNotRun",
+]
+
+[[group]]
+reason = "constructor injection into the reference tool's own bug checker classes; Ward rules are not injected classes"
+rules = [
+  "InjectOnBugCheckers",
+]
+
+[[group]]
+reason = "suggests helper methods of the reference tool's checker API in the code of its own checkers"
+rules = [
+  "ASTHelpersSuggestions",
+]
+
+[[group]]
+reason = "matcher combinators of the reference tool's checker API; no meaning for application code"
+rules = [
+  "UnnecessaryMethodInvocationMatcher",
+]
+
+[[group]]
+reason = "caching advice for the visitor state of the reference tool's checker API; no meaning for application code"
+rules = [
+  "MemoizeConstantVisitorStateLookups",
+]
+
+[[group]]
+reason = "applies to refactoring templates of the reference tool; Ward rules are not refactoring templates"
+rules = [
+  "MissingRefasterAnnotation",
+]
+
+[[group]]
+reason = "claims annotations in a custom annotation processor of the reference tool's plugin API"
+rules = [
+  "DoNotClaimAnnotations",
+]
+
+[[group]]
+reason = "refactoring suggestion that shrinks a lambda in an assertion helper of the reference tool's test API"
+rules = [
+  "AssertThrowsMinimizer",
+]
+
+[[group]]
+reason = "refactoring template that adds an annotation of the reference tool's own annotation library"
+rules = [
+  "ImmutableRefactoring",
+]
+
+[[group]]
+reason = "refactoring template for the null-check helper of the reference tool's own library"
+rules = [
+  "RequireNonNullRefactoring",
+]
+
+[[group]]
+reason = "refactoring template for a test helper of the reference tool's own test library"
+rules = [
+  "TryFailRefactoring",
+]
+
+[[group]]
+reason = "checks the test data strings of the reference tool's own checker tests"
+rules = [
+  "MisformattedTestData",
+]
+
+[[group]]
+reason = "flags toString on a symbol of the compiler's internal API used by checker code; application code does not use it"
+rules = [
+  "SymbolToString",
+]
+
+[[group]]
+reason = "flags toString on a type of the compiler's internal API used by checker code; application code does not use it"
+rules = [
+  "TypeToString",
+]
+
+[[group]]
+reason = "reads the inlining annotation of the reference tool's own annotation library and rewrites call sites; it is a refactoring, not a finding"
+rules = [
+  "InlineMeInliner",
+]
+
+[[group]]
+reason = "suggests the inlining annotation of the reference tool's own annotation library; it is a refactoring, not a finding"
+rules = [
+  "InlineMeSuggester",
+]
