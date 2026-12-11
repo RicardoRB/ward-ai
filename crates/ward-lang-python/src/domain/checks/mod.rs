@@ -24,6 +24,7 @@ mod class_protocol;
 mod class_rules;
 mod django_settings;
 mod docstring;
+mod docstring_form;
 mod dunder;
 mod exceptions;
 mod format_index;

@@ -57,7 +57,6 @@ cyclic-import = "implemented"
 declare-non-slot = "implemented"
 dict-init-mutate = { status = "planned", issue = "#297" }
 disallowed-name = "implemented"
-docstring-first-line-empty = { status = "planned", issue = "#297" }
 duplicate-argument-name = "implemented"
 duplicate-string-formatting-argument = "implemented"
 eq-without-hash = "implemented"

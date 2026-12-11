@@ -657,6 +657,7 @@ name = "multi-line-summary-first-line"
 presets = ["strict"]
 category = "style"
 ruff = ["D212"]
+pylint = ["docstring-first-line-empty"]
 
 [[rule]]
 name = "multi-line-summary-second-line"

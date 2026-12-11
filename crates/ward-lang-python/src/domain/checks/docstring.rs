@@ -14,12 +14,12 @@ fn first_leaf(node: &SyntaxNode) -> Option<&SyntaxNode> {
         .find(|leaf| !text(leaf).trim().is_empty() && leaf.kind != "EOF")
 }
 
-fn docstring(scope: &SyntaxNode) -> Option<&SyntaxNode> {
+pub(super) fn docstring(scope: &SyntaxNode) -> Option<&SyntaxNode> {
     let block = scope.children.iter().find(|c| c.kind == "block")?;
     first_leaf(block).filter(|leaf| leaf.kind == "STRING")
 }
 
-fn docstrings(root: &SyntaxNode) -> Vec<&SyntaxNode> {
+pub(super) fn docstrings(root: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut found: Vec<&SyntaxNode> = first_leaf(root)
         .filter(|l| l.kind == "STRING")
         .into_iter()
@@ -32,7 +32,7 @@ fn docstrings(root: &SyntaxNode) -> Vec<&SyntaxNode> {
     found
 }
 
-fn body(leaf: &SyntaxNode) -> String {
+pub(super) fn body(leaf: &SyntaxNode) -> String {
     let token = text(leaf);
     let stripped = token.trim_start_matches(|c| "rRuUbB".contains(c));
     let chars: Vec<char> = stripped.chars().collect();
@@ -105,7 +105,7 @@ fn is_private(scope: &SyntaxNode) -> bool {
         .is_some_and(|name| text(name).starts_with('_'))
 }
 
-fn nested_in_function(ancestors: &[&SyntaxNode]) -> bool {
+pub(super) fn nested_in_function(ancestors: &[&SyntaxNode]) -> bool {
     ancestors.iter().any(|a| a.kind == "funcdef")
 }
 
@@ -181,6 +181,9 @@ fn undocumented_params(root: &SyntaxNode) -> Vec<Hit> {
 
 /// A docstring problem of the kind `problem` names, or `None` when the problem is unknown.
 pub fn docstring_check(problem: &str) -> Option<FindBoxed> {
+    if let Some(found) = super::docstring_form::form_check(problem) {
+        return Some(found);
+    }
     let problem = problem.to_owned();
     [
         "missing-module",
