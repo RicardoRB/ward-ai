@@ -362,7 +362,7 @@ Every finding has a confidence, `high` or `low`, apart from its severity: severi
 problem matters, confidence says how sure Ward is. A rule reports `low` when it cannot decide, for
 example when the type of a receiver is unknown or a symbol does not resolve. A finding is `high`
 unless a rule says otherwise. A declarative rule whose `forbidden-node` body sets `certainty = "low"`
-reports every finding as `low`.
+reports every finding as `low`, except a match of its `high-shape` list, which stays `high`.
 
 - A `low` finding never fails a gate, whatever its severity. It is not counted in the `errors` and
   `warnings` of the gate or in its summary.

@@ -93,6 +93,8 @@ body = '''
 check = "taint"
 project-flows = true
 min-confidence = "proven"
+# A logged request entity may have no toString; the taint analysis does not read the declaration of a project class.
+certainty = "low"
 specs = ["taint/java/sources.toml", "taint/java/ward-log-forging.toml"]
 message = "untrusted data from {source} is written to the log by {sink}; line breaks in it could forge log entries"
 '''

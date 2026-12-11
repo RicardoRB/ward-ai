@@ -433,7 +433,8 @@ shape = [
   "(predicateLoopExpression 'while' (expression 'let' (tupleStructPattern #Some '(' _ ')') '=' (expression @chain '.' #next '(' ')')) _)",
 ]
 not-shape = [
-  "(predicateLoopExpression 'while' _ (blockExpression '{' (^ (expression _ '.' #next|by_ref|nth|take|peekable '(' ..)) '}'))",
+  "(predicateLoopExpression 'while' _ (blockExpression '{' (^ (expression _ '.' #next|by_ref|nth|take|peekable|peek|peek_mut|next_if|next_if_eq|next_back '(' ..)) '}'))",
+  "(predicateLoopExpression 'while' (expression 'let' _ '=' (expression (expression _ '.' _) '.' #next '(' ')')) _)",
 ]
 certainty = "low"
 message = "the loop calls next on an iterator it does not use otherwise; write a for loop"

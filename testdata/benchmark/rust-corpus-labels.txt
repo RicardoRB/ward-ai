@@ -750,7 +750,6 @@ ward:rust/upper-case-acronyms | ripgrep/crates/printer/src/json.rs:487 | tp | th
 ward:rust/upper-case-acronyms | ripgrep/crates/searcher/src/sink.rs:540 | tp | the name is written in capitals only
 ward:rust/useless-format | ripgrep/crates/searcher/examples/search-stdin.rs:21 | tp | the code at the line is what the rule describes
 ward:rust/while-let-on-iterator | ripgrep/crates/printer/src/jsont.rs:237 | fp | the iterator is read again after the loop for its remainder, so a plain for loop cannot replace it
-ward:rust/while-let-on-iterator | tokio/tokio/src/runtime/task/trace/tree.rs:35 | fp | the loop body calls peek on the same iterator, so it uses the iterator and a for loop cannot replace it
 ward:rust/wildcard-imports | tokio/tokio/src/net/windows/named_pipe.rs:43 | tp | a glob import of a child module in a module that is not test code
 ward:rust/wildcard-imports | tokio/tokio/src/process/mod.rs:1664 | tp | a glob import of super in a module that is not test code
 ward:rust/wildcard-imports | tokio/tokio/src/sync/oneshot.rs:384 | tp | a glob import of a child module in a module that is not test code
@@ -760,3 +759,48 @@ ward:rust/write-with-newline | ripgrep/crates/core/flags/doc/help.rs:98 | tp | t
 ward:rust/write-with-newline | ripgrep/crates/core/flags/doc/man.rs:61 | tp | the code at the line is what the rule describes
 ward:rust/write-with-newline | ripgrep/crates/core/main.rs:459 | tp | the code at the line is what the rule describes
 ward:rust/writeln-empty-string | ripgrep/crates/searcher/src/testutil.rs:183 | tp | the code at the line is what the rule describes
+ward:rust/allow-attributes-without-reason | fd/tests/tests.rs:31 | tp | the allow attribute for the let_and_return lint carries no reason argument
+ward:rust/empty-structs-with-brackets | zoxide/src/import/atuin.rs:12 | tp | struct Atuin is declared with empty braces and could be a unit struct
+ward:rust/empty-structs-with-brackets | zoxide/src/import/autojump.rs:13 | tp | struct Autojump is declared with empty braces and could be a unit struct
+ward:rust/empty-structs-with-brackets | zoxide/src/import/fasd.rs:12 | tp | struct Fasd is declared with empty braces and could be a unit struct
+ward:rust/empty-structs-with-brackets | zoxide/src/import/z.rs:13 | tp | struct Z is declared with empty braces and could be a unit struct
+ward:rust/empty-structs-with-brackets | zoxide/src/import/z_lua.rs:13 | tp | struct ZLua is declared with empty braces and could be a unit struct
+ward:rust/empty-structs-with-brackets | zoxide/src/import/zsh_z.rs:12 | tp | struct ZshZ is declared with empty braces and could be a unit struct
+ward:rust/enum-glob-use | fd/src/cli.rs:781 | tp | glob import of the variants of enum StripCwdWhen inside strip_cwd_prefix
+ward:rust/enum-glob-use | fd/src/filter/owner.rs:124 | tp | glob import of the variants of enum Check (Equal, Ignore) in the test module
+ward:rust/enum-glob-use | fd/src/fmt/mod.rs:113 | tp | glob import of the variants of enum Token inside generate
+ward:rust/enum-glob-use | fd/src/walk.rs:644 | tp | glob import of the variants of ignore Error enum inside broken_symlink_from_err
+ward:rust/exit | fd/src/exit_codes.rs:42 | tp | process::exit is called to end the process from the ExitCode conversion
+ward:rust/expect-used | zoxide/src/import/atuin.rs:23 | tp | expect is called on the Option from child.stdout.take()
+ward:rust/if-not-else | fd/src/main.rs:400 | tp | if with a negated cfg! condition has a real else block; branches could be swapped
+ward:rust/items-after-statements | fd/tests/tests.rs:718 | tp | const FILE_ATTRIBUTE_HIDDEN is declared after the let te statement in this function
+ward:rust/items-after-statements | zoxide/src/db/mod.rs:319 | tp | const EXPECTED is declared after let statements and an early-return if in deserialize_line
+ward:rust/iter-count | fd/src/patterns.rs:30 | tp | matches is a SetMatches and iter().count() walks it although SetMatches has len
+ward:rust/manual-string-new | fd/src/patterns.rs:173 | tp | empty string literal converted with to_string instead of String::new
+ward:rust/missing-docs | fd/src/cli.rs:840 | tp | pub enum ColorWhen has no doc comment before its derive attribute
+ward:rust/missing-docs | fd/src/cli.rs:860 | tp | pub enum HyperlinkWhen has no doc comment before its derive attribute
+ward:rust/missing-docs | fd/src/dir_entry.rs:19 | tp | pub struct DirEntry has no doc comment before its derive attribute
+ward:rust/missing-docs | fd/src/filesystem.rs:126 | tp | pub fn is_block_device (windows variant) has no doc comment
+ward:rust/missing-docs | fd/src/filesystem.rs:131 | tp | pub fn is_char_device has no doc comment
+ward:rust/missing-docs | fd/src/filesystem.rs:151 | tp | pub fn is_pipe has no doc comment
+ward:rust/missing-docs | fd/src/filter/owner.rs:5 | tp | pub struct OwnerFilter has no doc comment before its derive attribute
+ward:rust/missing-docs | fd/src/patterns.rs:104 | tp | pub fn patterns_match_strings_with_leading_dots has no doc comment
+ward:rust/missing-docs | zoxide/src/db/dir.rs:8 | tp | pub struct Dir has no doc comment before its derive attribute
+ward:rust/missing-docs | zoxide/src/util.rs:16 | tp | pub const SECOND has no doc comment
+ward:rust/missing-docs | zoxide/src/util.rs:19 | tp | pub const DAY has no doc comment
+ward:rust/missing-docs | zoxide/src/util.rs:250 | tp | pub fn current_dir has no doc comment
+ward:rust/option-option | fd/src/cli.rs:698 | tp | field strip_cwd_prefix is typed Option<Option<StripCwdWhen>>
+ward:rust/option-option | fd/src/cli.rs:710 | tp | field gen_completions is typed Option<Option<Shell>>
+ward:rust/path-injection | zoxide/src/import/z_lua.rs:18 | tp | flow is real: path from env var _ZL_DATA via data_path reaches File::open; but the env belongs to the invoking user so no privilege boundary is crossed
+ward:rust/path-injection | zoxide/src/import/zsh_z.rs:17 | tp | flow is real: path from env vars ZSHZ_DATA or _Z_DATA via data_path reaches File::open; but the env belongs to the invoking user so no privilege boundary is crossed
+ward:rust/print-stderr | fd/src/main.rs:77 | tp | eprintln writes the fd error to standard error
+ward:rust/ref-patterns | fd/src/main.rs:477 | tp | if let Some(ref t) binds by reference with the ref keyword
+ward:rust/too-many-lines | fd/src/main.rs:252 | tp | construct_config spans 104 non-blank non-comment lines, over the limit of 100
+ward:rust/too-many-lines | fd/src/walk.rs:441 | tp | spawn_senders spans about 159 lines with closures, over the limit of 100
+ward:rust/unreachable | fd/src/fmt/mod.rs:209 | tp | unreachable! is the fallback arm of the match on a token index
+ward:rust/unreachable | fd/src/walk.rs:699 | tp | unreachable! with a message in the None arm of file_name
+ward:rust/unreadable-literal | fd/src/filter/time.rs:169 | tp | integer 1707723412u64 has ten ungrouped digits
+ward:rust/unreadable-literal | zoxide/src/db/mod.rs:373 | tp | integer 946684800 has nine ungrouped digits
+ward:rust/unreadable-literal | zoxide/src/db/mod.rs:398 | tp | integer 946684800 has nine ungrouped digits
+ward:rust/unreadable-literal | zoxide/src/db/mod.rs:419 | tp | integer 946684800 has nine ungrouped digits
+ward:rust/wildcard-imports | fd/src/regex_helper.rs:60 | tp | glob import of the module regex_syntax::hir inside the function

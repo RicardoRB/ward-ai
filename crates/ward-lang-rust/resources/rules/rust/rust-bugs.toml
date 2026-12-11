@@ -49,6 +49,10 @@ kinds = ["expression"]
 shape = [
   "(expression (expression '(' (closureExpression ..) ')') '(' ..)",
 ]
+not-shape = [
+  "(expression (expression '(' (closureExpression .. (^ '?') ..) ')') '(' ..)",
+  "(expression (expression '(' (closureExpression .. (^ 'return') ..) ')') '(' ..)",
+]
 message = "the closure is called where it is written; use its body"
 '''
 

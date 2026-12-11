@@ -20,11 +20,7 @@ severity = "error"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["statement"]
-shape = [
-  "(statement 'return' (expression IDENTIFIER '='|'+='|'-='|'*='|'/='|'%='|'&='|'|='|'^='|'<<='|'>>='|'>>>=' _) ';')",
-]
+check = "dead-store-in-return"
 message = "return assigns to a local that is dead after the return"
 '''
 

@@ -295,8 +295,16 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (expression @chain '.' (methodCall #size (arguments '(' ')'))) '=='|'!='|'>'|'<=' DECIMAL_LITERAL/^0$/)",
-  "(expression (expression @chain '.' (methodCall #size (arguments '(' ')'))) '>='|'<' DECIMAL_LITERAL/^1$/)",
+  "(expression (expression $v:@chain '.' (methodCall #size (arguments '(' ')'))) '=='|'!='|'>'|'<=' DECIMAL_LITERAL/^0$/)",
+  "(expression (expression $v:@chain '.' (methodCall #size (arguments '(' ')'))) '>='|'<' DECIMAL_LITERAL/^1$/)",
+]
+# A receiver declared as one of these JDK types has size() but no isEmpty().
+not-scope-shape = [
+  "(^ (localVariableDeclaration .. (typeType (classType (typeIdentifier #ByteArrayOutputStream|FileChannel|SeekableByteChannel|ZipFile|JarFile))) (^ (variableDeclaratorId $v)) ..))",
+  "(^ (formalParameter .. (typeType (classType (typeIdentifier #ByteArrayOutputStream|FileChannel|SeekableByteChannel|ZipFile|JarFile))) (variableDeclaratorId $v)))",
+]
+not-root-shape = [
+  "(^ (fieldDeclaration .. (typeType (classType (typeIdentifier #ByteArrayOutputStream|FileChannel|SeekableByteChannel|ZipFile|JarFile))) (^ (variableDeclaratorId $v)) ..))",
 ]
 message = "size() compared with zero; use isEmpty() or !isEmpty()"
 '''
@@ -314,6 +322,13 @@ check = "forbidden-node"
 kinds = ["literal"]
 shape = [
   "(literal STRING_LITERAL/^\"(?:UTF-8|UTF8|ISO-8859-1|US-ASCII|UTF-16|UTF-16BE|UTF-16LE)\"$/)",
+]
+# Only where the string names a charset: an argument of a JDK call or constructor that takes one,
+# not text that is compared, asserted or written into a document.
+ancestor-kinds = ["methodCall", "creator"]
+ancestor-shape = [
+  "(methodCall #forName|isSupported|getBytes|toString|encode|decode ..)",
+  "(creator (createdName #String|InputStreamReader|OutputStreamWriter|PrintStream|PrintWriter|Scanner) ..)",
 ]
 message = "charset name {value} as a string; use StandardCharsets"
 '''

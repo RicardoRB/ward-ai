@@ -62,7 +62,8 @@ impl IdentifierPatternCheck {
     }
 }
 
-/// The first node of `kind` below `node`, not entering the `skip` kinds.
+/// The first node below `node` whose kind is `kind`, or one of the kinds `kind` lists separated by
+/// `|`, not entering the `skip` kinds.
 #[must_use]
 pub fn first_descendant<'a>(
     node: &'a SyntaxNode,
@@ -70,7 +71,7 @@ pub fn first_descendant<'a>(
     skip: &BTreeSet<String>,
 ) -> Option<&'a SyntaxNode> {
     for child in &node.children {
-        if child.kind == kind {
+        if kind.split('|').any(|one| one == child.kind) {
             return Some(child);
         }
         if !skip.contains(&child.kind)

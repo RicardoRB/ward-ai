@@ -11,6 +11,7 @@ pub mod entries;
 pub mod frameworks;
 pub mod implicit;
 pub mod imports;
+pub mod jsonc;
 pub mod manifest;
 pub mod manifests;
 pub mod members;

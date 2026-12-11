@@ -112,12 +112,7 @@ severity = "error"
 category = "performance"
 presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["expression"]
-shape = [
-  "(expression (| #Pattern (expression (expression (expression (expression #java) '.' #util) '.' #regex) '.' #Pattern)) '.' (methodCall #compile ..))",
-]
-inside = ["statement>'for'", "statement>'while'", "statement>'do'"]
+check = "pattern-compile-in-loop"
 message = "Pattern.compile in a loop; compile once before the loop"
 '''
 

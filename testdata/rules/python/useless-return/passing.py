@@ -7,3 +7,15 @@ def find(items, wanted):
         if item == wanted:
             return item
     return None
+
+
+class Hook:
+    def stop(self):
+        return
+
+    def start(self):
+        return None
+
+
+def view():
+    return None

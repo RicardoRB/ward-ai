@@ -85,7 +85,7 @@ const LIBRARY_HOOKS: [(&str, &[&str]); 5] = [
 
 // A string that names a class or function by its dotted path, as a Django setting does.
 static DOTTED_PATH: LazyLock<Option<Regex>> =
-    LazyLock::new(|| Regex::new(r#"^["'][A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+["']$"#).ok());
+    LazyLock::new(|| Regex::new(r#"^["'][A-Za-z_][A-Za-z0-9_]*(?:[.:][A-Za-z_][A-Za-z0-9_]*)+["']$"#).ok());
 static WORD: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(r"[A-Za-z_][A-Za-z0-9_]*").ok());
 
@@ -177,15 +177,26 @@ fn add_leaf_names(word: &str, names: &mut BTreeSet<String>) {
     if is_identifier(word) {
         names.insert(word.to_owned());
     } else if DOTTED_PATH.as_ref().is_some_and(|dotted| dotted.is_match(word)) {
-        // "app.backends.EmailBackend" in a setting names the class by its last part.
+        // "app.backends.EmailBackend" or "package.module:factory" names the target by its last part.
         let inner = &word[..word.len() - 1];
-        names.insert(inner[inner.rfind('.').map_or(0, |dot| dot + 1)..].to_owned());
+        names.insert(inner[inner.rfind(['.', ':']).map_or(0, |dot| dot + 1)..].to_owned());
+    } else if let Some(name) = quoted_reference(word) {
+        names.insert(name.to_owned());
     } else if is_f_string(word) {
         // Every word counts, so {self.port} uses the attribute port.
         if let Some(pattern) = WORD.as_ref() {
             names.extend(pattern.find_iter(word).map(|found| found.as_str().to_owned()));
         }
     }
+}
+
+/// The name of a string that is only a name or a call of one, `"factory"` or `'factory("a", 1)'`,
+/// which a loader by name (an app factory, a dispatch table) resolves to the definition.
+fn quoted_reference(word: &str) -> Option<&str> {
+    let quote = word.chars().next().filter(|c| matches!(c, '\'' | '"'))?;
+    let inner = word.strip_prefix(quote)?.strip_suffix(quote)?;
+    let name = inner.split('(').next()?;
+    (is_identifier(name) && (name.len() == inner.len() || inner.ends_with(')'))).then_some(name)
 }
 
 /// The attribute that `getattr(x, "name")` or `hasattr(x, "name")` names.

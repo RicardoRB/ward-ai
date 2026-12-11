@@ -84,14 +84,40 @@ impl ImportOrderCheck {
     }
 }
 
-fn first_party(paths: &[&String]) -> BTreeSet<String> {
-    paths
-        .iter()
-        .map(|path| {
-            let first = path.split('/').next().unwrap_or(path);
-            first.strip_suffix(".py").unwrap_or(first).to_owned()
-        })
-        .collect()
+/// The module names each directory offers: the stems of the `.py` files in it and the names of its
+/// subdirectories that are packages (hold an `__init__.py`).
+fn modules_by_directory(paths: &[&String]) -> BTreeMap<String, BTreeSet<String>> {
+    let mut index: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for path in paths {
+        let (directory, file) = path.rsplit_once('/').unwrap_or(("", path));
+        let stem = file.strip_suffix(".py").unwrap_or(file);
+        index.entry(directory.to_owned()).or_default().insert(stem.to_owned());
+        let named = match directory.rsplit_once('/') {
+            Some(pair) => Some(pair),
+            None => (!directory.is_empty()).then_some(("", directory)),
+        };
+        // A folder of scripts (an example, a docs folder) is no package; only `__init__.py` makes one.
+        if let Some((parent, name)) = named.filter(|_| stem == "__init__") {
+            index.entry(parent.to_owned()).or_default().insert(name.to_owned());
+        }
+    }
+    index
+}
+
+/// The first-party top-level modules of the file at `path`: what the directory of the file and
+/// each directory above it offers, since any of them may be where the interpreter starts. A
+/// directory such as the folder a project was scanned in offers no name of its own.
+fn first_party(path: &str, index: &BTreeMap<String, BTreeSet<String>>) -> BTreeSet<String> {
+    let mut parties = BTreeSet::new();
+    let mut directory = Some(path.rsplit_once('/').map_or("", |(directory, _)| directory));
+    while let Some(current) = directory {
+        parties.extend(index.get(current).into_iter().flatten().cloned());
+        directory = match current.rsplit_once('/') {
+            Some((parent, _)) => Some(parent),
+            None => (!current.is_empty()).then_some(""),
+        };
+    }
+    parties
 }
 
 fn group_of_module(module: &str, first_party: &BTreeSet<String>) -> usize {
@@ -144,11 +170,11 @@ impl ImportOrderCheck {
 
 impl ProjectCheck for ImportOrderCheck {
     fn project(&self, trees: &BTreeMap<String, SyntaxNode>) -> Vec<ProjectMatch> {
-        let parties = first_party(&trees.keys().collect::<Vec<_>>());
+        let index = modules_by_directory(&trees.keys().collect::<Vec<_>>());
         trees
             .iter()
             .flat_map(|(path, root)| {
-                self.misordered(root, &parties)
+                self.misordered(root, &first_party(path, &index))
                     .into_iter()
                     .map(|found| ProjectMatch {
                         path: path.clone(),

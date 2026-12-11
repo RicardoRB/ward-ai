@@ -7,3 +7,14 @@ final class Parser {
     }
   }
 }
+
+class Cleaner {
+  void fetch(java.io.Closeable res, boolean bad) throws java.io.IOException {
+    try {
+      if (bad) throw new java.io.IOException("bad");
+    } catch (java.io.IOException e) {
+      res.close();
+      throw e;
+    }
+  }
+}

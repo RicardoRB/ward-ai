@@ -34,7 +34,13 @@ pub fn useless_return(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
         .filter_map(|visit| {
             let last = last_statement(visit.node)?;
             let bare = matches!(text(last).as_str(), "return" | "returnNone");
-            (bare && own_scope(visit.node, &[RETURN]).len() == 1).then(|| Hit::at(last.span))
+            // As the only statement, the return is what keeps the body from being empty.
+            let in_block = leaves(child(visit.node, "block")?)
+                .into_iter()
+                .filter(|l| !matches!(l.kind.as_str(), "NEWLINE" | "INDENT" | "DEDENT"))
+                .count();
+            let sole = in_block == leaves(last).len();
+            (bare && !sole && own_scope(visit.node, &[RETURN]).len() == 1).then(|| Hit::at(last.span))
         })
         .collect()
 }

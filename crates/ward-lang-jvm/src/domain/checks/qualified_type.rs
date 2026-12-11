@@ -9,6 +9,25 @@ use ward_analysis_api::domain::ir::SourceUnit;
 use std::collections::BTreeSet;
 
 const JAVA_LANG: &str = "java.lang";
+const JAVA_LANG_SUPERTYPES: [&str; 17] = [
+    "Object",
+    "Exception",
+    "RuntimeException",
+    "Error",
+    "Throwable",
+    "Thread",
+    "Enum",
+    "Record",
+    "Runnable",
+    "Comparable",
+    "Iterable",
+    "AutoCloseable",
+    "CharSequence",
+    "Number",
+    "IllegalArgumentException",
+    "IllegalStateException",
+    "UnsupportedOperationException",
+];
 const BODIES: [&str; 8] = [
     "classBody",
     "recordBody",
@@ -64,7 +83,8 @@ impl RuleCheck for QualifiedTypeCheck {
             .iter()
             .filter_map(|visit| {
                 let name = qualified_name(visit.node)?;
-                unnecessary(&name, &imported, own.as_deref())
+                (unnecessary(&name, &imported, own.as_deref())
+                    && !inherits_unknown(&visit.ancestors, &imported))
                     .then(|| RuleMatch::at(visit.node.span, self.message.replace("{value}", &name)))
             })
             .collect();
@@ -91,6 +111,42 @@ fn qualified_name(ty: &SyntaxNode) -> Option<String> {
 fn unnecessary(qualified: &str, imported: &BTreeSet<String>, own: Option<&str>) -> bool {
     let package = qualified.rsplit_once('.').map_or("", |(package, _)| package);
     imported.contains(qualified) || package == JAVA_LANG || own == Some(package)
+}
+
+/// Whether a type around the node extends or implements a type that is not from the JDK: a member
+/// type it inherits could shadow the simple name, and that type is declared in another file.
+fn inherits_unknown(ancestors: &[&SyntaxNode], imported: &BTreeSet<String>) -> bool {
+    ancestors
+        .iter()
+        .filter(|node| TYPES.contains(&node.kind.as_str()))
+        .flat_map(|declaration| supertypes(declaration))
+        .any(|supertype| !from_jdk(&supertype, imported))
+}
+
+fn supertypes(declaration: &SyntaxNode) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut listing = false;
+    for part in &declaration.children {
+        match part.kind.as_str() {
+            "'extends'" | "'implements'" => listing = true,
+            "typeType" if listing => found.push(text(part)),
+            "typeList" if listing => {
+                found.extend(part.children.iter().filter(|c| c.kind == "typeType").map(text));
+            }
+            _ => listing = false,
+        }
+    }
+    found
+}
+
+fn from_jdk(supertype: &str, imported: &BTreeSet<String>) -> bool {
+    let name = supertype.split('<').next().unwrap_or_default();
+    let jdk = |qualified: &str| qualified.starts_with("java.") || qualified.starts_with("javax.");
+    if name.contains('.') {
+        return jdk(name);
+    }
+    JAVA_LANG_SUPERTYPES.contains(&name)
+        || imported.iter().any(|i| jdk(i) && i.rsplit('.').next() == Some(name))
 }
 
 fn identifier_text(node: &SyntaxNode) -> Option<String> {

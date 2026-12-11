@@ -216,7 +216,7 @@ fn nullable_methods(class: &SyntaxNode) -> BTreeSet<String> {
             continue;
         }
         let written = text(member);
-        let nullable = written.contains("returnnull;") && !has_non_null_note(&written);
+        let nullable = returns_null(member) && !has_non_null_note(&written);
         let name = first(declaration, "identifier").map(text).unwrap_or_default();
         let entry = by_name.entry(name).or_insert(true);
         *entry = *entry && nullable;
@@ -225,6 +225,15 @@ fn nullable_methods(class: &SyntaxNode) -> BTreeSet<String> {
         .into_iter()
         .filter_map(|(name, nullable)| nullable.then_some(name))
         .collect()
+}
+
+/// Whether the method itself holds a `return null;`: one inside a lambda or a class body nested in
+/// it returns from that lambda or method, not from this one.
+fn returns_null(node: &SyntaxNode) -> bool {
+    node.children.iter().any(|child| {
+        !matches!(child.kind.as_str(), "lambdaExpression" | "classBody")
+            && (text(child) == "returnnull;" || returns_null(child))
+    })
 }
 
 /// Whether the text holds `@Nonnull`, `@NonNull` or `@NotNull` as a whole word.

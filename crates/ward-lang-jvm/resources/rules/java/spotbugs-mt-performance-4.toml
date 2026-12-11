@@ -109,7 +109,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
 shape = [
-  "(& (classDeclaration 'class' .. 'implements' (^ #Cloneable) ..) (! (^ (methodDeclaration (typeTypeOrVoid (typeType (| (classOrInterfaceType (classType #Object ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #Object ..))))) #clone ..))))",
+  "(& (classDeclaration 'class' .. 'implements' (^ #Cloneable) ..) (! (^ (methodDeclaration _ #clone (formalParameters '(' ')') ..))))",
 ]
 message = "class implements Cloneable but does not define clone"
 '''

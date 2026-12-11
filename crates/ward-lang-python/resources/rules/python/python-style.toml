@@ -23,7 +23,7 @@ severity = "error"
 category = "style"
 presets = ["standard", "strict"]
 body = '''
-check = "unused-binding"
+check = "python-unused-binding"
 message = "local variable '{value}' is never read"
 '''
 

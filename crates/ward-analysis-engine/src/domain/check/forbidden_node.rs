@@ -81,6 +81,8 @@ pub struct Position {
 pub struct Condition {
     /// Shapes of the syntax tree of which the node must have one (`shape`).
     pub shapes: Vec<Shape>,
+    /// Shapes that report a node they match with high certainty although the check is low (`high-shape`).
+    pub high_shapes: Vec<Shape>,
     /// Shapes of which the node must have none (`not-shape`).
     pub not_shapes: Vec<Shape>,
     /// Shapes of which the parent must have none (`not-parent-shape`).
@@ -160,6 +162,16 @@ impl ForbiddenNodeCheck {
     }
 }
 
+impl ForbiddenNodeCheck {
+    fn certainty_of(&self, node: &SyntaxNode) -> Certainty {
+        if self.condition.high_shapes.iter().any(|shape| shape.matches(node)) {
+            Certainty::High
+        } else {
+            self.certainty
+        }
+    }
+}
+
 impl RuleCheck for ForbiddenNodeCheck {
     fn node_kinds(&self) -> BTreeSet<String> {
         self.filter.plain_kinds()
@@ -177,7 +189,7 @@ impl RuleCheck for ForbiddenNodeCheck {
                         .replace("{value}", &text(visit.node))
                         .replace("{max}", ""),
                 )
-                .with_certainty(self.certainty)
+                .with_certainty(self.certainty_of(visit.node))
             })
             .collect()
     }
@@ -226,10 +238,20 @@ impl Condition {
             && (self.ancestor_shapes.is_empty()
                 || ancestor.is_some_and(|a| any(&self.ancestor_shapes, a)))
             && ancestor.is_none_or(|a| !any(&self.not_ancestor_shapes, a))
-            && visit
-                .ancestors
-                .first()
-                .is_none_or(|root| !any(&self.not_root_shapes, root))
+            && self.root_shape_ok(visit)
+    }
+
+    /// No `not-root-shape` fits the file; a `$name` of the shape that matched the node keeps its value.
+    fn root_shape_ok(&self, visit: &Visit<'_>) -> bool {
+        let Some(root) = visit.ancestors.first().filter(|_| !self.not_root_shapes.is_empty()) else {
+            return true;
+        };
+        let bound = self
+            .shapes
+            .iter()
+            .find_map(|shape| shape.bindings(visit.node))
+            .unwrap_or_default();
+        !self.not_root_shapes.iter().any(|shape| shape.matches_with(root, &bound))
     }
 
     fn surrounding_text_ok(&self, visit: &Visit<'_>) -> bool {

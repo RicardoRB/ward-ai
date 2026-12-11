@@ -27,6 +27,7 @@ pub struct TaintCheck {
     minimum: Confidence,
     server_only: bool,
     project_flows: bool,
+    certainty: Certainty,
     project: OnceLock<ProjectSummaries>,
 }
 
@@ -40,6 +41,14 @@ impl TaintCheck {
         self
     }
 
+    /// The check that reports its findings with `certainty`: `Low` for a rule whose flow cannot be
+    /// confirmed without type facts that Ward does not have.
+    #[must_use]
+    pub const fn certainty(mut self, certainty: Certainty) -> Self {
+        self.certainty = certainty;
+        self
+    }
+
     /// A check over `spec` that reports flows at least as sure as `minimum`.
     #[must_use]
     pub fn new(spec: TaintSpec, message: impl Into<String>, minimum: Confidence) -> Self {
@@ -49,6 +58,7 @@ impl TaintCheck {
             minimum,
             server_only: false,
             project_flows: false,
+            certainty: Certainty::High,
             project: OnceLock::new(),
         }
     }
@@ -124,7 +134,7 @@ impl RuleCheck for TaintCheck {
                 confidence: Some(finding.confidence()),
                 assumptions: finding.assumptions,
                 path: finding.path,
-                certainty: Certainty::High,
+                certainty: self.certainty,
             })
             .collect();
         found.sort_by_key(|found| found.span.map_or(0, |span| span.start_offset()));

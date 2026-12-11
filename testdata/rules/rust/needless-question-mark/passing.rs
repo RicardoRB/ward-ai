@@ -14,3 +14,7 @@ pub fn third() -> Option<u8> {
 
 // Some(parse()?)
 pub const TEXT: &str = "Some(parse()?)";
+
+pub fn convert(text: &str) -> Result<Parsed> {
+    Ok(Parsed::new(text)?)
+}

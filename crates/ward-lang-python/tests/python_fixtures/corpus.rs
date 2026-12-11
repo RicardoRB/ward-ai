@@ -1,4 +1,4 @@
-//! The Python rules over the pinned corpora (Healthchecks and CTFd), compared with the committed
+//! The Python rules over the pinned corpora (Healthchecks, CTFd, Flask and httpx), compared with the committed
 //! per-rule counts of `testdata/benchmark/*-corpus-report.txt`. Each test is
 //! skipped unless `WARD_CORPUS_PYTHON` is set; the sources sit in the fixed folder
 //! `target/corpus/out` of the repository, like the other corpus tests. A rule whose check is not registered yet is listed as not run and left out
@@ -35,7 +35,7 @@ fn selected() -> Vec<RuleDefinition> {
     chosen
 }
 
-fn sources(root: &Path) -> Vec<SourceUnit> {
+fn sources(root: &Path, prefix: &str) -> Vec<SourceUnit> {
     let mut files = Vec::new();
     collect(root, &mut files);
     files.sort();
@@ -44,7 +44,7 @@ fn sources(root: &Path) -> Vec<SourceUnit> {
         .map(|file| {
             let name = file.strip_prefix(root).expect("below root");
             let text = fs::read_to_string(file).expect("utf-8 source");
-            let path = name.to_string_lossy().replace('\\', "/");
+            let path = format!("{prefix}{}", name.to_string_lossy().replace('\\', "/"));
             SourceUnit::new(&path, AnalysisLanguage::Python, &text).expect("unit")
         })
         .collect()
@@ -112,11 +112,16 @@ fn write_report(report: &str, old: &str, files: usize, places: &std::collections
 }
 
 fn verify(folder: &str, report: &str) {
+    verify_all(&[("", folder)], report);
+}
+
+/// One report over several projects: a project with a name has its files listed as `<name>/<path>`.
+fn verify_all(projects: &[(&str, &str)], report: &str) {
     if std::env::var_os("WARD_CORPUS_PYTHON").is_none() {
         return;
     }
-    let root = repository().join("target/corpus/out").join(folder);
-    let units = sources(&root);
+    let roots: Vec<_> = projects.iter().map(|(name, folder)| (if name.is_empty() { String::new() } else { format!("{name}/") }, repository().join("target/corpus/out").join(folder))).collect();
+    let units: Vec<SourceUnit> = roots.iter().flat_map(|(prefix, root)| sources(root, prefix)).collect();
     let rules = selected();
     let registry = CheckRegistry::new(python_providers()).expect("registry");
     let (runner, frontends) = engine(registry);
@@ -135,7 +140,7 @@ fn verify(folder: &str, report: &str) {
         &frontends,
         &dependencies(),
         &symbol_rules,
-        &templates(&root),
+        &roots.iter().flat_map(|(prefix, root)| templates(root).into_iter().map(move |(name, text)| (format!("{prefix}{name}"), text))).collect(),
     );
     let duplicates = runner.run_duplicates(&units, &frontends, &rules);
     if std::env::var_os("WARD_CORPUS_MESSAGES").is_some() {
@@ -259,4 +264,9 @@ fn healthchecks_reports_the_committed_counts() {
 #[test]
 fn ctfd_reports_the_committed_counts() {
     verify("flask/CTFd-3.8.9", "flask-corpus-report.txt");
+}
+
+#[test]
+fn flask_and_httpx_report_the_committed_counts() {
+    verify_all(&[("flask", "python/flask-3.1.3"), ("httpx", "python/httpx-0.29.0")], "python-libraries-corpus-report.txt");
 }

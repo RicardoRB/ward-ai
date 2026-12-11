@@ -6,7 +6,6 @@ use super::config_text::gate_commands;
 use super::entries::{SOURCE_EXTENSIONS, resolve_from, wildcard_matches};
 use super::manifests::{Manifest, names, scripts};
 use super::paths::parent;
-use crate::domain::dependency::tsconfig_text;
 use std::collections::BTreeSet;
 use ward_analysis_engine::domain::rule::ProjectFiles;
 
@@ -185,7 +184,7 @@ pub fn compiled_sources(commands: &[Command], files: &ProjectFiles, paths: &BTre
         .collect();
     named
         .iter()
-        .filter_map(|config| Some((config, tsconfig_text::parse(files.text(config)?)?)))
+        .filter_map(|config| Some((config, super::jsonc::parse(files.text(config)?)?)))
         .flat_map(|(config, json)| {
             TSCONFIG_LISTS
                 .iter()

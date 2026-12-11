@@ -1,9 +1,9 @@
-//! The Java rules of the `strict` preset and every Java security rule over the six pinned corpora
-//! (Commons Lang, PetClinic, Spring Data Examples, RuoYi, mall and eladmin), compared with the
+//! The Java rules of the `strict` preset and every Java security rule over the eight pinned corpora
+//! (Commons Lang, PetClinic, Spring Data Examples, RuoYi, mall, eladmin, jsoup and PetClinic Microservices), compared with the
 //! committed per-rule counts of `testdata/benchmark/java-corpus-report.txt`, as
 //! `JavaCorpusSmokeTest` runs them: one run over every file, no type facts (the rules that need
 //! them are listed as not run: without facts each reports every place it asked about as low), each finding counted once per line. The report holds the totals of
-//! all six projects, so the test runs all six; it compares every line but the `#` header.
+//! all eight projects, so the test runs all eight; it compares every line but the `#` header.
 //! It also fails when a file is left without analysis, when a label names no finding, when a finding of the
 //! seeded sample of 20 per rule has no label, when a label has no reason, when a finding labelled fp is
 //! not listed in `java-corpus-approximations.txt` and when a rule is below its precision minimum
@@ -44,13 +44,15 @@ const DIFFERENTIAL: [&str; 7] = ["ruoyi", "mall", "eladmin", "ktor-samples", "fa
 const NOT_IN_REPORT: [&str; 1] = ["ward:java/inverted-length-guard"];
 const BENCHMARK: &str = "testdata/benchmark";
 /// The report name of each project and the folder its archive extracts to, in report order.
-const CORPORA: [(&str, &str); 6] = [
+const CORPORA: [(&str, &str); 8] = [
     ("commons-lang", "commons-lang-rel-commons-lang-3.22.0"),
     ("spring-petclinic", "spring-petclinic-500158f732419217507c7656904b8e6aa1bcc0d6"),
     ("spring-data-examples", "spring-data-examples-7747029e6157cb780862826b6ae87c88d7a4df3c"),
     ("ruoyi", "RuoYi-4.8.3"),
     ("mall", "mall-1.0.3"),
     ("eladmin", "eladmin-2.7"),
+    ("jsoup", "jsoup-jsoup-1.24.1"),
+    ("spring-petclinic-microservices", "spring-petclinic-microservices-4.2.0"),
 ];
 
 fn repository() -> PathBuf {

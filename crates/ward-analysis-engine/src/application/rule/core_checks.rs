@@ -126,6 +126,7 @@ fn required_node(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, B
         skip: body.optional_strings("skip")?,
         sibling: body.optional_strings("sibling")?,
         empty_body: body.optional_strings("empty-body")?,
+        exempt_child: body.optional_strings("exempt-child")?,
     };
     if requirement.child.is_empty() && requirement.descendant.is_empty() && requirement.sibling.is_empty() {
         return Err(BodyError::Invalid("a requirement needs a child, descendant or sibling".to_owned()));
