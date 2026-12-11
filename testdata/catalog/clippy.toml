@@ -2256,7 +2256,6 @@ clippy = ["clippy::needless-return"]
 
 [[rule]]
 name = "needless-return-with-question-mark"
-category = "style"
 clippy = ["clippy::needless-return-with-question-mark"]
 
 [[rule]]
