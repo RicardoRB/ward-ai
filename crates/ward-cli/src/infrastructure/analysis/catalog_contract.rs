@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 40] = [
+const OPT_IN_ONLY: [&str; 43] = [
     // the opposite of multi-line-summary-first-line, which the strict preset enables (rule-conflicts.txt)
     "ward:python/multi-line-summary-second-line",
     // the formatter puts every annotation on its own line
@@ -92,6 +92,10 @@ const OPT_IN_ONLY: [&str; 40] = [
     "ward:rust/map-with-unused-argument-over-ranges",
     "ward:rust/inline-asm-x86-att-syntax",
     "ward:rust/deref-by-slicing",
+    // restriction rules that forbid a shape most Rust code uses freely
+    "ward:rust/cfg-not-test",
+    "ward:rust/ptr-offset-by-literal",
+    "ward:rust/shadow-same",
 ];
 
 const SECURITY_PAGE: &str = "security";
