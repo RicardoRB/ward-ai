@@ -58,3 +58,12 @@ const LIMITED_AS_IN_0_12: [(&str, &str); 8] = [
 fn every_kotlin_rule_with_a_types_json_matches_its_fixtures_from_native_facts() {
     fixtures::run_native(&kotlin(), &LIMITED_AS_IN_0_12);
 }
+
+/// `Types` rules that decide on what the file says (a written annotation or a `!!`), not on a
+/// resolved type: their findings stay `high` without type facts.
+const SOURCE_DECIDED: [&str; 0] = [];
+
+#[test]
+fn a_kotlin_types_rule_reports_only_low_findings_when_the_type_is_unknown() {
+    fixtures::run_unknown_type(&kotlin(), &SOURCE_DECIDED);
+}

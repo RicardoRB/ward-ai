@@ -124,6 +124,8 @@ fn positions(
         .chain(&symbols)
         .chain(&duplicates)
         .filter(|f| f.rule_id() == rule.id())
+        // a `low` finding is checked by the unknown-type contract, not here (#1030)
+        .filter(|f| f.certainty() == ward_analysis_api::domain::ir::Certainty::High)
         .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
         .collect())
 }
@@ -298,4 +300,61 @@ fn every_swift_rule_reads_a_very_long_string_literal() {
     let result = engine.0.run(std::slice::from_ref(&unit), &engine.1, &rules);
     assert!(result.execution_errors().is_empty(), "{:?}", result.execution_errors());
     assert!(result.findings().iter().all(|f| f.rule_id() != "syntax"));
+}
+
+/// A `TYPES` rule reports only `low` findings, never `high` ones and never silence, when it has no
+/// type fact (#1030): it runs its first violating fixture that reports, with no facts, and must
+/// report exactly the `line:column:low` lines of `expected-unknown-type.txt`.
+/// `WARD_UNKNOWN_TYPE_WRITE=1` writes the files from what the rules report now.
+#[test]
+fn a_swift_types_rule_reports_only_low_findings_when_the_type_is_unknown() {
+    let engine = engine(CheckRegistry::new(swift_providers()).expect("registry"));
+    let write = std::env::var("WARD_UNKNOWN_TYPE_WRITE").is_ok_and(|value| value == "1");
+    let mut failures = Vec::new();
+    let mut checked = 0;
+    for rule in rules().into_iter().filter(|rule| rule.capability() == RuleCapability::Types) {
+        checked += 1;
+        let directory = fixtures_of(&rule);
+        let own = directory.join("unknown-type.swift");
+        let (file, suffix) = if own.is_file() {
+            (own, String::new())
+        } else {
+            let suffix = cases(&directory)
+                .into_iter()
+                .map(|case| if case.is_empty() { case } else { format!("-{case}") })
+                .find(|suffix| !expected(&directory, suffix).is_empty())
+                .expect("a violating fixture that reports");
+            (directory.join(format!("violating{suffix}.swift")), suffix)
+        };
+        let text = fs::read_to_string(&file).expect("fixture");
+        let unit = SourceUnit::new(unit_name(&file), AnalysisLanguage::Swift, &text).expect("unit");
+        let configured = apply_options(&rule, &options_of(&directory, &suffix)).expect("options");
+        let result = engine.0.run(std::slice::from_ref(&unit), &engine.1, std::slice::from_ref(&configured));
+        assert!(result.execution_errors().is_empty() && result.not_run().is_empty(), "{} did not run", rule.id());
+        let mut found: Vec<String> = result
+            .findings()
+            .iter()
+            .filter(|finding| finding.rule_id() == rule.id())
+            .map(|finding| format!("{}:{}:{}", finding.line().unwrap_or(0), finding.column().unwrap_or(0), finding.certainty().key()))
+            .collect();
+        found.sort();
+        found.dedup();
+        let expectation = directory.join("expected-unknown-type.txt");
+        if write && !found.is_empty() && found.iter().all(|line| line.ends_with(":low")) {
+            fs::write(&expectation, found.join("\n") + "\n").expect("write the expectation");
+        }
+        match fs::read_to_string(&expectation) {
+            Err(_) => failures.push(format!("{}: no expected-unknown-type.txt (it reports {found:?})", rule.id())),
+            Ok(text) => {
+                let wanted: Vec<String> = text.lines().filter(|line| !line.trim().is_empty()).map(str::to_owned).collect();
+                if wanted.is_empty() || wanted.iter().any(|line| !line.ends_with(":low")) {
+                    failures.push(format!("{}: expected-unknown-type.txt holds a line that is not line:column:low", rule.id()));
+                } else if wanted != found {
+                    failures.push(format!("{}: {found:?} != {wanted:?}", rule.id()));
+                }
+            }
+        }
+    }
+    assert!(checked > 0);
+    assert!(failures.is_empty(), "{} of {checked}:\n{}", failures.len(), failures.join("\n"));
 }
