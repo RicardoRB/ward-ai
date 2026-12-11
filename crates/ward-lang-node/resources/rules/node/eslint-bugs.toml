@@ -1,0 +1,121 @@
+# Core rules of the ESLint catalog that find a likely bug in TypeScript and JavaScript (issue #1088): loops, returns, promise executors and imports.
+
+[[rules]]
+id = "ward:typescript/no-await-in-loop"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-await-in-loop"
+message = "an await in a loop runs the calls one after another; collect the promises and await them together"
+'''
+
+[[rules]]
+id = "ward:javascript/no-await-in-loop"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-await-in-loop"
+message = "an await in a loop runs the calls one after another; collect the promises and await them together"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unreachable-loop"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-unreachable-loop"
+message = "the body of this loop always leaves it, so it never runs a second time"
+'''
+
+[[rules]]
+id = "ward:javascript/no-unreachable-loop"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-unreachable-loop"
+message = "the body of this loop always leaves it, so it never runs a second time"
+'''
+
+[[rules]]
+id = "ward:typescript/consistent-return"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-consistent-return"
+message = "this function returns a value elsewhere; return a value here too, or stop returning values"
+'''
+
+[[rules]]
+id = "ward:javascript/consistent-return"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-consistent-return"
+message = "this function returns a value elsewhere; return a value here too, or stop returning values"
+'''
+
+[[rules]]
+id = "ward:typescript/no-promise-executor-return"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-promise-executor-return"
+message = "the value returned from a promise executor is ignored; call resolve or reject, and do not return a value"
+'''
+
+[[rules]]
+id = "ward:javascript/no-promise-executor-return"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-promise-executor-return"
+message = "the value returned from a promise executor is ignored; call resolve or reject, and do not return a value"
+'''
+
+[[rules]]
+id = "ward:typescript/no-duplicate-imports"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-duplicate-imports"
+message = "this module is already imported above; merge the two imports"
+'''
+
+[[rules]]
+id = "ward:javascript/no-duplicate-imports"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "node-no-duplicate-imports"
+message = "this module is already imported above; merge the two imports"
+'''
