@@ -19,3 +19,5 @@ suspend fun <T> runCatchingSuspend(block: suspend () -> T): Result<T> = try {
 } catch (exception: Exception) {
     Result.failure(exception)
 }
+// } catch (e: Exception) {
+val ward1032_0 = "} catch (e: Exception) {"
