@@ -100,7 +100,7 @@ collections-named-tuple = { status = "planned", issue = "#334" }
 commented-out-code = { status = "planned", issue = "#297" }
 compare-to-empty-string = { status = "planned", issue = "#334" }
 compare-with-tuple = { status = "planned", issue = "#334" }
-comparison-of-constant = { status = "planned", issue = "#334" }
+comparison-of-constant = "implemented"
 comparison-with-itself = "implemented"
 constant-imported-as-non-constant = { status = "planned", issue = "#297" }
 context-manager-iterator = { status = "planned", issue = "#334" }
@@ -150,10 +150,10 @@ dot-format-in-exception = "implemented"
 double-negation = { status = "planned", issue = "#334" }
 dunder-function-name = { status = "planned", issue = "#297" }
 duplicate-bases = "implemented"
-duplicate-class-field-definition = { status = "planned", issue = "#334" }
-duplicate-entry-in-dunder-all = { status = "planned", issue = "#334" }
+duplicate-class-field-definition = "implemented"
+duplicate-entry-in-dunder-all = "implemented"
 duplicate-handler-exception = "implemented"
-duplicate-isinstance-call = { status = "planned", issue = "#334" }
+duplicate-isinstance-call = "implemented"
 duplicate-literal-member = { status = "planned", issue = "#334" }
 duplicate-try-block-exception = "implemented"
 duplicate-union-member = { status = "planned", issue = "#334" }
@@ -174,10 +174,10 @@ exception-without-exc-info = { status = "planned", issue = "#334" }
 exec-builtin = "implemented"
 explicit-f-string-type-conversion = { status = "planned", issue = "#334" }
 explicit-string-concatenation = "implemented"
-expr-and-false = { status = "planned", issue = "#334" }
-expr-and-not-expr = { status = "planned", issue = "#334" }
-expr-or-not-expr = { status = "planned", issue = "#334" }
-expr-or-true = { status = "planned", issue = "#334" }
+expr-and-false = "implemented"
+expr-and-not-expr = "implemented"
+expr-or-not-expr = "implemented"
+expr-or-true = "implemented"
 expressions-in-star-assignment = "implemented"
 extraneous-parentheses = { status = "planned", issue = "#334" }
 f-string = { status = "planned", issue = "#334" }
@@ -234,11 +234,11 @@ if-expr-with-twisted-arms = { status = "planned", issue = "#334" }
 if-key-in-dict-del = { status = "planned", issue = "#334" }
 if-stmt-min-max = { status = "planned", issue = "#334" }
 if-tuple = "implemented"
-if-with-same-arms = { status = "planned", issue = "#334" }
+if-with-same-arms = "implemented"
 implicit-class-var-in-dataclass = { status = "planned", issue = "#334" }
 implicit-cwd = "implemented"
 implicit-namespace-package = { status = "planned", issue = "#334" }
-implicit-optional = { status = "planned", issue = "#334" }
+implicit-optional = "implemented"
 implicit-return = { status = "planned", issue = "#334" }
 implicit-return-value = { status = "planned", issue = "#334" }
 implicit-string-concatenation-in-collection-literal = { status = "planned", issue = "#334" }
@@ -247,7 +247,7 @@ import-private-name = { status = "planned", issue = "#334" }
 import-self = "implemented"
 import-shadowed-by-loop-var = "implemented"
 in-dict-keys = "implemented"
-in-empty-collection = { status = "planned", issue = "#334" }
+in-empty-collection = "implemented"
 incorrect-blank-line-after-class = { status = "planned", issue = "#297" }
 incorrect-blank-line-before-class = { status = "planned", issue = "#297" }
 incorrect-decorator-order = { status = "planned", issue = "#334" }
@@ -377,8 +377,8 @@ multiple-with-statements = { status = "planned", issue = "#334" }
 mutable-argument-default = "implemented"
 mutable-class-default = { status = "planned", issue = "#334" }
 mutable-contextvar-default = "implemented"
-mutable-dataclass-default = { status = "planned", issue = "#334" }
-mutable-fromkeys-value = { status = "planned", issue = "#334" }
+mutable-dataclass-default = "implemented"
+mutable-fromkeys-value = "implemented"
 named-expr-without-context = "implemented"
 nan-comparison = "implemented"
 native-literals = { status = "planned", issue = "#334" }
@@ -397,7 +397,7 @@ no-slots-in-tuple-subclass = "implemented"
 no-staticmethod-decorator = "implemented"
 non-ascii-import-name = { status = "planned", issue = "#334" }
 non-ascii-name = "implemented"
-non-augmented-assignment = { status = "planned", issue = "#334" }
+non-augmented-assignment = "implemented"
 non-capitalized-section-name = { status = "planned", issue = "#297" }
 non-empty-init-module = { status = "planned", issue = "#334" }
 non-imperative-mood = { status = "planned", issue = "#297" }
@@ -499,47 +499,47 @@ private-member-access = "implemented"
 private-type-parameter = { status = "planned", issue = "#334" }
 property-docstring-starts-with-verb = { status = "planned", issue = "#297" }
 property-with-parameters = "implemented"
-property-without-return = { status = "planned", issue = "#334" }
+property-without-return = "implemented"
 py-path = "implemented"
 pytest-assert-always-false = "implemented"
-pytest-assert-in-except = { status = "planned", issue = "#334" }
+pytest-assert-in-except = "implemented"
 pytest-composite-assertion = "implemented"
-pytest-deprecated-yield-fixture = { status = "planned", issue = "#334" }
-pytest-duplicate-parametrize-test-cases = { status = "planned", issue = "#334" }
+pytest-deprecated-yield-fixture = "implemented"
+pytest-duplicate-parametrize-test-cases = "implemented"
 pytest-erroneous-use-fixtures-on-fixture = { status = "planned", issue = "#334" }
 pytest-extraneous-scope-function = { status = "planned", issue = "#334" }
-pytest-fail-without-message = { status = "planned", issue = "#334" }
+pytest-fail-without-message = "implemented"
 pytest-fixture-autouse = { status = "planned", issue = "#334" }
 pytest-fixture-finalizer-callback = { status = "planned", issue = "#334" }
 pytest-fixture-incorrect-parentheses-style = { status = "planned", issue = "#334" }
 pytest-fixture-param-without-value = { status = "planned", issue = "#334" }
-pytest-fixture-positional-args = { status = "planned", issue = "#334" }
+pytest-fixture-positional-args = "implemented"
 pytest-incorrect-mark-parentheses-style = { status = "planned", issue = "#334" }
 pytest-incorrect-pytest-import = { status = "planned", issue = "#334" }
 pytest-parameter-with-default-argument = { status = "planned", issue = "#334" }
 pytest-parametrize-names-wrong-type = { status = "planned", issue = "#334" }
 pytest-parametrize-values-wrong-type = { status = "planned", issue = "#334" }
-pytest-patch-with-lambda = { status = "planned", issue = "#334" }
+pytest-patch-with-lambda = "implemented"
 pytest-raises-ambiguous-pattern = { status = "planned", issue = "#334" }
-pytest-raises-too-broad = { status = "planned", issue = "#334" }
-pytest-raises-with-multiple-statements = { status = "planned", issue = "#334" }
+pytest-raises-too-broad = "implemented"
+pytest-raises-with-multiple-statements = "implemented"
 pytest-raises-without-exception = "implemented"
 pytest-unittest-assertion = "implemented"
 pytest-unittest-raises-assertion = "implemented"
 pytest-unnecessary-asyncio-mark-on-fixture = { status = "planned", issue = "#334" }
 pytest-use-fixtures-without-parameters = { status = "planned", issue = "#334" }
 pytest-useless-yield-fixture = { status = "planned", issue = "#334" }
-pytest-warns-too-broad = { status = "planned", issue = "#334" }
-pytest-warns-with-multiple-statements = { status = "planned", issue = "#334" }
+pytest-warns-too-broad = "implemented"
+pytest-warns-with-multiple-statements = "implemented"
 pytest-warns-without-warning = "implemented"
-quadratic-list-summation = { status = "planned", issue = "#334" }
+quadratic-list-summation = "implemented"
 quoted-annotation = { status = "planned", issue = "#334" }
 quoted-type-alias = { status = "planned", issue = "#334" }
 raise-literal = "implemented"
 raise-not-implemented = "implemented"
 raise-vanilla-args = { status = "planned", issue = "#334" }
 raise-vanilla-class = { status = "planned", issue = "#334" }
-raise-within-try = { status = "planned", issue = "#334" }
+raise-within-try = "implemented"
 raise-without-from-inside-except = "implemented"
 raw-string-in-exception = "implemented"
 re-sub-positional-args = "implemented"
@@ -588,7 +588,7 @@ runtime-cast-value = { status = "planned", issue = "#334" }
 runtime-import-in-type-checking-block = { status = "planned", issue = "#334" }
 runtime-string-union = { status = "planned", issue = "#334" }
 self-assigning-variable = "implemented"
-self-or-cls-assignment = { status = "planned", issue = "#334" }
+self-or-cls-assignment = "implemented"
 set-attr-with-constant = "implemented"
 shallow-copy-environ = "implemented"
 shared-clock-mock = { status = "planned", issue = "#334" }
@@ -638,10 +638,10 @@ subprocess-run-without-check = "implemented"
 subprocess-without-shell-equals-true = "implemented"
 super-call-with-parameters = "implemented"
 super-without-brackets = "implemented"
-superfluous-else-break = { status = "planned", issue = "#334" }
-superfluous-else-continue = { status = "planned", issue = "#334" }
-superfluous-else-raise = { status = "planned", issue = "#334" }
-superfluous-else-return = { status = "planned", issue = "#334" }
+superfluous-else-break = "implemented"
+superfluous-else-continue = "implemented"
+superfluous-else-raise = "implemented"
+superfluous-else-return = "implemented"
 suppressible-exception = "implemented"
 surrounding-whitespace = { status = "planned", issue = "#297" }
 suspicious-eval-usage = "implemented"
@@ -711,7 +711,7 @@ type-bivariance = { status = "planned", issue = "#334" }
 type-check-without-type-error = { status = "planned", issue = "#334" }
 type-comparison = "implemented"
 type-name-incorrect-variance = { status = "planned", issue = "#334" }
-type-none-comparison = { status = "planned", issue = "#334" }
+type-none-comparison = "implemented"
 type-of-primitive = { status = "planned", issue = "#334" }
 type-param-name-mismatch = { status = "planned", issue = "#334" }
 typing-only-first-party-import = { status = "planned", issue = "#334" }
@@ -820,7 +820,7 @@ useless-class-metaclass-type = { status = "planned", issue = "#334" }
 useless-comparison = "implemented"
 useless-contextlib-suppress = "implemented"
 useless-else-on-loop = "implemented"
-useless-exception-statement = { status = "planned", issue = "#334" }
+useless-exception-statement = "implemented"
 useless-expression = "implemented"
 useless-finally = { status = "planned", issue = "#334" }
 useless-if-else = { status = "planned", issue = "#334" }
@@ -828,20 +828,20 @@ useless-import-alias = "implemented"
 useless-metaclass-type = { status = "planned", issue = "#334" }
 useless-object-inheritance = "implemented"
 useless-return = "implemented"
-useless-try-except = { status = "planned", issue = "#334" }
+useless-try-except = "implemented"
 useless-with-lock = "implemented"
 utf8-encoding-declaration = { status = "planned", issue = "#334" }
 verbose-decimal-constructor = { status = "planned", issue = "#334" }
 verbose-log-message = { status = "planned", issue = "#334" }
-verbose-raise = { status = "planned", issue = "#334" }
+verbose-raise = "implemented"
 wait-for-process-in-async-function = "implemented"
 weak-cryptographic-key = { status = "planned", issue = "#334" }
-while-one = { status = "planned", issue = "#334" }
+while-one = "implemented"
 write-whole-file = { status = "planned", issue = "#334" }
 yield-from-in-async-function = "implemented"
 yield-in-context-manager-in-async-generator = { status = "planned", issue = "#334" }
-yield-in-for-loop = { status = "planned", issue = "#334" }
-yield-in-init = { status = "planned", issue = "#332" }
+yield-in-for-loop = "implemented"
+yield-in-init = "implemented"
 yield-outside-function = "implemented"
 yoda-conditions = "implemented"
 zip-dict-keys-and-values = "implemented"
