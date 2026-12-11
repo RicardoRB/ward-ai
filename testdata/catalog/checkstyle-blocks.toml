@@ -8,6 +8,7 @@ eslint = ["no-lone-blocks"]
 
 [[rule]]
 name = "empty-block"
+ids = { swift = "ward:swift/empty-control-block" }
 not-applicable = { python = "Python requires a statement in every block, and pass is one; there is no empty block to report" }
 detekt = ["EmptyFunctionBlock"]
 pmd = ["EmptyControlStatement"]

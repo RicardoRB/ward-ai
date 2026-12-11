@@ -4,4 +4,4 @@ regexp = { status = "planned", issue = "#298" }
 regexp-multiline = { status = "planned", issue = "#298" }
 regexp-on-filename = { status = "planned", issue = "#298" }
 regexp-singleline = "implemented"
-regexp-singleline-java = { status = "planned", issue = "#298" }
+regexp-singleline-java = "not-applicable"

@@ -1,0 +1,205 @@
+# Style and correctness rules of epic #1092 that match a shape of the syntax tree.
+
+[[rules]]
+id = "ward:swift/force-unwrapping"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression _ '!')",
+]
+message = "avoid force unwrapping; handle the nil case"
+'''
+
+[[rules]]
+id = "ward:swift/implicitly-unwrapped-optional"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_"]
+shape = [
+  "(type_ _ '!')",
+]
+message = "avoid implicitly unwrapped optionals; use a regular optional"
+'''
+
+[[rules]]
+id = "ward:swift/explicit-init"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression _ '.' 'init')",
+]
+not-shape = [
+  "(postfix_expression 'self'|'super' '.' 'init')",
+]
+message = "call the initializer without an explicit .init"
+'''
+
+[[rules]]
+id = "ward:swift/prefer-self-type-over-type-of-self"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression 'type' (function_call_argument_clause '(' (function_call_argument 'of' ':' 'self') ')'))",
+]
+message = "use Self instead of type(of: self)"
+'''
+
+[[rules]]
+id = "ward:swift/unowned-variable-capture"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["capture_specifier"]
+shape = [
+  "(capture_specifier 'unowned')",
+]
+message = "capture with weak instead of unowned, so a released object cannot crash the closure"
+'''
+
+[[rules]]
+id = "ward:swift/discouraged-object-literal"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["playground_literal"]
+shape = [
+  "(playground_literal '#colorLiteral'|'#imageLiteral'|'#fileLiteral' ..)",
+]
+message = "avoid object literals; they are unreadable outside an editor"
+'''
+
+[[rules]]
+id = "ward:swift/legacy-objc-type"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["type_name"]
+shape = [
+  "(type_name #NSAffineTransform|NSArray|NSCalendar|NSCharacterSet|NSData|NSDate|NSDateComponents|NSDecimalNumber|NSDictionary|NSIndexPath|NSIndexSet|NSLocale|NSMeasurement|NSMutableArray|NSMutableDictionary|NSMutableSet|NSMutableString|NSNotification|NSNumber|NSPersonNameComponents|NSSet|NSString|NSTimeZone|NSURL|NSURLComponents|NSURLQueryItem|NSURLRequest|NSUUID)",
+]
+message = "use the Swift value type instead of the Foundation reference type"
+'''
+
+[[rules]]
+id = "ward:swift/private-outlet"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variable_declaration"]
+shape = [
+  "(variable_declaration (variable_declaration_head (attributes (attribute '@' #IBOutlet)) ..) ..)",
+]
+not-shape = [
+  "(^ 'private')",
+  "(^ 'fileprivate')",
+]
+message = "make an IBOutlet private"
+'''
+
+[[rules]]
+id = "ward:swift/prohibited-interface-builder"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["attribute"]
+shape = [
+  "(attribute '@' #IBOutlet)",
+]
+message = "create views in code instead of with an Interface Builder outlet"
+'''
+
+[[rules]]
+id = "ward:swift/empty-count"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (postfix_expression _ '.' #count) (binary_expressions (binary_expression (binary_operator (operator_ '=' '=')) Decimal_literal/^0$/)))",
+  "(expression (postfix_expression _ '.' #count) (binary_expressions (binary_expression (binary_operator (operator_ '!' '=')) Decimal_literal/^0$/)))",
+  "(expression (postfix_expression _ '.' #count) (binary_expressions (binary_expression (binary_operator '>') Decimal_literal/^0$/)))",
+]
+message = "compare with isEmpty instead of counting to zero"
+'''
+
+[[rules]]
+id = "ward:swift/yoda-condition"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (| numeric_literal boolean_literal nil_literal) (binary_expressions (binary_expression (binary_operator (operator_ '=' '=')) _)))",
+  "(expression (| numeric_literal boolean_literal nil_literal) (binary_expressions (binary_expression (binary_operator (operator_ '!' '=')) _)))",
+  "(expression (| numeric_literal boolean_literal nil_literal) (binary_expressions (binary_expression (binary_operator '<'|'>') _)))",
+]
+message = "put the variable on the left of the comparison"
+'''
+
+[[rules]]
+id = "ward:swift/xct-specific-matcher"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfix_expression"]
+shape = [
+  "(postfix_expression #XCTAssertEqual|XCTAssertNotEqual (function_call_argument_clause '(' (function_call_argument_list _ ',' (function_call_argument boolean_literal|nil_literal) ..) ..))",
+  "(postfix_expression #XCTAssertEqual|XCTAssertNotEqual (function_call_argument_clause '(' (function_call_argument_list (function_call_argument boolean_literal|nil_literal) ',' ..) ..))",
+]
+message = "use XCTAssertTrue, XCTAssertFalse, XCTAssertNil or XCTAssertNotNil instead of comparing with a literal"
+'''

@@ -19,4 +19,6 @@ pub const SWIFT_RULE_FILES: &[(&str, &str)] = &[
     ("rules/swift/security-taint.toml", include_str!("../../resources/rules/swift/security-taint.toml")),
     ("rules/swift/security.toml", include_str!("../../resources/rules/swift/security.toml")),
     ("rules/swift/style.toml", include_str!("../../resources/rules/swift/style.toml")),
+    ("rules/swift/tree-shapes-more.toml", include_str!("../../resources/rules/swift/tree-shapes-more.toml")),
+    ("rules/swift/tree-shapes.toml", include_str!("../../resources/rules/swift/tree-shapes.toml")),
 ];
