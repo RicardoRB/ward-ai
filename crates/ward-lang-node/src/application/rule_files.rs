@@ -19,6 +19,7 @@ pub const NODE_RULE_FILES: &[(&str, &str)] = &[
     ("rules/node/eslint-control-flow.toml", include_str!("../../resources/rules/node/eslint-control-flow.toml")),
     ("rules/node/eslint-literals.toml", include_str!("../../resources/rules/node/eslint-literals.toml")),
     ("rules/node/eslint-strings.toml", include_str!("../../resources/rules/node/eslint-strings.toml")),
+    ("rules/node/eslint-syntax.toml", include_str!("../../resources/rules/node/eslint-syntax.toml")),
     ("rules/node/metrics.toml", include_str!("../../resources/rules/node/metrics.toml")),
     ("rules/node/misc.toml", include_str!("../../resources/rules/node/misc.toml")),
     ("rules/node/naming.toml", include_str!("../../resources/rules/node/naming.toml")),
