@@ -14,3 +14,12 @@ internal interface I
     void M();
     int P { get; }
 }
+
+public class Indexed : System.Collections.IList
+{
+    object System.Collections.IList.this[int index]
+    {
+        get { return null; }
+        set { }
+    }
+}

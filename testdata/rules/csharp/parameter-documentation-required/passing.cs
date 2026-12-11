@@ -23,3 +23,10 @@ public class A
     public void Ordinary(int value) { }
     private string text = "/// <summary>x</summary> public void Fake(int a) { }";
 }
+
+public class VerbatimWards
+{
+    /// <summary>Raises.</summary>
+    /// <param name="event">The event name.</param>
+    public void Raise(string @event) { }
+}

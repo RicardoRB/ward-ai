@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 40] = [
+const OPT_IN_ONLY: [&str; 47] = [
     // the formatter puts every annotation on its own line
     "ward:java/annotation-on-same-line",
     // declaring a variable near its use is the usual style, and PMD's quickstart omits it
@@ -60,7 +60,14 @@ const OPT_IN_ONLY: [&str; 40] = [
     "ward:rust/single-use-lifetimes",
     // below the precision of its preset on the pinned corpora, and no root-cause fix yet (#1031)
     "ward:csharp/cleartext-url",
+    "ward:csharp/untrusted-deserialization",
     "ward:rust/for-kv-map",
+    "ward:rust/linkedlist",
+    "ward:rust/print-stdout",
+    "ward:rust/mutex-integer",
+    "ward:rust/ok-expect",
+    "ward:rust/unused-variables",
+    "ward:rust/wildcard-imports",
     "ward:rust/unconditional-recursion",
     "ward:rust/unused-imports",
     "ward:swift/abbreviation-as-word-in-name",

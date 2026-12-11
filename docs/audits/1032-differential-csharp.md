@@ -8,7 +8,7 @@ Rules compared: 9. Count changed: 1. Count unchanged: 8.
 
 | rule | before | now | explanation |
 |---|---|---|---|
-| `ward:csharp/field-not-private` | 391 | 390 | one field less: the shape reads the modifier tokens of the member, while the old regex read the joined text after the attribute lists; the field that changed was not identified |
+| `ward:csharp/field-not-private` | 391 | 390 | one field less: `public static new readonly ShouldDeserializeContractResolver Instance` in `Newtonsoft.Json.Tests/Serialization/ShouldSerializeTests.cs` line 625; the old regex excluded a static readonly field only when the two words were adjacent, and the shape excludes it with any modifier between them |
 
 ## Rules whose count is unchanged
 

@@ -92,3 +92,16 @@ pub fn configured_macro() {
     unimplemented!("unix only");
     cleanup();
 }
+
+pub fn early() -> u8 {
+    return 1;
+
+    // the item below is hoisted, so it is declared even after the return
+    struct Later(u8);
+
+    impl Later {
+        fn get(&self) -> u8 {
+            self.0
+        }
+    }
+}

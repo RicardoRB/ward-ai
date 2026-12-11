@@ -24,6 +24,7 @@ not-shape = [
   "(member_declaration .. (method_declaration .. (member_name .. '.' ..) ..))",
   "(member_declaration .. (property_declaration .. (member_name .. '.' ..) ..))",
   "(member_declaration .. (event_declaration .. (member_name .. '.' ..) ..))",
+  "(member_declaration .. (indexer_declaration .. '.' ..))",
 ]
 message = "declare the access modifier of this element"
 '''

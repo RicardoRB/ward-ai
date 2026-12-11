@@ -21,3 +21,12 @@ public class Client
     public string AccessToken { get; set; }
     public string ClientSecret { get; set; }
 }
+
+public class KeyNames
+{
+    private const string UserAccessToken = "user_token";
+    public void Fill(Client client)
+    {
+        client.AccessToken = "access_token";
+    }
+}

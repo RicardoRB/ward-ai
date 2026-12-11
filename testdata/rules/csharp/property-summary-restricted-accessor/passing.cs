@@ -13,3 +13,9 @@ public class A
     public int Ordinary { get; private set; }
     private string text = "/// <summary>Gets or sets x.</summary> public int Fake { get; private set; }";
 }
+
+public class GetOnlyWards
+{
+    /// <summary>Gets or sets the queue name.</summary>
+    public string Queue { get; }
+}

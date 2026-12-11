@@ -15,3 +15,11 @@ public class A
     public int Ordinary(int a, int b) { return a + b; }
     private string text = "/// <param name=\"a\">Same.</param>";
 }
+
+public class ReferenceWards
+{
+    /// <summary>Loads.</summary>
+    /// <param name="first">The <see cref="System.Reflection.Assembly"/> to read.</param>
+    /// <param name="second">The <see cref="System.Type"/> to read.</param>
+    public void Load(object first, object second) { }
+}

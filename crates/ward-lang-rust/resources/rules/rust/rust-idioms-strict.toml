@@ -111,7 +111,7 @@ language = "rust"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = ["strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["typePathSegment"]
@@ -168,6 +168,7 @@ shape = [
 ]
 not-shape = [
   "(item .. (outerAttribute '#' '[' (attr #cfg (delimTokenTree '(' #test ')')) ']') ..)",
+  "(item .. (outerAttribute '#' '[' (attr #cfg (delimTokenTree '(' #all (delimTokenTree '(' .. (tokenTree .. #test ..) .. ')') ')')) ']') ..)",
 ]
 message = "the module is written inside its parent file; put it in a file of its own (test modules are exempt)"
 '''
@@ -199,7 +200,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["statements"]
 shape = [
-  "(statements .. (| (letStatement ..) (expressionStatement ..)) .. (item ..) ..)",
+  "(statements .. (| (letStatement ..) (expressionStatement ..)) .. (item .. visItem ..) ..)",
 ]
 message = "an item is declared after statements in the block; put items at the top of the block"
 '''

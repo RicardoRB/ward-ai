@@ -26,6 +26,18 @@ impl Element {
         text_of(&self.content)
     }
 
+    /// The attributes of every element inside this one, in source order.
+    pub(super) fn nested_attributes(&self) -> Vec<&(String, String)> {
+        let mut found = Vec::new();
+        for part in &self.content {
+            if let Content::Element(element) = part {
+                found.extend(element.attributes.iter());
+                found.extend(element.nested_attributes());
+            }
+        }
+        found
+    }
+
     /// Whether the element holds text other than blanks, or another element.
     pub(super) fn has_content(&self) -> bool {
         self.content.iter().any(|part| match part {

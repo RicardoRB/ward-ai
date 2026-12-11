@@ -10,6 +10,7 @@ ward:csharp/access-modifier-declared | eshop/src/Catalog.API/Infrastructure/Enti
 ward:csharp/access-modifier-declared | eshop/src/Catalog.API/Infrastructure/Migrations/20231018163051_RemoveHiLoAndIndexCatalogName.Designer.cs:14 | tp | the declaration has no access modifier of its own
 ward:csharp/access-modifier-declared | eshop/src/Catalog.API/Infrastructure/Migrations/CatalogContextModelSnapshot.cs:14 | tp | the declaration has no access modifier of its own
 ward:csharp/access-modifier-declared | eshop/src/ClientApp/Services/Basket/Protos/BasketGrpc.cs:59 | tp | the declaration has no access modifier of its own
+ward:csharp/access-modifier-declared | eshop/src/ClientApp/Services/Basket/Protos/BasketGrpc.cs:67 | tp | the static readonly field has no access modifier of its own
 ward:csharp/access-modifier-declared | eshop/src/Ordering.Infrastructure/EntityConfigurations/CardTypeEntityTypeConfiguration.cs:3 | tp | the declaration has no access modifier of its own
 ward:csharp/access-modifier-declared | eshop/src/Ordering.Infrastructure/EntityConfigurations/ClientRequestEntityTypeConfiguration.cs:3 | tp | the declaration has no access modifier of its own
 ward:csharp/access-modifier-declared | eshop/src/Ordering.Infrastructure/EntityConfigurations/OrderEntityTypeConfiguration.cs:3 | tp | the declaration has no access modifier of its own
@@ -25,7 +26,6 @@ ward:csharp/access-modifier-declared | newtonsoft-json/Src/Newtonsoft.Json.Tests
 ward:csharp/access-modifier-declared | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1719.cs:87 | tp | the declaration has no access modifier of its own
 ward:csharp/access-modifier-declared | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1719.cs:95 | tp | the declaration has no access modifier of its own
 ward:csharp/access-modifier-declared | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/DynamicConcreteTests.cs:155 | tp | the declaration has no access modifier of its own
-ward:csharp/access-modifier-declared | newtonsoft-json/Src/Newtonsoft.Json/Linq/JContainer.cs:1084 | tp | the declaration has no access modifier of its own
 ward:csharp/accessible-field-name-pascal-case | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/XmlNodeConverterTest.cs:3103 | tp | an accessible field is named with a lowercase first letter
 ward:csharp/accessible-field-name-pascal-case | newtonsoft-json/Src/Newtonsoft.Json.Tests/Schema/JsonSchemaGeneratorTests.cs:664 | tp | an accessible field is named with a lowercase first letter
 ward:csharp/accessible-field-name-pascal-case | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/WebApiIntegrationTests.cs:129 | tp | an accessible field is named with a lowercase first letter
@@ -112,25 +112,24 @@ ward:csharp/block-header-comment | newtonsoft-json/Src/Newtonsoft.Json/Utilities
 ward:csharp/block-header-comment | newtonsoft-json/Src/Newtonsoft.Json/Utilities/EnumUtils.cs:329 | tp | a comment trails the header of a block on the same line
 ward:csharp/braces-required | eshop/src/ClientApp/Services/Basket/Protos/Basket.cs:288 | tp | an embedded statement without braces
 ward:csharp/braces-required | eshop/src/Identity.API/Quickstart/Consent/ConsentController.cs:88 | tp | the body of the statement is not wrapped in braces
+ward:csharp/braces-required | eshop/src/Identity.API/Services/ProfileService.cs:20 | tp | the if body is a bare throw statement without braces
 ward:csharp/braces-required | eshop/src/Identity.API/Services/ProfileService.cs:77 | tp | the body of the statement is not wrapped in braces
+ward:csharp/braces-required | eshop/src/Identity.API/Services/ProfileService.cs:89 | tp | the if body is a bare claims.Add call without braces
 ward:csharp/braces-required | eshop/src/Identity.API/Services/ProfileService.cs:92 | tp | the body of the statement is not wrapped in braces
 ward:csharp/braces-required | eshop/src/Ordering.API/Application/Queries/OrderQueries.cs:13 | tp | the body of the statement is not wrapped in braces
 ward:csharp/braces-required | eshop/src/Ordering.Domain/SeedWork/Entity.cs:49 | tp | the body of the statement is not wrapped in braces
 ward:csharp/braces-required | eshop/src/Ordering.Infrastructure/MediatorExtension.cs:19 | tp | the body of the statement is not wrapped in braces
-ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonReaderTests.cs:1461 | tp | the body of the statement is not wrapped in braces
-ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonReaderTests.cs:1470 | tp | the body of the statement is not wrapped in braces
-ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/XmlNodeConverterTest.cs:3432 | tp | the body of the statement is not wrapped in braces
-ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Linq/WriteToJsonFile.cs:58 | tp | the body of the statement is not wrapped in braces
-ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:5475 | tp | the body of the using statement is another using statement without braces
+ward:csharp/braces-required | eshop/src/Ordering.Infrastructure/OrderingContext.cs:66 | tp | the if body is a bare return null on the same line, without braces
 ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:1220 | tp | the body of the statement is not wrapped in braces
 ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:1351 | tp | the body of the statement is not wrapped in braces
 ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:1843 | tp | the body of the statement is not wrapped in braces
 ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:1881 | tp | the body of the statement is not wrapped in braces
 ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:1911 | tp | the body of the statement is not wrapped in braces
 ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:221 | tp | the body of the statement is not wrapped in braces
-ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2314 | tp | the body of the statement is not wrapped in braces
-ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2432 | tp | the body of the statement is not wrapped in braces
+ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2215 | tp | the foreach body is one assignment statement without braces
+ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2587 | tp | the foreach body is one assignment statement without braces
 ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2913 | tp | the body of the statement is not wrapped in braces
+ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:813 | tp | the foreach body is one yield return statement without braces
 ward:csharp/braces-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:91 | tp | an embedded statement without braces
 ward:csharp/cleartext-transport | eshop/src/WebApp/Extensions/Extensions.cs:82 | tp | the setting turns off the secure transport
 ward:csharp/cleartext-transport | eshop/src/WebhookClient/Extensions/Extensions.cs:58 | tp | the setting turns off the secure transport
@@ -210,7 +209,7 @@ ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/LinqT
 ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/LinqToJsonTest.cs:794 | fp | the address is sample or test data of the test project and no connection is opened to it
 ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/LinqToJsonTest.cs:801 | fp | the address is sample or test data of the test project and no connection is opened to it
 ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/LinqToJsonTest.cs:888 | fp | the address is sample or test data of the test project and no connection is opened to it
-ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2422 | fp | the address is sample or test data of the test project and no connection is opened to it
+ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2422 | fp | the literal is an XML namespace identifier passed to XName.Get, not an address that is connected to
 ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:3299 | fp | the address is sample or test data of the test project and no connection is opened to it
 ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:3301 | fp | the address is sample or test data of the test project and no connection is opened to it
 ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:3307 | fp | the address is sample or test data of the test project and no connection is opened to it
@@ -225,7 +224,7 @@ ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serializat
 ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1273 | fp | the address is sample or test data of the test project and no connection is opened to it
 ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1274 | fp | the address is sample or test data of the test project and no connection is opened to it
 ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1332 | fp | the address is sample or test data of the test project and no connection is opened to it
-ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/SqlTypesDataSet.Designer.cs:206 | fp | the address is sample or test data of the test project and no connection is opened to it
+ward:csharp/cleartext-url | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/SqlTypesDataSet.Designer.cs:206 | fp | the literal is an XML schema namespace identifier in generated code, not an address that is connected to
 ward:csharp/constant-on-left-of-comparison | eshop/tests/ClientApp.UnitTests/Mocks/MockSettingsService.cs:183 | tp | a constant on the left of a comparison
 ward:csharp/constant-on-left-of-comparison | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeParser.cs:107 | tp | the constant is written on the left of the comparison
 ward:csharp/constant-on-left-of-comparison | newtonsoft-json/Src/Newtonsoft.Json/Utilities/DateTimeParser.cs:110 | tp | the constant is written on the left of the comparison
@@ -246,9 +245,6 @@ ward:csharp/constructor-summary-standard-text | newtonsoft-json/Src/Newtonsoft.J
 ward:csharp/constructor-summary-standard-text | newtonsoft-json/Src/Newtonsoft.Json.Tests/FileSystemEntityModel.Designer.cs:48 | tp | the constructor summary does not start with the standard words
 ward:csharp/constructor-summary-standard-text | newtonsoft-json/Src/Newtonsoft.Json.Tests/FileSystemEntityModel.Designer.cs:56 | tp | the constructor summary does not start with the standard words
 ward:csharp/constructor-summary-standard-text | newtonsoft-json/Src/Newtonsoft.Json/Utilities/NullableAttributes.cs:38 | tp | the constructor summary does not start with the standard words
-ward:csharp/copied-parameter-documentation | newtonsoft-json/Src/Newtonsoft.Json/Serialization/DefaultSerializationBinder.cs:184 | tp | two documentation elements of the member hold the same text
-ward:csharp/copied-parameter-documentation | newtonsoft-json/Src/Newtonsoft.Json/Serialization/DefaultSerializationBinder.cs:197 | tp | two documentation elements of the member hold the same text
-ward:csharp/copied-parameter-documentation | newtonsoft-json/Src/Newtonsoft.Json/Serialization/ISerializationBinder.cs:45 | tp | two documentation elements of the member hold the same text
 ward:csharp/declaration-modifier-order | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/ConditionalPropertiesTests.cs:63 | tp | the modifiers are not in the order access, static, then the others
 ward:csharp/declaration-modifier-order | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/PerformanceTests.cs:70 | tp | the modifiers are not in the order access, static, then the others
 ward:csharp/declaration-modifier-order | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1307.cs:58 | tp | the modifiers are not in the order access, static, then the others
@@ -279,7 +275,7 @@ ward:csharp/documentation-text-not-empty | newtonsoft-json/Src/Newtonsoft.Json.T
 ward:csharp/documentation-text-not-empty | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Events/Event.cs:42 | tp | a documentation element holds no text
 ward:csharp/documentation-text-not-empty | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Events/EventType.cs:28 | tp | a documentation element holds no text
 ward:csharp/documentation-text-period-end | eshop/src/Catalog.API/Model/CatalogItem.cs:42 | tp | the documentation text does not end with a period
-ward:csharp/documentation-text-period-end | eshop/src/Catalog.API/Model/CatalogItem.cs:81 | tp | the documentation text does not end with a period
+ward:csharp/documentation-text-period-end | eshop/src/Catalog.API/Model/CatalogItem.cs:81 | tp | the summary opens with a full sentence but its nested returns text ends without a period
 ward:csharp/documentation-text-period-end | eshop/src/ClientApp/Services/Basket/Protos/BasketGrpc.cs:89 | tp | the documentation text does not end with a period
 ward:csharp/documentation-text-period-end | eshop/src/ClientApp/Services/Basket/Protos/BasketGrpc.cs:92 | tp | the documentation text does not end with a period
 ward:csharp/documentation-text-period-end | eshop/src/Identity.API/Quickstart/Account/AccountController.cs:36 | tp | the documentation text does not end with a period
@@ -289,7 +285,7 @@ ward:csharp/documentation-text-period-end | eshop/src/Identity.API/Quickstart/Gr
 ward:csharp/documentation-text-period-end | eshop/src/Identity.API/Quickstart/Grants/GrantsController.cs:6 | tp | the documentation text does not end with a period
 ward:csharp/documentation-text-period-end | eshop/src/Ordering.API/Application/Commands/CancelOrderCommandHandler.cs:13 | tp | the documentation text does not end with a period
 ward:csharp/documentation-text-period-end | eshop/src/Ordering.API/Application/Commands/IdentifiedCommandHandler.cs:27 | tp | the documentation text does not end with a period
-ward:csharp/documentation-text-period-end | eshop/src/Ordering.API/Application/Commands/IdentifiedCommandHandler.cs:3 | tp | the documentation text does not end with a period
+ward:csharp/documentation-text-period-end | eshop/src/Ordering.API/Application/Commands/IdentifiedCommandHandler.cs:3 | tp | the summary ends with a period; the typeparam descriptions below it end without one
 ward:csharp/documentation-text-period-end | eshop/src/Ordering.API/Application/Commands/ShipOrderCommandHandler.cs:13 | tp | the documentation text does not end with a period
 ward:csharp/documentation-text-period-end | eshop/src/Ordering.Domain/Events/OrderStatusChangedToPaidDomainEvent.cs:3 | tp | the documentation text does not end with a period
 ward:csharp/documentation-text-period-end | eshop/src/Ordering.Domain/Events/OrderStatusChangedToStockConfirmedDomainEvent.cs:3 | tp | the documentation text does not end with a period
@@ -505,7 +501,7 @@ ward:csharp/general-exception-catch | eshop/src/EventBusRabbitMQ/RabbitMQEventBu
 ward:csharp/general-exception-catch | eshop/src/Ordering.API/Apis/OrdersApi.cs:87 | tp | the handler catches the general exception type and does not rethrow
 ward:csharp/general-exception-catch | eshop/src/Ordering.API/Application/Commands/IdentifiedCommandHandler.cs:99 | tp | the handler catches the general exception type and does not rethrow
 ward:csharp/general-exception-catch | eshop/src/Ordering.API/Application/IntegrationEvents/OrderingIntegrationEventService.cs:27 | tp | the handler catches the general exception type and does not rethrow
-ward:csharp/general-exception-catch | eshop/src/Ordering.API/Extensions/LinqSelectExtensions.cs:14 | tp | the handler catches the general exception type and does not rethrow
+ward:csharp/general-exception-catch | eshop/src/Ordering.API/Extensions/LinqSelectExtensions.cs:14 | tp | catches the general exception type and does not rethrow, but stores it in the returned result object rather than losing it
 ward:csharp/general-exception-catch | eshop/src/WebApp/Components/Chatbot/ChatState.cs:84 | tp | the handler catches the general exception type and does not rethrow
 ward:csharp/general-exception-catch | eshop/src/WebhookClient/Services/HooksRepository.cs:20 | tp | a catch of the general exception type that does not rethrow
 ward:csharp/general-exception-catch | eshop/src/Webhooks.API/Services/GrantUrlTesterService.cs:29 | tp | the handler catches the general exception type and does not rethrow
@@ -516,11 +512,9 @@ ward:csharp/general-exception-catch | newtonsoft-json/Src/Newtonsoft.Json.Tests/
 ward:csharp/general-exception-catch | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ConvertUtils.cs:413 | tp | the handler catches the general exception type and does not rethrow
 ward:csharp/general-exception-catch | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ConvertUtils.cs:668 | tp | the handler catches the general exception type and does not rethrow
 ward:csharp/general-exception-catch | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ExpressionReflectionDelegateFactory.cs:219 | tp | a catch of the general exception type that does not rethrow
-ward:csharp/hard-coded-secret | eshop/src/ClientApp/Services/Settings/SettingsService.cs:11 | tp | a secret value is written as a literal in the code
 ward:csharp/hard-coded-secret | eshop/src/ClientApp/Services/Settings/SettingsService.cs:15 | tp | a secret value is written as a literal in the code
 ward:csharp/hard-coded-secret | eshop/src/WebApp/Extensions/Extensions.cs:78 | tp | a secret value is written as a literal in the code
 ward:csharp/hard-coded-secret | eshop/src/WebhookClient/Extensions/Extensions.cs:54 | tp | a secret value is written as a literal in the code
-ward:csharp/hard-coded-secret | eshop/tests/ClientApp.UnitTests/Mocks/MockSettingsService.cs:7 | tp | a secret value is written as a literal in the code
 ward:csharp/identifier-underscore | eshop/tests/Ordering.UnitTests/Application/IdentifiedCommandHandlerTest.cs:18 | tp | a test method name with underscores
 ward:csharp/identifier-underscore | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonReaderAsyncTests.cs:1298 | tp | a public member name contains an underscore
 ward:csharp/identifier-underscore | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/StringEnumConverterTests.cs:228 | tp | a public member name contains an underscore
@@ -630,17 +624,17 @@ ward:csharp/method-complexity | newtonsoft-json/Src/Newtonsoft.Json/Serializatio
 ward:csharp/method-complexity | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalReader.cs:859 | tp | the method has more branches than the limit allows
 ward:csharp/method-complexity | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonSerializerInternalWriter.cs:306 | tp | the method has more branches than the limit allows
 ward:csharp/method-complexity | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ExpressionReflectionDelegateFactory.cs:94 | tp | the method has more branches than the limit allows
-ward:csharp/method-complexity | newtonsoft-json/Src/Newtonsoft.Json/Utilities/StringUtils.cs:218 | tp | the message of the finding gives a count above the limit of the rule
-ward:csharp/missing-frame-protection | eshop/src/Basket.API/Program.cs:1 | tp | the startup code never sets a frame-blocking header
-ward:csharp/missing-frame-protection | eshop/src/Catalog.API/Program.cs:1 | tp | the startup code never sets a frame-blocking header
-ward:csharp/missing-frame-protection | eshop/src/Identity.API/Program.cs:1 | tp | the startup code never sets a frame-blocking header
-ward:csharp/missing-frame-protection | eshop/src/OrderProcessor/Program.cs:1 | tp | the startup code never sets a frame-blocking header
-ward:csharp/missing-frame-protection | eshop/src/Ordering.API/Program.cs:1 | tp | the startup code never sets a frame-blocking header
-ward:csharp/missing-frame-protection | eshop/src/PaymentProcessor/Program.cs:1 | tp | the startup code never sets a frame-blocking header
+ward:csharp/method-complexity | newtonsoft-json/Src/Newtonsoft.Json/Utilities/StringUtils.cs:218 | tp | ToSeparatedCase has a loop, nested ifs and switch labels (about 12 decision points, limit 10)
+ward:csharp/missing-frame-protection | eshop/src/Basket.API/Program.cs:1 | fp | gRPC-only service with health endpoints; serves no HTML page that could be framed
+ward:csharp/missing-frame-protection | eshop/src/Catalog.API/Program.cs:1 | fp | JSON catalog API; the only UI (Scalar reference) is mapped in development only, no page to frame in production
+ward:csharp/missing-frame-protection | eshop/src/Identity.API/Program.cs:1 | fp | every UI controller carries SecurityHeaders, which sets X-Frame-Options and a frame-ancestors policy in another file
+ward:csharp/missing-frame-protection | eshop/src/OrderProcessor/Program.cs:1 | fp | background worker with only health endpoints; serves no HTML page that could be framed
+ward:csharp/missing-frame-protection | eshop/src/Ordering.API/Program.cs:1 | fp | JSON API; the only UI (Scalar reference) is development only, no page to frame in production
+ward:csharp/missing-frame-protection | eshop/src/PaymentProcessor/Program.cs:1 | fp | background worker with only health endpoints; serves no HTML page that could be framed
 ward:csharp/missing-frame-protection | eshop/src/WebApp/Program.cs:1 | tp | the startup code never sets a frame-blocking header
 ward:csharp/missing-frame-protection | eshop/src/WebhookClient/Program.cs:1 | tp | the startup code never sets a frame-blocking header
-ward:csharp/missing-frame-protection | eshop/src/Webhooks.API/Program.cs:1 | tp | the startup code never sets a frame-blocking header
-ward:csharp/missing-frame-protection | eshop/tests/Application.UnitTests/WebhookClientTests.cs:1 | tp | the startup code never sets a frame-blocking header
+ward:csharp/missing-frame-protection | eshop/src/Webhooks.API/Program.cs:1 | fp | JSON API; the only UI (Scalar reference) is development only, no page to frame in production
+ward:csharp/missing-frame-protection | eshop/tests/Application.UnitTests/WebhookClientTests.cs:1 | fp | in-memory test server inside a unit test, not application startup code
 ward:csharp/multiline-trailing-comma | eshop/src/Identity.API/Configuration/Config.cs:119 | tp | the last element of a multi-line list has no trailing comma
 ward:csharp/multiline-trailing-comma | eshop/src/Identity.API/Quickstart/Consent/ConsentController.cs:245 | tp | the last element of a multi-line list has no trailing comma
 ward:csharp/multiline-trailing-comma | eshop/src/Ordering.Infrastructure/Migrations/20230925222426_Initial.cs:44 | tp | the last element of a multi-line list has no trailing comma
@@ -706,7 +700,6 @@ ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/C
 ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/ReflectionObject.cs:26 | tp | a file that declares more than one class
 ward:csharp/one-class-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/StringReference.cs:26 | tp | the file declares more than one type
 ward:csharp/one-namespace-per-file | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:31 | tp | a file that declares three namespaces
-ward:csharp/parameter-documentation-order | eshop/src/Ordering.API/Application/IntegrationEvents/EventHandling/GracePeriodConfirmedIntegrationEventHandler.cs:7 | tp | the param elements do not follow the parameter list
 ward:csharp/parameter-documentation-order | newtonsoft-json/Src/Newtonsoft.Json/JsonConvert.cs:605 | tp | the param elements do not follow the parameter list
 ward:csharp/parameter-documentation-order | newtonsoft-json/Src/Newtonsoft.Json/JsonConvert.cs:647 | tp | the param elements do not follow the parameter list
 ward:csharp/parameter-documentation-order | newtonsoft-json/Src/Newtonsoft.Json/Linq/JObject.cs:565 | tp | the param elements do not follow the parameter list
@@ -714,7 +707,6 @@ ward:csharp/parameter-documentation-order | newtonsoft-json/Src/Newtonsoft.Json/
 ward:csharp/parameter-documentation-required | eshop/src/Ordering.API/Application/Commands/SetAwaitingValidationOrderStatusCommandHandler.cs:13 | tp | a parameter has no param element
 ward:csharp/parameter-documentation-required | eshop/src/Ordering.API/Application/Commands/SetStockConfirmedOrderStatusCommandHandler.cs:13 | tp | a parameter has no param element
 ward:csharp/parameter-documentation-required | eshop/src/Ordering.API/Application/Commands/ShipOrderCommandHandler.cs:13 | tp | a parameter has no param element
-ward:csharp/parameter-documentation-required | eshop/src/Ordering.API/Application/IntegrationEvents/EventHandling/GracePeriodConfirmedIntegrationEventHandler.cs:7 | tp | a parameter has no param element
 ward:csharp/parameter-documentation-required | newtonsoft-json/Src/Newtonsoft.Json/Linq/JEnumerable.cs:78 | tp | a parameter has no param element
 ward:csharp/parameter-documentation-required | newtonsoft-json/Src/Newtonsoft.Json/Linq/JObject.cs:357 | tp | a parameter has no param element
 ward:csharp/parameter-documentation-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:1066 | tp | a parameter has no param element
@@ -725,6 +717,7 @@ ward:csharp/parameter-documentation-required | newtonsoft-json/Src/Newtonsoft.Js
 ward:csharp/parameter-documentation-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2339 | tp | a parameter has no param element
 ward:csharp/parameter-documentation-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2352 | tp | a parameter has no param element
 ward:csharp/parameter-documentation-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2364 | tp | a parameter has no param element
+ward:csharp/parameter-documentation-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2419 | tp | the documentation has a summary but no param element for source or selector
 ward:csharp/parameter-documentation-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2444 | tp | a parameter has no param element
 ward:csharp/parameter-documentation-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2525 | tp | a parameter has no param element
 ward:csharp/parameter-documentation-required | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2967 | tp | a parameter has no param element
@@ -826,12 +819,6 @@ ward:csharp/property-summary-accessors | newtonsoft-json/Src/Newtonsoft.Json/Ser
 ward:csharp/property-summary-accessors | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonContract.cs:148 | tp | the property summary does not start with the words that match its accessors
 ward:csharp/property-summary-accessors | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonContract.cs:182 | tp | the property summary does not start with the words that match its accessors
 ward:csharp/property-summary-accessors | newtonsoft-json/Src/Newtonsoft.Json/Serialization/NamingStrategy.cs:39 | tp | the property summary does not start with the words that match its accessors
-ward:csharp/property-summary-restricted-accessor | newtonsoft-json/Src/Newtonsoft.Json/Bson/BsonObjectId.cs:39 | tp | the summary names an accessor that callers cannot use
-ward:csharp/property-summary-restricted-accessor | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonContract.cs:148 | tp | the summary names an accessor that callers cannot use
-ward:csharp/property-summary-restricted-accessor | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonContract.cs:165 | tp | the summary names an accessor that callers cannot use
-ward:csharp/property-summary-restricted-accessor | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonContract.cs:182 | tp | the summary names an accessor that callers cannot use
-ward:csharp/property-summary-restricted-accessor | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonContract.cs:199 | tp | the summary names an accessor that callers cannot use
-ward:csharp/property-summary-restricted-accessor | newtonsoft-json/Src/Newtonsoft.Json/Serialization/JsonContract.cs:216 | tp | the summary names an accessor that callers cannot use
 ward:csharp/readonly-field-name-pascal-case | newtonsoft-json/Src/Newtonsoft.Json.Tests/JsonTextWriterTest.cs:1751 | tp | a non-private read-only field is named with a lowercase first letter
 ward:csharp/readonly-field-name-pascal-case | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/GeometricForms/Shape.cs:119 | tp | a non-private read-only field is named with a lowercase first letter
 ward:csharp/readonly-field-name-pascal-case | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/GeometricForms/Shape.cs:141 | tp | a non-private read-only field is named with a lowercase first letter
@@ -1139,46 +1126,46 @@ ward:csharp/type-parameter-name-prefix | newtonsoft-json/Src/Newtonsoft.Json/Uti
 ward:csharp/type-parameter-name-prefix | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2891 | tp | the type parameter name does not start with T
 ward:csharp/type-parameter-name-prefix | newtonsoft-json/Src/Newtonsoft.Json/Utilities/LinqBridge.cs:2921 | tp | the type parameter name does not start with T
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Benchmarks/DeserializeComparisonBenchmarks.cs:83 | tp | a formatter created or a TypeNameHandling that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Benchmarks/SerializeComparisonBenchmarks.cs:108 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Benchmarks/SerializeComparisonBenchmarks.cs:108 | fp | the BinaryFormatter only serializes here, nothing is deserialized
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonReaderTests.cs:1457 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Bson/BsonReaderTests.cs:1620 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DiscriminatedUnionConverterTests.cs:296 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/DemoTests.cs:357 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Converters/DiscriminatedUnionConverterTests.cs:296 | fp | TypeNameHandling is set on serialize settings only; the later deserialize call uses default settings
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/DemoTests.cs:357 | fp | TypeNameHandling is set on serialize settings only
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/DemoTests.cs:435 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/DeserializeMetadataPropertyHandling.cs:59 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/SerializeSerializationBinder.cs:104 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/SerializeSerializationBinder.cs:91 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/SerializeTypeNameHandling.cs:101 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/SerializeSerializationBinder.cs:104 | fp | deserialization is limited by a binder that resolves only a fixed list of known types
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/SerializeSerializationBinder.cs:91 | fp | serialize settings only, and the binder allows only known types
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/SerializeTypeNameHandling.cs:101 | fp | serialize settings only
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/SerializeTypeNameHandling.cs:119 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/SerializeTypeNameHandling.cs:80 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/ExceptionTests.cs:116 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue0198.cs:111 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Documentation/Samples/Serializer/SerializeTypeNameHandling.cs:80 | fp | serialize settings only
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/ExceptionTests.cs:116 | fp | the BinaryFormatter only serializes here, nothing is deserialized
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue0198.cs:111 | fp | serialize settings only; the deserialize settings are the separate row at line 117
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue0198.cs:117 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue0198.cs:84 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue0198.cs:84 | fp | serialize settings only; the deserialize settings are the separate row at line 90
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue0198.cs:90 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1351.cs:117 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1351.cs:161 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue1752.cs:56 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue2735.cs:159 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenReaderTest.cs:445 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Issues/Issue2735.cs:159 | fp | SerializeSettings is used only to serialize; the deserialize settings use TypeNameHandling.None
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenReaderTest.cs:445 | fp | serialize settings only; the reader side is the separate row at line 451
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Linq/JTokenReaderTest.cs:451 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/DynamicTests.cs:119 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/DynamicTests.cs:119 | fp | serialize settings only; the deserialize settings are the separate row at line 141
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/DynamicTests.cs:141 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/ExtensionDataTests.cs:1044 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/ExtensionDataTests.cs:1077 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/ExtensionDataTests.cs:782 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/ExtensionDataTests.cs:810 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/ExtensionDataTests.cs:839 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:1696 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/ExtensionDataTests.cs:839 | fp | serialize settings only; the later deserialize call uses default settings
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:1696 | fp | serialize settings only; the deserialize settings are the separate row at line 1774
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:1774 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerCollectionsTests.cs:2084 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:1090 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:1210 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:1335 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:4085 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:1090 | fp | a property getter/setter test of JsonSerializer, no data is deserialized
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:1210 | fp | a property getter/setter test of JsonSerializerSettings, no data is deserialized
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:1335 | fp | a property getter/setter test of the serializer proxy, no data is deserialized
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:4085 | fp | the match is inside a commented-out line
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:4906 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:5471 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:7449 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs:7449 | fp | the match is inside a commented-out line
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/MetadataPropertyHandlingTests.cs:127 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/MetadataPropertyHandlingTests.cs:238 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/MetadataPropertyHandlingTests.cs:373 | tp | the code configures a deserializer that builds the types the data names
@@ -1190,57 +1177,57 @@ ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Test
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/PreserveReferencesHandlingTests.cs:1049 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/SerializationErrorHandlingTests.cs:62 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/SerializationErrorHandlingTests.cs:82 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:759 | tp | a formatter created or a TypeNameHandling that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:759 | fp | serialize settings only, nothing is deserialized
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TraceWriterTests.cs:853 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1028 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1088 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1088 | fp | serialize settings only; the deserialize settings are the separate row at line 1120
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1120 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1173 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1173 | fp | this serializer instance only writes; the reading instance is the separate row at line 1213
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1213 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1281 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1281 | fp | serialize settings only; the deserialize settings are the separate row at line 1322
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1322 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1345 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1345 | fp | serialize settings only, nothing is deserialized
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1425 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1515 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:1515 | fp | serialize settings only, nothing is deserialized
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:167 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:197 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2010 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2039 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2074 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2152 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2152 | fp | serialize settings only; the deserialize settings are the separate row at line 2159
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2159 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2189 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:219 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2232 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2255 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2278 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2278 | fp | serialize settings only, nothing is deserialized
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2298 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:237 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2412 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:2472 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:254 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:254 | fp | serialize settings only; the deserialize settings are the separate row at line 266
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:266 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:309 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:348 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:374 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:309 | fp | serialize settings only, nothing is deserialized with them
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:348 | fp | serialize settings only, nothing is deserialized with them
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:374 | fp | serialize settings only, nothing is deserialized with them
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:416 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:444 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:461 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:478 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:505 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:539 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:444 | fp | serialize settings only, nothing is deserialized with them
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:461 | fp | serialize settings only, nothing is deserialized with them
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:478 | fp | serialize settings only, nothing is deserialized with them
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:505 | fp | serialize settings only; the later deserialize call uses default settings
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:539 | fp | serialize settings only; the deserialize settings are the separate row at line 564
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:564 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:584 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:616 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:616 | fp | serialize settings only; the deserialize settings are the separate row at line 675
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:675 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:714 | tp | the code configures a deserializer that builds the types the data names
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:760 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:79 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:79 | fp | serialize settings only; the later deserialize call uses separate settings
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:809 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:839 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:839 | fp | serialize settings only, nothing is deserialized with them
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:862 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:951 | tp | the code configures a deserializer that builds the types the data names
-ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:994 | tp | the code configures a deserializer that builds the types the data names
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:951 | fp | the custom binder resolves every name to one fixed type, so the data cannot choose the type
+ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/Serialization/TypeNameHandlingTests.cs:994 | fp | serialize settings only, nothing is deserialized with them
 ward:csharp/untrusted-deserialization | newtonsoft-json/Src/Newtonsoft.Json.Tests/TestObjects/Item.cs:38 | tp | a formatter created or a TypeNameHandling that builds the types the data names
 ward:csharp/using-alias-alphabetical | eshop/src/WebApp/Services/BasketService.cs:3 | tp | the alias using directives are not ordered by alias
 ward:csharp/using-namespace-alphabetical | eshop/src/eShop.ServiceDefaults/HttpClientExtensions.cs:5 | tp | the using directives are not in alphabetical order

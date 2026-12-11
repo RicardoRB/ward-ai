@@ -16,3 +16,11 @@ public class A
     public void Ordinary(int a) { }
     private string text = "/// <param name=\"zzz\">x</param>";
 }
+
+public class VerbatimOrderWards
+{
+    /// <summary>Raises.</summary>
+    /// <param name="event">The event name.</param>
+    /// <param name="count">How many times.</param>
+    public void Raise(string @event, int count) { }
+}

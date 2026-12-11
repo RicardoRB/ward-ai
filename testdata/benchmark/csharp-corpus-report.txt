@@ -6,8 +6,8 @@
 # Regenerate: ./mvnw -pl ward-cli -am -Dtest=CSharpCorpusSmokeTest -Dward.corpus.csharp=<dir> -Djacoco.skip=true -Dward.benchmark.write=true -Dsurefire.failIfNoSpecifiedTests=false test
 newtonsoft-json | files 944 | not analysed 0
 eshop | files 547 | not analysed 0
-rules 154 | not run (need type facts) 0 | findings 27473
-ward:csharp/access-modifier-declared | findings 84
+rules 154 | not run (need type facts) 0 | findings 27417
+ward:csharp/access-modifier-declared | findings 79
 ward:csharp/accessible-field-name-pascal-case | findings 135
 ward:csharp/alias-using-last | findings 4
 ward:csharp/anonymous-method-delegate | findings 9
@@ -15,7 +15,7 @@ ward:csharp/arithmetic-precedence | findings 2
 ward:csharp/attribute-list-split | findings 64
 ward:csharp/attribute-parentheses | findings 122
 ward:csharp/block-header-comment | findings 6
-ward:csharp/braces-required | findings 170
+ward:csharp/braces-required | findings 132
 ward:csharp/cdk-open-security-group | findings 0
 ward:csharp/cdk-public-bucket | findings 0
 ward:csharp/cdk-unencrypted-storage | findings 0
@@ -34,7 +34,7 @@ ward:csharp/cookie-broad-scope | findings 0
 ward:csharp/cookie-missing-http-only | findings 0
 ward:csharp/cookie-missing-same-site | findings 0
 ward:csharp/cookie-missing-secure | findings 0
-ward:csharp/copied-parameter-documentation | findings 3
+ward:csharp/copied-parameter-documentation | findings 0
 ward:csharp/csrf-protection-disabled | findings 0
 ward:csharp/debug-message-required | findings 0
 ward:csharp/declaration-modifier-order | findings 19
@@ -67,7 +67,7 @@ ward:csharp/file-scoped-namespace | findings 945
 ward:csharp/general-exception-catch | findings 39
 ward:csharp/hard-coded-credential | findings 0
 ward:csharp/hard-coded-password | findings 0
-ward:csharp/hard-coded-secret | findings 5
+ward:csharp/hard-coded-secret | findings 3
 ward:csharp/header-injection | findings 0
 ward:csharp/identifier-latin-letters | findings 0
 ward:csharp/identifier-underscore | findings 666
@@ -92,8 +92,8 @@ ward:csharp/nullable-shorthand | findings 0
 ward:csharp/one-class-per-file | findings 93
 ward:csharp/one-namespace-per-file | findings 1
 ward:csharp/parameter-documentation-name-required | findings 0
-ward:csharp/parameter-documentation-order | findings 5
-ward:csharp/parameter-documentation-required | findings 209
+ward:csharp/parameter-documentation-order | findings 4
+ward:csharp/parameter-documentation-required | findings 208
 ward:csharp/parameter-documentation-text-required | findings 11
 ward:csharp/parameter-name-camel-case | findings 6
 ward:csharp/partial-element-access | findings 16
@@ -104,7 +104,7 @@ ward:csharp/placeholder-documentation-element | findings 0
 ward:csharp/prefer-predefined-type | findings 28
 ward:csharp/property-accessor-order | findings 1
 ward:csharp/property-summary-accessors | findings 61
-ward:csharp/property-summary-restricted-accessor | findings 6
+ward:csharp/property-summary-restricted-accessor | findings 0
 ward:csharp/protected-internal-order | findings 0
 ward:csharp/readonly-field-name-pascal-case | findings 10
 ward:csharp/readonly-field-order | findings 29

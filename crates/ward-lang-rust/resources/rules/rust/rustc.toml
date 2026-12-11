@@ -165,6 +165,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "unreachable-code"
 exempt = '^#\[(allow|expect)\([^\]]*unreachable_code'
+hoisted = '^$|^(?://|/\*)[\s\S]*|^(?:#\[[^\]]*\] )*(?:pub (?:\( [^)]*\) )?)?(?:struct|enum|union|trait|impl|fn|const|static|type|mod|use|extern|macro_rules) .*'
 message = "unreachable code"
 '''
 
@@ -232,7 +233,7 @@ language = "rust"
 capability = "SCOPES"
 severity = "error"
 category = "style"
-presets = ["standard", "strict"]
+presets = []
 body = '''
 check = "unused-binding"
 message = "local variable '{value}' is never read"

@@ -9,8 +9,8 @@ Rules compared: 81. Count changed: 3. Count unchanged: 78.
 | rule | before | now | explanation |
 |---|---|---|---|
 | `ward:rust/identity-op` | 1 | 4 | the old regex only matched an expression that was a name followed by the neutral operand; the shapes also match a field chain or a literal as the other operand, such as a shift of a literal by zero, so three more are found (inferred from the two definitions, not sampled) |
-| `ward:rust/mem-forget` | 13 | 11 | two fewer: the old count came from a regex over the text of the call expression, the shape needs the path of the call; one old label (a call in an if-let at sync/tests/loom_oneshot.rs line 178) is no longer reported and the cause was not investigated |
-| `ward:rust/unsafe-code` | 1201 | 1042 | the definition did not change in substance (it reports every unsafe token), so the count is not an effect of #1032; the 0.13.0 report was recorded before later parser changes and the difference of 159 was not investigated |
+| `ward:rust/mem-forget` | 13 | 11 | the two lines now missing are the calls in test code, `tokio-util/tests/task_join_map.rs` line 636 and `tokio/src/sync/tests/loom_oneshot.rs` line 178 (the old label); the rule is exempt in test files and test modules (`test_code_is_exempt_from_the_unsafe_code_and_mem_forget_rules`), found by listing every `forget(` call of the corpus against the 11 reported lines |
+| `ward:rust/unsafe-code` | 1201 | 1042 | the definition did not change in substance; the lines of the corpus that hold the word `unsafe` outside a comment and have no finding now are 158 lines, all in test code (files under `tests/`, `tests.rs` modules and `#[cfg(test)]` modules), which the rule is exempt from; the count is the same set of lines minus the test code |
 
 ## Rules whose count is unchanged
 
