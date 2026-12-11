@@ -13,6 +13,9 @@ const METHOD: &str = "method";
 const PROPERTY: &str = "property";
 const PLAIN_DECORATORS: [&str; 2] = ["staticmethod", "classmethod"];
 const PROPERTY_DECORATORS: [&str; 3] = ["property", "cached_property", "functools.cached_property"];
+/// The `detail` of an attribute stored on an object that is not `self` or `cls`.
+const FOREIGN: &str = "foreign";
+const OWN_ROOTS: [&str; 2] = ["self", "cls"];
 // A target such as a.name has at least a base name, a dot and the name.
 const MIN_TARGET_TOKENS: usize = 3;
 
@@ -109,15 +112,27 @@ fn attributes(tree: &SyntaxNode) -> Vec<Symbol> {
 
 fn collect_attributes(node: &SyntaxNode, found: &mut Vec<Symbol>) {
     if let Some(name) = stored_attribute(node) {
-        found.push(symbol(
-            text(name).to_owned(),
-            &node.children[0],
-            "attribute",
-        ));
+        let mut attribute = symbol(text(name).to_owned(), &node.children[0], "attribute");
+        if foreign_target(&node.children[0]) {
+            attribute.detail = FOREIGN.to_owned();
+        }
+        found.push(attribute);
     }
     node.children
         .iter()
         .for_each(|child| collect_attributes(child, found));
+}
+
+/// Whether `target` is a dotted path of plain names whose root is a name other than `self` or
+/// `cls`, such as `conn.row_factory` or `g.db.row_factory`: the object may belong to a library
+/// that reads the attribute itself, and without types the root's class is unknown.
+fn foreign_target(target: &SyntaxNode) -> bool {
+    let words = tokens(target);
+    let dotted = words.len() >= MIN_TARGET_TOKENS
+        && words.iter().enumerate().all(|(at, word)| {
+            if at % 2 == 1 { text(word) == "." } else { is_identifier(text(word)) }
+        });
+    dotted && !OWN_ROOTS.contains(&text(words[0]))
 }
 
 /// The name token of `node` when it is an assignment to a `target.name`.

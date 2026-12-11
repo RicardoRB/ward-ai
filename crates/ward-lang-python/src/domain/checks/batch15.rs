@@ -77,13 +77,22 @@ impl Names {
 }
 
 /// Each call whose resolved callee and arguments `keep` accepts.
-fn calls<'t>(root: &'t SyntaxNode, unit: &SourceUnit, keep: impl Fn(&Call, &str) -> bool) -> Vec<Hit> {
+fn calls(root: &SyntaxNode, unit: &SourceUnit, keep: impl Fn(&Call, &str) -> bool) -> Vec<Hit> {
+    calls_in(root, unit, |_, call, name| keep(call, name))
+}
+
+/// Like `calls`, and `keep` also sees where the call stands.
+fn calls_in<'t>(
+    root: &'t SyntaxNode,
+    unit: &SourceUnit,
+    keep: impl Fn(&Visit<'t>, &Call, &str) -> bool,
+) -> Vec<Hit> {
     let names = Names::of(root, unit);
     of_kinds(root, &["atom_expr"])
         .into_iter()
         .filter(|v: &Visit<'t>| {
             parse_call(v.node).is_some_and(|call| {
-                names.resolve(&call.path).is_some_and(|name| !rebound(v, &call.path) && keep(&call, &name))
+                names.resolve(&call.path).is_some_and(|name| !rebound(v, &call.path) && keep(v, &call, &name))
             })
         })
         .map(|v| Hit::at(v.node.span))
@@ -188,11 +197,34 @@ pub fn pytest_warns_with_multiple_statements(root: &SyntaxNode, unit: &SourceUni
 }
 
 fn too_broad(root: &SyntaxNode, unit: &SourceUnit, callee: &str, broad: &[&str]) -> Vec<Hit> {
-    calls(root, unit, |call, name| {
+    calls_in(root, unit, |at, call, name| {
         name == callee
             && no_splat(call)
             && !keyword_named(call, &["match"])
             && call.arguments.first().is_some_and(|a| broad.contains(&a.concat().as_str()))
+            && !bound_and_inspected(at)
+    })
+}
+
+/// The call opens a `with ... as name` whose `name` a later statement of the same block reads, so
+/// the test looks at the caught exception itself instead of passing for any failure of that class.
+fn bound_and_inspected(at: &Visit) -> bool {
+    let chain = at.chain();
+    let Some(item_at) = chain.iter().rposition(|n| n.kind == "with_item").filter(|i| *i > 0) else {
+        return false;
+    };
+    let (with, item) = (chain[item_at - 1], chain[item_at]);
+    let Some(name) = item.children.iter().position(|c| is_token(c, "as")).and_then(|i| item.children.get(i + 1))
+    else {
+        return false;
+    };
+    let name = text(name);
+    chain[..item_at].iter().rev().find(|n| n.kind == "block").is_some_and(|block| {
+        let statements = body(block);
+        statements
+            .iter()
+            .position(|s| std::ptr::eq(*s, with))
+            .is_some_and(|i| statements[i + 1..].iter().any(|s| words(s).contains(&name)))
     })
 }
 

@@ -28,3 +28,5 @@ javascript express 5b74d20225ac23c72f8ccf625950b86e94f339ebea5814fc9832da6767a2f
 javascript fastify 08b47512fe93ce19e3530e129abd35f65f027426689a1f7e5edca1e27c97efb2 https://github.com/fastify/fastify/archive/refs/tags/v5.12.8.tar.gz
 java jsoup a65e10cf0392bab6d90f2c8218b6eeebadcc472d09290a4a08e215de1535c1b5 https://github.com/jhy/jsoup/archive/refs/tags/jsoup-1.24.1.tar.gz
 java spring-petclinic-microservices a9b52f9f587dcb8aff8bd475b7c8545daaff2c6a62cb4fbacc8c47f3cc6b2cde https://github.com/spring-petclinic/spring-petclinic-microservices/archive/refs/tags/v4.2.0.tar.gz
+python flask 36a6183d453925f09bc37b2a8bffdb1eb1b5f18eae384c037c179b07aac88477 https://github.com/pallets/flask/archive/refs/tags/3.1.3.tar.gz
+python httpx 0e2e1e903838c6b2bfaade93724a1c69545ac6bef98a1cfa57c9ac49bc60f15b https://github.com/encode/httpx/archive/refs/tags/0.29.0.tar.gz

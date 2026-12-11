@@ -13,3 +13,13 @@ def test_a():
 
 # pytest.raises(Exception)
 text = "pytest.raises(Exception)"
+
+
+def test_inspected():
+    with pytest.raises(OSError) as info:
+        run()
+    assert "missing" in str(info.value)
+    with pytest.raises(ValueError) as problem:
+        run()
+    text_of_problem = str(problem.value)
+    assert text_of_problem

@@ -104,14 +104,17 @@ pub fn too_many_public_methods(max: usize) -> FindBoxed {
         of_kinds(root, &["classdef"])
             .into_iter()
             .filter_map(|visit| {
+                // A property's getter and setter share one public name.
                 let count = own(visit.node, &["funcdef"], &["funcdef", "classdef"])
                     .into_iter()
-                    .filter(|m| {
+                    .filter_map(|m| {
                         METHOD_NAME
                             .captures(&text(m))
-                            .is_some_and(|name| !name.text(1).starts_with('_'))
+                            .map(|name| name.text(1).to_owned())
+                            .filter(|name| !name.starts_with('_'))
                     })
-                    .count();
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len();
                 (count > max).then(|| Hit::with(visit.node.span, count.to_string()))
             })
             .collect()

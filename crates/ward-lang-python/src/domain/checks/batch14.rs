@@ -1,7 +1,9 @@
 //! Calls resolved through the imports of a file, and the statement shapes of the assert, boolean
 //! argument, builtin shadowing and format rules.
 use super::bodies::{assigned_names, parameter_names};
-use super::helpers::{MethodSignature, bare_name, binding_targets, module_definitions, of_kinds, unwrap_any};
+use super::helpers::{
+    MethodSignature, bare_name, binding_targets, binding_value, module_definitions, of_kinds, unwrap_any,
+};
 use super::support::{FindBoxed, Hit, Pattern, java_pattern};
 use crate::domain::flow::{Aliases, import_aliases};
 use crate::domain::syntax::{identifier, is_identifier};
@@ -403,7 +405,7 @@ fn is_number_or_string(node: &SyntaxNode) -> bool {
 const BOOLEAN_FRIENDLY: &[&str] = &[
     "add", "append", "count", "discard", "extend", "get", "getattr", "hasattr", "index", "insert",
     "pop", "remove", "set", "setattr", "setdefault", "update", "bool", "int", "str", "float",
-    "isinstance", "super", "write", "print",
+    "isinstance", "super", "write", "print", "setitem",
 ];
 
 /// A call that passes `True` or `False` as a positional argument, which hides what it switches.
@@ -517,17 +519,37 @@ pub fn builtin_variable_shadowing(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<
         .collect()
 }
 
+static CLASS_FACTORY: Pattern = Pattern::new(|| {
+    java_pattern("^(?:\\w+\\.)*(?:namedtuple|NamedTuple|TypedDict|make_dataclass|new_class|type|TypeVar|NewType|ParamSpec|TypeVarTuple)\\(")
+});
+
+/// The names a function declares `global` or `nonlocal`, which its assignments bind elsewhere.
+fn declared_outside(function: &SyntaxNode) -> BTreeSet<String> {
+    super::bodies::own_scope(function, &["global_stmt", "nonlocal_stmt"])
+        .into_iter()
+        .flat_map(|declaration| declaration.children.iter().filter(|c| c.kind == "name").map(text))
+        .collect()
+}
+
 /// A name assigned directly in a function body that `pattern` does not accept. Attribute and item
-/// targets bind no name, and an attribute of a class defined inside the function is not a local.
+/// targets bind no name, a name declared `global` or `nonlocal` is not a local, an attribute of a
+/// class defined inside the function is not a local, and a class built by a factory call keeps
+/// the style of a class.
 pub fn local_variable_name(pattern: ward_analysis_engine::domain::regex::JavaRegex) -> FindBoxed {
     Box::new(move |root: &SyntaxNode, _unit: &SourceUnit| {
         of_kinds(root, &["expr_stmt"])
             .into_iter()
             .filter(|v| nearest(v, &["funcdef", "classdef", "lambdef"]).is_some_and(|(_, a)| a.kind == "funcdef"))
+            .filter(|v| !CLASS_FACTORY.is_match(&text(binding_value(v.node))))
             .flat_map(|v| {
+                let outside = nearest(&v, &["funcdef"]).map(|(_, f)| declared_outside(f)).unwrap_or_default();
                 binding_targets(v.node)
                     .into_iter()
-                    .filter_map(|target| bare_name(target).filter(|name| !pattern.is_whole_match(name)).map(|name| Hit::with(target.span, name)))
+                    .filter_map(|target| {
+                        bare_name(target)
+                            .filter(|name| !outside.contains(name) && !pattern.is_whole_match(name))
+                            .map(|name| Hit::with(target.span, name))
+                    })
                     .collect::<Vec<_>>()
             })
             .collect()

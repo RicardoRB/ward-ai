@@ -57,8 +57,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "identifier-pattern"
 kinds = ["tfpdef"]
-name = "NAME"
-pattern = "^_*[a-z][a-z0-9_]*$"
+# `_`, `type`, `match` and `case` are soft keywords: their token is not a NAME.
+name = "NAME|'_'|'type'|'match'|'case'"
+pattern = "^(_+|_*[a-z][a-z0-9_]*)$"
 message = "parameter name '{value}' must be snake_case"
 '''
 
@@ -173,7 +174,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["NUMBER"]
-inside = ["comparison>comp_op"]
+ancestor-kinds = ["comparison"]
+ancestor-shape = [
+  "(comparison .. (comp_op ..) ..)",
+]
 shape = [
   "NUMBER/^(?!(?:0|1|2)$)/",
 ]
@@ -320,7 +324,7 @@ category = "naming"
 presets = ["strict"]
 body = '''
 check = "identifier-pattern"
-kinds = ["lambdef"]
+kinds = ["vfpdef"]
 name = "NAME"
 pattern = "^_*[a-z][a-z0-9_]*$"
 message = "lambda parameter name '{value}' must be snake_case"

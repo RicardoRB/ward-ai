@@ -93,6 +93,7 @@ const CHECKS: &[(&str, Find)] = &[
         c::inconsistent_return_statements,
     ),
     ("overload-order", c::overload_order),
+    ("django-insecure-settings", c::django_insecure_settings),
     ("ungrouped-imports", c::ungrouped_imports),
     ("format-index", c::format_index),
     ("slots-conflict", c::slots_conflict),

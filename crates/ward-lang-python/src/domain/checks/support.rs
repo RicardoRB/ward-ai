@@ -1,6 +1,6 @@
 //! What every Python check shares: a place found in a tree, and the check built around a finder.
 use std::sync::LazyLock;
-use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{FlowView, RuleCheck, ScopeView, UnitViews};
 use ward_analysis_engine::domain::regex::JavaRegex;
 use ward_analysis_engine::domain::rule::RuleMatch;
@@ -44,13 +44,24 @@ pub type FindBoxed = Box<dyn Fn(&SyntaxNode, &SourceUnit) -> Vec<Hit> + Send + S
 pub struct FindCheck {
     message: String,
     find: FindBoxed,
+    certainty: Certainty,
 }
 
 impl FindCheck {
     /// A check with the message of the rule.
     #[must_use]
     pub fn new(message: String, find: FindBoxed) -> Self {
-        Self { message, find }
+        Self {
+            message,
+            find,
+            certainty: Certainty::High,
+        }
+    }
+
+    /// The same check, reporting each finding with `certainty`.
+    #[must_use]
+    pub fn with_certainty(self, certainty: Certainty) -> Self {
+        Self { certainty, ..self }
     }
 }
 
@@ -65,6 +76,7 @@ impl RuleCheck for FindCheck {
                         .replace("{value}", &hit.value)
                         .replace("{method}", &hit.value),
                 )
+                .with_certainty(self.certainty)
             })
             .collect()
     }

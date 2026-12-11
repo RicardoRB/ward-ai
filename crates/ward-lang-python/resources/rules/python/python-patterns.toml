@@ -542,6 +542,9 @@ kinds = ["funcdef"]
 shape = [
   "(funcdef 'def' NAME/^__.*__$/ ..)",
 ]
+not-shape = [
+  "(funcdef 'def' NAME/^__(?:getattr|dir)__$/ ..)",
+]
 not-inside = [
   "classdef",
   "funcdef",

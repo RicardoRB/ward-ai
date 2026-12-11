@@ -469,8 +469,6 @@ ward:python/logging-f-string | hc/integrations/github/client.py:69 | tp | an f-s
 ward:python/logging-f-string | hc/lib/s3.py:143 | tp | an f-string is the message of a logging call
 ward:python/logging-f-string | hc/lib/s3.py:95 | tp | an f-string is the message of a logging call
 ward:python/magic-number | docker/fetchstatus.py:18 | tp | a number literal compared inline
-ward:python/magic-number | hc/accounts/decorators.py:32 | tp | a number literal compared inline
-ward:python/magic-number | hc/accounts/forms.py:121 | tp | a number literal compared inline
 ward:python/magic-number | hc/accounts/forms.py:42 | tp | a number literal compared inline
 ward:python/magic-number | hc/accounts/management/commands/senddeletionscheduled.py:36 | tp | a number literal compared inline
 ward:python/magic-number | hc/accounts/views.py:841 | tp | literal 300 as the two-factor session lifetime in seconds, unnamed

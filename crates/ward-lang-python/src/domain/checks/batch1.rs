@@ -42,16 +42,28 @@ pub fn useless_else_on_loop(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
                 .children
                 .iter()
                 .any(|c| c.children.is_empty() && text(c) == "else");
-            has_else
-                && own(
-                    visit.node,
-                    &["break_stmt"],
-                    &["for_stmt", "while_stmt", "funcdef", "classdef"],
-                )
-                .is_empty()
+            has_else && !breaks_out_of(visit.node)
         })
         .map(|visit| Hit::at(visit.node.span))
         .collect()
+}
+
+/// A `break` that leaves `lp`: in its body, or in the `else` of a loop nested in that body.
+fn breaks_out_of(lp: &SyntaxNode) -> bool {
+    let body_end = lp.children.iter().position(|c| c.children.is_empty() && text(c) == "else");
+    lp.children[..body_end.unwrap_or(lp.children.len())].iter().any(breaks_through)
+}
+
+fn breaks_through(node: &SyntaxNode) -> bool {
+    match node.kind.as_str() {
+        "break_stmt" => true,
+        "funcdef" | "classdef" => false,
+        "for_stmt" | "while_stmt" => {
+            let else_at = node.children.iter().position(|c| c.children.is_empty() && text(c) == "else");
+            else_at.is_some_and(|at| node.children[at..].iter().any(breaks_through))
+        }
+        _ => node.children.iter().any(breaks_through),
+    }
 }
 
 static SELF_ASSIGNMENT: Pattern = Pattern::new(|| java_pattern("^([A-Za-z_][\\w.]*)\\s*=\\s*\\1$"));
