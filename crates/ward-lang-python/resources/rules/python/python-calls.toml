@@ -1,0 +1,295 @@
+# Python rules over calls that the imports of the file resolve: naive datetimes, blocking calls in async code, print and open, unittest assertions.
+
+[[rules]]
+id = "ward:python/call-date-today"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["datetime.date.today"]
+message = "date.today() is naive local time; use datetime.now(tz).date()"
+'''
+
+[[rules]]
+id = "ward:python/call-date-fromtimestamp"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["datetime.date.fromtimestamp"]
+message = "date.fromtimestamp() is naive local time; use datetime.fromtimestamp(ts, tz).date()"
+'''
+
+[[rules]]
+id = "ward:python/call-datetime-today"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["datetime.datetime.today"]
+message = "datetime.today() is naive; use datetime.now(tz)"
+'''
+
+[[rules]]
+id = "ward:python/call-datetime-utcnow"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["datetime.datetime.utcnow"]
+message = "datetime.utcnow() is naive and deprecated; use datetime.now(timezone.utc)"
+'''
+
+[[rules]]
+id = "ward:python/call-datetime-utcfromtimestamp"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["datetime.datetime.utcfromtimestamp"]
+message = "datetime.utcfromtimestamp() is naive and deprecated; use datetime.fromtimestamp(ts, timezone.utc)"
+'''
+
+[[rules]]
+id = "ward:python/call-datetime-fromtimestamp"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["datetime.datetime.fromtimestamp"]
+positional-below = 2
+keyword = "tz"
+exempt-chain = ["astimezone"]
+message = "datetime.fromtimestamp() without a tz argument gives a naive datetime"
+'''
+
+[[rules]]
+id = "ward:python/call-datetime-now-without-tzinfo"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["datetime.datetime.now"]
+positional-below = 1
+keyword = "tz"
+exempt-chain = ["astimezone"]
+message = "datetime.now() without a tz argument gives a naive datetime"
+'''
+
+[[rules]]
+id = "ward:python/call-datetime-without-tzinfo"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["datetime.datetime"]
+positional-below = 8
+keyword = "tzinfo"
+exempt-chain = ["astimezone"]
+message = "datetime() without tzinfo gives a naive datetime"
+'''
+
+[[rules]]
+id = "ward:python/call-datetime-strptime-without-zone"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["datetime.datetime.strptime"]
+lacks-in-argument = 1
+lacks = "%z"
+exempt-chain = ["astimezone", "replace"]
+message = "strptime() with a format that has no %z gives a naive datetime"
+'''
+
+[[rules]]
+id = "ward:python/blocking-sleep-in-async-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["time.sleep"]
+in-async = true
+message = "time.sleep() blocks the event loop; await asyncio.sleep() instead"
+'''
+
+[[rules]]
+id = "ward:python/blocking-input-in-async-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["input"]
+in-async = true
+message = "input() blocks the event loop; read it in an executor"
+'''
+
+[[rules]]
+id = "ward:python/blocking-open-call-in-async-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["open"]
+in-async = true
+message = "open() blocks the event loop; use an async file API or an executor"
+'''
+
+[[rules]]
+id = "ward:python/blocking-http-call-in-async-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["requests.get", "requests.post", "requests.put", "requests.delete", "requests.patch", "requests.head", "requests.options", "requests.request", "urllib.request.urlopen"]
+in-async = true
+message = "a blocking HTTP call stalls the event loop; use an async client"
+'''
+
+[[rules]]
+id = "ward:python/blocking-http-call-httpx-in-async-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["httpx.get", "httpx.post", "httpx.put", "httpx.delete", "httpx.patch", "httpx.head", "httpx.options", "httpx.request", "httpx.stream"]
+in-async = true
+message = "a synchronous httpx call stalls the event loop; use httpx.AsyncClient"
+'''
+
+[[rules]]
+id = "ward:python/async-zero-sleep"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["trio.sleep", "anyio.sleep"]
+first-argument = "0"
+message = "sleep(0) only yields; use the checkpoint function of the library"
+'''
+
+[[rules]]
+id = "ward:python/asyncio-dangling-task"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["asyncio.create_task", "asyncio.ensure_future"]
+as-statement = true
+message = "the task is not kept; the loop holds only a weak reference and may drop it"
+'''
+
+[[rules]]
+id = "ward:python/builtin-open"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["open"]
+message = "open() of a path; use pathlib.Path.open()"
+'''
+
+[[rules]]
+id = "ward:python/print"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["print"]
+message = "print() call; use logging or a return value"
+'''
+
+[[rules]]
+id = "ward:python/p-print"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["pprint.pprint", "pprint.pp"]
+message = "pprint call; use logging or a return value"
+'''
+
+[[rules]]
+id = "ward:python/pytest-unittest-assertion"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["self.assertEqual", "self.assertNotEqual", "self.assertTrue", "self.assertFalse", "self.assertIn", "self.assertNotIn", "self.assertIs", "self.assertIsNot", "self.assertIsNone", "self.assertIsNotNone", "self.assertIsInstance", "self.assertNotIsInstance", "self.assertGreater", "self.assertGreaterEqual", "self.assertLess", "self.assertLessEqual", "self.assertAlmostEqual", "self.assertNotAlmostEqual", "self.assertRegex", "self.assertNotRegex", "self.assertEquals", "self.assertNotEquals"]
+in-class-base = "TestCase"
+message = "unittest assertion method; write a plain assert"
+'''
+
+[[rules]]
+id = "ward:python/pytest-unittest-raises-assertion"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["self.assertRaises", "self.assertRaisesRegex"]
+in-class-base = "TestCase"
+message = "unittest raises assertion; use pytest.raises()"
+'''
