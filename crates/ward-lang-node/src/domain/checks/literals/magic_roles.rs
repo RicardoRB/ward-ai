@@ -136,6 +136,18 @@ impl<'t> Roles<'t> {
         None
     }
 
+    /// Whether the node is inside a type, where a number is a literal type and no runtime value.
+    pub(super) fn in_type(&self, node: &SyntaxNode) -> bool {
+        let mut current = self.parent(node);
+        while let Some(found) = current {
+            if matches!(found.kind.as_str(), "type_" | "primaryType") {
+                return true;
+            }
+            current = self.parent(found);
+        }
+        false
+    }
+
     /// Whether the node is in the arguments of a test-framework call such as `it(...)`.
     pub(super) fn in_test_case(&self, node: &SyntaxNode) -> bool {
         let mut current = self.parent(node);

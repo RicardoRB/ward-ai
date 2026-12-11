@@ -57,3 +57,24 @@ export namespace Forms {
     readonly types?: Kinds<Input> | undefined;
   }
 }
+
+export function connect(
+  host: string,
+  /**
+   * @deprecated Pass the port inside the options object instead.
+   */
+  port: number = 80,
+  /** Settings kept for the connection. */
+  options?: { secure: boolean },
+): string {
+  return host + port + String(options);
+}
+
+const first = 1;
+const second = 2;
+export {
+  /** @deprecated Use `second` instead. */
+  first as legacy,
+  /** The second value. */
+  second,
+};

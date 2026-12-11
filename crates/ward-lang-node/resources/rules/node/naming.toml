@@ -160,7 +160,7 @@ check = "identifier-pattern"
 kinds = ["variableDeclaration"]
 name = "identifier"
 skip = ["arrayLiteral", "objectLiteral", "singleExpression", "typeAnnotation", "callSignature", "functionBody", "decoratorList", "decorator", "block", "bindingPattern", "initializer"]
-pattern = '^(_+|_*[a-z$][A-Za-z0-9$]*_*|[A-Z][A-Za-z0-9]*|[A-Z][A-Z0-9_]*)$'
+pattern = '^(_+|_*[a-z$][A-Za-z0-9$]*_*|_*[A-Z][A-Za-z0-9]*|_*[A-Z][A-Z0-9_]*)$'
 message = "variable name '{value}' must be camelCase or UPPER_SNAKE_CASE"
 '''
 

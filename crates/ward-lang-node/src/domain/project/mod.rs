@@ -6,6 +6,7 @@ pub mod aliases;
 pub mod catalogs;
 pub mod commands;
 pub mod config_text;
+pub mod dynamic_paths;
 pub mod entries;
 pub mod frameworks;
 pub mod implicit;

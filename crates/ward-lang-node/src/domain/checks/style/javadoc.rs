@@ -88,8 +88,9 @@ impl RuleCheck for JavadocAlignCheck {
 
 /// The kinds whose comments are never a declaration's javadoc.
 const BODIES: [&str; 3] = ["functionBody", "block", "statementList"];
-/// The kinds a javadoc may document.
-const DECLARATIONS: [&str; 14] = [
+/// The kinds a javadoc may document: the declarations and the parameters and export or import
+/// specifiers that TypeScript attaches a doc comment to.
+const DECLARATIONS: [&str; 19] = [
     "classDeclaration",
     "functionDeclaration",
     "interfaceDeclaration",
@@ -104,6 +105,11 @@ const DECLARATIONS: [&str; 14] = [
     "typeMember",
     "propertyAssignment",
     "fieldDefinition",
+    "formalParameterArg",
+    "requiredParameter",
+    "optionalParameter",
+    "exportAliasName",
+    "importAliasName",
 ];
 
 /// Whether `node` is a statement `target.name = function () {}` (or an arrow function), which

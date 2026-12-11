@@ -23,7 +23,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
-use ward_analysis_engine::domain::rule::{ProjectFiles, RuleDefinition, RulePreset};
+use ward_analysis_engine::domain::rule::{ProjectFiles, RuleDefinition, RulePreset, is_wanted};
 use ward_cli::application::analysis::{DependencyAdapters, TypeFactsAdapters};
 use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, NodeTypeFactsAdapters, bundled_toolkit};
 
@@ -139,9 +139,18 @@ fn run(name: &str, root: &Path, corpus: &Corpus, rules: &[RuleDefinition]) -> Ru
         .iter()
         .map(|support| typed.iter().find(|(language, _)| *language == support.language()).map_or_else(|| support.clone(), |(_, facts)| support.clone().with_type_facts(facts.clone())))
         .collect();
+    // The gate gives each frontend the manifests of the project too, as the runtime globals a config declares.
+    let files = manifests(root);
+    let texts: BTreeMap<String, String> = files.paths().filter_map(|path| files.text(path).map(|text| (path.to_owned(), text.to_owned()))).collect();
+    let frontends: Vec<_> = frontends.iter().map(|support| support.for_units(&units, &texts)).collect();
     let result = toolkit.engine.clone().with_dependencies(dependencies).run(&units, &frontends, rules);
     // The gate runs the rules that read the manifests of the project in a stage of their own.
-    let project = toolkit.engine.run_project_with_files(&units, &frontends, rules, &manifests(root));
+    // The project stage of the gate also reads the JavaScript files of a TypeScript project.
+    let mut project_units = units.clone();
+    if corpus.language == AnalysisLanguage::TypeScript {
+        project_units.extend(self::units(root, AnalysisLanguage::JavaScript));
+    }
+    let project = toolkit.engine.run_project_with_files(&project_units, &frontends, rules, &files);
     let prefix = |(rule, place): Place| (rule, format!("{name}/{place}"));
     let (found, low) = found_places(result.findings().iter().chain(&project));
     for error in result.execution_errors().iter().filter(|error| error.rule_id.is_none()) {
@@ -178,20 +187,27 @@ fn run(name: &str, root: &Path, corpus: &Corpus, rules: &[RuleDefinition]) -> Ru
     Run { found: found.into_iter().map(prefix).collect(), low: low.into_iter().map(prefix).collect(), failed, files: units.len() }
 }
 
-/// The `package.json` files of a project, by path, without those of installed packages.
+/// The manifest files of a project as the gate reads them: the names of `node_manifests` (a
+/// `prefix*suffix` glob for the tsconfig variants) as text, and the path of every file.
 fn manifests(root: &Path) -> ProjectFiles {
+    let names = ward_lang_node::infrastructure::support::node_manifests();
     let mut files = Vec::new();
     walk(root, &mut files);
-    let texts = files
-        .iter()
-        .filter(|path| path.file_name().is_some_and(|name| name == "package.json"))
-        .filter_map(|path| {
-            let relative = path.strip_prefix(root).ok()?.to_string_lossy().replace('\\', "/");
-            (!relative.contains("node_modules")).then_some(())?;
-            Some((relative, fs::read_to_string(path).ok()?))
-        })
-        .collect();
-    ProjectFiles::new(texts)
+    let mut texts = BTreeMap::new();
+    let mut existing = BTreeSet::new();
+    for path in &files {
+        let Ok(relative) = path.strip_prefix(root).map(|r| r.to_string_lossy().replace('\\', "/")) else {
+            continue;
+        };
+        if relative.contains("node_modules") {
+            continue;
+        }
+        existing.insert(relative.clone());
+        if let Some(text) = is_wanted(&names, &relative).then(|| fs::read_to_string(path).ok()).flatten() {
+            texts.insert(relative, text);
+        }
+    }
+    ProjectFiles::with_existing(texts, existing)
 }
 
 fn benchmark(name: &str) -> String {

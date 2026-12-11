@@ -207,7 +207,13 @@ fn statement_end_line(node: &SyntaxNode) -> usize {
     }
 }
 
-/// Reports a statement that starts on the line where the one before it ends.
+/// Whether `node` is a bare `;`, which holds no statement of its own.
+fn is_empty_statement(node: &SyntaxNode) -> bool {
+    node.kind == "emptyStatement_" || matches!(node.children.as_slice(), [only] if is_empty_statement(only))
+}
+
+/// Reports a statement that starts on the line where the one before it ends; a bare `;` is no
+/// statement.
 #[derive(Debug, Clone)]
 pub struct OneStatementPerLineCheck {
     message: String,
@@ -227,7 +233,7 @@ impl OneStatementPerLineCheck {
                 .iter()
                 .filter(|child| matches!(child.kind.as_str(), "statement" | "sourceElement"));
             let mut previous: Option<&SyntaxNode> = None;
-            for item in items {
+            for item in items.filter(|item| !is_empty_statement(item)) {
                 if previous.is_some_and(|p| item.span.start_line() == statement_end_line(p))
                     && !guarded(source, item)
                 {

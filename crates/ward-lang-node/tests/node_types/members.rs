@@ -206,3 +206,16 @@ use(sub);
     assert!(names(&sub.inherited_methods).contains(&"run"));
     assert!(field_names(&sub.inherited_fields).contains(&"size"));
 }
+
+#[test]
+fn a_class_that_extends_a_standard_error_is_known_by_its_ancestors_all_the_way_up() {
+    let unit = "class Failure extends Error {}
+class Refused extends Failure { code = 1; }
+declare const failure: Refused;
+const copy = failure;
+";
+    let facts = project(unit).answer(UNIT, &["failure"]);
+    let members = facts.members_of(&span(unit, "failure")).unwrap();
+    assert_eq!(field_names(&members.fields), ["code"]);
+    assert_eq!(members.ancestors.iter().map(|ancestor| ancestor.name.as_str()).collect::<Vec<_>>(), ["Failure", "Error"]);
+}

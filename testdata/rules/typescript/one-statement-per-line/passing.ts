@@ -30,3 +30,5 @@ export function guard(list: number[], target: {[key: string]: number}): void {
   }
   ;(list as number[]).push(1)
 }
+export const doubled = (list: number[]): number => list.length;;
+export const total = (a: number, b: number): number => a + b;;

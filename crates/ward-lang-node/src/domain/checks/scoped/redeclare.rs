@@ -11,6 +11,9 @@ const CLASS: &str = "classDeclaration";
 const INTERFACE: &str = "interfaceDeclaration";
 const NAMESPACE: &str = "namespaceDeclaration";
 const FUNCTION: &str = "functionDeclaration";
+const EXPRESSION: &str = "anonymousFunction";
+/// The kind of the name of a named function expression, which lives in a scope of its own.
+const EXPRESSION_NAME: &str = "functionExpressionName";
 const ENUM: &str = "enumDeclaration";
 const TYPE_ALIAS: &str = "typeAliasDeclaration";
 const NAMED: [&str; 6] = [
@@ -23,26 +26,29 @@ const NAMED: [&str; 6] = [
 ];
 
 /// The kind of each named TypeScript declaration of a tree, keyed by the offset of its name. The
-/// kind is the grammar rule of the declaration, such as `interfaceDeclaration`.
+/// kind is the grammar rule of the declaration, such as `interfaceDeclaration`; the name of a
+/// function expression has the kind `functionExpressionName`.
 #[must_use]
 pub fn declaration_kinds(root: &SyntaxNode) -> HashMap<usize, String> {
     let mut found = HashMap::new();
-    collect_kinds(root, &mut found);
+    collect_kinds(root, false, &mut found);
     found
 }
 
-fn collect_kinds(node: &SyntaxNode, found: &mut HashMap<usize, String>) {
+fn collect_kinds(node: &SyntaxNode, in_expression: bool, found: &mut HashMap<usize, String>) {
     if NAMED.contains(&node.kind.as_str()) {
         let name = node
             .children
             .iter()
             .find(|child| child.kind == "identifier" || child.kind == "namespaceName");
         if let Some(leaf) = name.and_then(super::support::first_identifier_leaf) {
-            found.insert(leaf.span.start_offset(), node.kind.clone());
+            let kind = if in_expression && node.kind == FUNCTION { EXPRESSION_NAME } else { node.kind.as_str() };
+            found.insert(leaf.span.start_offset(), kind.to_owned());
         }
     }
+    let expression = node.kind == EXPRESSION;
     for child in &node.children {
-        collect_kinds(child, found);
+        collect_kinds(child, expression, found);
     }
 }
 
@@ -184,8 +190,12 @@ impl RedeclareCheck {
 
 /// Whether two declarations of one name live in the same declaration space: a type alias or an
 /// interface only declares a type, a class or an enum both a type and a value, anything else
-/// (a variable, a function, a parameter) a value.
+/// (a variable, a function, a parameter) a value. The name of a function expression is bound in a
+/// scope between the function and its surroundings, so it shares a space with no other.
 fn shares_space(first: &str, second: &str) -> bool {
+    if first == EXPRESSION_NAME || second == EXPRESSION_NAME {
+        return false;
+    }
     let spaces = |kind: &str| {
         let types = kind == INTERFACE || kind == TYPE_ALIAS || kind == CLASS || kind == ENUM;
         let values = kind != INTERFACE && kind != TYPE_ALIAS;

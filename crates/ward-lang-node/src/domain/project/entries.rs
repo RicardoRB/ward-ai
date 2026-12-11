@@ -21,8 +21,9 @@ const ROLES: [&str; 3] = ["test", "spec", "config"];
 const INDEX: &str = "index";
 
 /// The project files that are entry points: the manifest fields that name a file (main, module,
-/// types, bin, exports), the source files that a script or a `ward.toml` gate command names,
-/// resolved from the manifest's directory, the config files of the tools the project uses, the
+/// types, bin, exports), the source files that a script, a `ward.toml` gate command or a README
+/// code block names, resolved from the manifest's directory, the files that a `tsconfig` named by a
+/// command lists, the files beside a script that waits for its input file, the config files of the tools the project uses, the
 /// scripts the root `index.html` loads, and by convention an index file, a test or a config file.
 #[must_use]
 pub fn entry_paths(files: &ProjectFiles, paths: &BTreeSet<String>) -> BTreeSet<String> {
@@ -31,6 +32,9 @@ pub fn entry_paths(files: &ProjectFiles, paths: &BTreeSet<String>) -> BTreeSet<S
     let manifests = by_directory(files);
     let commands = tool_commands::of(files, manifests.values());
     entries.extend(tool_commands::sources(&commands, paths));
+    entries.extend(tool_commands::documented_sources(files, paths));
+    entries.extend(tool_commands::compiled_sources(&commands, files, paths));
+    entries.extend(tool_commands::open_inputs(&commands, paths));
     entries.extend(tool_commands::tool_configs(&commands, manifests.values(), paths));
     for owner in manifests.values() {
         entries.extend(field_entries(owner, paths));
@@ -83,7 +87,7 @@ fn add_named(
 }
 
 /// Whether `path` matches a wildcard target, where `*` matches any text.
-fn wildcard_matches(pattern: &str, path: &str) -> bool {
+pub(super) fn wildcard_matches(pattern: &str, path: &str) -> bool {
     let parts: Vec<&str> = pattern.split(WILDCARD).collect();
     let (first, rest) = parts.split_first().expect("split gives a part");
     let Some(mut remaining) = path.strip_prefix(first) else {

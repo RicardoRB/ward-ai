@@ -169,12 +169,53 @@ pub fn members_of(ty: &TsType) -> Option<TypeMembers> {
     let mut methods = Vec::new();
     let mut fields = Vec::new();
     for base in type_bases(ty) {
-        let inherited = flattened(&base, 1)?;
-        ancestors.extend(type_ref(&base));
+        let inherited = flattened(&base, 1).or_else(|| builtin_error(&base))?;
+        ancestors.extend(ancestor_ref(&base));
+        collect_ancestors(&base, 1, &mut ancestors);
         methods.extend(inherited.methods);
         fields.extend(inherited.fields);
     }
     Some(TypeMembers { methods: own.methods, fields: own.fields, ancestors, inherited_methods: methods, inherited_fields: fields, ..TypeMembers::default() })
+}
+
+/// The supertypes of `ty` above its direct bases, all the way up.
+fn collect_ancestors(ty: &TsType, depth: usize, found: &mut Vec<TypeRef>) {
+    if depth > MAX_DEPTH {
+        return;
+    }
+    for base in type_bases(ty) {
+        found.extend(ancestor_ref(&base));
+        collect_ancestors(&base, depth + 1, found);
+    }
+}
+
+/// The standard error classes, which no source declares: a class that extends one is known by its
+/// ancestors, whose members are left out.
+const ERROR_CLASSES: [&str; 8] = [
+    "Error",
+    "AggregateError",
+    "EvalError",
+    "RangeError",
+    "ReferenceError",
+    "SyntaxError",
+    "TypeError",
+    "URIError",
+];
+
+fn builtin_error_name(ty: &TsType) -> Option<&str> {
+    match ty {
+        TsType::Named(name, args, _) if args.is_empty() && ERROR_CLASSES.contains(&name.as_str()) => Some(name),
+        _ => None,
+    }
+}
+
+fn builtin_error(ty: &TsType) -> Option<Own> {
+    builtin_error_name(ty).map(|_| Own { methods: Vec::new(), fields: Vec::new() })
+}
+
+/// The reference of a base type: a standard error class has one although no source declares it.
+fn ancestor_ref(base: &TsType) -> Option<TypeRef> {
+    type_ref(base).or_else(|| TypeRef::of(builtin_error_name(base)?).ok())
 }
 
 fn flattened(ty: &TsType, depth: usize) -> Option<Own> {
@@ -183,7 +224,7 @@ fn flattened(ty: &TsType, depth: usize) -> Option<Own> {
     }
     let mut own = declared(ty)?;
     for base in type_bases(ty) {
-        let inherited = flattened(&base, depth + 1)?;
+        let inherited = flattened(&base, depth + 1).or_else(|| builtin_error(&base))?;
         own.methods.extend(inherited.methods);
         own.fields.extend(inherited.fields);
     }

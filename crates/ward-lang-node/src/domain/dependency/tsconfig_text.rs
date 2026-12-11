@@ -100,7 +100,9 @@ fn inherited(texts: &BTreeMap<String, String>, directory: &str, json: &NodeManif
         .map_or_else(Effective::default, |base| load(texts, &base, depth + 1))
 }
 
-fn parse(text: &str) -> Option<NodeManifest> {
+/// `text` as a manifest, once its comments and trailing commas are dropped.
+#[must_use]
+pub fn parse(text: &str) -> Option<NodeManifest> {
     NodeManifest::parse(&without_trailing_commas(&without_comments(text)))
 }
 

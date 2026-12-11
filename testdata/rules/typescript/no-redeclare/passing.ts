@@ -122,3 +122,15 @@ export interface Shape { a: number }
 export const Shape = { a: 1 };
 export const INVALID: unique symbol = Symbol();
 export type INVALID = typeof INVALID;
+
+export const handler = () =>
+  async function handler(request: number) {
+    let handler = request;
+    return handler;
+  };
+export const build = () => {
+  return function build() {
+    const build = 1;
+    return build;
+  };
+};

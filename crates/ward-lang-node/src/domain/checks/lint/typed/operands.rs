@@ -102,13 +102,27 @@ impl RestrictOperandsCheck {
     }
 }
 
-/// The members of a printed type, split at their top-level `separator`.
+/// The members of a printed type, split at their top-level `separator`; a string literal type
+/// keeps the separators inside its quotes.
 fn split_top(name: &str, separator: char) -> Vec<&str> {
     let mut parts = Vec::new();
     let mut depth: i32 = 0;
     let mut start = 0;
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
     for (at, c) in name.char_indices() {
+        if let Some(open) = quote {
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == open {
+                quote = None;
+            }
+            continue;
+        }
         match c {
+            '"' | '\'' | '`' => quote = Some(c),
             '<' | '(' | '{' | '[' => depth += 1,
             '>' | ')' | '}' | ']' => depth -= 1,
             c if c == separator && depth == 0 => {

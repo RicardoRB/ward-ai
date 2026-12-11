@@ -1,5 +1,6 @@
 //! Reports a dependency of a `package.json` section that no file of its package imports, as knip
-//! reports an unused dependency. A package named in a script counts as used, a `@types` package
+//! reports an unused dependency. A package named in a script, a CI workflow or a Git hook counts as
+//! used, a `@types` package
 //! counts as used when the package it types is, and the root manifest counts the imports of every
 //! file, since workspaces share root dependencies.
 //!
@@ -7,7 +8,7 @@
 //! string) is reported; upgrade by reading those configs as knip's plugins do.
 
 use super::reported_at;
-use crate::domain::project::implicit::{implied, peers_of};
+use crate::domain::project::implicit::{command_file_words, implied, peers_of};
 use crate::domain::project::manifests::{Manifest, by_directory, installed, scripts};
 use crate::domain::project::usage::imports_by_directory;
 use std::collections::{BTreeMap, BTreeSet};
@@ -35,11 +36,17 @@ impl UnusedDependencyCheck {
         Self { message, section }
     }
 
-    fn unused_in(&self, owner: &Manifest, used: &BTreeSet<String>) -> Vec<ProjectMatch> {
-        let tokens: BTreeSet<&str> = scripts(&owner.manifest)
+    fn unused_in(
+        &self,
+        owner: &Manifest,
+        used: &BTreeSet<String>,
+        command_words: &BTreeSet<&str>,
+    ) -> Vec<ProjectMatch> {
+        let mut tokens: BTreeSet<&str> = scripts(&owner.manifest)
             .iter()
             .flat_map(|script| script.split_whitespace())
             .collect();
+        tokens.extend(command_words);
         owner
             .manifest
             .entries(&self.section)
@@ -63,11 +70,12 @@ impl ProjectCheck for UnusedDependencyCheck {
         let manifests = by_directory(files);
         let installed = installed(files);
         let imports = imports_by_directory(trees, &manifests);
+        let command_words = command_file_words(files);
         manifests
             .values()
             .flat_map(|owner| {
                 let used = used_by(owner, &imports, files, &installed);
-                self.unused_in(owner, &used)
+                self.unused_in(owner, &used, &command_words)
             })
             .collect()
     }

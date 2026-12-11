@@ -35,7 +35,7 @@ pub struct MagicNumberFlags {
 /// initializer of a declaration is left alone; with `enforce_const` only a number declared without
 /// `const` is reported, with its own message. The numbers 0, 1 and 2 are never reported, and nor
 /// are the numbers inside the callbacks of a test framework (`it`, `test`, `describe`, ...), which
-/// are the data of the test.
+/// are the data of the test. A number in a type, as in `type Code = 200 | 404`, is a literal type.
 #[derive(Debug, Clone)]
 pub struct MagicNumberCheck {
     ignore: Vec<Decimal>,
@@ -77,7 +77,7 @@ impl MagicNumberCheck {
         let Some(value) = value(&leaf.kind, &text(leaf)) else {
             return;
         };
-        if roles.in_test_case(leaf) {
+        if roles.in_test_case(leaf) || roles.in_type(leaf) {
             return;
         }
         let usage = roles.usage(leaf);

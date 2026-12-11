@@ -9,7 +9,7 @@
 //! are silent here; upgrade by reading each config's imports as knip's plugin does.
 
 use super::commands::packages_of;
-use super::config_text::{QUOTED, add_angular, add_tsconfig, all_matches, gate_commands};
+use super::config_text::{QUOTED, add_angular, add_mdx, add_stylesheet, add_tsconfig, all_matches, gate_commands};
 use super::manifests::{Manifest, binary_providers, directory_of, names, scripts};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_engine::domain::rule::ProjectFiles;
@@ -79,6 +79,18 @@ const CONFIG_PACKAGES: [(&str, &str); 46] = [
     (WARD_CONFIG, ""),
 ];
 
+/// The top-level `package.json` keys that configure a tool, and the package that reads each.
+const CONFIG_KEYS: [(&str, &str); 8] = [
+    ("lint-staged", "lint-staged"),
+    ("prettier", "prettier"),
+    ("jest", "jest"),
+    ("eslintConfig", "eslint"),
+    ("babel", "@babel/core"),
+    ("stylelint", "stylelint"),
+    ("ava", "ava"),
+    ("nyc", "nyc"),
+];
+
 /// The vitest coverage provider named in a vitest config, and the package that implements it.
 const VITEST_PROVIDERS: [(&str, &str); 2] = [
     ("v8", "@vitest/coverage-v8"),
@@ -139,6 +151,12 @@ pub fn implied(
 ) -> BTreeSet<String> {
     let mut implied = BTreeSet::new();
     configs(&owner.directory, files, &mut implied);
+    documents(owner, files, &mut implied);
+    for (key, package) in CONFIG_KEYS {
+        if owner.manifest.member(key).is_some() {
+            implied.insert(package.to_owned());
+        }
+    }
     let providers = binary_providers(installed);
     for script in scripts(&owner.manifest) {
         implied.extend(packages_of(script, &providers));
@@ -155,6 +173,48 @@ fn configs(directory: &str, files: &ProjectFiles, implied: &mut BTreeSet<String>
             add_config(name, files.text(path).unwrap_or_default(), implied);
         }
     }
+}
+
+/// The packages the stylesheets and MDX documents of the workspace load: `@import "tailwindcss"`
+/// in a `.css` file, an `import` line of a `.mdx` file. A file counts for the nearest workspace.
+fn documents(owner: &Manifest, files: &ProjectFiles, implied: &mut BTreeSet<String>) {
+    for path in files.paths() {
+        let read: Option<fn(&str, &mut BTreeSet<String>)> = if path.ends_with(".css") {
+            Some(add_stylesheet)
+        } else if path.ends_with(".mdx") {
+            Some(add_mdx)
+        } else {
+            None
+        };
+        if let Some(add) = read.filter(|_| belongs_to(owner, path, files)) {
+            add(files.text(path).unwrap_or_default(), implied);
+        }
+    }
+}
+
+/// Whether the workspace of `owner` is the nearest one above `path`.
+fn belongs_to(owner: &Manifest, path: &str, files: &ProjectFiles) -> bool {
+    let mut directory = directory_of(path);
+    while directory != owner.directory {
+        if directory.is_empty() || files.text(&format!("{directory}/package.json")).is_some() {
+            return false;
+        }
+        directory = directory_of(directory);
+    }
+    true
+}
+
+/// The words of the CI workflows and Git hooks of the project: a package they run by name is used.
+#[must_use]
+pub fn command_file_words(files: &ProjectFiles) -> BTreeSet<&str> {
+    files
+        .paths()
+        .filter(|path| {
+            path.starts_with(".husky/")
+                || (path.starts_with(".github/workflows/") && (path.ends_with(".yml") || path.ends_with(".yaml")))
+        })
+        .flat_map(|path| files.text(path).unwrap_or_default().split_whitespace())
+        .collect()
 }
 
 /// Adds the package a config file names, and the packages its quoted values name.
