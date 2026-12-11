@@ -9,7 +9,7 @@ use super::spec::TaintSpec;
 use crate::domain::flow::ReachingDefinitions;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSiteKind};
+use ward_analysis_api::domain::ir::{ControlFlowGraph, FlowSite, FlowSiteKind};
 
 const THIS: &str = "this";
 const MAX_ROUNDS: usize = 4;
@@ -20,13 +20,29 @@ pub(super) type Fields = BTreeMap<String, BTreeSet<String>>;
 /// The fields that the methods of each class store tainted values into, by class, starting from
 /// the fields `known` already. With `statics`, a write `Class.f = value`
 /// stores into a field of that class as well (see `Owners`).
+///
+/// A method stores what its class's tainted fields and the specification make of it, so it is read
+/// again only when the fields of its class grew; a method with no write of a field, or with no
+/// source and no read of a tainted field, stores nothing.
 pub(super) fn seeded(graphs: &[ControlFlowGraph], spec: &TaintSpec, known: Fields, statics: bool) -> Fields {
     let owners = Owners::of(graphs, statics);
     let mut fields = known;
+    let classes: Vec<Option<String>> = graphs.iter().map(LocalMethod::owner_of).collect();
+    let writing: Vec<bool> = graphs.iter().zip(&classes).map(|(graph, class)| class.is_some() && writes_field(graph, statics)).collect();
+    let sourced: Vec<bool> = graphs.iter().zip(&writing).map(|(graph, writing)| *writing && has_source(graph, spec)).collect();
+    let mut read_at: Vec<Option<usize>> = vec![None; graphs.len()];
     for _ in 0..MAX_ROUNDS {
         let mut grown = false;
-        for graph in graphs {
-            grown |= add_stored(graph, spec, &mut fields, &owners);
+        for (at, graph) in graphs.iter().enumerate() {
+            let Some(owner) = &classes[at] else { continue };
+            let tainted = fields.get(owner).map_or(0, BTreeSet::len);
+            if read_at[at] == Some(tainted) {
+                continue;
+            }
+            read_at[at] = Some(tainted);
+            if writing[at] && (sourced[at] || reads_tainted(graph, &fields)) {
+                grown |= add_stored(graph, owner, spec, &mut fields, &owners);
+            }
         }
         if !grown {
             break;
@@ -66,12 +82,9 @@ fn simple(owner: &str) -> &str {
     owner.rsplit('.').next().unwrap_or(owner)
 }
 
-fn add_stored(graph: &ControlFlowGraph, spec: &TaintSpec, fields: &mut Fields, owners: &Owners) -> bool {
-    let Some(owner) = LocalMethod::owner_of(graph) else {
-        return false;
-    };
-    let stored = stored_fields(graph, &spec_for(graph, spec, fields), simple(&owner), owners.statics);
-    let mut grown = add(fields, &owner, stored.own);
+fn add_stored(graph: &ControlFlowGraph, owner: &str, spec: &TaintSpec, fields: &mut Fields, owners: &Owners) -> bool {
+    let stored = stored_fields(graph, &spec_for(graph, spec, fields), simple(owner), owners.statics);
+    let mut grown = add(fields, owner, stored.own);
     for (class, names) in stored.classes {
         // a class with no method (a holder of constants) has no graph, so it is known by its name
         let written = owners.named(&class).cloned().unwrap_or(class);
@@ -98,19 +111,24 @@ struct Stored {
     classes: BTreeMap<String, BTreeSet<String>>,
 }
 
+/// Whether `site` writes a field that a method of the class may store a value into.
+fn is_field_write(site: &FlowSite, statics: bool) -> bool {
+    site.kind == FlowSiteKind::MemberWrite && site.arguments.len() == 1 && (site.qualifier == THIS || (statics && is_class_name(&site.qualifier)))
+}
+
+/// Whether `graph` writes a field (see `is_field_write`).
+fn writes_field(graph: &ControlFlowGraph, statics: bool) -> bool {
+    graph.blocks().iter().flat_map(|block| block.sites.iter()).any(|site| is_field_write(site, statics))
+}
+
+/// The fields that `graph` stores tainted values into; `spec` has a source in it and `graph`
+/// writes a field.
 fn stored_fields(graph: &ControlFlowGraph, spec: &TaintSpec, own_class: &str, statics: bool) -> Stored {
     let mut stored = Stored { own: BTreeSet::new(), classes: BTreeMap::new() };
-    if !has_source(graph, spec) {
-        return stored;
-    }
     let reaching = ReachingDefinitions::of(graph);
     let origins: Origins = origins::of(graph, &reaching, spec);
     for block in graph.blocks() {
-        for site in block.sites.iter().filter(|site| {
-            site.kind == FlowSiteKind::MemberWrite
-                && site.arguments.len() == 1
-                && (site.qualifier == THIS || (statics && is_class_name(&site.qualifier)))
-        }) {
+        for site in block.sites.iter().filter(|site| is_field_write(site, statics)) {
             if analysis::taint_of(block, site.arguments[0], &reaching, &origins, spec).is_none() {
                 continue;
             }
@@ -142,13 +160,21 @@ pub(super) fn spec_for<'s>(graph: &ControlFlowGraph, spec: &'s TaintSpec, fields
 /// Whether `graph` reads a field that is tainted in its class.
 pub(super) fn reads_tainted(graph: &ControlFlowGraph, fields: &Fields) -> bool {
     let tainted = LocalMethod::owner_of(graph).and_then(|owner| fields.get(&owner));
-    tainted.is_some_and(|names| {
-        graph
+    tainted.is_some_and(|names| reads(graph, names))
+}
+
+/// Like `reads_tainted` for a method, whose class is known without reading its body name.
+pub(super) fn method_reads_tainted(method: &LocalMethod, fields: &Fields) -> bool {
+    fields.get(&method.owner).is_some_and(|names| reads(&method.graph, names))
+}
+
+fn reads(graph: &ControlFlowGraph, names: &BTreeSet<String>) -> bool {
+    !names.is_empty()
+        && graph
             .blocks()
             .iter()
             .flat_map(|block| block.sites.iter())
             .any(|site| site.kind == FlowSiteKind::MemberRead && site.qualifier == THIS && names.contains(&site.name))
-    })
 }
 
 /// `spec` with the tainted fields of every class as sources where another class reads them as
