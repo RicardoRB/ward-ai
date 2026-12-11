@@ -13,7 +13,7 @@ use super::{analysis, fields};
 use super::{bound_getters, dispatched, guarded_calls, typed_calls};
 use crate::domain::flow::RelatedGraphs;
 use std::borrow::Cow;
-use std::collections::{HashSet, BTreeMap, BTreeSet};
+use std::collections::{HashMap, HashSet, BTreeMap, BTreeSet};
 use std::ops::Range;
 use ward_analysis_api::domain::ir::{
     Confidence, ControlFlowGraph, FlowSite, FlowSiteKind, FlowStep,
@@ -294,13 +294,18 @@ pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpe
     let every: &[ControlFlowGraph] = if flows { graphs } else { &[] };
     let (own, methods) = marked(every, &related, &Declared::of(graphs.iter(), None), methods, spec, true, &Reading::Project);
     let mut fields = Fields::new();
-    let mut summaries = super::summary::computed(spec, &methods, None, None, &fields);
+    let (mut summaries, history) = super::summary::computed_recorded(spec, &methods, &fields);
     let mut callers = Callers::new();
     let mut readers = BTreeSet::new();
     if flows {
         fields = fields::seeded(&own, &derived(spec, &methods, &summaries), Fields::new(), true);
         if methods.values().any(|method| fields::reads_tainted(&method.graph, &fields)) {
-            summaries = super::summary::computed(spec, &methods, None, None, &fields);
+            summaries = super::summary::computed_after(spec, &methods, &fields, &history);
+            #[cfg(any(test, feature = "verify-shared"))]
+            assert!(
+                summaries == super::summary::computed(spec, &methods, None, None, &fields),
+                "the summaries that start from the rounds without fields differ from those made again"
+            );
             fields = fields::seeded(&own, &derived(spec, &methods, &summaries), fields, true);
         }
         readers = methods.values().filter(|method| fields::reads_tainted(&method.graph, &fields)).map(|method| method.name.clone()).collect();
@@ -345,9 +350,18 @@ fn marked(
         .iter()
         .map(|(key, method)| reading.analysed(key, method).then(|| marks(&method.graph)))
         .collect();
+    // a graph that is the body of a method marked above is that method's marked graph
+    let mut at: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (index, method) in methods.values().enumerate() {
+        at.entry(method.graph.body()).or_default().push(index);
+    }
+    let listed: Vec<&LocalMethod> = methods.values().collect();
     let own: Vec<ControlFlowGraph> = graphs
         .iter()
-        .map(&marks)
+        .map(|graph| {
+            let same = at.get(graph.body()).and_then(|found| found.iter().copied().find(|index| listed[*index].graph == *graph));
+            same.and_then(|index| marked[index].clone()).unwrap_or_else(|| marks(graph))
+        })
         .collect();
     drop(lookups);
     drop(unfollowed);
