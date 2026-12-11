@@ -2,17 +2,17 @@
 
 allow-backup = "not-applicable"
 argument-injection = { status = "planned", issue = "#1089" }
-cdk-open-security-group = { status = "planned", issue = "#1089" }
-cdk-public-bucket = { status = "planned", issue = "#1089" }
-cdk-unencrypted-storage = { status = "planned", issue = "#1089" }
-cdk-wildcard-iam-policy = { status = "planned", issue = "#1089" }
+cdk-open-security-group = "implemented"
+cdk-public-bucket = "implemented"
+cdk-unencrypted-storage = "implemented"
+cdk-wildcard-iam-policy = "implemented"
 cleartext-transport = "implemented"
 cleartext-url = "implemented"
 code-injection = "not-applicable"
 constant-gcm-nonce = "implemented"
-cookie-broad-scope = { status = "planned", issue = "#1089" }
+cookie-broad-scope = "implemented"
 cookie-missing-http-only = "implemented"
-cookie-missing-same-site = { status = "planned", issue = "#1089" }
+cookie-missing-same-site = "implemented"
 cookie-missing-secure = "implemented"
 csrf-protection-disabled = "implemented"
 debuggable-application = "not-applicable"
@@ -25,7 +25,7 @@ exported-receiver = "not-applicable"
 exported-service = "not-applicable"
 expression-injection = "implemented"
 flask-insecure-config = "not-applicable"
-hard-coded-credential = { status = "planned", issue = "#1089" }
+hard-coded-credential = "implemented"
 hard-coded-password = "implemented"
 hard-coded-secret = "implemented"
 header-injection = "not-applicable"
@@ -49,8 +49,8 @@ script-injection = "implemented"
 server-side-request-forgery = "implemented"
 session-attribute-injection = "implemented"
 shell-option = "not-applicable"
-sql-built-from-parameter = { status = "planned", issue = "#1089" }
-sql-string-formatting = { status = "planned", issue = "#1089" }
+sql-built-from-parameter = "implemented"
+sql-string-formatting = "implemented"
 static-iv = "implemented"
 template-autoescape-disabled = "implemented"
 template-injection = { status = "planned", issue = "#1089" }
@@ -66,12 +66,12 @@ untrusted-deserialization = "implemented"
 untrusted-redirect = "implemented"
 untrusted-request-url = "not-applicable"
 userdefaults-secret = "not-applicable"
-weak-argon2-parameters = { status = "planned", issue = "#1089" }
+weak-argon2-parameters = "implemented"
 weak-cipher = "implemented"
 weak-gcm-tag-length = "implemented"
 weak-hash = "implemented"
 weak-key-size = "implemented"
-weak-password-hash = { status = "planned", issue = "#1089" }
+weak-password-hash = "implemented"
 weak-random = "not-applicable"
 weak-tls-protocol = "implemented"
 wildcard-post-message = "not-applicable"

@@ -1,0 +1,209 @@
+# Security rules for Kotlin that read cookie scope, password hashing settings, SQL text built from values,
+# credentials written in the code and AWS CDK settings. A rule that cannot tell its subject from the name alone
+# (a bucket, a statement, a cookie domain) reports only when the file imports the library that the name belongs to.
+
+[[rules]]
+id = "ward:kotlin/cookie-broad-scope"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression", "valueArgument", "expression"]
+shape = [
+  "(postfixUnaryExpression #setDomain|domain (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^[.]/) ..)) RPAREN) ..)",
+  "(valueArgument #domain '=' (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^[.]/) ..))",
+  "(expression (postfixUnaryExpression _ (postfixUnaryOperation '.' (postfixUnaryExpression #domain))) assignmentOperator (postfixUnaryExpression (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^[.]/) ..)))",
+]
+not-root-shape = ["(! (^ (importHeader 'import' (identifier .. #Cookie|ResponseCookie|HttpCookie|http|servlet ..) ..)))"]
+message = "a cookie domain that starts with a dot shares the cookie with every subdomain; set the narrowest host name"
+'''
+
+[[rules]]
+id = "ward:kotlin/cookie-missing-same-site"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #ResponseCookie (postfixUnaryOperation '.' (postfixUnaryExpression #from|fromClientResponse ..)) ..)",
+  "(postfixUnaryExpression #setSameSite (valueArguments '(' (valueArgument 'null') RPAREN) ..)",
+]
+not-shape = ["(^ #sameSite)"]
+message = "the cookie does not set SameSite, so the browser decides whether other sites may send it; set SameSite to Lax or Strict"
+'''
+
+[[rules]]
+id = "ward:kotlin/weak-argon2-parameters"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #Argon2PasswordEncoder (valueArguments '(' _ ',' _ ',' _ ',' (valueArgument IntegerLiteral/^(?:[0-9]{1,4}|1[0-8][0-9]{3}|19[0-3][0-9]{2}|194[0-4][0-9]|1945[0-5])$/) ',' _ RPAREN) ..)",
+  "(postfixUnaryExpression #Argon2PasswordEncoder (valueArguments '(' _ ',' _ ',' _ ',' _ ',' (valueArgument IntegerLiteral/^1$/) RPAREN) ..)",
+  "(postfixUnaryExpression #withMemoryAsKB (valueArguments '(' (valueArgument IntegerLiteral/^(?:[0-9]{1,4}|1[0-8][0-9]{3}|19[0-3][0-9]{2}|194[0-4][0-9]|1945[0-5])$/) RPAREN) ..)",
+  "(postfixUnaryExpression #withIterations (valueArguments '(' (valueArgument IntegerLiteral/^1$/) RPAREN) ..)",
+]
+not-root-shape = ["(! (^ (importHeader 'import' (identifier .. #argon2|Argon2PasswordEncoder|Argon2Parameters|bouncycastle ..) ..)))"]
+message = "this Argon2 setting is below the minimum for password hashing (19 MiB of memory and 2 iterations); raise it"
+'''
+
+[[rules]]
+id = "ward:kotlin/weak-password-hash"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #PBEKeySpec (valueArguments '(' _ ',' _ ',' (valueArgument IntegerLiteral/^(?:[0-9]{1,5}|[0-9]{1,2}_[0-9]{3})$/) ..) ..)",
+  "(postfixUnaryExpression #BCryptPasswordEncoder (valueArguments '(' (valueArgument IntegerLiteral/^[0-9]$/) RPAREN) ..)",
+]
+not-root-shape = ["(! (^ (importHeader 'import' (identifier .. #PBEKeySpec|BCryptPasswordEncoder|crypto|spec ..) ..)))"]
+message = "this key derivation runs too few rounds, so passwords can be guessed quickly; use at least 100000 PBKDF2 iterations or a bcrypt cost of 10, or a memory-hard password hash"
+'''
+
+[[rules]]
+id = "ward:kotlin/sql-string-formatting"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #executeQuery|executeUpdate|executeLargeUpdate|prepareStatement|prepareCall|createNativeQuery|createQuery (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN .. (lineStringContent LineStrRef) ..)) ..) ..)",
+  "(postfixUnaryExpression #executeQuery|executeUpdate|executeLargeUpdate|prepareStatement|prepareCall|createNativeQuery|createQuery (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN .. (lineStringExpression ..) ..)) ..) ..)",
+  "(postfixUnaryExpression #executeQuery|executeUpdate|executeLargeUpdate|prepareStatement|prepareCall|createNativeQuery|createQuery (valueArguments '(' (valueArgument (postfixUnaryExpression (lineStringLiteral ..) (postfixUnaryOperation '.' (postfixUnaryExpression #format ..)))) ..) ..)",
+  "(postfixUnaryExpression #executeQuery|executeUpdate|executeLargeUpdate|prepareStatement|prepareCall|createNativeQuery|createQuery (valueArguments '(' (valueArgument (postfixUnaryExpression #String (postfixUnaryOperation '.' (postfixUnaryExpression #format ..)))) ..) ..)",
+]
+not-root-shape = ["(! (^ (importHeader 'import' (identifier .. #sql|persistence|hibernate|jdbc ..) ..)))"]
+message = "the SQL text is built by interpolation or formatting, so a value can change the statement; pass values as parameters"
+'''
+
+[[rules]]
+id = "ward:kotlin/sql-built-from-parameter"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #executeQuery|executeUpdate|executeLargeUpdate|prepareStatement|prepareCall|createNativeQuery|createQuery (valueArguments '(' (valueArgument (additiveExpression (lineStringLiteral ..) (additiveOperator '+') (simpleIdentifier ..))) ..) ..)",
+  "(postfixUnaryExpression #executeQuery|executeUpdate|executeLargeUpdate|prepareStatement|prepareCall|createNativeQuery|createQuery (valueArguments '(' (valueArgument (additiveExpression (simpleIdentifier ..) (additiveOperator '+') (lineStringLiteral ..))) ..) ..)",
+]
+not-root-shape = ["(! (^ (importHeader 'import' (identifier .. #sql|persistence|hibernate|jdbc ..) ..)))"]
+message = "the SQL text is joined from a variable, so a value can change the statement; pass values as parameters"
+'''
+
+[[rules]]
+id = "ward:kotlin/hard-coded-credential"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression", "lineStringContent"]
+shape = [
+  "(postfixUnaryExpression #UsernamePasswordCredentials (valueArguments '(' _ ',' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText) '\"')) ..) ..)",
+  "(postfixUnaryExpression #Credentials (postfixUnaryOperation '.' (postfixUnaryExpression #basic (valueArguments '(' _ ',' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText) '\"')) ..) ..)))",
+  "(lineStringContent LineStrText/(?i)(?:password|pwd)=[A-Za-z0-9!@#^*_.-]{3,}/)",
+]
+message = "a credential is written in the code; read it from a secret store or the environment"
+'''
+
+[[rules]]
+id = "ward:kotlin/cdk-public-bucket"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(& (postfixUnaryExpression #Bucket|BucketProps (postfixUnaryOperation '.' (postfixUnaryExpression #Builder|builder ..)) ..) (^ (| (postfixUnaryExpression #publicReadAccess (valueArguments '(' (valueArgument BooleanLiteral/^true$/) RPAREN) ..) (postfixUnaryExpression #accessControl (valueArguments '(' (valueArgument (postfixUnaryExpression #BucketAccessControl (postfixUnaryOperation '.' (postfixUnaryExpression #PUBLIC_READ|PUBLIC_READ_WRITE|AUTHENTICATED_READ)))) RPAREN) ..))))",
+  "(& (postfixUnaryExpression #BlockPublicAccess (postfixUnaryOperation '.' (postfixUnaryExpression #Builder|builder ..)) ..) (^ (postfixUnaryExpression #blockPublicAcls|blockPublicPolicy|ignorePublicAcls|restrictPublicBuckets (valueArguments '(' (valueArgument BooleanLiteral/^false$/) RPAREN) ..)))",
+  "(postfixUnaryExpression #grantPublicAccess (valueArguments ..) ..)",
+]
+not-root-shape = ["(! (^ (importHeader 'import' (identifier .. #awscdk ..) ..)))"]
+message = "this bucket is open to anyone on the internet; keep public access blocked and grant access to named principals"
+'''
+
+[[rules]]
+id = "ward:kotlin/cdk-unencrypted-storage"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(& (postfixUnaryExpression #Bucket|BucketProps|Queue|QueueProps (postfixUnaryOperation '.' (postfixUnaryExpression #Builder|builder ..)) ..) (^ (postfixUnaryExpression #encryption (valueArguments '(' (valueArgument (postfixUnaryExpression #BucketEncryption|QueueEncryption (postfixUnaryOperation '.' (postfixUnaryExpression #UNENCRYPTED)))) RPAREN) ..)))",
+  "(& (postfixUnaryExpression #Volume|VolumeProps (postfixUnaryOperation '.' (postfixUnaryExpression #Builder|builder ..)) ..) (^ (postfixUnaryExpression #encrypted (valueArguments '(' (valueArgument BooleanLiteral/^false$/) RPAREN) ..)))",
+  "(& (postfixUnaryExpression #DatabaseInstance|DatabaseInstanceProps|DatabaseInstanceReadReplica|DatabaseCluster|DatabaseClusterProps (postfixUnaryOperation '.' (postfixUnaryExpression #Builder|builder ..)) ..) (^ (postfixUnaryExpression #storageEncrypted (valueArguments '(' (valueArgument BooleanLiteral/^false$/) RPAREN) ..)))",
+]
+not-root-shape = ["(! (^ (importHeader 'import' (identifier .. #awscdk ..) ..)))"]
+message = "this storage is created with encryption switched off; leave encryption on or name a KMS key"
+'''
+
+[[rules]]
+id = "ward:kotlin/cdk-open-security-group"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(postfixUnaryExpression #addIngressRule (valueArguments '(' (valueArgument (postfixUnaryExpression #Peer (postfixUnaryOperation '.' (postfixUnaryExpression #anyIpv4|anyIpv6 ..)))) ',' (valueArgument (postfixUnaryExpression #Port (postfixUnaryOperation '.' (postfixUnaryExpression #allTraffic|allTcp|allUdp ..)))) ..) ..)",
+  "(postfixUnaryExpression #addIngressRule (valueArguments '(' (valueArgument (postfixUnaryExpression #Peer (postfixUnaryOperation '.' (postfixUnaryExpression #anyIpv4|anyIpv6 ..)))) ',' (valueArgument (postfixUnaryExpression #Port (postfixUnaryOperation '.' (postfixUnaryExpression #tcp (valueArguments '(' (valueArgument IntegerLiteral/^(?:22|3389|3306|5432|1433|6379|27017)$/) RPAREN) ..)))) ..) ..)",
+  "(postfixUnaryExpression #addIngressRule (valueArguments '(' (valueArgument (postfixUnaryExpression #Peer (postfixUnaryOperation '.' (postfixUnaryExpression #ipv4|ipv6 (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^(?:0[.]0[.]0[.]0\\/0|::\\/0)$/) '\"')) RPAREN) ..)))) ',' (valueArgument (postfixUnaryExpression #Port (postfixUnaryOperation '.' (postfixUnaryExpression #allTraffic|allTcp|allUdp ..)))) ..) ..)",
+  "(postfixUnaryExpression #allowFromAnyIpv4|allowDefaultPortFromAnyIpv4 (valueArguments ..) ..)",
+]
+not-root-shape = ["(! (^ (importHeader 'import' (identifier .. #awscdk ..) ..)))"]
+message = "this rule opens a sensitive port or every port to the whole internet; allow only the addresses that need access"
+'''
+
+[[rules]]
+id = "ward:kotlin/cdk-wildcard-iam-policy"
+language = "kotlin"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["postfixUnaryExpression"]
+shape = [
+  "(& (postfixUnaryExpression #PolicyStatement|PolicyStatementProps (postfixUnaryOperation '.' (postfixUnaryExpression #Builder|builder ..)) ..) (^ (postfixUnaryExpression #actions (valueArguments '(' (valueArgument (postfixUnaryExpression #listOf|mutableListOf|setOf (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^[*]$/) '\"')) RPAREN) ..)) RPAREN) ..)) (^ (postfixUnaryExpression #resources (valueArguments '(' (valueArgument (postfixUnaryExpression #listOf|mutableListOf|setOf (valueArguments '(' (valueArgument (lineStringLiteral QUOTE_OPEN (lineStringContent LineStrText/^[*]$/) '\"')) RPAREN) ..)) RPAREN) ..)))",
+]
+not-root-shape = ["(! (^ (importHeader 'import' (identifier .. #awscdk ..) ..)))"]
+message = "this statement allows every action on every resource; list the actions and resources it needs"
+'''
