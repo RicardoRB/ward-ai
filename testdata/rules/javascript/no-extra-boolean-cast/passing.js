@@ -5,3 +5,6 @@ export function check(value) {
   }
   return false;
 }
+// if (!!value) {
+const quoted1032 = "if (!!value) {";
+const templated1032 = `if (!!value) {`; // ward #1032

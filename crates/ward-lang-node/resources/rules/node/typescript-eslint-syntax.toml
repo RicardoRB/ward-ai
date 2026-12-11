@@ -23,7 +23,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["typeReference"]
-text = '^(Boolean|Number|String|Symbol|BigInt|Object)(<.*)?$'
+shape = [
+  "(typeReference #Boolean|Number|String|Symbol|BigInt|Object ..)",
+]
 message = "do not use a wrapper object type; use the primitive type instead"
 '''
 
@@ -37,7 +39,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeReference"]
-text = '^Function(<.*)?$'
+shape = [
+  "(typeReference #Function ..)",
+]
 message = "do not use the Function type; declare the signature of the function"
 '''
 
@@ -51,7 +55,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeParameter"]
-text = '^[A-Za-z_$][A-Za-z0-9_$]*extends(any|unknown)$'
+shape = [
+  "(typeParameter _ (constraint 'extends' (| 'any' #unknown)))",
+]
 message = "constraining a type parameter to any or unknown is unnecessary"
 '''
 

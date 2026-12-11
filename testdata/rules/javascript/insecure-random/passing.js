@@ -42,3 +42,6 @@ export function plainIds() {
   const authorId = Math.random();
   return [elementId, requestId, rowId, authorId];
 }
+// export function token() {
+const quoted1032 = "export function token() {";
+const templated1032 = `export function token() {`; // ward #1032

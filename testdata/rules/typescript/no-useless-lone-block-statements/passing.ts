@@ -13,3 +13,6 @@ export function f(h: string, id: string) {
   }
   return a;
 }
+// {
+const quoted1032 = "{";
+const templated1032 = `{`; // ward #1032

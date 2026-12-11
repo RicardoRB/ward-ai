@@ -9,8 +9,10 @@
 //! node    = "(" kinds item* ")"      the node has these direct children, in order
 //!         | "(|" shape+ ")"          one of the shapes
 //!         | "(^" shape ")"           the node or a node below it has the shape
-//! item    = ".." | node | atom       ".." stands for any number of children
-//! atom    = ["$" ["\""] name] ( "_" | "@chain" | "#" names | kinds ["/" regex "/"] )
+//!         | "(!" shape ")"           the node does not have the shape
+//!         | "(&" shape+ ")"          the node has every one of the shapes
+//! item    = ".." | "(+" shape ")" | node | atom       ".." stands for any number of children
+//! atom    = ["$" ["\""] name [":"]] ( "_" | "@chain" | "#" names | kinds ["/" regex "/"] )
 //! kinds   = kind ("|" kind)*         a node kind; a token kind is quoted, as in '=='
 //! ```
 //!
@@ -27,7 +29,7 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The token kinds a `@chain` may hold besides `'.'`.
-const CHAIN_KINDS: [&str; 7] = [
+const CHAIN_KINDS: [&str; 8] = [
     "NON_KEYWORD_IDENTIFIER",
     "RAW_IDENTIFIER",
     "IDENTIFIER",
@@ -35,6 +37,7 @@ const CHAIN_KINDS: [&str; 7] = [
     "'self'",
     "Identifier",
     "'init'",
+    "'this'",
 ];
 
 /// A parsed shape.
@@ -47,6 +50,8 @@ enum Pattern {
     Leaf { capture: Option<Capture>, test: Test },
     Alternatives(Vec<Pattern>),
     Within(Box<Pattern>),
+    Not(Box<Pattern>),
+    All(Vec<Pattern>),
 }
 
 /// A `$name` or `$"name` capture; the second form binds the value of a string literal without its
@@ -61,6 +66,8 @@ struct Capture {
 enum Item {
     Gap,
     Pattern(Pattern),
+    /// `(+ pattern)`: one or more consecutive children that each have the pattern.
+    Repeat(Pattern),
 }
 
 #[derive(Debug, Clone)]
@@ -141,6 +148,13 @@ impl Parser {
                 self.skip_space();
                 return self.close().map(|()| Pattern::Within(Box::new(inner)));
             }
+            Some('&') => return self.all(),
+            Some('!') => {
+                self.at += 1;
+                let inner = self.pattern()?;
+                self.skip_space();
+                return self.close().map(|()| Pattern::Not(Box::new(inner)));
+            }
             _ => {}
         }
         let kinds = self.kinds()?;
@@ -159,6 +173,13 @@ impl Parser {
                     }
                     items.push(Item::Gap);
                 }
+                Some('(') if self.chars.get(self.at + 1) == Some(&'+') => {
+                    self.at += 2;
+                    let inner = self.pattern()?;
+                    self.skip_space();
+                    self.close()?;
+                    items.push(Item::Repeat(inner));
+                }
                 Some(_) => items.push(Item::Pattern(self.pattern()?)),
             }
         }
@@ -171,6 +192,27 @@ impl Parser {
         } else {
             Err("a shape has an unclosed '('".to_owned())
         }
+    }
+
+    /// The shapes of `(& ...)`, after its `(`: every one must fit the node.
+    fn all(&mut self) -> Result<Pattern, String> {
+        self.at += 1;
+        let mut shapes = Vec::new();
+        loop {
+            self.skip_space();
+            if self.peek() == Some(')') {
+                self.at += 1;
+                break;
+            }
+            if self.peek().is_none() {
+                return Err("a shape has an unclosed '('".to_owned());
+            }
+            shapes.push(self.pattern()?);
+        }
+        if shapes.is_empty() {
+            return Err("a shape '(&' needs a shape to hold".to_owned());
+        }
+        Ok(Pattern::All(shapes))
     }
 
     /// The shapes of `(| ...)`, after its `(`.
@@ -217,6 +259,10 @@ impl Parser {
                 Test::Any
             }
             Some(c) if c.is_whitespace() => Test::Any,
+            Some(':') if capture.is_some() => {
+                self.at += 1;
+                self.kinds_test()?
+            }
             Some('@') => {
                 self.at += 1;
                 match self.take_while(char::is_alphanumeric).as_str() {
@@ -345,6 +391,20 @@ impl Pattern {
                 .iter()
                 .any(|shape| shape.matches(node, exact, captures)),
             Self::Within(shape) => within(shape, node, captures),
+            Self::All(shapes) => {
+                let mark = captures.len();
+                let fits = shapes.iter().all(|shape| shape.matches(node, exact, captures));
+                if !fits {
+                    captures.truncate(mark);
+                }
+                fits
+            }
+            Self::Not(shape) => {
+                let mark = captures.len();
+                let fits = shape.matches(node, exact, captures);
+                captures.truncate(mark);
+                !fits
+            }
         }
     }
 }
@@ -390,6 +450,17 @@ fn sequence(items: &[Item], children: &[&SyntaxNode], captures: &mut Captures) -
             }
             fits
         }),
+        Some((Item::Repeat(pattern), rest)) => {
+            let leading = children.iter().take_while(|child| pattern.matches(child, false, captures)).count();
+            (1..=leading).rev().any(|taken| {
+                let inner = captures.len();
+                let fits = sequence(rest, &children[taken..], captures);
+                if !fits {
+                    captures.truncate(inner);
+                }
+                fits
+            })
+        }
         Some((Item::Pattern(pattern), rest)) => children.split_first().is_some_and(|(first, tail)| {
             pattern.matches(first, false, captures) && sequence(rest, tail, captures)
         }),
@@ -537,6 +608,16 @@ mod tests {
     }
 
     #[test]
+    fn a_capture_may_name_the_kind_of_what_it_binds() {
+        let pair = |left: SyntaxNode, right: SyntaxNode| binary(left, "<", right);
+        let number = |text: &str| node("expression", vec![token("INTEGER_LITERAL", text)]);
+        let shape = "(expression $a:INTEGER_LITERAL '<' $a)";
+        assert!(holds(shape, &pair(number("1"), number("1"))));
+        assert!(!holds(shape, &pair(number("1"), number("2"))));
+        assert!(!holds(shape, &pair(name("a"), name("a"))));
+    }
+
+    #[test]
     fn a_chain_is_names_joined_by_dots() {
         let field = node(
             "expression",
@@ -562,6 +643,46 @@ mod tests {
         assert!(holds("(call .. #a .. ')')", &sum));
         assert!(holds("(call .. #b .. ')')", &sum));
         assert!(!holds("(call .. #c .. ')')", &sum));
+    }
+
+    #[test]
+    fn a_negation_matches_a_node_without_the_shape() {
+        let block = |inner: Vec<SyntaxNode>| {
+            let mut children = vec![token("'{'", "{")];
+            children.extend(inner);
+            children.push(token("'}'", "}"));
+            node("block", children)
+        };
+        let shape = "(block '{' (! (^ #e)) '}')";
+        assert!(holds(shape, &block(vec![node("list", vec![name("x")])])));
+        assert!(!holds(shape, &block(vec![node("list", vec![name("e")])])));
+        assert!(!holds(shape, &block(vec![])));
+    }
+
+    #[test]
+    fn a_conjunction_needs_every_shape() {
+        let call = node("call", vec![name("f"), node("args", vec![name("secret")])]);
+        assert!(holds("(& (call #f ..) (^ #secret))", &call));
+        assert!(!holds("(& (call #g ..) (^ #secret))", &call));
+        assert!(!holds("(& (call #f ..) (^ #other))", &call));
+        assert!(holds("(& (call #f ..) (! (^ #other)))", &call));
+    }
+
+    #[test]
+    fn a_repeat_stands_for_one_or_more_children_with_the_shape() {
+        let class = |members: Vec<SyntaxNode>| {
+            let mut children = vec![token("'{'", "{")];
+            children.extend(members);
+            children.push(token("'}'", "}"));
+            node("tail", children)
+        };
+        let member = |first: &str| node("element", vec![name(first), name("m")]);
+        let shape = "(tail '{' (+ (element #static ..)) '}')";
+        assert!(holds(shape, &class(vec![member("static")])));
+        assert!(holds(shape, &class(vec![member("static"), member("static")])));
+        assert!(!holds(shape, &class(vec![])));
+        assert!(!holds(shape, &class(vec![member("static"), member("other")])));
+        assert!(!holds(shape, &class(vec![member("other"), member("static")])));
     }
 
     #[test]
@@ -592,7 +713,7 @@ mod tests {
 
     #[test]
     fn a_malformed_shape_is_refused_with_its_reason() {
-        for text in ["(", "(expression", "(|)", "(^ )", "$", "@word", "'a", "(_ x/(/)"] {
+        for text in ["(", "(expression", "(|)", "(^ )", "(! )", "(&)", "(a (+ ))", "$", "@word", "'a", "(_ x/(/)"] {
             assert!(Shape::parse(text).is_err(), "{text}");
         }
         assert!(Shape::parse("(expression)) ").is_err());
