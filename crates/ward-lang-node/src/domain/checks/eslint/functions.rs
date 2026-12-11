@@ -95,7 +95,7 @@ impl RuleCheck for PreferRestParamsCheck {
 const RETURN: &str = "returnStatement";
 
 /// The return statements of a body, without those of nested functions and classes.
-fn returns_in<'t>(nodes: &'t [SyntaxNode], returns: &mut Vec<&'t SyntaxNode>) {
+pub(super) fn returns_in<'t>(nodes: &'t [SyntaxNode], returns: &mut Vec<&'t SyntaxNode>) {
     for node in nodes {
         if node.kind == RETURN {
             returns.push(node);

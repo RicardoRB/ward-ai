@@ -140,3 +140,16 @@ pub(super) fn prefixed(children: &[SyntaxNode]) -> Option<bool> {
     }
     UNARY.contains(&first.as_str()).then_some(true)
 }
+
+/// Whether an anonymous function is an arrow function: the TypeScript tree wraps the arrow in an
+/// `arrowFunctionDeclaration`, the JavaScript tree has its `=>` directly.
+pub(super) fn is_arrow(function: &SyntaxNode) -> bool {
+    has_child(function, "arrowFunctionDeclaration") || has_child(function, "'=>'")
+}
+
+/// The arguments of a call: they stand in an `argumentList` in TypeScript trees, and directly in
+/// the `arguments` node in JavaScript trees.
+pub(super) fn arguments_of(arguments: &SyntaxNode) -> Vec<&SyntaxNode> {
+    let holder = child_of(arguments, "argumentList").unwrap_or(arguments);
+    holder.children.iter().filter(|child| child.kind == "argument").collect()
+}
