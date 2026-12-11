@@ -483,7 +483,7 @@ clippy = ["clippy::deref-addrof"]
 [[rule]]
 name = "deref-by-slicing"
 category = "style"
-clippy = ["clippy::deref-by-slicing"]
+clippy = ["clippy::deref-by-slicing", "clippy::redundant-slicing"]
 
 [[rule]]
 name = "derivable-impls"
@@ -2789,11 +2789,6 @@ clippy = ["clippy::redundant-pattern-matching"]
 name = "redundant-pub-crate"
 category = "style"
 clippy = ["clippy::redundant-pub-crate"]
-
-[[rule]]
-name = "redundant-slicing"
-category = "complexity"
-clippy = ["clippy::redundant-slicing"]
 
 [[rule]]
 name = "redundant-static-lifetimes"
