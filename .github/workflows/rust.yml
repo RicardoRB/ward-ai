@@ -189,6 +189,9 @@ jobs:
           - name: csharp
             groups: csharp
             run: WARD_CORPUS_CSHARP=1 cargo test --locked --release -p ward-lang-csharp --test csharp_fixtures corpora
+          - name: javascript
+            groups: javascript
+            run: WARD_CORPUS_JAVASCRIPT=1 cargo test --locked --release -p ward-cli --test typescript_javascript_corpus the_javascript
           - name: rust
             groups: rust
             run: WARD_CORPUS_RUST=1 cargo test --locked --release -p ward-lang-rust --test rust_fixtures corpus

@@ -17,3 +17,7 @@ export function crossFunction(req, res) {
 function read(req) {
   return req.query.next;
 }
+
+export function loneSlash(req, res) {
+  res.redirect('/' + req.query.next);
+}

@@ -295,7 +295,6 @@ ward:typescript/invalid-javadoc-position | source/core/index.ts:116 | un | the d
 ward:typescript/invalid-javadoc-position | source/core/index.ts:123 | un | the documentation comment is inside a type alias, before one function type of a union; no declaration follows it, though editors show it as the documentation of that member
 ward:typescript/invalid-javadoc-position | source/core/index.ts:128 | tp | doc comment sits between operands of an intersection type, before an & member, not before a declaration
 ward:typescript/invalid-javadoc-position | source/core/index.ts:158 | tp | doc comment placed in the middle of the & chain of function types, followed by & and no declaration
-ward:typescript/invalid-javadoc-position | source/core/index.ts:2319 | tp | a doc comment sits inside a function body above a local const; the rule counts a doc comment in a body as misplaced, as Checkstyle does
 ward:typescript/invalid-javadoc-position | test/helpers/test.ts:1 | tp | file-header doc comment is followed by an import statement, not a declaration
 ward:typescript/javadoc-leading-asterisk-align | source/as-promise/types.ts:12 | un | the comment has no leading asterisks at all, so the alignment of its closing line follows a convention this code does not use
 ward:typescript/javadoc-leading-asterisk-align | source/as-promise/types.ts:35 | un | the comment has no leading asterisks at all, so the alignment of its closing line follows a convention this code does not use

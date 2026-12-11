@@ -13,8 +13,13 @@ use ward_analysis_engine::domain::rule::RuleMatch;
 use crate::domain::syntax::text;
 
 static PARAM: LazyLock<JavaRegex> = LazyLock::new(|| {
-    JavaRegex::new("@param\\s+(?:\\{[^}]*\\}\\s*)?([A-Za-z_$][\\w$]*)").expect("the param pattern")
+    JavaRegex::new("@param\\s+(?:\\{[^}]*\\}\\s*)?\\[?([A-Za-z_$][\\w$]*)").expect("the param pattern")
 });
+/// A block that declares a type (`@callback`, `@typedef`) documents no function below it.
+static TYPE_BLOCK: LazyLock<JavaRegex> =
+    LazyLock::new(|| JavaRegex::new("@(?:callback|typedef)\\b").expect("the type block pattern"));
+static TYPE_TAG: LazyLock<JavaRegex> =
+    LazyLock::new(|| JavaRegex::new("@type\\b").expect("the type tag pattern"));
 static RETURN: LazyLock<JavaRegex> =
     LazyLock::new(|| JavaRegex::new("@returns?\\b").expect("the return pattern"));
 
@@ -87,6 +92,15 @@ impl<'t> Gathered<'t> {
     }
 }
 
+/// The kinds of a function nested in another: its parameters and returns are its own.
+const NESTED: [&str; 5] = [
+    "functionDeclaration",
+    "anonymousFunction",
+    "arrowFunctionDeclaration",
+    "methodDefinition",
+    "classDeclaration",
+];
+
 fn parameter_names(node: &SyntaxNode, names: &mut Vec<String>) {
     if PARAMETERS.contains(&node.kind.as_str()) {
         if let Some(name) = first_identifier(node) {
@@ -94,7 +108,7 @@ fn parameter_names(node: &SyntaxNode, names: &mut Vec<String>) {
         }
         return;
     }
-    for child in &node.children {
+    for child in node.children.iter().filter(|child| !NESTED.contains(&child.kind.as_str())) {
         parameter_names(child, names);
     }
 }
@@ -116,7 +130,7 @@ fn return_annotation(method: &SyntaxNode) -> Option<&SyntaxNode> {
 fn has_value_return(node: &SyntaxNode) -> bool {
     node.children.iter().any(|child| {
         (child.kind == "returnStatement" && child.children.iter().any(|part| part.kind == "expressionSequence"))
-            || has_value_return(child)
+            || (!NESTED.contains(&child.kind.as_str()) && has_value_return(child))
     })
 }
 
@@ -166,7 +180,11 @@ impl JavadocMethodCheck {
                 .filter(|name| !names.contains(name))
                 .map(|name| format!("unused @param tag for '{name}'")),
         );
-        if !self.allow_missing_return_tag && returns_value(method) && !RETURN.is_match(comment) {
+        if !self.allow_missing_return_tag
+            && returns_value(method)
+            && !RETURN.is_match(comment)
+            && !TYPE_TAG.is_match(comment)
+        {
             problems.push("expected @return tag".to_owned());
         }
         problems
@@ -182,6 +200,9 @@ impl RuleCheck for JavadocMethodCheck {
             let Some(method) = gathered.method_after(javadoc) else {
                 continue;
             };
+            if TYPE_BLOCK.is_match(raw_text(javadoc)) {
+                continue;
+            }
             for problem in self.problems(javadoc, method) {
                 let message = self.message.replace("{value}", &problem);
                 found.push(RuleMatch::at(javadoc.span, message));

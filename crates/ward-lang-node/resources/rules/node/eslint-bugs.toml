@@ -21,6 +21,7 @@ category = "correctness"
 presets = ["strict"]
 body = '''
 check = "node-no-await-in-loop"
+certainty = "low"
 message = "an await in a loop runs the calls one after another; collect the promises and await them together"
 '''
 

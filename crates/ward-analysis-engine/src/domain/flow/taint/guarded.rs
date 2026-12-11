@@ -18,6 +18,8 @@ const PLAIN: &str = "plain";
 const NOSNIFF: &str = "nosniff";
 const OTHER: &str = "other";
 const STRUCTURED: &str = "<structured>";
+const ROOTED: &str = "<rooted>";
+const FIXED_PATH: &str = "<fixed-path>";
 
 /// The argument of a sink in `block`, with the spans inside it that cannot carry taint.
 pub(super) struct GuardedArgument<'a> {
@@ -45,6 +47,12 @@ impl<'a> GuardedArgument<'a> {
         entry: &TaintEntry,
     ) -> Self {
         if entry.safe_when_structured() && structured_json(graph, block, sink, span) {
+            return Self { block, span, clean: vec![span] };
+        }
+        if entry.safe_when_fixed_path() && has_fixed_path(block, span) {
+            return Self { block, span, clean: vec![span] };
+        }
+        if entry.safe_when_rooted() && has_root_option(block, sink) {
             return Self { block, span, clean: vec![span] };
         }
         if entry.safe_in_text_response() && typed_text(graph, block, sink) {
@@ -185,6 +193,19 @@ fn structured_json(graph: &ControlFlowGraph, block: &BasicBlock, sink: &FlowSite
         && !graph.blocks().iter().flat_map(|other| other.sites.iter()).any(|site| {
             site.kind == FlowSiteKind::ContentType && site.qualifier == sink.qualifier && (site.name == OTHER || site.name == PLAIN)
         })
+}
+
+/// Whether the argument at `span` is a string that starts with a fixed path.
+fn has_fixed_path(block: &BasicBlock, span: Span) -> bool {
+    block.sites.iter().any(|site| site.kind == FlowSiteKind::Literal && site.name == FIXED_PATH && site.span == span)
+}
+
+/// Whether an argument of `sink` is an object literal with a `root` option.
+fn has_root_option(block: &BasicBlock, sink: &FlowSite) -> bool {
+    block
+        .sites
+        .iter()
+        .any(|site| site.kind == FlowSiteKind::Literal && site.name == ROOTED && sink.arguments.contains(&site.span))
 }
 
 fn typed_text(graph: &ControlFlowGraph, block: &BasicBlock, sink: &FlowSite) -> bool {
