@@ -11,8 +11,9 @@
 //!         | "(^" shape ")"           the node or a node below it has the shape
 //!         | "(!" shape ")"           the node does not have the shape
 //!         | "(&" shape+ ")"          the node has every one of the shapes
-//! item    = ".." | "(+" shape ")" | node | atom       ".." stands for any number of children
-//! atom    = ["$" ["\""] name [":"]] ( "_" | "@chain" | "#" names | kinds ["/" regex "/"] )
+//! item    = ".." | "(+" shape ")" | (node | atom) ["*"]   ".." stands for any number of children;
+//!                                    "(+ p)" is one or more children, a trailing "*" zero or more
+//! atom    = ["$" ["\""] name [":"]] ( "_" | "@chain" | ["!"] "#" names | kinds ["/" regex "/"] )
 //! kinds   = kind ("|" kind)*         a node kind; a token kind is quoted, as in '=='
 //! ```
 //!
@@ -29,7 +30,8 @@ use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The token kinds a `@chain` may hold besides `'.'`.
-const CHAIN_KINDS: [&str; 8] = [
+const CHAIN_KINDS: [&str; 9] = [
+    "NAME",
     "NON_KEYWORD_IDENTIFIER",
     "RAW_IDENTIFIER",
     "IDENTIFIER",
@@ -68,6 +70,8 @@ enum Item {
     Pattern(Pattern),
     /// `(+ pattern)`: one or more consecutive children that each have the pattern.
     Repeat(Pattern),
+    /// The pattern, repeated zero or more times (`item*`).
+    Repeated(Pattern),
 }
 
 #[derive(Debug, Clone)]
@@ -75,6 +79,8 @@ enum Test {
     Any,
     Kinds(Vec<String>, Option<Box<JavaRegex>>),
     Names(BTreeSet<String>),
+    /// An identifier that is not spelled as one of these names (`!#a|b`).
+    NotNames(BTreeSet<String>),
     Chain,
 }
 
@@ -180,7 +186,15 @@ impl Parser {
                     self.close()?;
                     items.push(Item::Repeat(inner));
                 }
-                Some(_) => items.push(Item::Pattern(self.pattern()?)),
+                Some(_) => {
+                    let pattern = self.pattern()?;
+                    if self.peek() == Some('*') {
+                        self.at += 1;
+                        items.push(Item::Repeated(pattern));
+                    } else {
+                        items.push(Item::Pattern(pattern));
+                    }
+                }
             }
         }
     }
@@ -247,6 +261,10 @@ impl Parser {
             if name.is_empty() {
                 return Err("a shape capture '$' needs a name".to_owned());
             }
+            // `$x:KIND` binds the token of that kind, as `$x KIND` would if it could be spaced
+            if self.peek() == Some(':') {
+                self.at += 1;
+            }
             Some(Capture { name, unquote })
         } else {
             None
@@ -272,12 +290,21 @@ impl Parser {
             }
             Some('#') => {
                 self.at += 1;
-                let names = self.take_while(|c| c.is_alphanumeric() || c == '_' || c == '|');
-                Test::Names(names.split('|').map(str::to_owned).collect())
+                Test::Names(self.names())
+            }
+            Some('!') if self.chars.get(self.at + 1) == Some(&'#') => {
+                self.at += 2;
+                Test::NotNames(self.names())
             }
             Some(_) => self.kinds_test()?,
         };
         Ok(Pattern::Leaf { capture, test })
+    }
+
+    /// The names `a|b` after a `#`.
+    fn names(&mut self) -> BTreeSet<String> {
+        let names = self.take_while(|c| c.is_alphanumeric() || c == '_' || c == '|');
+        names.split('|').map(str::to_owned).collect()
     }
 
     fn kinds_test(&mut self) -> Result<Test, String> {
@@ -416,9 +443,12 @@ fn within(shape: &Pattern, node: &SyntaxNode, captures: &mut Captures) -> bool {
             .any(|child| within(shape, child, captures))
 }
 
-/// A string literal without its quotes, or a template reference without its `$`; any other text as it is.
+/// A string literal without its quotes (double or single), or a template reference without its
+/// `$`; any other text as it is.
 fn plain(text: &str) -> String {
-    let unquoted = text.strip_prefix('"').and_then(|rest| rest.strip_suffix('"'));
+    let unquoted = ['"', '\'']
+        .iter()
+        .find_map(|quote| text.strip_prefix(*quote).and_then(|rest| rest.strip_suffix(*quote)));
     unquoted.or_else(|| text.strip_prefix('$')).unwrap_or(text).to_owned()
 }
 
@@ -464,6 +494,12 @@ fn sequence(items: &[Item], children: &[&SyntaxNode], captures: &mut Captures) -
         Some((Item::Pattern(pattern), rest)) => children.split_first().is_some_and(|(first, tail)| {
             pattern.matches(first, false, captures) && sequence(rest, tail, captures)
         }),
+        Some((Item::Repeated(pattern), rest)) => {
+            sequence(rest, children, captures)
+                || children.split_first().is_some_and(|(first, tail)| {
+                    pattern.matches(first, false, captures) && sequence(items, tail, captures)
+                })
+        }
     };
     if !fits {
         captures.truncate(mark);
@@ -487,6 +523,11 @@ impl Test {
                 bottom.children.is_empty()
                     && !bottom.kind.starts_with('\'')
                     && names.contains(leaf_text(bottom))
+            }
+            Self::NotNames(names) => {
+                bottom.children.is_empty()
+                    && CHAIN_KINDS.contains(&bottom.kind.as_str())
+                    && !names.contains(leaf_text(bottom))
             }
             Self::Chain => is_chain(node),
         }
@@ -600,9 +641,9 @@ mod tests {
     fn a_quoted_capture_meets_a_name_and_the_string_with_its_spelling() {
         let pair = |left: SyntaxNode, right: SyntaxNode| node("case", vec![left, right]);
         let text = || node("expression", vec![token("STRING_LITERAL", "\"a\"")]);
-        assert!(holds("(case $\"x $\"x)", &pair(name("a"), text())));
+        assert!(holds("(case $\"x $\"x)", &pair(token("NAME", "a"), text())));
         assert!(!holds("(case $\"x $\"x)", &pair(name("b"), text())));
-        assert!(!holds("(case $x $x)", &pair(name("a"), text())));
+        assert!(!holds("(case $x $x)", &pair(token("NAME", "a"), text())));
         let reference = node("expression", vec![token("LineStrRef", "$a")]);
         assert!(holds("(case $\"x $\"x)", &pair(name("a"), reference)));
     }
@@ -615,6 +656,16 @@ mod tests {
         assert!(holds(shape, &pair(number("1"), number("1"))));
         assert!(!holds(shape, &pair(number("1"), number("2"))));
         assert!(!holds(shape, &pair(name("a"), name("a"))));
+    }
+
+    #[test]
+    fn a_capture_names_the_kind_it_binds_after_a_colon() {
+        let pair = |left: SyntaxNode, right: SyntaxNode| node("case", vec![left, token("','", ","), right]);
+        let text = |value: &str| token("STRING", value);
+        assert!(holds("(case $\"x:NAME ',' $\"x:STRING)", &pair(token("NAME", "a"), text("'a'"))));
+        assert!(holds("(case $\"x:NAME ',' $\"x:STRING)", &pair(token("NAME", "a"), text("\"a\""))));
+        assert!(!holds("(case $\"x:NAME ',' $\"x:STRING)", &pair(token("NAME", "a"), text("\"b\""))));
+        assert!(!holds("(case $x:NAME ',' $x:NAME)", &pair(token("NAME", "a"), text("\"a\""))));
     }
 
     #[test]
@@ -709,6 +760,35 @@ mod tests {
         let wrapper = node("statement", vec![outer]);
         assert!(!holds("(expression 'true')", &wrapper));
         assert!(Shape::parse("(expression 'true')").expect("shape").matches_through_wrappers(&wrapper));
+    }
+
+    #[test]
+    fn a_repeated_item_stands_for_any_number_of_siblings() {
+        let member = |text: &str| node("trailer", vec![token("'.'", "."), token("NAME", text)]);
+        let call = node("trailer", vec![token("'('", "("), token("')'", ")")]);
+        let chain = |members: Vec<SyntaxNode>| {
+            let mut children = vec![token("NAME", "os")];
+            children.extend(members);
+            children.push(call.clone());
+            node("atom_expr", children)
+        };
+        let shape = "(atom_expr #os (trailer '.' _)* (trailer '(' ')'))";
+        assert!(holds(shape, &chain(vec![])));
+        assert!(holds(shape, &chain(vec![member("path")])));
+        assert!(holds(shape, &chain(vec![member("path"), member("join")])));
+        let bare = node("atom_expr", vec![token("NAME", "os"), member("path")]);
+        assert!(!holds(shape, &bare));
+    }
+
+    #[test]
+    fn a_negated_name_is_an_identifier_with_another_spelling() {
+        let call = |callee: SyntaxNode| node("call", vec![callee, token("'('", "("), token("')'", ")")]);
+        let shape = "(call !#tuple|frozenset '(' ')')";
+        assert!(holds(shape, &call(name("dict"))));
+        assert!(!holds(shape, &call(name("tuple"))));
+        assert!(!holds(shape, &call(name("frozenset"))));
+        let literal = node("expression", vec![token("STRING", "\"dict\"")]);
+        assert!(!holds(shape, &call(literal)));
     }
 
     #[test]

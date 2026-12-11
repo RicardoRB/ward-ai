@@ -7,3 +7,5 @@ if TYPE_CHECKING:
 else:
     def override(f):
         return f
+# import os as os
+_quoted = 'import os as os'

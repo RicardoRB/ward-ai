@@ -10,6 +10,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(?!self\\.|cls\\.)\\w+\\._(?!_)(?!(?:replace|asdict|fields|make|field_defaults)\\b)\\w+"
+shape = [
+  "(atom_expr !#self|cls (trailer '.' NAME/^_(?!_)(?!(?:replace|asdict|fields|make|field_defaults)$)/) ..)",
+]
 message = "access to a private member of another object"
 '''
