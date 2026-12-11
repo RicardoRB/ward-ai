@@ -3,7 +3,7 @@ use super::Found;
 use crate::domain::trees::{leaves, text};
 use ward_analysis_api::domain::ir::SyntaxNode;
 
-const MARKER: &str = "SAFETY:";
+const MARKER: &str = "safety:";
 
 /// A run of comments on consecutive lines.
 struct Group {
@@ -25,7 +25,7 @@ fn groups(root: &SyntaxNode) -> Vec<Group> {
     let mut groups: Vec<Group> = Vec::new();
     for comment in all.into_iter().filter(|leaf| leaf.kind == "comment") {
         let (first, last) = (comment.span.start_line(), comment.span.end_line());
-        let explains = text(comment).contains(MARKER);
+        let explains = text(comment).to_ascii_lowercase().contains(MARKER);
         match groups.last_mut() {
             Some(group) if first <= group.last + 1 => {
                 group.last = group.last.max(last);

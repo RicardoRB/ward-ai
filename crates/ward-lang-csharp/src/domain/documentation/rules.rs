@@ -71,14 +71,14 @@ fn names<'a>(elements: &[&'a Element]) -> Vec<&'a str> {
 /// Whether some declared name has no element with that name.
 fn undocumented(declared: &[String], elements: &[&Element]) -> bool {
     let documented = names(elements);
-    declared.iter().any(|name| !documented.contains(&name.as_str()))
+    declared.iter().any(|name| !documented.contains(&name.trim_start_matches('@')))
 }
 
 /// Whether the elements name something the declaration does not have, or name it out of order.
 fn mismatched(declared: &[String], elements: &[&Element]) -> bool {
     let documented = names(elements);
     let positions: Vec<Option<usize>> =
-        documented.iter().map(|name| declared.iter().position(|declared| declared == name)).collect();
+        documented.iter().map(|name| declared.iter().position(|declared| declared.trim_start_matches('@') == *name)).collect();
     positions.iter().any(Option::is_none) || positions.windows(2).any(|pair| pair[0] >= pair[1])
 }
 
@@ -200,13 +200,17 @@ pub(super) fn property_summary_names_private_accessor(decl: &Decl, doc: &Doc) ->
     let Some(summary) = summary_text(doc) else {
         return false;
     };
-    promised(&summary) == Some(Access::GetSet) && accessors(decl, true) == Some(Access::Get)
+    promised(&summary) == Some(Access::GetSet)
+        && accessors(decl, false) == Some(Access::GetSet)
+        && accessors(decl, true) == Some(Access::Get)
 }
 
 pub(super) fn copied_parameter_text(_decl: &Decl, doc: &Doc) -> bool {
     ["param", "typeparam"].iter().any(|name| {
-        let texts: Vec<String> = doc.named(name).iter().map(|param| param.text().trim().to_owned()).collect();
-        texts.iter().enumerate().any(|(at, one)| !one.is_empty() && texts[..at].contains(one))
+        // The references inside a text count too: two texts that differ only in a `cref` are not copies.
+        let texts: Vec<(String, Vec<&(String, String)>)> =
+            doc.named(name).iter().map(|param| (param.text().trim().to_owned(), param.nested_attributes())).collect();
+        texts.iter().enumerate().any(|(at, one)| !one.0.is_empty() && texts[..at].contains(one))
     })
 }
 

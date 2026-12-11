@@ -22,7 +22,6 @@ language = "swift"
 capability = "SYNTAX"
 severity = "error"
 category = "style"
-presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["catch_clause"]

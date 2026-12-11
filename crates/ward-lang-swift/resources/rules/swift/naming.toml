@@ -17,7 +17,7 @@ check = "identifier-pattern"
 kinds = ["class_declaration", "struct_declaration", "enum_declaration", "protocol_declaration"]
 name = "declaration_identifier"
 skip = ["attributes"]
-pattern = '[A-Z][a-zA-Z0-9]*'
+pattern = '[A-Z][a-zA-Z0-9]*(?:_Previews)?'
 message = "type name '{value}' does not match the name pattern of this rule"
 '''
 
@@ -97,7 +97,6 @@ language = "swift"
 capability = "SYNTAX"
 severity = "error"
 category = "naming"
-presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
@@ -134,7 +133,7 @@ language = "swift"
 capability = "SYNTAX"
 severity = "error"
 category = "naming"
-presets = ["standard", "strict"]
+presets = ["strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
@@ -152,7 +151,6 @@ language = "swift"
 capability = "SYNTAX"
 severity = "error"
 category = "naming"
-presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"
@@ -170,7 +168,6 @@ language = "swift"
 capability = "SYNTAX"
 severity = "error"
 category = "naming"
-presets = ["standard", "strict"]
 options.pattern = { type = "regex" }
 body = '''
 check = "identifier-pattern"

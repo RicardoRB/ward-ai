@@ -10,3 +10,8 @@ final class Delegate: NSObject, URLSessionDelegate {
 let manager = ServerTrustManager(evaluators: ["x": PinnedCertificatesTrustEvaluator()])
 // let c = URLCredential(trust: trust)
 let note = "URLCredential(trust: trust) DisabledTrustEvaluator()"
+
+func checkedByEvaluator(trust: SecTrust, evaluator: ServerTrustEvaluating) throws -> URLCredential {
+    try evaluator.evaluate(trust, forHost: "example.test")
+    return URLCredential(trust: trust)
+}

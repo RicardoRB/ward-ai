@@ -51,7 +51,6 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "correctness"
-presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["variable_declaration"]

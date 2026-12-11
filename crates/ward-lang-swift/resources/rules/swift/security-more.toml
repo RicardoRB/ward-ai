@@ -120,7 +120,7 @@ shape = [
 ]
 every-ancestor-kinds = ["function_declaration"]
 every-ancestor-not-shape = [
-  "(^ #SecTrustEvaluateWithError|SecTrustEvaluate|SecTrustEvaluateAsyncWithError|SecTrustEvaluateAsync)",
+  "(^ #SecTrustEvaluateWithError|SecTrustEvaluate|SecTrustEvaluateAsyncWithError|SecTrustEvaluateAsync|evaluate)",
 ]
 message = "the server certificate is accepted without evaluating the trust, so anyone on the network can pose as the server; call SecTrustEvaluateWithError first"
 '''

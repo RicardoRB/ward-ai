@@ -126,7 +126,6 @@ language = "csharp"
 capability = "SYNTAX"
 severity = "warning"
 category = "security"
-presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
@@ -444,12 +443,12 @@ body = '''
 check = "forbidden-node"
 kinds = ["variable_declarator", "local_variable_declarator", "constant_declarator", "property_declaration", "expression", "member_initializer"]
 shape = [
-  "(variable_declarator Simple_Identifier/(?i)^_?[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
-  "(local_variable_declarator Simple_Identifier/(?i)^_?[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
-  "(constant_declarator Simple_Identifier/(?i)^_?[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
-  "(property_declaration .. Simple_Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ (property_body .. '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/ ';'))",
-  "(expression (| Simple_Identifier/(?i)^_?[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ (primary_expression _ '.' Simple_Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/)) '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
-  "(member_initializer Simple_Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
+  "(variable_declarator Simple_Identifier/(?i)^_?[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ '=' String_Literal/^@?\"(?![a-z]+(?:_[a-z]+)+\")[^\"\\s:{}]+\"$/)",
+  "(local_variable_declarator Simple_Identifier/(?i)^_?[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ '=' String_Literal/^@?\"(?![a-z]+(?:_[a-z]+)+\")[^\"\\s:{}]+\"$/)",
+  "(constant_declarator Simple_Identifier/(?i)^_?[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ '=' String_Literal/^@?\"(?![a-z]+(?:_[a-z]+)+\")[^\"\\s:{}]+\"$/)",
+  "(property_declaration .. Simple_Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ (property_body .. '=' String_Literal/^@?\"(?![a-z]+(?:_[a-z]+)+\")[^\"\\s:{}]+\"$/ ';'))",
+  "(expression (| Simple_Identifier/(?i)^_?[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ (primary_expression _ '.' Simple_Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/)) '=' String_Literal/^@?\"(?![a-z]+(?:_[a-z]+)+\")[^\"\\s:{}]+\"$/)",
+  "(member_initializer Simple_Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ '=' String_Literal/^@?\"(?![a-z]+(?:_[a-z]+)+\")[^\"\\s:{}]+\"$/)",
 ]
 message = "a secret key or token is written in the code; read it from a secret store or the environment"
 '''

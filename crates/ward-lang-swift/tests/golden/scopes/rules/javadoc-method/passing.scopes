@@ -2,6 +2,7 @@ module
   function add @7:6
   function convert @16:6
   function undocumented @20:6
+  function scale @26:6
   function @7:1
     parameter a @7:10
     parameter b @7:18
@@ -13,8 +14,12 @@ module
   function @20:1
     parameter count @20:19
     block @20:45
+  function @26:1
+    parameter value @26:12
+    block @26:37
 references
   7:35 a read -> function parameter a @7:10
   7:39 b read -> function parameter b @7:18
   16:63 value read -> function parameter value @16:14
   20:47 count read -> function parameter count @20:19
+  26:39 value read -> function parameter value @26:12

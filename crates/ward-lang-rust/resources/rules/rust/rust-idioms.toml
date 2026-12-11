@@ -249,7 +249,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
-  "(expression (pathInExpression .. '::' #with_capacity) '(' INTEGER_LITERAL/^0(usize)?$/ ')')",
+  "(expression (pathInExpression .. NON_KEYWORD_IDENTIFIER/^(?:Vec|String|VecDeque|HashMap|HashSet|BinaryHeap|PathBuf|OsString)$/ .. '::' #with_capacity) '(' INTEGER_LITERAL/^0(usize)?$/ ')')",
 ]
 message = "a capacity of zero reserves nothing; call new"
 '''

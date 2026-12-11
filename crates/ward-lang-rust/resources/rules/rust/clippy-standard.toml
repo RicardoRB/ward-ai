@@ -555,7 +555,7 @@ language = "rust"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = ["standard", "strict"]
+presets = []
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
@@ -790,6 +790,7 @@ body = '''
 check = "count"
 kinds = ["function_"]
 counted = ["functionParam"]
+skip = ["function_"]
 max = 7
 message = "the function has {value} parameters; at most {max} are allowed"
 '''

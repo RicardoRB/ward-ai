@@ -26,3 +26,8 @@ pub fn inside(ptr: *const u8) -> u8 {
 
 // unsafe { *ptr }
 pub const TEXT: &str = "unsafe { *ptr }";
+
+pub fn lowercase(ptr: *const u8) -> u8 {
+    // safety: the caller passes a pointer to a live byte.
+    unsafe { *ptr }
+}

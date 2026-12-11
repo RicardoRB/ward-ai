@@ -6,101 +6,262 @@
 # Regenerate: ./mvnw -pl ward-cli -am -Dtest=RustCorpusSmokeTest -Dward.corpus.rust=<dir> -Djacoco.skip=true -Dward.benchmark.write=true -Dsurefire.failIfNoSpecifiedTests=false test
 ripgrep | files 100 | not analysed 0
 tokio | files 811 | not analysed 0
-rules 97 | not run (need type facts) 0 | findings 2685
-ward:rust/allow-attributes | findings 173 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/allow-attributes-without-reason | findings 208 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/approx-constant | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/bool-comparison | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:rust/box-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/bytes-nth | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/char-lit-as-u8 | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/chars-next-cmp | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/command-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/dbg-macro | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/deref-addrof | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/double-negations | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/double-parens | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/empty-loop | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:rust/empty-structs-with-brackets | findings 8 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/eq-op | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/erasing-op | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/err-expect | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/exit | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
-ward:rust/expect-fun-call | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/expect-used | findings 93 | labelled 3 | tp 3 | fp 0 | un 0
-ward:rust/filter-next | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/get-first | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/identity-op | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:rust/inline-always | findings 33 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/int-plus-one | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:rust/iter-cloned-collect | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/iter-nth-zero | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:rust/iter-skip-zero | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/len-zero | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/manual-range-contains | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/manual-string-new | findings 5 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/map-clone | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/map-flatten | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/mem-forget | findings 13 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/mem-replace-option-with-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/mem-replace-with-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/mixed-case-hex-literals | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/modulo-one | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/needless-bool | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/needless-else | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/needless-if | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:rust/needless-pub-self | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/needless-return | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
-ward:rust/neg-multiply | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/non-ascii-idents | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/non-camel-case-types | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/non-shorthand-field-patterns | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/non-snake-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/non-upper-case-globals | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/ok-expect | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
-ward:rust/option-map-or-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/panic | findings 77 | labelled 3 | tp 3 | fp 0 | un 0
-ward:rust/partialeq-to-none | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/path-injection | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
-ward:rust/path-statements | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/print-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/print-stderr | findings 10 | labelled 3 | tp 3 | fp 0 | un 0
-ward:rust/print-stdout | findings 58 | labelled 3 | tp 3 | fp 0 | un 0
-ward:rust/print-with-newline | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/println-empty-string | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/redundant-closure | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/redundant-field-names | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/redundant-pattern-matching | findings 2 | labelled 2 | tp 2 | fp 0 | un 0
-ward:rust/redundant-semicolons | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/redundant-static-lifetimes | findings 39 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/search-is-some | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/self-assignment | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/single-char-add-str | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
-ward:rust/single-component-path-imports | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/sql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/text-direction-codepoint-in-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/tls-verification-disabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/todo | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/too-many-arguments | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:rust/too-many-lines | findings 11 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/unimplemented | findings 7 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/unreachable | findings 76 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/unreachable-code | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:rust/unreadable-literal | findings 7 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/unsafe-code | findings 1201 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/unsafe-public-function | findings 7 | labelled 3 | tp 3 | fp 0 | un 0
-ward:rust/unseparated-literal-suffix | findings 258 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/unused-assignments | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/unused-import-braces | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/unused-parens | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/unused-unit | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/unused-variables | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:rust/unwrap-or-default | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/unwrap-used | findings 355 | labelled 3 | tp 3 | fp 0 | un 0
-ward:rust/useless-format | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:rust/while-true | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/wildcard-imports | findings 4 | labelled 4 | tp 3 | fp 0 | un 1
-ward:rust/write-with-newline | findings 4 | labelled 4 | tp 4 | fp 0 | un 0
-ward:rust/writeln-empty-string | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
-ward:rust/zero-prefixed-literal | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
-ward:rust/zero-ptr | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+rules 258 | not run (need type facts) 0 | findings 4112
+ward:rust/allow-attributes | findings 173
+ward:rust/allow-attributes-without-reason | findings 208
+ward:rust/almost-swapped | findings 0
+ward:rust/approx-constant | findings 0
+ward:rust/bool-comparison | findings 1
+ward:rust/bool-to-int-with-if | findings 3
+ward:rust/borrowed-box | findings 0
+ward:rust/box-collection | findings 0
+ward:rust/box-default | findings 0
+ward:rust/break-with-label-and-loop | findings 0
+ward:rust/builtin-type-shadow | findings 0
+ward:rust/bytes-count-to-len | findings 0
+ward:rust/bytes-nth | findings 0
+ward:rust/char-lit-as-u8 | findings 0
+ward:rust/chars-last-cmp | findings 0
+ward:rust/chars-next-cmp | findings 0
+ward:rust/collapsible-else-if | findings 2
+ward:rust/collapsible-if | findings 6
+ward:rust/command-injection | findings 0
+ward:rust/dbg-macro | findings 0
+ward:rust/dead-code | findings 1
+ward:rust/default-union-representation | findings 0
+ward:rust/deprecated-semver | findings 0
+ward:rust/deref-addrof | findings 0
+ward:rust/doc-link-with-quotes | findings 0
+ward:rust/double-comparisons | findings 0
+ward:rust/double-negations | findings 0
+ward:rust/double-parens | findings 0
+ward:rust/duplicate-macro-attributes | findings 0
+ward:rust/duplicate-underscore-argument | findings 0
+ward:rust/duplicated-attributes | findings 0
+ward:rust/empty-enum-variants-with-brackets | findings 2
+ward:rust/empty-enums | findings 1
+ward:rust/empty-loop | findings 1
+ward:rust/empty-structs-with-brackets | findings 8
+ward:rust/enum-glob-use | findings 36
+ward:rust/eq-op | findings 0
+ward:rust/erasing-op | findings 0
+ward:rust/err-expect | findings 0
+ward:rust/exit | findings 2
+ward:rust/expect-fun-call | findings 0
+ward:rust/expect-used | findings 93
+ward:rust/explicit-outlives-requirements | findings 1
+ward:rust/extra-unused-lifetimes | findings 0
+ward:rust/extra-unused-type-parameters | findings 1
+ward:rust/filter-map-identity | findings 0
+ward:rust/filter-map-next | findings 0
+ward:rust/filter-next | findings 0
+ward:rust/flat-map-identity | findings 0
+ward:rust/four-forward-slashes | findings 0
+ward:rust/from-str-radix-10 | findings 0
+ward:rust/get-first | findings 4
+ward:rust/get-last-with-len | findings 0
+ward:rust/get-unwrap | findings 18
+ward:rust/identity-op | findings 4
+ward:rust/if-not-else | findings 27
+ward:rust/ifs-same-cond | findings 0
+ward:rust/ignore-without-reason | findings 5
+ward:rust/implicit-saturating-add | findings 0
+ward:rust/implicit-saturating-sub | findings 0
+ward:rust/inconsistent-digit-grouping | findings 0
+ward:rust/inline-always | findings 33
+ward:rust/inline-modules | findings 150
+ward:rust/inspect-for-each | findings 0
+ward:rust/int-plus-one | findings 1
+ward:rust/invisible-characters | findings 0
+ward:rust/irrefutable-let-patterns | findings 0
+ward:rust/is-digit-ascii-radix | findings 0
+ward:rust/items-after-statements | findings 57
+ward:rust/iter-cloned-collect | findings 0
+ward:rust/iter-count | findings 6
+ward:rust/iter-next-loop | findings 0
+ward:rust/iter-nth | findings 0
+ward:rust/iter-nth-zero | findings 1
+ward:rust/iter-skip-next | findings 0
+ward:rust/iter-skip-zero | findings 0
+ward:rust/iterator-step-by-zero | findings 0
+ward:rust/just-underscores-and-digits | findings 0
+ward:rust/large-digit-groups | findings 0
+ward:rust/len-zero | findings 0
+ward:rust/let-and-return | findings 4
+ward:rust/let-with-type-underscore | findings 0
+ward:rust/macro-use-extern-crate | findings 1
+ward:rust/macro-use-imports | findings 0
+ward:rust/manual-abs-diff | findings 0
+ward:rust/manual-c-str-literals | findings 0
+ward:rust/manual-clamp | findings 0
+ward:rust/manual-div-ceil | findings 0
+ward:rust/manual-flatten | findings 0
+ward:rust/manual-is-ascii-check | findings 0
+ward:rust/manual-isolate-lowest-one | findings 0
+ward:rust/manual-let-else | findings 20
+ward:rust/manual-main-separator-str | findings 0
+ward:rust/manual-map | findings 0
+ward:rust/manual-next-back | findings 0
+ward:rust/manual-non-exhaustive | findings 0
+ward:rust/manual-ok-err | findings 0
+ward:rust/manual-ok-or | findings 0
+ward:rust/manual-range-contains | findings 0
+ward:rust/manual-rem-euclid | findings 0
+ward:rust/manual-repeat-n | findings 2
+ward:rust/manual-rotate | findings 0
+ward:rust/manual-saturating-arithmetic | findings 0
+ward:rust/manual-slice-fill | findings 1
+ward:rust/manual-string-new | findings 5
+ward:rust/manual-swap | findings 0
+ward:rust/manual-unwrap-or | findings 0
+ward:rust/manual-unwrap-or-default | findings 0
+ward:rust/manual-while-let-some | findings 0
+ward:rust/map-clone | findings 0
+ward:rust/map-flatten | findings 0
+ward:rust/map-identity | findings 1
+ward:rust/match-bool | findings 2
+ward:rust/match-like-matches-macro | findings 7
+ward:rust/match-result-ok | findings 0
+ward:rust/match-single-binding | findings 0
+ward:rust/match-wild-err-arm | findings 1
+ward:rust/mem-forget | findings 11
+ward:rust/mem-replace-option-with-none | findings 0
+ward:rust/mem-replace-with-default | findings 0
+ward:rust/missing-docs | findings 41
+ward:rust/mistyped-literal-suffixes | findings 0
+ward:rust/mixed-attributes-style | findings 1
+ward:rust/mixed-case-hex-literals | findings 0
+ward:rust/module-inception | findings 0
+ward:rust/modulo-one | findings 0
+ward:rust/mut-mut | findings 0
+ward:rust/mutex-atomic | findings 0
+ward:rust/named-arguments-used-positionally | findings 0
+ward:rust/needless-as-bytes | findings 0
+ward:rust/needless-bool | findings 0
+ward:rust/needless-bool-assign | findings 0
+ward:rust/needless-borrowed-reference | findings 0
+ward:rust/needless-continue | findings 0
+ward:rust/needless-doctest-main | findings 25
+ward:rust/needless-else | findings 0
+ward:rust/needless-for-each | findings 4
+ward:rust/needless-if | findings 1
+ward:rust/needless-late-init | findings 1
+ward:rust/needless-match | findings 0
+ward:rust/needless-option-take | findings 0
+ward:rust/needless-parens-on-range-literals | findings 1
+ward:rust/needless-pub-self | findings 4
+ward:rust/needless-question-mark | findings 4
+ward:rust/needless-range-loop | findings 14
+ward:rust/needless-return | findings 3
+ward:rust/needless-return-with-question-mark | findings 0
+ward:rust/neg-multiply | findings 0
+ward:rust/never-loop | findings 0
+ward:rust/no-mangle-const-items | findings 0
+ward:rust/non-ascii-idents | findings 0
+ward:rust/non-camel-case-types | findings 0
+ward:rust/non-minimal-cfg | findings 0
+ward:rust/non-octal-unix-permissions | findings 0
+ward:rust/non-shorthand-field-patterns | findings 0
+ward:rust/non-snake-case | findings 0
+ward:rust/non-upper-case-globals | findings 0
+ward:rust/nonminimal-bool | findings 0
+ward:rust/nonsensical-open-options | findings 0
+ward:rust/octal-escapes | findings 0
+ward:rust/option-map-or-none | findings 0
+ward:rust/option-option | findings 0
+ward:rust/option-zip-none | findings 0
+ward:rust/overly-complex-bool-expr | findings 0
+ward:rust/panic | findings 77
+ward:rust/partialeq-ne-impl | findings 0
+ward:rust/partialeq-to-none | findings 0
+ward:rust/path-injection | findings 3
+ward:rust/path-statements | findings 0
+ward:rust/permissions-set-readonly-false | findings 0
+ward:rust/precedence | findings 0
+ward:rust/print-literal | findings 0
+ward:rust/print-stderr | findings 10
+ward:rust/print-with-newline | findings 0
+ward:rust/println-empty-string | findings 0
+ward:rust/pub-with-shorthand | findings 0
+ward:rust/question-mark | findings 0
+ward:rust/rc-buffer | findings 6
+ward:rust/rc-mutex | findings 0
+ward:rust/redundant-at-rest-pattern | findings 0
+ward:rust/redundant-closure | findings 0
+ward:rust/redundant-closure-call | findings 0
+ward:rust/redundant-else | findings 19
+ward:rust/redundant-field-names | findings 0
+ward:rust/redundant-lifetimes | findings 0
+ward:rust/redundant-pattern-matching | findings 2
+ward:rust/redundant-semicolons | findings 0
+ward:rust/redundant-static-lifetimes | findings 39
+ward:rust/ref-patterns | findings 311
+ward:rust/repeat-once | findings 0
+ward:rust/repeated-reprs | findings 0
+ward:rust/same-item-push | findings 0
+ward:rust/search-is-some | findings 4
+ward:rust/seek-from-current | findings 3
+ward:rust/seek-to-start-instead-of-rewind | findings 8
+ward:rust/self-assignment | findings 0
+ward:rust/should-panic-without-expect | findings 44
+ward:rust/single-char-add-str | findings 3
+ward:rust/single-char-lifetime-names | findings 340
+ward:rust/single-component-path-imports | findings 0
+ward:rust/single-element-loop | findings 0
+ward:rust/single-match | findings 2
+ward:rust/single-match-else | findings 3
+ward:rust/skip-while-next | findings 0
+ward:rust/some-filter | findings 0
+ward:rust/special-module-name | findings 0
+ward:rust/sql-injection | findings 0
+ward:rust/string-lit-as-bytes | findings 9
+ward:rust/suspicious-doc-comments | findings 0
+ward:rust/suspicious-xor-used-as-pow | findings 0
+ward:rust/tabs-in-doc-comments | findings 0
+ward:rust/test-attr-in-doctest | findings 6
+ward:rust/text-direction-codepoint-in-comment | findings 0
+ward:rust/text-direction-codepoint-in-literal | findings 0
+ward:rust/tls-verification-disabled | findings 0
+ward:rust/todo | findings 0
+ward:rust/too-many-arguments | findings 0
+ward:rust/too-many-lines | findings 11
+ward:rust/toplevel-ref-arg | findings 0
+ward:rust/type-alias-bounds | findings 0
+ward:rust/undocumented-unsafe-blocks | findings 439
+ward:rust/unimplemented | findings 7
+ward:rust/unnecessary-first-then-check | findings 0
+ward:rust/unnecessary-literal-unwrap | findings 0
+ward:rust/unnecessary-self-imports | findings 0
+ward:rust/unneeded-field-pattern | findings 0
+ward:rust/unneeded-struct-pattern | findings 0
+ward:rust/unneeded-wildcard-pattern | findings 0
+ward:rust/unnested-or-patterns | findings 3
+ward:rust/unreachable | findings 76
+ward:rust/unreachable-code | findings 0
+ward:rust/unreadable-literal | findings 7
+ward:rust/unsafe-code | findings 1042
+ward:rust/unsafe-public-function | findings 7
+ward:rust/unseparated-literal-suffix | findings 258
+ward:rust/unused-assignments | findings 0
+ward:rust/unused-braces | findings 1
+ward:rust/unused-doc-comments | findings 0
+ward:rust/unused-import-braces | findings 0
+ward:rust/unused-labels | findings 0
+ward:rust/unused-parens | findings 0
+ward:rust/unused-unit | findings 0
+ward:rust/unused-visibilities | findings 0
+ward:rust/unusual-byte-groupings | findings 0
+ward:rust/unwrap-or-default | findings 0
+ward:rust/unwrap-used | findings 355
+ward:rust/upper-case-acronyms | findings 9
+ward:rust/useless-concat | findings 0
+ward:rust/useless-format | findings 1
+ward:rust/while-let-loop | findings 0
+ward:rust/while-let-on-iterator | findings 2
+ward:rust/while-true | findings 0
+ward:rust/wildcard-in-or-patterns | findings 0
+ward:rust/with-capacity-zero | findings 1
+ward:rust/write-with-newline | findings 4
+ward:rust/writeln-empty-string | findings 1
+ward:rust/zero-prefixed-literal | findings 0
+ward:rust/zero-ptr | findings 0

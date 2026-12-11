@@ -10,3 +10,13 @@ mod tests {
 pub fn described() -> &'static str {
     "mod helpers { }"
 }
+
+#[cfg(all(test, unix))]
+mod unix_tests {
+    pub fn helper() {}
+}
+
+#[cfg(all(test, not(loom), not(miri)))]
+mod guarded_tests {
+    pub fn helper() {}
+}

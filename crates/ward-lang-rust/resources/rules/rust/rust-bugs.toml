@@ -169,10 +169,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["letStatement"]
 shape = [
-  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some|Ok '(' $v ')') '=>' (matchArmExpression $v ',') (| (matchArm #None) (matchArm '_') (tupleStructPattern #Err '(' _ ')')) '=>' (expression 'return'|'continue'|'break' ..)) '}') ';')",
-  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some|Ok '(' $v ')') '=>' (matchArmExpression $v ',') (| (matchArm #None) (matchArm '_') (tupleStructPattern #Err '(' _ ')')) '=>' (expression 'return'|'continue'|'break' ..) ',') '}') ';')",
-  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some|Ok '(' $v ')') '=>' (matchArmExpression $v ',') (| (matchArm #None) (matchArm '_') (tupleStructPattern #Err '(' _ ')')) '=>' (blockExpression '{' (statements .. (expressionStatement (expression 'return'|'continue'|'break' ..) ';')) '}')) '}') ';')",
-  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some|Ok '(' $v ')') '=>' (matchArmExpression $v ',') (| (matchArm #None) (matchArm '_') (tupleStructPattern #Err '(' _ ')')) '=>' (blockExpression '{' (statements .. (expressionStatement (expression 'return'|'continue'|'break' ..) ';')) '}') ',') '}') ';')",
+  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some|Ok '(' $v ')') '=>' (matchArmExpression $v ',') (| (matchArm #None) (matchArm '_') (tupleStructPattern #Err '(' '_' ')')) '=>' (expression 'return'|'continue'|'break' ..)) '}') ';')",
+  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some|Ok '(' $v ')') '=>' (matchArmExpression $v ',') (| (matchArm #None) (matchArm '_') (tupleStructPattern #Err '(' '_' ')')) '=>' (expression 'return'|'continue'|'break' ..) ',') '}') ';')",
+  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some|Ok '(' $v ')') '=>' (matchArmExpression $v ',') (| (matchArm #None) (matchArm '_') (tupleStructPattern #Err '(' '_' ')')) '=>' (blockExpression '{' (statements .. (expressionStatement (expression 'return'|'continue'|'break' ..) ';')) '}')) '}') ';')",
+  "(letStatement 'let' $v@chain '=' (matchExpression 'match' _ '{' (matchArms (tupleStructPattern #Some|Ok '(' $v ')') '=>' (matchArmExpression $v ',') (| (matchArm #None) (matchArm '_') (tupleStructPattern #Err '(' '_' ')')) '=>' (blockExpression '{' (statements .. (expressionStatement (expression 'return'|'continue'|'break' ..) ';')) '}') ',') '}') ';')",
 ]
 message = "the match leaves the block when the pattern fails; write let ... else instead"
 '''

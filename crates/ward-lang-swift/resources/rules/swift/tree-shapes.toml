@@ -43,10 +43,11 @@ body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]
 shape = [
-  "(postfix_expression _ '.' 'init')",
+  "(postfix_expression (postfix_expression _ '.' 'init') function_call_argument_clause)",
 ]
 not-shape = [
   "(postfix_expression 'self'|'super' '.' 'init')",
+  "(postfix_expression (postfix_expression 'self'|'super' '.' 'init') function_call_argument_clause)",
 ]
 message = "call the initializer without an explicit .init"
 '''
@@ -193,7 +194,6 @@ language = "swift"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfix_expression"]

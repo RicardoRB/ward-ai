@@ -113,7 +113,7 @@ fn has_parameter(comment: &str, name: &str) -> bool {
 }
 
 fn has_tag(comment: &str, tag: &str) -> bool {
-    hit(&compile(&format!(r"-\s*{tag}\s*:")), comment)
+    hit(&compile(&format!(r"(?i)-\s*{tag}\s*:")), comment)
 }
 
 /// `swift-doc-summary`: a run of documentation comments whose first paragraph does not end a
@@ -199,6 +199,7 @@ mod tests {
         assert!(has_tag("- Parameter x: the x", r"Parameter\s*x"));
         assert!(has_parameter("- Parameters:\n  - x: the x", "x"));
         assert!(!has_tag("Returns the x", "Returns"));
+        assert!(has_tag("- returns: the x", "Returns") && has_parameter("- parameter x: the x", "x"));
         assert!(utf16_less("Alpha", "Beta") && !utf16_less("b", "B"));
     }
 }

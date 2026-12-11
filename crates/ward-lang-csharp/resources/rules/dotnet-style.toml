@@ -179,7 +179,7 @@ check = "forbidden-node"
 kinds = ["embedded_statement"]
 parent = ["if_statement", "while_statement", "do_statement", "for_statement", "foreach_statement", "lock_statement", "using_statement"]
 not-shape = [
-  "(embedded_statement block|if_statement)",
+  "(embedded_statement block|if_statement|using_statement|checked_statement|unchecked_statement)",
 ]
 message = "the body of this statement needs braces"
 '''
