@@ -1,0 +1,18 @@
+public class A
+{
+    public int Visible;
+    internal int Inner;
+    protected internal int Both;
+    protected int Shared;
+    private int hidden;
+
+    public A(int a) { }
+    private A() { }
+
+    public void Loud() { }
+    private void Quiet() { }
+
+    private string text = "private int x; public int y;";
+    // private int a;
+    // public int b;
+}
