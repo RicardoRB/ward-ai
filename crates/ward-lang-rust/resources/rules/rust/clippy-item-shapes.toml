@@ -1,0 +1,328 @@
+# Rust rules for items, impl blocks, attributes and type paths, decided by the shape of the syntax tree alone.
+
+[[rules]]
+id = "ward:rust/empty-drop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["traitImpl"]
+shape = [
+  "(traitImpl 'impl' .. (typePath .. (typePathSegment #Drop)) 'for' _ '{' (associatedItem (function_ .. 'fn' #drop '(' _ ')' (blockExpression '{' '}'))) '}')",
+]
+message = "the Drop implementation does nothing; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/from-over-into"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["traitImpl"]
+shape = [
+  "(traitImpl 'impl' .. (typePath .. (typePathSegment #Into (genericArgs ..))) 'for' ..)",
+]
+message = "implement From instead of Into; the standard library derives Into from it"
+'''
+
+[[rules]]
+id = "ward:rust/init-numbered-fields"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["structExprStruct"]
+shape = [
+  "(structExprStruct _ '{' (structExprFields (structExprField (tupleIndex ..) ':' _) (| ',' (structExprField (tupleIndex ..) ':' _))*) '}')",
+]
+message = "the struct is built with numbered fields; call it like a tuple"
+'''
+
+[[rules]]
+id = "ward:rust/inherent-to-string"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_"]
+shape = [
+  "(function_ .. 'fn' #to_string '(' (functionParameters (selfParam (shorthandSelf '&' 'self'))) ')' (functionReturnType '->' #String) ..)",
+]
+ancestor-kinds = ["inherentImpl", "traitImpl"]
+ancestor-shape = [
+  "(inherentImpl ..)",
+]
+message = "the method has the signature of ToString::to_string; implement Display, which gives the type a to_string"
+'''
+
+[[rules]]
+id = "ward:rust/to-string-trait-impl"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["traitImpl"]
+shape = [
+  "(traitImpl 'impl' .. (typePath .. (typePathSegment #ToString)) 'for' ..)",
+]
+message = "implement Display instead; ToString follows from it"
+'''
+
+[[rules]]
+id = "ward:rust/result-unit-err"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["visItem", "associatedItem"]
+shape = [
+  "(visItem (visibility 'pub') (function_ .. (functionReturnType '->' (typePathSegment #Result (genericArgs '<' (genericArgsTypes _ ',' (tupleType '(' ')')) '>'))) ..))",
+  "(associatedItem .. (visibility 'pub') (function_ .. (functionReturnType '->' (typePathSegment #Result (genericArgs '<' (genericArgsTypes _ ',' (tupleType '(' ')')) '>'))) ..))",
+]
+message = "the public function fails with the unit type, which says nothing about the error; return an error type"
+'''
+
+[[rules]]
+id = "ward:rust/impl-trait-in-params"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["visItem", "associatedItem"]
+shape = [
+  "(visItem (visibility 'pub') (function_ .. (functionParameters .. (functionParam (functionParamPattern _ ':' (| (implTraitTypeOneBound ..) (implTraitType ..)))) ..) ..))",
+  "(associatedItem .. (visibility 'pub') (function_ .. (functionParameters .. (functionParam (functionParamPattern _ ':' (| (implTraitTypeOneBound ..) (implTraitType ..)))) ..) ..))",
+]
+message = "the public function takes an impl Trait parameter, which callers cannot name with a turbofish; use a generic parameter"
+'''
+
+[[rules]]
+id = "ward:rust/must-use-unit"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item", "associatedItem"]
+shape = [
+  "(item .. (outerAttribute '#' '[' (attr #must_use ..) ']') .. (visItem .. (function_ .. ')' (blockExpression ..))))",
+  "(associatedItem .. (outerAttribute '#' '[' (attr #must_use ..) ']') .. (function_ .. ')' (blockExpression ..)))",
+]
+message = "the function returns nothing, so there is no value to use; remove must_use"
+'''
+
+[[rules]]
+id = "ward:rust/no-mangle-with-rust-abi"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (outerAttribute '#' '[' (| (attr #no_mangle) (attr 'unsafe' '(' #no_mangle ')')) ']') .. (visItem .. (function_ ..)))",
+]
+not-shape = [
+  "(item .. (visItem .. (function_ (functionQualifiers .. 'extern' ..) ..)))",
+]
+message = "the function is exported by name but uses the Rust calling convention, which has no stable layout; make it extern \"C\""
+'''
+
+[[rules]]
+id = "ward:rust/inline-fn-without-body"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["associatedItem"]
+shape = [
+  "(associatedItem .. (outerAttribute '#' '[' (attr #inline ..) ']') .. (function_ .. ';'))",
+]
+message = "inline on a function without a body has no effect; remove it or give the function a default body"
+'''
+
+[[rules]]
+id = "ward:rust/error-impl-error"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["traitImpl"]
+shape = [
+  "(traitImpl 'impl' .. (typePath .. (typePathSegment #Error)) 'for' (| #Error (typePathSegment #Error ..)) ..)",
+]
+message = "a type named Error that implements the Error trait is ambiguous at the call site; give it a name that says what failed"
+'''
+
+[[rules]]
+id = "ward:rust/non-std-lazy-statics"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation", "macroInvocationSemi"]
+shape = [
+  "(macroInvocationSemi #lazy_static '!' ..)",
+  "(macroInvocation #lazy_static '!' ..)",
+]
+message = "the standard library has LazyLock and OnceLock; use them instead of the lazy_static macro"
+'''
+
+[[rules]]
+id = "ward:rust/owned-cow"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typePathSegment"]
+shape = [
+  "(typePathSegment #Cow (genericArgs '<' .. (genericArgsTypes (| #String #PathBuf #OsString #CString (typePathSegment #Vec (genericArgs ..)))) '>'))",
+]
+message = "Cow already owns the data when it must; borrow the unsized type, as Cow<str> or Cow<[T]>"
+'''
+
+[[rules]]
+id = "ward:rust/ref-option-ref"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["referenceType"]
+shape = [
+  "(referenceType '&' .. (typePathSegment #Option (genericArgs '<' (genericArgsTypes (referenceType ..)) '>')))",
+]
+message = "a reference to an Option of a reference nests two pointers; use Option<&T>"
+'''
+
+[[rules]]
+id = "ward:rust/zero-sized-map-values"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typePathSegment"]
+shape = [
+  "(typePathSegment #HashMap|BTreeMap (genericArgs '<' (genericArgsTypes _ ',' (tupleType '(' ')')) '>'))",
+]
+message = "the map stores nothing as its values; use a set"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-allocation"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typePathSegment"]
+shape = [
+  "(typePathSegment #Rc|Arc|Box (genericArgs '<' (genericArgsTypes (referenceType ..)) '>'))",
+  "(typePathSegment #Rc|Arc (genericArgs '<' (genericArgsTypes (typePathSegment #Box|Rc|Arc (genericArgs ..))) '>'))",
+]
+not-descendant-shape = [
+  "(traitObjectTypeOneBound 'dyn' ..)",
+  "(traitObjectType ..)",
+]
+message = "the type wraps a pointer in a second pointer; keep one of them"
+'''
+
+[[rules]]
+id = "ward:rust/declare-interior-mutable-const"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["constantItem"]
+shape = [
+  "(constantItem 'const' _ ':' (typePath .. (typePathSegment #AtomicBool|AtomicI8|AtomicI16|AtomicI32|AtomicI64|AtomicIsize|AtomicU8|AtomicU16|AtomicU32|AtomicU64|AtomicUsize|AtomicPtr|Cell|RefCell|Mutex|RwLock|OnceCell|OnceLock|UnsafeCell ..)) ..)",
+]
+message = "a const is copied at every use, so each use gets its own interior-mutable value; declare a static"
+'''
+
+[[rules]]
+id = "ward:rust/pub-underscore-fields"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["structField"]
+shape = [
+  "(structField (visibility 'pub') NON_KEYWORD_IDENTIFIER/^_[A-Za-z0-9_]+$/ ':' _)",
+]
+message = "the public field starts with an underscore, which marks it as unused; rename it or make it private"
+'''
+
+[[rules]]
+id = "ward:rust/len-without-is-empty"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["associatedItem"]
+shape = [
+  "(associatedItem .. (visibility 'pub') (function_ .. 'fn' #len '(' (functionParameters (selfParam (shorthandSelf '&' 'self'))) ')' (functionReturnType '->' #usize) ..))",
+]
+ancestor-kinds = ["inherentImpl", "traitImpl"]
+ancestor-shape = [
+  "(inherentImpl ..)",
+]
+not-root-shape = [
+  "(^ (function_ .. 'fn' #is_empty ..))",
+]
+message = "the type has a public len but no is_empty; add is_empty"
+'''
