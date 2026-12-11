@@ -202,6 +202,7 @@ ids = { java = "ward:java/missing-switch-default" }
 pmd = ["SwitchStmtsShouldHaveDefault"]
 checkstyle = ["MissingSwitchDefault"]
 eslint = ["default-case"]
+biome = ["useDefaultSwitchClause"]
 
 [[rule]]
 name = "modified-control-variable"
