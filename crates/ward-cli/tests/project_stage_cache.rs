@@ -79,14 +79,19 @@ fn outcomes(stages: &[String]) -> Vec<&str> {
     stages.iter().map(|stage| stage.rsplit("outcome=").next().expect("outcome")).collect()
 }
 
+/// Every stage ran and every one gave `outcome`.
+fn all(stages: &[String], outcome: &str) -> bool {
+    !stages.is_empty() && outcomes(stages).iter().all(|found| *found == outcome)
+}
+
 #[test]
 fn an_unchanged_project_reads_every_project_wide_stage_from_the_cache_with_the_cold_findings() {
     let project = Project::new();
     let (first, stages) = project.check();
-    assert_eq!(outcomes(&stages), ["miss", "miss", "miss"], "{stages:?}");
+    assert!(all(&stages, "miss"), "{stages:?}");
     assert!(first.iter().any(|finding| finding.contains("ward:architecture/cycles")), "the cycle is found: {first:?}");
     let (second, stages) = project.check();
-    assert_eq!(outcomes(&stages), ["hit", "hit", "hit"], "{stages:?}");
+    assert!(all(&stages, "hit"), "{stages:?}");
     assert_eq!(second, first, "the cached run prints the findings of the cold run");
     assert_eq!(project.cold().check().0, second);
 }
@@ -97,11 +102,11 @@ fn an_edited_file_runs_the_project_wide_stages_again_and_matches_a_cold_run() {
     project.check();
     project.write("src/app/two/B.java", "package app.two;\npublic class B { public int two() { return 2; } }\n");
     let (edited, stages) = project.check();
-    assert_eq!(outcomes(&stages), ["miss", "miss", "miss"], "{stages:?}");
+    assert!(all(&stages, "miss"), "{stages:?}");
     assert!(!edited.iter().any(|finding| finding.contains("ward:architecture/cycles")), "the cycle is gone: {edited:?}");
     assert_eq!(project.cold().check().0, edited);
     let (again, stages) = project.check();
-    assert_eq!(outcomes(&stages), ["hit", "hit", "hit"], "{stages:?}");
+    assert!(all(&stages, "hit"), "{stages:?}");
     assert_eq!(again, edited);
 }
 
@@ -111,5 +116,33 @@ fn a_changed_rule_selection_runs_the_project_wide_stages_again() {
     project.check();
     project.write("ward-rules.toml", "version = 1\n\n[select]\npreset = \"none\"\ninclude = [\"java.final-parameters\", \"java.final-class\"]\n");
     let (_, stages) = project.check();
-    assert!(outcomes(&stages).iter().all(|outcome| *outcome == "miss"), "{stages:?}");
+    assert!(stages.iter().any(|stage| stage.contains("stage=project:{Java}") && stage.ends_with("outcome=miss")), "the Java project rules run again: {stages:?}");
+}
+
+/// #992: a TypeScript config that extends a differently named file is part of what the stages read.
+#[test]
+fn an_edit_to_the_file_a_tsconfig_extends_runs_the_stages_again() {
+    let project = Project::new();
+    project.write("web/src/a.ts", "import { b } from \"@lib/b\";\nexport const a = b;\n");
+    project.write("web/src/lib/b.ts", "export const b = 1;\n");
+    project.write("web/tsconfig.json", "{ \"extends\": \"./shared-options.json\" }\n");
+    project.write("web/shared-options.json", "{ \"compilerOptions\": { \"baseUrl\": \"src\", \"paths\": { \"@lib/*\": [\"lib/*\"] } } }\n");
+    project.check();
+    let (_, stages) = project.check();
+    assert!(all(&stages, "hit"), "{stages:?}");
+    project.write("web/shared-options.json", "{ \"compilerOptions\": { \"baseUrl\": \"src\", \"paths\": { \"@lib/*\": [\"other/*\"] } } }\n");
+    let (edited, stages) = project.check();
+    assert!(outcomes(&stages).contains(&"miss"), "an edit to the extended file misses the cache: {stages:?}");
+    assert_eq!(project.cold().check().0, edited);
+}
+
+#[test]
+fn an_edit_to_a_typescript_file_leaves_the_java_stages_cached() {
+    let project = Project::new();
+    project.write("web/src/a.ts", "export const a = 1;\n");
+    project.check();
+    project.write("web/src/a.ts", "export const a = 2;\n");
+    let (_, stages) = project.check();
+    let java: Vec<&String> = stages.iter().filter(|stage| stage.contains(":{Java}")).collect();
+    assert!(!java.is_empty() && java.iter().all(|stage| stage.ends_with("outcome=hit")), "{stages:?}");
 }

@@ -14,7 +14,7 @@ use ward_analysis_api::domain::port::{
 };
 use ward_analysis_engine::application::rule::{
     BodyError, BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, DeclarativeRuleMatcher,
-    RuleEngine,
+    RuleEngine, StageInputs,
 };
 use ward_analysis_engine::domain::check::{ProjectCheck, RuleCheck};
 use ward_analysis_engine::domain::rule::{
@@ -473,4 +473,32 @@ fn a_cached_project_stage_parses_nothing_and_an_edit_runs_it_again() {
     assert!(!stage(&edited, "").2, "an edited file runs the stage again");
     assert!(!stage(&units, "manifest").2, "a changed manifest runs it again");
     assert!(stage(&units, "").2, "the first inputs are still cached");
+}
+
+/// #992: each language's project rules are cached on their own, so an edit to a Python file runs
+/// no parse over the Java files.
+#[test]
+fn an_edit_to_one_language_leaves_the_cached_project_rules_of_another_untouched() {
+    let python = frontend(&["a.py"]);
+    let java = frontend(&["A.java"]);
+    let rule = |id: &str, language| rule_of(id, language, RuleCapability::Syntax, "check = \"project-fact\"");
+    let rules = [rule("ward:python/fact", Python), rule("ward:java/fact", Java)];
+    let supports = [support(Python, &python), support(Java, &java)];
+    let engine = provider_engine();
+    let cache = MemoryCache::default();
+    let run = |units: &[SourceUnit]| {
+        let inputs = StageInputs { cache: &cache, version: "0.13.0", extra: "", units, frontends: &supports };
+        engine.run_project_cached(&inputs, &rules, &ProjectFiles::empty())
+    };
+    let units = [unit("a.py", Python, "x"), unit("A.java", Java, "x")];
+    let cold = run(&units);
+    assert_eq!(cold.len(), 2);
+    let (python_parses, java_parses) = (python.parses(), java.parses());
+    assert!(python_parses > 0 && java_parses > 0);
+    assert_eq!(run(&units), cold, "the cached run equals the cold one");
+    assert_eq!((python.parses(), java.parses()), (python_parses, java_parses), "nothing is parsed when nothing changed");
+    let edited = [unit("a.py", Python, "x "), unit("A.java", Java, "x")];
+    assert_eq!(run(&edited).len(), 2);
+    assert!(python.parses() > python_parses, "the edited language runs again");
+    assert_eq!(java.parses(), java_parses, "the untouched language parses nothing");
 }

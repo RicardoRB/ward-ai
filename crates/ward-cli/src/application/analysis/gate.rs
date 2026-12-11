@@ -15,14 +15,10 @@ use std::sync::Arc;
 use ward_analysis_api::application::sha256;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, AnalysisSeverity, SourceUnit, finding_order};
 use ward_analysis_api::domain::port::DependencySupport;
-use ward_analysis_engine::application::rule::{architecture, FrontendSupport, RuleEngine, CYCLES, INDEPENDENCE, LAYERS};
+use ward_analysis_engine::application::rule::{architecture, FrontendSupport, RuleEngine, StageInputs, CYCLES, INDEPENDENCE, LAYERS};
 use ward_analysis_engine::application::selection::{bundled_conflicts, RuleSet};
 use ward_analysis_engine::domain::rule::architecture::{self as general, ArchitectureRule, ConstraintKind};
-use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleExecutionError, RuleRunResult};
-
-/// The build files, besides the manifests of the frontends, that place the sources and resolve their
-/// imports (modules, source folders, path aliases); an edit to one runs the project-wide stages again.
-const BUILD_FILES: [&str; 8] = ["pom.xml", "*.gradle", "*.gradle.kts", "package.json", "tsconfig.json", "tsconfig.base.json", "jsconfig.json", "Package.swift"];
+use ward_analysis_engine::domain::rule::{ProjectFiles, RuleCapability, RuleDefinition, RuleRunResult};
 
 /// The findings of the `ward` rules of one check; with `focus` only those in the edited files.
 pub struct AnalysisGate {
@@ -113,19 +109,14 @@ impl AnalysisGate {
             let mut findings = run.findings().to_vec();
             // The architecture rules read only the dependency edges, so only the symbols pass gets them.
             let symbols: Vec<RuleDefinition> = rules.iter().cloned().chain(self.architecture_rules()).chain(general_rules(architecture)).collect();
-            // What the stages read besides the units: manifests, the build files that place the sources, the project files.
-            let build = self.sources.manifests(root, &BUILD_FILES.iter().map(|name| (*name).to_owned()).collect());
-            let extra = sha256(&format!("{files:?}{project:?}{build:?}"));
-            let stage = |name: &str, rule_sets: &[&[RuleDefinition]], work: &dyn Fn() -> (Vec<AnalysisFinding>, Vec<RuleExecutionError>)| {
-                let (found, errors, _) = engine.cached_stage(cache.as_ref(), (&version, name), rule_sets, units, &extra, work);
-                (found, errors)
-            };
-            let (project_findings, _) = stage("project", &[rules], &|| (engine.run_project_with_files(units, &frontends, rules, project), Vec::new()));
-            findings.extend(project_findings);
-            let (symbol_findings, architecture_errors) = stage("symbols", &[&symbols], &|| engine.run_symbols_checked(units, &frontends, &dependencies, &symbols, &files));
+            // What the stages read besides the units: manifests, project files and the layout each language resolves files with.
+            let layout: String = toolkit.dependencies.iter().map(|adapters| adapters.layout_digest(root, units)).collect();
+            let extra = sha256(&format!("{files:?}{project:?}{layout}"));
+            let inputs = StageInputs { cache: cache.as_ref(), version: &version, extra: &extra, units, frontends: &frontends };
+            findings.extend(engine.run_project_cached(&inputs, rules, project));
+            let (symbol_findings, architecture_errors) = engine.run_symbols_cached(&inputs, &dependencies, &symbols, &files);
             findings.extend(symbol_findings);
-            let (duplicates, _) = stage("duplicates", &[rules], &|| (engine.run_duplicates(units, &frontends, rules), Vec::new()));
-            findings.extend(duplicates);
+            findings.extend(engine.run_duplicates_cached(&inputs, rules));
             (findings, architecture_errors)
         });
         let mut findings = RuleEngine::without_declared(findings, units, &frontends);
