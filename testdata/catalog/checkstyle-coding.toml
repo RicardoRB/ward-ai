@@ -167,7 +167,7 @@ checkstyle = ["IllegalType"]
 
 [[rule]]
 name = "inner-assignment"
-not-applicable = { kotlin = "Kotlin assignments are statements, not expressions, and cannot be nested in another expression" }
+not-applicable = { kotlin = "Kotlin assignments are statements, not expressions, and cannot be nested in another expression", swift = "An assignment is a statement in Swift, not an expression, so it cannot sit inside a condition or another expression" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["InnerAssignment"]
@@ -254,7 +254,7 @@ checkstyle = ["NoClone"]
 name = "no-enum-trailing-comma"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java-only construct with no counterpart in this language" }
+not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "Swift does not allow a trailing comma after the last case of an enum case list" }
 checkstyle = ["NoEnumTrailingComma"]
 
 [[rule]]

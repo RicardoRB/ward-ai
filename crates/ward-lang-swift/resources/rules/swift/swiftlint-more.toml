@@ -218,3 +218,20 @@ every-ancestor-not-shape = [
 ]
 message = "a tap gesture on a view needs the button trait for accessibility"
 '''
+
+[[rules]]
+id = "ward:swift/non-overridable-class-declaration"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["declaration_modifiers"]
+shape = [
+  "(declaration_modifiers .. 'final' .. 'class' ..)",
+  "(declaration_modifiers .. 'class' .. 'final' ..)",
+]
+message = "a final class member cannot be overridden; declare it static"
+'''

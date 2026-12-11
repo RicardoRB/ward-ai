@@ -24,7 +24,7 @@ illegal-throws = "not-applicable"
 illegal-token = { status = "planned", issue = "#298" }
 illegal-token-text = "not-applicable"
 illegal-type = { status = "planned", issue = "#298" }
-inner-assignment = { status = "planned", issue = "#298" }
+inner-assignment = "not-applicable"
 magic-number = "implemented"
 missing-ctor = "not-applicable"
 missing-null-case-in-switch = "not-applicable"
@@ -38,7 +38,7 @@ nested-try-depth = "implemented"
 no-array-trailing-comma = "implemented"
 no-cause-get-message-in-exception-constructor = "not-applicable"
 no-clone = "not-applicable"
-no-enum-trailing-comma = { status = "planned", issue = "#298" }
+no-enum-trailing-comma = "not-applicable"
 no-finalizer = "not-applicable"
 one-statement-per-line = "implemented"
 overload-methods-declaration-order = "implemented"
@@ -46,7 +46,7 @@ package-declaration = "not-applicable"
 parameter-assignment = "not-applicable"
 pattern-variable-assignment = "not-applicable"
 require-this = { status = "planned", issue = "#298" }
-return-count = { status = "planned", issue = "#298" }
+return-count = "implemented"
 simplify-boolean-expression = "implemented"
 simplify-boolean-return = "implemented"
 string-literal-equality = "not-applicable"

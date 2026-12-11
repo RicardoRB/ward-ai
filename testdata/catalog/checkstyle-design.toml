@@ -2,7 +2,7 @@
 
 [[rule]]
 name = "design-for-extension"
-not-applicable = { python = "Java class extension rules; Python classes are open by default" }
+not-applicable = { python = "Java class extension rules; Python classes are open by default", swift = "A Swift class cannot be subclassed outside its module unless it is declared open, and structs and enums cannot be subclassed, so extension is always an explicit choice" }
 checkstyle = ["DesignForExtension"]
 
 [[rule]]

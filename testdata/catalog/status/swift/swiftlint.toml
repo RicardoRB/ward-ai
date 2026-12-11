@@ -106,7 +106,7 @@ no-extension-access-modifier = "implemented"
 no-fallthrough-only = "implemented"
 no-grouping-extension = { status = "planned", issue = "#338" }
 non-optional-string-data-conversion = "implemented"
-non-overridable-class-declaration = { status = "planned", issue = "#298" }
+non-overridable-class-declaration = "implemented"
 notification-center-detachment = "implemented"
 ns-number-init-as-function-reference = "implemented"
 nslocalizedstring-key = "implemented"

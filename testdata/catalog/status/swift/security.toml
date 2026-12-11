@@ -8,13 +8,13 @@ cdk-unencrypted-storage = "not-applicable"
 cdk-wildcard-iam-policy = "not-applicable"
 cleartext-transport = "implemented"
 cleartext-url = "implemented"
-code-injection = { status = "planned", issue = "#1090" }
+code-injection = "not-applicable"
 constant-gcm-nonce = "implemented"
 cookie-broad-scope = "implemented"
 cookie-missing-http-only = "implemented"
 cookie-missing-same-site = "implemented"
 cookie-missing-secure = "implemented"
-csrf-protection-disabled = { status = "planned", issue = "#1090" }
+csrf-protection-disabled = "not-applicable"
 debuggable-application = "not-applicable"
 django-insecure-settings = "not-applicable"
 dom-xss = { status = "planned", issue = "#1090" }
@@ -59,7 +59,7 @@ trust-all-certificates = "not-applicable"
 unauthenticated-cbc = "implemented"
 unfinished-aead = "not-applicable"
 unsafe-deserialization-settings = "implemented"
-unsafe-framework-trust = { status = "planned", issue = "#1090" }
+unsafe-framework-trust = "not-applicable"
 unsafe-public-function = { status = "planned", issue = "#1090" }
 unsafe-reflection = { status = "planned", issue = "#1090" }
 untrusted-deserialization = "implemented"
@@ -68,12 +68,12 @@ untrusted-request-url = "not-applicable"
 userdefaults-secret = "implemented"
 weak-argon2-parameters = { status = "planned", issue = "#1090" }
 weak-cipher = "implemented"
-weak-gcm-tag-length = { status = "planned", issue = "#1090" }
+weak-gcm-tag-length = "not-applicable"
 weak-hash = "implemented"
 weak-key-size = "implemented"
 weak-password-hash = "implemented"
 weak-random = "implemented"
 weak-tls-protocol = "implemented"
-wildcard-post-message = { status = "planned", issue = "#1090" }
+wildcard-post-message = "not-applicable"
 xml-external-entities = "implemented"
 xpath-injection = { status = "planned", issue = "#1090" }

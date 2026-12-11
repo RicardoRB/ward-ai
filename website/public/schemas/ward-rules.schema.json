@@ -60486,6 +60486,25 @@
         }
       }
     },
+    "ward:swift/non-overridable-class-declaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/notification-center-detachment": {
       "type": "object",
       "additionalProperties": false,
@@ -60582,6 +60601,25 @@
       }
     },
     "ward:swift/number-separator": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/numerical-prefixes-infixes-suffixes-character-case": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -61261,6 +61299,25 @@
         }
       }
     },
+    "ward:swift/redundant-modifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/redundant-nil-coalescing": {
       "type": "object",
       "additionalProperties": false,
@@ -61448,6 +61505,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:swift/return-count": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -74225,12 +74305,14 @@
               "swift.no-magic-numbers",
               "swift.non-empty-atclause-description",
               "swift.non-optional-string-data-conversion",
+              "swift.non-overridable-class-declaration",
               "swift.notification-center-detachment",
               "swift.ns-number-init-as-function-reference",
               "swift.nslocalizedstring-key",
               "swift.nslocalizedstring-require-bundle",
               "swift.nsobject-prefer-isequal",
               "swift.number-separator",
+              "swift.numerical-prefixes-infixes-suffixes-character-case",
               "swift.one-statement-per-line",
               "swift.optional-data-string-conversion",
               "swift.orphaned-doc-comment",
@@ -74265,6 +74347,7 @@
               "swift.reduce-boolean",
               "swift.reduce-into",
               "swift.redundant-discardable-let",
+              "swift.redundant-modifier",
               "swift.redundant-nil-coalescing",
               "swift.redundant-objc-attribute",
               "swift.redundant-protocol",
@@ -74275,6 +74358,7 @@
               "swift.redundant-type-annotation",
               "swift.redundant-void-return",
               "swift.regexp-singleline",
+              "swift.return-count",
               "swift.rsa-without-padding",
               "swift.script-injection",
               "swift.self-binding",
@@ -77797,12 +77881,14 @@
               "swift.no-magic-numbers",
               "swift.non-empty-atclause-description",
               "swift.non-optional-string-data-conversion",
+              "swift.non-overridable-class-declaration",
               "swift.notification-center-detachment",
               "swift.ns-number-init-as-function-reference",
               "swift.nslocalizedstring-key",
               "swift.nslocalizedstring-require-bundle",
               "swift.nsobject-prefer-isequal",
               "swift.number-separator",
+              "swift.numerical-prefixes-infixes-suffixes-character-case",
               "swift.one-statement-per-line",
               "swift.optional-data-string-conversion",
               "swift.orphaned-doc-comment",
@@ -77837,6 +77923,7 @@
               "swift.reduce-boolean",
               "swift.reduce-into",
               "swift.redundant-discardable-let",
+              "swift.redundant-modifier",
               "swift.redundant-nil-coalescing",
               "swift.redundant-objc-attribute",
               "swift.redundant-protocol",
@@ -77847,6 +77934,7 @@
               "swift.redundant-type-annotation",
               "swift.redundant-void-return",
               "swift.regexp-singleline",
+              "swift.return-count",
               "swift.rsa-without-padding",
               "swift.script-injection",
               "swift.self-binding",
@@ -87490,6 +87578,9 @@
             "non-optional-string-data-conversion": {
               "$ref": "#/$defs/ward:swift~1non-optional-string-data-conversion"
             },
+            "non-overridable-class-declaration": {
+              "$ref": "#/$defs/ward:swift~1non-overridable-class-declaration"
+            },
             "notification-center-detachment": {
               "$ref": "#/$defs/ward:swift~1notification-center-detachment"
             },
@@ -87507,6 +87598,9 @@
             },
             "number-separator": {
               "$ref": "#/$defs/ward:swift~1number-separator"
+            },
+            "numerical-prefixes-infixes-suffixes-character-case": {
+              "$ref": "#/$defs/ward:swift~1numerical-prefixes-infixes-suffixes-character-case"
             },
             "one-statement-per-line": {
               "$ref": "#/$defs/ward:swift~1one-statement-per-line"
@@ -87610,6 +87704,9 @@
             "redundant-discardable-let": {
               "$ref": "#/$defs/ward:swift~1redundant-discardable-let"
             },
+            "redundant-modifier": {
+              "$ref": "#/$defs/ward:swift~1redundant-modifier"
+            },
             "redundant-nil-coalescing": {
               "$ref": "#/$defs/ward:swift~1redundant-nil-coalescing"
             },
@@ -87639,6 +87736,9 @@
             },
             "regexp-singleline": {
               "$ref": "#/$defs/ward:swift~1regexp-singleline"
+            },
+            "return-count": {
+              "$ref": "#/$defs/ward:swift~1return-count"
             },
             "rsa-without-padding": {
               "$ref": "#/$defs/ward:swift~1rsa-without-padding"

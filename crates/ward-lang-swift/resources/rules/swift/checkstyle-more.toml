@@ -194,3 +194,55 @@ skip = ["class_declaration", "struct_declaration", "extension_declaration", "pro
 max = 30
 message = "type declares {value} methods; the limit is {max}"
 '''
+
+[[rules]]
+id = "ward:swift/return-count"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 0 }
+body = '''
+check = "count"
+kinds = ["function_declaration", "initializer_declaration"]
+counted = ["return_statement"]
+skip = ["function_declaration", "initializer_declaration", "closure_expression", "class_declaration", "struct_declaration"]
+max = 2
+message = "function has {value} return statements; the limit is {max}"
+'''
+
+[[rules]]
+id = "ward:swift/numerical-prefixes-infixes-suffixes-character-case"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["numeric_literal"]
+shape = [
+  "(numeric_literal Floating_point_literal/^(?:0x[0-9a-fA-F_.]*P|[0-9][0-9_.]*E)/)",
+]
+message = "write the exponent marker of a floating-point literal in lower case"
+'''
+
+[[rules]]
+id = "ward:swift/redundant-modifier"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["access_level_modifier"]
+shape = [
+  "(access_level_modifier 'internal')",
+]
+not-parent-shape = [
+  "import_declaration",
+]
+message = "internal is the default access level; remove the modifier"
+'''
