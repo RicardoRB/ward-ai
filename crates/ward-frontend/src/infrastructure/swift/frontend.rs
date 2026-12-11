@@ -7,7 +7,6 @@ use super::lookahead::Stream;
 use super::parser::{Failure, Node, Parser, RuleNode};
 use super::grammar::GRAMMAR;
 use crate::infrastructure::source::{Tok, span_between, token_span};
-use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{
     AnalysisFinding, AnalysisSeverity, FindingDetail, SourceUnit, Span, SyntaxNode,
 };
@@ -157,7 +156,7 @@ impl Mapper<'_> {
         SyntaxNode {
             kind: GRAMMAR.rules[node.rule].kind.clone(),
             span: self.span(node),
-            fields: BTreeMap::new(),
+            fields: ward_analysis_api::domain::ir::Fields::default(),
             children,
         }
     }

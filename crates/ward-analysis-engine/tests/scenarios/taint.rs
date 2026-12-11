@@ -24,7 +24,7 @@ fn node(kind: &str, span: Span, children: Vec<SyntaxNode>) -> SyntaxNode {
     SyntaxNode {
         kind: kind.to_owned(),
         span,
-        fields: std::collections::BTreeMap::new(),
+        fields: ward_analysis_api::domain::ir::Fields::default(),
         children,
     }
 }

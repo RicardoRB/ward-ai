@@ -17,7 +17,6 @@ mod source;
 
 use parser::Parser;
 use source::Source;
-use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The node kinds and field names of the syntax tree that [`parse`] builds for YAML and JSON.
@@ -104,7 +103,7 @@ fn failure(source: &Source, message: &str, offset: usize) -> YamlResult {
     let tree = SyntaxNode {
         kind: syntax::DOCUMENT.to_owned(),
         span: source.span(source.start, source.start),
-        fields: BTreeMap::new(),
+        fields: ward_analysis_api::domain::ir::Fields::default(),
         children: Vec::new(),
     };
     let problem = YamlDiagnostic {
