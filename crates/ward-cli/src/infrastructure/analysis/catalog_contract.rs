@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 7] = [
+const OPT_IN_ONLY: [&str; 13] = [
     // the formatter puts every annotation on its own line
     "ward:java/annotation-on-same-line",
     // declaring a variable near its use is the usual style, and PMD's quickstart omits it
@@ -49,6 +49,15 @@ const OPT_IN_ONLY: [&str; 7] = [
     "ward:java/avoid-no-argument-super-constructor-call",
     // an Android-only compatibility rule must not run on every JVM project (#686)
     "ward:java/static-or-default-interface-method",
+    // each of these asks for the opposite of a rule that a preset enables (rule-conflicts.txt), or repeats one
+    "ward:rust/separated-literal-suffix",
+    "ward:rust/pub-without-shorthand",
+    // the same check as extra-unused-lifetimes, which the presets enable
+    "ward:rust/unused-lifetimes",
+    // restriction-style rules that report on much of Ward's own code (tests assert without messages, sibling impl blocks)
+    "ward:rust/missing-assert-message",
+    "ward:rust/multiple-inherent-impl",
+    "ward:rust/single-use-lifetimes",
 ];
 
 const SECURITY_PAGE: &str = "security";

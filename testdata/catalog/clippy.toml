@@ -192,7 +192,7 @@ clippy = ["clippy::branches-sharing-code"]
 
 [[rule]]
 name = "builtin-type-shadow"
-category = "style"
+category = "suspicious"
 clippy = ["clippy::builtin-type-shadow"]
 
 [[rule]]
@@ -3498,6 +3498,7 @@ clippy = ["clippy::unchecked-time-subtraction"]
 [[rule]]
 name = "unconditional-recursion"
 category = "correctness"
+ids = { rust = "ward:rust/clippy-unconditional-recursion" }
 clippy = ["clippy::unconditional-recursion"]
 
 [[rule]]

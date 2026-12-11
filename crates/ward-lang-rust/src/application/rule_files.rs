@@ -8,9 +8,12 @@ pub const RUST_RULE_FILES: &[(&str, &str)] = &[
     ("rules/rust/clippy-standard.toml", include_str!("../../resources/rules/rust/clippy-standard.toml")),
     ("rules/rust/clippy-strict.toml", include_str!("../../resources/rules/rust/clippy-strict.toml")),
     ("rules/rust/rust-bugs.toml", include_str!("../../resources/rules/rust/rust-bugs.toml")),
+    ("rules/rust/rust-comment-shapes.toml", include_str!("../../resources/rules/rust/rust-comment-shapes.toml")),
     ("rules/rust/rust-idioms-strict.toml", include_str!("../../resources/rules/rust/rust-idioms-strict.toml")),
     ("rules/rust/rust-idioms.toml", include_str!("../../resources/rules/rust/rust-idioms.toml")),
+    ("rules/rust/rust-item-shapes.toml", include_str!("../../resources/rules/rust/rust-item-shapes.toml")),
     ("rules/rust/rust-language-shapes.toml", include_str!("../../resources/rules/rust/rust-language-shapes.toml")),
+    ("rules/rust/rust-scope-lints.toml", include_str!("../../resources/rules/rust/rust-scope-lints.toml")),
     ("rules/rust/rustc.toml", include_str!("../../resources/rules/rust/rustc.toml")),
     ("rules/rust/security.toml", include_str!("../../resources/rules/rust/security.toml")),
 ];
