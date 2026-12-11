@@ -78,7 +78,8 @@ fn build(body: &RuleBody, source: &SpecSource) -> Result<BuiltCheck, BodyError> 
         body.required("message")?,
         minimum,
     )
-    .server_only(body.string_or("scope", "")? == "server"))))
+    .server_only(body.string_or("scope", "")? == "server")
+    .project_flows(body.boolean_or("project-flows", false)?))))
 }
 
 fn problem(message: String) -> RuleConfigurationError {

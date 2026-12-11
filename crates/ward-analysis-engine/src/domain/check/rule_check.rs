@@ -51,6 +51,13 @@ pub trait RuleCheck: Send + Sync {
     /// Writes what the check of a unit reads from the graphs of another file, `surface`, after
     /// [`Self::prepare_project`]; a check that reads no other file writes nothing.
     fn write_surface(&self, _surface: &FileSurface<'_>, _hasher: &mut dyn Hasher) {}
+
+    /// Writes what the check of the unit whose graphs are `surface` reads about it from the whole
+    /// project, such as the values that other files pass to its methods, after
+    /// [`Self::prepare_project`]; whether it wrote anything, which nothing does by default.
+    fn write_reads(&self, _surface: &FileSurface<'_>, _hasher: &mut dyn Hasher) -> bool {
+        false
+    }
 }
 
 /// A check that is a fact about several files, run once after the per-unit rules.

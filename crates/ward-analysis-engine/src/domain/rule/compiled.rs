@@ -67,6 +67,12 @@ pub trait CompiledRule: Send + Sync {
     /// every unit that depends on it; nothing by default.
     fn write_surface(&self, _surface: &FileSurface<'_>, _hasher: &mut dyn Hasher) {}
 
+    /// Writes what the rule reads about the unit whose graphs are `surface` from the whole project,
+    /// for the cache key of that unit; whether it wrote anything, which nothing does by default.
+    fn write_reads(&self, _surface: &FileSurface<'_>, _hasher: &mut dyn Hasher) -> bool {
+        false
+    }
+
     /// Whether this rule is a fact about the whole project, run once by [`Self::project`].
     fn is_project(&self) -> bool {
         false

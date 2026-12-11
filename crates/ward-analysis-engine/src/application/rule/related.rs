@@ -25,6 +25,9 @@ use crate::domain::flow::taint::{ComponentShared, FileShared, GraphCatalog, File
 pub(super) struct Surface {
     digests: Vec<(AnalysisLanguage, String)>,
     whole: bool,
+    /// The digest of what the rules of the file's own language read about it from the whole
+    /// project (see `RuleCheck::write_reads`); empty when none reads anything.
+    reads: String,
 }
 
 impl Surface {
@@ -208,7 +211,19 @@ impl Related {
                 (language, read.hex())
             })
             .collect();
-        Surface { digests, whole: surface.whole() }
+        Surface { digests, whole: surface.whole(), reads: self.reads_of(file, &surface, rules) }
+    }
+
+    /// What the rules of the language of the file numbered `file` read about it from the whole
+    /// project, as a digest; empty when they read nothing.
+    fn reads_of(&self, file: usize, surface: &FileSurface<'_>, rules: &[PreparedRule]) -> String {
+        let Some(language) = self.languages[file] else { return String::new() };
+        let mut hasher = DigestHasher::default();
+        let mut wrote = false;
+        for compiled in rules.iter().filter(|rule| rule.runnable.contains(&language)).filter_map(|rule| rule.rule.as_ref()) {
+            wrote |= compiled.write_reads(surface, &mut hasher);
+        }
+        if wrote { hasher.hex() } else { String::new() }
     }
 
     /// The languages of the units that read the file numbered `file`: its own and those of the
@@ -244,13 +259,26 @@ impl Related {
         ReadKeys { surfaces, components }
     }
 
-    /// What the unit at `path` reads from other files, for the key of its cached outcome: the read
-    /// surfaces of the files it depends on (a dependency component as one digest of its files),
+    /// What the unit at `path` reads from other files, for the key of its cached outcome: what its
+    /// rules read about it from the whole project (the values that callers pass its methods, the
+    /// tainted fields it names), and the read surfaces of the files it depends on (a dependency component as one digest of its files),
     /// so an edit that changes no surface, such as a method body whose summaries stay the same,
     /// leaves the key as it was. A TypeScript or JavaScript unit reads the trees and the types of
     /// the files around, and a unit whose proofs read whole bodies reads the files that depend on
     /// them too: they key on the text.
     pub(super) fn read_key(&self, keys: &ReadKeys, path: &str) -> String {
+        let key = self.read_key_of_files(keys, path);
+        let reads = self.ids.get(path).and_then(|id| keys.surfaces.get(*id as usize)).map_or("", |surface| surface.reads.as_str());
+        if reads.is_empty() {
+            return key;
+        }
+        let mut hasher = DigestHasher::default();
+        (&key, reads).hash(&mut hasher);
+        hasher.hex()
+    }
+
+    /// The part of `read_key` that the files the unit depends on give.
+    fn read_key_of_files(&self, keys: &ReadKeys, path: &str) -> String {
         let Some(&id) = self.ids.get(path) else { return String::new() };
         let closure = self.closure[id as usize].ids();
         if keys.surfaces.is_empty() {
@@ -738,7 +766,7 @@ mod tests {
 
     #[test]
     fn a_surface_gives_the_digest_of_each_reading_language_and_none_for_another() {
-        let surface = Surface { digests: vec![(AnalysisLanguage::Java, "j".to_owned()), (AnalysisLanguage::Kotlin, "k".to_owned())], whole: false };
+        let surface = Surface { digests: vec![(AnalysisLanguage::Java, "j".to_owned()), (AnalysisLanguage::Kotlin, "k".to_owned())], reads: String::new(), whole: false };
         assert_eq!(surface.digest(AnalysisLanguage::Java), "j");
         assert_eq!(surface.digest(AnalysisLanguage::Kotlin), "k");
         assert_eq!(surface.digest(AnalysisLanguage::Python), "");
