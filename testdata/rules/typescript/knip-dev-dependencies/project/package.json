@@ -2,6 +2,10 @@
   "name": "app",
   "devDependencies": {
     "vitest": "^3.0.0",
-    "unused-dev": "^1.0.0"
+    "unused-dev": "^1.0.0",
+    "@acme/postcss-plugin": "^1.0.0",
+    "@acme/runner": "^1.0.0",
+    "@typescript/native-preview": "^7.0.0",
+    "runtime-kit": "^1.0.0"
   }
 }

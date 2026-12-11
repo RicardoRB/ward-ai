@@ -8,8 +8,9 @@
 //! string) is reported; upgrade by reading those configs as knip's plugins do.
 
 use super::reported_at;
+use crate::domain::project::commands::packages_of;
 use crate::domain::project::implicit::{command_file_words, implied, peers_of};
-use crate::domain::project::manifests::{Manifest, by_directory, installed, scripts};
+use crate::domain::project::manifests::{Manifest, binary_providers, by_directory, installed, scripts};
 use crate::domain::project::usage::imports_by_directory;
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_api::domain::ir::SyntaxNode;
@@ -71,10 +72,13 @@ impl ProjectCheck for UnusedDependencyCheck {
         let installed = installed(files);
         let imports = imports_by_directory(trees, &manifests);
         let command_words = command_file_words(files);
+        let words: Vec<&str> = command_words.iter().copied().collect();
+        let run = packages_of(&words.join(" "), &binary_providers(&installed));
         manifests
             .values()
             .flat_map(|owner| {
-                let used = used_by(owner, &imports, files, &installed);
+                let mut used = used_by(owner, &imports, files, &installed);
+                used.extend(run.iter().cloned());
                 self.unused_in(owner, &used, &command_words)
             })
             .collect()
@@ -104,7 +108,20 @@ fn is_used(name: &str, used: &BTreeSet<String>, scripts: &BTreeSet<&str>) -> boo
     ALWAYS_USED.contains(&name)
         || used.contains(name)
         || scripts.contains(name)
+        || scripts.contains(binary_of(name))
         || typed_package_used(name, used)
+}
+
+/// The command a scoped package conventionally installs, `tool` for `@scope/tool`, when no installed
+/// package tells its `bin` field; a `@types` package installs none.
+///
+/// shortcut: a package whose command differs from its name stays unknown until `node_modules` is
+/// installed; upgrade by reading the `bin` map of the installed package (`binary_providers`).
+fn binary_of(name: &str) -> &str {
+    match name.split_once('/') {
+        Some((scope, tool)) if scope != "@types" => tool,
+        _ => name,
+    }
 }
 
 /// `@types/pkg` and `@types/scope__pkg` are used when `pkg` or `@scope/pkg` is.

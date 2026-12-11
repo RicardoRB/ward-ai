@@ -9,7 +9,7 @@
 //! are silent here; upgrade by reading each config's imports as knip's plugin does.
 
 use super::commands::packages_of;
-use super::config_text::{QUOTED, add_angular, add_mdx, add_stylesheet, add_tsconfig, all_matches, gate_commands};
+use super::config_text::{QUOTED, add_angular, add_mdx, add_packages, add_stylesheet, add_tsconfig, add_tsconfig_types, all_matches, gate_commands};
 use super::manifests::{Manifest, binary_providers, directory_of, names, scripts};
 use std::collections::{BTreeMap, BTreeSet};
 use ward_analysis_engine::domain::rule::ProjectFiles;
@@ -111,6 +111,7 @@ const JEST_PACKAGES: [&str; 4] = [
 const VITEST_CONFIG: &str = "vitest.config.";
 const STRYKER_CONFIG: &str = "stryker.config.";
 const JEST_CONFIG: &str = "jest.config.";
+const POSTCSS_CONFIG: &str = "postcss.config.";
 const TSCONFIG: &str = "tsconfig.json";
 const ANGULAR_CONFIG: &str = "angular.json";
 const WARD_CONFIG: &str = "ward.toml";
@@ -150,7 +151,7 @@ pub fn implied(
     installed: &BTreeMap<String, Manifest>,
 ) -> BTreeSet<String> {
     let mut implied = BTreeSet::new();
-    configs(&owner.directory, files, &mut implied);
+    configs(owner, files, &mut implied);
     documents(owner, files, &mut implied);
     for (key, package) in CONFIG_KEYS {
         if owner.manifest.member(key).is_some() {
@@ -165,14 +166,26 @@ pub fn implied(
     implied
 }
 
-/// The tool each config file in the workspace's directory configures, read from its text.
-fn configs(directory: &str, files: &ProjectFiles, implied: &mut BTreeSet<String>) {
+/// The tool each config file in the workspace's directory configures, read from its text, and the
+/// types the tsconfigs below it load: the root workspace shares its dependencies with every
+/// workspace, a nested one reads the tsconfigs that belong to it.
+fn configs(owner: &Manifest, files: &ProjectFiles, implied: &mut BTreeSet<String>) {
     for path in files.paths() {
         let name = path.rsplit('/').next().unwrap_or(path);
-        if directory_of(path) == directory && is_config_file(name) {
-            add_config(name, files.text(path).unwrap_or_default(), implied);
+        if !is_config_file(name) {
+            continue;
+        }
+        let text = files.text(path).unwrap_or_default();
+        if directory_of(path) == owner.directory {
+            add_config(name, text, implied);
+        } else if is_tsconfig(name) && (owner.directory.is_empty() || belongs_to(owner, path, files)) {
+            add_tsconfig_types(text, implied);
         }
     }
+}
+
+fn is_tsconfig(name: &str) -> bool {
+    name == TSCONFIG || is_tsconfig_variant(name)
 }
 
 /// The packages the stylesheets and MDX documents of the workspace load: `@import "tailwindcss"`
@@ -204,14 +217,17 @@ fn belongs_to(owner: &Manifest, path: &str, files: &ProjectFiles) -> bool {
     true
 }
 
-/// The words of the CI workflows and Git hooks of the project: a package they run by name is used.
+/// The words of the CI workflows, composite actions, Git hooks and shell scripts of the project: a
+/// package they run by name is used.
 #[must_use]
 pub fn command_file_words(files: &ProjectFiles) -> BTreeSet<&str> {
     files
         .paths()
         .filter(|path| {
+            let yaml = path.ends_with(".yml") || path.ends_with(".yaml");
             path.starts_with(".husky/")
-                || (path.starts_with(".github/workflows/") && (path.ends_with(".yml") || path.ends_with(".yaml")))
+                || path.ends_with(".sh")
+                || (yaml && (path.starts_with(".github/workflows/") || path.starts_with(".github/actions/")))
         })
         .flat_map(|path| files.text(path).unwrap_or_default().split_whitespace())
         .collect()
@@ -219,7 +235,7 @@ pub fn command_file_words(files: &ProjectFiles) -> BTreeSet<&str> {
 
 /// Adds the package a config file names, and the packages its quoted values name.
 fn add_config(name: &str, text: &str, implied: &mut BTreeSet<String>) {
-    if name == TSCONFIG || is_tsconfig_variant(name) {
+    if is_tsconfig(name) {
         add_tsconfig(text, implied);
     }
     if name == ANGULAR_CONFIG {
@@ -246,6 +262,8 @@ fn add_literal(name: &str, literal: &str, implied: &mut BTreeSet<String>) {
         implied.insert(format!("@stryker-mutator/{literal}-runner"));
     } else if name.starts_with(JEST_CONFIG) && JEST_PACKAGES.contains(&literal) {
         implied.insert(literal.to_owned());
+    } else if name.starts_with(POSTCSS_CONFIG) {
+        add_packages(&[literal.to_owned()], implied);
     }
 }
 

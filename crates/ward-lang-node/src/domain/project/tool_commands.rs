@@ -18,6 +18,8 @@ const FENCE: &str = "```";
 /// whoever runs the script.
 const INPUT_OPTIONS: [&str; 2] = ["--input", "--entry"];
 const TSCONFIG_LISTS: [&str; 2] = ["files", "include"];
+const WORKING_DIRECTORY: &str = "working-directory:";
+const SHELL_SUFFIX: &str = ".sh";
 const SECTIONS: [&str; 3] = ["dependencies", "devDependencies", "optionalDependencies"];
 
 /// A tool that reads a config file by its name when no command names it, as knip's plugin of that
@@ -41,6 +43,7 @@ const TOOL_CONFIGS: [ToolConfig; 1] = [
 ];
 
 /// The tokens of one command line, and the directory its relative paths start from.
+#[derive(Clone)]
 pub struct Command {
     directory: String,
     tokens: Vec<String>,
@@ -80,7 +83,13 @@ pub fn sources(commands: &[Command], paths: &BTreeSet<String>) -> BTreeSet<Strin
 /// resolved from the README's folder: a documented run command starts that file by hand.
 #[must_use]
 pub fn documented_sources(files: &ProjectFiles, paths: &BTreeSet<String>) -> BTreeSet<String> {
-    let commands: Vec<Command> = files
+    sources(&documented(files), paths)
+}
+
+/// The command lines in the fenced code blocks of each `README.md`, from the README's folder.
+#[must_use]
+pub fn documented(files: &ProjectFiles) -> Vec<Command> {
+    files
         .paths()
         .filter(|path| path.rsplit('/').next() == Some(README))
         .flat_map(|path| {
@@ -88,8 +97,67 @@ pub fn documented_sources(files: &ProjectFiles, paths: &BTreeSet<String>) -> BTr
                 .into_iter()
                 .map(move |line| command(parent(path), line))
         })
-        .collect();
-    sources(&commands, paths)
+        .collect()
+}
+
+/// The command lines of the CI workflows and composite actions: each line runs from the project
+/// root and from every `working-directory` its file names.
+///
+/// shortcut: a line is tried against every working directory of its file, not only its step's;
+/// upgrade by reading the YAML steps.
+#[must_use]
+pub fn workflow_commands(files: &ProjectFiles) -> Vec<Command> {
+    files
+        .paths()
+        .filter(|path| is_workflow(path))
+        .flat_map(|path| {
+            let text = files.text(path).unwrap_or_default();
+            let mut directories = vec![String::new()];
+            directories.extend(text.lines().filter_map(working_directory));
+            lines_of(text, &directories)
+        })
+        .collect()
+}
+
+fn is_workflow(path: &str) -> bool {
+    let yaml = path.ends_with(".yml") || path.ends_with(".yaml");
+    yaml && (path.starts_with(".github/workflows/") || path.starts_with(".github/actions/"))
+}
+
+fn working_directory(line: &str) -> Option<String> {
+    let value = line.trim().trim_start_matches("- ").strip_prefix(WORKING_DIRECTORY)?;
+    let value = value.trim().trim_matches(QUOTES);
+    (!value.is_empty() && !value.contains("${{")).then(|| value.to_owned())
+}
+
+/// Each non-comment line of `text` as a command of each directory.
+fn lines_of(text: &str, directories: &[String]) -> Vec<Command> {
+    text.lines()
+        .filter(|line| !line.trim_start().starts_with('#'))
+        .flat_map(|line| directories.iter().map(move |directory| command(directory, line)))
+        .collect()
+}
+
+/// The command lines of the shell scripts that `seeds` name, and of the scripts those name in turn:
+/// a script runs from its own folder or from the project root.
+#[must_use]
+pub fn shell_commands(seeds: &[Command], files: &ProjectFiles) -> Vec<Command> {
+    let mut reached: BTreeSet<String> = BTreeSet::new();
+    let mut found: Vec<Command> = Vec::new();
+    let mut pending: Vec<Command> = seeds.to_vec();
+    while !pending.is_empty() {
+        let scripts: Vec<String> = pending
+            .iter()
+            .flat_map(|command| command.tokens.iter().map(|token| resolve_from(&command.directory, clean(token))))
+            .filter(|path| path.ends_with(SHELL_SUFFIX) && files.text(path).is_some() && reached.insert(path.clone()))
+            .collect();
+        pending = scripts
+            .iter()
+            .flat_map(|path| lines_of(files.text(path).unwrap_or_default(), &[parent(path).to_owned(), String::new()]))
+            .collect();
+        found.extend(pending.iter().cloned());
+    }
+    found
 }
 
 /// The lines inside the fenced code blocks of a markdown text.
@@ -208,6 +276,21 @@ mod tests {
         let commands = vec![command("pkg", "tsx --config=../tools/x.ts ../../out.ts")];
         assert_eq!(sources(&commands, &paths), paths);
         assert_eq!(resolve_from("pkg", "../../out.ts"), "pkg/../../out.ts");
+    }
+
+    #[test]
+    fn workflows_and_the_shell_scripts_they_reach_name_sources() {
+        let texts = [
+            (".github/workflows/ci.yml", "# node skip.ts\n- run: ./tools/run.sh\n- run: node gen.ts\n  working-directory: app\n"),
+            ("tools/run.sh", "node ./bench.ts\n./next.sh\n"),
+            ("tools/next.sh", "node deep.ts\n"),
+        ];
+        let files = ProjectFiles::new(texts.iter().map(|(p, t)| ((*p).to_owned(), (*t).to_owned())).collect());
+        let paths: BTreeSet<String> = ["skip.ts", "app/gen.ts", "tools/bench.ts", "tools/deep.ts"].map(str::to_owned).into();
+        let mut commands = workflow_commands(&files);
+        commands.extend(shell_commands(&commands, &files));
+        let found: Vec<String> = sources(&commands, &paths).into_iter().collect();
+        assert_eq!(found, ["app/gen.ts", "tools/bench.ts", "tools/deep.ts"]);
     }
 
     #[test]

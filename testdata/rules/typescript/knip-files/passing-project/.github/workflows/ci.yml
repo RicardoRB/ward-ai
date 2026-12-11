@@ -1,0 +1,6 @@
+jobs:
+  build:
+    steps:
+      - run: node scripts/ci.ts
+      - run: node generate.ts
+        working-directory: gen
