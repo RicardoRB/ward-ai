@@ -4,7 +4,7 @@
 use crate::domain::config::{AnalysisSettings, LayerBoundary, WardError};
 use toml::{Table, Value};
 
-const KEYS: [&str; 11] = [
+const KEYS: [&str; 12] = [
     "uses",
     "enabled",
     "profiles",
@@ -16,6 +16,7 @@ const KEYS: [&str; 11] = [
     "paths",
     "cycles",
     "independence",
+    "honor-suppressions",
 ];
 /// Keys the check accepts but the Rust build does not honour; a check that sets one is reported
 /// as not available, never run without it.
@@ -42,7 +43,17 @@ pub fn parse(at: &str, gate_type: &str, gate: &Table) -> Result<AnalysisSettings
         cycle_roots: cycle_roots(at, gate)?,
         independence: independence(at, gate)?,
         named: Vec::new(),
+        production_only: false,
+        honor_suppressions: honor_suppressions(at, gate)?,
     })
+}
+
+/// `honor-suppressions`: on unless the check says `false`.
+fn honor_suppressions(at: &str, gate: &Table) -> Result<bool, WardError> {
+    match gate.get("honor-suppressions") {
+        None => Ok(true),
+        Some(value) => value.as_bool().ok_or_else(|| WardError::new(format!("'{at}.honor-suppressions' must be true or false"))),
+    }
 }
 
 /// `architecture-file`, a relative path that stays inside the project.
@@ -202,6 +213,13 @@ mod tests {
         assert_eq!(settings.architecture_file.as_deref(), Some("a.toml"));
         assert_eq!(settings.java_classpath.as_deref(), Some("t/c.txt"));
         assert!(settings.unsupported.is_empty());
+    }
+
+    #[test]
+    fn honor_suppressions_is_on_unless_the_check_turns_it_off() {
+        assert!(parse("checks.w", "ward", &table("")).unwrap().honor_suppressions);
+        assert!(!parse("checks.w", "ward", &table("honor-suppressions = false")).unwrap().honor_suppressions);
+        assert_eq!(error("honor-suppressions = \"no\""), "'checks.w.honor-suppressions' must be true or false");
     }
 
     #[test]

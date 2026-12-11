@@ -5,7 +5,7 @@
 //! `except`, or a type those tables prove to be a supertype.
 use super::helpers::of_kinds;
 use crate::domain::flow::{Aliases, import_aliases};
-use crate::domain::scopes::project::{self, ProjectClasses, qualify};
+use crate::domain::flow::project::{self, ProjectClasses, qualify};
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::sync::LazyLock;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};

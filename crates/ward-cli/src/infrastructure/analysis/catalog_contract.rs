@@ -201,6 +201,23 @@ fn every_implemented_pair_has_a_category_presets_fixtures_and_a_reference_entry(
 }
 
 #[test]
+fn every_eslint_counterpart_of_an_implemented_script_rule_is_honored_for_project_suppressions() {
+    use crate::domain::project_suppression::eslint_mirrors;
+    let mut problems = Vec::new();
+    for row in catalog() {
+        let eslint_rules = ["eslint", "typescript-eslint"].into_iter().filter_map(|tool| row.counterparts.get(tool)).flatten();
+        for eslint in eslint_rules {
+            for language in [AnalysisLanguage::TypeScript, AnalysisLanguage::JavaScript] {
+                if matches!(row.status(language), Status::Implemented) && !eslint_mirrors(eslint, &row.id_for(language)) {
+                    problems.push(format!("{eslint} is not mirrored by {}: add it to RENAMED of project_suppression.rs", row.id_for(language)));
+                }
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
 fn every_planned_pair_names_an_issue_of_a_roadmap() {
     let mut problems = Vec::new();
     for row in catalog() {

@@ -10,7 +10,7 @@ use super::imports::{self, module_name};
 use super::literals;
 use super::lowering::Lowering;
 use super::params::{Parameters, decorators_of};
-use crate::domain::scopes::project;
+use super::project;
 use std::collections::BTreeSet;
 use std::collections::HashSet;
 use std::sync::Arc;

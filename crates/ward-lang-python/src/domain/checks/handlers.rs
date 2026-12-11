@@ -3,7 +3,7 @@ use super::exceptions::Scope;
 use super::helpers::of_kinds;
 use super::shapes::{blocks, has_keyword, statements};
 use super::support::{FindBoxed, Hit};
-use crate::domain::scopes::project::ProjectClasses;
+use crate::domain::flow::project::ProjectClasses;
 use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, ScopeView, UnitViews};
 use ward_analysis_engine::domain::rule::RuleMatch;

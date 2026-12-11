@@ -14,6 +14,7 @@ profiles = ["ci"]
 minimum-severity = "low"   # low, moderate, high or critical
 max-age-days = 7           # how old a stored database may be
 resolve = "build-tool"     # or "lockfile-only", see below
+honor-suppressions = true  # the default: skip what osv-scanner.toml ignores
 ```
 
 It has no `command`. For a Maven or Gradle project it starts the project's build tool to resolve the
@@ -125,6 +126,28 @@ gate. A critical or high finding is an `error`, a moderate or unknown one a `war
 advisories when every one is below the flag, and otherwise hides the ones below it and says how many
 (`--severity info` shows them). To stop low advisories from failing the gate, raise `minimum-severity`.
 
+## Advisories the project ignores
+
+The check honors the reviewed ignores of an `osv-scanner.toml` at the project root, so a project that
+already reviewed an advisory does not review it again:
+
+```toml
+[[IgnoredVulns]]
+id = "GHSA-xxxx-xxxx-xxxx"
+ignoreUntil = 2027-03-31
+reason = "Only reachable through a development-only tool."
+```
+
+A finding is ignored when the `id` is its advisory id or one of its aliases (`GHSA-...` or
+`CVE-...`), and the ignore has not expired: `ignoreUntil` is the last day it holds, and without it
+the ignore never expires. An ignored finding does not fail the gate and does not count as an error
+or a warning. It is listed apart as suppressed by the project, with the `reason` when the table has
+one (text: `suppressed by the project`; JSON: `checks[].suppressedByProject`), and the summary ends
+with `N suppressed by the project`. A table without an `id`, and a file that is not valid TOML,
+ignore nothing. Only the file at the project root is read.
+
+`honor-suppressions = false` turns this off. Ward's own repository does.
+
 ## Versions that cannot be compared
 
 Ward orders versions with the rules of each ecosystem: Maven's `ComparableVersion`, semantic
@@ -144,4 +167,4 @@ ecosystem that was read from the stored copy after a failed download:
 ## Not covered
 
 Container images, operating-system packages, infrastructure misconfiguration, secrets, reachability
-of vulnerable code, distribution advisories, and ignoring an advisory by id.
+of vulnerable code, and distribution advisories.

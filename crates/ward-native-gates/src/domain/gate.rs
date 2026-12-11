@@ -21,6 +21,15 @@ pub struct Finding {
     pub column: Option<u32>,
 }
 
+/// A finding the project suppressed itself (#974): listed apart, never failing the gate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Suppressed {
+    pub finding: Finding,
+    /// Where the suppression is, such as `osv-scanner.toml`.
+    pub by: String,
+    pub reason: Option<String>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
     Passed,
@@ -38,11 +47,13 @@ pub struct GateOutcome {
     pub findings: Vec<Finding>,
     /// Diagnostics the gate prints to stderr beside its findings, one line each.
     pub stderr: String,
+    /// The findings the project suppressed itself; empty for a gate that has no such source.
+    pub suppressed: Vec<Suppressed>,
 }
 
 impl GateOutcome {
     pub fn execution_error(name: &str, summary: &str) -> GateOutcome {
-        GateOutcome { name: name.to_owned(), status: Status::ExecutionError, summary: summary.to_owned(), errors: 0, warnings: 0, findings: Vec::new(), stderr: String::new() }
+        GateOutcome { name: name.to_owned(), status: Status::ExecutionError, summary: summary.to_owned(), errors: 0, warnings: 0, findings: Vec::new(), stderr: String::new(), suppressed: Vec::new() }
     }
 
     /// FAILED when any finding is an error, PASSED otherwise, with the count in the summary.
@@ -57,6 +68,7 @@ impl GateOutcome {
             warnings,
             findings,
             stderr: String::new(),
+            suppressed: Vec::new(),
         }
     }
 }

@@ -19,7 +19,8 @@ only. Change either with `severity` in `ward-rules.toml`, or skip paths with `ex
 `ward:typescript/hard-coded-secret` and `ward:javascript/hard-coded-secret` skip test sources
 (`*.test.*`, `*.spec.*`, and files under `test`, `tests` or `__tests__`), where a literal is a mock
 value. Ward reads no minified script (`*.min.js`, `*.min.mjs`, `*.min.cjs`) for any rule. A
-vendored library that is not minified is still read: leave it out with `exclude-paths` in
+file below a `vendor/` or `third_party/` folder is [left out](/commands/check/#vendored-code) too. A
+vendored library kept elsewhere is still read: leave it out with `exclude-paths` in
 `ward-rules.toml`, for example `exclude-paths = ["frontend/src/assets/private/**"]` under
 `[rules.javascript.dom-xss]`. The two rules have no option to read test sources too; the
 [`secrets` gate](/configuration/secrets/) reads every text file, tests included, and is the

@@ -1,7 +1,7 @@
 //! The text report of `ward check`: a header, one line per gate as it finishes, then the tally and
 //! the output of every gate that did not pass.
 
-use crate::domain::finding::{Finding, GateSection};
+use crate::domain::finding::{Finding, FindingScope, GateSection};
 use crate::domain::gate::{CheckReport, GateResult, GateStatus, OutputVisibility};
 use crate::domain::finding::SeverityThreshold;
 use crate::domain::learning::LearningOutcome;
@@ -9,6 +9,8 @@ use crate::domain::gate_definitions;
 
 /// Output lines kept per stream.
 const OUTPUT_TAIL_LINES: usize = 40;
+/// Files listed per gate under "not analysed"; the JSON report lists them all.
+const SKIPPED_LISTED: usize = 20;
 const DASH: &str = " — ";
 
 pub fn header(version: &str) -> String {
@@ -79,6 +81,7 @@ pub fn summary(report: &CheckReport, threshold: SeverityThreshold, show_low: boo
         report.status_name(),
         tally(report)
     );
+    text.push_str(&scope_counts(report));
     if let Some(prompts) = learning.map(|outcome| &outcome.prompts).filter(|prompts| !prompts.is_empty()) {
         text.push_str("\nLearning\n");
         prompts.iter().for_each(|prompt| text.push_str(&format!("• {} ({} occurrences): {}\n", gate_definitions::display_name(&prompt.gate), prompt.occurrences, prompt.instruction())));
@@ -86,9 +89,21 @@ pub fn summary(report: &CheckReport, threshold: SeverityThreshold, show_low: boo
     for result in report.results.iter().filter(|r| !matches!(r.status, GateStatus::Passed | GateStatus::Skipped)) {
         text.push_str(&failure(result, threshold));
     }
+    report.results.iter().filter(|r| !r.suppressed.is_empty()).for_each(|result| text.push_str(&suppressed(result)));
     report.results.iter().filter(|r| !r.skipped_files.is_empty()).for_each(|result| text.push_str(&skipped(result)));
     text.push_str(&low_confidence(report, show_low));
     text
+}
+
+/// One line that counts the findings per scope, so the production ones stand out; nothing when
+/// there is no finding.
+fn scope_counts(report: &CheckReport) -> String {
+    let confident: Vec<&Finding> = report.results.iter().flat_map(|result| result.findings.confident()).collect();
+    if confident.is_empty() {
+        return String::new();
+    }
+    let in_scope = |wanted: FindingScope| confident.iter().filter(|finding| finding.scope() == wanted).count();
+    format!("Findings: {} {} · {} {}\n", in_scope(FindingScope::Production), FindingScope::Production.label(), in_scope(FindingScope::Test), FindingScope::Test.label())
 }
 
 /// One line that counts the findings of low confidence of every gate, or with `show` the
@@ -106,9 +121,24 @@ fn low_confidence(report: &CheckReport, show: bool) -> String {
     format!("\n{} {noun} with low confidence (they never fail a gate):\n{lines}", low.len())
 }
 
+/// The findings the project suppressed itself, one per line with its reason; they never fail the gate.
+fn suppressed(result: &GateResult) -> String {
+    let mut lines: Vec<String> = result.suppressed.iter().take(SKIPPED_LISTED).map(|item| {
+        let reason = item.reason.as_ref().map_or_else(String::new, |reason| format!(" — {reason}"));
+        format!("•{}{reason} ({})\n", finding_line(&item.finding).trim_start().trim_start_matches(item.finding.severity.label()), item.by)
+    }).collect();
+    if result.suppressed.len() > SKIPPED_LISTED {
+        lines.push(format!("• … {} more\n", result.suppressed.len() - SKIPPED_LISTED));
+    }
+    format!("\n{}: suppressed by the project ({})\n{}", gate_definitions::display_name(&result.name), result.suppressed.len(), lines.concat())
+}
+
 /// The files a gate left out, one per line with its reason.
 fn skipped(result: &GateResult) -> String {
-    let lines: Vec<String> = result.skipped_files.iter().map(|file| format!("• {} ({})\n", file.path, file.reason)).collect();
+    let mut lines: Vec<String> = result.skipped_files.iter().take(SKIPPED_LISTED).map(|file| format!("• {} ({})\n", file.path, file.reason)).collect();
+    if result.skipped_files.len() > SKIPPED_LISTED {
+        lines.push(format!("• … {} more\n", result.skipped_files.len() - SKIPPED_LISTED));
+    }
     let example = result.skipped_files.first().map_or("<file>", |file| file.path.as_str());
     let route = format!("To analyse one, name it: ward check --gate {} --path {example}\n", result.name);
     format!("\n{}: not analysed\n{}{route}", gate_definitions::display_name(&result.name), lines.concat())
@@ -207,6 +237,34 @@ mod tests {
         assert!(with.contains("2 findings with low confidence (they never fail a gate):\n  error a.py:3 ward:python/x msg\n"), "{with}");
         let none = summary(&report(vec![GateResult::new("ward", GateStatus::Passed)]), SeverityThreshold::Warning, false, None);
         assert!(!none.contains("low confidence"), "{none}");
+    }
+
+    #[test]
+    fn the_summary_lists_the_findings_the_project_suppressed_with_their_reason() {
+        let item = |reason: Option<&str>| crate::domain::finding::SuppressedFinding { finding: finding(FindingSeverity::Error, Some("src/a.js"), Some(3), Some(1)), by: "eslint-disable-next-line".to_owned(), reason: reason.map(str::to_owned) };
+        let passed = GateResult { suppressed: vec![item(Some("reviewed")), item(None)], ..GateResult::new("ward", GateStatus::Passed) };
+        let text = summary(&report(vec![passed]), SeverityThreshold::Warning, false, None);
+        assert!(text.ends_with(": suppressed by the project (2)\n• src/a.js:3:1 ward:python/x msg — reviewed (eslint-disable-next-line)\n• src/a.js:3:1 ward:python/x msg (eslint-disable-next-line)\n"), "{text}");
+    }
+
+    #[test]
+    fn the_summary_counts_the_findings_per_scope() {
+        let failed = GateResult {
+            findings: GateFindings::of(vec![finding(FindingSeverity::Error, Some("src/a.js"), Some(1), None), finding(FindingSeverity::Error, Some("tests/a.test.js"), Some(1), None), finding(FindingSeverity::Warning, None, None, None)]),
+            ..GateResult::new("ward", GateStatus::Failed)
+        };
+        let text = summary(&report(vec![failed]), SeverityThreshold::Warning, false, None);
+        assert!(text.contains("\nFindings: 2 production · 1 test\n"), "{text}");
+        let none = summary(&report(vec![GateResult::new("ward", GateStatus::Passed)]), SeverityThreshold::Warning, false, None);
+        assert!(!none.contains("Findings:"), "{none}");
+    }
+
+    #[test]
+    fn a_long_list_of_skipped_files_is_cut() {
+        let files = (0..25).map(|i| crate::domain::gate::SkippedFile { path: format!("vendor/{i}.js"), reason: "vendored" }).collect();
+        let text = summary(&report(vec![GateResult { skipped_files: files, ..GateResult::new("ward", GateStatus::Passed) }]), SeverityThreshold::Warning, false, None);
+        assert!(text.contains("• vendor/19.js (vendored)\n• … 5 more\n"), "{text}");
+        assert!(!text.contains("vendor/20.js"), "{text}");
     }
 
     #[test]

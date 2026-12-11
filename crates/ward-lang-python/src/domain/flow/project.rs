@@ -4,7 +4,7 @@
 //! a base the scan looks for, or a class it already found. Classes defined directly in a module are
 //! found; a class nested in a function or an `if` is not.
 
-use crate::domain::flow::{Aliases, import_aliases, module_name, top_level_class_bases};
+use super::{Aliases, import_aliases, module_name, top_level_class_bases};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit, SyntaxNode};
 use ward_analysis_api::domain::port::ProjectContext;
