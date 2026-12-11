@@ -249,6 +249,7 @@ spotbugs = ["CWO_CLOSED_WITHOUT_OPENED"]
 [[rule]]
 name = "db-duplicate-branches"
 spotbugs = ["DB_DUPLICATE_BRANCHES"]
+errorprone = ["DuplicateBranches"]
 
 [[rule]]
 name = "db-duplicate-switch-clauses"
@@ -1432,6 +1433,7 @@ spotbugs = ["NP_SYNC_AND_NULL_CHECK_FIELD"]
 name = "np-tostring-could-return-null"
 category = "correctness"
 spotbugs = ["NP_TOSTRING_COULD_RETURN_NULL"]
+errorprone = ["ToStringReturnsNull"]
 
 [[rule]]
 name = "np-unwritten-field"

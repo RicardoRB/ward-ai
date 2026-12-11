@@ -1,0 +1,30 @@
+class Joiner {
+    String label(String name, int count) {
+        return name + ": " + count;
+    }
+
+    String reversed(String name) {
+        return new StringBuilder(name).reverse().toString();
+    }
+
+    String reversedAfter(String name) {
+        return new StringBuilder().append(name).reverse().toString();
+    }
+
+    String loop(String[] names) {
+        StringBuilder out = new StringBuilder();
+        for (String name : names) {
+            out.append(name);
+        }
+        return out.toString();
+    }
+
+    String copy(String name) {
+        return new StringBuilder(name).toString();
+    }
+
+    String text() {
+        // new StringBuilder().append("a").toString()
+        return "new StringBuilder().append(\"a\").toString()";
+    }
+}

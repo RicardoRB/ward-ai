@@ -656,12 +656,6 @@ category = "correctness"
 errorprone = ["DuplicateAssertion"]
 
 [[rule]]
-name = "duplicate-branches"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["DuplicateBranches"]
-
-[[rule]]
 name = "duplicate-date-format-field"
 presets = ["strict"]
 category = "correctness"
@@ -836,12 +830,6 @@ errorprone = ["FieldMissingNullable"]
 name = "finalize"
 category = "correctness"
 errorprone = ["Finalize"]
-
-[[rule]]
-name = "finally"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["Finally"]
 
 [[rule]]
 name = "float-cast"
@@ -2731,12 +2719,6 @@ category = "correctness"
 errorprone = ["ThrowableEqualsHashCode"]
 
 [[rule]]
-name = "throws-unchecked-exception"
-presets = ["strict"]
-category = "style"
-errorprone = ["ThrowsUncheckedException"]
-
-[[rule]]
 name = "time-in-static-initializer"
 presets = ["strict"]
 category = "correctness"
@@ -2753,12 +2735,6 @@ name = "time-unit-mismatch"
 presets = ["strict"]
 category = "correctness"
 errorprone = ["TimeUnitMismatch"]
-
-[[rule]]
-name = "to-string-returns-null"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["ToStringReturnsNull"]
 
 [[rule]]
 name = "traditional-javadoc-to-markdown"

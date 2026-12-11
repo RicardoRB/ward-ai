@@ -33,6 +33,7 @@ pub mod custom_import_order;
 pub mod data_class;
 pub mod dead_store;
 pub mod declaration_facts;
+pub mod declaration_rules;
 pub mod declared;
 pub mod declared_types;
 pub mod descendant_count;
