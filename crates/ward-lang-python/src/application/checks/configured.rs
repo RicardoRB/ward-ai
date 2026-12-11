@@ -29,6 +29,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("method-body".to_owned(), with_body(method_body)),
         ("class-limit".to_owned(), class_limit_factory()),
         ("strict-call".to_owned(), with_body(strict_call)),
+        ("call-to".to_owned(), with_body(call_to)),
         ("module-order".to_owned(), with_body(module_order)),
         ("min-max-builtin".to_owned(), with_body(min_max_builtin)),
         ("logging-format".to_owned(), with_body(logging_format)),
@@ -287,4 +288,32 @@ fn import_order_factory() -> CheckFactory {
 fn modified_iteration(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
     let kind = body.required("kind")?;
     c::modified_iteration(&kind).ok_or_else(|| BodyError::Invalid(format!("unknown kind '{kind}'")))
+}
+
+fn call_to(body: &RuleBody) -> Result<c::support::FindBoxed, BodyError> {
+    let lacks = match (body.string("lacks")?, body.integer_or("lacks-in-argument", usize::MAX)?) {
+        (Some(needle), index) if index != usize::MAX => Some((index, needle)),
+        (None, usize::MAX) => None,
+        _ => {
+            return Err(BodyError::Invalid(
+                "lacks and lacks-in-argument go together".to_owned(),
+            ));
+        }
+    };
+    let below = body.integer_or("positional-below", usize::MAX)?;
+    Ok(c::call_to(c::CallSpec {
+        callees: body.strings("callees")?,
+        positional_below: (below != usize::MAX).then_some(below),
+        keyword: body.string("keyword")?,
+        first_argument: body.string("first-argument")?,
+        lacks,
+        exempt_chain: if body.contains("exempt-chain") {
+            body.string_list("exempt-chain")?
+        } else {
+            Vec::new()
+        },
+        in_async: body.boolean_or("in-async", false)?,
+        as_statement: body.boolean_or("as-statement", false)?,
+        in_class_base: body.string("in-class-base")?,
+    }))
 }
