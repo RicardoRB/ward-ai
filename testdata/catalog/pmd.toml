@@ -467,6 +467,7 @@ errorprone = ["ExtendsObject"]
 [[rule]]
 name = "final-field-could-be-static"
 pmd = ["FinalFieldCouldBeStatic"]
+errorprone = ["FieldCanBeStatic"]
 
 [[rule]]
 name = "final-parameter-in-abstract-method"
@@ -786,6 +787,7 @@ pmd = ["PrematureDeclaration"]
 [[rule]]
 name = "preserve-stack-trace"
 pmd = ["PreserveStackTrace"]
+errorprone = ["UnusedException"]
 
 [[rule]]
 name = "primitive-wrapper-instantiation"

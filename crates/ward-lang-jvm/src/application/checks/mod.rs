@@ -5,7 +5,9 @@ mod bugs_declared;
 mod compat;
 mod declared_state;
 mod flowed;
+mod javadoc_tags;
 mod kotlin;
+mod member_rules;
 pub mod kotlin_taint;
 mod leftovers;
 mod misc;
@@ -48,6 +50,8 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(singles::checks());
         all.extend(modules::checks());
         all.extend(leftovers::checks());
+        all.extend(javadoc_tags::checks());
+        all.extend(member_rules::checks());
         all.extend(targets::checks());
         all.extend(compat::checks());
         all.extend(numeric::checks());

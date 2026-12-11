@@ -1,0 +1,122 @@
+# Javadoc rules for Java on block tags and inline tags: a tag on a declaration that does not take it,
+# a tag Javadoc does not define, a tag out of order, and forms of a tag Javadoc cannot read.
+
+[[rules]]
+id = "ward:java/inappropriate-javadoc-block-tags-on-field"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "javadoc-tags-on-field"
+message = "the block tag '{value}' does not apply to a field; remove it from the Javadoc"
+'''
+
+[[rules]]
+id = "ward:java/inappropriate-javadoc-block-tags-on-type"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "javadoc-tags-on-type"
+message = "the block tag '{value}' does not apply to a type; remove it from the Javadoc"
+'''
+
+[[rules]]
+id = "ward:java/inappropriate-javadoc-block-tags-on-package"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "javadoc-tags-on-package"
+message = "the block tag '{value}' does not apply to a package; remove it from the Javadoc"
+'''
+
+[[rules]]
+id = "ward:java/javadoc-param-order"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "javadoc-param-order"
+message = "the @param tag of '{value}' is out of order; list the parameters in the order the method declares them"
+'''
+
+[[rules]]
+id = "ward:java/unrecognised-javadoc-tag"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "javadoc-unrecognised-tag"
+message = "Javadoc does not define the block tag '{value}'"
+'''
+
+[[rules]]
+id = "ward:java/prefer-throws-tag"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "javadoc-exception-tag"
+message = "write @throws instead of @exception"
+'''
+
+[[rules]]
+id = "ward:java/url-in-see"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "javadoc-url-in-see"
+message = "a @see tag cannot hold a URL; write an HTML anchor, as in @see <a href=\"...\">label</a>"
+'''
+
+[[rules]]
+id = "ward:java/javadoc-block-tag-location"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "javadoc-block-tag-location"
+message = "the block tag '@{value}' is in the middle of a line, so Javadoc reads it as text; start a new line with it"
+'''
+
+[[rules]]
+id = "ward:java/malformed-inline-tag"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "javadoc-malformed-inline-tag"
+message = "the inline tag '{value}' is malformed; the opening brace comes first and nothing sits between it and the at sign"
+'''
+
+[[rules]]
+id = "ward:java/escaped-entity"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "javadoc-escaped-entity"
+message = "{@code} and {@literal} show '{value}' as written; write the character itself"
+'''

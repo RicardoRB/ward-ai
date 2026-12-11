@@ -306,7 +306,7 @@ pub(super) fn kinds_of(kinds: &[&str]) -> BTreeSet<String> {
     kinds.iter().map(|k| (*k).to_owned()).collect()
 }
 
-fn documented_by<'a>(
+pub(super) fn documented_by<'a>(
     visit: &Visit<'a>,
     modifier_kinds: &BTreeSet<String>,
 ) -> Option<(Declaration<'a>, &'a SyntaxNode)> {
@@ -383,17 +383,17 @@ pub fn atclause_order(
     })
 }
 
-fn methods(kind: &str) -> bool {
+pub(super) fn methods(kind: &str) -> bool {
     kind == "methodDeclaration" || kind == "constructorDeclaration"
 }
 
-fn first_word(description: &str) -> &str {
+pub(super) fn first_word(description: &str) -> &str {
     description
         .find(' ')
         .map_or(description, |space| &description[..space])
 }
 
-fn parameter_names(method: &SyntaxNode) -> Vec<String> {
+pub(super) fn parameter_names(method: &SyntaxNode) -> Vec<String> {
     let bodies = kinds_of(&["block", "methodBody"]);
     first_descendant(method, "formalParameters", &bodies)
         .map(|formals| {
