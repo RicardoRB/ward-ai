@@ -36,3 +36,34 @@ reason = "SpotBugs defines the pattern but no detector emits it"
 rules = [
   "NP_METHOD_PARAMETER_RELAXING_ANNOTATION",
 ]
+
+[[group]]
+reason = "the NOISE detectors only produce random findings to test SpotBugs' own analysis and report no defect in source code"
+rules = [
+  "NOISE_FIELD_REFERENCE",
+  "NOISE_METHOD_CALL",
+  "NOISE_NULL_DEREFERENCE",
+  "NOISE_OPERATION",
+]
+
+[[group]]
+reason = "placeholder patterns SpotBugs uses to test its own reporting; they name no defect"
+rules = [
+  "TESTING",
+  "TESTING1",
+  "TESTING2",
+  "TESTING3",
+  "UNKNOWN",
+]
+
+[[group]]
+reason = "SpotBugs reports that it skipped a class file whose bytecode was too large to analyse; Ward reads source and has no such limit"
+rules = [
+  "SKIPPED_CLASS_TOO_BIG",
+]
+
+[[group]]
+reason = "a class file that references a class missing from the class path; in source this is a compile error that the build already reports"
+rules = [
+  "VR_UNRESOLVABLE_REFERENCE",
+]

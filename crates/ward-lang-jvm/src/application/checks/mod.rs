@@ -3,6 +3,7 @@ mod api;
 mod bugs;
 mod bugs_declared;
 mod compat;
+mod contracts;
 mod declaration_rules;
 mod declared_state;
 mod flowed;
@@ -53,6 +54,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(leftovers::checks());
         all.extend(javadoc_tags::checks());
         all.extend(declaration_rules::checks());
+        all.extend(contracts::checks());
         all.extend(member_rules::checks());
         all.extend(targets::checks());
         all.extend(compat::checks());

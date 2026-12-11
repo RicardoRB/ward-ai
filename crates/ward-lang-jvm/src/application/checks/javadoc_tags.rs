@@ -1,5 +1,6 @@
 //! The factories of the Javadoc tag checks.
 use super::typed::plain;
+use crate::domain::checks::javadoc_prose as prose;
 use crate::domain::checks::javadoc_tags as tags;
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::CheckFactory;
@@ -16,5 +17,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
         ("javadoc-block-tag-location".to_owned(), plain(tags::block_tag_location)),
         ("javadoc-malformed-inline-tag".to_owned(), plain(tags::malformed_inline_tag)),
         ("javadoc-escaped-entity".to_owned(), plain(tags::escaped_entity)),
+        ("javadoc-unescaped-entity".to_owned(), plain(prose::unescaped_entity)),
+        ("javadoc-invalid-throws".to_owned(), plain(prose::invalid_throws)),
     ])
 }

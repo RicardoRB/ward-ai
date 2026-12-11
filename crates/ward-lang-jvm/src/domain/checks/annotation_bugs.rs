@@ -6,15 +6,15 @@ use super::support::{FindBoxed, Hit};
 use ward_analysis_api::domain::ir::SyntaxNode;
 use ward_analysis_engine::domain::check::{text, visits};
 
-const NULLABLE: [&str; 3] = ["Nullable", "CheckForNull", "NullableDecl"];
-const NULLNESS: [&str; 7] = ["Nullable", "CheckForNull", "NullableDecl", "NonNull", "Nonnull", "NotNull", "NonNullDecl"];
-const PRIMITIVES: [&str; 8] = ["int", "long", "short", "byte", "char", "boolean", "float", "double"];
+pub(super) const NULLABLE: [&str; 3] = ["Nullable", "CheckForNull", "NullableDecl"];
+pub(super) const NULLNESS: [&str; 7] = ["Nullable", "CheckForNull", "NullableDecl", "NonNull", "Nonnull", "NotNull", "NonNullDecl"];
+pub(super) const PRIMITIVES: [&str; 8] = ["int", "long", "short", "byte", "char", "boolean", "float", "double"];
 const OPTIONALS: [&str; 4] = ["Optional", "OptionalInt", "OptionalLong", "OptionalDouble"];
 const SCOPES: [&str; 5] = ["Singleton", "RequestScoped", "SessionScoped", "ApplicationScoped", "ConversationScoped"];
 const MODIFIER_WRAPPERS: [&str; 3] = ["modifier", "classOrInterfaceModifier", "variableModifier"];
 
 /// The annotations written among the modifiers of a declaration, in source order.
-fn annotations(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
+pub(super) fn annotations(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
     let mut found = Vec::new();
     for child in &holder.children {
         if child.kind == "annotation" {
@@ -26,19 +26,19 @@ fn annotations(holder: &SyntaxNode) -> Vec<&SyntaxNode> {
     found
 }
 
-fn simple_name(annotation: &SyntaxNode) -> String {
+pub(super) fn simple_name(annotation: &SyntaxNode) -> String {
     let spelled = kid(annotation, "qualifiedName").map(text).unwrap_or_default();
     spelled.rsplit('.').next().unwrap_or_default().to_owned()
 }
 
-fn named<'a>(holder: &'a SyntaxNode, wanted: &[&str]) -> Vec<&'a SyntaxNode> {
+pub(super) fn named<'a>(holder: &'a SyntaxNode, wanted: &[&str]) -> Vec<&'a SyntaxNode> {
     annotations(holder).into_iter().filter(|a| wanted.contains(&simple_name(a).as_str())).collect()
 }
 
 /// A declaration with its annotations and the node of its type.
-struct Declared<'a> {
-    annotations: Vec<&'a SyntaxNode>,
-    ty: &'a SyntaxNode,
+pub(super) struct Declared<'a> {
+    pub(super) annotations: Vec<&'a SyntaxNode>,
+    pub(super) ty: &'a SyntaxNode,
 }
 
 fn member_type(member: &SyntaxNode) -> Option<&SyntaxNode> {
@@ -51,7 +51,7 @@ fn member_type(member: &SyntaxNode) -> Option<&SyntaxNode> {
 }
 
 /// The fields, methods, parameters and local variables of the file, with the type each declares.
-fn declarations(root: &SyntaxNode) -> Vec<Declared<'_>> {
+pub(super) fn declarations(root: &SyntaxNode) -> Vec<Declared<'_>> {
     let kinds = ["classBodyDeclaration", "formalParameter", "localVariableDeclaration"];
     visits(root, &|k| kinds.contains(&k))
         .into_iter()
@@ -110,7 +110,7 @@ pub fn multiple_nullness_annotations() -> FindBoxed {
     })
 }
 
-fn constructors(root: &SyntaxNode) -> Vec<(&SyntaxNode, &SyntaxNode)> {
+pub(super) fn constructors(root: &SyntaxNode) -> Vec<(&SyntaxNode, &SyntaxNode)> {
     visits(root, &|k| k == "classBodyDeclaration")
         .into_iter()
         .filter_map(|v| {
