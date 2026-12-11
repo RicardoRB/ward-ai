@@ -63990,6 +63990,25 @@
         }
       }
     },
+    "ward:swift/avoid-nested-blocks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/balanced-xctest-lifecycle": {
       "type": "object",
       "additionalProperties": false,
@@ -64044,6 +64063,29 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:swift/boolean-expression-complexity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -64332,6 +64374,25 @@
         }
       }
     },
+    "ward:swift/conditional-returns-on-newline": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/constant-gcm-nonce": {
       "type": "object",
       "additionalProperties": false,
@@ -64470,6 +64531,25 @@
       }
     },
     "ward:swift/control-statement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/convenience-type": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -65640,6 +65720,44 @@
         }
       }
     },
+    "ward:swift/hard-coded-password": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/hard-coded-secret": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/hex-literal-case": {
       "type": "object",
       "additionalProperties": false,
@@ -66306,6 +66424,25 @@
         }
       }
     },
+    "ward:swift/local-doc-comment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/local-final-variable-name": {
       "type": "object",
       "additionalProperties": false,
@@ -66349,6 +66486,25 @@
         "pattern": {
           "type": "string",
           "description": "A regular expression."
+        }
+      }
+    },
+    "ward:swift/lower-acl-than-parent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -66521,6 +66677,25 @@
       }
     },
     "ward:swift/modifier-order": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/multiline-call-arguments": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -66844,6 +67019,25 @@
         }
       }
     },
+    "ward:swift/no-grouping-extension": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/no-magic-numbers": {
       "type": "object",
       "additionalProperties": false,
@@ -67065,6 +67259,25 @@
         }
       }
     },
+    "ward:swift/one-declaration-per-file": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/one-statement-per-line": {
       "type": "object",
       "additionalProperties": false,
@@ -67084,7 +67297,45 @@
         }
       }
     },
+    "ward:swift/operator-usage-whitespace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/optional-data-string-conversion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/optional-enum-case-matching": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -67669,6 +67920,25 @@
         }
       }
     },
+    "ward:swift/raw-value-for-camel-cased-codable-enum": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/reduce-boolean": {
       "type": "object",
       "additionalProperties": false,
@@ -67708,6 +67978,25 @@
       }
     },
     "ward:swift/redundant-discardable-let": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/redundant-final": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -67935,6 +68224,25 @@
         }
       }
     },
+    "ward:swift/required-deinit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/return-count": {
       "type": "object",
       "additionalProperties": false,
@@ -67955,6 +68263,25 @@
         "max": {
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    "ward:swift/return-value-from-void-function": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -68111,6 +68438,25 @@
       }
     },
     "ward:swift/simplify-boolean-return": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/single-test-class": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -68406,6 +68752,25 @@
         }
       }
     },
+    "ward:swift/test-case-accessibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/tls-verification-disabled": {
       "type": "object",
       "additionalProperties": false,
@@ -68464,6 +68829,25 @@
       }
     },
     "ward:swift/trailing-closure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/trailing-comment": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -68794,6 +69178,25 @@
         }
       }
     },
+    "ward:swift/unsafe-reflection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/untrusted-deserialization": {
       "type": "object",
       "additionalProperties": false,
@@ -69042,6 +69445,25 @@
       }
     },
     "ward:swift/vertical-parameter-alignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/vertical-parameter-alignment-on-call": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -82063,9 +82485,11 @@
               "swift.assign-only-property",
               "swift.async-without-await",
               "swift.avoid-inline-conditionals",
+              "swift.avoid-nested-blocks",
               "swift.balanced-xctest-lifecycle",
               "swift.blanket-disable-command",
               "swift.block-based-kvo",
+              "swift.boolean-expression-complexity",
               "swift.capture-variable",
               "swift.catch-parameter-name",
               "swift.class-delegate-protocol",
@@ -82080,6 +82504,7 @@
               "swift.compiler-protocol-init",
               "swift.complexity",
               "swift.computed-accessors-order",
+              "swift.conditional-returns-on-newline",
               "swift.constant-gcm-nonce",
               "swift.constant-name",
               "swift.constructors-declaration-grouping",
@@ -82088,6 +82513,7 @@
               "swift.contains-over-first-not-nil",
               "swift.contains-over-range-nil-comparison",
               "swift.control-statement",
+              "swift.convenience-type",
               "swift.cookie-broad-scope",
               "swift.cookie-missing-http-only",
               "swift.cookie-missing-same-site",
@@ -82146,6 +82572,8 @@
               "swift.google-non-constant-field-name",
               "swift.google-right-curly",
               "swift.hard-coded-credential",
+              "swift.hard-coded-password",
+              "swift.hard-coded-secret",
               "swift.hex-literal-case",
               "swift.hidden-field",
               "swift.hostname-verification-disabled",
@@ -82180,8 +82608,10 @@
               "swift.legacy-uigraphics-function",
               "swift.let-var-whitespace",
               "swift.line-length",
+              "swift.local-doc-comment",
               "swift.local-final-variable-name",
               "swift.local-variable-name",
+              "swift.lower-acl-than-parent",
               "swift.magic-number",
               "swift.mark",
               "swift.member-name",
@@ -82191,6 +82621,7 @@
               "swift.missing-docs",
               "swift.missing-javadoc-type",
               "swift.modifier-order",
+              "swift.multiline-call-arguments",
               "swift.multiline-comment-leading-asterisk-presence",
               "swift.multiple-closures-with-trailing-closure",
               "swift.multiple-string-literals",
@@ -82206,6 +82637,7 @@
               "swift.no-empty-block",
               "swift.no-extension-access-modifier",
               "swift.no-fallthrough-only",
+              "swift.no-grouping-extension",
               "swift.no-magic-numbers",
               "swift.non-empty-atclause-description",
               "swift.non-optional-string-data-conversion",
@@ -82217,8 +82649,11 @@
               "swift.nsobject-prefer-isequal",
               "swift.number-separator",
               "swift.numerical-prefixes-infixes-suffixes-character-case",
+              "swift.one-declaration-per-file",
               "swift.one-statement-per-line",
+              "swift.operator-usage-whitespace",
               "swift.optional-data-string-conversion",
+              "swift.optional-enum-case-matching",
               "swift.orphaned-doc-comment",
               "swift.overload-methods-declaration-order",
               "swift.overridden-super-call",
@@ -82248,9 +82683,11 @@
               "swift.protocol-property-accessors-order",
               "swift.quick-discouraged-focused-test",
               "swift.quick-discouraged-pending-test",
+              "swift.raw-value-for-camel-cased-codable-enum",
               "swift.reduce-boolean",
               "swift.reduce-into",
               "swift.redundant-discardable-let",
+              "swift.redundant-final",
               "swift.redundant-modifier",
               "swift.redundant-nil-coalescing",
               "swift.redundant-objc-attribute",
@@ -82262,7 +82699,9 @@
               "swift.redundant-type-annotation",
               "swift.redundant-void-return",
               "swift.regexp-singleline",
+              "swift.required-deinit",
               "swift.return-count",
+              "swift.return-value-from-void-function",
               "swift.rsa-without-padding",
               "swift.script-injection",
               "swift.self-binding",
@@ -82272,6 +82711,7 @@
               "swift.shorthand-optional-binding",
               "swift.simplify-boolean-expression",
               "swift.simplify-boolean-return",
+              "swift.single-test-class",
               "swift.sorted-enum-cases",
               "swift.sorted-first-last",
               "swift.sql-injection",
@@ -82286,10 +82726,12 @@
               "swift.superfluous-else",
               "swift.switch-case-on-newline",
               "swift.syntactic-sugar",
+              "swift.test-case-accessibility",
               "swift.tls-verification-disabled",
               "swift.todo-comment",
               "swift.toggle-bool",
               "swift.trailing-closure",
+              "swift.trailing-comment",
               "swift.trailing-semicolon",
               "swift.type-body-length",
               "swift.type-contents-order",
@@ -82306,6 +82748,7 @@
               "swift.unneeded-throws-rethrows",
               "swift.unowned-variable-capture",
               "swift.unsafe-deserialization-settings",
+              "swift.unsafe-reflection",
               "swift.untrusted-deserialization",
               "swift.untyped-error-in-catch",
               "swift.unused-closure-parameter",
@@ -82320,6 +82763,7 @@
               "swift.valid-ibinspectable",
               "swift.variable-declaration-usage-distance",
               "swift.vertical-parameter-alignment",
+              "swift.vertical-parameter-alignment-on-call",
               "swift.void-function-in-ternary",
               "swift.void-return",
               "swift.weak-cipher",
@@ -86036,9 +86480,11 @@
               "swift.assign-only-property",
               "swift.async-without-await",
               "swift.avoid-inline-conditionals",
+              "swift.avoid-nested-blocks",
               "swift.balanced-xctest-lifecycle",
               "swift.blanket-disable-command",
               "swift.block-based-kvo",
+              "swift.boolean-expression-complexity",
               "swift.capture-variable",
               "swift.catch-parameter-name",
               "swift.class-delegate-protocol",
@@ -86053,6 +86499,7 @@
               "swift.compiler-protocol-init",
               "swift.complexity",
               "swift.computed-accessors-order",
+              "swift.conditional-returns-on-newline",
               "swift.constant-gcm-nonce",
               "swift.constant-name",
               "swift.constructors-declaration-grouping",
@@ -86061,6 +86508,7 @@
               "swift.contains-over-first-not-nil",
               "swift.contains-over-range-nil-comparison",
               "swift.control-statement",
+              "swift.convenience-type",
               "swift.cookie-broad-scope",
               "swift.cookie-missing-http-only",
               "swift.cookie-missing-same-site",
@@ -86119,6 +86567,8 @@
               "swift.google-non-constant-field-name",
               "swift.google-right-curly",
               "swift.hard-coded-credential",
+              "swift.hard-coded-password",
+              "swift.hard-coded-secret",
               "swift.hex-literal-case",
               "swift.hidden-field",
               "swift.hostname-verification-disabled",
@@ -86153,8 +86603,10 @@
               "swift.legacy-uigraphics-function",
               "swift.let-var-whitespace",
               "swift.line-length",
+              "swift.local-doc-comment",
               "swift.local-final-variable-name",
               "swift.local-variable-name",
+              "swift.lower-acl-than-parent",
               "swift.magic-number",
               "swift.mark",
               "swift.member-name",
@@ -86164,6 +86616,7 @@
               "swift.missing-docs",
               "swift.missing-javadoc-type",
               "swift.modifier-order",
+              "swift.multiline-call-arguments",
               "swift.multiline-comment-leading-asterisk-presence",
               "swift.multiple-closures-with-trailing-closure",
               "swift.multiple-string-literals",
@@ -86179,6 +86632,7 @@
               "swift.no-empty-block",
               "swift.no-extension-access-modifier",
               "swift.no-fallthrough-only",
+              "swift.no-grouping-extension",
               "swift.no-magic-numbers",
               "swift.non-empty-atclause-description",
               "swift.non-optional-string-data-conversion",
@@ -86190,8 +86644,11 @@
               "swift.nsobject-prefer-isequal",
               "swift.number-separator",
               "swift.numerical-prefixes-infixes-suffixes-character-case",
+              "swift.one-declaration-per-file",
               "swift.one-statement-per-line",
+              "swift.operator-usage-whitespace",
               "swift.optional-data-string-conversion",
+              "swift.optional-enum-case-matching",
               "swift.orphaned-doc-comment",
               "swift.overload-methods-declaration-order",
               "swift.overridden-super-call",
@@ -86221,9 +86678,11 @@
               "swift.protocol-property-accessors-order",
               "swift.quick-discouraged-focused-test",
               "swift.quick-discouraged-pending-test",
+              "swift.raw-value-for-camel-cased-codable-enum",
               "swift.reduce-boolean",
               "swift.reduce-into",
               "swift.redundant-discardable-let",
+              "swift.redundant-final",
               "swift.redundant-modifier",
               "swift.redundant-nil-coalescing",
               "swift.redundant-objc-attribute",
@@ -86235,7 +86694,9 @@
               "swift.redundant-type-annotation",
               "swift.redundant-void-return",
               "swift.regexp-singleline",
+              "swift.required-deinit",
               "swift.return-count",
+              "swift.return-value-from-void-function",
               "swift.rsa-without-padding",
               "swift.script-injection",
               "swift.self-binding",
@@ -86245,6 +86706,7 @@
               "swift.shorthand-optional-binding",
               "swift.simplify-boolean-expression",
               "swift.simplify-boolean-return",
+              "swift.single-test-class",
               "swift.sorted-enum-cases",
               "swift.sorted-first-last",
               "swift.sql-injection",
@@ -86259,10 +86721,12 @@
               "swift.superfluous-else",
               "swift.switch-case-on-newline",
               "swift.syntactic-sugar",
+              "swift.test-case-accessibility",
               "swift.tls-verification-disabled",
               "swift.todo-comment",
               "swift.toggle-bool",
               "swift.trailing-closure",
+              "swift.trailing-comment",
               "swift.trailing-semicolon",
               "swift.type-body-length",
               "swift.type-contents-order",
@@ -86279,6 +86743,7 @@
               "swift.unneeded-throws-rethrows",
               "swift.unowned-variable-capture",
               "swift.unsafe-deserialization-settings",
+              "swift.unsafe-reflection",
               "swift.untrusted-deserialization",
               "swift.untyped-error-in-catch",
               "swift.unused-closure-parameter",
@@ -86293,6 +86758,7 @@
               "swift.valid-ibinspectable",
               "swift.variable-declaration-usage-distance",
               "swift.vertical-parameter-alignment",
+              "swift.vertical-parameter-alignment-on-call",
               "swift.void-function-in-ternary",
               "swift.void-return",
               "swift.weak-cipher",
@@ -96512,6 +96978,9 @@
             "avoid-inline-conditionals": {
               "$ref": "#/$defs/ward:swift~1avoid-inline-conditionals"
             },
+            "avoid-nested-blocks": {
+              "$ref": "#/$defs/ward:swift~1avoid-nested-blocks"
+            },
             "balanced-xctest-lifecycle": {
               "$ref": "#/$defs/ward:swift~1balanced-xctest-lifecycle"
             },
@@ -96520,6 +96989,9 @@
             },
             "block-based-kvo": {
               "$ref": "#/$defs/ward:swift~1block-based-kvo"
+            },
+            "boolean-expression-complexity": {
+              "$ref": "#/$defs/ward:swift~1boolean-expression-complexity"
             },
             "capture-variable": {
               "$ref": "#/$defs/ward:swift~1capture-variable"
@@ -96563,6 +97035,9 @@
             "computed-accessors-order": {
               "$ref": "#/$defs/ward:swift~1computed-accessors-order"
             },
+            "conditional-returns-on-newline": {
+              "$ref": "#/$defs/ward:swift~1conditional-returns-on-newline"
+            },
             "constant-gcm-nonce": {
               "$ref": "#/$defs/ward:swift~1constant-gcm-nonce"
             },
@@ -96586,6 +97061,9 @@
             },
             "control-statement": {
               "$ref": "#/$defs/ward:swift~1control-statement"
+            },
+            "convenience-type": {
+              "$ref": "#/$defs/ward:swift~1convenience-type"
             },
             "cookie-broad-scope": {
               "$ref": "#/$defs/ward:swift~1cookie-broad-scope"
@@ -96761,6 +97239,12 @@
             "hard-coded-credential": {
               "$ref": "#/$defs/ward:swift~1hard-coded-credential"
             },
+            "hard-coded-password": {
+              "$ref": "#/$defs/ward:swift~1hard-coded-password"
+            },
+            "hard-coded-secret": {
+              "$ref": "#/$defs/ward:swift~1hard-coded-secret"
+            },
             "hex-literal-case": {
               "$ref": "#/$defs/ward:swift~1hex-literal-case"
             },
@@ -96863,11 +97347,17 @@
             "line-length": {
               "$ref": "#/$defs/ward:swift~1line-length"
             },
+            "local-doc-comment": {
+              "$ref": "#/$defs/ward:swift~1local-doc-comment"
+            },
             "local-final-variable-name": {
               "$ref": "#/$defs/ward:swift~1local-final-variable-name"
             },
             "local-variable-name": {
               "$ref": "#/$defs/ward:swift~1local-variable-name"
+            },
+            "lower-acl-than-parent": {
+              "$ref": "#/$defs/ward:swift~1lower-acl-than-parent"
             },
             "magic-number": {
               "$ref": "#/$defs/ward:swift~1magic-number"
@@ -96895,6 +97385,9 @@
             },
             "modifier-order": {
               "$ref": "#/$defs/ward:swift~1modifier-order"
+            },
+            "multiline-call-arguments": {
+              "$ref": "#/$defs/ward:swift~1multiline-call-arguments"
             },
             "multiline-comment-leading-asterisk-presence": {
               "$ref": "#/$defs/ward:swift~1multiline-comment-leading-asterisk-presence"
@@ -96941,6 +97434,9 @@
             "no-fallthrough-only": {
               "$ref": "#/$defs/ward:swift~1no-fallthrough-only"
             },
+            "no-grouping-extension": {
+              "$ref": "#/$defs/ward:swift~1no-grouping-extension"
+            },
             "no-magic-numbers": {
               "$ref": "#/$defs/ward:swift~1no-magic-numbers"
             },
@@ -96974,11 +97470,20 @@
             "numerical-prefixes-infixes-suffixes-character-case": {
               "$ref": "#/$defs/ward:swift~1numerical-prefixes-infixes-suffixes-character-case"
             },
+            "one-declaration-per-file": {
+              "$ref": "#/$defs/ward:swift~1one-declaration-per-file"
+            },
             "one-statement-per-line": {
               "$ref": "#/$defs/ward:swift~1one-statement-per-line"
             },
+            "operator-usage-whitespace": {
+              "$ref": "#/$defs/ward:swift~1operator-usage-whitespace"
+            },
             "optional-data-string-conversion": {
               "$ref": "#/$defs/ward:swift~1optional-data-string-conversion"
+            },
+            "optional-enum-case-matching": {
+              "$ref": "#/$defs/ward:swift~1optional-enum-case-matching"
             },
             "orphaned-doc-comment": {
               "$ref": "#/$defs/ward:swift~1orphaned-doc-comment"
@@ -97067,6 +97572,9 @@
             "quick-discouraged-pending-test": {
               "$ref": "#/$defs/ward:swift~1quick-discouraged-pending-test"
             },
+            "raw-value-for-camel-cased-codable-enum": {
+              "$ref": "#/$defs/ward:swift~1raw-value-for-camel-cased-codable-enum"
+            },
             "reduce-boolean": {
               "$ref": "#/$defs/ward:swift~1reduce-boolean"
             },
@@ -97075,6 +97583,9 @@
             },
             "redundant-discardable-let": {
               "$ref": "#/$defs/ward:swift~1redundant-discardable-let"
+            },
+            "redundant-final": {
+              "$ref": "#/$defs/ward:swift~1redundant-final"
             },
             "redundant-modifier": {
               "$ref": "#/$defs/ward:swift~1redundant-modifier"
@@ -97109,8 +97620,14 @@
             "regexp-singleline": {
               "$ref": "#/$defs/ward:swift~1regexp-singleline"
             },
+            "required-deinit": {
+              "$ref": "#/$defs/ward:swift~1required-deinit"
+            },
             "return-count": {
               "$ref": "#/$defs/ward:swift~1return-count"
+            },
+            "return-value-from-void-function": {
+              "$ref": "#/$defs/ward:swift~1return-value-from-void-function"
             },
             "rsa-without-padding": {
               "$ref": "#/$defs/ward:swift~1rsa-without-padding"
@@ -97138,6 +97655,9 @@
             },
             "simplify-boolean-return": {
               "$ref": "#/$defs/ward:swift~1simplify-boolean-return"
+            },
+            "single-test-class": {
+              "$ref": "#/$defs/ward:swift~1single-test-class"
             },
             "sorted-enum-cases": {
               "$ref": "#/$defs/ward:swift~1sorted-enum-cases"
@@ -97181,6 +97701,9 @@
             "syntactic-sugar": {
               "$ref": "#/$defs/ward:swift~1syntactic-sugar"
             },
+            "test-case-accessibility": {
+              "$ref": "#/$defs/ward:swift~1test-case-accessibility"
+            },
             "tls-verification-disabled": {
               "$ref": "#/$defs/ward:swift~1tls-verification-disabled"
             },
@@ -97192,6 +97715,9 @@
             },
             "trailing-closure": {
               "$ref": "#/$defs/ward:swift~1trailing-closure"
+            },
+            "trailing-comment": {
+              "$ref": "#/$defs/ward:swift~1trailing-comment"
             },
             "trailing-semicolon": {
               "$ref": "#/$defs/ward:swift~1trailing-semicolon"
@@ -97241,6 +97767,9 @@
             "unsafe-deserialization-settings": {
               "$ref": "#/$defs/ward:swift~1unsafe-deserialization-settings"
             },
+            "unsafe-reflection": {
+              "$ref": "#/$defs/ward:swift~1unsafe-reflection"
+            },
             "untrusted-deserialization": {
               "$ref": "#/$defs/ward:swift~1untrusted-deserialization"
             },
@@ -97282,6 +97811,9 @@
             },
             "vertical-parameter-alignment": {
               "$ref": "#/$defs/ward:swift~1vertical-parameter-alignment"
+            },
+            "vertical-parameter-alignment-on-call": {
+              "$ref": "#/$defs/ward:swift~1vertical-parameter-alignment-on-call"
             },
             "void-function-in-ternary": {
               "$ref": "#/$defs/ward:swift~1void-function-in-ternary"

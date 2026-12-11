@@ -26,8 +26,8 @@ exported-service = "not-applicable"
 expression-injection = "implemented"
 flask-insecure-config = "not-applicable"
 hard-coded-credential = "implemented"
-hard-coded-password = { status = "planned", issue = "#1090" }
-hard-coded-secret = { status = "planned", issue = "#1090" }
+hard-coded-password = "implemented"
+hard-coded-secret = "implemented"
 header-injection = { status = "planned", issue = "#1090" }
 header-splitting = "not-applicable"
 hostname-verification-disabled = "implemented"
@@ -61,7 +61,7 @@ unfinished-aead = "not-applicable"
 unsafe-deserialization-settings = "implemented"
 unsafe-framework-trust = "not-applicable"
 unsafe-public-function = { status = "planned", issue = "#1090" }
-unsafe-reflection = { status = "planned", issue = "#1090" }
+unsafe-reflection = "implemented"
 untrusted-deserialization = "implemented"
 untrusted-redirect = { status = "planned", issue = "#1090" }
 untrusted-request-url = "not-applicable"

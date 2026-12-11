@@ -17,14 +17,14 @@ comma-inheritance = "implemented"
 comment-spacing = "implemented"
 compiler-protocol-init = "implemented"
 computed-accessors-order = "implemented"
-conditional-returns-on-newline = { status = "planned", issue = "#298" }
+conditional-returns-on-newline = "implemented"
 contains-over-filter-count = "implemented"
 contains-over-filter-is-empty = "implemented"
 contains-over-first-not-nil = "implemented"
 contains-over-range-nil-comparison = "implemented"
 contrasted-opening-brace = { status = "planned", issue = "#298" }
 control-statement = "implemented"
-convenience-type = { status = "planned", issue = "#338" }
+convenience-type = "implemented"
 deployment-target = "implemented"
 direct-return = "implemented"
 discarded-notification-center-observer = "implemented"
@@ -94,17 +94,17 @@ legacy-random = "implemented"
 legacy-swiftui-aspect-ratio = "implemented"
 legacy-uigraphics-function = "implemented"
 let-var-whitespace = "implemented"
-local-doc-comment = { status = "planned", issue = "#338" }
-lower-acl-than-parent = { status = "planned", issue = "#338" }
+local-doc-comment = "implemented"
+lower-acl-than-parent = "implemented"
 mark = "implemented"
-multiline-call-arguments = { status = "planned", issue = "#338" }
+multiline-call-arguments = "implemented"
 multiple-closures-with-trailing-closure = "implemented"
 nesting = "implemented"
 nimble-operator = "implemented"
 no-empty-block = "implemented"
 no-extension-access-modifier = "implemented"
 no-fallthrough-only = "implemented"
-no-grouping-extension = { status = "planned", issue = "#338" }
+no-grouping-extension = "implemented"
 non-optional-string-data-conversion = "implemented"
 non-overridable-class-declaration = "implemented"
 notification-center-detachment = "implemented"
@@ -114,10 +114,10 @@ nslocalizedstring-require-bundle = "implemented"
 nsobject-prefer-isequal = "implemented"
 number-separator = "implemented"
 object-literal = { status = "planned", issue = "#338" }
-one-declaration-per-file = { status = "planned", issue = "#338" }
-operator-usage-whitespace = { status = "planned", issue = "#298" }
+one-declaration-per-file = "implemented"
+operator-usage-whitespace = "implemented"
 optional-data-string-conversion = "implemented"
-optional-enum-case-matching = { status = "planned", issue = "#298" }
+optional-enum-case-matching = "implemented"
 orphaned-doc-comment = "implemented"
 overridden-super-call = "implemented"
 override-in-extension = "implemented"
@@ -144,11 +144,11 @@ protocol-property-accessors-order = "implemented"
 quick-discouraged-call = { status = "planned", issue = "#338" }
 quick-discouraged-focused-test = "implemented"
 quick-discouraged-pending-test = "implemented"
-raw-value-for-camel-cased-codable-enum = { status = "planned", issue = "#338" }
+raw-value-for-camel-cased-codable-enum = "implemented"
 reduce-boolean = "implemented"
 reduce-into = "implemented"
 redundant-discardable-let = "implemented"
-redundant-final = { status = "planned", issue = "#338" }
+redundant-final = "implemented"
 redundant-nil-coalescing = "implemented"
 redundant-objc-attribute = "implemented"
 redundant-self = { status = "planned", issue = "#298" }
@@ -157,15 +157,15 @@ redundant-set-access-control = "implemented"
 redundant-string-enum-value = "implemented"
 redundant-type-annotation = "implemented"
 redundant-void-return = "implemented"
-required-deinit = { status = "planned", issue = "#338" }
+required-deinit = "implemented"
 required-enum-case = { status = "planned", issue = "#338" }
-return-value-from-void-function = { status = "planned", issue = "#338" }
+return-value-from-void-function = "implemented"
 self-binding = "implemented"
 self-in-property-initialization = "implemented"
 shorthand-argument = { status = "planned", issue = "#298" }
 shorthand-operator = "implemented"
 shorthand-optional-binding = "implemented"
-single-test-class = { status = "planned", issue = "#298" }
+single-test-class = "implemented"
 sorted-enum-cases = "implemented"
 sorted-first-last = "implemented"
 static-operator = "implemented"
@@ -175,7 +175,7 @@ strong-iboutlet = "implemented"
 superfluous-else = "implemented"
 switch-case-on-newline = "implemented"
 syntactic-sugar = "implemented"
-test-case-accessibility = { status = "planned", issue = "#338" }
+test-case-accessibility = "implemented"
 toggle-bool = "implemented"
 trailing-closure = "implemented"
 trailing-semicolon = "implemented"
@@ -200,7 +200,7 @@ unused-setter-value = "implemented"
 valid-ibinspectable = "implemented"
 variable-shadowing = { status = "planned", issue = "#338" }
 vertical-parameter-alignment = "implemented"
-vertical-parameter-alignment-on-call = { status = "planned", issue = "#298" }
+vertical-parameter-alignment-on-call = "implemented"
 void-function-in-ternary = "implemented"
 void-return = "implemented"
 weak-delegate = "implemented"

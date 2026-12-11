@@ -9,4 +9,4 @@ mutable-exception = "not-applicable"
 one-top-level-class = "not-applicable"
 sealed-should-have-permits-list = "not-applicable"
 throws-count = "not-applicable"
-visibility-modifier = { status = "planned", issue = "#298" }
+visibility-modifier = "not-applicable"
