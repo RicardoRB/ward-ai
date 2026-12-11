@@ -20,6 +20,8 @@ rust tokio 3d84bf16b8fdbb19b6455dfa5971cead60e0ddbd9ee1aa368a4b4206998f9bdd http
 python fastapi-template 5083f1af1a64788bedbfceeca93889b3290f5edacbd6f27c3da2d80c9db5bf98 https://github.com/fastapi/full-stack-fastapi-template/archive/refs/tags/0.12.0.tar.gz
 node nest ad6a1244f13cf6c08252366bbaf292de5997bede5e96c2a747d05f3a6a108e03 https://github.com/nestjs/nest/archive/refs/tags/v12.6.0.tar.gz
 swift vapor 26be73ba4f715f58ade6640088942c47c47f6f5376807d89fb639b56e21366f5 https://github.com/vapor/vapor/archive/refs/tags/4.122.4.tar.gz
+swift nuke a1acaccd0d1dcf519309e2f9b11ad7c878e09963a60c96ca8275150bb1eafdac https://github.com/kean/Nuke/archive/refs/tags/14.0.0.tar.gz
+swift swift-argument-parser 62bb12fb84d07d7f9ebbbbae205d32f941bcfecdcebdd09889f6e7f7f96f04ac https://github.com/apple/swift-argument-parser/archive/refs/tags/1.8.2.tar.gz
 kotlin kotlinx-serialization 5544ec10e57cb22866b935aa9b351ee1460735e62c3334c43cc3ae5e7a92cf3e https://github.com/Kotlin/kotlinx.serialization/archive/refs/tags/v1.13.0.tar.gz
 kotlin moshi b8a457fe1de5633b3e6c5174598ec6918b6f4091aa4464105df328d74c6b59fd https://github.com/square/moshi/archive/refs/tags/parent-1.15.0.tar.gz
 typescript hono 72d7106eaa2d6787c97547adcb0f93a4243f0e79c8e55bee2ff5a5227289fe84 https://github.com/honojs/hono/archive/refs/tags/v5.0.1.tar.gz

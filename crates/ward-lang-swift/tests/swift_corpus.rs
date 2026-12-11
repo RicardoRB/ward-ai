@@ -1,5 +1,5 @@
 //! The Swift rules of the `strict` preset and every Swift security rule over the pinned corpora
-//! (Alamofire and Food Truck), compared with the committed per-rule counts of
+//! (Alamofire, Food Truck, Nuke and swift-argument-parser), compared with the committed per-rule counts of
 //! `testdata/benchmark/swift-corpus-report.txt`, as `SwiftCorpusSmokeTest` runs
 //! them: the file and the project runs, without type facts, each finding counted once per line.
 //! The test compares every line of the report but its `#` header, so the labels of
@@ -38,9 +38,11 @@ use ward_lang_swift::application::checks::swift_providers;
 
 const SECURITY: &str = "security";
 const BENCHMARK: &str = "testdata/benchmark";
-const CORPORA: [(&str, &str); 2] = [
+const CORPORA: [(&str, &str); 4] = [
     ("alamofire", "Alamofire-5.12.2"),
     ("sample-food-truck", "sample-food-truck-3954a769e99f3cc53297d94f2b960ceb2665b3d6"),
+    ("nuke", "Nuke-14.0.0"),
+    ("swift-argument-parser", "swift-argument-parser-1.8.2"),
 ];
 
 fn selected() -> Vec<RuleDefinition> {
