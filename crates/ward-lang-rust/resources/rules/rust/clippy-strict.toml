@@ -10,7 +10,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["outerAttribute"]
-text = '^#\[allow\('
+shape = [
+  "(outerAttribute '#' '[' (attr #allow _) ']')",
+]
 message = "use expect instead of allow, so that a stale attribute is reported"
 '''
 
@@ -24,7 +26,12 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["outerAttribute", "innerAttribute"]
-text = '^#!?\[(allow|expect)\((?:(?!reason=).)*\)\]$'
+shape = [
+  "(outerAttribute|innerAttribute .. (attr #allow|expect _) ']')",
+]
+not-shape = [
+  "(^ #reason)",
+]
 message = "the attribute gives no reason"
 '''
 
@@ -38,7 +45,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["macroInvocation", "macroInvocationSemi"]
-text = '^dbg!'
+shape = [
+  "(macroInvocation|macroInvocationSemi #dbg '!' ..)",
+]
 message = "remove the debugging macro"
 '''
 
@@ -52,7 +61,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["structStruct"]
-text = '^struct\w+\{\}$'
+shape = [
+  "(structStruct 'struct' _ '{' '}')",
+]
 message = "an empty struct needs no brackets"
 '''
 
@@ -66,7 +77,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(std::)?process::exit\('
+shape = [
+  "(expression (| (pathInExpression #process '::' #exit) (pathInExpression #std '::' #process '::' #exit)) '(' .. ')')",
+]
 message = "exit ends the process without cleanup; return from main instead"
 '''
 
@@ -80,7 +93,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.expect\((?:[^()]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)$'
+shape = [
+  "(expression _ '.' #expect '(' .. ')')",
+]
 message = "expect panics on a missing value; handle the case"
 '''
 
@@ -94,7 +109,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["outerAttribute"]
-text = '^#\[inline\(always\)\]$'
+shape = [
+  "(outerAttribute '#' '[' (attr #inline (delimTokenTree '(' #always ')')) ']')",
+]
 message = "inline(always) overrides the compiler; use inline"
 '''
 
@@ -108,7 +125,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(\"\"\.(to_string|to_owned)\(\)|String::from\(\"\"\))$'
+shape = [
+  "(expression STRING_LITERAL/^\"\"$/ '.' #to_string|to_owned '(' ')')",
+  "(expression (pathInExpression #String '::' #from) '(' STRING_LITERAL/^\"\"$/ ')')",
+]
 message = "use String::new for an empty string"
 '''
 
@@ -122,7 +142,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(std::)?mem::forget\('
+shape = [
+  "(expression (| (pathInExpression #mem '::' #forget) (pathInExpression #std '::' #mem '::' #forget)) '(' .. ')')",
+]
 message = "forgetting a value leaks it; drop it instead"
 '''
 
@@ -136,7 +158,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["macroInvocation", "macroInvocationSemi"]
-text = '^panic!'
+shape = [
+  "(macroInvocation|macroInvocationSemi #panic '!' ..)",
+]
 message = "panic! stops the program; return an error"
 '''
 
@@ -150,7 +174,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["macroInvocation", "macroInvocationSemi"]
-text = '^(eprint|eprintln)!'
+shape = [
+  "(macroInvocation|macroInvocationSemi #eprint|eprintln '!' ..)",
+]
 message = "write to a logger or a writer instead of the standard error"
 '''
 
@@ -164,7 +190,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["macroInvocation", "macroInvocationSemi"]
-text = '^(print|println)!'
+shape = [
+  "(macroInvocation|macroInvocationSemi #print|println '!' ..)",
+]
 message = "write to a logger or a writer instead of the standard output"
 '''
 
@@ -178,7 +206,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["macroInvocation", "macroInvocationSemi"]
-text = '^todo!'
+shape = [
+  "(macroInvocation|macroInvocationSemi #todo '!' ..)",
+]
 message = "todo! is a placeholder; write the code"
 '''
 
@@ -209,7 +239,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["macroInvocation", "macroInvocationSemi"]
-text = '^unimplemented!'
+shape = [
+  "(macroInvocation|macroInvocationSemi #unimplemented '!' ..)",
+]
 message = "unimplemented! is a placeholder; write the code"
 '''
 
@@ -223,7 +255,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["macroInvocation", "macroInvocationSemi"]
-text = '^unreachable!'
+shape = [
+  "(macroInvocation|macroInvocationSemi #unreachable '!' ..)",
+]
 message = "unreachable! panics at run time; return an error or prove the case away"
 '''
 
@@ -238,7 +272,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["INTEGER_LITERAL", "FLOAT_LITERAL"]
 # one ungrouped run of six digits or more: integer part, fraction part or a radix literal
-text = '^(?:[0-9]{6,}(?:\.[0-9_]*)?(?:_?[eE][+-]?[0-9_]+)?(?:_?(?:[iu](?:8|16|32|64|128|size)|f32|f64))?|[0-9][0-9_]*\.[0-9]{6,}(?:_?[eE][+-]?[0-9_]+)?(?:_?(?:[iu](?:8|16|32|64|128|size)|f32|f64))?|0x[0-9a-fA-F]{6,}(?:_?[iu](?:8|16|32|64|128|size))?|0b[01]{6,}(?:_?[iu](?:8|16|32|64|128|size))?|0o[0-7]{6,}(?:_?[iu](?:8|16|32|64|128|size))?)$'
+shape = [
+  "INTEGER_LITERAL|FLOAT_LITERAL/^(?:[0-9]{6,}(?:\\.[0-9_]*)?(?:_?[eE][+-]?[0-9_]+)?(?:_?(?:[iu](?:8|16|32|64|128|size)|f32|f64))?|[0-9][0-9_]*\\.[0-9]{6,}(?:_?[eE][+-]?[0-9_]+)?(?:_?(?:[iu](?:8|16|32|64|128|size)|f32|f64))?|0x[0-9a-fA-F]{6,}(?:_?[iu](?:8|16|32|64|128|size))?|0b[01]{6,}(?:_?[iu](?:8|16|32|64|128|size))?|0o[0-7]{6,}(?:_?[iu](?:8|16|32|64|128|size))?)$/",
+]
 message = "separate the digits of a long literal with underscores"
 '''
 
@@ -252,7 +288,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["INTEGER_LITERAL", "FLOAT_LITERAL"]
-text = '^[0-9](?:[0-9_]*[0-9])?(?:\.[0-9](?:[0-9_]*[0-9])?)?(?:[iu](?:8|16|32|64|128|size)|f32|f64)$'
+shape = [
+  "INTEGER_LITERAL|FLOAT_LITERAL/^[0-9](?:[0-9_]*[0-9])?(?:\\.[0-9](?:[0-9_]*[0-9])?)?(?:[iu](?:8|16|32|64|128|size)|f32|f64)$/",
+]
 message = "separate the type suffix from the number with an underscore"
 '''
 
@@ -266,7 +304,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '\.unwrap\(\)$'
+shape = [
+  "(expression _ '.' #unwrap '('  ')')",
+]
 message = "unwrap panics on a missing value; handle the case"
 '''
 
@@ -280,7 +320,11 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["useDeclaration"]
-text = '(?:^use|[{,])(?!(?:\w+::)*(?:\w*prelude\w*|[A-Z]\w*)::\*)(?:\w+::)*\*'
-not-parent-text = '^pub'
+shape = [
+  "(useDeclaration 'use' (^ (| (useTree (simplePath .. 'super'|'self'|'crate'|NON_KEYWORD_IDENTIFIER/^(?![A-Z]\\w*$)(?!\\w*prelude\\w*$)/) '::' '*') (useTree '*'))) ';')",
+]
+not-parent-shape = [
+  "(visItem visibility ..)",
+]
 message = "import the names that are used instead of a wildcard"
 '''

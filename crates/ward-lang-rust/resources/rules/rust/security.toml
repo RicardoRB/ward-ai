@@ -73,6 +73,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["visItem"]
-text = '^pub(const|async)*fn[A-Za-z_0-9]*.*unsafe\{'
+shape = [
+  "(visItem (visibility 'pub') (function_ .. (^ (unsafeBlockExpression 'unsafe' ..)) ..))",
+]
+not-shape = [
+  "(visItem (visibility 'pub') (function_ (functionQualifiers .. 'unsafe'|'extern' ..) ..))",
+]
 message = "a public function holds an unsafe block, so its callers rely on checks the compiler does not make; keep the block in a private function or mark the function unsafe"
 '''
