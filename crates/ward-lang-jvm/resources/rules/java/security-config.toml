@@ -38,10 +38,16 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^.*\.csrf\(\)\.disable\(\)$|^.*\.csrf\((?:AbstractHttpConfigurer::disable|\w+->\w+\.disable\(\))\)$'
+shape = [
+  "(expression (expression _ '.' (methodCall #csrf (arguments '(' ')'))) '.' (methodCall #disable (arguments '(' ')')))",
+  "(expression _ '.' (methodCall #csrf (arguments '(' (expressionList (expression #AbstractHttpConfigurer '::' #disable)) ')')))",
+  "(expression _ '.' (methodCall #csrf (arguments '(' (expressionList (lambdaExpression (lambdaParameters $p) '->' (lambdaBody (expression $p '.' (methodCall #disable (arguments '(' ')')))))) ')')))",
+]
+every-ancestor-not-shape = [
+  "(& (^ (methodCall #sessionCreationPolicy (arguments '(' (expressionList (| #STATELESS (expression @chain '.' #STATELESS))) ')'))) (! (^ (methodCall #formLogin|httpBasic|rememberMe ..))))",
+]
+every-ancestor-kinds = ["statement", "localVariableDeclaration"]
 # A chain with a stateless session policy and no cookie login (form login, basic auth, remember-me) sends no credential by itself.
-ancestor-kinds = ["statement", "localVariableDeclaration"]
-not-ancestor-text = '^(?=.*sessionCreationPolicy\((?:\w+\.)*STATELESS\))(?!.*\.(?:formLogin|httpBasic|rememberMe)\().*$'
 message = "CSRF protection is switched off; keep it on for browser clients, or, for an API that no browser calls with cookies, leave this file out with exclude-paths for this rule in ward-rules.toml"
 '''
 
@@ -69,7 +75,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^.*\.(?:setSecure|setHttpOnly)\(false\)$|^(?:org\.springframework\.http\.)?ResponseCookie\..*\.(?:secure|httpOnly)\(false\)$'
+shape = [
+  "(expression _ '.' (methodCall #setSecure|setHttpOnly (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))",
+  "(expression (^ #ResponseCookie) '.' (methodCall #secure|httpOnly (arguments '(' (expressionList BOOL_LITERAL/^false$/) ')')))",
+]
 message = "this cookie is allowed over plain http or from scripts; set Secure and HttpOnly"
 '''
 

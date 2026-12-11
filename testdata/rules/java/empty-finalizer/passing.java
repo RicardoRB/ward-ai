@@ -4,4 +4,6 @@ class Pool {
   }
 
   void cleanup() {}
+  String wardText122 = "void finalize() {}";
+  // void finalize() {}
 }

@@ -24,7 +24,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?<v>[\w.]+)(?:&&|\|\||&|\||\^|-|/|%)\k<v>$'
+shape = [
+  "(expression $v@chain '&&'|'||'|'&'|'|'|'^'|'-'|'/'|'%' $v)",
+]
 message = "both operands are the same; the result is constant or equal to the operand"
 '''
 
@@ -38,7 +40,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^(?<v>\w+)=\k<v>(?:\+\+|--);?$'
+shape = [
+  "(statement (expression $v:IDENTIFIER '=' (expression $v '++'|'--')) ';')",
+]
 message = "the postfix increment is discarded by the assignment; write x++ alone"
 '''
 

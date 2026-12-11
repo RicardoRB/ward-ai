@@ -37,7 +37,9 @@ category = "concurrency"
 body = '''
 check = "forbidden-node"
 kinds = ["statement>'if'"]
-text = '^if\((\w+)==null\)\{synchronized\([^)]*\)\{if\(\1==null\)'
+shape = [
+  "(statement 'if' '(' (expression $x:IDENTIFIER '==' 'null') ')' (statement (block '{' (blockStatement (statement 'synchronized' '(' _ ')' (block '{' (blockStatement (statement 'if' '(' (expression $x '==' 'null') ')' ..)) ..))) ..)) ..)",
+]
 message = "double-checked locking is broken unless the field is volatile; use a holder class"
 '''
 
@@ -95,7 +97,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(Byte|Short|Integer|Long|Character|Float|Double|Boolean)\.valueOf\(.*\.(byte|short|int|long|char|float|double|boolean)Value\(\)\)$'
+shape = [
+  "(expression (expression #Byte|Short|Integer|Long|Character|Float|Double|Boolean) '.' (methodCall #valueOf (arguments '(' (expressionList (expression _ '.' (methodCall #byteValue|shortValue|intValue|longValue|charValue|floatValue|doubleValue|booleanValue (arguments '(' ')')))) ')')))",
+]
 message = "value unboxed and boxed again; use the original object"
 '''
 

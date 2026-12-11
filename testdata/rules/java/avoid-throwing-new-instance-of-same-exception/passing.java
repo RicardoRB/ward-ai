@@ -21,4 +21,6 @@ final class Reader {
     }
   }
   void parse() {}
+  String wardText28 = "catch (IOException e) { throw new IOException(e); }";
+  // catch (IOException e) { throw new IOException(e); }
 }

@@ -26,8 +26,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeType"]
+shape = [
+  "(typeType (| (classOrInterfaceType (classType #MessageDigest ..)) (classOrInterfaceType (classType (packageName #java '.' #security) '.' #MessageDigest ..))))",
+]
 parent = ["fieldDeclaration"]
-text = '^(java\.security\.)?MessageDigest(<.*)?$'
 message = "field of type MessageDigest; create the digest where it is used"
 '''
 
@@ -41,7 +43,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^printStackTrace\(\)$'
+shape = [
+  "(methodCall #printStackTrace (arguments '(' ')'))",
+]
 message = "printStackTrace() writes to standard error; log the exception with its logger"
 '''
 
@@ -55,8 +59,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeType"]
+shape = [
+  "(typeType (| (classOrInterfaceType (classType #StringBuffer ..)) (classOrInterfaceType (classType (packageName #java '.' #lang) '.' #StringBuffer ..))))",
+]
 parent = ["fieldDeclaration"]
-text = '^(java\.lang\.)?StringBuffer(<.*)?$'
 message = "field of type StringBuffer; use a local builder instead"
 '''
 
@@ -70,7 +76,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '^"(?:(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)|(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?=[^"]*\d)(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?::(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?)"$'
+shape = [
+  "STRING_LITERAL/^\"(?:(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)|(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?=[^\"]*\\d)(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?::(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?)\"$/",
+]
 message = "string {value} looks like a hard-coded IP address; read it from configuration"
 '''
 
@@ -96,7 +104,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^\w+\s*:(?!:)'
+shape = [
+  "(statement IDENTIFIER ':' ..)",
+]
 message = "labeled statement; restructure the loop without a label"
 '''
 
@@ -336,7 +346,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^Testsuite\('
+shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (classOrInterfaceType (classType #Test ..)))) #suite ..)",
+]
 message = "JUnit 3 suite() method; declare the suite with @RunWith(Suite.class)"
 '''
 
@@ -350,7 +362,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^try\b[\s\S]*(?<![\w.])(?:(?:Assert|Assertions)\.)?fail\s*\('
+shape = [
+  "(& (statement 'try' ..) (^ (| (expression (methodCall #fail ..)) (expression #Assert|Assertions '.' (methodCall #fail ..)))))",
+]
 message = "test checks for an exception with try and fail(); use the expected attribute of @Test"
 '''
 
@@ -364,7 +378,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^@Test(\([^)]*\))?public'
+shape = [
+  "(classBodyDeclaration (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName #Test) ..))) (modifier (classOrInterfaceModifier 'public')) ..)",
+]
 message = "test method is public; JUnit Jupiter test methods are package-private"
 '''
 

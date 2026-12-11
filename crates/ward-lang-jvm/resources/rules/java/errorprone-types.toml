@@ -280,7 +280,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^new(?:java\.lang\.)?Thread\((?:[^;()]|\([^;()]*\))*\);?$'
+shape = [
+  "(statement (expression 'new' (creator (| (createdName #Thread) (createdName #java '.' #lang '.' #Thread)) (classCreatorRest (arguments ..)))) ';')",
+]
 message = "thread created but never started; call start() on it or remove the statement"
 '''
 

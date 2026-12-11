@@ -12,7 +12,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^;$'
+shape = [
+  "(statement ';')",
+]
 message = "empty statement; remove the stray semicolon"
 '''
 
