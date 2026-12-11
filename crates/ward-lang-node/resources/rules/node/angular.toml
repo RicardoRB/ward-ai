@@ -220,3 +220,251 @@ class-decorator = '^@Pipe\b'
 implements-not = "PipeTransform"
 message = "pipes should implement the PipeTransform interface"
 '''
+
+# Batch 5 of issue #1088: angular rules that read decorators and metadata from the syntax tree. Each reports only
+# in a file that imports from an angular package.
+
+[[rules]]
+id = "ward:typescript/use-injectable-provided-in"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = [
+  "(decorator '@' (decoratorCallExpression (decoratorMemberExpression #Injectable) (arguments '(' ')')))",
+  "(decorator '@' (decoratorCallExpression (decoratorMemberExpression #Injectable) (arguments '(' (argumentList (argument (singleExpression (objectLiteral ..)))) ')')))",
+]
+not-shape = ["(^ (propertyAssignment (propertyName #providedIn) ..))"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "an injectable should state where it is provided with providedIn"
+'''
+
+[[rules]]
+id = "ward:typescript/no-pipe-impure"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = ["(propertyAssignment (propertyName #pure) ':' BooleanLiteral/^false$/)"]
+ancestor-kinds = ["decorator"]
+ancestor-shape = ["(decorator '@' (decoratorCallExpression (decoratorMemberExpression #Pipe) ..))"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "an impure pipe runs on every change detection; make it pure"
+'''
+
+[[rules]]
+id = "ward:typescript/no-queries-metadata-property"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = ["(decorator '@' (decoratorCallExpression (decoratorMemberExpression #Component|Directive) (arguments '(' (argumentList (argument (singleExpression (objectLiteral '{' .. (propertyAssignment (propertyName #queries) ..) .. '}')))) ')')))"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "use the ViewChild and ContentChild decorators rather than the queries metadata property"
+'''
+
+[[rules]]
+id = "ward:typescript/no-attribute-decorator"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = ["(decorator '@' (decoratorCallExpression (decoratorMemberExpression #Attribute) ..))"]
+parent-shape = ["(formalParameterArg ..)"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "use an input rather than the Attribute decorator"
+'''
+
+[[rules]]
+id = "ward:typescript/no-forward-ref"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = ["(singleExpression (singleExpression #forwardRef) (arguments ..))"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "forwardRef is rarely needed; reorder the declarations or inject lazily"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-output-readonly"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classElement"]
+shape = ["(classElement (decoratorList .. (decorator '@' (decoratorCallExpression (decoratorMemberExpression #Output) ..)) ..) (propertyMemberDeclaration (propertyMemberBase ..) ..))"]
+not-shape = ["(^ (propertyMemberBase .. 'readonly' ..))"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "an output should be readonly"
+'''
+
+[[rules]]
+id = "ward:typescript/relative-url-prefix"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = [
+  "(propertyAssignment (propertyName #templateUrl|styleUrl) ':' StringLiteral/^.([^.]|[.][^.\\x2F]|[.][.][^\\x2F])/)",
+  "(& (propertyAssignment (propertyName #styleUrls) ..) (^ StringLiteral/^.([^.]|[.][^.\\x2F]|[.][.][^\\x2F])/))",
+]
+ancestor-kinds = ["decorator"]
+ancestor-shape = ["(decorator '@' (decoratorCallExpression (decoratorMemberExpression #Component) ..))"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "start a relative template or style url with ./ or ../"
+'''
+
+[[rules]]
+id = "ward:typescript/use-component-selector"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = ["(decorator '@' (decoratorCallExpression (decoratorMemberExpression #Component) (arguments '(' (argumentList (argument (singleExpression (objectLiteral ..)))) ')')))"]
+not-shape = ["(^ (propertyAssignment (propertyName #selector) ..))"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "a component should declare a selector"
+'''
+
+[[rules]]
+id = "ward:typescript/no-async-lifecycle-method"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyMemberDeclaration"]
+shape = ["(propertyMemberDeclaration (propertyMemberBase .. 'async' ..) (propertyName #ngOnInit|ngOnChanges|ngDoCheck|ngOnDestroy|ngAfterContentInit|ngAfterContentChecked|ngAfterViewInit|ngAfterViewChecked) (callSignature ..) ..)"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "a lifecycle method does not wait for a promise; do the asynchronous work in a method it calls"
+'''
+
+[[rules]]
+id = "ward:typescript/component-class-suffix"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = ["(classDeclaration (decoratorList .. (decorator '@' (decoratorCallExpression (decoratorMemberExpression #Component) ..)) ..) ..)"]
+not-shape = ["(classDeclaration .. (identifier Identifier/Component$/) ..)"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "a component class name should end with Component"
+'''
+
+[[rules]]
+id = "ward:typescript/directive-class-suffix"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = ["(classDeclaration (decoratorList .. (decorator '@' (decoratorCallExpression (decoratorMemberExpression #Directive) ..)) ..) ..)"]
+not-shape = ["(classDeclaration .. (identifier Identifier/Directive$/) ..)"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "a directive class name should end with Directive"
+'''
+
+[[rules]]
+id = "ward:typescript/no-lifecycle-call"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = ["(singleExpression (singleExpression (singleExpression 'this') '.' (identifierName #ngOnInit|ngOnChanges|ngDoCheck|ngOnDestroy|ngAfterContentInit|ngAfterContentChecked|ngAfterViewInit|ngAfterViewChecked)) (arguments ..))"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "angular calls lifecycle methods; do not call one yourself"
+'''
+
+[[rules]]
+id = "ward:typescript/use-component-view-encapsulation"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = ["(propertyAssignment (propertyName #encapsulation) ':' (singleExpression (singleExpression #ViewEncapsulation) '.' (identifierName #None)))"]
+ancestor-kinds = ["decorator"]
+ancestor-shape = ["(decorator '@' (decoratorCallExpression (decoratorMemberExpression #Component) ..))"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "ViewEncapsulation.None leaks styles; keep the default encapsulation"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-host-metadata-property"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorator"]
+shape = ["(decorator '@' (decoratorCallExpression (decoratorMemberExpression #HostBinding|HostListener) ..))"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "declare host bindings and listeners in the host metadata property"
+'''
+
+[[rules]]
+id = "ward:typescript/no-duplicates-in-metadata-arrays"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "angular"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyAssignment"]
+shape = ["(propertyAssignment (propertyName #imports|declarations|exports|providers|bootstrap|schemas|entryComponents) ':' (singleExpression (arrayLiteral '[' (elementList .. (arrayElement $a) .. (arrayElement $a) ..) ..)))"]
+ancestor-kinds = ["decorator"]
+ancestor-shape = ["(decorator '@' (decoratorCallExpression (decoratorMemberExpression #NgModule|Component|Directive) ..))"]
+not-root-shape = ["(! (^ (importFrom 'from' StringLiteral/^.@angular./)))"]
+message = "the same entry is listed twice in this metadata array"
+'''

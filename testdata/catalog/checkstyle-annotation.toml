@@ -12,12 +12,12 @@ checkstyle = ["AnnotationOnSameLine"]
 
 [[rule]]
 name = "annotation-use-style"
-not-applicable = { python = "Java annotation syntax; Python decorators have no Checkstyle counterpart", swift = "Java annotation argument syntax; Swift attributes have one argument form" }
+not-applicable = { python = "Java annotation syntax; Python decorators have no Checkstyle counterpart", swift = "Java annotation argument syntax; Swift attributes have one argument form", typescript = "Java annotation argument styles; a decorator takes call arguments only", javascript = "Java annotation argument styles; a decorator takes call arguments only" }
 checkstyle = ["AnnotationUseStyle"]
 
 [[rule]]
 name = "missing-deprecated"
-not-applicable = { python = "Java @Deprecated annotation; Python uses warnings for deprecation", kotlin = "KDoc has no deprecated tag to pair with the annotation; the Deprecated annotation is the only declaration of deprecation in Kotlin", swift = "Java pairs the javadoc deprecated tag with the annotation; Swift has only the available attribute" }
+not-applicable = { python = "Java @Deprecated annotation; Python uses warnings for deprecation", kotlin = "KDoc has no deprecated tag to pair with the annotation; the Deprecated annotation is the only declaration of deprecation in Kotlin", swift = "Java pairs the javadoc deprecated tag with the annotation; Swift has only the available attribute", typescript = "Java pairs the Deprecated annotation with the javadoc tag; TypeScript and JavaScript have only the JSDoc tag", javascript = "Java pairs the Deprecated annotation with the javadoc tag; TypeScript and JavaScript have only the JSDoc tag" }
 checkstyle = ["MissingDeprecated"]
 
 [[rule]]
@@ -44,6 +44,6 @@ checkstyle = ["PackageAnnotation"]
 
 [[rule]]
 name = "suppress-warnings"
-not-applicable = { python = "Java @SuppressWarnings annotation; Python suppression is out of scope for Ward", swift = "Java SuppressWarnings annotation; Swift has no annotation that suppresses compiler warnings" }
+not-applicable = { python = "Java @SuppressWarnings annotation; Python suppression is out of scope for Ward", swift = "Java SuppressWarnings annotation; Swift has no annotation that suppresses compiler warnings", typescript = "Java @SuppressWarnings annotation; TypeScript and JavaScript have no annotation that suppresses warnings", javascript = "Java @SuppressWarnings annotation; TypeScript and JavaScript have no annotation that suppresses warnings" }
 checkstyle = ["SuppressWarnings"]
 detekt = ["ForbiddenSuppress"]

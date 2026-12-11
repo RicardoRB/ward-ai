@@ -33,7 +33,6 @@ no-for-in-array = "implemented"
 no-generated-empty-object-type = { status = "planned", issue = "#327" }
 no-import-type-side-effects = "implemented"
 no-inferrable-types = "implemented"
-no-invalid-void-type = { status = "planned", issue = "#327" }
 no-magic-numbers = { status = "planned", issue = "#296" }
 no-meaningless-void-operator = { status = "planned", issue = "#327" }
 no-misused-new = "implemented"
@@ -49,7 +48,7 @@ no-require-imports = "implemented"
 no-this-alias = "implemented"
 no-unnecessary-boolean-literal-compare = { status = "planned", issue = "#327" }
 no-unnecessary-condition = { status = "planned", issue = "#327" }
-no-unnecessary-parameter-property-assignment = { status = "planned", issue = "#327" }
+no-unnecessary-parameter-property-assignment = "implemented"
 no-unnecessary-qualifier = { status = "planned", issue = "#327" }
 no-unnecessary-template-expression = "implemented"
 no-unnecessary-type-arguments = { status = "planned", issue = "#327" }

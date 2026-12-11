@@ -9,14 +9,12 @@ no-aria-hidden-on-focusable = "implemented"
 no-aria-unsupported-elements = "implemented"
 no-array-index-key = { status = "planned", issue = "#329" }
 no-assign-in-expressions = "implemented"
-no-astro-conflicting-set-directives = { status = "planned", issue = "#329" }
-no-astro-set-html-directive = { status = "planned", issue = "#329" }
 no-autofocus = "implemented"
 no-banned-types = "implemented"
-no-barrel-file = { status = "planned", issue = "#329" }
+no-barrel-file = "implemented"
 no-before-interactive-script-outside-document = { status = "planned", issue = "#329" }
 no-blank-target = "implemented"
-no-bun-modules = { status = "planned", issue = "#329" }
+no-bun-modules = "implemented"
 no-children-prop = "implemented"
 no-comment-text = "implemented"
 no-common-js = "implemented"
@@ -27,7 +25,7 @@ no-confusing-void-type = "implemented"
 no-const-enum = "implemented"
 no-constant-math-min-max-clamp = "implemented"
 no-dangerously-set-inner-html = "implemented"
-no-dangerously-set-inner-html-with-children = { status = "planned", issue = "#329" }
+no-dangerously-set-inner-html-with-children = "implemented"
 no-default-export = "implemented"
 no-delete = "implemented"
 no-deprecated-imports = { status = "planned", issue = "#329" }
@@ -39,10 +37,10 @@ no-drizzle-delete-without-where = { status = "planned", issue = "#329" }
 no-drizzle-update-without-where = { status = "planned", issue = "#329" }
 no-duplicate-jsx-props = "implemented"
 no-duplicate-test-hooks = { status = "planned", issue = "#329" }
-no-duplicated-spread-props = { status = "planned", issue = "#329" }
+no-duplicated-spread-props = "implemented"
 no-dynamic-namespace-import-access = "implemented"
 no-empty-interface = "implemented"
-no-empty-source = { status = "planned", issue = "#329" }
+no-empty-source = "implemented"
 no-empty-type-parameters = "implemented"
 no-enum = "implemented"
 no-evolving-types = { status = "planned", issue = "#329" }
@@ -109,7 +107,7 @@ no-playwright-wait-for-timeout = "implemented"
 no-positive-tabindex = "implemented"
 no-private-imports = { status = "planned", issue = "#329" }
 no-process-env = "implemented"
-no-process-global = { status = "planned", issue = "#329" }
+no-process-global = "implemented"
 no-qwik-use-visible-task = { status = "planned", issue = "#329" }
 no-re-export-all = "implemented"
 no-react-forward-ref = "implemented"
@@ -138,8 +136,6 @@ no-static-only-class = "implemented"
 no-string-case-mismatch = "implemented"
 no-substr = "implemented"
 no-suspicious-semicolon-in-jsx = "implemented"
-no-svelte-export-let = { status = "planned", issue = "#329" }
-no-svelte-unnecessary-state-wrap = { status = "planned", issue = "#329" }
 no-svg-without-title = "implemented"
 no-sync-scripts = "implemented"
 no-tailwind-arbitrary-value = { status = "planned", issue = "#329" }
@@ -204,7 +200,6 @@ use-date-now = "implemented"
 use-disposables = { status = "planned", issue = "#329" }
 use-dom-node-text-content = "implemented"
 use-dom-query-selector = "implemented"
-use-error-cause = { status = "planned", issue = "#296" }
 use-error-message = "implemented"
 use-exhaustive-dependencies = { status = "planned", issue = "#329" }
 use-exhaustive-switch-cases = { status = "planned", issue = "#329" }

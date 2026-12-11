@@ -191,12 +191,6 @@ typescript-eslint = ["no-inferrable-types"]
 biome = ["noInferrableTypes"]
 
 [[rule]]
-name = "no-invalid-void-type"
-presets = ["strict"]
-category = "correctness"
-typescript-eslint = ["no-invalid-void-type"]
-
-[[rule]]
 name = "no-magic-numbers"
 presets = ["strict"]
 category = "style"

@@ -6,7 +6,7 @@ checkstyle = ["AbbreviationAsWordInName"]
 
 [[rule]]
 name = "abstract-class-name"
-not-applicable = { swift = "Swift has no abstract class modifier; protocols and base classes cover that role" }
+not-applicable = { swift = "Swift has no abstract class modifier; protocols and base classes cover that role", javascript = "JavaScript has no abstract class modifier" }
 checkstyle = ["AbstractClassName"]
 ruff = ["N818"]
 
@@ -49,6 +49,7 @@ checkstyle = ["InterfaceTypeParameterName"]
 
 [[rule]]
 name = "lambda-parameter-name"
+not-applicable = { typescript = "Arrow function parameters are checked by parameter-name, which covers every parameter", javascript = "Arrow function parameters are checked by parameter-name, which covers every parameter" }
 checkstyle = ["LambdaParameterName"]
 detekt = ["LambdaParameterNaming"]
 
@@ -87,7 +88,7 @@ checkstyle = ["MethodTypeParameterName"]
 
 [[rule]]
 name = "package-name"
-not-applicable = { swift = "Swift has no package declaration; module names come from the package manifest", python = "Java package declarations; Python packages are directories and module names follow PEP 8" }
+not-applicable = { swift = "Swift has no package declaration; module names come from the package manifest", python = "Java package declarations; Python packages are directories and module names follow PEP 8", typescript = "Java package declarations; modules are files, whose names the file naming of the project sets", javascript = "Java package declarations; modules are files, whose names the file naming of the project sets" }
 detekt = ["PackageNaming"]
 checkstyle = ["PackageName"]
 ktlint = ["package-name"]

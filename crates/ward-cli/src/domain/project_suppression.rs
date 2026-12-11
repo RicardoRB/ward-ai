@@ -28,7 +28,7 @@ pub struct EslintSuppression {
 /// The ESLint rules whose Ward rule has another name, as `testdata/catalog` pairs them: the id of
 /// ESLint, then the last segment of the id of the Ward rule. A test reads the catalog and fails when
 /// a row of it is neither here nor named like its ESLint rule.
-const RENAMED: [(&str, &str); 28] = [
+const RENAMED: [(&str, &str); 29] = [
     ("array-type", "array-type-style"),
     ("camelcase", "naming"),
     ("curly", "need-braces"),
@@ -46,6 +46,7 @@ const RENAMED: [(&str, &str); 28] = [
     ("no-empty", "empty-block"),
     ("no-fallthrough", "fall-through"),
     ("no-inline-comments", "trailing-comment"),
+    ("no-invalid-void-type", "no-confusing-void-type"),
     ("no-lone-blocks", "avoid-nested-blocks"),
     ("no-magic-numbers", "magic-number"),
     ("no-param-reassign", "parameter-assignment"),
