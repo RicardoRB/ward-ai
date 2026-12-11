@@ -7,3 +7,23 @@ open class Buffer {
     return bytes.withUnsafeBytes { $0[0] }
   }
 }
+
+public func owner(_ raw: UnsafeRawPointer) -> AnyObject {
+  return Unmanaged<AnyObject>.fromOpaque(raw).takeUnretainedValue()
+}
+
+public func force(_ value: Int?) -> Int {
+  return value.unsafelyUnwrapped
+}
+
+public func scratch() -> Int {
+  return withUnsafeTemporaryAllocation(of: Int.self, capacity: 4) { $0.count }
+}
+
+public func total(_ values: [Int]) -> Int {
+  return values.withUnsafeBufferPointer { $0.count }
+}
+
+public func fill(_ values: inout [Int]) {
+  values.withUnsafeMutableBufferPointer { $0[0] = 1 }
+}
