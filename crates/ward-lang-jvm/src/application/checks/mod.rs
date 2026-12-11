@@ -1,6 +1,7 @@
 //! The declarative checks that only Java rules use, and the providers a Java run registers.
 mod api;
 mod bugs;
+mod bugs_declared;
 mod compat;
 mod declared_state;
 mod flowed;
@@ -53,6 +54,7 @@ impl CheckProvider for JvmCheckProvider {
         all.extend(misc::checks());
         all.extend(style::checks());
         all.extend(bugs::checks());
+        all.extend(bugs_declared::checks());
         all.extend(modifiers::checks());
         all
     }

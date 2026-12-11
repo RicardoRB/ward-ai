@@ -6,6 +6,8 @@ pub const JVM_RULE_FILES: &[(&str, &str)] = &[
     ("rules/java/architecture.toml", include_str!("../../resources/rules/java/architecture.toml")),
     ("rules/java/bestpractices.toml", include_str!("../../resources/rules/java/bestpractices.toml")),
     ("rules/java/blocks.toml", include_str!("../../resources/rules/java/blocks.toml")),
+    ("rules/java/bug-calls.toml", include_str!("../../resources/rules/java/bug-calls.toml")),
+    ("rules/java/bug-declarations.toml", include_str!("../../resources/rules/java/bug-declarations.toml")),
     ("rules/java/bug-patterns.toml", include_str!("../../resources/rules/java/bug-patterns.toml")),
     ("rules/java/checkstyle-coding.toml", include_str!("../../resources/rules/java/checkstyle-coding.toml")),
     ("rules/java/checkstyle-misc.toml", include_str!("../../resources/rules/java/checkstyle-misc.toml")),
