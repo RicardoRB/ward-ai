@@ -66,14 +66,14 @@ checkstyle = ["JavadocLeadingAsteriskAlign"]
 name = "javadoc-link-first-occurrence"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "KDoc links use square brackets; it has no {@link} inline tag", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
 checkstyle = ["JavadocLinkFirstOccurrence"]
 
 [[rule]]
 name = "javadoc-link-well-known-api"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "KDoc links use square brackets; it has no {@link} inline tag", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
 checkstyle = ["JavadocLinkWellKnownApi"]
 
 [[rule]]
@@ -189,14 +189,14 @@ checkstyle = ["NonEmptyAtclauseDescription"]
 name = "prefer-code-or-snippet-javadoc-inline-tag"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "KDoc has no {@code} or {@snippet} inline tag; code is written in backticks", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
 checkstyle = ["PreferCodeOrSnippetJavadocInlineTag"]
 
 [[rule]]
 name = "prefer-literal-javadoc-inline-tag"
 category = "docs"
 presets = ["strict"]
-not-applicable = { python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
+not-applicable = { kotlin = "KDoc has no {@literal} inline tag; Markdown escapes take its place", python = "Javadoc tag or structure with no counterpart in this language's doc comments", swift = "Javadoc tag or structure with no counterpart in this language's doc comments" }
 checkstyle = ["PreferLiteralJavadocInlineTag"]
 
 [[rule]]
