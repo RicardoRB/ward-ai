@@ -34,6 +34,7 @@ pylint = ["arguments-renamed"]
 name = "assigning-non-slot"
 presets = ["standard", "strict"]
 pylint = ["assigning-non-slot"]
+ruff = ["PLE0237"]
 
 [[rule]]
 name = "assignment-from-no-return"
@@ -66,6 +67,7 @@ name = "bad-classmethod-argument"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["bad-classmethod-argument"]
+ruff = ["N804"]
 
 [[rule]]
 name = "bad-docstring-quotes"
@@ -131,11 +133,13 @@ pylint = ["bare-name-capture-pattern"]
 name = "broad-exception-raised"
 presets = ["standard", "strict"]
 pylint = ["broad-exception-raised"]
+ruff = ["TRY002"]
 
 [[rule]]
 name = "chained-comparison"
 presets = ["standard", "strict"]
 pylint = ["chained-comparison"]
+ruff = ["PLR1716"]
 
 [[rule]]
 name = "chained-comparison-all-equal"
@@ -194,12 +198,14 @@ pylint = ["consider-refactoring-into-while-condition"]
 name = "consider-swap-variables"
 presets = ["standard", "strict"]
 pylint = ["consider-swap-variables"]
+ruff = ["PLR1712"]
 
 [[rule]]
 name = "consider-ternary-expression"
 presets = ["strict"]
 category = "style"
 pylint = ["consider-ternary-expression"]
+ruff = ["SIM108"]
 
 [[rule]]
 name = "consider-using-any-or-all"
@@ -218,6 +224,7 @@ name = "consider-using-dict-items"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["consider-using-dict-items"]
+ruff = ["PLC0206"]
 
 [[rule]]
 name = "consider-using-enumerate"
@@ -235,16 +242,19 @@ pylint = ["consider-using-f-string"]
 name = "consider-using-from-import"
 presets = ["standard", "strict"]
 pylint = ["consider-using-from-import"]
+ruff = ["PLR0402"]
 
 [[rule]]
 name = "consider-using-get"
 presets = ["standard", "strict"]
 pylint = ["consider-using-get"]
+ruff = ["SIM401"]
 
 [[rule]]
 name = "consider-using-in"
 presets = ["standard", "strict"]
 pylint = ["consider-using-in"]
+ruff = ["PLR1714", "SIM109"]
 
 [[rule]]
 name = "consider-using-join"
@@ -260,6 +270,7 @@ pylint = ["consider-using-max-builtin"]
 name = "consider-using-min-builtin"
 presets = ["standard", "strict"]
 pylint = ["consider-using-min-builtin"]
+ruff = ["PLR1730"]
 
 [[rule]]
 name = "consider-using-sys-exit"
@@ -281,6 +292,7 @@ pylint = ["consider-using-tuple"]
 name = "consider-using-with"
 presets = ["standard", "strict"]
 pylint = ["consider-using-with"]
+ruff = ["SIM115"]
 
 [[rule]]
 name = "contextmanager-generator-missing-cleanup"
@@ -357,6 +369,7 @@ name = "import-outside-toplevel"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["import-outside-toplevel"]
+ruff = ["PLC0415"]
 
 [[rule]]
 name = "inconsistent-mro"
@@ -384,12 +397,14 @@ name = "invalid-bool-returned"
 presets = ["standard", "strict"]
 category = "correctness"
 pylint = ["invalid-bool-returned"]
+ruff = ["PLE0304"]
 
 [[rule]]
 name = "invalid-bytes-returned"
 presets = ["standard", "strict"]
 category = "correctness"
 pylint = ["invalid-bytes-returned"]
+ruff = ["PLE0308"]
 
 [[rule]]
 name = "invalid-class-object"
@@ -438,12 +453,14 @@ name = "invalid-hash-returned"
 presets = ["standard", "strict"]
 category = "correctness"
 pylint = ["invalid-hash-returned"]
+ruff = ["PLE0309"]
 
 [[rule]]
 name = "invalid-index-returned"
 presets = ["standard", "strict"]
 category = "correctness"
 pylint = ["invalid-index-returned"]
+ruff = ["PLE0305"]
 
 [[rule]]
 name = "invalid-length-hint-returned"
@@ -456,6 +473,7 @@ name = "invalid-length-returned"
 presets = ["standard", "strict"]
 category = "correctness"
 pylint = ["invalid-length-returned"]
+ruff = ["PLE0303"]
 
 [[rule]]
 name = "invalid-match-args-definition"
@@ -522,6 +540,7 @@ name = "invalid-str-returned"
 presets = ["standard", "strict"]
 category = "correctness"
 pylint = ["invalid-str-returned"]
+ruff = ["PLE0307"]
 
 [[rule]]
 name = "invalid-unary-operand-type"
@@ -612,7 +631,7 @@ name = "missing-class-docstring"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["missing-class-docstring"]
-ruff = ["D101"]
+ruff = ["D101", "D106"]
 
 [[rule]]
 name = "missing-function-docstring"
@@ -632,6 +651,7 @@ name = "missing-module-docstring"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["missing-module-docstring"]
+ruff = ["D100", "D104"]
 
 [[rule]]
 name = "missing-parentheses-for-call-in-test"
@@ -692,6 +712,7 @@ name = "non-ascii-module-import"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["non-ascii-module-import"]
+ruff = ["PLC2403"]
 
 [[rule]]
 name = "non-iterator-returned"
@@ -818,6 +839,7 @@ name = "redundant-u-string-prefix"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["redundant-u-string-prefix"]
+ruff = ["UP025"]
 
 [[rule]]
 name = "redundant-unittest-assert"
@@ -872,6 +894,7 @@ name = "single-string-used-for-slots"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["single-string-used-for-slots"]
+ruff = ["PLC0205"]
 
 [[rule]]
 name = "star-needs-assignment-target"
@@ -968,18 +991,21 @@ name = "typevar-double-variance"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["typevar-double-variance"]
+ruff = ["PLC0131"]
 
 [[rule]]
 name = "typevar-name-incorrect-variance"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["typevar-name-incorrect-variance"]
+ruff = ["PLC0105"]
 
 [[rule]]
 name = "typevar-name-mismatch"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["typevar-name-mismatch"]
+ruff = ["PLC0132"]
 
 [[rule]]
 name = "unbalanced-dict-unpacking"
@@ -1035,6 +1061,7 @@ name = "unnecessary-pass"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["unnecessary-pass"]
+ruff = ["PIE790"]
 
 [[rule]]
 name = "unpacking-non-sequence"
@@ -1101,12 +1128,14 @@ name = "use-implicit-booleaness-not-len"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["use-implicit-booleaness-not-len"]
+ruff = ["PLC1802"]
 
 [[rule]]
 name = "use-maxsplit-arg"
 presets = ["standard", "strict"]
 category = "style"
 pylint = ["use-maxsplit-arg"]
+ruff = ["PLC0207"]
 
 [[rule]]
 name = "use-sequence-for-iteration"
@@ -1131,6 +1160,7 @@ name = "used-prior-global-declaration"
 presets = ["standard", "strict"]
 category = "correctness"
 pylint = ["used-prior-global-declaration"]
+ruff = ["PLE0118"]
 
 [[rule]]
 name = "useless-parent-delegation"

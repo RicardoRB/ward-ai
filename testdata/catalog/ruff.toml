@@ -569,28 +569,10 @@ category = "style"
 ruff = ["CPY001"]
 
 [[rule]]
-name = "undocumented-public-module"
-presets = ["strict"]
-category = "style"
-ruff = ["D100"]
-
-[[rule]]
-name = "undocumented-public-package"
-presets = ["strict"]
-category = "style"
-ruff = ["D104"]
-
-[[rule]]
 name = "undocumented-magic-method"
 presets = ["strict"]
 category = "style"
 ruff = ["D105"]
-
-[[rule]]
-name = "undocumented-public-nested-class"
-presets = ["strict"]
-category = "style"
-ruff = ["D106"]
 
 [[rule]]
 name = "undocumented-public-init"
@@ -1707,12 +1689,6 @@ category = "correctness"
 ruff = ["LOG015"]
 
 [[rule]]
-name = "invalid-first-argument-name-for-class-method"
-presets = ["strict"]
-category = "style"
-ruff = ["N804"]
-
-[[rule]]
 name = "invalid-first-argument-name-for-method"
 presets = ["standard", "strict"]
 category = "style"
@@ -1920,12 +1896,6 @@ category = "correctness"
 ruff = ["PGH005"]
 
 [[rule]]
-name = "unnecessary-placeholder"
-presets = ["strict"]
-category = "style"
-ruff = ["PIE790"]
-
-[[rule]]
 name = "duplicate-class-field-definition"
 presets = ["strict"]
 category = "style"
@@ -1968,42 +1938,6 @@ category = "style"
 ruff = ["PIE810"]
 
 [[rule]]
-name = "type-name-incorrect-variance"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLC0105"]
-
-[[rule]]
-name = "type-bivariance"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLC0131"]
-
-[[rule]]
-name = "type-param-name-mismatch"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLC0132"]
-
-[[rule]]
-name = "single-string-slots"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLC0205"]
-
-[[rule]]
-name = "dict-index-missing-items"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLC0206"]
-
-[[rule]]
-name = "missing-maxsplit-arg"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLC0207"]
-
-[[rule]]
 name = "iteration-over-set"
 presets = ["strict"]
 category = "correctness"
@@ -2016,18 +1950,6 @@ ruff = ["PLC0414"]
 pylint = ["useless-import-alias"]
 
 [[rule]]
-name = "import-outside-top-level"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLC0415"]
-
-[[rule]]
-name = "len-test"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLC1802"]
-
-[[rule]]
 name = "compare-to-empty-string"
 presets = ["strict"]
 category = "correctness"
@@ -2038,12 +1960,6 @@ name = "non-ascii-name"
 presets = ["standard", "strict"]
 ruff = ["PLC2401"]
 pylint = ["non-ascii-name"]
-
-[[rule]]
-name = "non-ascii-import-name"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLC2403"]
 
 [[rule]]
 name = "import-private-name"
@@ -2085,18 +2001,6 @@ ruff = ["PLE0117"]
 pylint = ["nonlocal-without-binding"]
 
 [[rule]]
-name = "load-before-global-declaration"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLE0118"]
-
-[[rule]]
-name = "non-slot-assignment"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLE0237"]
-
-[[rule]]
 name = "duplicate-bases"
 ruff = ["PLE0241"]
 pylint = ["duplicate-bases"]
@@ -2107,42 +2011,6 @@ presets = ["standard", "strict"]
 category = "correctness"
 ruff = ["PLE0302"]
 pylint = ["unexpected-special-method-signature"]
-
-[[rule]]
-name = "invalid-length-return-type"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLE0303"]
-
-[[rule]]
-name = "invalid-bool-return-type"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLE0304"]
-
-[[rule]]
-name = "invalid-index-return-type"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLE0305"]
-
-[[rule]]
-name = "invalid-str-return-type"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLE0307"]
-
-[[rule]]
-name = "invalid-bytes-return-type"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLE0308"]
-
-[[rule]]
-name = "invalid-hash-return-type"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLE0309"]
 
 [[rule]]
 name = "invalid-all-object"
@@ -2304,12 +2172,6 @@ ruff = ["PLR0206"]
 pylint = ["property-with-parameters"]
 
 [[rule]]
-name = "manual-from-import"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLR0402"]
-
-[[rule]]
 name = "too-many-public-methods"
 presets = ["standard", "strict"]
 ruff = ["PLR0904"]
@@ -2370,34 +2232,10 @@ ruff = ["PLR1711"]
 pylint = ["useless-return"]
 
 [[rule]]
-name = "swap-with-temporary-variable"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLR1712"]
-
-[[rule]]
-name = "repeated-equality-comparison"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLR1714"]
-
-[[rule]]
-name = "boolean-chained-comparison"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLR1716"]
-
-[[rule]]
 name = "sys-exit-alias"
 presets = ["strict"]
 category = "correctness"
 ruff = ["PLR1722"]
-
-[[rule]]
-name = "if-stmt-min-max"
-presets = ["strict"]
-category = "correctness"
-ruff = ["PLR1730"]
 
 [[rule]]
 name = "unnecessary-dict-index-lookup"
@@ -4049,12 +3887,6 @@ category = "security"
 ruff = ["S607"]
 
 [[rule]]
-name = "hardcoded-sql-expression"
-presets = ["strict"]
-category = "security"
-ruff = ["S608"]
-
-[[rule]]
 name = "unix-command-wildcard-injection"
 presets = ["strict"]
 category = "security"
@@ -4077,12 +3909,6 @@ name = "logging-config-insecure-listen"
 presets = ["strict"]
 category = "security"
 ruff = ["S612"]
-
-[[rule]]
-name = "jinja2-autoescape-false"
-presets = ["strict"]
-category = "security"
-ruff = ["S701"]
 
 [[rule]]
 name = "mako-templates"
@@ -4117,18 +3943,6 @@ category = "style"
 ruff = ["SIM107"]
 
 [[rule]]
-name = "if-else-block-instead-of-if-exp"
-presets = ["strict"]
-category = "style"
-ruff = ["SIM108"]
-
-[[rule]]
-name = "compare-with-tuple"
-presets = ["strict"]
-category = "style"
-ruff = ["SIM109"]
-
-[[rule]]
 name = "reimplemented-builtin"
 presets = ["strict"]
 category = "style"
@@ -4151,12 +3965,6 @@ name = "if-with-same-arms"
 presets = ["strict"]
 category = "style"
 ruff = ["SIM114"]
-
-[[rule]]
-name = "open-file-with-context-handler"
-presets = ["strict"]
-category = "style"
-ruff = ["SIM115"]
 
 [[rule]]
 name = "if-else-block-instead-of-dict-lookup"
@@ -4226,12 +4034,6 @@ ruff = ["SIM223"]
 [[rule]]
 name = "yoda-conditions"
 ruff = ["SIM300"]
-
-[[rule]]
-name = "if-else-block-instead-of-dict-get"
-presets = ["strict"]
-category = "style"
-ruff = ["SIM401"]
 
 [[rule]]
 name = "split-static-string"
@@ -4398,12 +4200,6 @@ name = "lazy-import-immediately-resolved"
 presets = ["strict"]
 category = "style"
 ruff = ["TID255"]
-
-[[rule]]
-name = "raise-vanilla-class"
-presets = ["strict"]
-category = "error-handling"
-ruff = ["TRY002"]
 
 [[rule]]
 name = "raise-vanilla-args"
@@ -4584,12 +4380,6 @@ name = "os-error-alias"
 presets = ["strict"]
 category = "style"
 ruff = ["UP024"]
-
-[[rule]]
-name = "unicode-kind-prefix"
-presets = ["strict"]
-category = "style"
-ruff = ["UP025"]
 
 [[rule]]
 name = "deprecated-mock-import"
