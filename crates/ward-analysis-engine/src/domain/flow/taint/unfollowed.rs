@@ -1,11 +1,13 @@
 //! Calls that the analysis does not follow into: a call of a method the project declares whose
 //! body the analysis cannot read marks the flow through it as assumed.
 
+use super::catalog::{GraphCatalog, Quick};
 use super::shared::Reused;
 use super::local::{LocalMethod, Signature};
 use super::spans::contains;
 use super::spec::{Entries, TaintSpec};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::sync::Arc;
 use ward_analysis_api::domain::ir::{BasicBlock, ControlFlowGraph, FlowSite, FlowSiteKind, Span};
 
 /// The annotation that marks a call as not followed.
@@ -34,19 +36,29 @@ pub(super) fn through(block: &BasicBlock, within: Span, span: Span) -> Vec<Strin
 /// The methods (`name/arity`) and the owners (full and simple names) that a set of graphs declares.
 #[derive(Debug, Default, PartialEq)]
 pub(super) struct Declared {
-    methods: BTreeSet<String>,
-    owners: BTreeSet<String>,
+    methods: HashSet<Arc<str>, Quick>,
+    owners: HashSet<Arc<str>, Quick>,
 }
 
 impl Declared {
-    pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> Self {
+    pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>, catalog: Option<&GraphCatalog>) -> Self {
+        let (held, rest): (Vec<_>, Vec<_>) = graphs.partition(|graph| catalog.is_some_and(|catalog| catalog.get(graph).is_some()));
+        let mut found = Self::parsed(rest.into_iter());
+        for facts in held.iter().filter_map(|graph| catalog.and_then(|catalog| catalog.get(graph))) {
+            found.methods.extend(facts.declared.iter().cloned());
+            found.owners.extend(facts.owners.iter().cloned());
+        }
+        found
+    }
+
+    fn parsed<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> Self {
         let parsed: Vec<Signature> = graphs.filter_map(LocalMethod::signature).collect();
         Self {
-            methods: parsed.iter().map(Signature::name_key).collect(),
+            methods: parsed.iter().map(|signature| Arc::from(signature.name_key())).collect(),
             owners: parsed
                 .iter()
                 .filter(|method| !method.owner.is_empty())
-                .flat_map(|method| [method.owner.clone(), simple_name(&method.owner).to_owned()])
+                .flat_map(|method| [Arc::from(method.owner.as_str()), Arc::from(simple_name(&method.owner))])
                 .collect(),
         }
     }
@@ -115,7 +127,7 @@ impl<'a> Unfollowed<'a> {
             return false;
         }
         let key = LocalMethod::key_of(&site.name, site.arguments.len());
-        self.declared.methods.contains(&key)
+        self.declared.methods.contains(key.as_str())
             && site
                 .receiver_type
                 .as_deref()
@@ -138,6 +150,6 @@ impl<'a> Unfollowed<'a> {
     }
 }
 
-fn simple_name(type_: &str) -> &str {
+pub(super) fn simple_name(type_: &str) -> &str {
     type_.rsplit('.').next().unwrap_or(type_)
 }

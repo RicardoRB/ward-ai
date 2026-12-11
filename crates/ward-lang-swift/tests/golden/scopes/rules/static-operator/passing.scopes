@@ -3,6 +3,8 @@ module
   function add @4:6
   class Box @6:15
   function visible @12:13
+  constant ward1032_0 @14:5
+  constant ward1032Block @22:5
   class @1:1
     function + @2:17
     function @2:5
@@ -31,3 +33,5 @@ references
   2:48 lhs read -> function parameter lhs @2:19
   4:27 a read -> function parameter a @4:10
   12:38 a read -> function parameter a @12:21
+  14:5 ward1032_0 write -> module constant ward1032_0 @14:5
+  22:5 ward1032Block write -> module constant ward1032Block @22:5

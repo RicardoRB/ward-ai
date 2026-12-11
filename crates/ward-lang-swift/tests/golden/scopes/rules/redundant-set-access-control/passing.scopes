@@ -1,8 +1,10 @@
 module
   class Store @1:8
+  constant ward1032_0 @6:5
   class @1:1
     variable count @2:22
     variable total @3:29
 references
   2:22 count write -> class variable count @2:22
   3:29 total write -> class variable total @3:29
+  6:5 ward1032_0 write -> module constant ward1032_0 @6:5

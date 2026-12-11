@@ -26,7 +26,7 @@ pub(super) fn typing<'a>(methods: &'a BTreeMap<String, LocalMethod>, reused: Opt
         .enumerate()
         .map(|(index, method)| {
             let kinds = match reused.and_then(|reused| reused.at[index].map(|at| &reused.facts.typed[at])) {
-                Some(kinds) => Cow::Borrowed(kinds),
+                Some(kinds) => Cow::Borrowed(&**kinds),
                 None => Cow::Owned(typed_parameters(method)),
             };
             Typing { method, kinds }

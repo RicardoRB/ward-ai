@@ -1,4 +1,3 @@
 # Rules whose body uses `forbidden-node` with a text regex (#1032). `id | reason`; the reason must not be empty.
 # Convert a rule to node kinds, operators and resolved names, then delete its line.
-ward:java/dls-dead-local-increment-in-return | needs the variable of the increment matched with a local declaration in the enclosing method (`scope-text` with `%name%`); a shape cannot bind a name of the node into the scope shape
-ward:python/use-implicit-booleaness-not-comparison | the guard reads the scope for the compared name by a templated text (not-scope-text with the name substituted), which no shape expresses
+# Empty since #1032 was finished: every rule matches the syntax tree. Add a line only with a reason a review accepts.

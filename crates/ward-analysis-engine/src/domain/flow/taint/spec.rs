@@ -73,6 +73,16 @@ impl TaintSpec {
         widened
     }
 
+    #[cfg(test)]
+    /// How many entries this specification holds of its own: its lists and what an overlay adds
+    /// beyond the entries it shares with the project.
+    pub(super) fn stored(&self) -> usize {
+        let lists = [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators];
+        lists.iter().map(|entries| self.list(*entries).len()).sum::<usize>()
+            + self.overlay.as_ref().map_or(0, Overlay::own_len)
+    }
+
+    #[cfg(any(test, feature = "verify-shared"))]
     /// Every entry of every list, in order, for a comparison of two specifications.
     pub(super) fn dump(&self) -> String {
         let all = [Entries::Sources, Entries::Sinks, Entries::Sanitizers, Entries::Propagators].map(|entries| {

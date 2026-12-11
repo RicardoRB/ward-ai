@@ -1,5 +1,7 @@
 module
   function run @1:6
+  constant ward1032_0 @3:5
   function @1:1
     block @1:20
 references
+  3:5 ward1032_0 write -> module constant ward1032_0 @3:5
