@@ -6,3 +6,5 @@ open("data.bin", mode="rb")
 Path("data.txt").read_text(encoding="utf-8")
 Path("data.bin").read_bytes()
 Path("data.bin").open("rb")
+# open("data.txt", "w")
+_quoted = 'open("data.txt", "w")'

@@ -4,3 +4,5 @@ ctx = {
     "a": 1,
     "b": line.split(",", 1)[0],
 }
+# first = line.split(",")[0]
+_quoted = 'first = line.split(",")[0]'

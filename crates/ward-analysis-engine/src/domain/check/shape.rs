@@ -570,9 +570,9 @@ mod tests {
     fn a_quoted_capture_meets_a_name_and_the_string_with_its_spelling() {
         let pair = |left: SyntaxNode, right: SyntaxNode| node("case", vec![left, right]);
         let text = || node("expression", vec![token("STRING_LITERAL", "\"a\"")]);
-        assert!(holds("(case $\"x $\"x)", &pair(name("a"), text())));
+        assert!(holds("(case $\"x $\"x)", &pair(token("NAME", "a"), text())));
         assert!(!holds("(case $\"x $\"x)", &pair(name("b"), text())));
-        assert!(!holds("(case $x $x)", &pair(name("a"), text())));
+        assert!(!holds("(case $x $x)", &pair(token("NAME", "a"), text())));
         let reference = node("expression", vec![token("LineStrRef", "$a")]);
         assert!(holds("(case $\"x $\"x)", &pair(name("a"), reference)));
     }
@@ -580,11 +580,11 @@ mod tests {
     #[test]
     fn a_capture_names_the_kind_it_binds_after_a_colon() {
         let pair = |left: SyntaxNode, right: SyntaxNode| node("case", vec![left, token("','", ","), right]);
-        let text = |value: &str| node("expression", vec![token("STRING", value)]);
-        assert!(holds("(case $\"x:NAME ',' $\"x:STRING)", &pair(name("a"), text("'a'"))));
-        assert!(holds("(case $\"x:NAME ',' $\"x:STRING)", &pair(name("a"), text("\"a\""))));
-        assert!(!holds("(case $\"x:NAME ',' $\"x:STRING)", &pair(name("a"), text("\"b\""))));
-        assert!(!holds("(case $x:NAME ',' $x:NAME)", &pair(name("a"), text("\"a\""))));
+        let text = |value: &str| token("STRING", value);
+        assert!(holds("(case $\"x:NAME ',' $\"x:STRING)", &pair(token("NAME", "a"), text("'a'"))));
+        assert!(holds("(case $\"x:NAME ',' $\"x:STRING)", &pair(token("NAME", "a"), text("\"a\""))));
+        assert!(!holds("(case $\"x:NAME ',' $\"x:STRING)", &pair(token("NAME", "a"), text("\"b\""))));
+        assert!(!holds("(case $x:NAME ',' $x:NAME)", &pair(token("NAME", "a"), text("\"a\""))));
     }
 
     #[test]

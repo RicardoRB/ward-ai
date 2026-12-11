@@ -24,7 +24,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '^(?:map|filter)\('
+shape = [
+  "(atom_expr #map|filter (trailer '(' ..) ..)",
+]
 message = "map and filter are discouraged; use a comprehension or a generator expression"
 '''
 
@@ -39,7 +41,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["funcdef"]
 inside = ["classdef"]
-text = '^def__(?!(?:abs|add|aenter|aexit|aiter|and|anext|await|bool|buffer|bytes|call|ceil|class_getitem|complex|contains|copy|deepcopy|del|delattr|delete|delitem|dir|divmod|enter|eq|exit|float|floor|floordiv|format|fspath|ge|get|getattr|getattribute|getitem|getnewargs|getnewargs_ex|getstate|gt|hash|iadd|iand|ifloordiv|ilshift|imatmul|imod|imul|index|init|init_subclass|instancecheck|int|invert|ior|ipow|irshift|isub|iter|itruediv|ixor|le|len|length_hint|lshift|lt|matmul|missing|mod|mul|ne|neg|new|next|or|pos|pow|post_init|prepare|radd|rand|rdivmod|release_buffer|replace|repr|reversed|rfloordiv|rlshift|rmatmul|rmod|rmul|ror|round|rpow|rrshift|rshift|rsub|rtruediv|rxor|set|set_name|setattr|setitem|setstate|sizeof|str|sub|subclasscheck|subclasshook|truediv|trunc|xor|reduce|reduce_ex)__\()\w+?__\('
+shape = [
+  "(funcdef 'def' NAME/^__(?!(?:abs|add|aenter|aexit|aiter|and|anext|await|bool|buffer|bytes|call|ceil|class_getitem|complex|contains|copy|deepcopy|del|delattr|delete|delitem|dir|divmod|enter|eq|exit|float|floor|floordiv|format|fspath|ge|get|getattr|getattribute|getitem|getnewargs|getnewargs_ex|getstate|gt|hash|iadd|iand|ifloordiv|ilshift|imatmul|imod|imul|index|init|init_subclass|instancecheck|int|invert|ior|ipow|irshift|isub|iter|itruediv|ixor|le|len|length_hint|lshift|lt|matmul|missing|mod|mul|ne|neg|new|next|or|pos|pow|post_init|prepare|radd|rand|rdivmod|release_buffer|replace|repr|reversed|rfloordiv|rlshift|rmatmul|rmod|rmul|ror|round|rpow|rrshift|rshift|rsub|rtruediv|rxor|set|set_name|setattr|setitem|setstate|sizeof|str|sub|subclasscheck|subclasshook|truediv|trunc|xor|reduce|reduce_ex)__$)\\w+?__$/ ..)",
+]
 message = "{value} is not a known special method name"
 '''
 
@@ -53,7 +57,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = '(?i)^float\(\s*[\x27\x22][+-]?(?:inf|infinity|nan)[\x27\x22]\s*\)'
+shape = [
+  "(atom_expr #float (trailer '(' STRING/(?i)^[\"'][+-]?(?:inf|infinity|nan)[\"']$/ ')'))",
+]
 message = "use math.inf or math.nan instead of converting a string with float"
 '''
 
@@ -67,7 +73,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["for_stmt", "comp_for"]
-text = '^for[\w,()*.]+in\[(?![^\]]*for\w+in)'
+shape = [
+  "(for_stmt 'for' _ 'in' (atom '[' (testlist_comp _ ',' ..) ']') ..)",
+  "(comp_for 'for' _ 'in' (atom '[' (testlist_comp _ ',' ..) ']') ..)",
+]
 message = "iterate over an in-place tuple instead of a list literal"
 '''
 
@@ -81,7 +90,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(?:collections\\.)?namedtuple\\(\\s*[\"'][^\"']*[\"']\\s*,\\s*[\\[(\"']"
+shape = [
+  "(atom_expr #namedtuple (trailer '(' (arglist STRING ',' (| (atom '[' ..) (atom '(' ..) STRING) ..) ')') ..)",
+  "(atom_expr #collections (trailer '.' #namedtuple) (trailer '(' (arglist STRING ',' (| (atom '[' ..) (atom '(' ..) STRING) ..) ')') ..)",
+]
 message = "use typing.NamedTuple instead of collections.namedtuple"
 '''
 
@@ -109,7 +121,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["while_stmt"]
-text = '^while(?:True|1):\s*if[^:]+:\s*break(?!\s*el(?:se|if)\b)'
+shape = [
+  "(while_stmt 'while' (| 'True' NUMBER/^1$/) ':' (block NEWLINE INDENT (if_stmt 'if' _ ':' (| (block NEWLINE INDENT (simple_stmts (break_stmt 'break') NEWLINE) DEDENT) (block (simple_stmts (break_stmt 'break') NEWLINE)))) ..))",
+]
 message = "move the condition of the first if into the while statement"
 '''
 
@@ -123,7 +137,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["if_stmt"]
-text = '^if[^:]+:\s*(\w+)=[^=;]+?\s*else:\s*\1=[^=;]+?\s*$'
+shape = [
+  "(if_stmt 'if' _ ':' (| (block NEWLINE INDENT (simple_stmts (expr_stmt $x@chain '=' _) NEWLINE) DEDENT) (block (simple_stmts (expr_stmt $x@chain '=' _) NEWLINE))) 'else' ':' (| (block NEWLINE INDENT (simple_stmts (expr_stmt $x@chain '=' _) NEWLINE) DEDENT) (block (simple_stmts (expr_stmt $x@chain '=' _) NEWLINE))))",
+]
 message = "use a conditional expression to assign the variable"
 '''
 

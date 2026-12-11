@@ -13,3 +13,5 @@ def store(password, salt):
 
 def checksum(data):
     return hashlib.sha256(data).hexdigest()
+# PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+_quoted = 'PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]'

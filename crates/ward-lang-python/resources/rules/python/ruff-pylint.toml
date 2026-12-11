@@ -10,7 +10,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["assert_stmt"]
-text = "^assert\\s*[rRbBuUfF]{0,2}(?:'[^']*'|\"[^\"]*\")\\s*(?:,.*)?$"
+shape = [
+  "(assert_stmt 'assert' STRING/^[rRbBuUfF]{0,2}(?:'[^']*'|\"[^\"]*\")$/ ..)",
+]
 message = "assert on a string literal is always true; assert a condition"
 '''
 
@@ -24,7 +26,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^open\\((?:[^,()]|\\([^()]*\\))*,\\s*(?:mode\\s*=\\s*)?['\"](?![rwax](?:[bt]\\+?|\\+[bt]?)?['\"])[^'\"]*['\"]"
+shape = [
+  "(atom_expr #open (trailer '(' (arglist _ ',' STRING/^[\"'](?![rwax](?:[bt]\\+?|\\+[bt]?)?[\"'])[^\"']*[\"']$/ ..) ..) ..)",
+  "(atom_expr #open (trailer '(' (arglist .. (argument #mode '=' STRING/^[\"'](?![rwax](?:[bt]\\+?|\\+[bt]?)?[\"'])[^\"']*[\"']$/) ..) ..) ..)",
+]
 message = "open() is called with a mode that Python does not accept"
 '''
 
@@ -38,7 +43,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["decorated"]
-text = "^@staticmethod\\s*(?:async\\s*)?def\\s*\\w+\\s*\\(\\s*(?:self|cls)\\b"
+shape = [
+  "(decorated (| (decorator '@' #staticmethod NEWLINE) (decorators .. (decorator '@' #staticmethod NEWLINE) ..)) (| (funcdef 'def' _ (parameters '(' (| (tfpdef #self|cls ..) (typedargslist (tfpdef #self|cls ..) ',' ..)) ..) ..) (async_funcdef 'async' (funcdef 'def' _ (parameters '(' (| (tfpdef #self|cls ..) (typedargslist (tfpdef #self|cls ..) ',' ..)) ..) ..))))",
+]
 message = "static method takes self or cls as its first argument"
 '''
 
@@ -67,7 +74,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
-text = "^([A-Za-z_][\\w.]*)\\s*(?:==|!=|<=|>=|<|>)\\s*\\1$"
+shape = [
+  "(comparison $a@chain (comp_op '=='|'!='|'<='|'>='|'<'|'>') $a@chain)",
+]
 message = "comparison of a value with itself"
 '''
 
@@ -108,7 +117,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(?:os\\.)?(?:getenv|environ\\.get)\\((?:[^,()]|\\([^()]*\\))*,\\s*(?:-?\\d|True\\b|False\\b|\\[|\\{|\\()"
+shape = [
+  "(atom_expr #getenv (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (expr '-' NUMBER) (atom '['|'{'|'(' ..)) ..) ..) ..)",
+  "(atom_expr #os (trailer '.' #getenv) (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (expr '-' NUMBER) (atom '['|'{'|'(' ..)) ..) ..) ..)",
+  "(atom_expr #environ (trailer '.' #get) (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (expr '-' NUMBER) (atom '['|'{'|'(' ..)) ..) ..) ..)",
+  "(atom_expr #os (trailer '.' #environ) (trailer '.' #get) (trailer '(' (arglist _ ',' (| NUMBER 'True' 'False' (expr '-' NUMBER) (atom '['|'{'|'(' ..)) ..) ..) ..)",
+]
 message = "environment variable default must be a string or None"
 '''
 
@@ -123,7 +137,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["comparison"]
-text = "(?:==|!=|<=|>=|<|>)\\s*(?:math\\.nan|np\\.nan|numpy\\.nan|float\\(\\s*['\"][+-]?nan['\"]\\s*\\))|(?:math\\.nan|np\\.nan|numpy\\.nan|float\\(\\s*['\"][+-]?nan['\"]\\s*\\))\\s*(?:==|!=|<=|>=|<|>)"
+shape = [
+  "(comparison .. (comp_op '=='|'!='|'<='|'>='|'<'|'>') (| (atom_expr #math|np|numpy (trailer '.' #nan)) (atom_expr #float (trailer '(' STRING/(?i)^[\"'][+-]?nan[\"']$/ ')'))) ..)",
+  "(comparison (| (atom_expr #math|np|numpy (trailer '.' #nan)) (atom_expr #float (trailer '(' STRING/(?i)^[\"'][+-]?nan[\"']$/ ')'))) (comp_op '=='|'!='|'<='|'>='|'<'|'>') ..)",
+]
 message = "comparison with NaN is always false; use math.isnan()"
 '''
 
@@ -137,7 +154,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^([A-Za-z_]\\w*)\\s*=\\s*classmethod\\(\\1\\)$"
+shape = [
+  "(expr_stmt $n@chain '=' (atom_expr #classmethod (trailer '(' $n@chain ')')))",
+]
 message = "use the @classmethod decorator instead of assigning classmethod()"
 '''
 
@@ -151,7 +170,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^([A-Za-z_]\\w*)\\s*=\\s*staticmethod\\(\\1\\)$"
+shape = [
+  "(expr_stmt $n@chain '=' (atom_expr #staticmethod (trailer '(' $n@chain ')')))",
+]
 message = "use the @staticmethod decorator instead of assigning staticmethod()"
 '''
 
@@ -165,7 +186,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["name"]
-text = "[^\\x00-\\x7F]"
+shape = [
+  "(name NAME/[^\\x00-\\x7F]/)",
+]
 message = "identifier uses a non-ASCII character"
 '''
 
@@ -179,7 +202,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["decorated"]
-text = "^@property\\s*(?:async\\s*)?def\\s*\\w+\\s*\\(\\s*\\w+\\s*,"
+shape = [
+  "(decorated (| (decorator '@' #property NEWLINE) (decorators .. (decorator '@' #property NEWLINE) ..)) (| (funcdef 'def' _ (parameters '(' (typedargslist _ ',' ..) ..) ..) (async_funcdef 'async' (funcdef 'def' _ (parameters '(' (typedargslist _ ',' ..) ..) ..))))",
+]
 message = "property getter takes parameters besides self"
 '''
 
@@ -193,7 +218,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expr_stmt"]
-text = "^(?:[A-Za-z_]\\w*\\s*,\\s*)*((?!_(?!\\w))[A-Za-z_]\\w*)\\s*,\\s*(?:[A-Za-z_]\\w*\\s*,\\s*)*\\1\\s*=(?!=)"
+shape = [
+  "(expr_stmt (testlist_star_expr .. $a@chain ',' .. $a@chain ..) '=' ..)",
+]
+not-shape = [
+  "(expr_stmt (testlist_star_expr .. #_ ..) ..)",
+]
 message = "name is assigned twice in one assignment"
 '''
 
@@ -219,7 +249,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^copy\\.copy\\(\\s*os\\.environ\\s*\\)"
+shape = [
+  "(atom_expr #copy (trailer '.' #copy) (trailer '(' (atom_expr #os (trailer '.' #environ)) ')'))",
+]
 message = "copy.copy(os.environ) makes a shallow copy; use os.environ.copy()"
 '''
 
@@ -233,7 +265,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "(?s)^subprocess\\.Popen\\(.*\\bpreexec_fn\\s*="
+shape = [
+  "(atom_expr #subprocess (trailer '.' #Popen) (trailer '(' (^ (argument #preexec_fn '=' _)) ..) ..)",
+]
 message = "preexec_fn is not safe with threads; avoid it in subprocess.Popen"
 '''
 
@@ -247,8 +281,14 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^super\\.\\w"
-not-scope-text = '(?<![\w.])super=(?!=)|(?<![\w.])for(?:\w+,)*super(?:,\w+)*in|(?<![\w.])as\w*super(?!\w)'
+shape = [
+  "(atom_expr #super (trailer '.' _) ..)",
+]
+not-scope-shape = [
+  "(^ (expr_stmt #super '=' ..))",
+  "(^ (dotted_as_name _ 'as' #super))",
+  "(^ (for_stmt 'for' (| #super (exprlist .. #super ..)) ..))",
+]
 message = "super is used without brackets; call super() to reach the parent"
 '''
 
@@ -262,7 +302,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(min|max)\\((?:[^()]*,\\s*)?\\1\\("
+shape = [
+  "(atom_expr #min (trailer '(' (| (atom_expr #min (trailer '(' ..) ..) (arglist .. (atom_expr #min (trailer '(' ..) ..) ..)) ..) ..)",
+  "(atom_expr #max (trailer '(' (| (atom_expr #max (trailer '(' ..) ..) (arglist .. (atom_expr #max (trailer '(' ..) ..) ..)) ..) ..)",
+]
 message = "nested min or max call can be a single call with all the values"
 '''
 
@@ -343,7 +386,14 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["for_stmt"]
-text = "(?s)^for\\s*([A-Za-z_]\\w*)\\s*,\\s*[A-Za-z_]\\w*\\s*in\\s*([A-Za-z_][\\w.]*)\\.items\\(\\)\\s*:.*(?<![\\w.])\\2\\[\\1\\](?!\\s*=(?!=))"
+shape = [
+  "(for_stmt 'for' (exprlist $k ',' _) 'in' (atom_expr $d (trailer '.' #items) (trailer '(' ')')) ':' (block .. (^ (atom_expr $d (trailer '[' $k ']'))) ..))",
+]
+not-shape = [
+  "(^ (expr_stmt (atom_expr _ (trailer '[' _ ']')) '=' ..))",
+  "(^ (expr_stmt (atom_expr _ (trailer '[' _ ']')) augassign ..))",
+  "(^ (del_stmt 'del' (atom_expr _ (trailer '[' _ ']'))))",
+]
 message = "dictionary is indexed with the key that items() already yields"
 '''
 
@@ -357,7 +407,14 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["for_stmt"]
-text = "(?s)^for\\s*([A-Za-z_]\\w*)\\s*,\\s*[A-Za-z_]\\w*\\s*in\\s*enumerate\\(\\s*([A-Za-z_][\\w.]*)\\s*\\)\\s*:.*(?<![\\w.])\\2\\[\\1\\](?!\\s*=(?!=))"
+shape = [
+  "(for_stmt 'for' (exprlist $k ',' _) 'in' (atom_expr #enumerate (trailer '(' $d ')')) ':' (block .. (^ (atom_expr $d (trailer '[' $k ']'))) ..))",
+]
+not-shape = [
+  "(^ (expr_stmt (atom_expr _ (trailer '[' _ ']')) '=' ..))",
+  "(^ (expr_stmt (atom_expr _ (trailer '[' _ ']')) augassign ..))",
+  "(^ (del_stmt 'del' (atom_expr _ (trailer '[' _ ']'))))",
+]
 message = "list is indexed with the index that enumerate() already yields"
 '''
 
@@ -371,7 +428,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^\\(\\s*lambda[^)]*\\)\\s*\\("
+shape = [
+  "(atom_expr (atom '(' (lambdef ..) ')') (trailer '(' ..) ..)",
+]
 message = "lambda is called directly; use its body instead"
 '''
 
@@ -397,7 +456,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["dotted_as_name"]
-text = "^([A-Za-z_]\\w*)as\\1$"
+shape = [
+  "(dotted_as_name $n 'as' $n)",
+]
 message = "import alias repeats the imported name"
 '''
 
@@ -411,7 +472,17 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
-text = "^(?:(?:io\\.)?open\\(|(?:pathlib\\.)?Path\\((?:[^()]|\\([^()]*\\))*\\)\\.(?:read_text|write_text|open)\\()(?![^)]*encoding\\s*=)(?![^)]*['\"][rwax]?\\+?b)(?![^)]*,\\s*(?!mode\\s*=)[A-Za-z_])"
+shape = [
+  "(atom_expr #open (trailer '(' ..) ..)",
+  "(atom_expr #io (trailer '.' #open) (trailer '(' ..) ..)",
+  "(atom_expr #Path (trailer '(' ..) (trailer '.' #read_text|write_text|open) (trailer '(' ..) ..)",
+  "(atom_expr #pathlib (trailer '.' #Path) (trailer '(' ..) (trailer '.' #read_text|write_text|open) (trailer '(' ..) ..)",
+]
+not-shape = [
+  "(^ (argument #encoding '=' _))",
+  "(^ STRING/^[\"'][rwax]?\\+?b/)",
+  "(^ (arglist .. ',' (| NAME (argument !#mode '=' _)) ..))",
+]
 message = "text file is opened without an explicit encoding"
 '''
 
@@ -425,7 +496,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["with_stmt"]
-text = "^with(?:threading\\.)?(?:Lock|RLock|Condition|Semaphore|BoundedSemaphore)\\(\\)"
+shape = [
+  "(with_stmt 'with' (| (| (atom_expr #Lock|RLock|Condition|Semaphore|BoundedSemaphore (trailer '(' ')')) (atom_expr #threading (trailer '.' #Lock|RLock|Condition|Semaphore|BoundedSemaphore) (trailer '(' ')'))) (with_item (| (atom_expr #Lock|RLock|Condition|Semaphore|BoundedSemaphore (trailer '(' ')')) (atom_expr #threading (trailer '.' #Lock|RLock|Condition|Semaphore|BoundedSemaphore) (trailer '(' ')'))) ..)) ..)",
+]
 message = "lock is created in a with statement and never shared; create it once and keep a reference"
 '''
 
@@ -439,7 +512,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classdef"]
-text = "^class[A-Za-z_]\\w*\\(\\s*object\\s*\\)\\s*:"
+shape = [
+  "(classdef 'class' _ '(' #object ')' ':' ..)",
+]
 message = "class inherits from object, which is implied in Python 3"
 '''
 
