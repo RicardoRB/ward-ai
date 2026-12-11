@@ -542,3 +542,15 @@ body = '''
 check = "inline-format-string"
 message = "the format string {value} is used by one call only; write it in that call so the arguments can be read against it"
 '''
+
+[[rules]]
+id = "ward:java/finally"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "finally-jump"
+message = "this {value} leaves the finally block and discards the exception or result of the try; let the block finish normally"
+'''

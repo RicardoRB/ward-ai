@@ -312,3 +312,35 @@ pub fn inline_format_string() -> FindBoxed {
         hits
     })
 }
+
+// ---- a break or continue that leaves a finally block ----
+
+fn jumps_out(node: &SyntaxNode, loops: bool, switches: bool, hits: &mut Vec<Hit>) {
+    for child in &node.children {
+        if is_type(&child.kind) || matches!(child.kind.as_str(), "classCreatorRest" | "lambdaExpression") {
+            continue;
+        }
+        let first = child.children.first().map_or("", |c| c.kind.as_str());
+        let unlabeled = child.children.len() == 2;
+        if child.kind == "statement" && unlabeled {
+            let jump = (first == "'break'" && !loops && !switches) || (first == "'continue'" && !loops);
+            if jump {
+                hits.push(Hit::with(child.span, first.trim_matches('\'')));
+            }
+        }
+        let in_loop = child.kind == "statement" && matches!(first, "'for'" | "'while'" | "'do'");
+        let in_switch = child.kind == "statement" && first == "'switch'" || child.kind == "switchExpression";
+        jumps_out(child, loops || in_loop, switches || in_switch, hits);
+    }
+}
+
+/// An unlabeled `break` or `continue` in a `finally` block whose loop or switch lies outside it.
+pub fn finally_jump() -> FindBoxed {
+    Box::new(|root, _| {
+        let mut hits = Vec::new();
+        for visit in visits(root, &|k| k == "finallyBlock") {
+            jumps_out(visit.node, false, false, &mut hits);
+        }
+        hits
+    })
+}

@@ -832,6 +832,12 @@ category = "correctness"
 errorprone = ["Finalize"]
 
 [[rule]]
+name = "finally"
+presets = ["strict"]
+category = "correctness"
+errorprone = ["Finally"]
+
+[[rule]]
 name = "float-cast"
 presets = ["strict"]
 category = "correctness"

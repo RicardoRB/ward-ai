@@ -11519,6 +11519,25 @@
         }
       }
     },
+    "ward:java/finally": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:java/fl-floats-as-loop-counters": {
       "type": "object",
       "additionalProperties": false,
@@ -88080,6 +88099,7 @@
               "java.finalize-only-calls-super-finalize",
               "java.finalize-overloaded",
               "java.finalize-should-be-protected",
+              "java.finally",
               "java.fl-floats-as-loop-counters",
               "java.fl-math-using-float-precision",
               "java.float-cast",
@@ -92505,6 +92525,7 @@
               "java.finalize-only-calls-super-finalize",
               "java.finalize-overloaded",
               "java.finalize-should-be-protected",
+              "java.finally",
               "java.fl-floats-as-loop-counters",
               "java.fl-math-using-float-precision",
               "java.float-cast",
@@ -98100,6 +98121,9 @@
             },
             "finalize-should-be-protected": {
               "$ref": "#/$defs/ward:java~1finalize-should-be-protected"
+            },
+            "finally": {
+              "$ref": "#/$defs/ward:java~1finally"
             },
             "fl-floats-as-loop-counters": {
               "$ref": "#/$defs/ward:java~1fl-floats-as-loop-counters"

@@ -158,6 +158,7 @@ extends-auto-value = "implemented"
 field-can-be-local = { status = "planned", issue = "#319" }
 field-missing-nullable = { status = "planned", issue = "#319" }
 finalize = "implemented"
+finally = "implemented"
 float-cast = "implemented"
 floating-point-assertion-within-epsilon = { status = "planned", issue = "#319" }
 floating-point-literal-precision = "implemented"

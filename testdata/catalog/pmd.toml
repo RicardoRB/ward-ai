@@ -858,7 +858,6 @@ pmd = ["ReturnEmptyCollectionRatherThanNull"]
 [[rule]]
 name = "return-from-finally-block"
 pmd = ["ReturnFromFinallyBlock"]
-errorprone = ["Finally"]
 
 [[rule]]
 name = "short-class-name"
