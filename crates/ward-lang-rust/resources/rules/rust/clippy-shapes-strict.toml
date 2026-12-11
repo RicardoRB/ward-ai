@@ -1,0 +1,73 @@
+# Rust rules for code shapes that only the strict preset selects: Clippy's pedantic, nursery and restriction groups.
+# The tree text is read with its tokens separated by one space.
+
+[[rules]]
+id = "ward:rust/empty-enum-variants-with-brackets"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enumItem"]
+text = '^\w+(?:\{\}|\(\))$'
+message = "a variant without fields needs no brackets"
+'''
+
+[[rules]]
+id = "ward:rust/manual-ok-or"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+spaced-text = '^match (?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])+? \{ Some \( (\w+) \) => Ok \( \1 \) , None => Err \( (?:-? ?[0-9][\w.]*|[A-Za-z_]\w*(?: :: [A-Za-z_]\w*)*|"[^"]*") \)(?: ,)? \}$'
+message = "the match turns an Option into a Result; call ok_or"
+'''
+
+[[rules]]
+id = "ward:rust/match-wild-err-arm"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchArms"]
+spaced-text = '(?:^|[,}] )Err \( _ \) => (?:\{ )?(?:panic|unreachable|todo|unimplemented) !'
+message = "the arm throws the error away and panics; match the error and say what went wrong, or use expect"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-else"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+spaced-text = '^if (?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])+? \{ (?:(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])*? ; )?(?:return|break|continue)\b(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^;{}"])* ; \} else \{ (?!.*\b(?:return|break|continue)\b(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^;{}"])* ; \}$).*[;}] \}$'
+not-parent-path = "ifExpression"
+message = "the if block always leaves, so the else is not needed; move its body after the if"
+'''
+
+[[rules]]
+id = "ward:rust/string-lit-as-bytes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '^"(?:(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^"\\\x80-\x{10FFFF}"])|\\[nrt0\\"\x27])*"\.as_bytes\(\)$'
+message = "write a byte string literal instead of converting a string literal"
+'''

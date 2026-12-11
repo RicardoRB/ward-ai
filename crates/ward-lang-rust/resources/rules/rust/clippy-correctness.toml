@@ -1,0 +1,100 @@
+# Rust rules for code that is almost certainly wrong, decided by the shape of the syntax tree alone. A rule only
+# reports a shape that has no sensible reading; where a type could change the answer, the shape is left out.
+
+[[rules]]
+id = "ward:rust/almost-swapped"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statements"]
+spaced-text = '^(?:(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])|\{(?:(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])++|\{(?:(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])++|\{(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])*+\})*+\})*+\})*?(?:^|(?<=[;}] ))([A-Za-z_]\w*(?: \. [A-Za-z_]\w*)*) = (?!\1 ;)([A-Za-z_]\w*(?: \. [A-Za-z_]\w*)*) ; \2 = \1 ;'
+message = "the second assignment copies the value back, so nothing is swapped; use std::mem::swap or a temporary"
+'''
+
+[[rules]]
+id = "ward:rust/ifs-same-cond"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+spaced-text = '^if (?!let )((?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}()"])+?) \{(?:(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])++|\{(?:(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])++|\{(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])*+\})*+\})*+\}(?: else if (?!\1 \{)(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}()"])+? \{(?:(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])++|\{(?:(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])++|\{(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^{}"])*+\})*+\})*+\})*+ else if \1 \{'
+message = "an earlier branch of this if chain tests the same condition, so this branch never runs"
+'''
+
+[[rules]]
+id = "ward:rust/invisible-characters"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["STRING_LITERAL"]
+text = '[\x{200B}\x{00AD}\x{2060}]'
+message = "the literal holds a character that cannot be seen; write it as an escape"
+'''
+
+[[rules]]
+id = "ward:rust/iterator-step-by-zero"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '\.step_by\(0(?:usize)?\)$'
+message = "step_by(0) panics at run time; the step must be at least one"
+'''
+
+[[rules]]
+id = "ward:rust/mistyped-literal-suffixes"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["INTEGER_LITERAL", "FLOAT_LITERAL"]
+text = '^(?:[0-9]+_(?:8|16|32|64|128)|[0-9]+\.[0-9]+_(?:32|64)|[0-9]+(?:\.[0-9]+)?[eE][+-]?[0-9]+_(?:32|64))$'
+message = "the digits after the underscore look like a type suffix with its letter missing; write i32, u64 or f32 in full"
+'''
+
+[[rules]]
+id = "ward:rust/never-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["infiniteLoopExpression", "predicateLoopExpression", "iteratorLoopExpression"]
+spaced-text = '^(?!.*\bcontinue\b)(?:\x27\w+ : )?(?:loop|while|for)\b.*[;{}] (?:break|return)\b(?:"[^"]*+"|\x27[^\x27\\]\x27|\x27\\.\x27|[^;{}"])* ; \}$'
+message = "the loop body always ends in break or return, so the loop runs at most once"
+'''
+
+[[rules]]
+id = "ward:rust/nonsensical-open-options"
+language = "rust"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+text = '^(?:(?:std::)?fs::)?OpenOptions::new\(\)(?:(?=.*\.append\(true\))(?=.*\.truncate\(true\))|(?!.*\.(?:write|append)\(true\))(?=.*\.create(?:_new)?\(true\))).*\.open\(.*\)$'
+message = "these open options cannot work together: truncate needs write access without append, and create needs write or append"
+'''
