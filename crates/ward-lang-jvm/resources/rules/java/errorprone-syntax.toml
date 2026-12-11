@@ -551,6 +551,6 @@ severity = "error"
 category = "correctness"
 presets = ["strict"]
 body = '''
-check = "finally-jump"
+check = "finally-break-continue"
 message = "this {value} leaves the finally block and discards the exception or result of the try; let the block finish normally"
 '''
