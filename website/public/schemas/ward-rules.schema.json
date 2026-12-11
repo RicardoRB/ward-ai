@@ -42017,6 +42017,25 @@
         }
       }
     },
+    "ward:python/assert": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/assert-false": {
       "type": "object",
       "additionalProperties": false,
@@ -42436,6 +42455,25 @@
       }
     },
     "ward:python/bad-exception-cause": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/bad-file-permissions": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -43074,6 +43112,25 @@
         }
       }
     },
+    "ward:python/byte-string-usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/cached-instance-method": {
       "type": "object",
       "additionalProperties": false,
@@ -43427,6 +43484,25 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:python/compare-to-empty-string": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -44042,7 +44118,64 @@
         }
       }
     },
+    "ward:python/datetime-min-max": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/datetime-timezone-utc": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/debugger": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/decimal-from-float-literal": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -44099,6 +44232,101 @@
         }
       }
     },
+    "ward:python/default-factory-kwarg": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/del-attr-with-constant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/delete-full-slice": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/deprecated-c-element-tree": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/deprecated-mock-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/dict-get-with-none-default": {
       "type": "object",
       "additionalProperties": false,
@@ -44119,6 +44347,25 @@
       }
     },
     "ward:python/dict-iter-missing-items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/direct-logger-instantiation": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -44176,6 +44423,25 @@
       }
     },
     "ward:python/dot-format-in-exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/dunder-function-name": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -44749,6 +45015,25 @@
       }
     },
     "ward:python/flask-insecure-config": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/format-literals": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -45823,6 +46108,25 @@
         }
       }
     },
+    "ward:python/invalid-get-logger-argument": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/invalid-getnewargs-ex-returned": {
       "type": "object",
       "additionalProperties": false,
@@ -46260,6 +46564,25 @@
         }
       }
     },
+    "ward:python/iteration-over-set": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/jump-statement-in-finally": {
       "type": "object",
       "additionalProperties": false,
@@ -46412,6 +46735,25 @@
         }
       }
     },
+    "ward:python/logging-exc-info": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/logging-f-string": {
       "type": "object",
       "additionalProperties": false,
@@ -46451,6 +46793,44 @@
       }
     },
     "ward:python/logging-percent-format": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/logging-redundant-exc-info": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/logging-string-concat": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -47127,6 +47507,25 @@
         }
       }
     },
+    "ward:python/multiple-starts-ends-with": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/mutable-argument-default": {
       "type": "object",
       "additionalProperties": false,
@@ -47242,6 +47641,25 @@
       }
     },
     "ward:python/nan-comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/native-literals": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -47678,6 +48096,25 @@
         }
       }
     },
+    "ward:python/non-unique-enums": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/none-comparison": {
       "type": "object",
       "additionalProperties": false,
@@ -47887,7 +48324,45 @@
         }
       }
     },
+    "ward:python/open-alias": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/os-chmod": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/os-error-alias": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -49532,6 +50007,25 @@
         }
       }
     },
+    "ward:python/readlines-in-for": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/redeclared-assigned-name": {
       "type": "object",
       "additionalProperties": false,
@@ -49647,6 +50141,25 @@
       }
     },
     "ward:python/redundant-log-base": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/redundant-open-modes": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -49798,6 +50311,44 @@
         }
       }
     },
+    "ward:python/replace-stdout-stderr": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/replace-universal-newlines": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/request-without-timeout": {
       "type": "object",
       "additionalProperties": false,
@@ -49856,6 +50407,25 @@
       }
     },
     "ward:python/reuse-of-groupby-generator": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/root-logger-call": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -50103,6 +50673,25 @@
       }
     },
     "ward:python/simplify-boolean-return": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/single-item-membership-test": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -50857,7 +51446,45 @@
         }
       }
     },
+    "ward:python/suspicious-ftplib-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/suspicious-insecure-hash-usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/suspicious-mark-safe-usage": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -50895,6 +51522,25 @@
         }
       }
     },
+    "ward:python/suspicious-mktemp-usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/suspicious-non-cryptographic-random-usage": {
       "type": "object",
       "additionalProperties": false,
@@ -50914,7 +51560,216 @@
         }
       }
     },
+    "ward:python/suspicious-pickle-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:python/suspicious-pickle-usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/suspicious-pycrypto-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/suspicious-pyghmi-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/suspicious-subprocess-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/suspicious-telnet-usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/suspicious-telnetlib-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/suspicious-xml-etree-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/suspicious-xml-expat-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/suspicious-xml-minidom-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/suspicious-xml-pulldom-import": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:python/suspicious-xml-sax-import": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -80098,6 +80953,7 @@
               "python.arguments-differ",
               "python.arguments-out-of-order",
               "python.arguments-renamed",
+              "python.assert",
               "python.assert-false",
               "python.assert-on-string-literal",
               "python.assert-raises-exception",
@@ -80121,6 +80977,7 @@
               "python.bad-dunder-name",
               "python.bad-except-order",
               "python.bad-exception-cause",
+              "python.bad-file-permissions",
               "python.bad-format-string-key",
               "python.bad-mcs-classmethod-argument",
               "python.bad-mcs-method-argument",
@@ -80153,6 +81010,7 @@
               "python.builtin-argument-shadowing",
               "python.builtin-open",
               "python.builtin-variable-shadowing",
+              "python.byte-string-usage",
               "python.cached-instance-method",
               "python.call-date-fromtimestamp",
               "python.call-date-today",
@@ -80171,6 +81029,7 @@
               "python.collapsible-if",
               "python.collection-literal-concatenation",
               "python.command-injection",
+              "python.compare-to-empty-string",
               "python.comparison-of-constant",
               "python.comparison-of-constants",
               "python.comparison-with-callable",
@@ -80203,14 +81062,24 @@
               "python.continue-outside-loop",
               "python.create-subprocess-in-async-function",
               "python.cyclic-import",
+              "python.datetime-min-max",
+              "python.datetime-timezone-utc",
               "python.debugger",
+              "python.decimal-from-float-literal",
               "python.declare-non-slot",
               "python.default-except-not-last",
+              "python.default-factory-kwarg",
+              "python.del-attr-with-constant",
+              "python.delete-full-slice",
+              "python.deprecated-c-element-tree",
+              "python.deprecated-mock-import",
               "python.dict-get-with-none-default",
               "python.dict-iter-missing-items",
+              "python.direct-logger-instantiation",
               "python.disallowed-name",
               "python.django-insecure-settings",
               "python.dot-format-in-exception",
+              "python.dunder-function-name",
               "python.duplicate-argument-name",
               "python.duplicate-bases",
               "python.duplicate-class-field-definition",
@@ -80240,6 +81109,7 @@
               "python.file-length",
               "python.flask-debug-true",
               "python.flask-insecure-config",
+              "python.format-literals",
               "python.format-string-without-interpolation",
               "python.forward-annotation-syntax-error",
               "python.fromisoformat-replace-z",
@@ -80295,6 +81165,7 @@
               "python.invalid-first-argument-name-for-method",
               "python.invalid-format-index",
               "python.invalid-format-returned",
+              "python.invalid-get-logger-argument",
               "python.invalid-getnewargs-ex-returned",
               "python.invalid-getnewargs-returned",
               "python.invalid-hash-returned",
@@ -80318,6 +81189,7 @@
               "python.is-literal",
               "python.isinstance-second-argument-not-valid-type",
               "python.isinstance-type-none",
+              "python.iteration-over-set",
               "python.jump-statement-in-finally",
               "python.keyword-arg-before-vararg",
               "python.kwarg-superseded-by-positional-arg",
@@ -80326,9 +81198,12 @@
               "python.late-future-import",
               "python.line-length",
               "python.local-variable-name",
+              "python.logging-exc-info",
               "python.logging-f-string",
               "python.logging-format-truncated",
               "python.logging-percent-format",
+              "python.logging-redundant-exc-info",
+              "python.logging-string-concat",
               "python.logging-string-format",
               "python.logging-too-few-args",
               "python.logging-too-many-args",
@@ -80363,6 +81238,7 @@
               "python.multiple-class-sub-patterns",
               "python.multiple-imports-on-one-line",
               "python.multiple-starred-expressions",
+              "python.multiple-starts-ends-with",
               "python.mutable-argument-default",
               "python.mutable-contextvar-default",
               "python.mutable-dataclass-default",
@@ -80370,6 +81246,7 @@
               "python.named-expr-without-context",
               "python.naming",
               "python.nan-comparison",
+              "python.native-literals",
               "python.nested-for-depth",
               "python.nested-if-depth",
               "python.nested-min-max",
@@ -80392,6 +81269,7 @@
               "python.non-iterator-returned",
               "python.non-parent-init-called",
               "python.non-str-assignment-to-dunder-name",
+              "python.non-unique-enums",
               "python.none-comparison",
               "python.nonlocal-without-binding",
               "python.not-a-mapping",
@@ -80403,7 +81281,9 @@
               "python.not-is-test",
               "python.numerical-prefixes-infixes-suffixes-character-case",
               "python.one-statement-per-line",
+              "python.open-alias",
               "python.os-chmod",
+              "python.os-error-alias",
               "python.os-getcwd",
               "python.os-listdir",
               "python.os-makedirs",
@@ -80489,6 +81369,7 @@
               "python.raising-non-exception",
               "python.raw-string-in-exception",
               "python.re-sub-positional-args",
+              "python.readlines-in-for",
               "python.redeclared-assigned-name",
               "python.redefined-argument-from-local",
               "python.redefined-builtin",
@@ -80496,6 +81377,7 @@
               "python.redefined-while-unused",
               "python.redundant-keyword-arg",
               "python.redundant-log-base",
+              "python.redundant-open-modes",
               "python.redundant-tuple-in-exception-handler",
               "python.redundant-u-string-prefix",
               "python.redundant-unittest-assert",
@@ -80503,10 +81385,13 @@
               "python.regexp-singleline",
               "python.reimported",
               "python.repeated-keyword",
+              "python.replace-stdout-stderr",
+              "python.replace-universal-newlines",
               "python.request-without-timeout",
               "python.return-in-init",
               "python.return-outside-function",
               "python.reuse-of-groupby-generator",
+              "python.root-logger-call",
               "python.run-process-in-async-function",
               "python.self-assigning-variable",
               "python.self-cls-assignment",
@@ -80520,6 +81405,7 @@
               "python.simplifiable-if-expression",
               "python.simplify-boolean-expression",
               "python.simplify-boolean-return",
+              "python.single-item-membership-test",
               "python.single-line-implicit-string-concatenation",
               "python.single-string-used-for-slots",
               "python.singledispatch-method",
@@ -80558,10 +81444,24 @@
               "python.superfluous-else-return",
               "python.suppressible-exception",
               "python.suspicious-eval-usage",
+              "python.suspicious-ftplib-import",
               "python.suspicious-insecure-hash-usage",
+              "python.suspicious-mark-safe-usage",
               "python.suspicious-marshal-usage",
+              "python.suspicious-mktemp-usage",
               "python.suspicious-non-cryptographic-random-usage",
+              "python.suspicious-pickle-import",
               "python.suspicious-pickle-usage",
+              "python.suspicious-pycrypto-import",
+              "python.suspicious-pyghmi-import",
+              "python.suspicious-subprocess-import",
+              "python.suspicious-telnet-usage",
+              "python.suspicious-telnetlib-import",
+              "python.suspicious-xml-etree-import",
+              "python.suspicious-xml-expat-import",
+              "python.suspicious-xml-minidom-import",
+              "python.suspicious-xml-pulldom-import",
+              "python.suspicious-xml-sax-import",
               "python.sys-exit-alias",
               "python.sys-version-cmp-str10",
               "python.sys-version-cmp-str3",
@@ -84026,6 +84926,7 @@
               "python.arguments-differ",
               "python.arguments-out-of-order",
               "python.arguments-renamed",
+              "python.assert",
               "python.assert-false",
               "python.assert-on-string-literal",
               "python.assert-raises-exception",
@@ -84049,6 +84950,7 @@
               "python.bad-dunder-name",
               "python.bad-except-order",
               "python.bad-exception-cause",
+              "python.bad-file-permissions",
               "python.bad-format-string-key",
               "python.bad-mcs-classmethod-argument",
               "python.bad-mcs-method-argument",
@@ -84081,6 +84983,7 @@
               "python.builtin-argument-shadowing",
               "python.builtin-open",
               "python.builtin-variable-shadowing",
+              "python.byte-string-usage",
               "python.cached-instance-method",
               "python.call-date-fromtimestamp",
               "python.call-date-today",
@@ -84099,6 +85002,7 @@
               "python.collapsible-if",
               "python.collection-literal-concatenation",
               "python.command-injection",
+              "python.compare-to-empty-string",
               "python.comparison-of-constant",
               "python.comparison-of-constants",
               "python.comparison-with-callable",
@@ -84131,14 +85035,24 @@
               "python.continue-outside-loop",
               "python.create-subprocess-in-async-function",
               "python.cyclic-import",
+              "python.datetime-min-max",
+              "python.datetime-timezone-utc",
               "python.debugger",
+              "python.decimal-from-float-literal",
               "python.declare-non-slot",
               "python.default-except-not-last",
+              "python.default-factory-kwarg",
+              "python.del-attr-with-constant",
+              "python.delete-full-slice",
+              "python.deprecated-c-element-tree",
+              "python.deprecated-mock-import",
               "python.dict-get-with-none-default",
               "python.dict-iter-missing-items",
+              "python.direct-logger-instantiation",
               "python.disallowed-name",
               "python.django-insecure-settings",
               "python.dot-format-in-exception",
+              "python.dunder-function-name",
               "python.duplicate-argument-name",
               "python.duplicate-bases",
               "python.duplicate-class-field-definition",
@@ -84168,6 +85082,7 @@
               "python.file-length",
               "python.flask-debug-true",
               "python.flask-insecure-config",
+              "python.format-literals",
               "python.format-string-without-interpolation",
               "python.forward-annotation-syntax-error",
               "python.fromisoformat-replace-z",
@@ -84223,6 +85138,7 @@
               "python.invalid-first-argument-name-for-method",
               "python.invalid-format-index",
               "python.invalid-format-returned",
+              "python.invalid-get-logger-argument",
               "python.invalid-getnewargs-ex-returned",
               "python.invalid-getnewargs-returned",
               "python.invalid-hash-returned",
@@ -84246,6 +85162,7 @@
               "python.is-literal",
               "python.isinstance-second-argument-not-valid-type",
               "python.isinstance-type-none",
+              "python.iteration-over-set",
               "python.jump-statement-in-finally",
               "python.keyword-arg-before-vararg",
               "python.kwarg-superseded-by-positional-arg",
@@ -84254,9 +85171,12 @@
               "python.late-future-import",
               "python.line-length",
               "python.local-variable-name",
+              "python.logging-exc-info",
               "python.logging-f-string",
               "python.logging-format-truncated",
               "python.logging-percent-format",
+              "python.logging-redundant-exc-info",
+              "python.logging-string-concat",
               "python.logging-string-format",
               "python.logging-too-few-args",
               "python.logging-too-many-args",
@@ -84291,6 +85211,7 @@
               "python.multiple-class-sub-patterns",
               "python.multiple-imports-on-one-line",
               "python.multiple-starred-expressions",
+              "python.multiple-starts-ends-with",
               "python.mutable-argument-default",
               "python.mutable-contextvar-default",
               "python.mutable-dataclass-default",
@@ -84298,6 +85219,7 @@
               "python.named-expr-without-context",
               "python.naming",
               "python.nan-comparison",
+              "python.native-literals",
               "python.nested-for-depth",
               "python.nested-if-depth",
               "python.nested-min-max",
@@ -84320,6 +85242,7 @@
               "python.non-iterator-returned",
               "python.non-parent-init-called",
               "python.non-str-assignment-to-dunder-name",
+              "python.non-unique-enums",
               "python.none-comparison",
               "python.nonlocal-without-binding",
               "python.not-a-mapping",
@@ -84331,7 +85254,9 @@
               "python.not-is-test",
               "python.numerical-prefixes-infixes-suffixes-character-case",
               "python.one-statement-per-line",
+              "python.open-alias",
               "python.os-chmod",
+              "python.os-error-alias",
               "python.os-getcwd",
               "python.os-listdir",
               "python.os-makedirs",
@@ -84417,6 +85342,7 @@
               "python.raising-non-exception",
               "python.raw-string-in-exception",
               "python.re-sub-positional-args",
+              "python.readlines-in-for",
               "python.redeclared-assigned-name",
               "python.redefined-argument-from-local",
               "python.redefined-builtin",
@@ -84424,6 +85350,7 @@
               "python.redefined-while-unused",
               "python.redundant-keyword-arg",
               "python.redundant-log-base",
+              "python.redundant-open-modes",
               "python.redundant-tuple-in-exception-handler",
               "python.redundant-u-string-prefix",
               "python.redundant-unittest-assert",
@@ -84431,10 +85358,13 @@
               "python.regexp-singleline",
               "python.reimported",
               "python.repeated-keyword",
+              "python.replace-stdout-stderr",
+              "python.replace-universal-newlines",
               "python.request-without-timeout",
               "python.return-in-init",
               "python.return-outside-function",
               "python.reuse-of-groupby-generator",
+              "python.root-logger-call",
               "python.run-process-in-async-function",
               "python.self-assigning-variable",
               "python.self-cls-assignment",
@@ -84448,6 +85378,7 @@
               "python.simplifiable-if-expression",
               "python.simplify-boolean-expression",
               "python.simplify-boolean-return",
+              "python.single-item-membership-test",
               "python.single-line-implicit-string-concatenation",
               "python.single-string-used-for-slots",
               "python.singledispatch-method",
@@ -84486,10 +85417,24 @@
               "python.superfluous-else-return",
               "python.suppressible-exception",
               "python.suspicious-eval-usage",
+              "python.suspicious-ftplib-import",
               "python.suspicious-insecure-hash-usage",
+              "python.suspicious-mark-safe-usage",
               "python.suspicious-marshal-usage",
+              "python.suspicious-mktemp-usage",
               "python.suspicious-non-cryptographic-random-usage",
+              "python.suspicious-pickle-import",
               "python.suspicious-pickle-usage",
+              "python.suspicious-pycrypto-import",
+              "python.suspicious-pyghmi-import",
+              "python.suspicious-subprocess-import",
+              "python.suspicious-telnet-usage",
+              "python.suspicious-telnetlib-import",
+              "python.suspicious-xml-etree-import",
+              "python.suspicious-xml-expat-import",
+              "python.suspicious-xml-minidom-import",
+              "python.suspicious-xml-pulldom-import",
+              "python.suspicious-xml-sax-import",
               "python.sys-exit-alias",
               "python.sys-version-cmp-str10",
               "python.sys-version-cmp-str3",
@@ -92219,6 +93164,9 @@
             "arguments-renamed": {
               "$ref": "#/$defs/ward:python~1arguments-renamed"
             },
+            "assert": {
+              "$ref": "#/$defs/ward:python~1assert"
+            },
             "assert-false": {
               "$ref": "#/$defs/ward:python~1assert-false"
             },
@@ -92287,6 +93235,9 @@
             },
             "bad-exception-cause": {
               "$ref": "#/$defs/ward:python~1bad-exception-cause"
+            },
+            "bad-file-permissions": {
+              "$ref": "#/$defs/ward:python~1bad-file-permissions"
             },
             "bad-format-string-key": {
               "$ref": "#/$defs/ward:python~1bad-format-string-key"
@@ -92384,6 +93335,9 @@
             "builtin-variable-shadowing": {
               "$ref": "#/$defs/ward:python~1builtin-variable-shadowing"
             },
+            "byte-string-usage": {
+              "$ref": "#/$defs/ward:python~1byte-string-usage"
+            },
             "cached-instance-method": {
               "$ref": "#/$defs/ward:python~1cached-instance-method"
             },
@@ -92437,6 +93391,9 @@
             },
             "command-injection": {
               "$ref": "#/$defs/ward:python~1command-injection"
+            },
+            "compare-to-empty-string": {
+              "$ref": "#/$defs/ward:python~1compare-to-empty-string"
             },
             "comparison-of-constant": {
               "$ref": "#/$defs/ward:python~1comparison-of-constant"
@@ -92534,8 +93491,17 @@
             "cyclic-import": {
               "$ref": "#/$defs/ward:python~1cyclic-import"
             },
+            "datetime-min-max": {
+              "$ref": "#/$defs/ward:python~1datetime-min-max"
+            },
+            "datetime-timezone-utc": {
+              "$ref": "#/$defs/ward:python~1datetime-timezone-utc"
+            },
             "debugger": {
               "$ref": "#/$defs/ward:python~1debugger"
+            },
+            "decimal-from-float-literal": {
+              "$ref": "#/$defs/ward:python~1decimal-from-float-literal"
             },
             "declare-non-slot": {
               "$ref": "#/$defs/ward:python~1declare-non-slot"
@@ -92543,11 +93509,29 @@
             "default-except-not-last": {
               "$ref": "#/$defs/ward:python~1default-except-not-last"
             },
+            "default-factory-kwarg": {
+              "$ref": "#/$defs/ward:python~1default-factory-kwarg"
+            },
+            "del-attr-with-constant": {
+              "$ref": "#/$defs/ward:python~1del-attr-with-constant"
+            },
+            "delete-full-slice": {
+              "$ref": "#/$defs/ward:python~1delete-full-slice"
+            },
+            "deprecated-c-element-tree": {
+              "$ref": "#/$defs/ward:python~1deprecated-c-element-tree"
+            },
+            "deprecated-mock-import": {
+              "$ref": "#/$defs/ward:python~1deprecated-mock-import"
+            },
             "dict-get-with-none-default": {
               "$ref": "#/$defs/ward:python~1dict-get-with-none-default"
             },
             "dict-iter-missing-items": {
               "$ref": "#/$defs/ward:python~1dict-iter-missing-items"
+            },
+            "direct-logger-instantiation": {
+              "$ref": "#/$defs/ward:python~1direct-logger-instantiation"
             },
             "disallowed-name": {
               "$ref": "#/$defs/ward:python~1disallowed-name"
@@ -92557,6 +93541,9 @@
             },
             "dot-format-in-exception": {
               "$ref": "#/$defs/ward:python~1dot-format-in-exception"
+            },
+            "dunder-function-name": {
+              "$ref": "#/$defs/ward:python~1dunder-function-name"
             },
             "duplicate-argument-name": {
               "$ref": "#/$defs/ward:python~1duplicate-argument-name"
@@ -92644,6 +93631,9 @@
             },
             "flask-insecure-config": {
               "$ref": "#/$defs/ward:python~1flask-insecure-config"
+            },
+            "format-literals": {
+              "$ref": "#/$defs/ward:python~1format-literals"
             },
             "format-string-without-interpolation": {
               "$ref": "#/$defs/ward:python~1format-string-without-interpolation"
@@ -92810,6 +93800,9 @@
             "invalid-format-returned": {
               "$ref": "#/$defs/ward:python~1invalid-format-returned"
             },
+            "invalid-get-logger-argument": {
+              "$ref": "#/$defs/ward:python~1invalid-get-logger-argument"
+            },
             "invalid-getnewargs-ex-returned": {
               "$ref": "#/$defs/ward:python~1invalid-getnewargs-ex-returned"
             },
@@ -92879,6 +93872,9 @@
             "isinstance-type-none": {
               "$ref": "#/$defs/ward:python~1isinstance-type-none"
             },
+            "iteration-over-set": {
+              "$ref": "#/$defs/ward:python~1iteration-over-set"
+            },
             "jump-statement-in-finally": {
               "$ref": "#/$defs/ward:python~1jump-statement-in-finally"
             },
@@ -92903,6 +93899,9 @@
             "local-variable-name": {
               "$ref": "#/$defs/ward:python~1local-variable-name"
             },
+            "logging-exc-info": {
+              "$ref": "#/$defs/ward:python~1logging-exc-info"
+            },
             "logging-f-string": {
               "$ref": "#/$defs/ward:python~1logging-f-string"
             },
@@ -92911,6 +93910,12 @@
             },
             "logging-percent-format": {
               "$ref": "#/$defs/ward:python~1logging-percent-format"
+            },
+            "logging-redundant-exc-info": {
+              "$ref": "#/$defs/ward:python~1logging-redundant-exc-info"
+            },
+            "logging-string-concat": {
+              "$ref": "#/$defs/ward:python~1logging-string-concat"
             },
             "logging-string-format": {
               "$ref": "#/$defs/ward:python~1logging-string-format"
@@ -93014,6 +94019,9 @@
             "multiple-starred-expressions": {
               "$ref": "#/$defs/ward:python~1multiple-starred-expressions"
             },
+            "multiple-starts-ends-with": {
+              "$ref": "#/$defs/ward:python~1multiple-starts-ends-with"
+            },
             "mutable-argument-default": {
               "$ref": "#/$defs/ward:python~1mutable-argument-default"
             },
@@ -93034,6 +94042,9 @@
             },
             "nan-comparison": {
               "$ref": "#/$defs/ward:python~1nan-comparison"
+            },
+            "native-literals": {
+              "$ref": "#/$defs/ward:python~1native-literals"
             },
             "nested-for-depth": {
               "$ref": "#/$defs/ward:python~1nested-for-depth"
@@ -93101,6 +94112,9 @@
             "non-str-assignment-to-dunder-name": {
               "$ref": "#/$defs/ward:python~1non-str-assignment-to-dunder-name"
             },
+            "non-unique-enums": {
+              "$ref": "#/$defs/ward:python~1non-unique-enums"
+            },
             "none-comparison": {
               "$ref": "#/$defs/ward:python~1none-comparison"
             },
@@ -93134,8 +94148,14 @@
             "one-statement-per-line": {
               "$ref": "#/$defs/ward:python~1one-statement-per-line"
             },
+            "open-alias": {
+              "$ref": "#/$defs/ward:python~1open-alias"
+            },
             "os-chmod": {
               "$ref": "#/$defs/ward:python~1os-chmod"
+            },
+            "os-error-alias": {
+              "$ref": "#/$defs/ward:python~1os-error-alias"
             },
             "os-getcwd": {
               "$ref": "#/$defs/ward:python~1os-getcwd"
@@ -93392,6 +94412,9 @@
             "re-sub-positional-args": {
               "$ref": "#/$defs/ward:python~1re-sub-positional-args"
             },
+            "readlines-in-for": {
+              "$ref": "#/$defs/ward:python~1readlines-in-for"
+            },
             "redeclared-assigned-name": {
               "$ref": "#/$defs/ward:python~1redeclared-assigned-name"
             },
@@ -93412,6 +94435,9 @@
             },
             "redundant-log-base": {
               "$ref": "#/$defs/ward:python~1redundant-log-base"
+            },
+            "redundant-open-modes": {
+              "$ref": "#/$defs/ward:python~1redundant-open-modes"
             },
             "redundant-tuple-in-exception-handler": {
               "$ref": "#/$defs/ward:python~1redundant-tuple-in-exception-handler"
@@ -93434,6 +94460,12 @@
             "repeated-keyword": {
               "$ref": "#/$defs/ward:python~1repeated-keyword"
             },
+            "replace-stdout-stderr": {
+              "$ref": "#/$defs/ward:python~1replace-stdout-stderr"
+            },
+            "replace-universal-newlines": {
+              "$ref": "#/$defs/ward:python~1replace-universal-newlines"
+            },
             "request-without-timeout": {
               "$ref": "#/$defs/ward:python~1request-without-timeout"
             },
@@ -93445,6 +94477,9 @@
             },
             "reuse-of-groupby-generator": {
               "$ref": "#/$defs/ward:python~1reuse-of-groupby-generator"
+            },
+            "root-logger-call": {
+              "$ref": "#/$defs/ward:python~1root-logger-call"
             },
             "run-process-in-async-function": {
               "$ref": "#/$defs/ward:python~1run-process-in-async-function"
@@ -93484,6 +94519,9 @@
             },
             "simplify-boolean-return": {
               "$ref": "#/$defs/ward:python~1simplify-boolean-return"
+            },
+            "single-item-membership-test": {
+              "$ref": "#/$defs/ward:python~1single-item-membership-test"
             },
             "single-line-implicit-string-concatenation": {
               "$ref": "#/$defs/ward:python~1single-line-implicit-string-concatenation"
@@ -93599,17 +94637,59 @@
             "suspicious-eval-usage": {
               "$ref": "#/$defs/ward:python~1suspicious-eval-usage"
             },
+            "suspicious-ftplib-import": {
+              "$ref": "#/$defs/ward:python~1suspicious-ftplib-import"
+            },
             "suspicious-insecure-hash-usage": {
               "$ref": "#/$defs/ward:python~1suspicious-insecure-hash-usage"
+            },
+            "suspicious-mark-safe-usage": {
+              "$ref": "#/$defs/ward:python~1suspicious-mark-safe-usage"
             },
             "suspicious-marshal-usage": {
               "$ref": "#/$defs/ward:python~1suspicious-marshal-usage"
             },
+            "suspicious-mktemp-usage": {
+              "$ref": "#/$defs/ward:python~1suspicious-mktemp-usage"
+            },
             "suspicious-non-cryptographic-random-usage": {
               "$ref": "#/$defs/ward:python~1suspicious-non-cryptographic-random-usage"
             },
+            "suspicious-pickle-import": {
+              "$ref": "#/$defs/ward:python~1suspicious-pickle-import"
+            },
             "suspicious-pickle-usage": {
               "$ref": "#/$defs/ward:python~1suspicious-pickle-usage"
+            },
+            "suspicious-pycrypto-import": {
+              "$ref": "#/$defs/ward:python~1suspicious-pycrypto-import"
+            },
+            "suspicious-pyghmi-import": {
+              "$ref": "#/$defs/ward:python~1suspicious-pyghmi-import"
+            },
+            "suspicious-subprocess-import": {
+              "$ref": "#/$defs/ward:python~1suspicious-subprocess-import"
+            },
+            "suspicious-telnet-usage": {
+              "$ref": "#/$defs/ward:python~1suspicious-telnet-usage"
+            },
+            "suspicious-telnetlib-import": {
+              "$ref": "#/$defs/ward:python~1suspicious-telnetlib-import"
+            },
+            "suspicious-xml-etree-import": {
+              "$ref": "#/$defs/ward:python~1suspicious-xml-etree-import"
+            },
+            "suspicious-xml-expat-import": {
+              "$ref": "#/$defs/ward:python~1suspicious-xml-expat-import"
+            },
+            "suspicious-xml-minidom-import": {
+              "$ref": "#/$defs/ward:python~1suspicious-xml-minidom-import"
+            },
+            "suspicious-xml-pulldom-import": {
+              "$ref": "#/$defs/ward:python~1suspicious-xml-pulldom-import"
+            },
+            "suspicious-xml-sax-import": {
+              "$ref": "#/$defs/ward:python~1suspicious-xml-sax-import"
             },
             "sys-exit-alias": {
               "$ref": "#/$defs/ward:python~1sys-exit-alias"
