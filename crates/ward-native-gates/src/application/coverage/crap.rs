@@ -92,6 +92,7 @@ impl CrapGate<'_> {
             warnings: 0,
             findings,
             stderr: String::new(),
+            suppressed: Vec::new(),
         }
     }
 }

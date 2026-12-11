@@ -764,7 +764,8 @@ the other gates.
 The gate skips hidden folders, build output (`target`, `build`, `dist`, `node_modules`, `mutants`),
 and Java or Kotlin files under a `src/<set>/resources` folder, which Maven and Gradle never compile.
 It also leaves out [minified JavaScript and TypeScript files](/commands/check/#minified-scripts) and
-lists each one in the report.
+[vendored code](/commands/check/#vendored-code) (`vendor/`, `third_party/`) and lists each one in
+the report.
 
 Select rules with `rules`. Unknown rule ids and unknown keys are configuration errors:
 
@@ -778,6 +779,41 @@ To choose rules by preset, language or category, tune their limits and severity,
 out, create a [`ward-rules.toml`](/configuration/ward-rules/). When that file exists, the `rules`
 list in `ward.toml` is a configuration error. `rules-file = "config/ward-rules.toml"` points the
 check at another file inside the project.
+
+### Suppressions the project already has
+
+The `ward` gate honors the reviewed suppressions that a JavaScript or TypeScript project carries
+from ESLint, so a project that moves to Ward does not review them again. A finding is suppressed
+when a comment on its own line or the line before names the ESLint rule that the Ward rule
+mirrors:
+
+```js
+// eslint-disable-next-line no-eval -- reviewed: the input is a constant
+const total = eval("1 + 1");
+const sum = eval("2 + 2"); // eslint-disable-line no-eval
+```
+
+The ESLint rule is the one the rule catalog pairs with the Ward rule (`no-eval` and
+`ward:javascript/no-eval`, `max-params` and `ward:typescript/parameter-count`); a plugin prefix such
+as `@typescript-eslint/` is ignored. A suppressed finding does not count toward the status, the
+errors or the warnings of the gate. The text and JSON reports list it apart as suppressed by the
+project, with the comment that did it and the reason after `--` when the comment gives one (JSON:
+`checks[].suppressedByProject`), and the gate summary counts them.
+
+Only a suppression that names its rule and covers one line is reviewed. These are not honored, and
+the finding stays: a bare `eslint-disable-next-line` or `eslint-disable-line` with no rule name, an
+`eslint-disable` block comment, with or without rule names (a whole file or a region), and a comment
+that names another rule. A suppression of another tool, or Ward's own `#[allow]` of Rust, is not
+read here.
+
+`honor-suppressions = false` turns this off, and every finding counts again. It is on when the key
+is absent. Ward's own repository sets it to `false`, because its code takes no suppressions:
+
+```toml
+[checks.ward]
+uses = "ward"
+honor-suppressions = false
+```
 
 ### Java dependency edges
 
@@ -1009,7 +1045,7 @@ rules = [
 A file with a syntax error is not checked by these rules. It is reported as an execution error, and
 the gate does not pass. Limits are not keys of the check: a `ward` check accepts only `uses`,
 `enabled`, `profiles`, `rules`, `rules-file`, `architecture-file`, `java-classpath`, `layers`,
-`cycles` and `independence`. Tune a limit in [`ward-rules.toml`](/configuration/ward-rules/).
+`cycles`, `independence` and `honor-suppressions`. Tune a limit in [`ward-rules.toml`](/configuration/ward-rules/).
 
 ## Which rule goes in which file
 

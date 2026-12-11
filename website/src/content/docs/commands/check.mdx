@@ -6,7 +6,7 @@ description: Run configured quality gates.
 `ward check` runs the quality gates configured in `ward.toml` and reports the result.
 
 ```sh
-ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info] [--output <path>] [--profile <name>[,...]] [--gate <name>[,...]] [--path <path>] [--fail-fast] [--offline] [--jobs <n>|auto] [--learn-after <n>] [--max-findings <n>] [--show-low-confidence] [--timings] [--trace-file <path>]
+ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info] [--scope all|production] [--output <path>] [--profile <name>[,...]] [--gate <name>[,...]] [--path <path>] [--fail-fast] [--offline] [--jobs <n>|auto] [--learn-after <n>] [--max-findings <n>] [--show-low-confidence] [--timings] [--trace-file <path>]
 ```
 
 ## Options
@@ -18,6 +18,7 @@ ward check [-C <dir>] [--format text|json|sarif] [--severity error|warning|info]
 | `--gate <name>[,...]` | Run only the checks with these `[checks.<name>]` names, without profiles. Repeat or comma-separate. See [Running one gate](#running-one-gate). Cannot be combined with `--profile`. | all checks of the selected profiles |
 | `--format text\|json\|sarif` | Report format. See [Output formats](#output-formats). Any other value is a usage error. | `text` |
 | `--severity error\|warning\|info` | Which findings and output to show. See [Severity](#severity). | `warning` |
+| `--scope all\|production` | Which findings of the `ward` gate to keep. `production` leaves out the findings in test files and gates fail only on what is kept. See [Production and test findings](#production-and-test-findings). | `all` |
 | `--output <path>` | Write the JSON or SARIF report to a file. See [Writing the report to a file](#writing-the-report-to-a-file). | stdout |
 | `--path <path>` | Run a [partial check](#partial-checks) for an edited file. Repeat for several. | no partial check |
 | `--fail-fast` | Stop after the first gate that does not pass. | off |
@@ -89,6 +90,34 @@ it looks minified, when:
 
 There is no setting that brings such files back in every run: rename the file so it no longer ends
 in `.min.js`, or keep it in its readable form.
+
+### Vendored code
+
+The `ward` gate also leaves out every file below a `vendor/` or `third_party/` folder, in any
+language: code copied from elsewhere that nobody in the project maintains. It follows the same path
+as minified scripts. The gate summary counts them (`3 vendored file(s) skipped`), the text report
+lists them in the `not analysed` block (the first 20 files, then `... N more`), and the JSON report
+lists them all in `skippedFiles` with the reason `vendored`. A file that `--path` names or that an
+agent edited is analysed all the same. A folder called `vendors` or a file called `vendor.js` is not
+vendored.
+
+### Production and test findings
+
+Every finding of the JSON report has a `scope` field, `production` or `test`. A finding is a `test`
+finding when its file is a test source by the same recognition as the `sources = "test"` parameter
+of the rules: a file under a `test`, `tests`, `__tests__`, `spec` or `Tests` folder, a `*Test.java`,
+`*Tests.kt` or `*Spec.swift` file, a `test_*.py` or `*_test.py` file, or a `*.test.*` or `*.spec.*`
+JavaScript or TypeScript file. A finding without a file is `production`. The text report adds a line
+under the status that counts the findings per scope:
+
+```text
+Findings: 12 production · 3 test
+```
+
+`--scope production` leaves the findings in test files out of the `ward` gate, before the gate
+decides its status, its error and warning counts and its categories. A gate whose only errors are
+in tests then passes. Other gates, such as `vulnerabilities` or a command gate, have no file scope
+and are not affected. The files the gate left out as minified or vendored stay listed.
 
 ### Parallel analysis
 

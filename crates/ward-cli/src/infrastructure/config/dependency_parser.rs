@@ -1,5 +1,5 @@
 //! The keys of a `license` check (`deny`, `allow`, `exceptions`, `scopes`, `unknown`) and of a
-//! `vulnerabilities` check (`minimum-severity`, `max-age-days`).
+//! `vulnerabilities` check (`minimum-severity`, `max-age-days`, `honor-suppressions`).
 
 use crate::domain::config::{DependencySettings, LicenseOptions, Resolve, VulnerabilityOptions, WardError};
 use toml::{Table, Value};
@@ -10,6 +10,7 @@ const SCOPES: [&str; 4] = ["development", "provided", "runtime", "test"];
 const SEVERITY: &str = "minimum-severity";
 const AGE: &str = "max-age-days";
 const RESOLVE: &str = "resolve";
+const HONOR: &str = "honor-suppressions";
 
 pub fn parse(at: &str, gate_type: &str, gate: &Table, command: &[String]) -> Result<DependencySettings, WardError> {
     let mut settings = DependencySettings::default();
@@ -111,7 +112,11 @@ fn vulnerabilities(at: &str, gate: &Table) -> Result<VulnerabilityOptions, WardE
         Some(Some("lockfile-only")) => Resolve::LockfileOnly,
         Some(_) => return Err(WardError::new(format!("'{at}.{RESOLVE}' must be \"build-tool\" or \"lockfile-only\""))),
     };
-    Ok(VulnerabilityOptions { minimum_severity, max_age_days, resolve })
+    let honor_suppressions = match gate.get(HONOR) {
+        None => defaults.honor_suppressions,
+        Some(value) => value.as_bool().ok_or_else(|| WardError::new(format!("'{at}.{HONOR}' must be true or false")))?,
+    };
+    Ok(VulnerabilityOptions { minimum_severity, max_age_days, resolve, honor_suppressions })
 }
 
 #[cfg(test)]
@@ -167,6 +172,14 @@ mod tests {
         assert_eq!(check("resolve = 1"), "'checks.v.resolve' must be \"build-tool\" or \"lockfile-only\"");
         let resolve = |text: &str| parse("checks.v", "vulnerabilities", &table(text), &[]).unwrap().vulnerabilities.resolve;
         assert_eq!((resolve("resolve = \"lockfile-only\""), resolve("resolve = \"build-tool\"")), (Resolve::LockfileOnly, Resolve::BuildTool));
+    }
+
+    #[test]
+    fn the_vulnerabilities_check_honors_the_projects_suppressions_unless_turned_off() {
+        let honored = |text: &str| parse("checks.v", "vulnerabilities", &table(text), &[]).unwrap().vulnerabilities.honor_suppressions;
+        assert!(honored(""));
+        assert!(!honored("honor-suppressions = false"));
+        assert_eq!(message(parse("checks.v", "vulnerabilities", &table("honor-suppressions = 1"), &[])), "'checks.v.honor-suppressions' must be true or false");
     }
 
     #[test]

@@ -23,6 +23,19 @@ const CODE_WORDS: [&str; 7] = ["function", "return", "=>", "var ", "let ", "cons
 /// The reason a skipped file gets in the reports.
 pub const MINIFIED: &str = "minified";
 
+/// The reason a file under a vendored folder gets in the reports (#973).
+pub const VENDORED: &str = "vendored";
+
+/// The folders that hold code copied from elsewhere, which nobody in the project maintains.
+const VENDORED_FOLDERS: [&str; 2] = ["vendor", "third_party"];
+
+/// Whether a folder of the path (not the file name) is a vendored one.
+#[must_use]
+pub fn vendored_path(path: &str) -> bool {
+    let parts: Vec<&str> = path.split(['/', '\\']).collect();
+    parts.split_last().is_some_and(|(_, folders)| folders.iter().any(|folder| VENDORED_FOLDERS.contains(folder)))
+}
+
 /// Whether the file name alone marks a minified script.
 #[must_use]
 pub fn minified_name(name: &str) -> bool {
@@ -53,6 +66,12 @@ mod tests {
     fn a_min_name_marks_a_minified_script() {
         assert!(minified_name("vendor.min.js") && minified_name("a.min.mjs") && minified_name("a.min.cjs"));
         assert!(!minified_name("admin.js") && !minified_name("min.js") && !minified_name("a.min.ts"));
+    }
+
+    #[test]
+    fn a_vendored_folder_marks_every_file_below_it() {
+        assert!(vendored_path("vendor/x.go") && vendored_path("a/third_party/b/c.py") && vendored_path("a\\vendor\\x.js"));
+        assert!(!vendored_path("src/vendor.js") && !vendored_path("vendor") && !vendored_path("vendors/x.js") && !vendored_path("src/a.js"));
     }
 
     #[test]

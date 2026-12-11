@@ -2,7 +2,8 @@ Usage: ward check [-hV] [--fail-fast] [--offline] [--show-low-confidence]
                   [--timings] [--verbose]
                   [-C=<dir>] [--format=<format>] [--jobs=<n>]
                   [--learn-after=<n>] [--max-findings=<n>] [--output=<path>]
-                  [--severity=<severity>] [--trace-file=<path>]
+                  [--scope=<scope>] [--severity=<severity>]
+                  [--trace-file=<path>]
                   [--gate=<name>[,<name>...]]...
                   [--path=<path>]... [--profile=<profiles>[,<profiles>...]]...
 Run all enabled quality gates from ward.toml.
@@ -30,6 +31,9 @@ Run all enabled quality gates from ward.toml.
       --profile=<profiles>[,<profiles>...]
                            Gate profile(s), comma-separated or repeated
                              (default: default).
+      --scope=<scope>      Which findings of the ward check to keep: all, or
+                             production (leaves out the findings in test
+                             files; default: all).
       --severity=<severity>
                            Minimum finding severity: error, warning, info
                              (default: warning).
