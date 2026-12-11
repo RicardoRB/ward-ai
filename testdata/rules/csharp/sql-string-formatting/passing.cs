@@ -14,6 +14,12 @@ public class Orders
         context.Database.ExecuteSqlInterpolated($"DELETE FROM carts WHERE owner = {name}");
     }
 
+    public object Constant(SqlConnection connection)
+    {
+        var command = new SqlCommand($"SELECT * FROM orders WHERE status = {1} AND kind = {"open"}", connection);
+        return command.ExecuteScalar();
+    }
+
     public string Describe()
     {
         // new SqlCommand($"SELECT {column}")

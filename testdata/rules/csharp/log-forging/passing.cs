@@ -14,6 +14,18 @@ public class SampleController : ControllerBase
         logger.LogInformation("count " + count);
     }
 
+    public void Clean(ILogger logger)
+    {
+        var user = Request.Query["user"];
+        logger.LogInformation("login of " + user.Replace("\n", "").Replace("\r", ""));
+    }
+
+    public void Endings(ILogger logger)
+    {
+        var user = Request.Query["user"];
+        logger.LogInformation("login of " + user.ReplaceLineEndings(" "));
+    }
+
     public string Show()
     {
         var user = Request.Query["user"];

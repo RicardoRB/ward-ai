@@ -353,10 +353,11 @@ category = "security"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
+certainty = "low"
 kinds = ["object_creation_expression", "primary_expression"]
 shape = [
-  "(object_creation_expression 'new' #SqlCommand|OleDbCommand|OdbcCommand|NpgsqlCommand|SqliteCommand|MySqlCommand|OracleCommand '(' (argument_list (^ regular_interpolation) ..) ')')",
-  "(primary_expression (primary_expression .. '.' #ExecuteSqlRaw|FromSqlRaw|ExecuteSqlRawAsync) '(' (argument_list (^ regular_interpolation) ..) ')')",
+  "(object_creation_expression 'new' #SqlCommand|OleDbCommand|OdbcCommand|NpgsqlCommand|SqliteCommand|MySqlCommand|OracleCommand '(' (argument_list (^ (regular_interpolation (| Simple_Identifier (primary_expression _ '.' _) (primary_expression _ '(' ..) (shift_expression _ '+' _)))) ..) ')')",
+  "(primary_expression (primary_expression .. '.' #ExecuteSqlRaw|FromSqlRaw|ExecuteSqlRawAsync) '(' (argument_list (^ (regular_interpolation (| Simple_Identifier (primary_expression _ '.' _) (primary_expression _ '(' ..) (shift_expression _ '+' _)))) ..) ')')",
 ]
 message = "the SQL text is built by interpolation, so a value can change the statement; pass values as parameters"
 '''
@@ -516,6 +517,7 @@ category = "security"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
+certainty = "low"
 kinds = ["object_creation_expression", "expression"]
 shape = [
   "(object_creation_expression 'new' #SqlCommand|OleDbCommand|OdbcCommand|NpgsqlCommand|SqliteCommand|MySqlCommand|OracleCommand '(' (argument_list (^ (| (shift_expression String_Literal '+' Simple_Identifier) (shift_expression Simple_Identifier '+' String_Literal))) ..) ')')",
@@ -533,6 +535,7 @@ category = "security"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
+certainty = "low"
 kinds = ["object_creation_expression", "primary_expression"]
 shape = [
   "(object_creation_expression 'new' #Random '(' ..)",
@@ -554,6 +557,7 @@ category = "security"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
+certainty = "low"
 kinds = ["compilation_unit"]
 shape = [
   "(^ (primary_expression #WebApplication|WebHost|Host '.' #CreateBuilder|CreateDefaultBuilder))",

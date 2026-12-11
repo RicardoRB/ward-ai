@@ -25,4 +25,10 @@ public class SampleController : ControllerBase
     {
         logger.LogError(text);
     }
+
+    public void Other(ILogger logger)
+    {
+        var user = Request.Query["user"];
+        logger.LogInformation("login of " + user.Replace("a", "b"));
+    }
 }

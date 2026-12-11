@@ -1,5 +1,6 @@
 # Log entries of C# code, written for Ward from the Microsoft.Extensions.Logging ILogger documentation: the message of an
-# entry is one line of a log file, so a value that holds line breaks can write entries that never happened.
+# entry is one line of a log file, so a value that holds line breaks can write entries that never happened. A call that
+# removes the line breaks of its receiver (CSharpFlowSites names its site <line-breaks-stripped>) cleans the value.
 
 [[sinks]]
 kind = "call"
@@ -203,3 +204,7 @@ qualifier = "long"
 kind = "call"
 name = "TryParse"
 qualifier = "Guid"
+
+[[sanitizers]]
+kind = "call"
+name = "<line-breaks-stripped>"
