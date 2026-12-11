@@ -6,3 +6,6 @@ import 'shared';
 import { other } from 'elsewhere';
 // import { second } from 'shared';
 const text = "import { second } from 'shared';";
+
+import type { Options } from 'keyed';
+import type Keyed from 'keyed';

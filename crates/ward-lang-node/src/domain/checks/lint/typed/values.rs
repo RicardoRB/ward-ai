@@ -270,10 +270,25 @@ impl UnnecessaryAssertionCheck {
     }
 }
 
+/// The spans of the assertions to `unknown` or `any` that are the value of another assertion, the
+/// double assertion `x as unknown as T`: the middle step changes what the outer one may name.
+fn double_assertion_steps(root: &SyntaxNode) -> BTreeSet<Span> {
+    nodes_of(root, EXPRESSION)
+        .into_iter()
+        .filter_map(infix)
+        .filter(|(_, operator, _)| is_token(Some(operator), "as"))
+        .map(|(value, _, _)| value)
+        .filter(|value| infix(value).is_some_and(|(_, _, ty)| matches!(text_of(ty).as_str(), "unknown" | "any")))
+        .map(|value| value.span)
+        .collect()
+}
+
 impl TypedFind for UnnecessaryAssertionCheck {
     fn find(&self, root: &SyntaxNode, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+        let steps = double_assertion_steps(root);
         nodes_of(root, EXPRESSION)
             .into_iter()
+            .filter(|node| !steps.contains(&node.span))
             .filter(|node| {
                 infix(node).is_some_and(|(value, operator, ty)| {
                     is_token(Some(operator), "as")

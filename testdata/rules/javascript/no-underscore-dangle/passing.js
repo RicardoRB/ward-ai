@@ -4,3 +4,7 @@ const o = { inner: 3 };
 console.info(o.inner, visible, snake_case, __dirname, __filename);
 const _ = require('lodash');
 console.info(_.map([]));
+const handler = (_request, response) => response.end();
+function onEvent(_event, payload) {
+  return payload;
+}

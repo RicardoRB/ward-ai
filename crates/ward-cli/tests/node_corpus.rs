@@ -128,7 +128,10 @@ fn reported(name: &str, rules: &[RuleDefinition]) -> BTreeMap<String, usize> {
     text.lines()
         .filter_map(|line| {
             let mut parts = line.split(" | ");
-            let id = parts.next()?.trim().to_owned();
+            let mut id = parts.next()?.trim().to_owned();
+            if id == "security" {
+                id = parts.next()?.trim().to_owned();
+            }
             let count: usize = parts.next()?.trim().strip_prefix("findings ")?.parse().ok()?;
             (count > 0 && ids.contains(id.as_str())).then_some((id, count))
         })

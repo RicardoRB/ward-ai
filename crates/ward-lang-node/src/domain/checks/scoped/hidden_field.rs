@@ -39,8 +39,19 @@ fn is_method(element: &SyntaxNode) -> bool {
         .any(|part| part.kind == METHOD || super::support::has_child(part, CALL_SIGNATURE))
 }
 
+/// Whether a member of the element is an accessor (`get x()`, `set x(v)`), which is no field, or
+/// has an ES-private name (`#x`), which is a namespace of its own and never hidden by a local.
+fn is_accessor_or_private(element: &SyntaxNode) -> bool {
+    code(element).iter().any(|part| {
+        ["getAccessor", "setAccessor", "privateIdentifier"]
+            .iter()
+            .any(|kind| super::support::has_child(part, kind))
+            || code(part).iter().any(|name| name.kind == "classElementName" && super::support::has_child(name, "privateIdentifier"))
+    })
+}
+
 fn is_field(element: &SyntaxNode) -> bool {
-    !is_constructor(element) && !is_method(element)
+    !is_constructor(element) && !is_method(element) && !is_accessor_or_private(element)
 }
 
 /// The parameter nodes of a function or constructor element: children of its parameter list.

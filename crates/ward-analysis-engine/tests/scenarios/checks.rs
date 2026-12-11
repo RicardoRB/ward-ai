@@ -159,6 +159,11 @@ fn a_child_a_parent_and_a_path_must_be_there() {
         hits(&["methodDeclaration"], "with-child = [\"nothing\"]\n"),
         []
     );
+    assert_eq!(hits(&["methodDeclaration"], "without-child = [\"block\"]\n"), []);
+    assert_eq!(
+        hits(&["methodDeclaration"], "without-child = [\"nothing\"]\n"),
+        [(2, 15)]
+    );
     assert_eq!(
         hits(&["ifStatement", "call"], "parent = [\"block\"]\n"),
         [(3, 1), (4, 1)]

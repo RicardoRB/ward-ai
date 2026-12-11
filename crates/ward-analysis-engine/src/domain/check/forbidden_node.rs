@@ -26,7 +26,7 @@ const KEYWORDS: [&str; 14] = [
     "super",
 ];
 /// The node kinds that are functions, the scope of `scope-text`.
-const FUNCTIONS: [&str; 3] = ["funcdef", "methodDeclaration", "constructorDeclaration"];
+const FUNCTIONS: [&str; 4] = ["funcdef", "methodDeclaration", "constructorDeclaration", "functionBody"];
 const NAME_PLACEHOLDER: &str = "%name%";
 
 /// An ancestor that stands directly in the body of a declaration of kind `in_kind` passes when its
@@ -77,10 +77,14 @@ pub struct Condition {
     pub scope_shapes: Vec<Shape>,
     /// Shapes of which that scope must have none (`not-scope-shape`).
     pub not_scope_shapes: Vec<Shape>,
+    /// The kinds of node the scope shapes apply to; empty means every node (`scope-shape-for`).
+    pub scope_shape_for: BTreeSet<String>,
     /// A pattern found in the node's text.
     pub text: Option<JavaRegex>,
     /// Kinds of which a direct child must exist.
     pub with_child: BTreeSet<String>,
+    /// Kinds of which no direct child may exist (`comment` keeps a commented block out).
+    pub without_child: BTreeSet<String>,
     /// Kinds of which the parent must be.
     pub parent: BTreeSet<String>,
     /// The kinds of the ancestors, nearest first, as `parent>grandparent`; `a|b` lists alternatives.
@@ -229,11 +233,15 @@ impl Condition {
     }
 
     fn child_ok(&self, node: &SyntaxNode) -> bool {
-        self.with_child.is_empty()
+        (self.with_child.is_empty()
             || node
+            .children
+            .iter()
+            .any(|child| self.with_child.contains(&child.kind)))
+            && !node
                 .children
                 .iter()
-                .any(|child| self.with_child.contains(&child.kind))
+                .any(|child| self.without_child.contains(&child.kind))
     }
 
     fn parent_ok(&self, visit: &Visit<'_>) -> bool {
@@ -273,6 +281,9 @@ impl Condition {
 
     fn scope_shape_ok(&self, visit: &Visit<'_>) -> bool {
         if self.scope_shapes.is_empty() && self.not_scope_shapes.is_empty() {
+            return true;
+        }
+        if !self.scope_shape_for.is_empty() && !self.scope_shape_for.contains(&visit.node.kind) {
             return true;
         }
         let Some(scope) = scope_of(visit) else { return false };

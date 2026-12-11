@@ -22,5 +22,13 @@
       "name": "number",
       "primitive": true
     }
+  },
+  "35:11-35:11": {
+    "type": {
+      "name": "unknown",
+      "primitive": false,
+      "args": [],
+      "array": 0
+    }
   }
 }
