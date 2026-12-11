@@ -1,0 +1,165 @@
+# Rules over JSX element shapes (catalog rows of #1088).
+
+[[rules]]
+id = "ward:typescript/no-array-index-key"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["anonymousFunction"]
+shape = [
+  "(anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters '(' (formalParameterList .. ',' (formalParameterArg (assignable $i@chain))) ')') '=>' (arrowFunctionBody (^ (jsxAttribute JsxIdentifier/^key$/ '=' (jsxAttributeValue (jsxExpressionContainer '{' $i '}')))))))",
+]
+message = "the index of the array is used as the key of the element; use a stable id of the item"
+'''
+
+[[rules]]
+id = "ward:javascript/no-array-index-key"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["anonymousFunction"]
+shape = [
+  "(anonymousFunction (arrowFunctionParameters '(' (formalParameterList .. ',' (formalParameterArg (assignable $i@chain))) ')') '=>' (arrowFunctionBody (^ (jsxAttribute JsxIdentifier/^key$/ '=' (jsxAttributeValue (jsxExpressionContainer '{' $i '}'))))))",
+]
+message = "the index of the array is used as the key of the element; use a stable id of the item"
+'''
+
+[[rules]]
+id = "ward:typescript/no-jsx-leaked-dollar"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxElement"]
+shape = [
+  "(jsxElement .. (jsxText JsxText/\\$$/) (jsxExpressionContainer ..) ..)",
+]
+message = "a dollar sign before a JSX expression is shown as text; remove it or put it inside the expression"
+'''
+
+[[rules]]
+id = "ward:javascript/no-jsx-leaked-dollar"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxElement"]
+shape = [
+  "(jsxElement .. (jsxText JsxText/\\$$/) (jsxExpressionContainer ..) ..)",
+]
+message = "a dollar sign before a JSX expression is shown as text; remove it or put it inside the expression"
+'''
+
+[[rules]]
+id = "ward:typescript/no-leaked-render"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxExpressionContainer"]
+shape = [
+  "(jsxExpressionContainer '{' (singleExpression (singleExpression _ '.' #length) '&&' (singleExpression jsxElement)) '}')",
+]
+message = "a length of 0 is rendered as text; compare it, for example length > 0 &&"
+'''
+
+[[rules]]
+id = "ward:javascript/no-leaked-render"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxExpressionContainer"]
+shape = [
+  "(jsxExpressionContainer '{' (singleExpression (singleExpression _ '.' #length) '&&' (singleExpression jsxElement)) '}')",
+]
+message = "a length of 0 is rendered as text; compare it, for example length > 0 &&"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unwanted-polyfillio"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal", "jsxAttributeValue"]
+shape = [
+  "(literal StringLiteral/https?:..(?:[A-Za-z0-9-]+\\.)*polyfill\\.io(?:[^A-Za-z0-9.-]|$)/)",
+  "(jsxAttributeValue JsxStringLiteral/https?:..(?:[A-Za-z0-9-]+\\.)*polyfill\\.io(?:[^A-Za-z0-9.-]|$)/)",
+]
+message = "the polyfill.io service is no longer a trusted source; use a bundled polyfill instead"
+'''
+
+[[rules]]
+id = "ward:javascript/no-unwanted-polyfillio"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal", "jsxAttributeValue"]
+shape = [
+  "(literal StringLiteral/https?:..(?:[A-Za-z0-9-]+\\.)*polyfill\\.io(?:[^A-Za-z0-9.-]|$)/)",
+  "(jsxAttributeValue JsxStringLiteral/https?:..(?:[A-Za-z0-9-]+\\.)*polyfill\\.io(?:[^A-Za-z0-9.-]|$)/)",
+]
+message = "the polyfill.io service is no longer a trusted source; use a bundled polyfill instead"
+'''
+
+[[rules]]
+id = "ward:typescript/no-non-scalable-viewport"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxSelfClosingElement"]
+shape = [
+  "(jsxSelfClosingElement JsxOpenLt (jsxElementName JsxIdentifier/^meta$/) .. (jsxAttribute JsxIdentifier/^name$/ '=' (jsxAttributeValue JsxStringLiteral/^.viewport.$/)) .. (jsxAttribute JsxIdentifier/^content$/ '=' (jsxAttributeValue JsxStringLiteral/user-scalable\\s*=\\s*(?:no|0)|maximum-scale\\s*=\\s*1(?:\\.0+)?(?:[^0-9.]|$)/)) .. '/>')",
+  "(jsxSelfClosingElement JsxOpenLt (jsxElementName JsxIdentifier/^meta$/) .. (jsxAttribute JsxIdentifier/^content$/ '=' (jsxAttributeValue JsxStringLiteral/user-scalable\\s*=\\s*(?:no|0)|maximum-scale\\s*=\\s*1(?:\\.0+)?(?:[^0-9.]|$)/)) .. (jsxAttribute JsxIdentifier/^name$/ '=' (jsxAttributeValue JsxStringLiteral/^.viewport.$/)) .. '/>')",
+]
+message = "the viewport meta tag must not stop users from zooming"
+'''
+
+[[rules]]
+id = "ward:javascript/no-non-scalable-viewport"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxSelfClosingElement"]
+shape = [
+  "(jsxSelfClosingElement JsxOpenLt (jsxElementName JsxIdentifier/^meta$/) .. (jsxAttribute JsxIdentifier/^name$/ '=' (jsxAttributeValue JsxStringLiteral/^.viewport.$/)) .. (jsxAttribute JsxIdentifier/^content$/ '=' (jsxAttributeValue JsxStringLiteral/user-scalable\\s*=\\s*(?:no|0)|maximum-scale\\s*=\\s*1(?:\\.0+)?(?:[^0-9.]|$)/)) .. '/>')",
+  "(jsxSelfClosingElement JsxOpenLt (jsxElementName JsxIdentifier/^meta$/) .. (jsxAttribute JsxIdentifier/^content$/ '=' (jsxAttributeValue JsxStringLiteral/user-scalable\\s*=\\s*(?:no|0)|maximum-scale\\s*=\\s*1(?:\\.0+)?(?:[^0-9.]|$)/)) .. (jsxAttribute JsxIdentifier/^name$/ '=' (jsxAttributeValue JsxStringLiteral/^.viewport.$/)) .. '/>')",
+]
+message = "the viewport meta tag must not stop users from zooming"
+'''

@@ -14,16 +14,16 @@ exception-throw-should-use-context = "not-applicable"
 explicit-initialization = { status = "planned", issue = "#296" }
 expression-over-block-lambda = { status = "planned", issue = "#296" }
 fall-through = { status = "planned", issue = "#296" }
-final-local-variable = { status = "planned", issue = "#296" }
+final-local-variable = "implemented"
 final-pattern-variable = "not-applicable"
 hidden-field = "implemented"
 illegal-catch = "not-applicable"
 illegal-instantiation = "not-applicable"
-illegal-symbol = { status = "planned", issue = "#296" }
-illegal-throws = { status = "planned", issue = "#296" }
-illegal-token = { status = "planned", issue = "#296" }
+illegal-symbol = "not-applicable"
+illegal-throws = "not-applicable"
+illegal-token = "not-applicable"
 illegal-token-text = "implemented"
-illegal-type = { status = "planned", issue = "#296" }
+illegal-type = "not-applicable"
 inner-assignment = { status = "planned", issue = "#296" }
 magic-number = "implemented"
 missing-ctor = "not-applicable"
@@ -35,17 +35,17 @@ multiple-variable-declarations = "implemented"
 nested-for-depth = "implemented"
 nested-if-depth = "implemented"
 nested-try-depth = "implemented"
-no-array-trailing-comma = { status = "planned", issue = "#296" }
+no-array-trailing-comma = "implemented"
 no-cause-get-message-in-exception-constructor = "not-applicable"
 no-clone = "not-applicable"
-no-enum-trailing-comma = { status = "planned", issue = "#296" }
+no-enum-trailing-comma = "not-applicable"
 no-finalizer = "not-applicable"
 one-statement-per-line = "implemented"
 overload-methods-declaration-order = "implemented"
 package-declaration = "not-applicable"
-parameter-assignment = { status = "planned", issue = "#296" }
+parameter-assignment = "implemented"
 pattern-variable-assignment = "not-applicable"
-require-this = { status = "planned", issue = "#296" }
+require-this = "not-applicable"
 return-count = { status = "planned", issue = "#296" }
 simplify-boolean-expression = "implemented"
 simplify-boolean-return = "implemented"
@@ -53,7 +53,7 @@ string-literal-equality = "not-applicable"
 super-clone = "not-applicable"
 super-finalize = "not-applicable"
 text-block-google-style-formatting = "not-applicable"
-unnecessary-null-check-with-instance-of = { status = "planned", issue = "#296" }
+unnecessary-null-check-with-instance-of = "implemented"
 unnecessary-parentheses = { status = "planned", issue = "#296" }
 unnecessary-permits-clause = "not-applicable"
 unnecessary-semicolon-after-outer-type-declaration = "not-applicable"
@@ -64,7 +64,7 @@ unnecessary-type-arguments-with-record-pattern = "not-applicable"
 unused-catch-parameter-should-be-unnamed = "not-applicable"
 unused-lambda-parameter-should-be-unnamed = "not-applicable"
 unused-local-variable = "implemented"
-unused-private-field = { status = "planned", issue = "#296" }
+unused-private-field = "implemented"
 unused-try-resource-should-be-unnamed = "not-applicable"
 use-enhanced-switch = "not-applicable"
 variable-declaration-usage-distance = "implemented"

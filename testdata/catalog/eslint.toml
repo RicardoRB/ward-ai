@@ -637,6 +637,7 @@ name = "no-unassigned-vars"
 presets = ["standard", "strict"]
 category = "correctness"
 eslint = ["no-unassigned-vars"]
+biome = ["noUnassignedVariables"]
 
 [[rule]]
 name = "no-undef"
@@ -718,14 +719,6 @@ biome = ["noUnusedExpressions"]
 name = "no-unused-labels"
 eslint = ["no-unused-labels"]
 biome = ["noUnusedLabels"]
-
-[[rule]]
-name = "no-unused-private-class-members"
-presets = ["standard", "strict"]
-category = "style"
-typescript-eslint = ["no-unused-private-class-members"]
-eslint = ["no-unused-private-class-members"]
-biome = ["noUnusedPrivateClassMembers"]
 
 [[rule]]
 name = "no-use-before-define"
@@ -833,11 +826,6 @@ biome = ["useShorthandAssign"]
 name = "prefer-arrow-callback"
 eslint = ["prefer-arrow-callback"]
 biome = ["useArrowFunction"]
-
-[[rule]]
-name = "prefer-const"
-eslint = ["prefer-const"]
-biome = ["useConst"]
 
 [[rule]]
 name = "prefer-destructuring"

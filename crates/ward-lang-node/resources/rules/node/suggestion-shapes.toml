@@ -1,0 +1,235 @@
+# Suggestion rules over expression shapes (catalog rows of #1088).
+
+[[rules]]
+id = "ward:typescript/no-nested-promises"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #then) (arguments .. (^ (singleExpression (singleExpression _ '.' #then) arguments)) ..))",
+]
+message = "a promise callback starts another promise chain; return the inner promise and chain it on the outer one"
+'''
+
+[[rules]]
+id = "ward:javascript/no-nested-promises"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression _ '.' #then) (arguments .. (^ (singleExpression (singleExpression _ '.' #then) arguments)) ..))",
+]
+message = "a promise callback starts another promise chain; return the inner promise and chain it on the outer one"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-includes"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+certainty = "low"
+shape = [
+  "(singleExpression (singleExpression (singleExpression _ '.' #indexOf) arguments) '!=='|'!='|'>'|'==='|'==' (singleExpression '-' (singleExpression DecimalLiteral/^1$/)))",
+  "(singleExpression (singleExpression (singleExpression _ '.' #indexOf) arguments) '>='|'<' (singleExpression DecimalLiteral/^0$/))",
+]
+high-shape = [
+  "(singleExpression (singleExpression (singleExpression (| StringLiteral arrayLiteral) '.' #indexOf) arguments) '!=='|'!='|'>'|'==='|'==' (singleExpression '-' (singleExpression DecimalLiteral/^1$/)))",
+  "(singleExpression (singleExpression (singleExpression (| StringLiteral arrayLiteral) '.' #indexOf) arguments) '>='|'<' (singleExpression DecimalLiteral/^0$/))",
+]
+message = "use includes() instead of comparing the result of indexOf()"
+'''
+
+[[rules]]
+id = "ward:javascript/prefer-includes"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+certainty = "low"
+shape = [
+  "(singleExpression (singleExpression (singleExpression _ '.' #indexOf) arguments) '!=='|'!='|'>'|'==='|'==' (singleExpression '-' (singleExpression DecimalLiteral/^1$/)))",
+  "(singleExpression (singleExpression (singleExpression _ '.' #indexOf) arguments) '>='|'<' (singleExpression DecimalLiteral/^0$/))",
+]
+high-shape = [
+  "(singleExpression (singleExpression (singleExpression (| StringLiteral arrayLiteral) '.' #indexOf) arguments) '!=='|'!='|'>'|'==='|'==' (singleExpression '-' (singleExpression DecimalLiteral/^1$/)))",
+  "(singleExpression (singleExpression (singleExpression (| StringLiteral arrayLiteral) '.' #indexOf) arguments) '>='|'<' (singleExpression DecimalLiteral/^0$/))",
+]
+message = "use includes() instead of comparing the result of indexOf()"
+'''
+
+[[rules]]
+id = "ward:typescript/require-array-sort-compare"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+certainty = "low"
+shape = [
+  "(singleExpression (singleExpression _ '.' #sort|toSorted) (arguments '(' ')'))",
+]
+high-shape = [
+  "(singleExpression (singleExpression (arrayLiteral '[' (elementList (arrayElement (singleExpression DecimalLiteral)) ..) ']') '.' #sort|toSorted) (arguments '(' ')'))",
+]
+message = "sort() without a compare function orders the elements as strings; pass a compare function"
+'''
+
+[[rules]]
+id = "ward:javascript/require-array-sort-compare"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+certainty = "low"
+shape = [
+  "(singleExpression (singleExpression _ '.' #sort|toSorted) (arguments '(' ')'))",
+]
+high-shape = [
+  "(singleExpression (singleExpression (arrayLiteral '[' (elementList (arrayElement (singleExpression DecimalLiteral)) ..) ']') '.' #sort|toSorted) (arguments '(' ')'))",
+]
+message = "sort() without a compare function orders the elements as strings; pass a compare function"
+'''
+
+[[rules]]
+id = "ward:typescript/no-unnecessary-type-conversion"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #String) (arguments '(' (argumentList (argument (singleExpression StringLiteral))) ')'))",
+  "(singleExpression (singleExpression #Number) (arguments '(' (argumentList (argument (singleExpression DecimalLiteral|HexIntegerLiteral))) ')'))",
+  "(singleExpression (singleExpression #Boolean) (arguments '(' (argumentList (argument (singleExpression BooleanLiteral|'true'|'false'))) ')'))",
+]
+not-root-shape = [
+  "(^ (| (functionDeclaration 'function' #String|Number|Boolean ..) (variableDeclaration #String|Number|Boolean ..)))",
+]
+message = "the argument already has the type this conversion produces"
+'''
+
+[[rules]]
+id = "ward:javascript/no-unnecessary-type-conversion"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression #String) (arguments '(' (argument (singleExpression StringLiteral)) ')'))",
+  "(singleExpression (singleExpression #Number) (arguments '(' (argument (singleExpression DecimalLiteral|HexIntegerLiteral)) ')'))",
+  "(singleExpression (singleExpression #Boolean) (arguments '(' (argument (singleExpression BooleanLiteral|'true'|'false')) ')'))",
+]
+not-root-shape = [
+  "(^ (| (functionDeclaration 'function' #String|Number|Boolean ..) (variableDeclaration #String|Number|Boolean ..)))",
+]
+message = "the argument already has the type this conversion produces"
+'''
+
+[[rules]]
+id = "ward:typescript/no-useless-default-assignment"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["initializer", "formalParameterArg", "propertyAssignment"]
+shape = [
+  "(initializer '=' (singleExpression (| #undefined 'undefined')))",
+  "(formalParameterArg .. '=' (singleExpression (| #undefined 'undefined')))",
+  "(propertyAssignment .. '=' (singleExpression (| #undefined 'undefined')))",
+  "(propertyAssignment (singleExpression _ '=' (singleExpression (| #undefined 'undefined'))))",
+]
+parent = ["optionalParameter", "objectLiteral", "arrowFunctionParameters", "formalParameterList", "objectBindingPattern"]
+message = "a default of undefined changes nothing; remove the default"
+'''
+
+[[rules]]
+id = "ward:javascript/no-useless-default-assignment"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["initializer", "formalParameterArg", "propertyAssignment"]
+shape = [
+  "(initializer '=' (singleExpression (| #undefined 'undefined')))",
+  "(formalParameterArg .. '=' (singleExpression (| #undefined 'undefined')))",
+  "(propertyAssignment .. '=' (singleExpression (| #undefined 'undefined')))",
+  "(propertyAssignment (singleExpression _ '=' (singleExpression (| #undefined 'undefined'))))",
+]
+parent = ["optionalParameter", "objectLiteral", "arrowFunctionParameters", "formalParameterList", "objectBindingPattern"]
+message = "a default of undefined changes nothing; remove the default"
+'''
+
+[[rules]]
+id = "ward:typescript/prefer-nullish-coalescing"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression $a@chain '!=' 'null') '?' $a ':' _)",
+  "(singleExpression (singleExpression $a@chain '==' 'null') '?' _ ':' $a)",
+  "(singleExpression (singleExpression (singleExpression $a@chain '!==' 'null') '&&' (singleExpression $a '!==' (singleExpression (| #undefined 'undefined')))) '?' $a ':' _)",
+]
+message = "use the ?? operator instead of a null check in a conditional expression"
+'''
+
+[[rules]]
+id = "ward:javascript/prefer-nullish-coalescing"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = [
+  "(singleExpression (singleExpression $a@chain '!=' 'null') '?' $a ':' _)",
+  "(singleExpression (singleExpression $a@chain '==' 'null') '?' _ ':' $a)",
+  "(singleExpression (singleExpression (singleExpression $a@chain '!==' 'null') '&&' (singleExpression $a '!==' (singleExpression (| #undefined 'undefined')))) '?' $a ':' _)",
+]
+message = "use the ?? operator instead of a null check in a conditional expression"
+'''
