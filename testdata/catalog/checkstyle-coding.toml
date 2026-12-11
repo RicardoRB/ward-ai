@@ -10,6 +10,7 @@ checkstyle = ["ArrayTrailingComma"]
 [[rule]]
 name = "avoid-inline-conditionals"
 ids = { java = "ward:java/avoid-inline-conditionals" }
+not-applicable = { kotlin = "Kotlin has no ternary operator; an if expression is the idiom" }
 checkstyle = ["AvoidInlineConditionals"]
 eslint = ["no-ternary"]
 
@@ -42,6 +43,7 @@ checkstyle = ["DeclarationOrder"]
 
 [[rule]]
 name = "default-comes-last"
+not-applicable = { kotlin = "Kotlin requires the else branch of a when to come last and rejects it elsewhere" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["DefaultComesLast"]
@@ -57,7 +59,7 @@ pylint = ["unnecessary-semicolon"]
 [[rule]]
 name = "equals-avoid-null"
 ids = { java = "ward:java/equals-avoid-null" }
-not-applicable = { typescript = "JVM-specific construct with no counterpart in this language", javascript = "JVM-specific construct with no counterpart in this language", python = "JVM-specific construct with no counterpart in this language", swift = "JVM-specific construct with no counterpart in this language" }
+not-applicable = { kotlin = "Kotlin == is null safe, so the order of the operands does not matter", typescript = "JVM-specific construct with no counterpart in this language", javascript = "JVM-specific construct with no counterpart in this language", python = "JVM-specific construct with no counterpart in this language", swift = "JVM-specific construct with no counterpart in this language" }
 checkstyle = ["EqualsAvoidNull"]
 
 [[rule]]
@@ -75,7 +77,7 @@ ruff = ["PLW1641"]
 name = "explicit-initialization"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java field default values; Python has no field declarations" }
+not-applicable = { kotlin = "Kotlin requires an initializer for a property, so a default value is written on purpose", python = "Java field default values; Python has no field declarations" }
 pmd = ["RedundantFieldInitializer"]
 checkstyle = ["ExplicitInitialization"]
 
@@ -89,7 +91,7 @@ checkstyle = ["ExpressionOverBlockLambda"]
 [[rule]]
 name = "fall-through"
 ids = { java = "ward:java/fall-through" }
-not-applicable = { python = "Python match and if statements never fall through to the next case", swift = "Swift cases never fall through implicitly; the fallthrough keyword is explicit" }
+not-applicable = { kotlin = "a Kotlin when branch never falls through to the next one", python = "Python match and if statements never fall through to the next case", swift = "Swift cases never fall through implicitly; the fallthrough keyword is explicit" }
 pmd = ["ImplicitSwitchFallThrough"]
 checkstyle = ["FallThrough"]
 eslint = ["no-fallthrough"]
@@ -165,6 +167,7 @@ checkstyle = ["IllegalType"]
 
 [[rule]]
 name = "inner-assignment"
+not-applicable = { kotlin = "Kotlin assignments are statements, not expressions, and cannot be nested in another expression" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["InnerAssignment"]
@@ -182,7 +185,7 @@ pylint = ["magic-value-comparison"]
 name = "missing-ctor"
 category = "style"
 presets = ["strict"]
-not-applicable = { typescript = "JVM-specific construct with no counterpart in this language", javascript = "JVM-specific construct with no counterpart in this language", python = "JVM-specific construct with no counterpart in this language", swift = "JVM-specific construct with no counterpart in this language" }
+not-applicable = { kotlin = "Kotlin classes have a default primary constructor by design", typescript = "JVM-specific construct with no counterpart in this language", javascript = "JVM-specific construct with no counterpart in this language", python = "JVM-specific construct with no counterpart in this language", swift = "JVM-specific construct with no counterpart in this language" }
 checkstyle = ["MissingCtor"]
 
 [[rule]]
@@ -202,6 +205,7 @@ eslint = ["default-case"]
 
 [[rule]]
 name = "modified-control-variable"
+not-applicable = { kotlin = "the control variable of a Kotlin for loop is read-only" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["ModifiedControlVariable"]
@@ -273,6 +277,7 @@ checkstyle = ["PackageDeclaration"]
 
 [[rule]]
 name = "parameter-assignment"
+not-applicable = { kotlin = "Kotlin parameters are read-only, so assigning one does not compile" }
 category = "style"
 presets = ["strict"]
 pmd = ["AvoidReassigningParameters"]

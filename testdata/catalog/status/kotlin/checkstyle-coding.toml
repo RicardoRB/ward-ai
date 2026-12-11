@@ -1,19 +1,19 @@
 # Status of the checkstyle-coding rows in kotlin: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
 array-trailing-comma = { status = "planned", issue = "#294" }
-avoid-inline-conditionals = { status = "planned", issue = "#294" }
+avoid-inline-conditionals = "not-applicable"
 avoid-no-argument-super-constructor-call = { status = "planned", issue = "#294" }
 constructors-declaration-grouping = "implemented"
-covariant-equals = { status = "planned", issue = "#294" }
+covariant-equals = "implemented"
 declaration-order = { status = "planned", issue = "#294" }
-default-comes-last = { status = "planned", issue = "#294" }
+default-comes-last = "not-applicable"
 empty-statement = { status = "planned", issue = "#294" }
-equals-avoid-null = { status = "planned", issue = "#294" }
-equals-hash-code = { status = "planned", issue = "#294" }
+equals-avoid-null = "not-applicable"
+equals-hash-code = "implemented"
 exception-throw-should-use-context = "not-applicable"
-explicit-initialization = { status = "planned", issue = "#294" }
+explicit-initialization = "not-applicable"
 expression-over-block-lambda = { status = "planned", issue = "#294" }
-fall-through = { status = "planned", issue = "#294" }
+fall-through = "not-applicable"
 final-local-variable = { status = "planned", issue = "#294" }
 final-pattern-variable = "not-applicable"
 hidden-field = "implemented"
@@ -24,32 +24,32 @@ illegal-throws = { status = "planned", issue = "#294" }
 illegal-token = { status = "planned", issue = "#294" }
 illegal-token-text = "implemented"
 illegal-type = { status = "planned", issue = "#294" }
-inner-assignment = { status = "planned", issue = "#294" }
+inner-assignment = "not-applicable"
 magic-number = "implemented"
-missing-ctor = { status = "planned", issue = "#294" }
+missing-ctor = "not-applicable"
 missing-null-case-in-switch = "not-applicable"
 missing-switch-default = { status = "planned", issue = "#294" }
-modified-control-variable = { status = "planned", issue = "#294" }
+modified-control-variable = "not-applicable"
 multiple-string-literals = { status = "planned", issue = "#294" }
 multiple-variable-declarations = "implemented"
-nested-for-depth = { status = "planned", issue = "#294" }
-nested-if-depth = { status = "planned", issue = "#294" }
-nested-try-depth = { status = "planned", issue = "#294" }
+nested-for-depth = "implemented"
+nested-if-depth = "implemented"
+nested-try-depth = "implemented"
 no-array-trailing-comma = { status = "planned", issue = "#294" }
 no-cause-get-message-in-exception-constructor = "not-applicable"
-no-clone = { status = "planned", issue = "#294" }
+no-clone = "implemented"
 no-enum-trailing-comma = { status = "planned", issue = "#294" }
 no-finalizer = "implemented"
 one-statement-per-line = "implemented"
 overload-methods-declaration-order = "implemented"
 package-declaration = "not-applicable"
-parameter-assignment = { status = "planned", issue = "#294" }
+parameter-assignment = "not-applicable"
 pattern-variable-assignment = "not-applicable"
 require-this = { status = "planned", issue = "#294" }
 return-count = "implemented"
-simplify-boolean-expression = { status = "planned", issue = "#294" }
-simplify-boolean-return = { status = "planned", issue = "#294" }
-string-literal-equality = { status = "planned", issue = "#294" }
+simplify-boolean-expression = "implemented"
+simplify-boolean-return = "implemented"
+string-literal-equality = "implemented"
 super-clone = { status = "planned", issue = "#294" }
 super-finalize = { status = "planned", issue = "#294" }
 text-block-google-style-formatting = "not-applicable"

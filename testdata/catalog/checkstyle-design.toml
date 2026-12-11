@@ -7,7 +7,7 @@ checkstyle = ["DesignForExtension"]
 
 [[rule]]
 name = "final-class"
-not-applicable = { typescript = "JVM-specific construct with no counterpart in this language", javascript = "JVM-specific construct with no counterpart in this language", python = "JVM-specific construct with no counterpart in this language", swift = "JVM-specific construct with no counterpart in this language" }
+not-applicable = { kotlin = "Kotlin classes are final unless declared open", typescript = "JVM-specific construct with no counterpart in this language", javascript = "JVM-specific construct with no counterpart in this language", python = "JVM-specific construct with no counterpart in this language", swift = "JVM-specific construct with no counterpart in this language" }
 pmd = ["ClassWithOnlyPrivateConstructorsShouldBeFinal"]
 checkstyle = ["FinalClass"]
 
@@ -44,7 +44,7 @@ checkstyle = ["SealedShouldHavePermitsList"]
 
 [[rule]]
 name = "throws-count"
-not-applicable = { typescript = "Java-only construct with no counterpart in this language", javascript = "Java-only construct with no counterpart in this language", python = "Java-only construct with no counterpart in this language", swift = "Java-only construct with no counterpart in this language" }
+not-applicable = { kotlin = "Kotlin has no checked exceptions and no throws clause", typescript = "Java-only construct with no counterpart in this language", javascript = "Java-only construct with no counterpart in this language", python = "Java-only construct with no counterpart in this language", swift = "Java-only construct with no counterpart in this language" }
 detekt = ["ThrowsCount"]
 checkstyle = ["ThrowsCount"]
 
