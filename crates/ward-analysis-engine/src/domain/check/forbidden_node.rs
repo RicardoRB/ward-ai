@@ -73,6 +73,10 @@ pub struct Condition {
     pub not_shapes: Vec<Shape>,
     /// Shapes of which the parent must have none (`not-parent-shape`).
     pub not_parent_shapes: Vec<Shape>,
+    /// Shapes of which the nearest enclosing function, or the file, must have one (`scope-shape`).
+    pub scope_shapes: Vec<Shape>,
+    /// Shapes of which that scope must have none (`not-scope-shape`).
+    pub not_scope_shapes: Vec<Shape>,
     /// A pattern found in the node's text.
     pub text: Option<JavaRegex>,
     /// Kinds of which a direct child must exist.
@@ -237,6 +241,16 @@ impl Condition {
     fn scope_text_ok(&self, visit: &Visit<'_>) -> bool {
         (self.not_scope_text.is_empty() || !scope_matches(visit, &self.not_scope_text))
             && (self.scope_text.is_empty() || scope_matches(visit, &self.scope_text))
+            && self.scope_shape_ok(visit)
+    }
+
+    fn scope_shape_ok(&self, visit: &Visit<'_>) -> bool {
+        if self.scope_shapes.is_empty() && self.not_scope_shapes.is_empty() {
+            return true;
+        }
+        let Some(scope) = scope_of(visit) else { return false };
+        (self.scope_shapes.is_empty() || self.scope_shapes.iter().any(|shape| shape.matches(scope)))
+            && !self.not_scope_shapes.iter().any(|shape| shape.matches(scope))
     }
 
     fn not_ancestor_text_ok(&self, visit: &Visit<'_>) -> bool {
@@ -250,20 +264,27 @@ impl Condition {
     }
 }
 
+/// The scope of the node: its nearest enclosing function, or the file.
+fn scope_of<'a>(visit: &Visit<'a>) -> Option<&'a SyntaxNode> {
+    let outermost = visit.ancestors.first()?;
+    Some(
+        visit
+            .ancestors
+            .iter()
+            .rev()
+            .find(|a| FUNCTIONS.contains(&a.kind.as_str()))
+            .unwrap_or(outermost),
+    )
+}
+
 /// Whether the scope of the node, a function or the file, has text that fits `regex`.
 fn scope_matches(visit: &Visit<'_>, regex: &str) -> bool {
     let Some(name) = first_name(&text(visit.node)) else {
         return false;
     };
-    let Some(outermost) = visit.ancestors.first() else {
+    let Some(scope) = scope_of(visit) else {
         return false;
     };
-    let scope = visit
-        .ancestors
-        .iter()
-        .rev()
-        .find(|a| FUNCTIONS.contains(&a.kind.as_str()))
-        .unwrap_or(outermost);
     let pattern = regex.replace(NAME_PLACEHOLDER, &format!("\\Q{name}\\E"));
     JavaRegex::new(&pattern).is_ok_and(|compiled| compiled.is_match(&text(scope)))
 }

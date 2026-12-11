@@ -11,7 +11,7 @@
 //!         | "(^" shape ")"           the node or a node below it has the shape
 //! item    = ".." | (node | atom) ["*"]   ".." stands for any number of children; a trailing "*" lets
 //!                                    the item repeat zero or more times
-//! atom    = ["$" ["\""] name] ( "_" | "@chain" | ["!"] "#" names | kinds ["/" regex "/"] )
+//! atom    = ["$" ["\""] name [":"]] ( "_" | "@chain" | ["!"] "#" names | kinds ["/" regex "/"] )
 //! kinds   = kind ("|" kind)*         a node kind; a token kind is quoted, as in '=='
 //! ```
 //!
@@ -219,6 +219,10 @@ impl Parser {
             if name.is_empty() {
                 return Err("a shape capture '$' needs a name".to_owned());
             }
+            // `$x:KIND` binds the token of that kind, as `$x KIND` would if it could be spaced
+            if self.peek() == Some(':') {
+                self.at += 1;
+            }
             Some(Capture { name, unquote })
         } else {
             None
@@ -379,9 +383,12 @@ fn within(shape: &Pattern, node: &SyntaxNode, captures: &mut Captures) -> bool {
             .any(|child| within(shape, child, captures))
 }
 
-/// A string literal without its quotes, or a template reference without its `$`; any other text as it is.
+/// A string literal without its quotes (double or single), or a template reference without its
+/// `$`; any other text as it is.
 fn plain(text: &str) -> String {
-    let unquoted = text.strip_prefix('"').and_then(|rest| rest.strip_suffix('"'));
+    let unquoted = ['"', '\'']
+        .iter()
+        .find_map(|quote| text.strip_prefix(*quote).and_then(|rest| rest.strip_suffix(*quote)));
     unquoted.or_else(|| text.strip_prefix('$')).unwrap_or(text).to_owned()
 }
 
@@ -568,6 +575,16 @@ mod tests {
         assert!(!holds("(case $x $x)", &pair(name("a"), text())));
         let reference = node("expression", vec![token("LineStrRef", "$a")]);
         assert!(holds("(case $\"x $\"x)", &pair(name("a"), reference)));
+    }
+
+    #[test]
+    fn a_capture_names_the_kind_it_binds_after_a_colon() {
+        let pair = |left: SyntaxNode, right: SyntaxNode| node("case", vec![left, token("','", ","), right]);
+        let text = |value: &str| node("expression", vec![token("STRING", value)]);
+        assert!(holds("(case $\"x:NAME ',' $\"x:STRING)", &pair(name("a"), text("'a'"))));
+        assert!(holds("(case $\"x:NAME ',' $\"x:STRING)", &pair(name("a"), text("\"a\""))));
+        assert!(!holds("(case $\"x:NAME ',' $\"x:STRING)", &pair(name("a"), text("\"b\""))));
+        assert!(!holds("(case $x:NAME ',' $x:NAME)", &pair(name("a"), text("\"a\""))));
     }
 
     #[test]
