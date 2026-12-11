@@ -908,6 +908,7 @@ name = "preserve-caught-error"
 presets = ["standard", "strict"]
 category = "style"
 eslint = ["preserve-caught-error"]
+biome = ["useErrorCause"]
 
 [[rule]]
 name = "radix"

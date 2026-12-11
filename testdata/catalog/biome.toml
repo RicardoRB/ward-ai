@@ -47,18 +47,6 @@ name = "no-assign-in-expressions"
 biome = ["noAssignInExpressions"]
 
 [[rule]]
-name = "no-astro-conflicting-set-directives"
-presets = ["strict"]
-category = "experimental"
-biome = ["noAstroConflictingSetDirectives"]
-
-[[rule]]
-name = "no-astro-set-html-directive"
-presets = ["strict"]
-category = "experimental"
-biome = ["noAstroSetHtmlDirective"]
-
-[[rule]]
 name = "no-autofocus"
 presets = ["standard", "strict"]
 category = "accessibility"
@@ -133,6 +121,7 @@ not-applicable = { javascript = "TypeScript void type annotations have no JavaSc
 presets = ["standard", "strict"]
 category = "style"
 biome = ["noConfusingVoidType"]
+typescript-eslint = ["no-invalid-void-type"]
 
 [[rule]]
 name = "no-const-enum"
@@ -771,18 +760,6 @@ category = "correctness"
 biome = ["noSuspiciousSemicolonInJsx"]
 
 [[rule]]
-name = "no-svelte-export-let"
-presets = ["strict"]
-category = "experimental"
-biome = ["noSvelteExportLet"]
-
-[[rule]]
-name = "no-svelte-unnecessary-state-wrap"
-presets = ["strict"]
-category = "experimental"
-biome = ["noSvelteUnnecessaryStateWrap"]
-
-[[rule]]
 name = "no-svg-without-title"
 presets = ["standard", "strict"]
 category = "accessibility"
@@ -1138,12 +1115,6 @@ name = "use-dom-query-selector"
 presets = ["strict"]
 category = "experimental"
 biome = ["useDomQuerySelector"]
-
-[[rule]]
-name = "use-error-cause"
-presets = ["strict"]
-category = "style"
-biome = ["useErrorCause"]
 
 [[rule]]
 name = "use-error-message"

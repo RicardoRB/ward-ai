@@ -81,10 +81,14 @@ rules = [
 [[group]]
 reason = "HTML files are not an engine language"
 rules = [
+  "noAstroConflictingSetDirectives",
+  "noAstroSetHtmlDirective",
   "noDuplicateAttributes",
   "noSvelteAtDebugTags",
   "noSvelteAtHtmlTags",
+  "noSvelteExportLet",
   "noSvelteLegacyConst",
+  "noSvelteUnnecessaryStateWrap",
   "noVueUndeclaredDirectives",
   "noVueVIfWithVFor",
   "noVueVOnNumberValues",

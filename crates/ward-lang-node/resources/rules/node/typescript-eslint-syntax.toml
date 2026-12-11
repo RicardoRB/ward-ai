@@ -228,3 +228,17 @@ allow-declarations = false
 allow-definition-files = true
 message = "do not use TypeScript namespaces; use ES modules"
 '''
+
+[[rules]]
+id = "ward:typescript/no-unnecessary-parameter-property-assignment"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["constructorDeclaration"]
+shape = ["(constructorDeclaration 'constructor' '(' (formalParameterList .. (formalParameterArg .. (| (accessibilityModifier ..) 'readonly') .. (assignable $x) ..) ..) ')' '{' (functionBody (^ (singleExpression (singleExpression (singleExpression 'this') '.' (identifierName $x)) '=' (singleExpression $x)))) '}')"]
+message = "a parameter property is assigned to its field already; remove this assignment"
+'''

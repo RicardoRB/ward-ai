@@ -259,3 +259,18 @@ skip = ["arrayLiteral", "objectLiteral", "singleExpression", "typeAnnotation", "
 pattern = '^(_+|_*[a-z$][A-Za-z0-9$]*_*)$'
 message = "catch parameter '{value}' must be camelCase"
 '''
+
+[[rules]]
+id = "ward:typescript/abstract-class-name"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+shape = ["(classDeclaration .. 'abstract' ..)"]
+not-shape = ["(classDeclaration .. (identifier Identifier/^Abstract/) ..)"]
+message = "the name of an abstract class should start with Abstract"
+'''

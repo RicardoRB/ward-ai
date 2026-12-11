@@ -2,10 +2,10 @@
 
 annotation-location = { status = "planned", issue = "#296" }
 annotation-on-same-line = { status = "planned", issue = "#296" }
-annotation-use-style = { status = "planned", issue = "#296" }
-missing-deprecated = { status = "planned", issue = "#296" }
+annotation-use-style = "not-applicable"
+missing-deprecated = "not-applicable"
 missing-override = { status = "planned", issue = "#296" }
 missing-override-on-record-accessor = "not-applicable"
 openjdk-annotation-location = "not-applicable"
 package-annotation = "not-applicable"
-suppress-warnings = { status = "planned", issue = "#296" }
+suppress-warnings = "not-applicable"

@@ -278,3 +278,161 @@ body = '''
 check = "node-misplaced-list-element"
 message = "A li must sit directly in a ul, ol or menu."
 '''
+
+[[rules]]
+id = "ward:typescript/no-bun-modules"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importFrom"]
+shape = ["(importFrom 'from' StringLiteral/^.bun(:.*)?.$/)"]
+message = "a bun module ties the code to the bun runtime"
+'''
+
+[[rules]]
+id = "ward:javascript/no-bun-modules"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importFrom"]
+shape = ["(importFrom 'from' StringLiteral/^.bun(:.*)?.$/)"]
+message = "a bun module ties the code to the bun runtime"
+'''
+
+[[rules]]
+id = "ward:typescript/no-barrel-file"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["exportStatement"]
+shape = ["(exportStatement 'export' (exportFromBlock .. (importFrom ..) ..) ..)"]
+message = "re-exporting from another module makes this file a barrel; import from the source module instead"
+'''
+
+[[rules]]
+id = "ward:javascript/no-barrel-file"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["exportStatement"]
+shape = ["(exportStatement 'export' (exportFromBlock .. (importFrom ..) ..) ..)"]
+message = "re-exporting from another module makes this file a barrel; import from the source module instead"
+'''
+
+[[rules]]
+id = "ward:typescript/no-duplicated-spread-props"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxOpeningElement", "jsxSelfClosingElement"]
+shape = [
+  "(jsxOpeningElement .. (jsxAttribute (jsxSpreadAttribute '{' '...' $a '}')) .. (jsxAttribute (jsxSpreadAttribute '{' '...' $a '}')) ..)",
+  "(jsxSelfClosingElement .. (jsxAttribute (jsxSpreadAttribute '{' '...' $a '}')) .. (jsxAttribute (jsxSpreadAttribute '{' '...' $a '}')) ..)",
+]
+message = "the same object is spread twice into one element"
+'''
+
+[[rules]]
+id = "ward:javascript/no-duplicated-spread-props"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["jsxOpeningElement", "jsxSelfClosingElement"]
+shape = [
+  "(jsxOpeningElement .. (jsxAttribute (jsxSpreadAttribute '{' '...' $a '}')) .. (jsxAttribute (jsxSpreadAttribute '{' '...' $a '}')) ..)",
+  "(jsxSelfClosingElement .. (jsxAttribute (jsxSpreadAttribute '{' '...' $a '}')) .. (jsxAttribute (jsxSpreadAttribute '{' '...' $a '}')) ..)",
+]
+message = "the same object is spread twice into one element"
+'''
+
+[[rules]]
+id = "ward:typescript/no-process-global"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = ["(singleExpression (singleExpression #process) '.' _)"]
+not-root-shape = [
+  "(^ (importFrom 'from' StringLiteral/^.(node:)?process.$/))",
+  "(^ (variableDeclaration #process ..))",
+  "(^ (| (requiredParameter #process ..) (optionalParameter #process ..) (formalParameterArg #process ..)))",
+  "(^ (functionDeclaration 'function' #process ..))",
+]
+message = "process is a global; import it from node:process"
+'''
+
+[[rules]]
+id = "ward:javascript/no-process-global"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["singleExpression"]
+shape = ["(singleExpression (singleExpression #process) '.' _)"]
+not-root-shape = [
+  "(^ (importFrom 'from' StringLiteral/^.(node:)?process.$/))",
+  "(^ (variableDeclaration #process ..))",
+  "(^ (| (requiredParameter #process ..) (optionalParameter #process ..) (formalParameterArg #process ..)))",
+  "(^ (functionDeclaration 'function' #process ..))",
+]
+message = "process is a global; import it from node:process"
+'''
+
+[[rules]]
+id = "ward:typescript/no-empty-source"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["program"]
+shape = ["(program comment* EOF)"]
+message = "this file has no code; remove it or add the code it is for"
+'''
+
+[[rules]]
+id = "ward:javascript/no-empty-source"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["program"]
+shape = ["(program comment* EOF)"]
+message = "this file has no code; remove it or add the code it is for"
+'''
