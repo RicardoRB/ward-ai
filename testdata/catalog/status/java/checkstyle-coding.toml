@@ -45,7 +45,7 @@ overload-methods-declaration-order = "implemented"
 package-declaration = "implemented"
 parameter-assignment = "implemented"
 pattern-variable-assignment = "implemented"
-redundant-this = { status = "planned", issue = "#932" }
+redundant-this = "implemented"
 require-this = { status = "planned", issue = "#289" }
 return-count = "implemented"
 simplify-boolean-expression = "implemented"
