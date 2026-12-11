@@ -30,4 +30,4 @@ pub use flow_graph::{BasicBlock, ControlFlowGraph};
 pub use source::{SourceUnit, TextFile};
 pub use span::Span;
 pub use summary::{DependencyEdge, ExpressionTypes, FileSummary, Reference, Symbol};
-pub use syntax::SyntaxNode;
+pub use syntax::{Fields, SyntaxNode};

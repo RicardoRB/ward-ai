@@ -1,7 +1,6 @@
 //! The rebuilt tree as the `SyntaxNode` of the analysis API.
 
 use crate::infrastructure::source::{N, Src, Tok, rule_span, token_span};
-use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The text ANTLR reports for the end-of-file token.
@@ -14,7 +13,7 @@ pub(super) fn convert(node: &N, src: &Src) -> SyntaxNode {
         N::Rule(kind, children) => SyntaxNode {
             kind: kind.clone(),
             span: rule_span(node),
-            fields: BTreeMap::new(),
+            fields: ward_analysis_api::domain::ir::Fields::default(),
             children: children.iter().map(|child| convert(child, src)).collect(),
         },
     }

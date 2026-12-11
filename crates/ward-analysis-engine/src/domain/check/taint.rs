@@ -120,17 +120,16 @@ impl RuleCheck for TaintCheck {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::BTreeMap;
     use ward_analysis_api::domain::ir::Span;
 
     fn tokens(texts: &[&str]) -> SyntaxNode {
         let leaf = |text: &&str| SyntaxNode {
             kind: "Identifier".to_owned(),
             span: Span::from_byte_range("", 0..0).expect("span"),
-            fields: BTreeMap::from([("text".to_owned(), (*text).to_owned())]),
+            fields: [("text".to_owned(), (*text).to_owned())].into(),
             children: Vec::new(),
         };
-        SyntaxNode { kind: "program".to_owned(), span: Span::from_byte_range("", 0..0).expect("span"), fields: BTreeMap::new(), children: texts.iter().map(leaf).collect() }
+        SyntaxNode { kind: "program".to_owned(), span: Span::from_byte_range("", 0..0).expect("span"), fields: ward_analysis_api::domain::ir::Fields::default(), children: texts.iter().map(leaf).collect() }
     }
 
     #[test]

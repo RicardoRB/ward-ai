@@ -6,7 +6,6 @@ use super::lowering::Lowering;
 use super::shapes::plain_site;
 use super::syntax::{assigned_value, is_logical, is_ternary, may_throw, unwrap};
 use crate::domain::syntax::{first_of, parts, text};
-use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{FlowEdgeKind, FlowSiteKind, SyntaxNode};
 
 /// The name of the site that marks a statement whose value was made in several blocks.
@@ -146,7 +145,7 @@ impl Lowering {
     pub(super) fn return_value(&mut self, expression: &SyntaxNode) {
         let span = expression.span;
         let mut keyword = SyntaxNode::leaf("token", span);
-        keyword.fields = BTreeMap::from([("text".to_owned(), "return".to_owned())]);
+        keyword.fields = [("text".to_owned(), "return".to_owned())].into();
         let mut value = SyntaxNode::leaf("expressionSequence", span);
         value.children = vec![expression.clone()];
         let mut statement = SyntaxNode::leaf("returnStatement", span);
