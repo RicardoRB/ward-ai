@@ -374,6 +374,21 @@ reports every finding as `low`, except a match of its `high-shape` list, which s
 - The [agent hooks](/commands/hook/) and every other output written for an agent leave `low`
   findings out.
 
+### Declarative rule keys
+
+Besides `high-shape` and `certainty`, a declarative rule body accepts these keys. They are for rules
+that Ward ships and for rule files that extend it.
+
+| Check | Key | Meaning |
+|---|---|---|
+| `forbidden-node` | `without-child` | Kinds of which the node must have no direct child. The kind `comment` keeps a commented block out of the findings. |
+| `forbidden-node` | `scope-shape-for` | The kinds of node that `scope-shape` and `not-scope-shape` limit. A node of another kind is not limited by them. Empty means every node. |
+| `forbidden-node` | `not-descendant-shape` | Shapes of which no node below the reported node may have one. |
+| `required-node` | `exempt-child` | Kinds of which one direct child exempts the node from every other requirement (`child`, `descendant`, `sibling`, `empty-body`). |
+| `required-node` | `certainty` | `high` (default) or `low`: the confidence of each finding, as for `forbidden-node`. Any other value is a configuration error. |
+| metric rule (`measure=parameters`) | `skip-after` | Tokens, such as `*,**`, after which the next parameter is not counted, so the marker of a variadic parameter does not add to the count. |
+| `text-pattern` | `target = "trailing-comments"` | Matches the lines that hold code followed by a `#` comment. A `#` inside a string literal is not a comment. The other targets are `lines`, `code`, `comments`, `strings`, `filename` and `header`. |
+
 ### Severity
 
 | `--severity` | Shows |
