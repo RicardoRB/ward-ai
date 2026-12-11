@@ -42,6 +42,16 @@ pub(super) fn unit_key(version: &str, rules: &str, unit: &SourceUnit, related: &
     digest(&[version, rules, unit.path(), &language, &sha256(unit.text()), related])
 }
 
+/// The key of a whole-project stage: the engine version, the stage name, the rules each of its
+/// passes runs, the path, language and text digest of every unit, and `extra`, the digest of what
+/// else the stage reads (manifests, build files, architecture settings).
+pub(super) fn stage_key(version: &str, stage: &str, rule_sets: &[&[RuleDefinition]], units: &[SourceUnit], extra: &str) -> String {
+    let rules: Vec<String> = rule_sets.iter().map(|rules| rules_digest(rules)).collect();
+    let files: Vec<String> = units.iter().map(|unit| digest(&[unit.path(), &format!("{:?}", unit.language()), &sha256(unit.text())])).collect();
+    let all = |parts: &[String]| digest(&parts.iter().map(String::as_str).collect::<Vec<_>>());
+    digest(&[version, stage, &all(&rules), &all(&files), extra])
+}
+
 /// The outcome for `key`: the cached one, else `analyse`, which is written for the next run.
 /// The flag says whether the cache supplied it.
 pub(super) fn through(
