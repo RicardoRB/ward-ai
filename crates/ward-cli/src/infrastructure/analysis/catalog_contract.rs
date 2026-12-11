@@ -35,9 +35,10 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 39] = [
+const OPT_IN_ONLY: [&str; 42] = [
     // the formatter puts every annotation on its own line
     "ward:java/annotation-on-same-line",
+    "ward:kotlin/annotation-on-same-line",
     // declaring a variable near its use is the usual style, and PMD's quickstart omits it
     "ward:java/local-variable-declaration-should-be-at-start-of-block",
     // redundant-modifier reports the modifiers these two rules demand
@@ -47,6 +48,9 @@ const OPT_IN_ONLY: [&str; 39] = [
     "ward:java/no-array-trailing-comma",
     // the opposite of no-array-trailing-comma, which the strict preset of Swift enables
     "ward:swift/array-trailing-comma",
+    "ward:kotlin/array-trailing-comma",
+    // asks for the opposite of custom-import-order, which the strict preset of Kotlin enables
+    "ward:kotlin/import-order",
     // call-super-in-constructor demands the super() call this rule forbids (#701)
     "ward:java/avoid-no-argument-super-constructor-call",
     // an Android-only compatibility rule must not run on every JVM project (#686)

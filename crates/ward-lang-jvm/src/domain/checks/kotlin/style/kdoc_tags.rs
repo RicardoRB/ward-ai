@@ -143,3 +143,101 @@ pub fn kdoc_on_private_function(root: &SyntaxNode, _unit: &SourceUnit, message: 
 pub fn kdoc_on_private_property(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
     kdoc_on_private(root, "propertyDeclaration", message)
 }
+
+/// The block tags KDoc defines; `@deprecated` is left to its own rule.
+const KDOC_TAGS: [&str; 12] = [
+    "@author",
+    "@constructor",
+    "@exception",
+    "@param",
+    "@property",
+    "@receiver",
+    "@return",
+    "@sample",
+    "@see",
+    "@since",
+    "@suppress",
+    "@throws",
+];
+const NOT_ON_PROPERTY: [&str; 6] = ["@param", "@return", "@throws", "@exception", "@author", "@version"];
+const NOT_ON_TYPE: [&str; 3] = ["@return", "@throws", "@exception"];
+const TYPES: [&str; 2] = ["classDeclaration", "objectDeclaration"];
+
+/// Each block tag that KDoc does not define, except `@deprecated`.
+#[must_use]
+pub fn kdoc_illegal_tag(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
+    KotlinDocs::new(root)
+        .kdocs()
+        .into_iter()
+        .flat_map(tags_of)
+        .filter(|tag| tag.name != DEPRECATED && !KDOC_TAGS.contains(&tag.name.as_str()))
+        .map(|tag| RuleMatch::at(tag.span, with_value(message, &tag.name)))
+        .collect()
+}
+
+fn tags_not_on(root: &SyntaxNode, kinds: &[&str], banned: &[&str], message: &str) -> Vec<RuleMatch> {
+    let docs = KotlinDocs::new(root);
+    let mut matches = Vec::new();
+    for visit in ward_analysis_engine::domain::check::visits(root, &|k| kinds.contains(&k)) {
+        let Some(kdoc) = docs.documenting(visit.node) else {
+            continue;
+        };
+        matches.extend(
+            tags_of(kdoc)
+                .into_iter()
+                .filter(|tag| banned.contains(&tag.name.as_str()))
+                .map(|tag| RuleMatch::at(tag.span, with_value(message, &tag.name))),
+        );
+    }
+    matches
+}
+
+/// Each block tag in the KDoc of a property that only a function can take.
+#[must_use]
+pub fn kdoc_tags_on_property(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
+    tags_not_on(root, &["propertyDeclaration"], &NOT_ON_PROPERTY, message)
+}
+
+/// Each block tag in the KDoc of a class or an object that only a function can take.
+#[must_use]
+pub fn kdoc_tags_on_type(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
+    tags_not_on(root, &TYPES, &NOT_ON_TYPE, message)
+}
+
+fn constructor_parameter_names(class: &SyntaxNode) -> Vec<&str> {
+    children_of(class, "primaryConstructor")
+        .into_iter()
+        .flat_map(|constructor| children_of(constructor, "classParameters"))
+        .flat_map(|list| children_of(list, "classParameter"))
+        .filter_map(first_name)
+        .map(text_of)
+        .collect()
+}
+
+/// Each `@param` tag in the KDoc of a class that names neither a type parameter nor a parameter of
+/// its primary constructor, and each type parameter the KDoc leaves without a tag.
+#[must_use]
+pub fn kdoc_type_param(root: &SyntaxNode, _unit: &SourceUnit, message: &str) -> Vec<RuleMatch> {
+    let docs = KotlinDocs::new(root);
+    let mut matches = Vec::new();
+    for visit in visits_of(root, "classDeclaration") {
+        let Some(kdoc) = docs.documenting(visit.node) else {
+            continue;
+        };
+        let type_parameters = type_parameter_names(visit.node);
+        let declared = [type_parameters.clone(), constructor_parameter_names(visit.node)].concat();
+        let tags: Vec<_> = tags_of(kdoc).into_iter().filter(|t| t.name == PARAM).collect();
+        for tag in &tags {
+            let name = first_word(&tag.description);
+            if !name.is_empty() && !declared.contains(&name) {
+                matches.push(RuleMatch::at(tag.span, with_value(message, &format!("unknown tag for '{name}'"))));
+            }
+        }
+        for name in type_parameters {
+            if !tags.iter().any(|t| first_word(&t.description) == name) {
+                matches.push(RuleMatch::at(kdoc.span, with_value(message, &format!("no tag for '{name}'"))));
+            }
+        }
+    }
+    matches
+}

@@ -5,19 +5,23 @@ use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
 
 /// The finders of this family, by check name.
-const FINDERS: [(&str, StyleFind); 23] = [
+const FINDERS: [(&str, StyleFind); 28] = [
     ("kotlin-boolean-complexity", style::boolean_complexity),
     ("kotlin-constructor-grouping", style::constructor_grouping),
     ("kotlin-equals-on-signature-line", style::equals_on_signature_line),
     ("kotlin-hidden-field", style::hidden_field),
     ("kotlin-kdoc-atclause-order", style::kdoc_atclause_order),
     ("kotlin-kdoc-deprecated-tag", style::kdoc_deprecated_tag),
+    ("kotlin-kdoc-illegal-tag", style::kdoc_illegal_tag),
     ("kotlin-kdoc-method", style::kdoc_method),
     ("kotlin-kdoc-on-private-function", style::kdoc_on_private_function),
     ("kotlin-kdoc-on-private-property", style::kdoc_on_private_property),
     ("kotlin-kdoc-outdated-param", style::kdoc_outdated_param),
     ("kotlin-kdoc-param-order", style::kdoc_param_order),
     ("kotlin-kdoc-position", style::kdoc_position),
+    ("kotlin-kdoc-tags-on-property", style::kdoc_tags_on_property),
+    ("kotlin-kdoc-tags-on-type", style::kdoc_tags_on_type),
+    ("kotlin-kdoc-type-param", style::kdoc_type_param),
     ("kotlin-left-curly", style::left_curly),
     ("kotlin-magic-number", style::magic_number),
     ("kotlin-missing-kdoc-type", style::missing_kdoc_type),
@@ -29,6 +33,7 @@ const FINDERS: [(&str, StyleFind); 23] = [
     ("kotlin-overload-order", style::overload_order),
     ("kotlin-package-spacing", style::package_spacing),
     ("kotlin-right-curly", style::right_curly),
+    ("kotlin-undocumented-member-property", style::undocumented_member_property),
     ("kotlin-undocumented-property", style::undocumented_property),
     ("kotlin-undocumented-function", style::undocumented_function),
     ("kotlin-usage-distance", style::usage_distance),

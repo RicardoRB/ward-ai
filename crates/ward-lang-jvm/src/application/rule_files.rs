@@ -101,6 +101,7 @@ pub const JVM_RULE_FILES: &[(&str, &str)] = &[
     ("rules/kotlin/coroutines.toml", include_str!("../../resources/rules/kotlin/coroutines.toml")),
     ("rules/kotlin/empty-blocks.toml", include_str!("../../resources/rules/kotlin/empty-blocks.toml")),
     ("rules/kotlin/exceptions.toml", include_str!("../../resources/rules/kotlin/exceptions.toml")),
+    ("rules/kotlin/kdoc-more.toml", include_str!("../../resources/rules/kotlin/kdoc-more.toml")),
     ("rules/kotlin/kdoc-tags.toml", include_str!("../../resources/rules/kotlin/kdoc-tags.toml")),
     ("rules/kotlin/kdoc.toml", include_str!("../../resources/rules/kotlin/kdoc.toml")),
     ("rules/kotlin/linter.toml", include_str!("../../resources/rules/kotlin/linter.toml")),
@@ -118,8 +119,10 @@ pub const JVM_RULE_FILES: &[(&str, &str)] = &[
     ("rules/kotlin/shape-tree.toml", include_str!("../../resources/rules/kotlin/shape-tree.toml")),
     ("rules/kotlin/size.toml", include_str!("../../resources/rules/kotlin/size.toml")),
     ("rules/kotlin/style-checkstyle.toml", include_str!("../../resources/rules/kotlin/style-checkstyle.toml")),
+    ("rules/kotlin/style-layout.toml", include_str!("../../resources/rules/kotlin/style-layout.toml")),
     ("rules/kotlin/style-more.toml", include_str!("../../resources/rules/kotlin/style-more.toml")),
     ("rules/kotlin/style-shape.toml", include_str!("../../resources/rules/kotlin/style-shape.toml")),
+    ("rules/kotlin/style-structure.toml", include_str!("../../resources/rules/kotlin/style-structure.toml")),
     ("rules/kotlin/style.toml", include_str!("../../resources/rules/kotlin/style.toml")),
     ("rules/kotlin/syntax-style.toml", include_str!("../../resources/rules/kotlin/syntax-style.toml")),
 ];
