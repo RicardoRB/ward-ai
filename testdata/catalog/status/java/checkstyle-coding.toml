@@ -6,16 +6,16 @@ avoid-no-argument-super-constructor-call = "implemented"
 constructors-declaration-grouping = "implemented"
 covariant-equals = "implemented"
 declaration-order = "implemented"
-default-comes-last = { status = "planned", issue = "#288" }
+default-comes-last = "implemented"
 empty-statement = "implemented"
 equals-avoid-null = "implemented"
 equals-hash-code = "implemented"
-exception-throw-should-use-context = { status = "planned", issue = "#932" }
+exception-throw-should-use-context = "implemented"
 explicit-initialization = "implemented"
-expression-over-block-lambda = { status = "planned", issue = "#289" }
+expression-over-block-lambda = "implemented"
 fall-through = "implemented"
 final-local-variable = "implemented"
-final-pattern-variable = { status = "planned", issue = "#932" }
+final-pattern-variable = "implemented"
 hidden-field = "implemented"
 illegal-catch = "implemented"
 illegal-instantiation = "implemented"
@@ -24,9 +24,9 @@ illegal-throws = "implemented"
 illegal-token = "implemented"
 illegal-token-text = "implemented"
 illegal-type = "implemented"
-inner-assignment = { status = "planned", issue = "#288" }
+inner-assignment = "implemented"
 magic-number = "implemented"
-missing-ctor = { status = "planned", issue = "#289" }
+missing-ctor = "implemented"
 missing-null-case-in-switch = { status = "planned", issue = "#288" }
 missing-switch-default = "implemented"
 modified-control-variable = { status = "planned", issue = "#288" }
@@ -36,7 +36,7 @@ nested-for-depth = "implemented"
 nested-if-depth = "implemented"
 nested-try-depth = "implemented"
 no-array-trailing-comma = "implemented"
-no-cause-get-message-in-exception-constructor = { status = "planned", issue = "#932" }
+no-cause-get-message-in-exception-constructor = "implemented"
 no-clone = "implemented"
 no-enum-trailing-comma = "implemented"
 no-finalizer = "implemented"
@@ -54,19 +54,19 @@ string-literal-equality = "implemented"
 super-clone = "implemented"
 super-finalize = "implemented"
 text-block-google-style-formatting = "implemented"
-unnecessary-null-check-with-instance-of = { status = "planned", issue = "#288" }
+unnecessary-null-check-with-instance-of = "implemented"
 unnecessary-parentheses = "implemented"
 unnecessary-permits-clause = { status = "planned", issue = "#289" }
-unnecessary-semicolon-after-outer-type-declaration = { status = "planned", issue = "#289" }
-unnecessary-semicolon-after-type-member-declaration = { status = "planned", issue = "#289" }
-unnecessary-semicolon-in-enumeration = { status = "planned", issue = "#289" }
-unnecessary-semicolon-in-try-with-resources = { status = "planned", issue = "#289" }
-unnecessary-type-arguments-with-record-pattern = { status = "planned", issue = "#289" }
-unused-catch-parameter-should-be-unnamed = { status = "planned", issue = "#289" }
-unused-lambda-parameter-should-be-unnamed = { status = "planned", issue = "#289" }
+unnecessary-semicolon-after-outer-type-declaration = "implemented"
+unnecessary-semicolon-after-type-member-declaration = "implemented"
+unnecessary-semicolon-in-enumeration = "implemented"
+unnecessary-semicolon-in-try-with-resources = "implemented"
+unnecessary-type-arguments-with-record-pattern = "implemented"
+unused-catch-parameter-should-be-unnamed = "implemented"
+unused-lambda-parameter-should-be-unnamed = "implemented"
 unused-local-variable = "implemented"
 unused-private-field = "implemented"
-unused-try-resource-should-be-unnamed = { status = "planned", issue = "#289" }
+unused-try-resource-should-be-unnamed = "implemented"
 use-enhanced-switch = { status = "planned", issue = "#288" }
 variable-declaration-usage-distance = "implemented"
 when-should-be-used = { status = "planned", issue = "#288" }

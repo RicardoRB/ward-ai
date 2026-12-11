@@ -16,3 +16,9 @@ public class Flow
         }
     }
 }
+
+// Work();
+public class Ward1032
+{
+    public const string InAString = "Work();";
+}

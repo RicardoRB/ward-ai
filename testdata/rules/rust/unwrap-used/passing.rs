@@ -27,3 +27,6 @@ pub mod inner {
         let n: u32 = "7".parse().unwrap();
     }
 }
+
+// o.unwrap()
+pub const WARD_1032_IN_A_STRING: &str = r##"o.unwrap()"##;

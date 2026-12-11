@@ -6,17 +6,34 @@ Every rule below reads a regex over the text of a node (`text`, `parent-text`, `
 
 - JAVASCRIPT: 128
 - TYPESCRIPT: 146
-- csharp: 9
-- java: 435
+- java: 434
 - kotlin: 51
 - python: 230
-- rust: 80
 - swift: 96
-- total: 1175
+- total: 1085
 
-## Planned replacement
+## Replacement
 
-All rows are `pending #1032 conversion`. The replacement is the same for the families: match the node kind (binary, unary, assignment, call, literal) with `operator`, `callee` and resolved-name conditions instead of a regex over the joined tokens, so that the same characters inside a string literal or a comment (which are separate nodes or trivia) never match. A regex over a whole expression (`^\(.*&\s*0\)\s*==\s*0$`) becomes a binary `==` whose left operand is a parenthesised binary `&` with an integer literal operand `0`. `scope-text` and `not-scope-text` become a check on the enclosing function's name and return type. The `forbidden-node` check needs operator and operand-kind conditions first; that extension is not started.
+The `forbidden-node` check has structured syntax-tree conditions (`crates/ward-analysis-engine/src/domain/check/shape.rs`). A `shape` is a pattern over the tree, never over joined text:
+
+- `(kinds item ..)`: a node whose direct code children match the items in order (comments are not children). `..` is a gap of any number of children. `(| a b)` is an alternative, `(^ a)` matches the node or any descendant.
+- `kind` or `'token'` matches a node or token kind. `#a|b` matches an identifier-like leaf spelled `a` or `b`, so a string literal `"a"` never matches. `kind/regex/` applies a regex to one token leaf only (the value of an identifier, a number or a string literal), never to a whole node. `@chain` matches a name or a field chain. `$x` captures a token that a later `$x` must repeat. `_` is any node.
+- Keys: `shape` (any of), `not-shape`, `not-parent-shape`, `not-previous-shape` (the sibling before the `previous-of` node), `every-ancestor-shape` and `every-ancestor-not-shape` (for the ancestors named by `every-ancestor-kinds`).
+
+Rust (80 rules) and C# (9 rules) are converted: no allowlist line remains for them. Which condition replaces which regex family:
+
+| regex family | replaced by |
+|---|---|
+| operator between operands (`==`, `&&`, `%`, `<<`) | an operator token child of a binary node, or `comparisonOperator` |
+| method or function name (`.unwrap(`, `::new(`) | `#name` on the path or method segment of a call node |
+| macro name (`dbg!`, `todo!`) | `#name` on the macro path, followed by `'!'` |
+| attribute text (`#[allow(`) | `outerAttribute` with `#allow` inside the attribute path |
+| import text (`use a::*`) | `useTree` with `'*'` after `'::'` |
+| literal value (`"..."`, hex digits, suffixes) | `KIND/regex/` on one literal token |
+| modifier order and presence (C# fields) | `'public'`, `'static'`, `'readonly'` tokens in `member_declaration`, with `every-ancestor-shape` for the visibility of the enclosing types |
+| absence of a following token (`(?!.*throw)`) | `not-shape` with `(^ 'throw')` |
+
+Each converted rule's passing fixture holds the violating line once in a comment and once in a string literal. The other languages are not converted yet; their rows stay `pending #1032 conversion`.
 
 #1018 (`ward:java/bshift-wrong-add-priority`) is already the native `shift-of-sum` check and has string-literal cases in its passing fixture. #1021 (`ward:java/co-compareto-results-min-value`) still uses `text` and `scope-text` and is in the allowlist.
 
@@ -339,20 +356,6 @@ The full list: `git grep -c 'JavaRegex::new' -- 'crates/*/src/*' ':!*semgrep*'`.
 | ward:typescript/wildcard-post-message | singleExpression | `text=^(?:\w+\.)*postMessage\(.+,[\"\x27]\*[\"\x27](?:,\[[^\]]*\])?\)$` | pending #1032 conversion |
 | ward:typescript/xml-external-entities | propertyAssignment | `text=^(?:noent\|dtdload):true$` | pending #1032 conversion |
 
-### csharp
-
-| rule | node kinds | text regexes | plan |
-|---|---|---|---|
-| ward:csharp/braces-required | embedded_statement | `text=^(?!\{\|if\()` | pending #1032 conversion |
-| ward:csharp/constant-on-left-of-comparison | operator_expression | `text=^(?:\d[\w.]*\|"(?:[^"\\]++\|\\.)*+"\|null\|true\|false)(?:==\|!=\|<=\|>=\|<(?!<)\|>(?!>))(?!.*(?:&&\|\...` | pending #1032 conversion |
-| ward:csharp/field-not-private | member_declaration>member_body>field_declaration | `text=^(?:\[[^\]]*\])*(?!(?:new\|volatile\|unsafe\|required\|public\|protected\|internal)*+(?:staticreadonly...` | pending #1032 conversion |
-| ward:csharp/general-exception-catch | specific_catch_clause,general_catch_clause | `text=^catch(?:\((?:System\.)?Exception(?:[a-z_]\w*)?\))?\{(?!.*throw)` | pending #1032 conversion |
-| ward:csharp/mutable-static-field-visible | member_declaration>member_body>field_declaration | `text=^(?:\[[^\]]*\])*(?:new\|volatile\|unsafe\|required)*(?:public(?:new\|volatile\|unsafe\|required)*stati...` | pending #1032 conversion |
-| ward:csharp/prefer-predefined-type | namespace_or_type_name | `text=^(?:System\.)?(?:Boolean\|Byte\|SByte\|Char\|Decimal\|Double\|Single\|Int16\|UInt16\|Int32\|UInt32\|In...` | pending #1032 conversion |
-| ward:csharp/reserved-exception-type | object_creation_expression | `text=^new(?:System\.)?(?:Exception\|SystemException\|ApplicationException\|IndexOutOfRangeException\|NullRe...` | pending #1032 conversion |
-| ward:csharp/string-empty-literal | literal | `text=^""$` | pending #1032 conversion |
-| ward:csharp/visible-instance-field | member_declaration>member_body>field_declaration | `text=^(?:\[[^\]]*\])*(?:new\|volatile\|unsafe\|required\|readonly)*+(?:public\|protectedinternal\|internalp...` | pending #1032 conversion |
-
 ### java
 
 | rule | node kinds | text regexes | plan |
@@ -491,7 +494,6 @@ The full list: `git grep -c 'JavaRegex::new' -- 'crates/*/src/*' ':!*semgrep*'`.
 | ward:java/eq-dont-define-equals-for-enum | enumDeclaration | `text=booleanequals\(\s*(?!Object)[\w.<>\[\]]+\w+\s*\)` | pending #1032 conversion |
 | ward:java/eq-getclass-and-class-constant | classDeclaration | `text=^class(\w+)[\s\S]*booleanequals\((?:final)?Object(\w+)\)[\s\S]*(?:(?:\2\.\|this\.)?getClass\(\)[=!]=\1...` | pending #1032 conversion |
 | ward:java/eq-other-no-object | classBodyDeclaration | `text=booleanequals\(\s*(?:final)?+(?!(?:java\.lang\.)?Object)[\w.<>\[\]]+\w+\s*\); not-parent-text=booleane...` | pending #1032 conversion |
-| ward:java/eq-overriding-equals-not-symmetric | classDeclaration | `text=^class(\w+)extends(?!(?:java\.lang\.)?(?:Number\|Thread\|Object\|Format\|Throwable\|\w*Exception\|\w*E...` | pending #1032 conversion |
 | ward:java/eq-self-use-object | classDeclaration | `text=^(?![\s\S]*booleanequals\((?:final)?Object)[\s\S]*booleanequals\((?:final)?(?!Object)[\w.<>]+\w+\)` | pending #1032 conversion |
 | ward:java/eq-unusual | methodDeclaration | `text=(?s)^booleanequals\((?:final)?Object(\w+)\)\{(?!.*(?:instanceof\|getClass\(\|(?i:equals)\|(?i:compare)...` | pending #1032 conversion |
 | ward:java/equals-na-n | expression | `text=^(?:[\w.()]+\s*(?:==\|!=)\s*(?:java\.lang\.)?(?:Double\|Float)\.NaN\|(?:java\.lang\.)?(?:Double\|Float...` | pending #1032 conversion |
@@ -1084,91 +1086,6 @@ The full list: `git grep -c 'JavaRegex::new' -- 'crates/*/src/*' ':!*semgrep*'`.
 | ward:python/yoda-conditions | comparison | `text=^([\"'][^\"']*[\"']\|\d+)==` | pending #1032 conversion |
 | ward:python/zip-dict-keys-and-values | atom_expr | `text=^zip\((\w+)\.keys\(\),\1\.values\(\)\)` | pending #1032 conversion |
 | ward:python/zip-without-explicit-strict | atom_expr | `text=^zip\((?![\s\S]*\bstrict\s*=)` | pending #1032 conversion |
-
-### rust
-
-| rule | node kinds | text regexes | plan |
-|---|---|---|---|
-| ward:rust/allow-attributes | outerAttribute | `text=^#\[allow\(` | pending #1032 conversion |
-| ward:rust/allow-attributes-without-reason | outerAttribute,innerAttribute | `text=^#!?\[(allow\|expect)\((?:(?!reason=).)*\)\]$` | pending #1032 conversion |
-| ward:rust/approx-constant | FLOAT_LITERAL | `text=^(3\.14(1(59?)?)?\|3\.142\|3\.1416\|3\.14159(2\|3)?\|2\.718(2\|3)?\|2\.7183\|6\.28(3\|32)?\|6\.2832)(f...` | pending #1032 conversion |
-| ward:rust/bool-comparison | expression | `text=^([A-Za-z_][\w.]*(==\|!=)(true\|false)\|(true\|false)(==\|!=)[A-Za-z_][\w.]*)$` | pending #1032 conversion |
-| ward:rust/box-default | expression | `text=^Box::new\((Default::default\(\)\|[A-Za-z_][\w.]*::default\(\))\)$` | pending #1032 conversion |
-| ward:rust/bytes-nth | expression | `text=\.bytes\(\)\.nth\((?:[^()]++\|\((?:[^()]++\|\([^()]*+\))*+\))*+\)$` | pending #1032 conversion |
-| ward:rust/char-lit-as-u8 | expression | `text=^\x27(\\[nrt0\\\x27\x22]\|[ -&(-\[\]-~])\x27asu8$` | pending #1032 conversion |
-| ward:rust/chars-next-cmp | expression | `text=\.chars\(\)\.next\(\)==Some\(\x27(?:\\.\|[^\x27\\])+\x27\)$` | pending #1032 conversion |
-| ward:rust/dbg-macro | macroInvocation,macroInvocationSemi | `text=^dbg!` | pending #1032 conversion |
-| ward:rust/deref-addrof | expression | `text=^\*&(mut)?[A-Za-z_][\w.]*$` | pending #1032 conversion |
-| ward:rust/double-negations | expression | `text=^--[A-Za-z_][\w.]*$` | pending #1032 conversion |
-| ward:rust/double-parens | expression | `text=^\(\((?:[^()]++\|\((?:[^()]++\|\([^()]*+\))*+\))*+\)\)$` | pending #1032 conversion |
-| ward:rust/empty-loop | infiniteLoopExpression | `text=^loop\{\}$` | pending #1032 conversion |
-| ward:rust/empty-structs-with-brackets | structStruct | `text=^struct\w+\{\}$` | pending #1032 conversion |
-| ward:rust/eq-op | expression | `text=^([A-Za-z_][\w.]*)(==\|!=\|<=\|>=\|<\|>\|-\|/\|%\|&&\|\\|\\|\|\^)\1$` | pending #1032 conversion |
-| ward:rust/erasing-op | expression | `text=^([A-Za-z_][\w.]*\*0\|0\*[A-Za-z_][\w.]*\|[A-Za-z_][\w.]*&0\|0&[A-Za-z_][\w.]*\|0/[A-Za-z_][\w.]*)$` | pending #1032 conversion |
-| ward:rust/err-expect | expression | `text=\.err\(\)\.expect\((?:[^()]++\|\((?:[^()]++\|\([^()]*+\))*+\))*+\)$` | pending #1032 conversion |
-| ward:rust/exit | expression | `text=^(std::)?process::exit\(` | pending #1032 conversion |
-| ward:rust/expect-fun-call | expression | `text=\.expect\(&format!\((?:[^()]++\|\((?:[^()]++\|\([^()]*+\))*+\))*+\)\)$` | pending #1032 conversion |
-| ward:rust/expect-used | expression | `text=\.expect\((?:[^()]++\|\((?:[^()]++\|\([^()]*+\))*+\))*+\)$` | pending #1032 conversion |
-| ward:rust/filter-next | expression | `text=\.filter\((?:[^()]++\|\((?:[^()]++\|\([^()]*+\))*+\))*+\)\.next\(\)$` | pending #1032 conversion |
-| ward:rust/identity-op | expression | `text=^([A-Za-z_][\w.]*(\+0\|-0\|\*1\|/1\|\\|0\|\^0\|<<0\|>>0)\|(0\+\|1\*)[A-Za-z_][\w.]*)$` | pending #1032 conversion |
-| ward:rust/inline-always | outerAttribute | `text=^#\[inline\(always\)\]$` | pending #1032 conversion |
-| ward:rust/int-plus-one | expression | `text=^([A-Za-z_][\w.]*>=[A-Za-z_][\w.]*\+1\|[A-Za-z_][\w.]*\+1<=[A-Za-z_][\w.]*\|[A-Za-z_][\w.]*-1>=[A-Za-z...` | pending #1032 conversion |
-| ward:rust/iter-cloned-collect | expression | `text=\.iter\(\)\.cloned\(\)\.collect::<Vec<[^>]*>>\(\)$` | pending #1032 conversion |
-| ward:rust/iter-nth-zero | expression | `text=\.nth\(0\)$` | pending #1032 conversion |
-| ward:rust/iter-skip-zero | expression | `text=\.skip\(0\)$` | pending #1032 conversion |
-| ward:rust/manual-range-contains | expression | `text=^([A-Za-z_][\w.]*)>=(?:-?\d[\w.]*\|[A-Z][A-Z0-9_]*(?:::[A-Z][A-Z0-9_]*)*)&&\1<=?(?:-?\d[\w.]*\|[A-Z][A...` | pending #1032 conversion |
-| ward:rust/manual-string-new | expression | `text=^(\"\"\.(to_string\|to_owned)\(\)\|String::from\(\"\"\))$` | pending #1032 conversion |
-| ward:rust/map-flatten | expression | `text=\.map\((?:[^()]++\|\((?:[^()]++\|\([^()]*+\))*+\))*+\)\.flatten\(\)$` | pending #1032 conversion |
-| ward:rust/mem-forget | expression | `text=^(std::)?mem::forget\(` | pending #1032 conversion |
-| ward:rust/mem-replace-option-with-none | expression | `text=^(std::)?mem::replace\((&mut)?[A-Za-z_][\w.]*,None\)$` | pending #1032 conversion |
-| ward:rust/mem-replace-with-default | expression | `text=^(std::)?mem::replace\((&mut)?[A-Za-z_][\w.]*,(Default::default\(\)\|(Vec\|String\|HashMap\|HashSet\|B...` | pending #1032 conversion |
-| ward:rust/mixed-case-hex-literals | INTEGER_LITERAL | `text=^0x(?=[0-9a-fA-F_]*[a-f])(?=[0-9a-fA-F_]*[A-F])` | pending #1032 conversion |
-| ward:rust/modulo-one | expression | `text=^[A-Za-z_][\w.]*%1$` | pending #1032 conversion |
-| ward:rust/needless-bool | ifExpression | `text=^if[^{}]*\{(?:(?:true\|false)\}else\{(?:true\|false)\|return(?:true\|false);?\}else\{return(?:true\|fa...` | pending #1032 conversion |
-| ward:rust/needless-else | ifExpression | `text=\}else\{\}$` | pending #1032 conversion |
-| ward:rust/needless-if | ifExpression | `text=^if[^{}]*\{\}$` | pending #1032 conversion |
-| ward:rust/needless-pub-self | visibility | `text=^pub\(self\)$` | pending #1032 conversion |
-| ward:rust/needless-return | expression | `text=^return` | pending #1032 conversion |
-| ward:rust/neg-multiply | expression | `text=^([A-Za-z_][\w.]*\*-1\|-1\*[A-Za-z_][\w.]*)$` | pending #1032 conversion |
-| ward:rust/non-ascii-idents | NON_KEYWORD_IDENTIFIER | `text=[^\x00-\x7F]` | pending #1032 conversion |
-| ward:rust/non-shorthand-field-patterns | structPatternField | `text=^(\w+):\1$` | pending #1032 conversion |
-| ward:rust/ok-expect | expression | `text=\.ok\(\)\.expect\((?:[^()]++\|\((?:[^()]++\|\([^()]*+\))*+\))*+\)$` | pending #1032 conversion |
-| ward:rust/option-map-or-none | expression | `text=\.map_or\(None,(?:[^()]++\|\((?:[^()]++\|\([^()]*+\))*+\))*+\)$` | pending #1032 conversion |
-| ward:rust/panic | macroInvocation,macroInvocationSemi | `text=^panic!` | pending #1032 conversion |
-| ward:rust/partialeq-to-none | expression | `text=^([A-Za-z_][\w.]*(==\|!=)None\|None(==\|!=)[A-Za-z_][\w.]*)$` | pending #1032 conversion |
-| ward:rust/path-statements | expressionStatement | `text=^(?!return\|break\|continue)[A-Za-z_]\w*;$` | pending #1032 conversion |
-| ward:rust/print-literal | macroInvocation,macroInvocationSemi | `text=^(print\|println\|eprint\|eprintln)!\(\"(?:[^\"\\{]++\|\\.\|\{\{)*+\{\}(?:[^\"\\]++\|\\.)*+\",\"(?:[^\...` | pending #1032 conversion |
-| ward:rust/print-stderr | macroInvocation,macroInvocationSemi | `text=^(eprint\|eprintln)!` | pending #1032 conversion |
-| ward:rust/print-stdout | macroInvocation,macroInvocationSemi | `text=^(print\|println)!` | pending #1032 conversion |
-| ward:rust/print-with-newline | macroInvocation,macroInvocationSemi | `text=^print!\(\"(?:[^\"\\]++\|\\[^nr\"]\|\\r(?!\\n\"))*+\\n\"(?:,.*)?\);?$` | pending #1032 conversion |
-| ward:rust/println-empty-string | macroInvocation,macroInvocationSemi | `text=^println!\(\"\"\);?$` | pending #1032 conversion |
-| ward:rust/redundant-field-names | structExprField | `text=^(\w+):\1$` | pending #1032 conversion |
-| ward:rust/redundant-pattern-matching | ifExpression,predicateLoopExpression | `text=^(if\|while)let(Some\(_\)\|Ok\(_\)\|Err\(_\)\|None)=` | pending #1032 conversion |
-| ward:rust/redundant-semicolons | statement | `text=^;$; not-previous-text=^[\w:]+!\{[\s\S]*\}$` | pending #1032 conversion |
-| ward:rust/redundant-static-lifetimes | constantItem,staticItem | `text=^(const\|static)[^=]*:&\x27static` | pending #1032 conversion |
-| ward:rust/search-is-some | expression | `text=\.(find\|position\|rposition)\((?:[^()]++\|\((?:[^()]++\|\([^()]*+\))*+\))*+\)\.(is_some\|is_none)\(\)$` | pending #1032 conversion |
-| ward:rust/self-assignment | expression | `text=^([A-Za-z_][\w.]*)=\1$` | pending #1032 conversion |
-| ward:rust/single-char-add-str | expression | `text=\.push_str\(\"(\\.\|[^\"\\])\"\)$` | pending #1032 conversion |
-| ward:rust/single-component-path-imports | useDeclaration | `spaced-text=^use \w+ ;$; not-parent-text=^pub` | pending #1032 conversion |
-| ward:rust/text-direction-codepoint-in-literal | STRING_LITERAL | `text=[‪-‮⁦-⁩]` | pending #1032 conversion |
-| ward:rust/todo | macroInvocation,macroInvocationSemi | `text=^todo!` | pending #1032 conversion |
-| ward:rust/unimplemented | macroInvocation,macroInvocationSemi | `text=^unimplemented!` | pending #1032 conversion |
-| ward:rust/unreachable | macroInvocation,macroInvocationSemi | `text=^unreachable!` | pending #1032 conversion |
-| ward:rust/unreadable-literal | INTEGER_LITERAL,FLOAT_LITERAL | `text=^(?:[0-9]{6,}(?:\.[0-9_]*)?(?:_?[eE][+-]?[0-9_]+)?(?:_?(?:[iu](?:8\|16\|32\|64\|128\|size)\|f32\|f64))...` | pending #1032 conversion |
-| ward:rust/unsafe-public-function | visItem | `text=^pub(const\|async)*fn[A-Za-z_0-9]*.*unsafe\{` | pending #1032 conversion |
-| ward:rust/unseparated-literal-suffix | INTEGER_LITERAL,FLOAT_LITERAL | `text=^[0-9](?:[0-9_]*[0-9])?(?:\.[0-9](?:[0-9_]*[0-9])?)?(?:[iu](?:8\|16\|32\|64\|128\|size)\|f32\|f64)$` | pending #1032 conversion |
-| ward:rust/unused-import-braces | useDeclaration | `spaced-text=^use (\w+ :: )*\{ \w+ \} ;$` | pending #1032 conversion |
-| ward:rust/unused-parens | ifExpression,predicateLoopExpression,matchExpression | `text=^(if\|while\|match)\((?:[^(),]++\|\((?:[^()]++\|\([^()]*+\))*+\))*+\)\{` | pending #1032 conversion |
-| ward:rust/unused-unit | functionReturnType | `text=^->\(\)$` | pending #1032 conversion |
-| ward:rust/unwrap-or-default | expression | `text=\.unwrap_or_else\((Default::default\|(Vec\|String\|HashMap\|HashSet\|BTreeMap\|BTreeSet\|VecDeque)::ne...` | pending #1032 conversion |
-| ward:rust/unwrap-used | expression | `text=\.unwrap\(\)$` | pending #1032 conversion |
-| ward:rust/useless-format | macroInvocation,macroInvocationSemi | `text=^format!\((?:\"(?:[^\"{}\\]++\|\\.\|\{\{\|\}\})*+\"\|r(#*)\"(?:(?!\"\1)[^{}]\|\{\{\|\}\})*+\"\1)\);?$` | pending #1032 conversion |
-| ward:rust/while-true | predicateLoopExpression | `text=^whiletrue\{` | pending #1032 conversion |
-| ward:rust/wildcard-imports | useDeclaration | `text=(?:^use\|[{,])(?!(?:\w+::)*(?:\w*prelude\w*\|[A-Z]\w*)::\*)(?:\w+::)*\*; not-parent-text=^pub` | pending #1032 conversion |
-| ward:rust/write-with-newline | macroInvocation,macroInvocationSemi | `text=^write!\([A-Za-z_][\w.]*,\"(?:[^\"\\]++\|\\[^nr\"]\|\\r(?!\\n\"))*+\\n\"(?:,.*)?\);?$` | pending #1032 conversion |
-| ward:rust/writeln-empty-string | macroInvocation,macroInvocationSemi | `text=^writeln!\([A-Za-z_][\w.]*,\"\"\);?$` | pending #1032 conversion |
-| ward:rust/zero-prefixed-literal | INTEGER_LITERAL | `text=^0(?=[0-9_]*[1-9])[0-9][0-9_]*` | pending #1032 conversion |
-| ward:rust/zero-ptr | expression | `text=^0as\*(const\|mut)` | pending #1032 conversion |
 
 ### swift
 

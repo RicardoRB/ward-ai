@@ -79,3 +79,23 @@ reason = "a SyntaxError in CPython; Ward reports unparsable files itself"
 rules = [
   "PLE0115",
 ]
+
+[[group]]
+reason = "checks a type stub (.pyi) file, and Ward analyses .py sources only"
+rules = [
+  "PYI002",
+  "PYI009",
+  "PYI010",
+  "PYI011",
+  "PYI014",
+  "PYI015",
+  "PYI017",
+  "PYI020",
+  "PYI021",
+  "PYI029",
+  "PYI035",
+  "PYI044",
+  "PYI048",
+  "PYI050",
+  "PYI052",
+]

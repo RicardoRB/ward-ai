@@ -6,3 +6,9 @@ public class Names
     {
     }
 }
+
+// public String Title;
+public class Ward1032
+{
+    public const string InAString = "public String Title;";
+}

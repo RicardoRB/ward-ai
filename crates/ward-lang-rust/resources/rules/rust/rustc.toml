@@ -10,7 +10,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^--[A-Za-z_][\w.]*$'
+shape = [
+  "(expression '-' (expression '-' @chain))",
+]
 message = "two minus signs in a row negate twice; write the value or add a space"
 '''
 
@@ -24,7 +26,9 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["NON_KEYWORD_IDENTIFIER"]
-text = '[^\x00-\x7F]'
+shape = [
+  "NON_KEYWORD_IDENTIFIER/[^\\x00-\\x7F]/",
+]
 message = "the name '{value}' has characters outside ASCII"
 '''
 
@@ -58,7 +62,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["structPatternField"]
-text = '^(\w+):\1$'
+shape = [
+  "(structPatternField $a ':' $a)",
+]
 message = "the field name is repeated in the pattern; use the shorthand"
 '''
 
@@ -107,7 +113,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expressionStatement"]
-text = '^(?!return|break|continue)[A-Za-z_]\w*;$'
+shape = [
+  "(expressionStatement NON_KEYWORD_IDENTIFIER|'self' ';')",
+]
 message = "the statement is a bare name and does nothing"
 '''
 
@@ -121,9 +129,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^;$'
+shape = [
+  "(statement ';')",
+]
+not-previous-shape = [
+  "(macroInvocationSemi _ '!' '{' .. '}')",
+]
 previous-of = "statement"
-not-previous-text = '^[\w:]+!\{[\s\S]*\}$'
 message = "the semicolon is redundant"
 '''
 
@@ -137,7 +149,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["STRING_LITERAL"]
-text = '[‪-‮⁦-⁩]'
+shape = [
+  "STRING_LITERAL/[\u202a-\u202e\u2066-\u2069]/",
+]
 message = "the literal holds a text direction control character that can hide the real code"
 '''
 
@@ -189,7 +203,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["useDeclaration"]
-spaced-text = '^use (\w+ :: )*\{ \w+ \} ;$'
+shape = [
+  "(useDeclaration 'use' (useTree _ '::' '{' NON_KEYWORD_IDENTIFIER|'self' '}') ';')",
+  "(useDeclaration 'use' (useTree '{' NON_KEYWORD_IDENTIFIER|'self' '}') ';')",
+]
 message = "the braces around a single import are not needed"
 '''
 
@@ -203,7 +220,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["ifExpression", "predicateLoopExpression", "matchExpression"]
-text = '^(if|while|match)\((?:[^(),]++|\((?:[^()]++|\([^()]*+\))*+\))*+\)\{'
+shape = [
+  "(ifExpression|predicateLoopExpression|matchExpression 'if'|'while'|'match' (expression '(' (expression ..) ')') ..)",
+]
 message = "the parentheses around the condition are not needed"
 '''
 
@@ -229,6 +248,8 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["predicateLoopExpression"]
-text = '^whiletrue\{'
+shape = [
+  "(predicateLoopExpression 'while' 'true' ..)",
+]
 message = "use loop instead of while true"
 '''

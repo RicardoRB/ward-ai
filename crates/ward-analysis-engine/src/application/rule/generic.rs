@@ -1,7 +1,7 @@
 //! The generic check `forbidden-node`, built from a rule body.
 use super::body::{BodyError, RuleBody};
 use crate::domain::check::{
-    Condition, ForbiddenNodeCheck, Implicit, ModifierTable, Narrowing, NodeFilter, Position,
+    Condition, Shape, ForbiddenNodeCheck, Implicit, ModifierTable, Narrowing, NodeFilter, Position,
     Sources,
 };
 use crate::domain::regex::JavaRegex;
@@ -22,7 +22,13 @@ const SHARED: [&str; 8] = [
 ];
 
 /// The parameters `forbidden-node` accepts besides the shared keys.
-const PARAMETERS: [&str; 20] = [
+const PARAMETERS: [&str; 26] = [
+    "every-ancestor-shape",
+    "every-ancestor-not-shape",
+    "shape",
+    "not-shape",
+    "not-parent-shape",
+    "not-previous-shape",
     "text",
     "with-child",
     "parent",
@@ -107,6 +113,9 @@ fn scope(body: &RuleBody, key: &str) -> Result<String, BodyError> {
 
 fn condition(body: &RuleBody) -> Result<Condition, BodyError> {
     Ok(Condition {
+        shapes: shapes(body, "shape")?,
+        not_shapes: shapes(body, "not-shape")?,
+        not_parent_shapes: shapes(body, "not-parent-shape")?,
         text: regex(body, "text")?,
         with_child: body.optional_strings("with-child")?,
         parent: body.optional_strings("parent")?,
@@ -129,8 +138,11 @@ pub(super) fn position(body: &RuleBody) -> Result<Position, BodyError> {
         last_in: body.string_or("last-in", "")?,
         not_previous_text: regex(body, "not-previous-text")?,
         previous_of: body.string_or("previous-of", "")?,
+        not_previous_shapes: shapes(body, "not-previous-shape")?,
         every_ancestor_kinds: body.optional_strings("every-ancestor-kinds")?,
         every_ancestor_text: regex(body, "every-ancestor-text")?,
+        every_ancestor_shapes: shapes(body, "every-ancestor-shape")?,
+        every_ancestor_not_shapes: shapes(body, "every-ancestor-not-shape")?,
         implicit: implicit(body)?,
     })
 }
@@ -143,4 +155,11 @@ fn implicit(body: &RuleBody) -> Result<Option<Implicit>, BodyError> {
         in_kind: body.required("implicit-ancestor-in")?,
         text,
     }))
+}
+
+fn shapes(body: &RuleBody, key: &str) -> Result<Vec<Shape>, BodyError> {
+    body.optional_strings(key)?
+        .iter()
+        .map(|text| Shape::parse(text).map_err(BodyError::Invalid))
+        .collect()
 }

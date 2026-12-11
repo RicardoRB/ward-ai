@@ -27,3 +27,6 @@ pub mod inner {
         dbg!(1);
     }
 }
+
+// dbg!(x)
+pub const WARD_1032_IN_A_STRING: &str = r##"dbg!(x)"##;

@@ -19,6 +19,7 @@ mod preceding_comment;
 mod required_node;
 mod rule_check;
 mod scoped;
+mod shape;
 mod sources;
 mod taint;
 mod text_match;
@@ -50,6 +51,7 @@ pub use scoped::{
     ReassignedBindingCheck, UndefinedNameCheck, UnresolvedNameCheck, UnusedBindingCheck,
     UnusedBindings,
 };
+pub use shape::Shape;
 pub use sources::{Sources, has_generated_header};
 pub use taint::TaintCheck;
 pub use text_match::{Target, TextMatchCheck, TextRule};
