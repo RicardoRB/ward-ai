@@ -86,6 +86,7 @@ shape = [
   "(expression (expression ..) '.' #map_or '(' (callParams 'false' ',' (closureExpression ..)) ')')",
   "(expression (expression ..) '.' #map_or '(' (callParams 'true' ',' (closureExpression ..)) ')')",
 ]
+certainty = "low"
 message = "map_or with a boolean default tests the value; call is_some_and, is_ok_and or is_none_or"
 '''
 
@@ -121,6 +122,7 @@ kinds = ["expression"]
 shape = [
   "(expression (expression ..) '.' #unwrap_or_else|ok_or_else|then '(' (callParams (closureExpression '||' (| INTEGER_LITERAL FLOAT_LITERAL STRING_LITERAL CHAR_LITERAL 'true' 'false' #None))) ')')",
 ]
+certainty = "low"
 message = "the closure only returns a constant, so nothing is saved by delaying it; use the eager form"
 '''
 
@@ -137,6 +139,7 @@ kinds = ["expression"]
 shape = [
   "(expression (expression ..) '.' #filter_map '(' (callParams (closureExpression '|' (closureParameters ..) '|' (expression #Some '(' (callParams ..) ')'))) ')')",
 ]
+certainty = "low"
 message = "the closure always returns Some, so nothing is filtered; call map"
 '''
 
@@ -153,6 +156,7 @@ kinds = ["expression"]
 shape = [
   "(expression (expression ..) '.' #find_map '(' (callParams (closureExpression '|' (closureParameters ..) '|' (expression #Some '(' (callParams ..) ')'))) ')')",
 ]
+certainty = "low"
 message = "the closure always returns Some, so it finds the first element; call next after map"
 '''
 
@@ -251,6 +255,7 @@ shape = [
   "(expression (expression ..) '.' #to_be_bytes '(' ')')",
   "(expression (pathInExpression .. #from_be_bytes) '(' (callParams ..) ')')",
 ]
+certainty = "low"
 message = "the conversion fixes the big-endian byte order; the project asks for another order"
 '''
 
@@ -268,6 +273,7 @@ shape = [
   "(expression (expression ..) '.' #to_le_bytes '(' ')')",
   "(expression (pathInExpression .. #from_le_bytes) '(' (callParams ..) ')')",
 ]
+certainty = "low"
 message = "the conversion fixes the little-endian byte order; the project asks for another order"
 '''
 
@@ -285,6 +291,7 @@ shape = [
   "(expression (expression ..) '.' #to_ne_bytes '(' ')')",
   "(expression (pathInExpression .. #from_ne_bytes) '(' (callParams ..) ')')",
 ]
+certainty = "low"
 message = "the conversion uses the byte order of the host, which differs between machines; name the order"
 '''
 
@@ -301,6 +308,7 @@ kinds = ["iteratorLoopExpression"]
 shape = [
   "(iteratorLoopExpression 'for' _ 'in' (expression (expression ..) '.' #into_iter '(' ')') _)",
 ]
+certainty = "low"
 message = "the for loop calls into_iter itself; iterate over the value"
 '''
 
@@ -335,6 +343,7 @@ shape = [
   "(expression (expression ..) '.' #push_str '(' (callParams (expression '&' (macroInvocation #format '!' ..))) ')')",
   "(expression _ (compoundAssignOperator '+=') (expression '&' (macroInvocation #format '!' ..)))",
 ]
+certainty = "low"
 message = "format allocates a String that is appended and dropped; write into the string with write"
 '''
 
@@ -540,6 +549,7 @@ shape = [
   "(expression (expression (expression ..) '.' #to_ascii_lowercase '(' ')') (comparisonOperator '=='|'!=') (expression (expression ..) '.' #to_ascii_lowercase '(' ')'))",
   "(expression (expression (expression ..) '.' #to_ascii_uppercase '(' ')') (comparisonOperator '=='|'!=') (expression (expression ..) '.' #to_ascii_uppercase '(' ')'))",
 ]
+certainty = "low"
 message = "both sides are copied to the same case to be compared; call eq_ignore_ascii_case"
 '''
 
@@ -588,6 +598,7 @@ kinds = ["expression"]
 shape = [
   "(expression (expression (expression ..) '.' (pathExprSegment #collect '::' (genericArgs '<' (genericArgsTypes (typePathSegment #Vec (genericArgs ..))) '>')) '(' ')') '.' #join '(' (callParams STRING_LITERAL/^\"\"$/) ')')",
 ]
+certainty = "low"
 message = "the items are collected into a Vec only to be joined with nothing; collect them into a String"
 '''
 
@@ -620,6 +631,7 @@ kinds = ["expression"]
 shape = [
   "(expression (expression (expression ..) '.' #trim '(' ')') '.' #split '(' (callParams (| CHAR_LITERAL/^'\\\\n'$/ STRING_LITERAL/^\"(?:\\\\n|\\\\r\\\\n)\"$/)) ')')",
 ]
+certainty = "low"
 message = "splitting the trimmed text at newlines is lines; call lines"
 '''
 
@@ -636,6 +648,7 @@ kinds = ["expression"]
 shape = [
   "(expression (expression (expression ..) '.' #splitn|rsplitn '(' (callParams INTEGER_LITERAL/^[1-9]/ ',' _) ')') '.' #next '(' ')')",
 ]
+certainty = "low"
 message = "the first piece of splitn is the first piece of split; call split or rsplit"
 '''
 
@@ -653,6 +666,7 @@ shape = [
   "(expression (expression (expression ..) '.' #chars '(' ')') '.' #all '(' (callParams (closureExpression '|' (closureParameters (closureParam $c@chain)) '|' (expression $c '.' #is_ascii '(' ')'))) ')')",
   "(expression (expression (expression ..) '.' #chars '(' ')') '.' #any '(' (callParams (closureExpression '|' (closureParameters (closureParam $c@chain)) '|' (expression '!' (expression $c '.' #is_ascii '(' ')')))) ')')",
 ]
+certainty = "low"
 message = "the loop over the characters tests a property the string has itself; call is_ascii on the string"
 '''
 
@@ -669,6 +683,7 @@ kinds = ["expression"]
 shape = [
   "(expression (expression $x@chain '.' #iter|iter_mut '(' ')') '.' #zip '(' (callParams (expression INTEGER_LITERAL/^0$/ '..' (expression $x '.' #len '(' ')'))) ')')",
 ]
+certainty = "low"
 message = "zipping with a range of the length is enumerate; call enumerate"
 '''
 
@@ -772,6 +787,7 @@ kinds = ["expression"]
 shape = [
   "(expression (expression (expression ..) '[' (expression .. '..'|'..=' ..) ']') '.' #as_bytes '(' ')')",
 ]
+certainty = "low"
 message = "the string is sliced and then viewed as bytes; view it as bytes and slice the bytes"
 '''
 
@@ -788,6 +804,7 @@ kinds = ["expression"]
 shape = [
   "(expression (expression (expression ..) '.' #replace '(' (callParams CHAR_LITERAL ',' $\"r) ')') '.' #replace '(' (callParams CHAR_LITERAL ',' $\"r) ')')",
 ]
+certainty = "low"
 message = "the chained replaces use the same replacement; pass an array of the characters to one replace"
 '''
 
@@ -822,6 +839,7 @@ shape = [
   "(expression (expression (expression ..) '.' #then_some|then '(' (callParams ..) ')') '.' #unwrap_or|unwrap_or_else '(' (callParams ..) ')')",
   "(expression (expression (expression ..) '.' #then_some|then '(' (callParams ..) ')') '.' #unwrap_or_default '(' ')')",
 ]
+certainty = "low"
 message = "then and unwrap_or are an if written backwards; write the if and else"
 '''
 
@@ -891,6 +909,7 @@ kinds = ["expression"]
 shape = [
   "(expression (expression (expression ..) '.' #as_ref '(' ')') '.' #cloned '(' ')')",
 ]
+certainty = "low"
 message = "borrowing an Option to clone its content is a clone of the Option; call clone"
 '''
 
@@ -908,6 +927,7 @@ shape = [
   "(expression (expression ..) '.' #sort_by|sort_unstable_by '(' (callParams (closureExpression '|' (closureParameters (closureParam $a@chain) ',' (closureParam $b@chain)) '|' (expression $a '.' #cmp '(' (callParams (| $b (expression '&' $b))) ')'))) ')')",
   "(expression (expression ..) '.' #sort_by|sort_unstable_by '(' (callParams (closureExpression '|' (closureParameters (closureParam $a@chain) ',' (closureParam $b@chain)) '|' (expression $b '.' #cmp '(' (callParams (| $a (expression '&' $a))) ')'))) ')')",
 ]
+certainty = "low"
 message = "the closure compares the elements as they are; call sort, or sort_by_key with Reverse for the reversed order"
 '''
 

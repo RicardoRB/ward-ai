@@ -11,3 +11,4 @@ fn anchored() -> Regex {
 fn starts() -> Regex {
     Regex::new("^abc").unwrap()
 }
+// stays high certainty: Regex::new with a literal pattern

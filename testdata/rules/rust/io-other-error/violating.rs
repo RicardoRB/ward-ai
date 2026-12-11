@@ -7,3 +7,4 @@ fn failure() -> Error {
 fn qualified() -> std::io::Error {
     std::io::Error::new(std::io::ErrorKind::Other, "failed")
 }
+// stays high certainty: ErrorKind::Other is a path
