@@ -25,14 +25,9 @@ language = "rust"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
+presets = ["standard", "strict"]
 body = '''
-check = "forbidden-node"
-kinds = ["iteratorLoopExpression"]
-shape = [
-  "(iteratorLoopExpression 'for' (tuplePattern '(' (tuplePatternItems '_' ',' _) ')') 'in' (| (expression '&' _) (expression '&' 'mut' _) (expression _ '.' #iter|iter_mut '(' ')')) _)",
-  "(iteratorLoopExpression 'for' (tuplePattern '(' (tuplePatternItems _ ',' '_') ')') 'in' (| (expression '&' _) (expression '&' 'mut' _) (expression _ '.' #iter|iter_mut '(' ')')) _)",
-]
-certainty = "low"
+check = "rust-for-kv-map"
 message = "the loop ignores the key or the value of every entry; iterate over values() or keys()"
 '''
 
@@ -111,12 +106,16 @@ language = "rust"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = []
+presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["typePathSegment"]
+kinds = ["typePath"]
 shape = [
-  "(typePathSegment #Mutex (genericArgs '<' #u8|u16|u32|u64|usize|i8|i16|i32|i64|isize '>'))",
+  "(typePath .. (typePathSegment #Mutex (genericArgs '<' #u8|u16|u32|u64|usize|i8|i16|i32|i64|isize '>')))",
+]
+not-root-shape = [
+  "(! (| (^ (& (useTree (simplePath #std|parking_lot ..) ..) (^ #Mutex))) (^ (typePath (typePathSegment #std) '::' (typePathSegment #sync) '::' (typePathSegment #Mutex ..)))))",
+  "(^ #Condvar)",
 ]
 message = "a Mutex around an integer locks for one number; use an atomic integer"
 '''

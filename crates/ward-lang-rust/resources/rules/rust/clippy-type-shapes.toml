@@ -42,12 +42,15 @@ language = "rust"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = []
+presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["typePathSegment"]
+kinds = ["typePath"]
 shape = [
-  "(typePathSegment #LinkedList ..)",
+  "(typePath .. (typePathSegment #LinkedList ..))",
+]
+not-root-shape = [
+  "(! (| (^ (& (useTree (simplePath #std|alloc ..) ..) (^ #LinkedList))) (^ (typePath (typePathSegment #std|alloc) '::' (typePathSegment #collections) '::' (typePathSegment #LinkedList ..)))))",
 ]
 message = "a linked list is slower than a Vec or a VecDeque for nearly every use; pick one of those"
 '''

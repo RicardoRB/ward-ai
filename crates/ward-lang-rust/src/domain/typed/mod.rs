@@ -5,7 +5,7 @@ mod locals;
 mod names;
 mod returns;
 
-pub use checks::{GetFirstCheck, LenZeroCheck, MapCloneCheck, RedundantClosureCheck};
+pub use checks::{ForKvMapCheck, GetFirstCheck, LenZeroCheck, MapCloneCheck, RedundantClosureCheck};
 
 use regex::Regex;
 
