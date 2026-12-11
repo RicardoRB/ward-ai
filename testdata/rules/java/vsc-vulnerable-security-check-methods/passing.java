@@ -17,3 +17,11 @@ final class Sealed {
     System.getSecurityManager().checkRead("file");
   }
 }
+
+class Quoted {
+  void note() {
+    // System.getSecurityManager().checkRead("file");
+    String text = "System.getSecurityManager().checkRead(\"file\")";
+    System.out.println(text);
+  }
+}
