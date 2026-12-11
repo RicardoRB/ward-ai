@@ -2,8 +2,11 @@
 
 /// The name and the text of each rule file.
 pub const RUST_RULE_FILES: &[(&str, &str)] = &[
+    ("rules/rust/clippy-call-shapes.toml", include_str!("../../resources/rules/rust/clippy-call-shapes.toml")),
     ("rules/rust/clippy-control-flow.toml", include_str!("../../resources/rules/rust/clippy-control-flow.toml")),
     ("rules/rust/clippy-correctness.toml", include_str!("../../resources/rules/rust/clippy-correctness.toml")),
+    ("rules/rust/clippy-expression-shapes.toml", include_str!("../../resources/rules/rust/clippy-expression-shapes.toml")),
+    ("rules/rust/clippy-item-shapes.toml", include_str!("../../resources/rules/rust/clippy-item-shapes.toml")),
     ("rules/rust/clippy-iterator-chains.toml", include_str!("../../resources/rules/rust/clippy-iterator-chains.toml")),
     ("rules/rust/clippy-shapes-strict.toml", include_str!("../../resources/rules/rust/clippy-shapes-strict.toml")),
     ("rules/rust/clippy-shapes.toml", include_str!("../../resources/rules/rust/clippy-shapes.toml")),

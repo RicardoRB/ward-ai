@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 22] = [
+const OPT_IN_ONLY: [&str; 38] = [
     // the formatter puts every annotation on its own line
     "ward:java/annotation-on-same-line",
     // declaring a variable near its use is the usual style, and PMD's quickstart omits it
@@ -71,6 +71,23 @@ const OPT_IN_ONLY: [&str; 22] = [
     // each of these asks for a written-out type where the compiler infers it, which the presets do not require
     "ward:rust/as-underscore",
     "ward:rust/as-pointer-underscore",
+    // restriction rules that ask for one convention over another that both stay idiomatic, so a project opts in
+    "ward:rust/create-dir",
+    "ward:rust/map-err-ignore",
+    "ward:rust/non-ascii-literal",
+    "ward:rust/str-to-string",
+    "ward:rust/empty-drop",
+    "ward:rust/impl-trait-in-params",
+    "ward:rust/error-impl-error",
+    "ward:rust/big-endian-bytes",
+    "ward:rust/little-endian-bytes",
+    "ward:rust/host-endian-bytes",
+    "ward:rust/format-push-string",
+    "ward:rust/if-then-some-else-none",
+    "ward:rust/needless-raw-strings",
+    "ward:rust/map-with-unused-argument-over-ranges",
+    "ward:rust/inline-asm-x86-att-syntax",
+    "ward:rust/deref-by-slicing",
 ];
 
 const SECURITY_PAGE: &str = "security";
