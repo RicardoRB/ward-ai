@@ -491,7 +491,7 @@ impl B<'_, '_> {
     }
 
     fn type_parameter(&self, n: Node) -> J {
-        let mut children = Vec::new();
+        let mut children = self.masked_variance(n);
         for c in ch(n) {
             match c.kind() {
                 "const" => children.push(r(
@@ -515,6 +515,35 @@ impl B<'_, '_> {
             }
         }
         r("typeParameter", children)
+    }
+
+    /// The `varianceModifier`s of `n` that the parser read as spaces (see `mask_variance_modifiers`):
+    /// the `in` and `out` words between the `<` or `,` before `n` and its name.
+    fn masked_variance(&self, n: Node) -> Vec<J> {
+        let Some(from) = n.prev_sibling().map(|p| p.end_byte()) else {
+            return Vec::new();
+        };
+        let start = n.start_byte();
+        let Some(gap) = self.src.text.get(from..start) else {
+            return Vec::new();
+        };
+        let mut found = Vec::new();
+        let mut at = 0;
+        while at < gap.len() {
+            let rest = &gap[at..];
+            if let Some(body) = rest.strip_prefix("/*") {
+                at += 2 + body.find("*/").map_or(body.len(), |end| end + 2);
+                continue;
+            }
+            let len = rest.find(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$')).unwrap_or(rest.len());
+            let name = &rest[..len];
+            if matches!(name, "in" | "out") {
+                let token = self.tk(&format!("'{name}'"), from + at, from + at + len);
+                found.push(r("typeParameterModifier", vec![r("varianceModifier", vec![token])]));
+            }
+            at += len.max(rest.chars().next().map_or(1, char::len_utf8));
+        }
+        found
     }
 
     /// `constraint`: `'extends' type_`.
@@ -860,6 +889,10 @@ impl B<'_, '_> {
             let mut list = Vec::new();
             let mut trailing = None;
             for (i, c) in inner.iter().enumerate() {
+                // A `;` over blanks is one `separate_generic_signature` put in the parse text.
+                if c.kind() == ";" && !self.is_semicolon(*c) {
+                    continue;
+                }
                 if matches!(c.kind(), ";" | ",") {
                     if i == inner.len() - 1 {
                         trailing = Some(self.lit(*c));

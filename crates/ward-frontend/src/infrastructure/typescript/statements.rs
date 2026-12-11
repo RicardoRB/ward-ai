@@ -115,7 +115,7 @@ impl B<'_, '_> {
 
     /// Whether `c` is a `;` of the source, not one a repair put in the parse text (see
     /// `separate_call_from_block`).
-    fn is_semicolon(&self, c: Node) -> bool {
+    pub(super) fn is_semicolon(&self, c: Node) -> bool {
         c.kind() == ";" && self.src.text(c) == ";"
     }
 
