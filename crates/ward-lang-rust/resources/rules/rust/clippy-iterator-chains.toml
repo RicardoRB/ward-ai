@@ -1,0 +1,307 @@
+# Rust rules for iterator and method chains that a shorter call replaces, decided by the shape of the syntax tree alone.
+# A rule whose chain is valid on a type that is not an iterator, a slice or a string reports with low certainty.
+
+[[rules]]
+id = "ward:rust/iter-next-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iteratorLoopExpression"]
+shape = [
+  "(iteratorLoopExpression 'for' _ 'in' (expression (expression ..) '.' #next '(' ')') _)",
+]
+message = "the loop iterates over the single Option that next returns, so it runs at most once; use while let or iterate the iterator"
+'''
+
+[[rules]]
+id = "ward:rust/iter-skip-next"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #skip '(' (callParams ..) ')') '.' #next '(' ')')",
+]
+message = "skip followed by next is the nth element; call nth"
+'''
+
+[[rules]]
+id = "ward:rust/skip-while-next"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #skip_while '(' (callParams ..) ')') '.' #next '(' ')')",
+]
+message = "skip_while followed by next is the first element that fails the test; call find with the negated test"
+'''
+
+[[rules]]
+id = "ward:rust/filter-map-next"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #filter_map '(' (callParams ..) ')') '.' #next '(' ')')",
+]
+message = "filter_map followed by next is find_map; call find_map"
+'''
+
+[[rules]]
+id = "ward:rust/filter-map-identity"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #filter_map '(' (callParams (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' $x)) ')')",
+  "(expression (expression ..) '.' #filter_map '(' (callParams (pathExpression (pathInExpression .. '::' #identity))) ')')",
+  "(expression (expression ..) '.' #filter_map '(' (callParams (pathExpression (pathInExpression #identity))) ')')",
+]
+message = "filter_map with the identity closure only drops the empty items; call flatten"
+'''
+
+[[rules]]
+id = "ward:rust/flat-map-identity"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #flat_map '(' (callParams (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' $x)) ')')",
+  "(expression (expression ..) '.' #flat_map '(' (callParams (pathExpression (pathInExpression .. '::' #identity))) ')')",
+  "(expression (expression ..) '.' #flat_map '(' (callParams (pathExpression (pathInExpression #identity))) ')')",
+]
+message = "flat_map with the identity closure is flatten; call flatten"
+'''
+
+[[rules]]
+id = "ward:rust/map-identity"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #map '(' (callParams (closureExpression '|' (closureParameters (closureParam $x@chain)) '|' $x)) ')')",
+  "(expression (expression ..) '.' #map '(' (callParams (pathExpression (pathInExpression .. '::' #identity))) ')')",
+  "(expression (expression ..) '.' #map '(' (callParams (pathExpression (pathInExpression #identity))) ')')",
+]
+message = "map with the identity closure returns each item unchanged; remove the call"
+'''
+
+[[rules]]
+id = "ward:rust/bytes-count-to-len"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #bytes '(' ')') '.' #count '(' ')')",
+]
+message = "bytes followed by count is the length of the string; call len"
+'''
+
+[[rules]]
+id = "ward:rust/needless-as-bytes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #as_bytes '(' ')') '.' #len '(' ')')",
+  "(expression (expression (expression ..) '.' #as_bytes '(' ')') '.' #is_empty '(' ')')",
+]
+certainty = "low"
+message = "the length and the emptiness of a string need no byte view; call len or is_empty on the string"
+'''
+
+[[rules]]
+id = "ward:rust/get-last-with-len"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $v@chain '.' #get '(' (callParams (expression (expression $v '.' #len '(' ')') '-' INTEGER_LITERAL/^1$/)) ')')",
+]
+message = "get with the length minus one is the last element; call last"
+'''
+
+[[rules]]
+id = "ward:rust/from-str-radix-10"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression #u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize '::' #from_str_radix) '(' (callParams _ ',' INTEGER_LITERAL/^10$/) ')')",
+]
+message = "radix 10 is the default; parse the text with str::parse"
+'''
+
+[[rules]]
+id = "ward:rust/is-digit-ascii-radix"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #is_digit '(' (callParams INTEGER_LITERAL/^(?:10|16)$/) ')')",
+]
+certainty = "low"
+message = "radix 10 and 16 have a method of their own; call is_ascii_digit or is_ascii_hexdigit"
+'''
+
+[[rules]]
+id = "ward:rust/iter-count"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #iter|iter_mut|into_iter '(' ')') '.' #count '(' ')')",
+]
+certainty = "low"
+message = "counting an iterator over a collection walks it; call len on the collection"
+'''
+
+[[rules]]
+id = "ward:rust/iter-nth"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #iter|iter_mut '(' ')') '.' #nth '(' (callParams ..) ')')",
+]
+not-shape = [
+  "(expression (expression (expression ..) '.' #iter|iter_mut '(' ')') '.' #nth '(' (callParams INTEGER_LITERAL/^0$/) ')')",
+]
+certainty = "low"
+message = "nth on an iterator over a collection walks to the element; index the collection or call get"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-first-then-check"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #first|last '(' ')') '.' #is_some|is_none '(' ')')",
+]
+certainty = "low"
+message = "first or last followed by is_some or is_none asks whether the slice is empty; call is_empty"
+'''
+
+[[rules]]
+id = "ward:rust/inspect-for-each"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #inspect '(' (callParams ..) ')') '.' #for_each '(' (callParams ..) ')')",
+]
+message = "inspect followed by for_each runs two closures per item; run both in one for_each"
+'''
+
+[[rules]]
+id = "ward:rust/chars-last-cmp"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression (expression ..) '.' #chars '(' ')') '.' #last '(' ')') (comparisonOperator '==') (expression #Some '(' _ ')'))",
+  "(expression (expression (expression (expression ..) '.' #chars '(' ')') '.' #last '(' ')') (comparisonOperator '!=') (expression #Some '(' _ ')'))",
+]
+message = "chars().last() walks the whole string; call chars().next_back()"
+'''
+
+[[rules]]
+id = "ward:rust/needless-for-each"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression ..) '.' #iter|iter_mut|into_iter '(' ')') '.' #for_each '(' (callParams (closureExpression .. '|' (blockExpression ..))) ')')",
+]
+certainty = "low"
+message = "for_each with a block body is a for loop; write the loop"
+'''

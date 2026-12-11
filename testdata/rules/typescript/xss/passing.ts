@@ -60,3 +60,12 @@ export function shortType(req, res) {
   res.header('x-content-type-options', 'nosniff');
   res.send(req.query.name);
 }
+
+// An object or array literal is serialised as JSON by the response, not written as markup.
+export function structuredObject(req, res) {
+  res.status(200).send({user: JSON.stringify(req.query.user, null, 2), note: 'exported'});
+}
+
+export function structuredArray(req, res) {
+  res.send([req.query.first, req.query.second]);
+}

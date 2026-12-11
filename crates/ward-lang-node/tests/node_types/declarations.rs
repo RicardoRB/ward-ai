@@ -77,9 +77,19 @@ fn reads_aliases_unions_literals_and_generics_at_declaration_level() {
     );
 
     assert_eq!(type_of(&p, "pick(\"x\")"), "Pair<string>");
-    assert_eq!(type_of(&p, "mode"), "Mode");
+    assert_eq!(type_of(&p, "mode"), "\"fast\" | \"slow\"");
     assert_eq!(type_of(&p, "d.first"), "string");
     assert_eq!(type_of(&p, "o.depth"), NUMBER);
+}
+
+#[test]
+fn a_type_that_no_declaration_names_is_unknown_and_an_alias_of_numbers_reads_as_them() {
+    let unit = "type Family = 4 | 6;\nconst error = new Error(\"x\") as NodeJS.ErrnoException;\nconst gone = new Error(\"x\") as Missing;\nconst family: Family = 4;\nconst copy = family;\n";
+    let p = project(unit);
+
+    assert_eq!(type_of(&p, "error"), "-");
+    assert_eq!(type_of(&p, "gone"), "-");
+    assert_eq!(type_of(&p, "family"), "4 | 6");
 }
 
 #[test]

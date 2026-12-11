@@ -2,11 +2,14 @@
 
 /// The name and the text of each rule file.
 pub const RUST_RULE_FILES: &[(&str, &str)] = &[
+    ("rules/rust/clippy-control-flow.toml", include_str!("../../resources/rules/rust/clippy-control-flow.toml")),
     ("rules/rust/clippy-correctness.toml", include_str!("../../resources/rules/rust/clippy-correctness.toml")),
+    ("rules/rust/clippy-iterator-chains.toml", include_str!("../../resources/rules/rust/clippy-iterator-chains.toml")),
     ("rules/rust/clippy-shapes-strict.toml", include_str!("../../resources/rules/rust/clippy-shapes-strict.toml")),
     ("rules/rust/clippy-shapes.toml", include_str!("../../resources/rules/rust/clippy-shapes.toml")),
     ("rules/rust/clippy-standard.toml", include_str!("../../resources/rules/rust/clippy-standard.toml")),
     ("rules/rust/clippy-strict.toml", include_str!("../../resources/rules/rust/clippy-strict.toml")),
+    ("rules/rust/clippy-type-shapes.toml", include_str!("../../resources/rules/rust/clippy-type-shapes.toml")),
     ("rules/rust/rust-bugs.toml", include_str!("../../resources/rules/rust/rust-bugs.toml")),
     ("rules/rust/rust-comment-shapes.toml", include_str!("../../resources/rules/rust/rust-comment-shapes.toml")),
     ("rules/rust/rust-idioms-strict.toml", include_str!("../../resources/rules/rust/rust-idioms-strict.toml")),

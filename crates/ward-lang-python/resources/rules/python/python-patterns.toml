@@ -521,6 +521,10 @@ not-root-shape = [
   "(^ (import_from 'from' #pytest|unittest 'import' ..))",
   "(^ (import_from 'from' (dotted_name #unittest '.' ..) 'import' ..))",
 ]
+every-ancestor-not-shape = [
+  "(funcdef 'def' NAME/^test/ ..)",
+]
+every-ancestor-kinds = ["funcdef"]
 message = "assert is removed when Python runs with -O; raise an exception for a check that must hold"
 '''
 

@@ -10,6 +10,7 @@ const UNQUALIFIED: &str = "<none>";
 const EXACT: &str = "=";
 /// The except-call marker of a sink that is safe in a text response.
 const TEXT_RESPONSE: &str = "<text-response>";
+const STRUCTURED_BODY: &str = "<structured-body>";
 
 /// A source, sink, sanitizer or propagator.
 #[derive(Debug, Clone)]
@@ -67,6 +68,11 @@ impl TaintEntry {
     /// Whether a text response makes the sink safe.
     pub(super) fn safe_in_text_response(&self) -> bool {
         self.except_calls.iter().any(|call| call == TEXT_RESPONSE)
+    }
+
+    /// Whether an object or array literal makes the sink safe: the response serialises it as JSON.
+    pub(super) fn safe_when_structured(&self) -> bool {
+        self.except_calls.iter().any(|call| call == STRUCTURED_BODY)
     }
 
     /// Whether the call at `site` is one of the calls that make an argument safe.

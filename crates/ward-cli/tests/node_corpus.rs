@@ -19,8 +19,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
 use ward_analysis_engine::domain::rule::{OptionValue, RuleDefinition, apply_options};
-use ward_cli::application::analysis::DependencyAdapters;
-use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, bundled_toolkit};
+use ward_cli::application::analysis::{DependencyAdapters, TypeFactsAdapters};
+use ward_cli::infrastructure::analysis::{NodeDependencyAdapters, NodeTypeFactsAdapters, bundled_toolkit};
 
 const SKIPPED_FOLDERS: [&str; 4] = ["target", "build", "dist", "mutants"];
 
@@ -78,7 +78,14 @@ fn counts(root: &Path, rules: &[RuleDefinition], prefix: &str) -> BTreeMap<Strin
     let units = units(root);
     let toolkit = bundled_toolkit();
     let dependencies = NodeDependencyAdapters.for_project(root, &units);
-    let result = toolkit.engine.clone().with_dependencies(dependencies).run(&units, &toolkit.frontends, rules);
+    // The gate gives each frontend the native type facts of the project; without them every typed rule is unknown.
+    let typed = NodeTypeFactsAdapters.for_project(root);
+    let frontends: Vec<_> = toolkit
+        .frontends
+        .iter()
+        .map(|support| typed.iter().find(|(language, _)| *language == support.language()).map_or_else(|| support.clone(), |(_, facts)| support.clone().with_type_facts(facts.clone())))
+        .collect();
+    let result = toolkit.engine.clone().with_dependencies(dependencies).run(&units, &frontends, rules);
     let places: BTreeSet<(String, String, usize)> = result
         .findings()
         .iter()
