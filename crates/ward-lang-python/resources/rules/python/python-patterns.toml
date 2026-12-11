@@ -523,8 +523,9 @@ not-root-shape = [
 ]
 every-ancestor-not-shape = [
   "(funcdef 'def' NAME/^test/ ..)",
+  "(classdef 'class' NAME '(' (^ NAME/TestCase$/) ..)",
 ]
-every-ancestor-kinds = ["funcdef"]
+every-ancestor-kinds = ["funcdef", "classdef"]
 message = "assert is removed when Python runs with -O; raise an exception for a check that must hold"
 '''
 
@@ -584,6 +585,11 @@ kinds = ["import_name", "import_from"]
 shape = [
   "(import_name 'import' (| #subprocess (dotted_as_name #subprocess ..) (dotted_as_names .. (| #subprocess (dotted_as_name #subprocess ..)) ..)))",
   "(import_from 'from' #subprocess 'import' ..)",
+]
+scope-shape = [
+  "(^ (atom_expr #subprocess (trailer '.' #run|call|Popen|check_call|check_output|getoutput|getstatusoutput) (trailer '(' (! (| (atom '[' ..) (arglist (atom '[' ..) ..))) ..)))",
+  "(^ (atom_expr #run|call|Popen|check_call|check_output|getoutput|getstatusoutput (trailer '(' (! (| (atom '[' ..) (arglist (atom '[' ..) ..))) ..)))",
+  "(^ (argument #shell '=' 'True'))",
 ]
 message = "subprocess starts other programs; check that no input reaches the command line"
 '''
@@ -700,8 +706,8 @@ kinds = ["import_name", "import_from"]
 shape = [
   "(import_name 'import' (| (dotted_name #xml '.' #sax) (dotted_as_name (dotted_name #xml '.' #sax) ..) (dotted_as_names .. (| (dotted_name #xml '.' #sax) (dotted_as_name (dotted_name #xml '.' #sax) ..)) ..)))",
   "(import_from 'from' (dotted_name #xml '.' #sax) 'import' ..)",
-  "(import_name 'import' (| (dotted_name #xml '.' #sax '.' ..) (dotted_as_name (dotted_name #xml '.' #sax '.' ..) ..) (dotted_as_names .. (| (dotted_name #xml '.' #sax '.' ..) (dotted_as_name (dotted_name #xml '.' #sax '.' ..) ..)) ..)))",
-  "(import_from 'from' (dotted_name #xml '.' #sax '.' ..) 'import' ..)",
+  "(import_name 'import' (| (dotted_name #xml '.' #sax '.' !#saxutils ..) (dotted_as_name (dotted_name #xml '.' #sax '.' !#saxutils ..) ..) (dotted_as_names .. (| (dotted_name #xml '.' #sax '.' !#saxutils ..) (dotted_as_name (dotted_name #xml '.' #sax '.' !#saxutils ..) ..)) ..)))",
+  "(import_from 'from' (dotted_name #xml '.' #sax '.' !#saxutils ..) 'import' ..)",
   "(import_from 'from' #xml 'import' (^ #sax))",
 ]
 message = "this XML parser expands entities from untrusted input; parse untrusted XML with a hardened parser"
@@ -804,8 +810,8 @@ body = '''
 check = "forbidden-node"
 kinds = ["atom_expr"]
 shape = [
-  "(atom_expr #mark_safe (trailer '(' ..))",
-  "(atom_expr #safestring (trailer '.' #mark_safe) (trailer '(' ..))",
+  "(atom_expr #mark_safe (trailer '(' (! STRING) ..))",
+  "(atom_expr #safestring (trailer '.' #mark_safe) (trailer '(' (! STRING) ..))",
 ]
 message = "mark_safe turns off escaping for the value; check that no user input reaches it"
 '''

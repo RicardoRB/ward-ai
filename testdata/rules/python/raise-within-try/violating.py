@@ -5,3 +5,7 @@ def a(x):
         run(x)
     except ValueError:
         recover()
+    try:
+        raise KeyError("k")
+    except LookupError:
+        recover()

@@ -90,7 +90,10 @@ fn committed(report: &str) -> (usize, BTreeMap<String, usize>) {
     let mut files = 0;
     let mut counts = BTreeMap::new();
     for line in report.lines().filter(|line| !line.starts_with('#')) {
-        let fields: Vec<_> = line.split(" | ").collect();
+        let mut fields: Vec<_> = line.split(" | ").collect();
+        if fields[0] == "security" {
+            fields.remove(0);
+        }
         if let Some(rest) = fields[0].strip_prefix("files ") {
             files = rest.parse().expect("file count");
         } else if let Some(count) = fields.get(1).and_then(|f| f.strip_prefix("findings ")) {
@@ -100,22 +103,13 @@ fn committed(report: &str) -> (usize, BTreeMap<String, usize>) {
     (files, counts)
 }
 
-/// The reviewed differences: `missing-function-docstring` also reports a method that overrides a
-/// method of a base class imported from another module of the project, because the resolved-imports
-/// view that exempts it is not ported yet. The number is how many findings more than the committed
-/// report, so a fix or a regression changes it and fails the test.
-const KNOWN_EXTRA: [(&str, &str, usize); 2] = [
-    (
-        "python-corpus-report.txt",
-        "ward:python/missing-function-docstring",
-        49,
-    ),
-    (
-        "flask-corpus-report.txt",
-        "ward:python/missing-function-docstring",
-        3,
-    ),
-];
+/// Rewrites the report from this run: its comment header, the file and finding totals, then one line per rule.
+fn write_report(report: &str, old: &str, files: usize, places: &std::collections::BTreeSet<precision::Place>, lines: &[String]) {
+    let mut text: String = old.lines().filter(|line| line.starts_with('#')).map(|line| format!("{line}\n")).collect();
+    text.push_str(&format!("files {files} | findings {}\n", places.len()));
+    lines.iter().for_each(|line| text.push_str(&format!("{line}\n")));
+    fs::write(repository().join("testdata/benchmark").join(report), text).expect("report written");
+}
 
 fn verify(folder: &str, report: &str) {
     if std::env::var_os("WARD_CORPUS_PYTHON").is_none() {
@@ -203,10 +197,7 @@ fn verify(folder: &str, report: &str) {
             .get(rule.id())
             .map_or(0, std::collections::BTreeSet::len);
         let theirs = counts.get(rule.id()).copied().unwrap_or(0);
-        let known = KNOWN_EXTRA
-            .iter()
-            .any(|(file, id, extra)| *file == report && *id == rule.id() && ours == theirs + extra);
-        if ours == theirs || known {
+        if ours == theirs {
             matching += 1;
         } else {
             differing.push(format!("{} ours {ours} committed {theirs}", rule.id()));
@@ -234,6 +225,9 @@ fn verify(folder: &str, report: &str) {
     let (labels, approximations) = read_corpus(&repository().join("testdata/benchmark"), report.trim_end_matches("-report.txt"));
     let (places, low) = found_places(all());
     rules.iter().for_each(|rule| eprintln!("{}", rule_line(rule, &places, &low, &labels)));
+    if std::env::var_os("WARD_CORPUS_WRITE").is_some() {
+        write_report(report, &text, units.len(), &places, &rules.iter().map(|rule| rule_line(rule, &places, &low, &labels)).collect::<Vec<_>>());
+    }
     let unmet = if std::env::var_os("WARD_CORPUS_RULES").is_some() {
         Vec::new()
     } else {

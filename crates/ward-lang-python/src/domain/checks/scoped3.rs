@@ -192,18 +192,30 @@ fn assigns_literal(root: &SyntaxNode, binding: &Binding) -> bool {
         .is_some_and(|visit| value_is_literal(visit.node))
 }
 
+/// The names an Alembic migration module must define for Alembic to read them.
+const MIGRATION_NAMES: [&str; 4] = ["revision", "down_revision", "branch_labels", "depends_on"];
+
+/// Whether the module is a migration script, which defines both `upgrade` and `downgrade`.
+fn is_migration(module: &[Binding]) -> bool {
+    ["upgrade", "downgrade"]
+        .iter()
+        .all(|name| module.iter().any(|binding| binding.kind == BindingKind::Function && binding.name == *name))
+}
+
 /// A module variable that is assigned one literal and is not named like a constant.
 pub fn module_constant_name(root: &SyntaxNode, unit: &SourceUnit, view: &ScopeView) -> Vec<Hit> {
     let scopes = view.scopes();
     if unit.path().ends_with(".conf.py") {
         return Vec::new();
     }
+    let migration = is_migration(&scopes.module().bindings);
     let mut found: Vec<Hit> = scopes
         .module()
         .bindings
         .iter()
         .filter(|binding| {
             binding.kind == BindingKind::Variable
+                && !(migration && MIGRATION_NAMES.contains(&binding.name.as_str()))
                 && !CONSTANT.is_whole_match(&binding.name)
                 && scopes
                     .uses_of(binding)

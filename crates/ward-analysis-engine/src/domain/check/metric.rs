@@ -10,7 +10,7 @@ const TEXT: &str = "text";
 const ASSIGN: &str = "=";
 const ASSIGNMENT_PARTS: usize = 3;
 const BACKTICK: char = '`';
-const TYPE_ALIAS: &str = "^[A-Za-z_][\\w.]*\\[.*\\]$|^[A-Za-z_][\\w.]*(?:\\|[A-Za-z_][\\w.]*)+$|^(?:typing\\.)?(?:TypeVar|NewType|TypeAlias)\\(";
+const TYPE_ALIAS: &str = "^[A-Za-z_][\\w.]*\\[.*\\]$|^[A-Za-z_][\\w.]*(?:\\[.*\\])?(?:\\|[A-Za-z_][\\w.]*(?:\\[.*\\])?)+$|^(?:typing\\.)?(?:TypeVar|NewType|TypeAlias)\\(";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Measurement {
@@ -85,6 +85,7 @@ struct Keys {
     name: String,
     parameter_paths: Vec<Vec<String>>,
     receivers: BTreeSet<String>,
+    skip_after: BTreeSet<String>,
     nested: BTreeSet<String>,
     decisions: BTreeSet<String>,
     exempt: Vec<Vec<String>>,
@@ -201,7 +202,7 @@ impl MetricCheck {
             .keys
             .parameter_paths
             .iter()
-            .flat_map(|path| items_of(node, path))
+            .flat_map(|path| items_of(node, path, &self.keys.skip_after))
             .collect();
         let first_is_receiver = items
             .first()
@@ -329,6 +330,7 @@ fn keys_of(pairs: &BTreeMap<String, String>) -> Keys {
         name: get("name").to_owned(),
         parameter_paths: paths(get("path")),
         receivers: set(get("receivers")),
+        skip_after: set(get("skip-after")),
         nested: set(get("nested")),
         decisions: set(get("decisions")),
         exempt: paths(get("exempt")),
@@ -394,7 +396,9 @@ fn name_of(node: &SyntaxNode, kind: &str) -> String {
     child_of(node, kind).map(text_of).unwrap_or_default()
 }
 
-fn items_of<'a>(node: &'a SyntaxNode, path: &[String]) -> Vec<&'a SyntaxNode> {
+/// The nodes at `path` below `node`, leaving out an item whose previous sibling is a token of
+/// `skip_after` (the `*` and `**` that mark a variadic parameter).
+fn items_of<'a>(node: &'a SyntaxNode, path: &[String], skip_after: &BTreeSet<String>) -> Vec<&'a SyntaxNode> {
     let Some((last, containers)) = path.split_last() else {
         return Vec::new();
     };
@@ -407,7 +411,14 @@ fn items_of<'a>(node: &'a SyntaxNode, path: &[String]) -> Vec<&'a SyntaxNode> {
     }
     current
         .into_iter()
-        .flat_map(|container| container.children.iter().filter(move |child| &child.kind == last))
+        .flat_map(|container| {
+            container.children.iter().enumerate().filter_map(move |(at, child)| {
+                let marked = at > 0
+                    && is_token(&container.children[at - 1])
+                    && skip_after.contains(&text_of(&container.children[at - 1]));
+                (&child.kind == last && !marked).then_some(child)
+            })
+        })
         .collect()
 }
 

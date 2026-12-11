@@ -43,6 +43,7 @@ pub fn strict_call(
 // ---- module-order ----
 
 static DOCSTRING: Pattern = Pattern::new(|| java_pattern("^[rRbBuU]?[\"']"));
+const COMPOUND: [&str; 6] = ["if_stmt", "try_stmt", "with_stmt", "for_stmt", "while_stmt", "async_stmt"];
 const DEFINITIONS: [&str; 4] = ["funcdef", "async_funcdef", "classdef", "decorated"];
 
 fn has_descendant(node: &SyntaxNode, kinds: &[&str], stop: &[&str]) -> bool {
@@ -50,6 +51,10 @@ fn has_descendant(node: &SyntaxNode, kinds: &[&str], stop: &[&str]) -> bool {
         kinds.contains(&c.kind.as_str())
             || (!stop.contains(&c.kind.as_str()) && has_descendant(c, kinds, stop))
     })
+}
+
+fn is_compound(node: &SyntaxNode) -> bool {
+    COMPOUND.contains(&node.kind.as_str()) || matches!(node.children.as_slice(), [only] if is_compound(only))
 }
 
 fn is_import(node: &SyntaxNode) -> bool {
@@ -81,7 +86,8 @@ pub fn module_order(problem: &str) -> Option<FindBoxed> {
                     let reported = if problem == "future-after-statement" {
                         any_import_from_future(child) && statement
                     } else {
-                        imported && code
+                        // An import nested in an `if` or `try` is indented, so it is not an import at module level.
+                        imported && code && !is_compound(child)
                     };
                     if reported {
                         found.push(Hit::at(child.span));

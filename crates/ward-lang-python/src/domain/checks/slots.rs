@@ -209,16 +209,23 @@ struct Assignment<'t> {
     defining: bool,
 }
 
+/// The target of `target = value` or `target: type = value`; without `with_value`, also of
+/// `target: type`, which only declares the name.
+fn assigned_target(statement: &SyntaxNode, with_value: bool) -> Option<&SyntaxNode> {
+    let kids = &statement.children;
+    if kids.len() >= 3 && text(&kids[1]) == "=" {
+        return Some(&kids[0]);
+    }
+    let annotation = kids.get(1).filter(|c| kids.len() == 2 && c.kind == "annassign")?;
+    (!with_value || annotation.children.iter().any(|c| text(c) == "=")).then_some(&kids[0])
+}
+
 fn assignment_of<'t>(
     statement: &'t SyntaxNode,
     method: &str,
     defining: bool,
 ) -> Option<Assignment<'t>> {
-    let kids = &statement.children;
-    if kids.len() < 3 || text(&kids[1]) != "=" {
-        return None;
-    }
-    let target = SELF_TARGET.captures(&text(&kids[0]))?;
+    let target = SELF_TARGET.captures(&text(assigned_target(statement, true)?))?;
     Some(Assignment {
         attribute: target.text(1).to_owned(),
         node: statement,
@@ -254,10 +261,11 @@ fn layout(class: &SyntaxNode) -> Layout<'_> {
                     found.class_level.extend(definition_name(node));
                 }
                 "classdef" => found.class_level.extend(definition_name(node)),
-                _ if node.children.len() >= 3 && text(&node.children[1]) == "=" => {
-                    found.class_level.insert(text(&node.children[0]));
+                _ => {
+                    if let Some(target) = assigned_target(node, false) {
+                        found.class_level.insert(text(target));
+                    }
                 }
-                _ => {}
             }
         }
     }

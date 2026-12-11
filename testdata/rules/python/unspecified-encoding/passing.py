@@ -8,3 +8,5 @@ Path("data.bin").read_bytes()
 Path("data.bin").open("rb")
 # open("data.txt", "w")
 _quoted = 'open("data.txt", "w")'
+def open_it(path, mode="rb"):
+    return Path(path).open(mode=mode)

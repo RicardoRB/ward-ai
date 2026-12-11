@@ -11,3 +11,9 @@ def matching(flag):
         return False
     else:
         return True
+
+
+def guarded(user):
+    if user:
+        return user.name
+    abort(403)

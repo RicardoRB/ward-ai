@@ -91,7 +91,7 @@ impl RuleCheck for IdentifierPatternCheck {
         self.filter
             .select(root, unit.path())
             .into_iter()
-            .filter(|visit| !self.exempted(&visit.chain()) && self.name.position.holds(visit))
+            .filter(|visit| !self.exempted(&visit.chain()) && self.name.position.holds(visit, &[]))
             .filter_map(|visit| first_descendant(visit.node, &self.name.kind, &self.name.skip))
             .filter_map(|name| {
                 let own = text(name);

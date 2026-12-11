@@ -156,8 +156,12 @@ check = "forbidden-node"
 kinds = ["not_test"]
 shape = [
   "(not_test 'not' (not_test 'not' _))",
-  "(not_test 'not' (comparison _ (comp_op '=='|'!='|'<='|'>='|'<'|'>') _ ..))",
-  "(not_test 'not' (atom '(' (comparison _ (comp_op '=='|'!='|'<='|'>='|'<'|'>') _ ..) ')'))",
+  "(not_test 'not' (comparison _ (comp_op '=='|'!=') _ ..))",
+  "(not_test 'not' (atom '(' (comparison _ (comp_op '=='|'!=') _ ..) ')'))",
+  "(not_test 'not' (comparison NUMBER (comp_op '<='|'>='|'<'|'>') _ ..))",
+  "(not_test 'not' (comparison _ (comp_op '<='|'>='|'<'|'>') NUMBER ..))",
+  "(not_test 'not' (atom '(' (comparison NUMBER (comp_op '<='|'>='|'<'|'>') _ ..) ')'))",
+  "(not_test 'not' (atom '(' (comparison _ (comp_op '<='|'>='|'<'|'>') NUMBER ..) ')'))",
 ]
 message = "negated comparison; write it with the inverse operator"
 '''

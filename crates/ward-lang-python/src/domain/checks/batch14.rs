@@ -364,7 +364,19 @@ fn is_list_literal(node: &SyntaxNode) -> bool {
     let atom = unwrap_any(node);
     atom.kind == "atom" && atom.children.first().is_some_and(|c| c.children.is_empty() && text(c) == "[")
         && atom.children.last().is_some_and(|c| text(c) == "]")
-        && !atom.children.iter().any(|c| c.kind == "comp_for")
+        && !holds_comprehension(atom)
+}
+
+fn is_list_comprehension(node: &SyntaxNode) -> bool {
+    let atom = unwrap_any(node);
+    atom.kind == "atom" && holds_comprehension(atom)
+}
+
+/// Whether a comprehension clause sits directly in this list, not inside one of its elements.
+fn holds_comprehension(atom: &SyntaxNode) -> bool {
+    atom.children.iter().any(|c| {
+        c.kind == "comp_iter" || c.kind.contains("comp_for") || (c.kind.contains("comp") && holds_comprehension(c))
+    })
 }
 
 /// A list literal added to another sequence, which `[*other, ...]` builds in one step.
@@ -375,6 +387,7 @@ pub fn collection_literal_concatenation(root: &SyntaxNode, _unit: &SourceUnit) -
         .filter(|v| {
             binary_parts(v.node, "+").is_some_and(|(left, right)| {
                 (is_list_literal(left) || is_list_literal(right)) && !is_number_or_string(left) && !is_number_or_string(right)
+                    && !is_list_comprehension(left) && !is_list_comprehension(right)
             })
         })
         .map(|v| Hit::at(v.node.span))
@@ -492,6 +505,8 @@ const BUILTINS: &[&str] = &[
 pub fn builtin_variable_shadowing(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     of_kinds(root, &["expr_stmt"])
         .into_iter()
+        // A class attribute is not a variable of the surrounding scope: it shadows nothing inside the methods.
+        .filter(|v| !nearest(v, &["funcdef", "classdef"]).is_some_and(|(_, a)| a.kind == "classdef"))
         .flat_map(|v| {
             binding_targets(v.node)
                 .into_iter()
@@ -500,6 +515,23 @@ pub fn builtin_variable_shadowing(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<
                 .collect::<Vec<_>>()
         })
         .collect()
+}
+
+/// A name assigned directly in a function body that `pattern` does not accept. Attribute and item
+/// targets bind no name, and an attribute of a class defined inside the function is not a local.
+pub fn local_variable_name(pattern: ward_analysis_engine::domain::regex::JavaRegex) -> FindBoxed {
+    Box::new(move |root: &SyntaxNode, _unit: &SourceUnit| {
+        of_kinds(root, &["expr_stmt"])
+            .into_iter()
+            .filter(|v| nearest(v, &["funcdef", "classdef", "lambdef"]).is_some_and(|(_, a)| a.kind == "funcdef"))
+            .flat_map(|v| {
+                binding_targets(v.node)
+                    .into_iter()
+                    .filter_map(|target| bare_name(target).filter(|name| !pattern.is_whole_match(name)).map(|name| Hit::with(target.span, name)))
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    })
 }
 
 /// A function parameter named like a builtin.

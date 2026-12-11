@@ -244,10 +244,11 @@ fn target(value: &str) -> Result<Target, BodyError> {
         "code" => Ok(Target::Code),
         "comments" => Ok(Target::Comments),
         "strings" => Ok(Target::Strings),
+        "trailing-comments" => Ok(Target::Trailing),
         "filename" => Ok(Target::Filename),
         "header" => Ok(Target::Header),
         _ => Err(BodyError::Invalid(
-            "target must be lines, code, comments, strings, filename or header".to_owned(),
+            "target must be lines, code, comments, strings, trailing-comments, filename or header".to_owned(),
         )),
     }
 }

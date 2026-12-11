@@ -1,11 +1,14 @@
 //! Variables read before a function assigns them, on every path or on some.
+use super::bodies::own_scope;
+use super::helpers::{bare_name, binding_targets, binding_value};
+use super::returns::statement_leaves;
 use super::support::Hit;
 use crate::domain::flow::always_runs;
 use std::collections::{BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{
     AccessKind, BasicBlock, ControlFlowGraph, Span, SyntaxNode, VariableAccess,
 };
-use ward_analysis_engine::domain::check::{FlowView, visits};
+use ward_analysis_engine::domain::check::{FlowView, text, visits};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Problem {
@@ -144,8 +147,34 @@ fn collect_names<'t>(node: &'t SyntaxNode, names: &mut Vec<&'t SyntaxNode>) {
     }
 }
 
+/// The names that hold a non-empty literal wherever the file assigns them: every write of the name
+/// is `name = [..]` (or a tuple, set or dict) with an element, so a loop over the name runs.
+/// shortcut: a later `.clear()` or `.remove()` is not followed, upgrade when a report shows one.
+fn filled_names(root: &SyntaxNode, flow: &FlowView) -> HashSet<String> {
+    let mut literal: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+    for visit in visits(root, &|kind| kind == "expr_stmt") {
+        let statement = visit.node;
+        if always_runs(binding_value(statement)) {
+            for name in binding_targets(statement).into_iter().filter_map(bare_name) {
+                *literal.entry(name).or_default() += 1;
+            }
+        }
+    }
+    let mut writes: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+    for access in flow.graphs.iter().flat_map(|g| g.blocks()).flat_map(|b| &b.accesses) {
+        if !matches!(access.kind, AccessKind::Read | AccessKind::Capture) {
+            *writes.entry(access.name.as_str()).or_default() += 1;
+        }
+    }
+    literal
+        .into_iter()
+        .filter(|(name, count)| writes.get(name.as_str()) == Some(count))
+        .map(|(name, _)| name)
+        .collect()
+}
+
 /// The targets of the `for` loops that may run zero times.
-fn unsafe_targets(root: &SyntaxNode) -> HashSet<Span> {
+fn unsafe_targets(root: &SyntaxNode, literal: &HashSet<String>) -> HashSet<Span> {
     let mut spans = HashSet::new();
     for visit in visits(root, &|kind| kind == "for_stmt") {
         let parts = &visit.node.children;
@@ -154,7 +183,7 @@ fn unsafe_targets(root: &SyntaxNode) -> HashSet<Span> {
         let (Some(target), Some(iterable)) = (target, iterable) else {
             continue;
         };
-        if always_runs(iterable) {
+        if always_runs(iterable) || literal.contains(text(iterable).trim()) {
             continue;
         }
         let mut names = Vec::new();
@@ -186,8 +215,133 @@ fn enclosing_names<'g>(
         .collect()
 }
 
+/// The `for` loops over a name that holds a non-empty literal, with the names they bind.
+fn filled_for_loops(root: &SyntaxNode, literal: &HashSet<String>) -> Vec<EnteredLoop> {
+    visits(root, &|kind| kind == "for_stmt")
+        .into_iter()
+        .filter_map(|visit| {
+            let parts = &visit.node.children;
+            let target = parts.iter().find(|part| part.kind == "exprlist")?;
+            let iterable = parts.iter().find(|part| part.kind == "testlist_star_expr")?;
+            literal.contains(text(iterable).trim()).then_some(())?;
+            let mut names = Vec::new();
+            collect_names(target, &mut names);
+            Some(EnteredLoop { span: visit.node.span, names: names.into_iter().map(text).collect() })
+        })
+        .collect()
+}
+
+/// A `while` loop whose first test certainly holds, because the statement just before it assigned a
+/// literal that makes it true (`token = True` then `while token is not None`), with the names its
+/// body assigns. The body runs at least once, so those names are bound after the loop.
+struct EnteredLoop {
+    span: Span,
+    names: BTreeSet<String>,
+}
+
+fn holds_for(condition: &str, name: &str) -> bool {
+    [name.to_owned(), format!("{name}isnotNone"), format!("{name}!=None")].iter().any(|form| form == condition)
+}
+
+fn truthy_literal(value: &str) -> bool {
+    matches!(value, "True") || value.parse::<f64>().is_ok_and(|number| number != 0.0)
+}
+
+fn entered_loops(root: &SyntaxNode, literal: &HashSet<String>) -> Vec<EnteredLoop> {
+    let mut found = filled_for_loops(root, literal);
+    for visit in visits(root, &|kind| kind == "while_stmt") {
+        let Some(block) = visit.ancestors.iter().rev().find(|a| a.kind == "block" || a.kind == "file_input") else { continue };
+        let siblings = statement_leaves(block);
+        let Some(at) = siblings.iter().position(|s| std::ptr::eq(*s, visit.node)) else { continue };
+        let Some(condition) = visit.node.children.iter().find(|c| c.kind == "namedexpr_test").map(text) else { continue };
+        let assigned = at.checked_sub(1).and_then(|before| siblings.get(before)).filter(|s| s.kind == "expr_stmt");
+        let seeded = assigned.is_some_and(|statement| {
+            binding_targets(statement).into_iter().filter_map(bare_name).any(|name| {
+                holds_for(&condition, &name) && statement.children.last().is_some_and(|value| truthy_literal(&text(value)))
+            })
+        });
+        let body = visit.node.children.iter().find(|c| c.kind == "block");
+        if !seeded || body.is_none_or(|b| text(b).contains("break")) {
+            continue;
+        }
+        let names = body
+            .map(|b| own_scope(b, &["expr_stmt"]))
+            .unwrap_or_default()
+            .into_iter()
+            .flat_map(binding_targets)
+            .filter_map(bare_name)
+            .collect();
+        found.push(EnteredLoop { span: visit.node.span, names });
+    }
+    found
+}
+
+/// The body of an `if` (not its `elif` branches): its test, where it runs, and the places of the
+/// simple statements it holds directly, which run whenever the test holds.
+struct IfBody {
+    test: String,
+    from: usize,
+    to: usize,
+    direct: Vec<(usize, usize)>,
+}
+
+const COMPOUND: &[&str] = &[
+    "if_stmt", "for_stmt", "while_stmt", "try_stmt", "with_stmt", "match_stmt", "funcdef", "classdef",
+];
+
+/// Reads that repeat the test of the `if` that bound the name: `if ready: x = 1 ... if ready: use(x)`.
+fn if_bodies(root: &SyntaxNode) -> Vec<IfBody> {
+    visits(root, &|kind| kind == "if_stmt")
+        .into_iter()
+        .filter_map(|visit| {
+            let test = visit.node.children.get(1).map(text)?;
+            let body = visit.node.children.iter().find(|c| c.kind == "block")?;
+            // The span of the block node is empty, so the body runs from its first statement to its last.
+            let leaves = statement_leaves(body);
+            let (first, last) = (leaves.first()?, leaves.last()?);
+            let direct = leaves
+                .iter()
+                .filter(|leaf| !COMPOUND.contains(&leaf.kind.as_str()))
+                .map(|leaf| (leaf.span.start_offset(), leaf.span.end_offset()))
+                .collect();
+            Some(IfBody { test, from: first.span.start_offset(), to: last.span.end_offset(), direct })
+        })
+        .collect()
+}
+
+/// A read inside an `if` that holds no assignment of the name, after another `if` with the same test
+/// assigned it in a simple statement of its own body: when the read runs the test holds again, so the
+/// name is bound as long as the test keeps its value.
+fn repeats_binding_test(bodies: &[IfBody], writes: &[Span], read: &Span) -> bool {
+    bodies.iter().any(|reader| {
+        within(&(reader.from, reader.to), read)
+            && !writes.iter().any(|w| within(&(reader.from, reader.to), w))
+            && bodies.iter().any(|binder| {
+                binder.test == reader.test
+                    && binder.to < reader.from
+                    && writes.iter().any(|w| binder.direct.iter().any(|d| within(d, w)))
+            })
+    })
+}
+
+fn within(body: &(usize, usize), place: &Span) -> bool {
+    body.0 <= place.start_offset() && place.end_offset() <= body.1
+}
+
+fn writes_of(graph: &ControlFlowGraph, name: &str) -> Vec<Span> {
+    graph
+        .blocks()
+        .iter()
+        .flat_map(|block| &block.accesses)
+        .filter(|a| !matches!(a.kind, AccessKind::Read | AccessKind::Capture) && a.name == name)
+        .map(|a| a.span)
+        .collect()
+}
+
 fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
-    let loop_targets = unsafe_targets(root);
+    let tests = if_bodies(root);
+    let filled = filled_names(root, flow);
+    let loop_targets = unsafe_targets(root, &filled);
     let classes: Vec<Span> = visits(root, &|kind| kind == "classdef")
         .iter()
         .map(|visit| visit.node.span)
@@ -199,10 +353,19 @@ fn find(root: &SyntaxNode, flow: &FlowView, problem: Problem) -> Vec<Hit> {
         let entry = solve(graph, &loop_targets);
         for block in graph.blocks() {
             if let Some(start) = &entry[block.id] {
-                found.extend(reads(block, start, &locals, &outer, &loop_targets, problem));
+                let hits = reads(block, start, &locals, &outer, &loop_targets, problem);
+                found.extend(hits.into_iter().filter(|hit| {
+                    problem != Problem::PossiblyUnbound
+                        || !repeats_binding_test(&tests, &writes_of(graph, &hit.value), &hit.span)
+                }));
             }
         }
     }
+    let entered = entered_loops(root, &filled);
+    found.retain(|hit| {
+        problem != Problem::PossiblyUnbound
+            || !entered.iter().any(|run| hit.span.start_offset() >= run.span.end_offset() && run.names.contains(&hit.value))
+    });
     found.sort_by_key(|hit| hit.span.start_offset());
     found
 }

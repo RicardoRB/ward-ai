@@ -37,11 +37,7 @@ pub fn ungrouped_imports(root: &SyntaxNode, _unit: &SourceUnit) -> Vec<Hit> {
     let mut seen = BTreeSet::new();
     let mut previous: Option<String> = None;
     for visit in of_kinds(root, IMPORTS) {
-        if visit
-            .ancestors
-            .iter()
-            .any(|a| matches!(a.kind.as_str(), "funcdef" | "classdef"))
-        {
+        if visit.ancestors.iter().any(|a| NESTING.contains(&a.kind.as_str())) {
             continue;
         }
         let Some(name) = package_of(&text(visit.node)) else {

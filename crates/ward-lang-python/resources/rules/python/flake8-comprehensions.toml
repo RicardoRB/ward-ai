@@ -312,7 +312,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["atom"]
 shape = [
-  "(atom '{' (dictorsetmaker _ ':' (| 'None' 'True' 'False' NUMBER/^\\d+$/) (comp_for 'for' @chain 'in' _)) '}')",
+  "(atom '{' (dictorsetmaker $k@chain ':' (| 'None' 'True' 'False' NUMBER/^\\d+$/) (comp_for 'for' $k@chain 'in' _)) '}')",
 ]
 message = "dict comprehension with a constant value; use dict.fromkeys()"
 '''

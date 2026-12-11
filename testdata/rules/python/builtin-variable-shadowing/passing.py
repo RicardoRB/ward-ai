@@ -10,3 +10,12 @@ for list in []:
 def build(values):
     result = list(values)
     return result
+
+
+class Settings:
+    id = 7
+    help = "a class attribute that the methods reach through self"
+    format: str = "json"
+
+    def show(self):
+        return self.id
