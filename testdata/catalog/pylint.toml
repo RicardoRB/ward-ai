@@ -323,12 +323,6 @@ category = "style"
 pylint = ["disallowed-name"]
 
 [[rule]]
-name = "docstring-first-line-empty"
-presets = ["strict"]
-category = "style"
-pylint = ["docstring-first-line-empty"]
-
-[[rule]]
 name = "duplicate-argument-name"
 presets = ["standard", "strict"]
 pylint = ["duplicate-argument-name"]

@@ -1,0 +1,518 @@
+# Python rules over syntax-tree shapes of imports, annotations, names and statements.
+
+[[rules]]
+id = "ward:python/extraneous-parentheses"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr .. (trailer '(' (atom '(' (testlist_comp _) ')') ')') ..)",
+]
+message = "the only argument of the call has parentheses around it; remove them"
+'''
+
+[[rules]]
+id = "ward:python/implicit-string-concatenation-in-collection-literal"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom"]
+shape = [
+  "(atom '[' (atom STRING STRING ..) ']')",
+  "(atom '[' (testlist_comp .. (atom STRING STRING ..) ..) ']')",
+  "(atom '(' (testlist_comp (atom STRING STRING ..) ',' ..) ')')",
+  "(atom '(' (testlist_comp .. ',' (atom STRING STRING ..) ..) ')')",
+  "(atom '{' (atom STRING STRING ..) '}')",
+  "(atom '{' (dictorsetmaker (atom STRING STRING ..) ',' ..) '}')",
+  "(atom '{' (dictorsetmaker .. ',' (atom STRING STRING ..) ..) '}')",
+]
+not-shape = [
+  "(atom '{' (dictorsetmaker .. ':' ..) '}')",
+]
+message = "a string in the collection is made of two literals with no comma between them; add the comma or join the literals"
+'''
+
+[[rules]]
+id = "ward:python/repeated-global"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["funcdef"]
+shape = [
+  "(funcdef .. (block .. (simple_stmts (global_stmt ..) NEWLINE) (simple_stmts (global_stmt ..) NEWLINE) ..))",
+]
+message = "global statements follow each other; declare every name in one global statement"
+'''
+
+[[rules]]
+id = "ward:python/non-pep604-annotation-optional"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Optional (trailer '[' ..))",
+  "(atom_expr #typing (trailer '.' #Optional) (trailer '[' ..))",
+]
+certainty = "low"
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing)) (import_from 'from' (| #typing (dotted_name #typing '.' ..)) 'import' ..))))",
+]
+message = "Optional[X] can be written X | None on Python 3.10 and later"
+'''
+
+[[rules]]
+id = "ward:python/non-pep604-annotation-union"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Union (trailer '[' ..))",
+  "(atom_expr #typing (trailer '.' #Union) (trailer '[' ..))",
+]
+certainty = "low"
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing)) (import_from 'from' (| #typing (dotted_name #typing '.' ..)) 'import' ..))))",
+]
+message = "Union[X, Y] can be written X | Y on Python 3.10 and later"
+'''
+
+[[rules]]
+id = "ward:python/non-pep585-annotation"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #List|Dict|Set|FrozenSet|Tuple|Type|Deque|DefaultDict|OrderedDict|Counter|ChainMap (trailer '[' ..))",
+  "(atom_expr #typing (trailer '.' #List|Dict|Set|FrozenSet|Tuple|Type|Deque|DefaultDict|OrderedDict|Counter|ChainMap) (trailer '[' ..))",
+]
+certainty = "low"
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing)) (import_from 'from' (| #typing (dotted_name #typing '.' ..)) 'import' ..))))",
+]
+message = "the typing alias can be replaced by the builtin or collections class, which Python 3.9 and later can subscript"
+'''
+
+[[rules]]
+id = "ward:python/pep484-style-positional-only-parameter"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["tfpdef"]
+shape = [
+  "(tfpdef NAME/^__(?!\\w*__$)\\w+$/ ..)",
+]
+message = "a parameter named with two leading underscores is a positional-only parameter in the old notation; use the / separator"
+'''
+
+[[rules]]
+id = "ward:python/iter-method-return-iterable"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["funcdef"]
+shape = [
+  "(funcdef 'def' #__iter__ (parameters ..) '->' (| #Iterable (atom_expr #Iterable ..) (atom_expr .. (trailer '.' #Iterable) ..)) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing|typing_extensions|collections)) (import_from 'from' (| #typing|typing_extensions|collections (dotted_name #typing|typing_extensions|collections '.' ..)) 'import' ..))))",
+]
+message = "__iter__ must return an Iterator, not an Iterable"
+'''
+
+[[rules]]
+id = "ward:python/generator-return-from-iter-method"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["funcdef"]
+shape = [
+  "(funcdef 'def' #__iter__ (parameters ..) '->' (| #Generator (atom_expr #Generator ..) (atom_expr .. (trailer '.' #Generator) ..)) ..)",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing|typing_extensions|collections)) (import_from 'from' (| #typing|typing_extensions|collections (dotted_name #typing|typing_extensions|collections '.' ..)) 'import' ..))))",
+]
+message = "__iter__ must be annotated to return an Iterator, not a Generator"
+'''
+
+[[rules]]
+id = "ward:python/mixed-case-variable-in-class-scope"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt NAME/^_*[a-z][a-z0-9_]*[A-Z]\\w*$/ '=' ..)",
+  "(expr_stmt NAME/^_*[a-z][a-z0-9_]*[A-Z]\\w*$/ (annassign ..))",
+]
+inside = ["classdef"]
+not-inside = ["funcdef"]
+message = "the class variable is named in mixedCase; use lower_case_with_underscores"
+'''
+
+[[rules]]
+id = "ward:python/mixed-case-variable-in-global-scope"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt NAME/^_*[a-z][a-z0-9_]*[A-Z]\\w*$/ '=' ..)",
+  "(expr_stmt NAME/^_*[a-z][a-z0-9_]*[A-Z]\\w*$/ (annassign ..))",
+]
+not-inside = ["funcdef", "classdef"]
+message = "the module variable is named in mixedCase; use lower_case_with_underscores"
+'''
+
+[[rules]]
+id = "ward:python/lowercase-imported-as-non-lowercase"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_from"]
+shape = [
+  "(import_from 'from' .. 'import' (import_as_name NAME/^_*[a-z][a-z0-9_]*$/ 'as' NAME/[A-Z]/))",
+  "(import_from 'from' .. 'import' (import_as_names .. (import_as_name NAME/^_*[a-z][a-z0-9_]*$/ 'as' NAME/[A-Z]/) ..))",
+  "(import_from 'from' .. 'import' '(' (import_as_names .. (import_as_name NAME/^_*[a-z][a-z0-9_]*$/ 'as' NAME/[A-Z]/) ..) ')')",
+]
+message = "a lowercase name is imported under an alias that is not lowercase"
+'''
+
+[[rules]]
+id = "ward:python/camelcase-imported-as-lowercase"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_from"]
+shape = [
+  "(import_from 'from' .. 'import' (import_as_name NAME/^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$/ 'as' NAME/^_*[a-z][a-z0-9_]*$/))",
+  "(import_from 'from' .. 'import' (import_as_names .. (import_as_name NAME/^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$/ 'as' NAME/^_*[a-z][a-z0-9_]*$/) ..))",
+  "(import_from 'from' .. 'import' '(' (import_as_names .. (import_as_name NAME/^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$/ 'as' NAME/^_*[a-z][a-z0-9_]*$/) ..) ')')",
+]
+message = "a CamelCase name is imported under a lowercase alias"
+'''
+
+[[rules]]
+id = "ward:python/camelcase-imported-as-constant"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_from"]
+shape = [
+  "(import_from 'from' .. 'import' (import_as_name NAME/^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$/ 'as' NAME/^[A-Z][A-Z0-9_]+$/))",
+  "(import_from 'from' .. 'import' (import_as_names .. (import_as_name NAME/^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$/ 'as' NAME/^[A-Z][A-Z0-9_]+$/) ..))",
+  "(import_from 'from' .. 'import' '(' (import_as_names .. (import_as_name NAME/^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$/ 'as' NAME/^[A-Z][A-Z0-9_]+$/) ..) ')')",
+]
+message = "a CamelCase name is imported under an alias written like a constant"
+'''
+
+[[rules]]
+id = "ward:python/constant-imported-as-non-constant"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_from"]
+shape = [
+  "(import_from 'from' .. 'import' (import_as_name NAME/^[A-Z][A-Z0-9_]+$/ 'as' NAME/[a-z]/))",
+  "(import_from 'from' .. 'import' (import_as_names .. (import_as_name NAME/^[A-Z][A-Z0-9_]+$/ 'as' NAME/[a-z]/) ..))",
+  "(import_from 'from' .. 'import' '(' (import_as_names .. (import_as_name NAME/^[A-Z][A-Z0-9_]+$/ 'as' NAME/[a-z]/) ..) ')')",
+]
+message = "a constant is imported under an alias that is not written like a constant"
+'''
+
+[[rules]]
+id = "ward:python/needless-else"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["if_stmt", "for_stmt", "while_stmt", "try_stmt"]
+shape = [
+  "(if_stmt .. 'else' ':' (| (block NEWLINE INDENT (simple_stmts 'pass' NEWLINE) DEDENT) (block (simple_stmts 'pass' NEWLINE))))",
+  "(for_stmt .. 'else' ':' (| (block NEWLINE INDENT (simple_stmts 'pass' NEWLINE) DEDENT) (block (simple_stmts 'pass' NEWLINE))))",
+  "(while_stmt .. 'else' ':' (| (block NEWLINE INDENT (simple_stmts 'pass' NEWLINE) DEDENT) (block (simple_stmts 'pass' NEWLINE))))",
+  "(try_stmt .. 'else' ':' (| (block NEWLINE INDENT (simple_stmts 'pass' NEWLINE) DEDENT) (block (simple_stmts 'pass' NEWLINE))) ..)",
+]
+message = "the else clause only holds pass; remove it"
+'''
+
+[[rules]]
+id = "ward:python/hardcoded-string-charset"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["STRING"]
+shape = [
+  "STRING/^[uU]?[\"'](?:0123456789|01234567|0123456789abcdefABCDEF|abcdefghijklmnopqrstuvwxyz|ABCDEFGHIJKLMNOPQRSTUVWXYZ|abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ|ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz)[\"']$/",
+]
+message = "the string spells a character set of the string module; use the constant of the string module"
+'''
+
+[[rules]]
+id = "ward:python/unnecessary-enumerate"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["for_stmt"]
+shape = [
+  "(for_stmt 'for' (exprlist _ ',' (| '_' NAME/^_\\w*$/)) 'in' (atom_expr #enumerate (trailer '(' ..)) ..)",
+  "(for_stmt 'for' (exprlist (| '_' NAME/^_\\w*$/) ',' _) 'in' (atom_expr #enumerate (trailer '(' ..)) ..)",
+]
+message = "the loop ignores the index or the value that enumerate yields; iterate with range(len(...)) or over the items alone"
+'''
+
+[[rules]]
+id = "ward:python/incorrect-dict-iterator"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["for_stmt"]
+shape = [
+  "(for_stmt 'for' (exprlist _ ',' (| '_' NAME/^_\\w*$/)) 'in' (atom_expr .. (trailer '.' #items) (trailer '(' ')')) ..)",
+  "(for_stmt 'for' (exprlist (| '_' NAME/^_\\w*$/) ',' _) 'in' (atom_expr .. (trailer '.' #items) (trailer '(' ')')) ..)",
+]
+certainty = "low"
+message = "the loop ignores the key or the value of items(); iterate with keys() or values()"
+'''
+
+[[rules]]
+id = "ward:python/verbose-decimal-constructor"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #Decimal (trailer '(' STRING/^[uU]?[\"'][+-]?[0-9]+(?:_[0-9]+)*[\"']$/ ')'))",
+  "(atom_expr #decimal (trailer '.' #Decimal) (trailer '(' STRING/^[uU]?[\"'][+-]?[0-9]+(?:_[0-9]+)*[\"']$/ ')'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #decimal)) (import_from 'from' (| #decimal (dotted_name #decimal '.' ..)) 'import' ..))))",
+]
+message = "the Decimal is built from a string of digits; pass the integer itself"
+'''
+
+[[rules]]
+id = "ward:python/runtime-cast-value"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["atom_expr"]
+shape = [
+  "(atom_expr #cast (trailer '(' (arglist (| NAME (atom_expr NAME (+ (trailer ..)))) ',' ..) ')'))",
+  "(atom_expr #typing (trailer '.' #cast) (trailer '(' (arglist (| NAME (atom_expr NAME (+ (trailer ..)))) ',' ..) ')'))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing)) (import_from 'from' (| #typing (dotted_name #typing '.' ..)) 'import' ..))))",
+]
+message = "the first argument of cast is evaluated when the code runs; write the type as a string"
+'''
+
+[[rules]]
+id = "ward:python/redundant-numeric-union"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["tfpdef", "funcdef", "expr_stmt"]
+shape = [
+  "(tfpdef NAME ':' (^ (| (expr #int '|' #float) (expr #float '|' #int) (expr #float '|' #complex) (expr #complex '|' #float) (expr #int '|' #complex) (expr #complex '|' #int))) ..)",
+  "(funcdef .. '->' (^ (| (expr #int '|' #float) (expr #float '|' #int) (expr #float '|' #complex) (expr #complex '|' #float) (expr #int '|' #complex) (expr #complex '|' #int))) ':' ..)",
+  "(expr_stmt NAME (annassign ':' (^ (| (expr #int '|' #float) (expr #float '|' #int) (expr #float '|' #complex) (expr #complex '|' #float) (expr #int '|' #complex) (expr #complex '|' #int))) ..))",
+]
+message = "float already accepts an int and complex already accepts a float in an annotation; name the wider type only"
+'''
+
+[[rules]]
+id = "ward:python/relative-imports"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["import_from"]
+shape = [
+  "(import_from 'from' '.' '.' ..)",
+  "(import_from 'from' '...' ..)",
+]
+message = "the import goes up to a parent package with a relative path; import by the absolute module name"
+'''
+
+[[rules]]
+id = "ward:python/snake-case-type-alias"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt NAME/^_?[a-z]\\w*$/ (annassign ':' (| #TypeAlias (atom_expr #typing (trailer '.' #TypeAlias))) '=' ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing|typing_extensions)) (import_from 'from' (| #typing|typing_extensions (dotted_name #typing|typing_extensions '.' ..)) 'import' ..))))",
+]
+message = "the type alias is named in snake_case; name it in CamelCase"
+'''
+
+[[rules]]
+id = "ward:python/t-suffixed-type-alias"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expr_stmt"]
+shape = [
+  "(expr_stmt NAME/^_\\w*[a-z]T$/ (annassign ':' (| #TypeAlias (atom_expr #typing (trailer '.' #TypeAlias))) '=' ..))",
+]
+not-root-shape = [
+  "(! (^ (| (import_name 'import' (^ #typing|typing_extensions)) (import_from 'from' (| #typing|typing_extensions (dotted_name #typing|typing_extensions '.' ..)) 'import' ..))))",
+]
+message = "the private type alias is named with the suffix T, which marks a type variable"
+'''
+
+[[rules]]
+id = "ward:python/read-whole-file"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["with_stmt"]
+shape = [
+  "(with_stmt 'with' (with_item (atom_expr #open (trailer '(' ..)) 'as' $f) ':' (| (block NEWLINE INDENT (simple_stmts (expr_stmt _ '=' (atom_expr $f (trailer '.' #read) (trailer '(' ')'))) NEWLINE) DEDENT) (block (simple_stmts (expr_stmt _ '=' (atom_expr $f (trailer '.' #read) (trailer '(' ')'))) NEWLINE)) (block NEWLINE INDENT (simple_stmts (return_stmt 'return' (atom_expr $f (trailer '.' #read) (trailer '(' ')'))) NEWLINE) DEDENT)))",
+]
+certainty = "low"
+message = "the file is opened only to read all of it; use Path.read_text() or Path.read_bytes()"
+'''
+
+[[rules]]
+id = "ward:python/write-whole-file"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["with_stmt"]
+shape = [
+  "(with_stmt 'with' (with_item (atom_expr #open (trailer '(' ..)) 'as' $f) ':' (| (block NEWLINE INDENT (simple_stmts (atom_expr $f (trailer '.' #write) (trailer '(' _ ')')) NEWLINE) DEDENT) (block (simple_stmts (atom_expr $f (trailer '.' #write) (trailer '(' _ ')')) NEWLINE))))",
+]
+certainty = "low"
+message = "the file is opened only to write one value; use Path.write_text() or Path.write_bytes()"
+'''
+
+[[rules]]
+id = "ward:python/function-call-in-dataclass-default-argument"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["decorated"]
+shape = [
+  "(decorated (| (decorator '@' (| #dataclass (atom_expr #dataclass ..) (atom_expr #dataclasses (trailer '.' #dataclass) ..)) ..) (decorators .. (decorator '@' (| #dataclass (atom_expr #dataclass ..) (atom_expr #dataclasses (trailer '.' #dataclass) ..)) ..) ..)) (classdef .. (block .. (simple_stmts (expr_stmt NAME (annassign ':' _ '=' (atom_expr !#field|tuple|frozenset|int|float|str|bytes|bool|complex|Decimal|Fraction|Path|PurePath (trailer '(' ..)))) NEWLINE) ..)))",
+]
+certainty = "low"
+message = "the default value of the dataclass field is a call, which runs once and is shared by every instance; use field(default_factory=...)"
+'''
