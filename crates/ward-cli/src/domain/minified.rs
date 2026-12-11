@@ -47,6 +47,41 @@ pub fn vendored_path(path: &str) -> bool {
     parts.split_last().is_some_and(|(_, folders)| folders.iter().any(|folder| VENDORED_FOLDERS.contains(folder)))
 }
 
+/// The bytes at the start of a file in which a distribution banner is looked for.
+pub const HEADER_BYTES: usize = 2_048;
+
+const LICENSE_NAMES: [&str; 8] = ["mit", "bsd", "apache", "isc", "gpl", "mpl", "unlicense", "cc0"];
+
+/// Whether the file opens with the banner of a library that was copied in (#973).
+///
+/// The rule: the file's first non-blank text, within its first [`HEADER_BYTES`] bytes, is a block
+/// comment (`/* ... */`) that has (a) the preserved-comment marker (`/*!`) or an `@license` tag, and
+/// (b) a version (`v` and digits, a dot, digits: `v1.2.3`) or a license name (MIT, BSD, Apache, ISC,
+/// GPL, MPL, Unlicense, CC0, as a word). A plain `/* Copyright (c) Owner */` or an SPDX line of the
+/// project's own files has neither marker and is not a banner; nor is a comment further down.
+#[must_use]
+pub fn vendored_header(text: &str) -> bool {
+    let end = (0..=HEADER_BYTES.min(text.len())).rev().find(|at| text.is_char_boundary(*at)).unwrap_or(0);
+    let Some(comment) = text[..end].trim_start_matches('\u{feff}').trim_start().strip_prefix("/*") else { return false };
+    let comment = comment.split("*/").next().unwrap_or(comment);
+    let marked = comment.starts_with('!') || comment.contains("@license");
+    marked && (has_version(comment) || has_license_name(comment))
+}
+
+fn has_version(comment: &str) -> bool {
+    comment.match_indices(['v', 'V']).any(|(at, _)| {
+        let rest = &comment[at + 1..];
+        let digits = rest.chars().take_while(char::is_ascii_digit).count();
+        let word_start = comment[..at].chars().next_back().is_none_or(|c| !c.is_alphanumeric());
+        word_start && digits > 0 && rest[digits..].strip_prefix('.').is_some_and(|more| more.starts_with(|c: char| c.is_ascii_digit()))
+    })
+}
+
+fn has_license_name(comment: &str) -> bool {
+    let lower = comment.to_lowercase();
+    lower.split(|c: char| !c.is_alphanumeric()).any(|word| LICENSE_NAMES.contains(&word))
+}
+
 /// Whether the file name alone marks a minified script.
 #[must_use]
 pub fn minified_name(name: &str) -> bool {
@@ -154,5 +189,31 @@ mod tests {
         let code = "export function add(a, b) {\n  return a + b;\n}\n".repeat(20);
         assert!(!minified_text(&format!("{code}const SHORT = \"{}\";\n", "x".repeat(LONG_LINE))));
         assert!(!minified_text(""));
+    }
+
+    #[test]
+    fn a_preserved_or_license_banner_with_a_version_or_license_name_is_vendored() {
+        assert!(vendored_header("/*! fooquery v1.2.3 | (c) Someone | MIT license */\n(function(){})();"));
+        assert!(vendored_header("/**\n * @license Barlib v2.0\n * Copyright Acme\n */\nexport {};"));
+        assert!(vendored_header("\n/*! Bazkit | Released under the MIT license */"));
+        assert!(vendored_header("/*! bazkit | Apache-2.0 */"));
+    }
+
+    #[test]
+    fn the_projects_own_headers_are_not_banners() {
+        assert!(!vendored_header("/* Copyright (c) Acme Corp. All rights reserved. */\nexport {};"));
+        assert!(!vendored_header("// SPDX-License-Identifier: MIT\nexport {};"));
+        assert!(!vendored_header("/*\n * Licensed under the Apache License, Version 2.0 (the \"License\");\n * v2.0 of the license\n */\n"));
+        assert!(!vendored_header("/*! our own preserved note */\nexport {};"), "no version or license name");
+        assert!(!vendored_header("/** @license */\nexport {};"), "no version or license name");
+    }
+
+    #[test]
+    fn only_the_leading_comment_counts() {
+        assert!(!vendored_header("export {};\n/*! lib v1.2.3 MIT */"));
+        assert!(!vendored_header("/* x */\n/*! lib v1.2.3 MIT */"));
+        assert!(!vendored_header(&format!("{}/*! lib v1.2.3 MIT */", " ".repeat(HEADER_BYTES))));
+        assert!(!vendored_header("/*! commit a1v2.3 */"), "a v inside a word is no version");
+        assert!(!vendored_header(""));
     }
 }

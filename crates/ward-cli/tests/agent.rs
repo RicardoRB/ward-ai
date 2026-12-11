@@ -280,3 +280,17 @@ fn the_run_summary_counts_analysed_cached_and_skipped_files_with_the_reason_in_t
     assert!(text.contains("\nward: 0 file(s) analysed, 2 read from the cache, 1 skipped (1 minified)\n"), "{text}");
     assert!(text.contains("built.js (minified)"), "{text}");
 }
+
+#[test]
+fn a_script_that_opens_with_a_library_banner_is_skipped_and_counted_like_a_vendored_path() {
+    let repository = Repository::new(".");
+    let checks = "version = 2\n\n[checks.ward]\nuses = \"ward\"\nrules = [\"ward:javascript/no-debugger\"]\n";
+    fs::write(repository.0.join("ward.toml"), checks).expect("ward.toml");
+    fs::write(repository.0.join("package.json"), "{\"name\":\"p\",\"version\":\"1.0.0\"}\n").expect("package.json");
+    let code = "function a() {\n  debugger;\n}\n";
+    fs::write(repository.0.join("fooquery.js"), format!("/*! fooquery v1.2.3 | (c) Someone | MIT license */\n{code}")).expect("banner");
+    fs::write(repository.0.join("own.js"), format!("/* Copyright (c) Acme Corp. */\n{code}")).expect("own");
+    let json = String::from_utf8_lossy(&repository.ward(&["check", "--format", "json"], "").stdout).into_owned();
+    assert!(json.contains("\"skippedFiles\":[{\"file\":\"fooquery.js\",\"reason\":\"vendored\"}]"), "{json}");
+    assert!(json.contains("1 file(s) analysed, 0 read from the cache, 1 skipped (1 vendored)"), "{json}");
+}

@@ -109,6 +109,13 @@ lists them all in `skippedFiles` with the reason `vendored`. A file that `--path
 agent edited is analysed all the same. A folder called `vendors` or a file called `vendor.js` is not
 vendored.
 
+A JavaScript or TypeScript file is also vendored when it opens with the banner of a library that
+was copied in: its first non-blank text, within the first 2,048 bytes, is a block comment that has
+the preserved-comment marker (`/*!`) or an `@license` tag, and a version (`v1.2.3`) or a license
+name (MIT, BSD, Apache, ISC, GPL, MPL, Unlicense, CC0). A plain `/* Copyright (c) Owner */` header,
+an SPDX line, or a license comment without the marker is the project's own and does not count.
+These files are counted and listed like the vendored folders, with the reason `vendored`.
+
 ### Files over the size limit
 
 The `ward` gate does not analyse a source file of more than 1 MiB (1,048,576 bytes), in any
