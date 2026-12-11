@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 13] = [
+const OPT_IN_ONLY: [&str; 21] = [
     // the formatter puts every annotation on its own line
     "ward:java/annotation-on-same-line",
     // declaring a variable near its use is the usual style, and PMD's quickstart omits it
@@ -58,6 +58,16 @@ const OPT_IN_ONLY: [&str; 13] = [
     "ward:rust/missing-assert-message",
     "ward:rust/multiple-inherent-impl",
     "ward:rust/single-use-lifetimes",
+    // restriction rules that forbid a language feature Ward's own code and most Rust code use freely
+    "ward:rust/question-mark-used",
+    "ward:rust/try-err",
+    "ward:rust/pub-use",
+    "ward:rust/else-if-without-else",
+    "ward:rust/unused-result-ok",
+    "ward:rust/exhaustive-enums",
+    // each of these asks for a written-out type where the compiler infers it, which the presets do not require
+    "ward:rust/as-underscore",
+    "ward:rust/as-pointer-underscore",
 ];
 
 const SECURITY_PAGE: &str = "security";

@@ -1,0 +1,215 @@
+# Rust rules for branches, matches and operators that say in a roundabout way what a simpler form says, decided by the
+# shape of the syntax tree alone.
+
+[[rules]]
+id = "ward:rust/try-err"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression #Err) '(' (callParams ..) ')') '?')",
+]
+message = "applying ? to an Err value only returns it; return the Err directly"
+'''
+
+[[rules]]
+id = "ward:rust/mut-mut"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["referenceType", "expression"]
+shape = [
+  "(referenceType '&' 'mut' (typeNoBounds (referenceType '&' 'mut' ..)))",
+  "(expression '&' 'mut' (expression '&' 'mut' ..))",
+]
+message = "a mutable reference to a mutable reference is rarely needed; take one level of reference"
+'''
+
+[[rules]]
+id = "ward:rust/needless-bool-assign"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' _ (blockExpression '{' (statements (expressionStatement (expression $x@chain '=' 'true') ';')) '}') 'else' (blockExpression '{' (statements (expressionStatement (expression $x '=' 'false') ';')) '}'))",
+  "(ifExpression 'if' _ (blockExpression '{' (statements (expressionStatement (expression $x@chain '=' 'false') ';')) '}') 'else' (blockExpression '{' (statements (expressionStatement (expression $x '=' 'true') ';')) '}'))",
+]
+not-shape = [
+  "(ifExpression 'if' (expression 'let' ..) ..)",
+]
+message = "both branches only assign a boolean to the same place; assign the condition itself"
+'''
+
+[[rules]]
+id = "ward:rust/bool-to-int-with-if"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' _ (blockExpression '{' (statements INTEGER_LITERAL/^1$/) '}') 'else' (blockExpression '{' (statements INTEGER_LITERAL/^0$/) '}'))",
+  "(ifExpression 'if' _ (blockExpression '{' (statements INTEGER_LITERAL/^0$/) '}') 'else' (blockExpression '{' (statements INTEGER_LITERAL/^1$/) '}'))",
+]
+not-shape = [
+  "(ifExpression 'if' (expression 'let' ..) ..)",
+]
+message = "the branches only turn a boolean into 0 or 1; convert the condition with From or an as cast"
+'''
+
+[[rules]]
+id = "ward:rust/if-not-else"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression '!' _) _ 'else' (blockExpression ..))",
+  "(ifExpression 'if' (expression _ (comparisonOperator '!=') _) _ 'else' (blockExpression ..))",
+]
+not-parent-shape = [
+  "(ifExpression 'if' .. 'else' _)",
+]
+message = "the condition is negated and the if has an else branch; swap the branches and drop the negation"
+'''
+
+[[rules]]
+id = "ward:rust/match-bool"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms 'true' ..) '}')",
+  "(matchExpression 'match' _ '{' (matchArms 'false' ..) '}')",
+]
+message = "the match tests a boolean; write an if expression"
+'''
+
+[[rules]]
+id = "ward:rust/match-result-ok"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression 'let' (tupleStructPattern #Some '(' _ ')') '=' (expression (expression ..) '.' #ok '(' ')'))",
+]
+message = "the pattern turns a Result into an Option only to match Some; match Ok on the Result"
+'''
+
+[[rules]]
+id = "ward:rust/question-mark-used"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ '?')",
+]
+message = "the ? operator returns from the function here; handle the failure with a match"
+'''
+
+[[rules]]
+id = "ward:rust/pub-use"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["visItem"]
+shape = [
+  "(visItem (visibility 'pub') (useDeclaration ..))",
+]
+message = "the use declaration is public and re-exports an item; give the item its own definition or path"
+'''
+
+[[rules]]
+id = "ward:rust/else-if-without-else"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' _ _ 'else' (ifExpression 'if' _ _))",
+  "(ifExpression 'if' _ _ 'else' (ifExpression 'if' _ _ 'else' (ifExpression 'if' _ _)))",
+  "(ifExpression 'if' _ _ 'else' (ifExpression 'if' _ _ 'else' (ifExpression 'if' _ _ 'else' (ifExpression 'if' _ _))))",
+  "(ifExpression 'if' _ _ 'else' (ifExpression 'if' _ _ 'else' (ifExpression 'if' _ _ 'else' (ifExpression 'if' _ _ 'else' (ifExpression 'if' _ _)))))",
+]
+not-parent-shape = [
+  "(ifExpression 'if' .. 'else' _)",
+]
+message = "the if / else if chain ends without an else; add the final else branch"
+'''
+
+[[rules]]
+id = "ward:rust/unused-result-ok"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expressionStatement"]
+shape = [
+  "(expressionStatement (expression (expression ..) '.' #ok '(' ')') ';')",
+]
+message = "the statement calls ok and drops the Option, which hides the error; handle the Result"
+'''
+
+[[rules]]
+id = "ward:rust/repeat-once"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #repeat '(' (callParams INTEGER_LITERAL/^1$/) ')')",
+]
+certainty = "low"
+message = "repeating a value once gives the value again; use the value itself or clone it"
+'''

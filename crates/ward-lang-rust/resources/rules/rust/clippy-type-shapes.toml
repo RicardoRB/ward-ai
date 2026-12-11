@@ -1,0 +1,373 @@
+# Rust rules for types, items, attributes and operators that a different form replaces or that a project may want to
+# restrict, decided by the shape of the syntax tree alone.
+
+[[rules]]
+id = "ward:rust/option-option"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typePathSegment"]
+shape = [
+  "(typePathSegment #Option (genericArgs '<' (genericArgsTypes (typePathSegment #Option ..)) '>'))",
+]
+message = "an Option of an Option has three states that are easy to mix up; name them with an enum"
+'''
+
+[[rules]]
+id = "ward:rust/borrowed-box"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["referenceType"]
+shape = [
+  "(referenceType '&' (typePathSegment #Box (genericArgs ..)))",
+]
+not-shape = [
+  "(referenceType '&' (typePathSegment #Box (genericArgs '<' (genericArgsTypes (^ 'dyn')) '>')))",
+]
+message = "a reference to a Box adds an indirection for nothing; take a reference to the content"
+'''
+
+[[rules]]
+id = "ward:rust/linkedlist"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typePathSegment"]
+shape = [
+  "(typePathSegment #LinkedList ..)",
+]
+message = "a linked list is slower than a Vec or a VecDeque for nearly every use; pick one of those"
+'''
+
+[[rules]]
+id = "ward:rust/box-collection"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "performance"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typePathSegment"]
+shape = [
+  "(typePathSegment #Box (genericArgs '<' (genericArgsTypes (typePathSegment #Vec|String|VecDeque|HashMap|HashSet|BTreeMap|BTreeSet|BinaryHeap|LinkedList ..)) '>'))",
+  "(typePathSegment #Box (genericArgs '<' (genericArgsTypes (typePath .. (typePathSegment #Vec|String|VecDeque|HashMap|HashSet|BTreeMap|BTreeSet|BinaryHeap|LinkedList ..))) '>'))",
+]
+message = "a collection already owns its content on the heap; remove the Box"
+'''
+
+[[rules]]
+id = "ward:rust/empty-enums"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["enumeration"]
+shape = [
+  "(enumeration 'enum' _ '{' '}')",
+]
+message = "an enum without variants cannot be built; use the never type or a struct with a private field"
+'''
+
+[[rules]]
+id = "ward:rust/partialeq-ne-impl"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["function_"]
+shape = [
+  "(function_ .. 'fn' #ne ..)",
+]
+ancestor-kinds = ["traitImpl"]
+ancestor-shape = [
+  "(traitImpl 'impl' (typePath .. (typePathSegment #PartialEq ..)) 'for' ..)",
+]
+message = "the default ne already negates eq; remove the ne method"
+'''
+
+[[rules]]
+id = "ward:rust/exhaustive-enums"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["item"]
+shape = [
+  "(item .. (visItem (visibility 'pub') (enumeration ..)))",
+]
+not-shape = [
+  "(item .. (outerAttribute '#' '[' #non_exhaustive ']') ..)",
+]
+message = "a new variant of this public enum breaks every match on it; mark the enum non_exhaustive"
+'''
+
+[[rules]]
+id = "ward:rust/should-panic-without-expect"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["outerAttribute"]
+shape = [
+  "(outerAttribute '#' '[' #should_panic ']')",
+]
+message = "the test passes on any panic; give should_panic an expected message"
+'''
+
+[[rules]]
+id = "ward:rust/ignore-without-reason"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["outerAttribute"]
+shape = [
+  "(outerAttribute '#' '[' #ignore ']')",
+]
+message = "say why the test is ignored: #[ignore = \"reason\"]"
+'''
+
+[[rules]]
+id = "ward:rust/toplevel-ref-arg"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement", "functionParam"]
+shape = [
+  "(letStatement 'let' (identifierPattern 'ref' ..) ..)",
+  "(functionParam (functionParamPattern (pattern (identifierPattern 'ref' ..)) ..))",
+]
+message = "the binding takes a reference with ref; write a plain binding of a reference instead"
+'''
+
+[[rules]]
+id = "ward:rust/as-underscore"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ 'as' (inferredType '_'))",
+]
+message = "the target type of the cast is inferred, so a change elsewhere can change the cast; name the type"
+'''
+
+[[rules]]
+id = "ward:rust/as-pointer-underscore"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression _ 'as' (rawPointerType '*' _ (inferredType '_')))",
+]
+message = "the pointee type of the cast is inferred; name the type"
+'''
+
+[[rules]]
+id = "ward:rust/double-comparisons"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression $a@chain (comparisonOperator '==') $b@chain) '||' (expression $a (comparisonOperator '<') $b))",
+  "(expression (expression $a@chain (comparisonOperator '<') $b@chain) '||' (expression $a (comparisonOperator '==') $b))",
+  "(expression (expression $a@chain (comparisonOperator '==') $b@chain) '||' (expression $a (comparisonOperator '>') $b))",
+  "(expression (expression $a@chain (comparisonOperator '>') $b@chain) '||' (expression $a (comparisonOperator '==') $b))",
+  "(expression (expression $a@chain (comparisonOperator '<') $b@chain) '||' (expression $a (comparisonOperator '>') $b))",
+  "(expression (expression $a@chain (comparisonOperator '>') $b@chain) '||' (expression $a (comparisonOperator '<') $b))",
+  "(expression (expression $a@chain (comparisonOperator '<=') $b@chain) '&&' (expression $a (comparisonOperator '!=') $b))",
+  "(expression (expression $a@chain (comparisonOperator '!=') $b@chain) '&&' (expression $a (comparisonOperator '<=') $b))",
+  "(expression (expression $a@chain (comparisonOperator '>=') $b@chain) '&&' (expression $a (comparisonOperator '!=') $b))",
+  "(expression (expression $a@chain (comparisonOperator '!=') $b@chain) '&&' (expression $a (comparisonOperator '>=') $b))",
+  "(expression (expression $a@chain (comparisonOperator '<=') $b@chain) '&&' (expression $a (comparisonOperator '>=') $b))",
+  "(expression (expression $a@chain (comparisonOperator '>=') $b@chain) '&&' (expression $a (comparisonOperator '<=') $b))",
+]
+message = "two comparisons of the same operands join into one comparison; write the single operator"
+'''
+
+[[rules]]
+id = "ward:rust/overly-complex-bool-expr"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $a@chain '&&' (expression '!' $a))",
+  "(expression (expression '!' $a@chain) '&&' $a)",
+  "(expression $a@chain '||' (expression '!' $a))",
+  "(expression (expression '!' $a@chain) '||' $a)",
+]
+message = "the expression joins a value with its own negation, so its result never depends on the value"
+'''
+
+[[rules]]
+id = "ward:rust/suspicious-xor-used-as-pow"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression INTEGER_LITERAL/^(?:2|10)(?:_?[iu](?:8|16|32|64|128|size))?$/) '^' (expression INTEGER_LITERAL))",
+]
+message = "^ is the bitwise exclusive or, not a power; call pow or shift 1 left"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-literal-unwrap"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression (expression #Some|Ok) '(' (callParams ..) ')') '.' #unwrap|expect '(' ..)",
+  "(expression (expression (expression #Err) '(' (callParams ..) ')') '.' #unwrap_err|expect_err '(' ..)",
+  "(expression (expression (expression (pathInExpression (pathExprSegment #Ok '::' ..))) '(' (callParams ..) ')') '.' #unwrap|expect '(' ..)",
+  "(expression (expression (expression (pathInExpression (pathExprSegment #Err '::' ..))) '(' (callParams ..) ')') '.' #unwrap_err|expect_err '(' ..)",
+]
+message = "the value is built and unwrapped at once; use the inner value"
+'''
+
+[[rules]]
+id = "ward:rust/seek-to-start-instead-of-rewind"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #seek '(' (callParams (expression (pathInExpression .. #SeekFrom '::' #Start) '(' (callParams INTEGER_LITERAL/^0$/) ')')) ')')",
+]
+certainty = "low"
+message = "seeking to the start is rewind; call rewind"
+'''
+
+[[rules]]
+id = "ward:rust/seek-from-current"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #seek '(' (callParams (expression (pathInExpression .. #SeekFrom '::' #Current) '(' (callParams INTEGER_LITERAL/^0$/) ')')) ')')",
+]
+certainty = "low"
+message = "seeking zero bytes from the current position reads the position; call stream_position"
+'''
+
+[[rules]]
+id = "ward:rust/permissions-set-readonly-false"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #set_readonly '(' (callParams 'false') ')')",
+]
+certainty = "low"
+message = "set_readonly(false) makes the file writable for everyone on Unix; set the mode explicitly"
+'''
+
+[[rules]]
+id = "ward:rust/octal-escapes"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literalExpression"]
+shape = [
+  "(literalExpression STRING_LITERAL/(?:^|[^\\\\])(?:\\\\\\\\)*\\\\0[0-7]/)",
+  "(literalExpression BYTE_STRING_LITERAL/(?:^|[^\\\\])(?:\\\\\\\\)*\\\\0[0-7]/)",
+]
+message = "Rust has no octal escapes: \\0 is the null byte and the digit after it stays a digit; write \\x or \\u{..}"
+'''
+
+[[rules]]
+id = "ward:rust/non-octal-unix-permissions"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "correctness"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression ..) '.' #set_mode|mode '(' (callParams INTEGER_LITERAL/^[0-7]{3,4}$/) ')')",
+  "(expression (pathInExpression .. '::' #from_mode) '(' (callParams INTEGER_LITERAL/^[0-7]{3,4}$/) ')')",
+]
+certainty = "low"
+message = "the number is written in decimal, but permission bits are octal; prefix it with 0o"
+'''
