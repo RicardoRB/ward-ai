@@ -8,7 +8,7 @@ hex-literal-case = "implemented"
 line-ending = { status = "planned", issue = "#296" }
 multiline-comment-leading-asterisk-presence = "implemented"
 newline-at-end-of-file = { status = "planned", issue = "#296" }
-no-code-in-file = { status = "planned", issue = "#296" }
+no-code-in-file = "implemented"
 numerical-prefixes-infixes-suffixes-character-case = "implemented"
 outer-type-filename = "not-applicable"
 todo-comment = "implemented"

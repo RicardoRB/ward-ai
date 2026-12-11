@@ -9,11 +9,12 @@ checkstyle = ["AvoidModuleImport"]
 [[rule]]
 name = "avoid-star-import"
 not-applicable = { swift = "Swift has no wildcard import, so there is no star import to avoid" }
-ids = { java = "ward:java/star-import" }
+ids = { java = "ward:java/star-import", typescript = "ward:typescript/no-namespace-import", javascript = "ward:javascript/no-namespace-import" }
 detekt = ["WildcardImport"]
 pmd = ["OnDemandImport"]
 checkstyle = ["AvoidStarImport"]
 errorprone = ["WildcardImport"]
+biome = ["noNamespaceImport"]
 ktlint = ["no-wildcard-imports"]
 ruff = ["F403"]
 pylint = ["wildcard-import"]

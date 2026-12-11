@@ -1,0 +1,240 @@
+# Naming rules with their own pattern (catalog rows of #1088): each reads the declared name of a member or a local. Each rule runs on the shared syntax tree.
+
+[[rules]]
+id = "ward:typescript/constant-name"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyMemberDeclaration"]
+shape = [
+  "(propertyMemberDeclaration (propertyMemberBase .. 'static' .. 'readonly' ..) (propertyName (identifierName (identifier Identifier))) ..)",
+]
+not-shape = [
+  "(propertyMemberDeclaration .. callSignature ..)",
+  "(propertyMemberDeclaration .. (propertyName (identifierName (identifier Identifier/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/))) ..)",
+]
+message = "a static readonly field is a constant; write its name in UPPER_SNAKE_CASE"
+'''
+
+[[rules]]
+id = "ward:typescript/static-variable-name"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyMemberDeclaration"]
+shape = [
+  "(propertyMemberDeclaration (propertyMemberBase .. 'static' ..) (propertyName (identifierName (identifier Identifier))) ..)",
+]
+not-shape = [
+  "(propertyMemberDeclaration .. callSignature ..)",
+  "(propertyMemberDeclaration (propertyMemberBase .. 'readonly' ..) ..)",
+  "(propertyMemberDeclaration .. (propertyName (identifierName (identifier Identifier/^[a-z][a-zA-Z0-9]*$/))) ..)",
+]
+message = "a static field that is not constant is named in lowerCamelCase"
+'''
+
+[[rules]]
+id = "ward:javascript/static-variable-name"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["fieldDefinition"]
+parent-shape = [
+  "(classElement (identifier Identifier/^static$/) fieldDefinition)",
+]
+shape = [
+  "(fieldDefinition (classElementName (propertyName (identifierName (identifier Identifier)))) ..)",
+]
+not-shape = [
+  "(fieldDefinition (classElementName (propertyName (identifierName (identifier Identifier/^[a-z][a-zA-Z0-9]*$/)))) ..)",
+]
+message = "a static field is named in lowerCamelCase"
+'''
+
+[[rules]]
+id = "ward:typescript/google-non-constant-field-name"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyMemberDeclaration"]
+shape = [
+  "(propertyMemberDeclaration (propertyMemberBase ..) (propertyName (identifierName (identifier Identifier))) ..)",
+]
+not-shape = [
+  "(propertyMemberDeclaration .. callSignature ..)",
+  "(propertyMemberDeclaration (propertyMemberBase .. 'static' ..) ..)",
+  "(propertyMemberDeclaration .. (propertyName (identifierName (identifier Identifier/^[a-z][a-z0-9][a-zA-Z0-9]*$/))) ..)",
+]
+message = "an instance field is named in lowerCamelCase with at least two characters"
+'''
+
+[[rules]]
+id = "ward:javascript/google-non-constant-field-name"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["fieldDefinition"]
+not-parent-shape = [
+  "(classElement (identifier Identifier/^static$/) fieldDefinition)",
+]
+shape = [
+  "(fieldDefinition (classElementName (propertyName (identifierName (identifier Identifier)))) ..)",
+  "(fieldDefinition (classElementName (privateIdentifier '#' (identifierName (identifier Identifier)))) ..)",
+]
+not-shape = [
+  "(fieldDefinition (classElementName (propertyName (identifierName (identifier Identifier/^[a-z][a-z0-9][a-zA-Z0-9]*$/)))) ..)",
+  "(fieldDefinition (classElementName (privateIdentifier '#' (identifierName (identifier Identifier/^[a-z][a-z0-9][a-zA-Z0-9]*$/)))) ..)",
+]
+message = "an instance field is named in lowerCamelCase with at least two characters"
+'''
+
+[[rules]]
+id = "ward:typescript/google-method-name"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["propertyMemberDeclaration"]
+shape = [
+  "(propertyMemberDeclaration .. (propertyName (identifierName (identifier Identifier))) callSignature ..)",
+]
+not-shape = [
+  "(propertyMemberDeclaration .. (propertyName (identifierName (identifier Identifier/^[a-z][a-z0-9][a-zA-Z0-9]*$/))) callSignature ..)",
+]
+message = "a method is named in lowerCamelCase with at least two characters"
+'''
+
+[[rules]]
+id = "ward:javascript/google-method-name"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodDefinition"]
+shape = [
+  "(methodDefinition (classElementName (propertyName (identifierName (identifier Identifier)))) ..)",
+]
+not-shape = [
+  "(methodDefinition (classElementName (propertyName (identifierName (identifier Identifier/^[a-z][a-z0-9][a-zA-Z0-9]*$/)))) ..)",
+]
+message = "a method is named in lowerCamelCase with at least two characters"
+'''
+
+[[rules]]
+id = "ward:typescript/local-final-variable-name"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+ancestor-kinds = ["variableStatement"]
+ancestor-shape = [
+  "(variableStatement (varModifier 'const') ..)",
+]
+scope-shape = [
+  "(functionBody ..)",
+]
+shape = [
+  "(variableDeclaration (identifierOrKeyWord (identifier Identifier)) ..)",
+]
+not-shape = [
+  "(variableDeclaration (identifierOrKeyWord (identifier Identifier/^[a-z][a-zA-Z0-9]*$/)) ..)",
+]
+message = "a const local variable is named in lowerCamelCase"
+'''
+
+[[rules]]
+id = "ward:javascript/local-final-variable-name"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+ancestor-kinds = ["variableDeclarationList"]
+ancestor-shape = [
+  "(variableDeclarationList (varModifier 'const') ..)",
+]
+scope-shape = [
+  "(functionBody ..)",
+]
+shape = [
+  "(variableDeclaration (assignable (identifier Identifier)) ..)",
+]
+not-shape = [
+  "(variableDeclaration (assignable (identifier Identifier/^[a-z][a-zA-Z0-9]*$/)) ..)",
+]
+message = "a const local variable is named in lowerCamelCase"
+'''
+
+[[rules]]
+id = "ward:typescript/abbreviation-as-word-in-name"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration", "functionDeclaration", "classDeclaration", "interfaceDeclaration", "enumDeclaration", "propertyMemberDeclaration"]
+shape = [
+  '(variableDeclaration (identifierOrKeyWord (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/)) ..)',
+  '(functionDeclaration .. (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
+  '(classDeclaration .. (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
+  '(interfaceDeclaration .. (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
+  '(enumDeclaration .. (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
+  '(propertyMemberDeclaration .. (propertyName (identifierName (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/))) ..)',
+]
+message = "a name holds a run of five or more capital letters; write an abbreviation as a word, such as parseHtml"
+'''
+
+[[rules]]
+id = "ward:javascript/abbreviation-as-word-in-name"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "naming"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration", "functionDeclaration", "classDeclaration", "fieldDefinition", "methodDefinition"]
+shape = [
+  '(variableDeclaration (assignable (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/)) ..)',
+  '(functionDeclaration .. (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
+  '(classDeclaration .. (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/) ..)',
+  '(fieldDefinition (classElementName (propertyName (identifierName (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/)))) ..)',
+  '(methodDefinition (classElementName (propertyName (identifierName (identifier Identifier/^(?![A-Z][A-Z0-9_$]*$).*[A-Z]{5,}/)))) ..)',
+]
+message = "a name holds a run of five or more capital letters; write an abbreviation as a word, such as parseHtml"
+'''
