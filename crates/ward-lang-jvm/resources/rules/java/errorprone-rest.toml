@@ -33,7 +33,6 @@ shape = [
 scope-shape = [
   "(compilationunit .. (importDeclaration .. (qualifiedName #android|androidx '.' ..) ..) ..)",
 ]
-scope-text = 'import(?:static)?(?:android\.|androidx\.)'
 message = "static and default interface methods are not supported on Android before 7.0"
 '''
 

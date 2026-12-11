@@ -10,7 +10,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:java\.security\.)?MessageDigest\.getInstance\("(?i:MD2|MD4|MD5|SHA-?1)"(?:,[^()]*)?\)$|^(?:org\.apache\.commons\.codec\.digest\.)?DigestUtils\.(?:md2|md5|sha|sha1)(?:Hex)?\((?:[^()]|\([^()]*\))*\)$'
+shape = [
+  "(expression (| #MessageDigest (expression (expression #java '.' #security) '.' #MessageDigest)) '.' (methodCall #getInstance (| (arguments '(' STRING_LITERAL/(?i)^\"(?:MD2|MD4|MD5|SHA-?1)\"$/ ')') (arguments '(' (expressionList STRING_LITERAL/(?i)^\"(?:MD2|MD4|MD5|SHA-?1)\"$/ ',' ..) ')'))))",
+  "(expression (| #DigestUtils (expression (expression (expression (expression (expression #org '.' #apache) '.' #commons) '.' #codec) '.' #digest) '.' #DigestUtils)) '.' (methodCall #md2|md5|sha|sha1|md2Hex|md5Hex|shaHex|sha1Hex (arguments ..)))",
+]
 message = "MD2, MD4, MD5 and SHA-1 are broken for integrity and signatures; use SHA-256 or stronger"
 '''
 
@@ -24,7 +27,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:javax\.crypto\.)?(?:Cipher|KeyGenerator|SecretKeyFactory)\.getInstance\("(?i:DES|DESede|TripleDES|3DES|RC2|RC4|ARCFOUR|Blowfish)(?:/[^"]*)?"\)$'
+shape = [
+  "(expression (| #Cipher|KeyGenerator|SecretKeyFactory (expression (expression #javax '.' #crypto) '.' #Cipher|KeyGenerator|SecretKeyFactory)) '.' (methodCall #getInstance (arguments '(' STRING_LITERAL/(?i)^\"(?:DES|DESede|TripleDES|3DES|RC2|RC4|ARCFOUR|Blowfish)(?:\\/[^\"]*)?\"$/ ')')))",
+]
 message = "DES, 3DES, RC2, RC4 and Blowfish are broken or too weak; use AES-GCM"
 '''
 
@@ -52,7 +57,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:javax\.crypto\.)?Cipher\.getInstance\("RSA/[^/"]*/NoPadding"\)$'
+shape = [
+  "(expression (| #Cipher (expression (expression #javax '.' #crypto) '.' #Cipher)) '.' (methodCall #getInstance (arguments '(' STRING_LITERAL/^\"RSA\\/[^\\/\"]*\\/NoPadding\"$/ ')')))",
+]
 message = "RSA without padding is deterministic and malleable; use RSA/ECB/OAEPWithSHA-256AndMGF1Padding"
 '''
 
@@ -66,7 +73,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\w+\.initialize\((?:512|768|1024|1536)(?:,[^()]*)?\)$|^new(?:java\.security\.spec\.)?RSAKeyGenParameterSpec\((?:512|768|1024|1536),[^()]*\)$'
+shape = [
+  "(expression IDENTIFIER '.' (methodCall #initialize (| (arguments '(' DECIMAL_LITERAL/^(?:512|768|1024|1536)$/ ')') (arguments '(' (expressionList DECIMAL_LITERAL/^(?:512|768|1024|1536)$/ ',' ..) ')'))))",
+  "(expression 'new' (creator (| (createdName #RSAKeyGenParameterSpec) (createdName #java '.' #security '.' #spec '.' #RSAKeyGenParameterSpec)) (classCreatorRest (arguments '(' (expressionList DECIMAL_LITERAL/^(?:512|768|1024|1536)$/ ',' ..) ')'))))",
+]
 message = "a key of 1536 bits or fewer is too short for RSA, DSA and Diffie-Hellman; use at least 2048 bits"
 '''
 
@@ -123,7 +133,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(?:javax\.crypto\.spec\.)?IvParameterSpec\((?:"[^"]*"\.getBytes\((?:[^()]|\([^()]*\))*\)|newbyte\[\d+\]|newbyte\[\]\{[^{}]*\})(?:,[^()]*)?\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #IvParameterSpec ..) (createdName #javax '.' #crypto '.' #spec '.' #IvParameterSpec ..)) (classCreatorRest (| (arguments '(' (expression STRING_LITERAL '.' (methodCall #getBytes (arguments ..))) ')') (arguments '(' (expressionList (expression STRING_LITERAL '.' (methodCall #getBytes (arguments ..))) ',' ..) ')')))))",
+  "(expression 'new' (creator (| (createdName #IvParameterSpec ..) (createdName #javax '.' #crypto '.' #spec '.' #IvParameterSpec ..)) (classCreatorRest (| (arguments '(' (expression 'new' (creator 'byte' (arrayCreatorRest '[' DECIMAL_LITERAL ']'))) ')') (arguments '(' (expressionList (expression 'new' (creator 'byte' (arrayCreatorRest '[' DECIMAL_LITERAL ']'))) ',' ..) ')')))))",
+  "(expression 'new' (creator (| (createdName #IvParameterSpec ..) (createdName #javax '.' #crypto '.' #spec '.' #IvParameterSpec ..)) (classCreatorRest (| (arguments '(' (expression 'new' (creator 'byte' (arrayCreatorRest '[' ']' (arrayInitializer ..)))) ')') (arguments '(' (expressionList (expression 'new' (creator 'byte' (arrayCreatorRest '[' ']' (arrayInitializer ..)))) ',' ..) ')')))))",
+]
 message = "this IV is written into the source, so every message gets the same one; generate a random IV per message"
 '''
 
@@ -151,6 +165,8 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:javax\.crypto\.)?Cipher\.getInstance\("[^"/]+/(?i:CBC)/(?i:PKCS5Padding|PKCS7Padding|ISO10126Padding)"(?:,[^()]*)?\)$'
+shape = [
+  "(expression (| #Cipher (expression (expression #javax '.' #crypto) '.' #Cipher)) '.' (methodCall #getInstance (| (arguments '(' STRING_LITERAL/(?i)^\"[^\"\\/]+\\/CBC\\/(?:PKCS5Padding|PKCS7Padding|ISO10126Padding)\"$/ ')') (arguments '(' (expressionList STRING_LITERAL/(?i)^\"[^\"\\/]+\\/CBC\\/(?:PKCS5Padding|PKCS7Padding|ISO10126Padding)\"$/ ',' ..) ')'))))",
+]
 message = "CBC with padding does not authenticate the ciphertext, so a padding error can reveal the plaintext; use AES-GCM or add a MAC"
 '''

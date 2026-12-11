@@ -42,7 +42,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["annotation"]
-text = '^@(?:org\.junit\.)?Test\((?:[^()]*,)?expected='
+shape = [
+  "(annotation '@' (| #Test (qualifiedName #org '.' #junit '.' #Test)) (annotationFieldValues '(' .. (annotationFieldValue #expected '=' _) .. ')'))",
+]
 message = "@Test(expected = ...) passes if any statement of the test throws; use assertThrows around the one call that should"
 '''
 

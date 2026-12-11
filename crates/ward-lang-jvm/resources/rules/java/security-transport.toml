@@ -24,7 +24,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:new(?:\w+\.)*(?:TrustAllStrategy|TrustSelfSignedStrategy)\(\)|(?:\w+\.)*(?:TrustAllStrategy|InsecureTrustManagerFactory)\.INSTANCE)$|^.*\.loadTrustMaterial\((?:null|\w+),\(\w+(?:,\w+)*\)->true\)$|^new(?:javax\.net\.ssl\.)?X509(?:Extended)?TrustManager\(\)\{.*checkServerTrusted\([^)]*\)(?:throws[\w.,]+)?\{\}'
+shape = [
+  "(expression 'new' (creator (createdName .. #TrustAllStrategy|TrustSelfSignedStrategy) (classCreatorRest (arguments '(' ')'))))",
+  "(expression (| #TrustAllStrategy|InsecureTrustManagerFactory (expression _ '.' #TrustAllStrategy|InsecureTrustManagerFactory)) '.' #INSTANCE)",
+  "(expression _ '.' (methodCall #loadTrustMaterial (arguments '(' (expressionList 'null'|IDENTIFIER ',' (lambdaExpression _ '->' BOOL_LITERAL/^true$/)) ')')))",
+  "(expression 'new' (creator (| (createdName #X509TrustManager|X509ExtendedTrustManager) (createdName #javax '.' #net '.' #ssl '.' #X509TrustManager|X509ExtendedTrustManager)) (classCreatorRest (arguments '(' ')') (^ (methodDeclaration 'void' #checkServerTrusted (formalParameters ..) .. (methodBody (block '{' '}')))))))",
+]
 message = "this trust manager or strategy accepts any certificate chain, so anyone can impersonate the server; trust a key store"
 '''
 
@@ -38,7 +43,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:javax\.net\.ssl\.)?SSLContext\.getInstance\("(?:SSL|SSLv2|SSLv3|TLSv1|TLSv1\.1)"(?:,[^()]*)?\)$|^.*\.setEnabledProtocols\(newString\[\]\{(?:[^{}]*,)?"(?:SSLv2|SSLv3|TLSv1|TLSv1\.1)"[^{}]*\}\)$'
+shape = [
+  "(expression (| #SSLContext (expression (expression (expression #javax '.' #net) '.' #ssl) '.' #SSLContext)) '.' (methodCall #getInstance (| (arguments '(' STRING_LITERAL/^\"(?:SSL|SSLv2|SSLv3|TLSv1|TLSv1\\.1)\"$/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"(?:SSL|SSLv2|SSLv3|TLSv1|TLSv1\\.1)\"$/ ',' ..) ')'))))",
+  "(expression _ '.' (methodCall #setEnabledProtocols (arguments '(' (expression 'new' (creator (createdName #String) (arrayCreatorRest '[' ']' (arrayInitializer '{' .. STRING_LITERAL/^\"(?:SSLv2|SSLv3|TLSv1|TLSv1\\.1)\"$/ .. '}')))) ')')))",
+]
 message = "SSL, SSLv2, SSLv3, TLS 1.0 and TLS 1.1 are broken or retired; use TLSv1.2 or TLSv1.3"
 '''
 

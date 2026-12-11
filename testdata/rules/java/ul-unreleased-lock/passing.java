@@ -8,3 +8,8 @@ class Sample {
     }
   }
 }
+
+final class QuotedJavaUlUnreleasedLock {
+  // void run(java.util.concurrent.locks.Lock lock) {
+  private String quoted = "void run(java.util.concurrent.locks.Lock lock) {";
+}

@@ -4,3 +4,8 @@ final class Check {
     return value;
   }
 }
+
+final class QuotedJavaSaLocalSelfAssignment {
+  // value = value;
+  private String quoted = "value = value;";
+}

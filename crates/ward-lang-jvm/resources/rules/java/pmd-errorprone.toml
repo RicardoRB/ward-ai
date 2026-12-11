@@ -497,7 +497,6 @@ not-parent-shape = [
   "(typeDeclaration .. (classOrInterfaceModifier (annotation '@' (qualifiedName .. IDENTIFIER/^(?:AllArgsConstructor|RequiredArgsConstructor|Data|Value|Builder|SuperBuilder|UtilityClass)$/) ..)) ..)",
 ]
 parent = ["typeDeclaration"]
-not-parent-text = '^(?:@(?:\w+\.)*\w+(?:\([^()]*\))?)*?@(?:\w+\.)*(?:AllArgsConstructor|RequiredArgsConstructor|Data|Value|Builder|SuperBuilder|UtilityClass)(?=\(|@|public|private|protected|final|abstract|static|class|sealed|strictfp)'
 message = "class has only private constructors and no static member, so it can never be used"
 '''
 

@@ -5,3 +5,8 @@ final class Sample {
     }
   }
 }
+
+final class QuotedJavaWlUsingGetclassRatherThanClassLiteral {
+  // synchronized (getClass()) {
+  private String quoted = "synchronized (getClass()) {";
+}

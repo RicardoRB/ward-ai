@@ -211,8 +211,15 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["typeType", "creator"]
-text = '^(new\s+)?(java\.util\.)?Vector\b'
-not-root-text = 'import(?!java\.util\.)[\w.]*\.Vector;'
+shape = [
+  "(typeType (classType (typeIdentifier #Vector) ..))",
+  "(typeType (classType (packageName #java '.' #util) '.' (typeIdentifier #Vector) ..))",
+  "(creator (createdName #Vector ..) ..)",
+  "(creator (createdName #java '.' #util '.' #Vector ..) ..)",
+]
+not-root-shape = [
+  "(^ (& (importDeclaration .. (qualifiedName .. #Vector) ..) (! (importDeclaration .. (qualifiedName #java '.' #util '.' #Vector) ..))))",
+]
 message = "Vector is synchronized and legacy; use List"
 '''
 

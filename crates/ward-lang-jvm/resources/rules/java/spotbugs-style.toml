@@ -97,7 +97,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^(\w+)=\1;$'
+shape = [
+  "(statement (expression $a:IDENTIFIER '=' $a) ';')",
+]
 message = "variable is assigned to itself"
 '''
 
@@ -111,7 +113,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^(\w+)=\1=(?!=)'
+shape = [
+  "(statement (expression $a:IDENTIFIER '=' (expression $a '=' ..)) ';')",
+]
 message = "variable is assigned twice in one statement"
 '''
 
@@ -125,7 +129,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^this\.(\w+)=this\.\1=(?!=)'
+shape = [
+  "(statement (expression (expression 'this' '.' $a) '=' (expression (expression 'this' '.' $a) '=' ..)) ';')",
+]
 message = "field is assigned twice in one statement"
 '''
 
@@ -167,7 +173,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()\[\]]*hashCode\(\)%\w+$'
+shape = [
+  "(expression (expression _ '.' (methodCall #hashCode (arguments '(' ')'))) '%' IDENTIFIER|DECIMAL_LITERAL)",
+  "(expression (methodCall #hashCode (arguments '(' ')')) '%' IDENTIFIER|DECIMAL_LITERAL)",
+]
 message = "remainder of hashCode() is negative for a negative hash code; use Math.floorMod"
 '''
 
@@ -180,7 +189,10 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()\[\]]*nextInt\(\)%\w+$'
+shape = [
+  "(expression (expression _ '.' (methodCall #nextInt (arguments '(' ')'))) '%' IDENTIFIER|DECIMAL_LITERAL)",
+  "(expression (methodCall #nextInt (arguments '(' ')')) '%' IDENTIFIER|DECIMAL_LITERAL)",
+]
 message = "remainder of nextInt() is negative for a negative number; use nextInt(bound)"
 '''
 
@@ -222,7 +234,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()]+(?:==|!=|<=|>=|<|>)[\w.()]+[&|][\w.()]+(?:==|!=|<=|>=|<|>)[\w.()]+$'
+shape = [
+  "(expression (expression _ '=='|'!='|'<='|'>='|'<'|'>' _) '&'|'|' (expression _ '=='|'!='|'<='|'>='|'<'|'>' _))",
+  "(expression (primary '(' (expression _ '=='|'!='|'<='|'>='|'<'|'>' _) ')') '&'|'|' (primary '(' (expression _ '=='|'!='|'<='|'>='|'<'|'>' _) ')'))",
+  "(expression (primary '(' (expression _ '=='|'!='|'<='|'>='|'<'|'>' _) ')') '&'|'|' (expression _ '=='|'!='|'<='|'>='|'<'|'>' _))",
+  "(expression (expression _ '=='|'!='|'<='|'>='|'<'|'>' _) '&'|'|' (primary '(' (expression _ '=='|'!='|'<='|'>='|'<'|'>' _) ')'))",
+]
 message = "non-short-circuit & or | joins two comparisons; use && or ||"
 '''
 
@@ -249,7 +266,10 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()\[\]]*readLine\(\)\.\w+\([^()]*\)$'
+shape = [
+  "(expression (expression .. '.' (methodCall #readLine (arguments '(' ')'))) '.' (methodCall _ (arguments ..)))",
+  "(expression (expression (methodCall #readLine (arguments '(' ')'))) '.' (methodCall _ (arguments ..)))",
+]
 message = "readLine() returns null at the end of the stream; its result is dereferenced at once"
 '''
 
@@ -263,7 +283,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()\[\]]*indexOf\([^()]*\)>0$'
+shape = [
+  "(expression (expression _ '.' (methodCall #indexOf (arguments ..))) '>' DECIMAL_LITERAL/^0$/)",
+  "(expression (methodCall #indexOf (arguments ..)) '>' DECIMAL_LITERAL/^0$/)",
+]
 message = "indexOf(...) > 0 misses a match at index 0; compare with >= 0 or -1"
 '''
 
@@ -278,7 +301,13 @@ body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["public", "static", "final"]
-text = '^[\w.]+\[\](?!\w+=(?:\{\}|new[\w.]+\[0\]);)'
+shape = [
+  "(fieldDeclaration (typeType .. '[' ']') ..)",
+  "(fieldDeclaration .. (^ (variableDeclaratorId .. '[' ']')) ..)",
+]
+not-shape = [
+  "(fieldDeclaration .. (variableDeclarators (variableDeclarator _ '=' (| (arrayInitializer '{' '}') (expression 'new' (creator _ (arrayCreatorRest '[' DECIMAL_LITERAL/^0$/ ']'))))) ..) ..)",
+]
 message = "public static final array is mutable; expose a copy or an unmodifiable list"
 '''
 
@@ -293,7 +322,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["public", "static", "final"]
-text = '^(?:java\.util\.)?Hashtable[<A-Za-z_]'
+shape = [
+  "(fieldDeclaration (typeType (| (classType (typeIdentifier #Hashtable)) (classType (typeIdentifier #Hashtable) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #Hashtable)) (classType (packageName #java '.' #util) '.' (typeIdentifier #Hashtable) typeArguments))) ..)",
+]
 message = "public static final Hashtable is mutable; keep it private"
 '''
 
@@ -308,7 +339,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["public", "static", "final"]
-text = '^(?:java\.util\.)?(?:List|Set|Map|Collection|Queue|Deque)(?:<.*>)?\w+=new'
+shape = [
+  "(fieldDeclaration (typeType (| (classType (typeIdentifier #List|Set|Map|Collection|Queue|Deque)) (classType (typeIdentifier #List|Set|Map|Collection|Queue|Deque) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #List|Set|Map|Collection|Queue|Deque)) (classType (packageName #java '.' #util) '.' (typeIdentifier #List|Set|Map|Collection|Queue|Deque) typeArguments))) (variableDeclarators (variableDeclarator _ '=' (expression 'new' ..)) ..) ..)",
+]
 message = "public static final collection is mutable; wrap it in an unmodifiable view"
 '''
 
@@ -323,7 +356,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["protected", "static", "final"]
-text = '^(?:java\.util\.)?(?:List|Set|Map|Collection|Queue|Deque)(?:<.*>)?\w+=new'
+shape = [
+  "(fieldDeclaration (typeType (| (classType (typeIdentifier #List|Set|Map|Collection|Queue|Deque)) (classType (typeIdentifier #List|Set|Map|Collection|Queue|Deque) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #List|Set|Map|Collection|Queue|Deque)) (classType (packageName #java '.' #util) '.' (typeIdentifier #List|Set|Map|Collection|Queue|Deque) typeArguments))) (variableDeclarators (variableDeclarator _ '=' (expression 'new' ..)) ..) ..)",
+]
 message = "protected static final collection is mutable; make it private or wrap it in an unmodifiable view"
 '''
 
@@ -338,7 +373,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["protected", "static", "final"]
-text = '^(?:[\w.]+\[\]|(?:java\.util\.)?Hashtable[<A-Za-z_])'
+shape = [
+  "(fieldDeclaration (typeType .. '[' ']') ..)",
+  "(fieldDeclaration (typeType (| (classType (typeIdentifier #Hashtable)) (classType (typeIdentifier #Hashtable) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #Hashtable)) (classType (packageName #java '.' #util) '.' (typeIdentifier #Hashtable) typeArguments))) ..)",
+]
 message = "protected static final field is mutable; make it package-private or private"
 '''
 
@@ -421,7 +459,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^if\(.*\)(?:\{\}|;)$'
+shape = [
+  "(statement 'if' '(' _ ')' (| ';' (block '{' '}')))",
+]
 message = "if statement has an empty body"
 '''
 

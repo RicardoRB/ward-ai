@@ -115,6 +115,23 @@ impl Shape {
     }
 }
 
+/// Captures that a second shape reads: the scope shapes of `forbidden-node` see the `$name`
+/// captures of the shape that matched the visited node (#1032).
+impl Shape {
+    /// What the `$name` captures hold when `node` has this shape, or `None` when it does not.
+    #[must_use]
+    pub fn bindings(&self, node: &SyntaxNode) -> Option<Vec<(String, String)>> {
+        let mut captures = Vec::new();
+        self.0.matches(node, true, &mut captures).then_some(captures)
+    }
+
+    /// Whether `node` has this shape, a `$name` already bound in `bound` keeping its value.
+    #[must_use]
+    pub fn matches_with(&self, node: &SyntaxNode, bound: &[(String, String)]) -> bool {
+        self.0.matches(node, true, &mut bound.to_vec())
+    }
+}
+
 struct Parser {
     chars: Vec<char>,
     at: usize,

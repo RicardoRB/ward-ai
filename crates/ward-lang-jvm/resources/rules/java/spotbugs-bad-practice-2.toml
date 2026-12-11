@@ -38,7 +38,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^(java\.lang\.)?Boolean\w+\([^)]*\)(?:throws[\w.,]+)?\{.*returnnull;'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #Boolean)) (classType (packageName #java '.' #lang) '.' (typeIdentifier #Boolean))))) .. (^ (statement 'return' 'null' ';')))",
+]
 message = "method returning Boolean returns null; return Boolean.FALSE or use an enum"
 '''
 
@@ -52,7 +54,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^(java\.lang\.)?StringtoString\(\)(?:throws[\w.,]+)?\{.*returnnull;'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #String)) (classType (packageName #java '.' #lang) '.' (typeIdentifier #String))))) #toString (formalParameters '(' ')') .. (^ (statement 'return' 'null' ';')))",
+]
 message = "toString returns null; return an empty string"
 '''
 
@@ -66,7 +70,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^[\w.]+clone\(\)(?:throws[\w.,]+)?\{.*returnnull;'
+shape = [
+  "(methodDeclaration (typeTypeOrVoid (typeType (classType ..))) #clone (formalParameters '(' ')') .. (^ (statement 'return' 'null' ';')))",
+]
 message = "clone returns null; throw CloneNotSupportedException instead"
 '''
 
@@ -79,7 +85,12 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?!.*serialVersionUID)class\w+(?:<[^{]*>)?(?:extends[\w.<>,?]+)?implements[^{]*Serializable'
+shape = [
+  "(classDeclaration 'class' _ .. 'implements' (typeList .. (typeType (| (classType (typeIdentifier #Serializable) ..) (classType (packageName #java '.' #io) '.' (typeIdentifier #Serializable) ..))) ..) ..)",
+]
+not-shape = [
+  "(^ #serialVersionUID)",
+]
 message = "Serializable class without a serialVersionUID; declare one"
 '''
 
@@ -93,7 +104,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^class\w+(?:<[^{>]*>)?(?:extends[\w.<>,?]+)?implements(?![^{]*Serializable)[^{]*Comparator<'
+shape = [
+  "(classDeclaration 'class' _ .. 'implements' (typeList .. (typeType (| (classType (typeIdentifier #Comparator) typeArguments) (classType (packageName #java '.' #util) '.' (typeIdentifier #Comparator) typeArguments))) ..) ..)",
+]
+not-shape = [
+  "(classDeclaration .. 'implements' (typeList .. (typeType (| (classType (typeIdentifier #Serializable) ..) (classType (packageName #java '.' #io) '.' (typeIdentifier #Serializable) ..))) ..) ..)",
+]
 message = "Comparator that is not Serializable breaks sorted collections that are serialized; implement Serializable"
 '''
 
@@ -107,7 +123,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(?!(?:private|protected|public|final|static)*(java\.lang\.)?ObjectreadResolve)(?:private|protected|public|final|static)*[\w.<>]+readResolve\(\)'
+shape = [
+  "(classBodyDeclaration .. (methodDeclaration (typeTypeOrVoid _) #readResolve (formalParameters '(' ')') ..))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (methodDeclaration (typeTypeOrVoid (typeType (| (classType (typeIdentifier #Object)) (classType (packageName #java '.' #lang) '.' (typeIdentifier #Object))))) ..))",
+]
 message = "readResolve must return Object to be called by serialization"
 '''
 
@@ -123,7 +144,10 @@ check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["public"]
 not-modifiers = ["static"]
-text = '^[\w.<>]+\[\]'
+shape = [
+  "(fieldDeclaration (typeType .. '[' ']') ..)",
+  "(fieldDeclaration .. (^ (variableDeclaratorId .. '[' ']')) ..)",
+]
 message = "public array field can be changed by any caller; make it private"
 '''
 
@@ -139,7 +163,9 @@ check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["public"]
 not-modifiers = ["static", "final"]
-text = '^(?:int|long|short|byte|char|boolean|float|double)\w'
+shape = [
+  "(fieldDeclaration (typeType 'int'|'long'|'short'|'byte'|'char'|'boolean'|'float'|'double') ..)",
+]
 message = "public mutable field can be changed by any caller; make it private"
 '''
 
@@ -153,7 +179,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^(?!class\w*extends)class\w*Exception(?:<[^{>]*>)?(?:implements[^{]*)?\{'
+shape = [
+  "(classDeclaration 'class' IDENTIFIER/Exception$/ ..)",
+]
+not-shape = [
+  "(classDeclaration .. 'extends' ..)",
+]
 message = "class named like an exception that is not a Throwable"
 '''
 

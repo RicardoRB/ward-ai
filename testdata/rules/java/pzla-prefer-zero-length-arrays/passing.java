@@ -6,3 +6,8 @@ final class Check {
     return new int[1];
   }
 }
+
+final class QuotedJavaPzlaPreferZeroLengthArrays {
+  // int[] none(boolean flag) {
+  private String quoted = "int[] none(boolean flag) {";
+}

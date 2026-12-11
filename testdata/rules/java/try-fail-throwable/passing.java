@@ -11,3 +11,8 @@ final class T {
     }
   }
 }
+
+final class QuotedJavaTryFailThrowable {
+  // try {
+  private String quoted = "try {";
+}

@@ -161,7 +161,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?:[\w.]+\.)?(?:format|printf|formatted)\("[^"]*\\n'
+shape = [
+  "(expression _ '.' (methodCall #format|printf|formatted (| (arguments '(' STRING_LITERAL/^\"[^\"]*\\\\n/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"[^\"]*\\\\n/ ',' ..) ')'))))",
+  "(expression (methodCall #format|printf|formatted (| (arguments '(' STRING_LITERAL/^\"[^\"]*\\\\n/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"[^\"]*\\\\n/ ',' ..) ')'))))",
+]
 message = "format string contains \\n; use %n"
 '''
 
@@ -175,7 +178,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^getClass\(\)\.getResource(AsStream)?\('
+shape = [
+  "(expression (expression (methodCall #getClass (arguments '(' ')'))) '.' (methodCall #getResource|getResourceAsStream (arguments ..)))",
+]
 message = "getClass().getResource breaks in subclasses; use the class literal"
 '''
 
@@ -246,7 +251,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["qualifiedNameList"]
-text = '(^|,)(java\.lang\.)?Exception(,|$)'
+shape = [
+  "(qualifiedNameList .. (| #Exception (qualifiedName #java '.' #lang '.' #Exception)) ..)",
+]
 message = "method declares throws Exception; declare the specific exceptions"
 '''
 
@@ -260,7 +267,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["qualifiedNameList"]
-text = '(^|,)(java\.lang\.)?Throwable(,|$)'
+shape = [
+  "(qualifiedNameList .. (| #Throwable (qualifiedName #java '.' #lang '.' #Throwable)) ..)",
+]
 message = "method declares throws Throwable; declare the specific exceptions"
 '''
 
@@ -273,7 +282,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["qualifiedNameList"]
-text = '(^|,)(java\.lang\.)?RuntimeException(,|$)'
+shape = [
+  "(qualifiedNameList .. (| #RuntimeException (qualifiedName #java '.' #lang '.' #RuntimeException)) ..)",
+]
 message = "method declares throws RuntimeException; declare the specific exceptions"
 '''
 
@@ -318,7 +329,9 @@ check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 inside = ["enumDeclaration"]
 not-modifiers = ["final"]
-text = '.'
+shape = [
+  "(fieldDeclaration ..)",
+]
 message = "enum field {value} is not final; enum state should not change"
 '''
 
@@ -334,7 +347,9 @@ check = "forbidden-node"
 kinds = ["methodDeclaration"]
 inside = ["enumDeclaration"]
 modifiers = ["public"]
-text = '^voidset[A-Z]\w*\('
+shape = [
+  "(methodDeclaration 'void' IDENTIFIER/^set[A-Z]\\w*$/ (formalParameters ..) ..)",
+]
 message = "enum has a public setter; enum state should not change"
 '''
 
@@ -348,7 +363,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration"]
-text = '^class(\w+)extends(?:\w+\.)+\1(?![\w<])'
+shape = [
+  "(classDeclaration 'class' $n:IDENTIFIER .. 'extends' (typeType (classType (packageName ..) '.' (typeIdentifier $n:IDENTIFIER))) ..)",
+]
 message = "class has the same simple name as its superclass"
 '''
 
@@ -362,7 +379,10 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classDeclaration", "interfaceDeclaration"]
-text = '^(?:class(\w+)(?:extends[\w.]+)?implements(?:[\w.]+,)*(?:\w+\.)+\1|interface(\w+)extends(?:[\w.]+,)*(?:\w+\.)+\2)(?![\w<])'
+shape = [
+  "(classDeclaration 'class' $n:IDENTIFIER .. 'implements' (typeList .. (typeType (classType (packageName ..) '.' (typeIdentifier $n:IDENTIFIER))) ..) ..)",
+  "(interfaceDeclaration 'interface' $n:IDENTIFIER .. 'extends' (typeList .. (typeType (classType (packageName ..) '.' (typeIdentifier $n:IDENTIFIER))) ..) ..)",
+]
 message = "type has the same simple name as an interface it extends or implements"
 '''
 
@@ -376,7 +396,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(?!.*static)\w*serialVersionUID(=|;)'
+shape = [
+  "(classBodyDeclaration .. (fieldDeclaration _ (variableDeclarators (variableDeclarator (variableDeclaratorId #serialVersionUID) ..) ..) ..))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (modifier 'static') ..)",
+]
 message = "serialVersionUID must be static"
 '''
 
@@ -390,7 +415,12 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(?=.*static)(?!.*final)\w*serialVersionUID(=|;)'
+shape = [
+  "(classBodyDeclaration .. (modifier 'static') .. (fieldDeclaration _ (variableDeclarators (variableDeclarator (variableDeclaratorId #serialVersionUID) ..) ..) ..))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (modifier 'final') ..)",
+]
 message = "serialVersionUID must be final"
 '''
 
@@ -404,6 +434,11 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^\w*(?<!long)serialVersionUID(=|;)'
+shape = [
+  "(classBodyDeclaration .. (fieldDeclaration _ (variableDeclarators (variableDeclarator (variableDeclaratorId #serialVersionUID) ..) ..) ..))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (fieldDeclaration (typeType 'long') ..))",
+]
 message = "serialVersionUID must be a long"
 '''

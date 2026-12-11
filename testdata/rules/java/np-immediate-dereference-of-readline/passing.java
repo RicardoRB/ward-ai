@@ -3,3 +3,8 @@ final class Check {
     return reader.readLine();
   }
 }
+
+final class QuotedJavaNpImmediateDereferenceOfReadline {
+  // return reader.readLine().trim();
+  private String quoted = "return reader.readLine().trim();";
+}

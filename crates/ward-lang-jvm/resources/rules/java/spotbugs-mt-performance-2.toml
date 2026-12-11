@@ -10,7 +10,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(?:private|public|protected|final|static)*synchronized(?:private|public|protected|final|static)*voidreadObject\('
+shape = [
+  "(classBodyDeclaration .. (modifier 'synchronized') .. (methodDeclaration 'void' #readObject ..))",
+]
 message = "synchronized readObject can deadlock during deserialization; remove synchronized"
 '''
 
@@ -24,7 +26,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
-text = '^(?:private|public|protected|final|static)*synchronized(?:private|public|protected|final|static)*voidwriteObject\('
+shape = [
+  "(classBodyDeclaration .. (modifier 'synchronized') .. (methodDeclaration 'void' #writeObject ..))",
+]
 message = "synchronized writeObject without a synchronized readObject is inconsistent; remove synchronized"
 '''
 
@@ -51,7 +55,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement>'while'"]
-text = '^while\(!?[\w.]+\)(\{\}|;)$'
+shape = [
+  "(statement 'while' '(' (| @chain (expression '!' @chain)) ')' (| ';' (block '{' '}')))",
+]
 message = "empty loop spins on a field; use a lock, a condition or a latch"
 '''
 
@@ -66,7 +72,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["volatile"]
-text = '^[\w.<>]+\[\]'
+shape = [
+  "(fieldDeclaration (typeType .. '[' ']') ..)",
+  "(fieldDeclaration .. (^ (variableDeclaratorId .. '[' ']')) ..)",
+]
 message = "volatile array field; the elements are not volatile, use an atomic array"
 '''
 
@@ -81,7 +90,9 @@ check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["final"]
 not-modifiers = ["static"]
-text = '^(?:int|long|short|byte|char|boolean|float|double|String)\w+=(?:-?[\d.]+[LlFfDd]?|"[^"]*"|true|false);?$'
+shape = [
+  "(fieldDeclaration (| (typeType 'int'|'long'|'short'|'byte'|'char'|'boolean'|'float'|'double') (typeType (classType (typeIdentifier #String)))) (variableDeclarators (variableDeclarator _ '=' (| DECIMAL_LITERAL|FLOAT_LITERAL STRING_LITERAL BOOL_LITERAL (expression '-' DECIMAL_LITERAL|FLOAT_LITERAL)))) ';')",
+]
 message = "final instance field with a constant value; make it static"
 '''
 
