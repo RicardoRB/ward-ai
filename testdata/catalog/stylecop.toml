@@ -102,7 +102,7 @@ stylecop = ["SA1121"]
 name = "region-directive"
 presets = ["strict"]
 category = "style"
-stylecop = ["SA1124"]
+stylecop = ["SA1109", "SA1123", "SA1124"]
 
 [[rule]]
 name = "single-line-comment-spacing"
@@ -124,22 +124,17 @@ stylecop = ["SA1600", "SA1601", "SA1602", "SA1603", "SA1604", "SA1605", "SA1606"
 [[rule]]
 name = "stylecop-maintainability"
 category = "style"
-stylecop = ["SA1119", "SA1400", "SA1404", "SA1405", "SA1406", "SA1407", "SA1408", "SA1409", "SA1410", "SA1411", "SA1412", "SA1413"]
-
-[[rule]]
-name = "stylecop-naming"
-category = "naming"
-stylecop = ["SA1301", "SA1304", "SA1305", "SA1307", "SA1308", "SA1310", "SA1311", "SA1314", "SA1315", "SA1316", "SA1317"]
+stylecop = ["SA1413"]
 
 [[rule]]
 name = "stylecop-ordering"
 category = "style"
-stylecop = ["SA1201", "SA1202", "SA1203", "SA1204", "SA1205", "SA1206", "SA1207", "SA1208", "SA1209", "SA1210", "SA1211", "SA1212", "SA1213", "SA1214", "SA1216", "SA1217"]
+stylecop = ["SA1202", "SA1204", "SA1208", "SA1209", "SA1210", "SA1211", "SA1214", "SA1216", "SA1217"]
 
 [[rule]]
 name = "stylecop-readability"
 category = "style"
-stylecop = ["SA1100", "SA1101", "SA1102", "SA1103", "SA1104", "SA1105", "SA1106", "SA1107", "SA1108", "SA1109", "SA1110", "SA1111", "SA1112", "SA1113", "SA1114", "SA1115", "SA1116", "SA1117", "SA1118", "SA1123", "SA1126", "SA1127", "SA1128", "SA1129", "SA1132", "SA1134", "SA1135", "SA1136", "SA1137", "SA1139", "SA1141", "SA1142", "SA1143", "SA1414"]
+stylecop = ["SA1108"]
 
 [[rule]]
 name = "type-name-pascal-case"
@@ -158,3 +153,177 @@ stylecop = ["SA1200"]
 name = "record-parameter-name-pascal-case"
 presets = ["standard", "strict"]
 category = "naming"
+
+[[rule]]
+name = "stray-semicolon-statement"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1106"]
+
+[[rule]]
+name = "default-value-type-constructor"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1129"]
+
+[[rule]]
+name = "combined-field-declaration"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1132"]
+
+[[rule]]
+name = "literal-suffix-notation"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1139"]
+
+[[rule]]
+name = "tuple-syntax"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1141"]
+
+[[rule]]
+name = "tuple-element-names-required"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1414"]
+
+[[rule]]
+name = "member-kind-order"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1201", "SA1203"]
+
+[[rule]]
+name = "partial-element-access"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1205"]
+
+[[rule]]
+name = "declaration-modifier-order"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1206"]
+
+[[rule]]
+name = "protected-internal-order"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1207"]
+
+[[rule]]
+name = "property-accessor-order"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1212"]
+
+[[rule]]
+name = "event-accessor-order"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1213"]
+
+[[rule]]
+name = "access-modifier-declared"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1400"]
+
+[[rule]]
+name = "suppression-justification"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1404"]
+
+[[rule]]
+name = "debug-message-required"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1405", "SA1406"]
+
+[[rule]]
+name = "arithmetic-precedence"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1407"]
+
+[[rule]]
+name = "conditional-precedence"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1408"]
+
+[[rule]]
+name = "delegate-parentheses"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1410"]
+
+[[rule]]
+name = "attribute-parentheses"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1411"]
+
+[[rule]]
+name = "redundant-parentheses"
+presets = ["strict"]
+category = "style"
+stylecop = ["SA1119"]
+
+[[rule]]
+name = "extern-alias-name-lower-case"
+presets = ["strict"]
+category = "naming"
+stylecop = ["SA1301"]
+
+[[rule]]
+name = "readonly-field-name-pascal-case"
+presets = ["strict"]
+category = "naming"
+stylecop = ["SA1304"]
+
+[[rule]]
+name = "accessible-field-name-pascal-case"
+presets = ["strict"]
+category = "naming"
+stylecop = ["SA1307"]
+
+[[rule]]
+name = "field-name-prefix"
+presets = ["strict"]
+category = "naming"
+stylecop = ["SA1308"]
+
+[[rule]]
+name = "field-name-underscore"
+presets = ["strict"]
+category = "naming"
+stylecop = ["SA1310"]
+
+[[rule]]
+name = "static-readonly-field-name-pascal-case"
+presets = ["strict"]
+category = "naming"
+stylecop = ["SA1311"]
+
+[[rule]]
+name = "type-parameter-name-prefix"
+presets = ["strict"]
+category = "naming"
+stylecop = ["SA1314"]
+
+[[rule]]
+name = "tuple-element-name-pascal-case"
+presets = ["strict"]
+category = "naming"
+stylecop = ["SA1316"]
+
+[[rule]]
+name = "identifier-latin-letters"
+presets = ["strict"]
+category = "naming"
+stylecop = ["SA1317"]

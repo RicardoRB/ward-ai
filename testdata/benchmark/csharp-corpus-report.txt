@@ -7,40 +7,116 @@
 newtonsoft-json | files 944 | not analysed 0
 eshop | files 547 | not analysed 0
 rules 37 | not run (need type facts) 0 | findings 7573
+ward:csharp/access-modifier-declared | findings 84
+ward:csharp/accessible-field-name-pascal-case | findings 135
 ward:csharp/anonymous-method-delegate | findings 9 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/arithmetic-precedence | findings 2
 ward:csharp/attribute-list-split | findings 64 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/attribute-parentheses | findings 122
 ward:csharp/braces-required | findings 170 | labelled 3 | tp 2 | fp 0 | un 1
+ward:csharp/cdk-open-security-group | findings 0
+ward:csharp/cdk-public-bucket | findings 0
+ward:csharp/cdk-unencrypted-storage | findings 0
+ward:csharp/cdk-wildcard-iam-policy | findings 0
+ward:csharp/cleartext-transport | findings 3
+ward:csharp/cleartext-url | findings 91
+ward:csharp/code-injection | findings 0
+ward:csharp/combined-field-declaration | findings 0
 ward:csharp/command-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:csharp/conditional-precedence | findings 0
 ward:csharp/const-field-name-pascal-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:csharp/constant-gcm-nonce | findings 0
 ward:csharp/constant-on-left-of-comparison | findings 10 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/cookie-broad-scope | findings 0
+ward:csharp/cookie-missing-http-only | findings 0
+ward:csharp/cookie-missing-same-site | findings 0
+ward:csharp/cookie-missing-secure | findings 0
+ward:csharp/csrf-protection-disabled | findings 0
+ward:csharp/debug-message-required | findings 0
+ward:csharp/declaration-modifier-order | findings 19
+ward:csharp/default-value-type-constructor | findings 0
+ward:csharp/delegate-parentheses | findings 0
 ward:csharp/duplicate-code | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:csharp/ecb-mode | findings 0
 ward:csharp/empty-single-line-comment | findings 2743 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/environment-injection | findings 0
+ward:csharp/event-accessor-order | findings 0
+ward:csharp/expression-injection | findings 0
+ward:csharp/extern-alias-name-lower-case | findings 0
 ward:csharp/field-name-camel-case | findings 48 | labelled 3 | tp 3 | fp 0 | un 0
-ward:csharp/field-not-private | findings 391 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/field-name-prefix | findings 5
+ward:csharp/field-name-underscore | findings 61
+ward:csharp/field-not-private | findings 390 | labelled 3 | tp 3 | fp 0 | un 0
 ward:csharp/field-underscore-prefix | findings 639 | labelled 3 | tp 3 | fp 0 | un 0
 ward:csharp/file-scoped-namespace | findings 945 | labelled 3 | tp 3 | fp 0 | un 0
 ward:csharp/general-exception-catch | findings 39 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/hard-coded-credential | findings 0
+ward:csharp/hard-coded-password | findings 0
+ward:csharp/hard-coded-secret | findings 5
+ward:csharp/header-injection | findings 0
+ward:csharp/identifier-latin-letters | findings 0
 ward:csharp/identifier-underscore | findings 666 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/insecure-cookie | findings 0
+ward:csharp/insecure-random | findings 0
 ward:csharp/interface-name-prefix | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:csharp/jwt-without-verification | findings 0
+ward:csharp/ldap-injection | findings 0
+ward:csharp/literal-suffix-notation | findings 20
 ward:csharp/local-name-camel-case | findings 3 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/log-forging | findings 1
+ward:csharp/member-kind-order | findings 2886
 ward:csharp/method-complexity | findings 93 | labelled 3 | tp 1 | fp 0 | un 2
+ward:csharp/missing-frame-protection | findings 10
 ward:csharp/mutable-static-field-visible | findings 37 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/nosql-injection | findings 0
 ward:csharp/nullable-shorthand | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
 ward:csharp/one-class-per-file | findings 93 | labelled 3 | tp 3 | fp 0 | un 0
 ward:csharp/one-namespace-per-file | findings 1 | labelled 1 | tp 1 | fp 0 | un 0
 ward:csharp/parameter-name-camel-case | findings 6 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/partial-element-access | findings 16
 ward:csharp/path-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:csharp/permissive-cors | findings 0
 ward:csharp/prefer-predefined-type | findings 28 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/property-accessor-order | findings 1
+ward:csharp/protected-internal-order | findings 0
+ward:csharp/readonly-field-name-pascal-case | findings 10
 ward:csharp/record-parameter-name-pascal-case | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:csharp/redundant-parentheses | findings 128
+ward:csharp/regex-injection | findings 0
 ward:csharp/region-directive | findings 696 | labelled 3 | tp 3 | fp 0 | un 0
 ward:csharp/reserved-exception-type | findings 57 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/rsa-without-padding | findings 0
+ward:csharp/server-side-request-forgery | findings 0
+ward:csharp/session-attribute-injection | findings 0
 ward:csharp/single-line-comment-spacing | findings 318 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/sql-built-from-parameter | findings 0
 ward:csharp/sql-injection | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:csharp/sql-string-formatting | findings 0
+ward:csharp/static-iv | findings 0
+ward:csharp/static-readonly-field-name-pascal-case | findings 34
+ward:csharp/stray-semicolon-statement | findings 6
 ward:csharp/string-empty-literal | findings 117 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/suppression-justification | findings 0
+ward:csharp/template-injection | findings 0
 ward:csharp/tls-verification-disabled | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:csharp/tuple-element-name-pascal-case | findings 1
+ward:csharp/tuple-element-names-required | findings 0
+ward:csharp/tuple-syntax | findings 5
 ward:csharp/type-name-pascal-case | findings 83 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/type-parameter-name-prefix | findings 15
+ward:csharp/unauthenticated-cbc | findings 0
+ward:csharp/unsafe-framework-trust | findings 0
+ward:csharp/unsafe-reflection | findings 0
 ward:csharp/untrusted-deserialization | findings 104 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/untrusted-redirect | findings 0
 ward:csharp/using-outside-namespace | findings 10 | labelled 3 | tp 3 | fp 0 | un 0
 ward:csharp/visible-instance-field | findings 203 | labelled 3 | tp 3 | fp 0 | un 0
+ward:csharp/weak-argon2-parameters | findings 0
 ward:csharp/weak-cipher | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:csharp/weak-gcm-tag-length | findings 0
 ward:csharp/weak-hash | findings 0 | labelled 0 | tp 0 | fp 0 | un 0
+ward:csharp/weak-key-size | findings 0
+ward:csharp/weak-password-hash | findings 0
+ward:csharp/weak-tls-protocol | findings 0
+ward:csharp/xml-external-entities | findings 0
+ward:csharp/xpath-injection | findings 0
