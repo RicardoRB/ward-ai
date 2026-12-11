@@ -21,7 +21,7 @@ no-children-prop = "implemented"
 no-comment-text = "implemented"
 no-common-js = "implemented"
 no-component-hook-factories = { status = "planned", issue = "#329" }
-no-conditional-expect = { status = "planned", issue = "#329" }
+no-conditional-expect = "implemented"
 no-confusing-labels = "implemented"
 no-confusing-void-type = "implemented"
 no-const-enum = "implemented"
@@ -34,7 +34,7 @@ no-deprecated-imports = { status = "planned", issue = "#329" }
 no-distracting-elements = "implemented"
 no-document-cookie = "implemented"
 no-document-import-in-page = { status = "planned", issue = "#329" }
-no-done-callback = { status = "planned", issue = "#296" }
+no-done-callback = "implemented"
 no-drizzle-delete-without-where = { status = "planned", issue = "#329" }
 no-drizzle-update-without-where = { status = "planned", issue = "#329" }
 no-duplicate-jsx-props = "implemented"
@@ -47,8 +47,6 @@ no-empty-type-parameters = "implemented"
 no-enum = "implemented"
 no-evolving-types = { status = "planned", issue = "#329" }
 no-excessive-cognitive-complexity = { status = "planned", issue = "#329" }
-no-excessive-lines-per-file = { status = "planned", issue = "#296" }
-no-excessive-lines-per-function = { status = "planned", issue = "#329" }
 no-excessive-nested-test-suites = { status = "planned", issue = "#329" }
 no-exported-imports = { status = "planned", issue = "#296" }
 no-exports-in-test = { status = "planned", issue = "#329" }
@@ -86,7 +84,7 @@ no-misplaced-list-elements = "implemented"
 no-misrefactored-shorthand-assign = "implemented"
 no-multiline-string = { status = "planned", issue = "#296" }
 no-namespace-import = "implemented"
-no-negation-in-equality-check = { status = "planned", issue = "#329" }
+no-negation-in-equality-check = "implemented"
 no-nested-component-definitions = { status = "planned", issue = "#329" }
 no-nested-promises = { status = "planned", issue = "#329" }
 no-next-async-client-component = { status = "planned", issue = "#329" }
@@ -114,7 +112,7 @@ no-process-env = "implemented"
 no-process-global = { status = "planned", issue = "#329" }
 no-qwik-use-visible-task = { status = "planned", issue = "#329" }
 no-re-export-all = "implemented"
-no-react-forward-ref = { status = "planned", issue = "#329" }
+no-react-forward-ref = "implemented"
 no-react-native-deep-imports = { status = "planned", issue = "#329" }
 no-react-native-literal-colors = { status = "planned", issue = "#329" }
 no-react-native-raw-text = { status = "planned", issue = "#329" }
@@ -146,7 +144,6 @@ no-svg-without-title = "implemented"
 no-sync-scripts = "implemented"
 no-tailwind-arbitrary-value = { status = "planned", issue = "#329" }
 no-tailwind-raw-colors = { status = "planned", issue = "#329" }
-no-ternary = "implemented"
 no-then-property = "implemented"
 no-this-in-static = "implemented"
 no-this-outside-of-class = { status = "planned", issue = "#329" }
@@ -197,15 +194,13 @@ use-button-type = "implemented"
 use-component-export-only-modules = { status = "planned", issue = "#296" }
 use-consistent-array-type = "implemented"
 use-consistent-arrow-return = { status = "planned", issue = "#296" }
-use-consistent-builtin-instantiation = { status = "planned", issue = "#296" }
+use-consistent-builtin-instantiation = "implemented"
 use-consistent-curly-braces = { status = "planned", issue = "#296" }
-use-consistent-enum-value-type = { status = "planned", issue = "#296" }
 use-consistent-member-accessibility = { status = "planned", issue = "#296" }
 use-consistent-object-definitions = { status = "planned", issue = "#296" }
 use-consistent-test-it = { status = "planned", issue = "#329" }
 use-control-label = { status = "planned", issue = "#329" }
 use-date-now = "implemented"
-use-default-switch-clause-last = "implemented"
 use-disposables = { status = "planned", issue = "#329" }
 use-dom-node-text-content = "implemented"
 use-dom-query-selector = "implemented"
@@ -214,22 +209,21 @@ use-error-message = "implemented"
 use-exhaustive-dependencies = { status = "planned", issue = "#329" }
 use-exhaustive-switch-cases = { status = "planned", issue = "#329" }
 use-expect = { status = "planned", issue = "#329" }
-use-explicit-length-check = { status = "planned", issue = "#296" }
-use-explicit-return-type = { status = "planned", issue = "#329" }
+use-explicit-length-check = "implemented"
 use-explicit-type = { status = "planned", issue = "#329" }
 use-exports-last = { status = "planned", issue = "#296" }
 use-filenaming-convention = { status = "planned", issue = "#296" }
 use-flat-map = "implemented"
 use-flat-math-min-max = "implemented"
 use-focusable-interactive = "implemented"
-use-fragment-syntax = { status = "planned", issue = "#296" }
+use-fragment-syntax = "implemented"
 use-global-this = "implemented"
 use-google-font-display = "implemented"
 use-google-font-preconnect = { status = "planned", issue = "#329" }
 use-heading-content = "implemented"
 use-hook-at-top-level = { status = "planned", issue = "#329" }
 use-html-lang = "implemented"
-use-iframe-sandbox = { status = "planned", issue = "#329" }
+use-iframe-sandbox = "implemented"
 use-iframe-title = "implemented"
 use-image-size = { status = "planned", issue = "#329" }
 use-import-extensions = { status = "planned", issue = "#329" }
@@ -244,11 +238,11 @@ use-key-with-mouse-events = "implemented"
 use-math-min-max = "implemented"
 use-media-caption = "implemented"
 use-modern-math-apis = "implemented"
-use-node-assert-strict = { status = "planned", issue = "#296" }
+use-node-assert-strict = "implemented"
 use-nodejs-import-protocol = "implemented"
-use-number-namespace = { status = "planned", issue = "#296" }
+use-number-namespace = "implemented"
 use-number-to-fixed-digits-argument = "implemented"
-use-numeric-separators = { status = "planned", issue = "#296" }
+use-numeric-separators = "implemented"
 use-playwright-valid-describe-callback = { status = "planned", issue = "#329" }
 use-qwik-classlist = { status = "planned", issue = "#329" }
 use-qwik-loader-location = { status = "planned", issue = "#329" }
@@ -260,15 +254,13 @@ use-react-function-component-definition = { status = "planned", issue = "#329" }
 use-react-function-components = { status = "planned", issue = "#296" }
 use-react-naming-convention = { status = "planned", issue = "#329" }
 use-react-native-platform-components = { status = "planned", issue = "#329" }
-use-reduce-type-parameter = { status = "planned", issue = "#329" }
-use-regexp-test = { status = "planned", issue = "#329" }
-use-self-closing-elements = { status = "planned", issue = "#296" }
+use-regexp-test = "implemented"
+use-self-closing-elements = "implemented"
 use-semantic-elements = "implemented"
 use-shorthand-function-type = "implemented"
 use-simple-number-keys = "implemented"
 use-simplified-logic-expression = { status = "planned", issue = "#329" }
 use-single-js-doc-asterisk = { status = "planned", issue = "#329" }
-use-single-var-declarator = { status = "planned", issue = "#296" }
 use-solid-for-component = { status = "planned", issue = "#329" }
 use-sorted-classes = { status = "planned", issue = "#329" }
 use-static-response-methods = { status = "planned", issue = "#329" }
@@ -277,7 +269,7 @@ use-tailwind-shorthand-classes = { status = "planned", issue = "#329" }
 use-test-hooks-in-order = { status = "planned", issue = "#329" }
 use-test-hooks-on-top = { status = "planned", issue = "#329" }
 use-throw-new-error = "implemented"
-use-top-level-regex = { status = "planned", issue = "#329" }
+use-top-level-regex = "implemented"
 use-trim-start-end = "implemented"
 use-unique-element-ids = { status = "planned", issue = "#329" }
 use-valid-anchor = "implemented"

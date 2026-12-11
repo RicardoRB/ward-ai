@@ -9,10 +9,11 @@ checkstyle = ["ArrayTrailingComma"]
 
 [[rule]]
 name = "avoid-inline-conditionals"
-ids = { java = "ward:java/avoid-inline-conditionals" }
+ids = { java = "ward:java/avoid-inline-conditionals", typescript = "ward:typescript/no-ternary", javascript = "ward:javascript/no-ternary" }
 not-applicable = { kotlin = "Kotlin has no ternary operator; an if expression is the idiom" }
 checkstyle = ["AvoidInlineConditionals"]
 eslint = ["no-ternary"]
+biome = ["noTernary"]
 
 [[rule]]
 name = "avoid-no-argument-super-constructor-call"
@@ -43,11 +44,13 @@ checkstyle = ["DeclarationOrder"]
 
 [[rule]]
 name = "default-comes-last"
+ids = { typescript = "ward:typescript/use-default-switch-clause-last", javascript = "ward:javascript/use-default-switch-clause-last" }
 not-applicable = { kotlin = "Kotlin requires the else branch of a when to come last and rejects it elsewhere" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["DefaultComesLast"]
 eslint = ["default-case-last"]
+biome = ["useDefaultSwitchClauseLast"]
 
 [[rule]]
 name = "empty-statement"
@@ -222,6 +225,7 @@ name = "multiple-variable-declarations"
 not-applicable = { python = "Java multi-declarator statement; Python tuple assignment is not a declaration" }
 pmd = ["OneDeclarationPerLine"]
 checkstyle = ["MultipleVariableDeclarations"]
+biome = ["useSingleVarDeclarator"]
 
 [[rule]]
 name = "nested-for-depth"

@@ -7,7 +7,7 @@ block-scoped-var = { status = "planned", issue = "#296" }
 capitalized-comments = { status = "planned", issue = "#296" }
 class-methods-use-this = "implemented"
 consistent-return = "implemented"
-consistent-this = { status = "planned", issue = "#296" }
+consistent-this = "implemented"
 constructor-super = "implemented"
 default-param-last = "implemented"
 dot-notation = "implemented"
@@ -24,7 +24,6 @@ init-declarations = "implemented"
 logical-assignment-operators = "implemented"
 max-classes-per-file = "implemented"
 max-nested-callbacks = { status = "planned", issue = "#296" }
-max-statements = { status = "planned", issue = "#296" }
 new-cap = "implemented"
 no-alert = "implemented"
 no-array-constructor = "implemented"

@@ -31,6 +31,21 @@ const DECISION_TOKEN: [&str; 4] = ["'&&'", "'||'", "'??'", "'?'"];
 /// Statements that nest their body one level deeper.
 const NESTING: [&str; 5] = ["ifStatement", "iterationStatement", "switchStatement", "tryStatement", "withStatement"];
 
+/// Statements that the statement count adds up, nested ones included.
+const STATEMENT: [&str; 11] = [
+    "expressionStatement",
+    "variableStatement",
+    "ifStatement",
+    "iterationStatement",
+    "returnStatement",
+    "throwStatement",
+    "breakStatement",
+    "continueStatement",
+    "tryStatement",
+    "switchStatement",
+    "debuggerStatement",
+];
+
 /// Declarations whose first identifier is a name the naming rule checks.
 const DECLARATION: [&str; 4] = ["functionDeclaration", "variableDeclaration", "parameter", "formalParameterArg"];
 
@@ -56,6 +71,14 @@ pub enum Metric {
     FileLength,
     /// Nesting of blocks in a function.
     NestingDepth,
+    /// Statements of a function, the ones of nested functions left out.
+    StatementCount,
+    /// `if` statements inside `if` statements.
+    NestedIf,
+    /// Loops inside loops.
+    NestedFor,
+    /// `try` statements inside `try` statements.
+    NestedTry,
 }
 
 impl Metric {
@@ -68,6 +91,10 @@ impl Metric {
             "complexity" => Some((Self::Complexity, 20)),
             "file-length" => Some((Self::FileLength, 300)),
             "nesting-depth" => Some((Self::NestingDepth, 4)),
+            "executable-statement-count" => Some((Self::StatementCount, 30)),
+            "nested-if-depth" => Some((Self::NestedIf, 1)),
+            "nested-for-depth" => Some((Self::NestedFor, 1)),
+            "nested-try-depth" => Some((Self::NestedTry, 1)),
             _ => None,
         }
     }
@@ -86,6 +113,10 @@ impl Metric {
                 .collect(),
             Self::FileLength => file_length(&tree, limit),
             Self::NestingDepth => nesting(&tree, limit),
+            Self::StatementCount => per_function(&tree, limit, statement_count, "statements"),
+            Self::NestedIf => nested(&tree, "ifStatement", limit),
+            Self::NestedFor => nested(&tree, "iterationStatement", limit),
+            Self::NestedTry => nested(&tree, "tryStatement", limit),
         }
     }
 }
@@ -126,6 +157,37 @@ fn nesting(root: &SyntaxNode, limit: usize) -> Vec<Structural> {
         }
     }
     found
+}
+
+/// The statements of `kind` that sit inside more than `limit` statements of the same kind of their
+/// function; an `else if` is not a deeper `if`.
+fn nested(root: &SyntaxNode, kind: &str, limit: usize) -> Vec<Structural> {
+    let mut found = Vec::new();
+    scan_kind(root, 0, false, (kind, limit), &mut found);
+    found
+}
+
+fn scan_kind(node: &SyntaxNode, depth: usize, else_branch: bool, (kind, limit): (&str, usize), found: &mut Vec<Structural>) {
+    let own = node.kind == kind && !(else_branch && node.kind == "ifStatement");
+    if own && depth > limit {
+        found.push(Structural { span: node.span, message: format!("Statement is nested {depth} deep in statements of its kind (limit {limit})") });
+    }
+    let inner = if own { depth + 1 } else { depth };
+    for (index, child) in node.children.iter().enumerate() {
+        let next = if is_function(child) { 0 } else { inner };
+        scan_kind(child, next, is_else_child(node, index, else_branch), (kind, limit), found);
+    }
+}
+
+fn statement_count(function: &SyntaxNode) -> usize {
+    function.children.iter().map(statements_in).sum()
+}
+
+fn statements_in(node: &SyntaxNode) -> usize {
+    if is_function(node) {
+        return 0;
+    }
+    usize::from(STATEMENT.contains(&node.kind.as_str())) + node.children.iter().map(statements_in).sum::<usize>()
 }
 
 fn scan(node: &SyntaxNode, depth: usize, else_branch: bool, limit: usize, found: &mut Vec<Structural>) {

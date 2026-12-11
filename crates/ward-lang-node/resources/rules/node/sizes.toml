@@ -87,3 +87,83 @@ target = "lines"
 pattern = "^.{101,}$"
 message = "line is longer than 100 characters"
 '''
+
+[[rules]]
+id = "ward:typescript/executable-statement-count"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = ""
+
+[[rules]]
+id = "ward:javascript/executable-statement-count"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = ""
+
+[[rules]]
+id = "ward:typescript/nested-if-depth"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = ""
+
+[[rules]]
+id = "ward:javascript/nested-if-depth"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = ""
+
+[[rules]]
+id = "ward:typescript/nested-for-depth"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = ""
+
+[[rules]]
+id = "ward:javascript/nested-for-depth"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = ""
+
+[[rules]]
+id = "ward:typescript/nested-try-depth"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = ""
+
+[[rules]]
+id = "ward:javascript/nested-try-depth"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "complexity"
+presets = ["strict"]
+options.max = { type = "integer", min = 1 }
+body = ""

@@ -67,6 +67,7 @@ name = "explicit-function-return-type"
 presets = ["strict"]
 category = "style"
 typescript-eslint = ["explicit-function-return-type"]
+biome = ["useExplicitReturnType"]
 
 [[rule]]
 name = "explicit-member-accessibility"
@@ -79,13 +80,6 @@ name = "explicit-module-boundary-types"
 presets = ["strict"]
 category = "style"
 typescript-eslint = ["explicit-module-boundary-types"]
-
-[[rule]]
-name = "max-params"
-presets = ["strict"]
-category = "style"
-typescript-eslint = ["max-params"]
-biome = ["useMaxParams"]
 
 [[rule]]
 name = "method-signature-style"
@@ -238,6 +232,7 @@ name = "no-mixed-enums"
 presets = ["strict"]
 category = "correctness"
 typescript-eslint = ["no-mixed-enums"]
+biome = ["useConsistentEnumValueType"]
 
 [[rule]]
 name = "no-namespace"
@@ -434,12 +429,6 @@ typescript-eslint = ["prefer-enum-initializers"]
 biome = ["useEnumInitializers"]
 
 [[rule]]
-name = "prefer-find"
-presets = ["strict"]
-category = "style"
-typescript-eslint = ["prefer-find"]
-
-[[rule]]
 name = "prefer-for-of"
 presets = ["strict"]
 category = "style"
@@ -499,6 +488,7 @@ name = "prefer-reduce-type-parameter"
 presets = ["strict"]
 category = "correctness"
 typescript-eslint = ["prefer-reduce-type-parameter"]
+biome = ["useReduceTypeParameter"]
 
 [[rule]]
 name = "prefer-regexp-exec"
