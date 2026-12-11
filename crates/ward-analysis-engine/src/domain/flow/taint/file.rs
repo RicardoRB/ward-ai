@@ -308,9 +308,10 @@ pub(super) fn project_summaries(graphs: &[ControlFlowGraph], declared: &TaintSpe
             );
             fields = fields::seeded(&own, &derived(spec, &methods, &summaries), fields, true);
         }
+        drop(history);
         readers = methods.values().filter(|method| fields::method_reads_tainted(method, &fields)).map(|method| method.name.clone()).collect();
         let effective = derived(spec, &methods, &summaries);
-        let run_spec = if fields.is_empty() { effective } else { fields::with_statics(&effective, &fields) };
+        let run_spec = if fields.is_empty() { effective } else { let widened = fields::with_statics(&effective, &fields); drop(effective); widened };
         callers = callers::of(&own, &methods, &summaries, &run_spec, &fields);
     }
     let methods = methods
