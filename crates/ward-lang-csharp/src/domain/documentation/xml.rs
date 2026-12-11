@@ -38,6 +38,18 @@ impl Element {
         found
     }
 
+    /// The first character of the text of the element, or `None` when an element comes first.
+    pub(super) fn first_character(&self) -> Option<char> {
+        for part in &self.content {
+            match part {
+                Content::Text(text) if text.trim().is_empty() => {}
+                Content::Text(text) => return text.trim_start().chars().next(),
+                Content::Element(_) => return None,
+            }
+        }
+        None
+    }
+
     /// Whether the element holds text other than blanks, or another element.
     pub(super) fn has_content(&self) -> bool {
         self.content.iter().any(|part| match part {

@@ -31,3 +31,7 @@ rules = ["SA1645", "SA1646"]
 [[group]]
 reason = "a spelling check needs a dictionary and a culture, and the syntax tree holds no word list"
 rules = ["SA1650"]
+
+[[group]]
+reason = "the check compares the header with a copyright text or company name that a stylecop.json setting holds, and Ward has no such setting"
+rules = ["SA1636", "SA1641"]

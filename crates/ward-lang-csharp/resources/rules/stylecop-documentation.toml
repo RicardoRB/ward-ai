@@ -390,3 +390,211 @@ check = "csharp-scan"
 rule = "file-name-first-type"
 message = "name the file after the first type it declares"
 '''
+
+[[rules]]
+id = "ward:csharp/property-value-documentation-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "property-value-documentation-required"
+message = "add a value element to the documentation of this property"
+'''
+
+[[rules]]
+id = "ward:csharp/property-value-text-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "property-value-text-required"
+message = "the value element is empty; say what the property holds"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-text-capital-start"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-text-capital-start"
+message = "start the documentation text with a capital letter"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-text-whitespace"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-text-whitespace"
+message = "the documentation text is one word; write words separated by spaces"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-text-letter-share"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-text-letter-share"
+message = "most of the documentation text is not letters; describe the element in words"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-text-minimum-length"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-text-minimum-length"
+message = "the summary or remarks text is shorter than ten characters; say more"
+'''
+
+[[rules]]
+id = "ward:csharp/file-header-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-header-required"
+message = "start the file with a header comment"
+'''
+
+[[rules]]
+id = "ward:csharp/file-header-copyright-element"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-header-copyright-element"
+message = "the file header has no copyright element"
+'''
+
+[[rules]]
+id = "ward:csharp/file-header-copyright-text-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-header-copyright-text-required"
+message = "the copyright element of the file header is empty"
+'''
+
+[[rules]]
+id = "ward:csharp/file-header-file-attribute-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-header-file-attribute-required"
+message = "name the file in the file attribute of the copyright element"
+'''
+
+[[rules]]
+id = "ward:csharp/file-header-file-name-match"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-header-file-name-match"
+message = "the file attribute of the copyright element does not name this file"
+'''
+
+[[rules]]
+id = "ward:csharp/file-header-summary-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-header-summary-required"
+message = "the file header has no summary element"
+'''
+
+[[rules]]
+id = "ward:csharp/file-header-company-required"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "file-header-company-required"
+message = "name the company in the company attribute of the copyright element"
+'''
+
+[[rules]]
+id = "ward:csharp/documentation-blank-line"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "documentation-blank-line"
+message = "remove the blank line from the documentation comment"
+'''
+
+[[rules]]
+id = "ward:csharp/partial-summary-single"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "partial-summary-single"
+message = "another part of this partial type already has a summary; keep it on one part"
+'''
+
+[[rules]]
+id = "ward:csharp/cref-generic-braces"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "docs"
+presets = ["strict"]
+body = '''
+check = "csharp-scan"
+rule = "cref-generic-braces"
+message = "write the type arguments of the cref with braces instead of angle brackets"
+'''

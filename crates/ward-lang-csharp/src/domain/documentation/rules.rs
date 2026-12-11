@@ -5,6 +5,7 @@ use super::decl::{Decl, Place};
 use super::doc::Doc;
 use super::xml::Element;
 use crate::domain::syntax::{child, children, text};
+use ward_analysis_api::domain::ir::SyntaxNode;
 
 /// The kinds of declaration that need documentation.
 const DOCUMENTED: [&str; 11] = [
@@ -280,4 +281,83 @@ pub(super) fn placeholder_used(_decl: &Decl, doc: &Doc) -> bool {
         })
     }
     doc.content.as_deref().is_some_and(contains)
+}
+
+/// The elements whose text is a sentence about the declaration.
+const SENTENCES: [&str; 5] = ["summary", "param", "typeparam", "returns", "value"];
+
+fn sentence_elements<'a>(doc: &'a Doc) -> Vec<&'a Element> {
+    SENTENCES.iter().flat_map(|name| doc.named(name)).collect()
+}
+
+pub(super) fn property_value_missing(decl: &Decl, doc: &Doc) -> bool {
+    decl.kind() == "property_declaration" && checkable(doc) && doc.named("value").is_empty()
+}
+
+pub(super) fn property_value_empty(decl: &Decl, doc: &Doc) -> bool {
+    decl.kind() == "property_declaration" && checkable(doc) && doc.named("value").iter().any(|value| !value.has_content())
+}
+
+pub(super) fn text_starts_lower_case(_decl: &Decl, doc: &Doc) -> bool {
+    checkable(doc) && sentence_elements(doc).iter().any(|element| element.first_character().is_some_and(char::is_lowercase))
+}
+
+pub(super) fn text_is_one_word(_decl: &Decl, doc: &Doc) -> bool {
+    let one_word = |element: &&Element| {
+        let body = element.text();
+        let body = body.trim();
+        !body.is_empty() && !body.contains(char::is_whitespace)
+    };
+    checkable(doc) && sentence_elements(doc).iter().any(one_word)
+}
+
+pub(super) fn text_mostly_not_letters(_decl: &Decl, doc: &Doc) -> bool {
+    let sparse = |element: &&Element| {
+        let body = element.text();
+        let marks = body.chars().filter(|c| !c.is_whitespace()).count();
+        let letters = body.chars().filter(|c| c.is_alphabetic()).count();
+        marks > 0 && letters * 2 < marks
+    };
+    checkable(doc) && sentence_elements(doc).iter().any(sparse)
+}
+
+/// The shortest summary or remarks text that says anything, in characters.
+const MINIMUM_TEXT: usize = 10;
+
+pub(super) fn text_too_short(_decl: &Decl, doc: &Doc) -> bool {
+    let short = |element: &&Element| {
+        let length = element.text().trim().chars().count();
+        length > 0 && length < MINIMUM_TEXT
+    };
+    checkable(doc) && ["summary", "remarks"].iter().any(|name| doc.named(name).iter().any(short))
+}
+
+pub(super) fn cref_uses_angle_brackets(_decl: &Decl, doc: &Doc) -> bool {
+    doc.elements().iter().any(|element| {
+        element.attributes.iter().chain(element.nested_attributes()).any(|(key, value)| key == "cref" && value.contains('<'))
+    })
+}
+
+/// The partial types that repeat the summary of an earlier part of the same type in the file.
+pub(super) fn repeated_partial_summaries<'a>(decls: &'a [Decl<'a>]) -> Vec<&'a Decl<'a>> {
+    let mut seen: Vec<(String, String, usize)> = Vec::new();
+    let mut repeated = Vec::new();
+    for decl in decls.iter().filter(|decl| decl.is_type() && decl.has_modifier("partial")) {
+        let summarized = decl.documentation().is_some_and(|doc| checkable(&doc) && !doc.named("summary").is_empty());
+        if !summarized {
+            continue;
+        }
+        let key = (decl.owner.clone(), decl.type_name(), decl.type_parameters().len());
+        if seen.contains(&key) {
+            repeated.push(decl);
+        } else {
+            seen.push(key);
+        }
+    }
+    repeated
+}
+
+/// The `///` lines of the documentation block with nothing on them.
+pub(super) fn blank_documentation_lines<'a>(decl: &Decl<'a>) -> Vec<&'a SyntaxNode> {
+    decl.docs.iter().copied().filter(|comment| text(comment).strip_prefix("///").is_some_and(|rest| rest.trim().is_empty())).collect()
 }

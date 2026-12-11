@@ -510,3 +510,55 @@ not-inside = ["primary_parameters"]
 pattern = '@?_*[a-z]\w*'
 message = "parameter name '{value}' should start with a lowercase letter"
 '''
+
+[[rules]]
+id = "ward:csharp/property-expression-body"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["property_body"]
+shape = [
+  "(property_body '{' (accessor_declaration (accessor_keyword 'get') (accessor_body (block '{' (statement_list (statement (embedded_statement (jump_statement (return_statement 'return' expression ';'))))) '}'))) '}')",
+]
+message = "the property only returns a value; use an expression body"
+'''
+
+[[rules]]
+id = "ward:csharp/redundant-boolean-comparison"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["operator_expression"]
+shape = [
+  "(operator_expression _ '=='|'!=' 'true'|'false')",
+  "(operator_expression 'true'|'false' '=='|'!=' _)",
+]
+message = "the comparison with a boolean literal is redundant; use the value itself or its negation"
+'''
+
+[[rules]]
+id = "ward:csharp/reference-equals-null"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (| #ReferenceEquals (primary_expression _ '.' #ReferenceEquals)) '(' (argument_list _ ',' (argument 'null')) ')')",
+  "(primary_expression (| #ReferenceEquals (primary_expression _ '.' #ReferenceEquals)) '(' (argument_list (argument 'null') ',' _) ')')",
+]
+message = "use 'is null' instead of ReferenceEquals with null"
+'''
