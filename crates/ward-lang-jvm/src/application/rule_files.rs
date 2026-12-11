@@ -50,6 +50,7 @@ pub const JVM_RULE_FILES: &[(&str, &str)] = &[
     ("rules/java/errorprone-standard-3.toml", include_str!("../../resources/rules/java/errorprone-standard-3.toml")),
     ("rules/java/errorprone-standard-4.toml", include_str!("../../resources/rules/java/errorprone-standard-4.toml")),
     ("rules/java/errorprone-standard-5.toml", include_str!("../../resources/rules/java/errorprone-standard-5.toml")),
+    ("rules/java/errorprone-syntax.toml", include_str!("../../resources/rules/java/errorprone-syntax.toml")),
     ("rules/java/errorprone-types.toml", include_str!("../../resources/rules/java/errorprone-types.toml")),
     ("rules/java/errorprone.toml", include_str!("../../resources/rules/java/errorprone.toml")),
     ("rules/java/imports.toml", include_str!("../../resources/rules/java/imports.toml")),

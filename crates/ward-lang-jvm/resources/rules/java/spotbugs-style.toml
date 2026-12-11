@@ -481,11 +481,12 @@ category = "style"
 presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["statement"]
+kinds = ["statement", "expression"]
 shape = [
   "(statement 'if' '(' _ ')' $a 'else' $a)",
+  "(expression _ '?' $a ':' $a)",
 ]
-message = "both branches of the if are the same"
+message = "both branches of the condition are the same"
 '''
 
 [[rules]]

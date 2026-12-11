@@ -184,6 +184,7 @@ pmd = ["AvoidThrowingNullPointerException"]
 [[rule]]
 name = "avoid-unchecked-exceptions-in-signatures"
 pmd = ["AvoidUncheckedExceptionsInSignatures"]
+errorprone = ["ThrowsUncheckedException"]
 
 [[rule]]
 name = "avoid-using-hard-coded-ip"

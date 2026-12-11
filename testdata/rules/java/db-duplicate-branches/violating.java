@@ -6,4 +6,8 @@ final class Check {
       return 1;
     }
   }
+
+  int ternary(boolean flag) {
+    return flag ? 1 : 1;
+  }
 }

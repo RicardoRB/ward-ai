@@ -1,0 +1,556 @@
+# Java rules that read the shape of the syntax tree: an annotation where it has no effect, an
+# assignment where a condition belongs, a call that repeats or undoes another, and test code that
+# swallows its own failures. A rule that needs a library is limited to files that import it.
+
+[[rules]]
+id = "ward:java/deprecated-variable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["annotation"]
+parent = ["variableModifier"]
+shape = [
+  "(annotation '@' (| #Deprecated (qualifiedName #java '.' #lang '.' #Deprecated)) ..)",
+]
+message = "@Deprecated on a local variable or a parameter has no effect; remove it"
+'''
+
+[[rules]]
+id = "ward:java/logical-assignment"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+shape = [
+  "(statement 'if'|'while' '(' (expression _ '='|'&='|'|='|'^=' _) ')' ..)",
+  "(statement 'do' _ 'while' '(' (expression _ '='|'&='|'|='|'^=' _) ')' ';')",
+]
+message = "an assignment is the condition here; write == if a comparison was meant, or put the assignment in extra parentheses to show it is deliberate"
+'''
+
+[[rules]]
+id = "ward:java/float-cast"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '(' (typeType (primitiveType 'int'|'long'|'short'|'byte'|'char')) ')' (| FLOAT_LITERAL (expression (expression #Math) '.' (methodCall #random|sqrt|pow|floor|ceil|log|log10|exp|sin|cos|tan|cbrt|hypot|rint (arguments ..))))) '*'|'/'|'%' _)",
+]
+message = "the cast applies to the floating-point value before the multiplication or division, which then runs on the truncated number; put the whole calculation in parentheses after the cast"
+'''
+
+[[rules]]
+id = "ward:java/bare-dot-metacharacter"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+certainty = "low"
+shape = [
+  "(methodCall #split|replaceAll|replaceFirst (arguments '(' (expressionList STRING_LITERAL/^\"[.]\"$/ ..) ')'))",
+]
+message = "the pattern \".\" matches any character, so this splits or replaces everything; write \"\\\\.\" for a literal dot"
+'''
+
+[[rules]]
+id = "ward:java/new-file-system"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #nio '.' #file '.' #FileSystems) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #nio '.' #file) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression (expression #FileSystems) '.' (methodCall #newFileSystem (arguments '(' (expressionList _ ',' 'null') ')')))",
+]
+message = "since JDK 13 FileSystems.newFileSystem(path, null) matches two overloads; cast the null to the parameter you mean, such as (ClassLoader) null"
+'''
+
+[[rules]]
+id = "ward:java/string-format-with-literal"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression #String) '.' (methodCall #format (arguments '(' (expressionList STRING_LITERAL (| ',' STRING_LITERAL|DECIMAL_LITERAL|FLOAT_LITERAL|BOOL_LITERAL|CHAR_LITERAL)*) ')')))",
+  "(expression (expression STRING_LITERAL) '.' (methodCall #formatted (arguments '(' (expressionList STRING_LITERAL|DECIMAL_LITERAL|FLOAT_LITERAL|BOOL_LITERAL|CHAR_LITERAL (| ',' STRING_LITERAL|DECIMAL_LITERAL|FLOAT_LITERAL|BOOL_LITERAL|CHAR_LITERAL)*) ')')))",
+]
+message = "the format string and every argument are literals, so the result is known when the code is written; write the final text"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-string-builder"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (& (^ (expression 'new' (creator (createdName #StringBuilder|StringBuffer) ..))) (^ (methodCall #append (arguments ..)))) '.' (methodCall #toString (arguments '(' ')')))",
+]
+not-shape = [
+  "(expression (^ (methodCall #reverse|insert|delete|deleteCharAt|replace|setLength|setCharAt|appendCodePoint|ensureCapacity|trimToSize|substring|subSequence|indexOf|lastIndexOf (arguments ..))) '.' _)",
+]
+message = "a StringBuilder is created, appended to and turned into a String in one expression; join the parts with + instead"
+'''
+
+[[rules]]
+id = "ward:java/extending-j-unit-assert"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #junit '.' #Assert) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #junit '.' #framework '.' #Assert) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #junit) '.' '*' ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #junit '.' #framework) '.' '*' ';') ..)",
+]
+shape = [
+  "(classDeclaration 'class' _ 'extends' (typeType (classType (typeIdentifier #Assert))) ..)",
+]
+message = "the class extends the JUnit Assert class only to call its static methods; import them statically instead"
+'''
+
+[[rules]]
+id = "ward:java/static-mock-member"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #mockito '.' #Mock) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #mockito) '.' '*' ';') ..)",
+]
+shape = [
+  "(& (classBodyDeclaration .. (modifier (annotation '@' #Mock ..)) .. (memberDeclaration (fieldDeclaration ..))) (classBodyDeclaration .. (modifier 'static') .. (memberDeclaration (fieldDeclaration ..))))",
+]
+message = "a static @Mock field is shared by every test, so one test can change what the next one sees; make it an instance field"
+'''
+
+[[rules]]
+id = "ward:java/j-unit-ambiguous-test-class"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #junit '.' #framework '.' #TestCase) ';') ..)",
+]
+shape = [
+  "(& (typeDeclaration .. (classDeclaration 'class' _ 'extends' (typeType (classType (typeIdentifier #TestCase))) ..)) (typeDeclaration .. (^ (annotation '@' #Test|RunWith ..)) ..))",
+]
+message = "the class extends JUnit 3 TestCase and also uses JUnit 4 annotations, so it is unclear which runner runs it and the JUnit 4 lifecycle may be skipped; pick one style"
+'''
+
+[[rules]]
+id = "ward:java/j-unit4-empty-methods"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #junit '.' #Before|After|BeforeClass|AfterClass) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #junit) '.' '*' ';') ..)",
+]
+shape = [
+  "(classBodyDeclaration .. (modifier (annotation '@' #Before|After|BeforeClass|AfterClass)) .. (memberDeclaration (methodDeclaration .. (methodBody (block '{' comment* '}')))))",
+]
+not-shape = [
+  "(classBodyDeclaration .. (modifier (annotation '@' #Override)) ..)",
+]
+message = "this JUnit 4 setup or teardown method is empty; delete it"
+'''
+
+[[rules]]
+id = "ward:java/expected-exception-checker"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #org '.' #junit '.' #rules '.' #ExpectedException) ';') ..)",
+]
+shape = [
+  "(expression (expression IDENTIFIER) '.' (methodCall #expect (arguments ..)))",
+]
+message = "ExpectedException ends the test at the first call that throws, so every statement after it is skipped; use assertThrows around that call"
+'''
+
+[[rules]]
+id = "ward:java/assertion-failure-ignored"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+certainty = "low"
+shape = [
+  "(statement 'try' (block '{' .. (^ (methodCall IDENTIFIER/^(?:assert[A-Z]\\w*|fail)$/ (arguments ..))) .. '}') (catchClause 'catch' '(' (catchType (| #AssertionError|Error (qualifiedName #java '.' #lang '.' #AssertionError|Error))) _ ')' _) ..)",
+]
+message = "an assertion or fail() in this try block throws AssertionError, and the catch clause handles it, so a failing assertion goes unnoticed; use assertThrows"
+'''
+
+[[rules]]
+id = "ward:java/interrupted-in-catch-block"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["catchClause"]
+shape = [
+  "(catchClause 'catch' '(' (catchType (| #InterruptedException (qualifiedName #java '.' #lang '.' #InterruptedException)) ..) _ ')' (block '{' .. (^ (statement (expression (expression #Thread) '.' (methodCall #interrupted (arguments '(' ')'))) ';')) .. '}'))",
+]
+message = "Thread.interrupted() clears the interrupt flag and its result is dropped; call Thread.currentThread().interrupt() to restore it"
+'''
+
+[[rules]]
+id = "ward:java/multiple-parallel-or-sequential-calls"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+certainty = "low"
+shape = [
+  "(expression (^ (expression _ '.' (methodCall #parallel|sequential (arguments '(' ')')))) '.' (methodCall #parallel|sequential (arguments '(' ')')))",
+]
+message = "parallel() and sequential() are called more than once on this stream; only the last call counts, so keep one"
+'''
+
+[[rules]]
+id = "ward:java/unsafe-reflective-construction-cast"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+certainty = "low"
+shape = [
+  "(expression '(' (typeType ..) ')' (expression (^ (methodCall #getDeclaredConstructor|getConstructor (arguments ..))) '.' (methodCall #newInstance (arguments ..))))",
+]
+high-shape = [
+  "(expression '(' (typeType ..) ')' (expression (^ (expression (expression #Class) '.' (methodCall #forName (arguments ..)))) '.' (methodCall #newInstance (arguments ..))))",
+]
+message = "the object is built before the cast checks its type, so the constructor of the wrong class has already run; call asSubclass on the Class before newInstance"
+'''
+
+[[rules]]
+id = "ward:java/throw-if-unchecked-known-unchecked"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["catchClause"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #com '.' #google '.' #common '.' #base '.' #Throwables) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' 'static' (qualifiedName #com '.' #google '.' #common '.' #base '.' #Throwables '.' #throwIfUnchecked) ';') ..)",
+]
+shape = [
+  "(catchClause 'catch' '(' (catchType (| #RuntimeException|Error|IllegalArgumentException|IllegalStateException|NullPointerException|UnsupportedOperationException|IndexOutOfBoundsException|ClassCastException|ArithmeticException|AssertionError|OutOfMemoryError|StackOverflowError (qualifiedName #java '.' #lang '.' #RuntimeException|Error))) $e:IDENTIFIER ')' (block '{' .. (^ (methodCall #throwIfUnchecked (arguments '(' (expressionList $e:IDENTIFIER) ')'))) .. '}'))",
+]
+message = "the caught exception is already unchecked, so throwIfUnchecked always rethrows it; throw it directly"
+'''
+
+[[rules]]
+id = "ward:java/interruption"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+certainty = "low"
+shape = [
+  "(methodCall #cancel (arguments '(' (expressionList BOOL_LITERAL/^true$/) ')'))",
+]
+message = "cancel(true) interrupts the thread that runs the task, which can leave shared state half updated; pass false unless this code passes on an interrupting cancellation it received"
+'''
+
+[[rules]]
+id = "ward:java/static-assignment-of-throwable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classBodyDeclaration"]
+certainty = "low"
+shape = [
+  "(classBodyDeclaration .. (modifier 'static') .. (memberDeclaration (fieldDeclaration _ (variableDeclarators (variableDeclarator _ '=' (variableInitializer (expression 'new' (creator (createdName IDENTIFIER/(?:Exception|Error|Throwable)$/) ..))))) ';')))",
+]
+message = "a Throwable kept in a static field carries the stack trace of the moment the class loaded, not of the place that throws it; create the exception where it is thrown"
+'''
+
+[[rules]]
+id = "ward:java/unnecessary-static-import"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["importDeclaration"]
+certainty = "low"
+shape = [
+  "(importDeclaration 'import' 'static' (qualifiedName .. IDENTIFIER/^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$/) ';')",
+]
+message = "this static import names a nested type, which an ordinary import of the type can replace"
+'''
+
+[[rules]]
+id = "ward:java/multiple-unary-operators-in-method-call"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["arguments"]
+shape = [
+  "(arguments '(' (expressionList .. (^ (| (expression $v:IDENTIFIER '++'|'--') (expression '++'|'--' $v:IDENTIFIER))) .. (^ (| (expression $v:IDENTIFIER '++'|'--') (expression '++'|'--' $v:IDENTIFIER))) ..) ')')",
+]
+message = "one variable is incremented or decremented more than once in this argument list; the code reads as if the order did not matter, so use separate statements"
+'''
+
+[[rules]]
+id = "ward:java/constant-pattern-compile"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+inside = ["methodBody", "constructorDeclaration"]
+not-inside = ["statement>'for'", "statement>'while'", "statement>'do'"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util '.' #regex '.' #Pattern) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util '.' #regex) '.' '*' ';') ..)",
+]
+shape = [
+  "(expression (expression #Pattern) '.' (methodCall #compile (arguments '(' (expressionList STRING_LITERAL) ')')))",
+  "(expression (expression #Pattern) '.' (methodCall #compile (arguments '(' (expressionList STRING_LITERAL ',' (expression (expression #Pattern) '.' _)) ')')))",
+]
+message = "the pattern is compiled from a literal each time this code runs; keep it in a private static final field"
+'''
+
+[[rules]]
+id = "ward:java/thread-join-loop"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["statement"]
+certainty = "low"
+not-inside = ["statement>'for'", "statement>'while'", "statement>'do'"]
+shape = [
+  "(statement 'try' (block '{' .. (^ (methodCall #join (arguments '(' ')'))) .. '}') (catchClause 'catch' '(' (catchType (| #InterruptedException (qualifiedName #java '.' #lang '.' #InterruptedException)) ..) _ ')' _) ..)",
+]
+message = "join() can be interrupted, and this try block is not in a loop, so an interrupt ends the wait early; repeat the join until it completes, or use Uninterruptibles.joinUninterruptibly"
+'''
+
+[[rules]]
+id = "ward:java/scanner-use-delimiter"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["methodCall"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util '.' #Scanner) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util) '.' '*' ';') ..)",
+]
+shape = [
+  "(methodCall #useDelimiter (arguments '(' (expressionList STRING_LITERAL/^\"\\\\\\\\A\"$/) ')'))",
+]
+message = "useDelimiter(\"\\\\A\") reads the whole input as one token, hides IOException and fails on empty input; read the stream with readAllBytes or a reader"
+'''
+
+[[rules]]
+id = "ward:java/unicode-escape"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["STRING_LITERAL", "CHAR_LITERAL", "TEXT_BLOCK"]
+shape = [
+  "STRING_LITERAL|CHAR_LITERAL|TEXT_BLOCK/(?<!\\\\)(\\\\\\\\)*\\\\u+00(?:2[0-9a-fA-F]|[3-6][0-9a-fA-F]|7[0-9a-eA-E])/",
+]
+message = "a Unicode escape stands for a printable ASCII character here; write the character itself"
+'''
+
+[[rules]]
+id = "ward:java/return-from-void"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "return-from-void"
+message = "the method returns nothing, so its Javadoc should not have a @return tag"
+'''
+
+[[rules]]
+id = "ward:java/suppress-warnings-without-explanation"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "suppress-warnings-without-explanation"
+message = "this @SuppressWarnings has no comment; say on its line or the line above why the warning is safe to ignore"
+'''
+
+[[rules]]
+id = "ward:java/type-name-shadowing"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "type-name-shadowing"
+message = "the type parameter '{value}' hides a type of the same name that is in scope; rename the parameter"
+'''
+
+[[rules]]
+id = "ward:java/incorrect-main-method"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "incorrect-main-method"
+message = "this main method is not one the launcher runs: it must return void, and before Java 25 it must also be public and static"
+'''
+
+[[rules]]
+id = "ward:java/lock-on-non-enclosing-class-literal"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "lock-on-non-enclosing-class-literal"
+message = "the code locks on the class literal of {value}, a class it is not part of; any other code that locks on it shares this lock, so lock an instance or the enclosing class"
+'''
+
+[[rules]]
+id = "ward:java/inline-format-string"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "inline-format-string"
+message = "the format string {value} is used by one call only; write it in that call so the arguments can be read against it"
+'''
+
+[[rules]]
+id = "ward:java/finally"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "finally-jump"
+message = "this {value} leaves the finally block and discards the exception or result of the try; let the block finish normally"
+'''
