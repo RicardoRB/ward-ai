@@ -2,7 +2,7 @@
 pub mod taint;
 
 use crate::domain::lints;
-use crate::domain::typed::{GetFirstCheck, LenZeroCheck, MapCloneCheck, RedundantClosureCheck};
+use crate::domain::typed::{ForKvMapCheck, GetFirstCheck, LenZeroCheck, MapCloneCheck, RedundantClosureCheck};
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{
     BuiltCheck, CheckFactory, CheckProvider, CoreCheckProvider, RuleBody,
@@ -29,6 +29,7 @@ impl CheckProvider for RustCheckProvider {
             ("rust-unused-imports".to_owned(), message_only(lints::unused_imports)),
             ("rust-duplicate-underscore-argument".to_owned(), message_only(lints::duplicate_underscore_argument)),
             ("rust-get-first".to_owned(), message_only(GetFirstCheck::boxed)),
+            ("rust-for-kv-map".to_owned(), message_only(ForKvMapCheck::boxed)),
             ("rust-len-zero".to_owned(), message_only(LenZeroCheck::boxed)),
             ("rust-map-clone".to_owned(), message_only(MapCloneCheck::boxed)),
             ("rust-multiple-inherent-impl".to_owned(), message_only(lints::multiple_inherent_impl)),

@@ -248,6 +248,13 @@ ward:rust/let-and-return | ripgrep/crates/regex/src/config.rs:171 | tp | a value
 ward:rust/let-and-return | ripgrep/crates/searcher/src/searcher/core.rs:198 | tp | a value is bound to a name only to be returned right after
 ward:rust/let-and-return | tokio/tokio/src/util/idle_notified_set.rs:241 | tp | a value is bound to a name only to be returned right after
 ward:rust/let-and-return | tokio/tokio/tests/tcp_into_std.rs:24 | tp | a value is bound to a name only to be returned right after
+ward:rust/linkedlist | tokio/tokio-stream/src/stream_ext/collect.rs:159 | tp | the file imports std::collections::LinkedList and names it in a type here
+ward:rust/linkedlist | tokio/tokio-stream/src/stream_ext/collect.rs:161 | tp | the file imports std::collections::LinkedList and names it in a type here
+ward:rust/linkedlist | tokio/tokio-stream/src/stream_ext/collect.rs:162 | tp | the file imports std::collections::LinkedList and names it in a type here
+ward:rust/linkedlist | tokio/tokio-stream/src/stream_ext/collect.rs:164 | tp | the file imports std::collections::LinkedList and names it in a type here
+ward:rust/linkedlist | tokio/tokio-stream/src/stream_ext/collect.rs:168 | tp | the file imports std::collections::LinkedList and names it in a type here
+ward:rust/linkedlist | tokio/tokio-stream/src/stream_ext/collect.rs:173 | tp | the file imports std::collections::LinkedList and names it in a type here
+ward:rust/linkedlist | tokio/tokio-stream/tests/stream_collect.rs:91 | tp | the file imports std::collections::LinkedList and collects into it
 ward:rust/macro-use-extern-crate | tokio/examples/tinyhttp.rs:19 | tp | the macros are imported with macro_use
 ward:rust/manual-let-else | ripgrep/crates/core/main.rs:184 | tp | the match only binds a value or leaves the function, which let else states directly
 ward:rust/manual-let-else | ripgrep/crates/core/main.rs:301 | tp | the match only binds a value or leaves the function, which let else states directly
@@ -372,6 +379,7 @@ ward:rust/needless-range-loop | tokio/tokio/src/runtime/scheduler/multi_thread/i
 ward:rust/needless-return | ripgrep/crates/cli/src/decompress.rs:487 | tp | the code at the line is what the rule describes
 ward:rust/needless-return | tokio/tests-build/tests/fail/macros_type_mismatch.rs:10 | tp | the code at the line is what the rule describes
 ward:rust/needless-return | tokio/tests-build/tests/pass/macros_main_return.rs:5 | tp | the code at the line is what the rule describes
+ward:rust/ok-expect | tokio/tokio-stream/src/stream_ext/collect.rs:316 | fp | the error type is an unbounded type parameter, so expect on the result itself would not compile; ok() is needed
 ward:rust/panic | ripgrep/crates/ignore/src/dir.rs:206 | tp | the code at the line is what the rule describes
 ward:rust/panic | ripgrep/crates/matcher/src/lib.rs:507 | tp | the code at the line is what the rule describes
 ward:rust/panic | tokio/stress-test/examples/simple_echo_tcp.rs:54 | tp | the code calls panic
@@ -408,6 +416,12 @@ ward:rust/print-stderr | tokio/examples/echo-tcp.rs:73 | tp | the code prints to
 ward:rust/print-stderr | tokio/examples/echo-tcp.rs:78 | tp | the code prints to standard error
 ward:rust/print-stderr | tokio/examples/prewarm-fd-table.rs:73 | tp | the code prints to standard error
 ward:rust/print-stderr | tokio/tokio/src/runtime/scheduler/multi_thread/worker.rs:527 | tp | the code prints to standard error
+ward:rust/print-stdout | tokio/tokio/src/runtime/scheduler/multi_thread/counters.rs:20 | tp | library code writes a counter dump to the standard output
+ward:rust/print-stdout | tokio/tokio/src/runtime/scheduler/multi_thread/counters.rs:21 | tp | library code writes a counter dump to the standard output
+ward:rust/print-stdout | tokio/tokio/src/runtime/scheduler/multi_thread/counters.rs:22 | tp | library code writes a counter dump to the standard output
+ward:rust/print-stdout | tokio/tokio/src/runtime/scheduler/multi_thread/counters.rs:23 | tp | library code writes a counter dump to the standard output
+ward:rust/print-stdout | tokio/tokio/src/runtime/scheduler/multi_thread/counters.rs:24 | tp | library code writes a counter dump to the standard output
+ward:rust/print-stdout | tokio/tokio/src/runtime/scheduler/multi_thread/counters.rs:25 | tp | library code writes a counter dump to the standard output
 ward:rust/rc-buffer | ripgrep/crates/ignore/src/dir.rs:111 | tp | a shared pointer wraps a growable buffer
 ward:rust/rc-buffer | ripgrep/crates/ignore/src/dir.rs:149 | tp | a shared pointer wraps a growable buffer
 ward:rust/rc-buffer | ripgrep/crates/ignore/src/dir.rs:151 | tp | a shared pointer wraps a growable buffer
@@ -681,6 +695,27 @@ ward:rust/unseparated-literal-suffix | tokio/tokio/tests/time_pause.rs:374 | tp 
 ward:rust/unseparated-literal-suffix | tokio/tokio/tests/udp.rs:337 | tp | the literal suffix is not separated by an underscore
 ward:rust/unseparated-literal-suffix | tokio/tokio/tests/unix_shutdown.rs:18 | tp | the code at the line is what the rule describes
 ward:rust/unused-braces | tokio/tokio/src/runtime/task/core.rs:368 | tp | the braces around a single expression add nothing
+ward:rust/unused-imports | ripgrep/crates/globset/src/lib.rs:123 | tp | B is imported and never used in the file
+ward:rust/unused-imports | ripgrep/crates/globset/src/pathutil.rs:83 | tp | ByteVec is imported in the test module and none of its methods is called
+ward:rust/unused-imports | ripgrep/crates/ignore/examples/walk.rs:3 | fp | ByteVec is used through Vec::from_path_lossy, a method of the trait
+ward:rust/unused-imports | ripgrep/crates/printer/src/jsont.rs:76 | fp | SerializeStruct is used through the serialize_field calls on the state
+ward:rust/unused-imports | ripgrep/crates/searcher/src/searcher/core.rs:10 | fp | Sink is used through the begin, matched and finish calls on the sink
+ward:rust/unused-imports | ripgrep/crates/searcher/src/testutil.rs:4 | fp | ByteSlice is used through lines() on byte strings
+ward:rust/unused-imports | ripgrep/tests/util.rs:12 | tp | ByteSlice is imported but the code only calls str methods
+ward:rust/unused-imports | tokio/tokio-stream/tests/mpsc_unbounded_stream.rs:2 | fp | FusedStream is used through is_terminated calls
+ward:rust/unused-imports | tokio/tokio-stream/tests/stream_fuse.rs:1 | fp | FusedStream is used through is_terminated calls
+ward:rust/unused-imports | tokio/tokio-stream/tests/stream_iter.rs:2 | fp | Stream is used through the size_hint call
+ward:rust/unused-imports | tokio/tokio-stream/tests/stream_pending.rs:1 | fp | Stream is used through the size_hint call
+ward:rust/unused-imports | tokio/tokio-util/src/codec/any_delimiter_codec.rs:4 | fp | Buf and BufMut are used through advance and put calls
+ward:rust/unused-imports | tokio/tokio-util/tests/io_reader_stream.rs:3 | fp | FusedStream is used through is_terminated calls
+ward:rust/unused-imports | tokio/tokio-util/tests/io_simplex.rs:5 | fp | AsyncRead and AsyncWrite are used through poll_read and poll_write calls
+ward:rust/unused-imports | tokio/tokio/src/io/util/mem.rs:6 | fp | Buf is used through remaining() on the BytesMut
+ward:rust/unused-imports | tokio/tokio/src/io/util/repeat.rs:1 | fp | BufMut is used through put_bytes on the read buffer
+ward:rust/unused-imports | tokio/tokio/src/runtime/io/mod.rs:16 | fp | the private import is used by another file of the module as super::RegistrationSet
+ward:rust/unused-imports | tokio/tokio/src/runtime/time_alt/timer.rs:8 | fp | the constant is used as an inline argument of a format string
+ward:rust/unused-imports | tokio/tokio/src/sync/tests/loom_mpsc.rs:6 | tp | poll_fn is imported and never called in the file
+ward:rust/unused-imports | tokio/tokio/tests/process_issue_8042.rs:10 | fp | AsyncWrite is used through poll_write calls
+ward:rust/unused-imports | tokio/tokio/tests/time_pause.rs:13 | fp | SeedableRng is used through StdRng::seed_from_u64
 ward:rust/unwrap-used | ripgrep/crates/cli/src/process.rs:113 | tp | the code at the line is what the rule describes
 ward:rust/unwrap-used | ripgrep/crates/cli/src/process.rs:115 | tp | the code at the line is what the rule describes
 ward:rust/unwrap-used | ripgrep/crates/core/haystack.rs:110 | tp | the code calls unwrap and can panic
@@ -716,6 +751,9 @@ ward:rust/upper-case-acronyms | ripgrep/crates/searcher/src/sink.rs:540 | tp | t
 ward:rust/useless-format | ripgrep/crates/searcher/examples/search-stdin.rs:21 | tp | the code at the line is what the rule describes
 ward:rust/while-let-on-iterator | ripgrep/crates/printer/src/jsont.rs:237 | fp | the iterator is read again after the loop for its remainder, so a plain for loop cannot replace it
 ward:rust/while-let-on-iterator | tokio/tokio/src/runtime/task/trace/tree.rs:35 | fp | the loop body calls peek on the same iterator, so it uses the iterator and a for loop cannot replace it
+ward:rust/wildcard-imports | tokio/tokio/src/net/windows/named_pipe.rs:43 | tp | a glob import of a child module in a module that is not test code
+ward:rust/wildcard-imports | tokio/tokio/src/process/mod.rs:1664 | tp | a glob import of super in a module that is not test code
+ward:rust/wildcard-imports | tokio/tokio/src/sync/oneshot.rs:384 | tp | a glob import of a child module in a module that is not test code
 ward:rust/with-capacity-zero | tokio/tokio/tests/time_interval.rs:482 | tp | a capacity of zero reserves nothing
 ward:rust/write-with-newline | ripgrep/crates/core/flags/doc/help.rs:148 | tp | the code at the line is what the rule describes
 ward:rust/write-with-newline | ripgrep/crates/core/flags/doc/help.rs:98 | tp | the code at the line is what the rule describes

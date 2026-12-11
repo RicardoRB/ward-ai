@@ -555,13 +555,17 @@ language = "rust"
 capability = "SYNTAX"
 severity = "warning"
 category = "style"
-presets = []
+presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 shape = [
   "(expression (expression _ '.' #ok '('  ')') '.' #expect '(' .. ')')",
 ]
+not-shape = [
+  "(expression (expression (expression (pathExpression (pathInExpression .. '::' #try_unwrap)) '(' .. ')') '.' #ok '(' ')') '.' #expect '(' .. ')')",
+]
+certainty = "low"
 message = "call expect on the result itself instead of converting it with ok"
 '''
 

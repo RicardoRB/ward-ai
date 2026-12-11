@@ -1,8 +1,8 @@
 //! Names that a file declares or imports and then never spells again. The scan reads names, not resolution, so a
-//! name that another file uses, or a trait imported only for its methods, looks unused: every finding is low.
+//! name that another file uses, or a trait imported only for its methods, looks unused: a dead item and an import named with a capital are low, an unused function or module import is sure.
 use super::Found;
 use crate::domain::trees::{child, children, count_tokens, leaf, name, text};
-use ward_analysis_api::domain::ir::SyntaxNode;
+use ward_analysis_api::domain::ir::{Span, SyntaxNode};
 
 const IDENTIFIER: &str = "NON_KEYWORD_IDENTIFIER";
 /// Declarations that rustc reports as dead when nothing uses them.
@@ -12,9 +12,11 @@ const DECLARATIONS: [&str; 7] = [
 /// Attributes that leave an item as private and unused as it is.
 const HARMLESS: [&str; 7] = ["derive", "allow", "inline", "must_use", "repr", "deprecated", "doc"];
 /// Traits that a file imports for the methods they add, so their name is never spelled again.
-const TRAITS_FOR_METHODS: [&str; 13] = [
+const TRAITS_FOR_METHODS: [&str; 28] = [
     "Read", "Write", "BufRead", "Seek", "FromStr", "Hash", "Hasher", "Borrow", "BorrowMut", "Deref", "DerefMut",
-    "FromIterator", "TryInto",
+    "FromIterator", "TryInto", "TryFrom", "Future", "IsTerminal", "BuildHasher", "AsFd", "AsRawFd", "FromRawFd",
+    "IntoRawFd", "AsRawHandle", "FromRawHandle", "IntoRawHandle", "AsRawSocket", "FromRawSocket", "IntoRawSocket",
+    "Any",
 ];
 
 pub(super) fn dead_code(root: &SyntaxNode) -> Vec<Found> {
@@ -85,12 +87,18 @@ pub(super) fn unused_imports(root: &SyntaxNode) -> Vec<Found> {
                 let elsewhere = count_tokens(root, IDENTIFIER, &spelled)
                     - declarations.iter().map(|d| count_tokens(d.declaration, IDENTIFIER, &spelled)).sum::<usize>();
                 if elsewhere == 0 && !TRAITS_FOR_METHODS.contains(&spelled.as_str()) && !spelled.ends_with("Ext") {
-                    found.push(Found::unsure(place.span));
+                    found.push(unused_import(&spelled, place.span));
                 }
             }
         }
     }
     found
+}
+
+/// A name that starts with a capital may be a trait that the file uses only through its methods, which no spelling
+/// shows; a function or a module has no such use, so only that one is sure.
+fn unused_import(spelled: &str, span: Span) -> Found {
+    if spelled.starts_with(char::is_lowercase) { Found::sure(span) } else { Found::unsure(span) }
 }
 
 /// A `use` declaration with the `visItem` that holds it.

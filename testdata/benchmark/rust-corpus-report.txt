@@ -6,7 +6,7 @@
 # Regenerate: ./mvnw -pl ward-cli -am -Dtest=RustCorpusSmokeTest -Dward.corpus.rust=<dir> -Djacoco.skip=true -Dward.benchmark.write=true -Dsurefire.failIfNoSpecifiedTests=false test
 ripgrep | files 100 | not analysed 0
 tokio | files 811 | not analysed 0
-rules 258 | not run (need type facts) 0 | findings 4112
+rules 267 | not run (need type facts) 0 | findings 4225
 ward:rust/allow-attributes | findings 173
 ward:rust/allow-attributes-without-reason | findings 208
 ward:rust/almost-swapped | findings 0
@@ -56,6 +56,7 @@ ward:rust/filter-map-identity | findings 0
 ward:rust/filter-map-next | findings 0
 ward:rust/filter-next | findings 0
 ward:rust/flat-map-identity | findings 0
+ward:rust/for-kv-map | findings 0
 ward:rust/four-forward-slashes | findings 0
 ward:rust/from-str-radix-10 | findings 0
 ward:rust/get-first | findings 4
@@ -89,6 +90,7 @@ ward:rust/large-digit-groups | findings 0
 ward:rust/len-zero | findings 0
 ward:rust/let-and-return | findings 4
 ward:rust/let-with-type-underscore | findings 0
+ward:rust/linkedlist | findings 7
 ward:rust/macro-use-extern-crate | findings 1
 ward:rust/macro-use-imports | findings 0
 ward:rust/manual-abs-diff | findings 0
@@ -135,6 +137,7 @@ ward:rust/module-inception | findings 0
 ward:rust/modulo-one | findings 0
 ward:rust/mut-mut | findings 0
 ward:rust/mutex-atomic | findings 0
+ward:rust/mutex-integer | findings 0
 ward:rust/named-arguments-used-positionally | findings 0
 ward:rust/needless-as-bytes | findings 0
 ward:rust/needless-bool | findings 0
@@ -167,6 +170,7 @@ ward:rust/non-upper-case-globals | findings 0
 ward:rust/nonminimal-bool | findings 0
 ward:rust/nonsensical-open-options | findings 0
 ward:rust/octal-escapes | findings 0
+ward:rust/ok-expect | findings 1
 ward:rust/option-map-or-none | findings 0
 ward:rust/option-option | findings 0
 ward:rust/option-zip-none | findings 0
@@ -180,6 +184,7 @@ ward:rust/permissions-set-readonly-false | findings 0
 ward:rust/precedence | findings 0
 ward:rust/print-literal | findings 0
 ward:rust/print-stderr | findings 10
+ward:rust/print-stdout | findings 6
 ward:rust/print-with-newline | findings 0
 ward:rust/println-empty-string | findings 0
 ward:rust/pub-with-shorthand | findings 0
@@ -227,6 +232,7 @@ ward:rust/too-many-arguments | findings 0
 ward:rust/too-many-lines | findings 11
 ward:rust/toplevel-ref-arg | findings 0
 ward:rust/type-alias-bounds | findings 0
+ward:rust/unconditional-recursion | findings 0
 ward:rust/undocumented-unsafe-blocks | findings 439
 ward:rust/unimplemented | findings 7
 ward:rust/unnecessary-first-then-check | findings 0
@@ -239,26 +245,29 @@ ward:rust/unnested-or-patterns | findings 3
 ward:rust/unreachable | findings 76
 ward:rust/unreachable-code | findings 0
 ward:rust/unreadable-literal | findings 7
-ward:rust/unsafe-code | findings 1042
+ward:rust/unsafe-code | findings 1038
 ward:rust/unsafe-public-function | findings 7
 ward:rust/unseparated-literal-suffix | findings 258
 ward:rust/unused-assignments | findings 0
 ward:rust/unused-braces | findings 1
 ward:rust/unused-doc-comments | findings 0
 ward:rust/unused-import-braces | findings 0
+ward:rust/unused-imports | findings 102
 ward:rust/unused-labels | findings 0
 ward:rust/unused-parens | findings 0
 ward:rust/unused-unit | findings 0
+ward:rust/unused-variables | findings 0
 ward:rust/unused-visibilities | findings 0
 ward:rust/unusual-byte-groupings | findings 0
 ward:rust/unwrap-or-default | findings 0
-ward:rust/unwrap-used | findings 355
+ward:rust/unwrap-used | findings 353
 ward:rust/upper-case-acronyms | findings 9
 ward:rust/useless-concat | findings 0
 ward:rust/useless-format | findings 1
 ward:rust/while-let-loop | findings 0
 ward:rust/while-let-on-iterator | findings 2
 ward:rust/while-true | findings 0
+ward:rust/wildcard-imports | findings 3
 ward:rust/wildcard-in-or-patterns | findings 0
 ward:rust/with-capacity-zero | findings 1
 ward:rust/write-with-newline | findings 4

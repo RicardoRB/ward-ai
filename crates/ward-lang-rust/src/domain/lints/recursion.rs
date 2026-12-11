@@ -4,8 +4,43 @@
 //! and a statement before it must hold no branch, loop, `?`, `return` or short-circuit; upgrade with the control-flow
 //! graph when a recursion hidden behind a branch that both sides call is worth finding.
 use super::Found;
-use crate::domain::trees::{child, children, leaves, name, text};
+use crate::domain::trees::{all, child, children, find, leaves, name, text};
+use std::collections::BTreeSet;
 use ward_analysis_api::domain::ir::SyntaxNode;
+
+/// What the file declares: its types, and the methods of its inherent impls. A call in a trait impl may reach an
+/// inherent method of the same name, which the call resolves to first, so the impl counts only for a type the file
+/// declares and whose inherent impls the file has.
+struct Declared {
+    types: BTreeSet<String>,
+    inherent: BTreeSet<(String, String)>,
+}
+
+impl Declared {
+    fn of(root: &SyntaxNode) -> Self {
+        let mut types = BTreeSet::new();
+        for kind in ["structStruct", "tupleStruct", "enumeration", "union_"] {
+            types.extend(all(root, kind).into_iter().filter_map(|n| child(n, "identifier")).map(name));
+        }
+        let mut inherent = BTreeSet::new();
+        for block in all(root, "inherentImpl") {
+            let Some(owner) = impl_type(block) else { continue };
+            let methods = all(block, "function_").into_iter().filter_map(|f| child(f, "identifier")).map(name);
+            inherent.extend(methods.map(|method| (owner.clone(), method)));
+        }
+        Self { types, inherent }
+    }
+
+    fn resolves_to_the_trait(&self, owner: Option<&str>, method: &str) -> bool {
+        owner.is_some_and(|ty| self.types.contains(ty) && !self.inherent.contains(&(ty.to_owned(), method.to_owned())))
+    }
+}
+
+/// The last name of the type that an impl block is for.
+fn impl_type(block: &SyntaxNode) -> Option<String> {
+    let ty = children(block, "type_").next()?;
+    find(ty, "typePathSegment").and_then(|segment| find(segment, "identifier")).map(name)
+}
 
 /// Where a function stands, which decides how it can name itself.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -22,22 +57,28 @@ const ESCAPES: [&str; 12] = [
 
 pub(super) fn scan(root: &SyntaxNode) -> Vec<Found> {
     let mut found = Vec::new();
-    visit(root, Home::Free, &mut found);
+    visit(root, Home::Free, (None, &Declared::of(root)), &mut found);
     found
 }
 
-fn visit(node: &SyntaxNode, home: Home, found: &mut Vec<Found>) {
+fn visit(node: &SyntaxNode, home: Home, context: (Option<&str>, &Declared), found: &mut Vec<Found>) {
+    let (owner, declared) = context;
+    let own_owner = matches!(node.kind.as_str(), "inherentImpl" | "traitImpl").then(|| impl_type(node)).flatten();
+    let owner = own_owner.as_deref().or(owner);
     let inner = match node.kind.as_str() {
         "inherentImpl" => Home::Inherent,
         "traitImpl" => Home::TraitImpl,
         "trait_" => Home::Trait,
         "function_" => {
-            found.extend(recursive_call(node, home));
+            let method = child(node, "identifier").map(name).unwrap_or_default();
+            if home != Home::TraitImpl || declared.resolves_to_the_trait(owner, &method) {
+                found.extend(recursive_call(node, home));
+            }
             Home::Free
         }
         _ => home,
     };
-    node.children.iter().for_each(|c| visit(c, inner, found));
+    node.children.iter().for_each(|c| visit(c, inner, (owner, declared), found));
 }
 
 fn recursive_call(function: &SyntaxNode, home: Home) -> Option<Found> {

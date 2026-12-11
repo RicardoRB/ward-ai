@@ -6,7 +6,7 @@
 //! panic, print, index, glob-import, forget values or use unsafe code on purpose there, and from the command and path injection
 //! rules: a test runs the programs and reads the files that it names itself.
 use super::test_modules;
-use super::trees::text;
+use super::trees::{child, name, text};
 use regex::Regex;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
@@ -25,6 +25,10 @@ static CFG_ALL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^#\[cfg\(\s*all\((.*)\)\s*\)\]$").expect("cfg pattern"));
 const TESTS_DIRECTORY: &str = "tests";
 const TESTS_FILE: &str = "tests.rs";
+/// The lint of the output that a program file, a build script, an example or a binary, writes as its job.
+const PROGRAM_EXEMPT: [&str; 1] = ["print_stdout"];
+const PROGRAM_DIRECTORIES: [&str; 2] = ["examples", "bin"];
+const PROGRAM_FILES: [&str; 2] = ["build.rs", "main.rs"];
 const TEST_EXEMPT: [&str; 12] = [
     "unsafe_code",
     "mem_forget",
@@ -59,13 +63,15 @@ struct Region {
 struct Declared {
     regions: Vec<Region>,
     test_file: bool,
+    program_file: bool,
 }
 
 impl SuppressionDeclared for Declared {
     fn hides(&self, rule_id: &str, span: &Span) -> bool {
         let lint = lint(rule_id);
         let exempt = TEST_EXEMPT.contains(&lint.as_str());
-        exempt && self.test_file
+        (exempt && self.test_file)
+            || (self.program_file && PROGRAM_EXEMPT.contains(&lint.as_str()))
             || self
                 .regions
                 .iter()
@@ -83,7 +89,9 @@ impl FindingSuppression for RustSuppression {
         // its parent, which this file cannot see; upgrade when a tests.rs that is not a test is
         // reported.
         let test_file = parts.contains(&TESTS_DIRECTORY) || parts.last() == Some(&TESTS_FILE);
-        Box::new(Declared { regions, test_file })
+        let program_file = parts.iter().any(|part| PROGRAM_DIRECTORIES.contains(part))
+            || parts.last().is_some_and(|last| PROGRAM_FILES.contains(last));
+        Box::new(Declared { regions, test_file, program_file })
     }
 
     fn project(&self, units: &[SourceUnit]) -> ProjectHides {
@@ -102,10 +110,21 @@ fn collect(node: &SyntaxNode, regions: &mut Vec<Region>) {
         .filter(|child| child.kind == "outerAttribute" || child.kind == "innerAttribute")
         .map(text)
         .collect();
-    if !attributes.is_empty() {
-        regions.push(region(&node.span, &attributes));
+    if !attributes.is_empty() || is_tests_module(node) {
+        let mut region = region(&node.span, &attributes);
+        region.test |= is_tests_module(node);
+        regions.push(region);
     }
     node.children.iter().for_each(|child| collect(child, regions));
+}
+
+/// An item that is a module named `tests`, such as one gated by `cfg(any(test, fuzzing))`.
+fn is_tests_module(node: &SyntaxNode) -> bool {
+    node.kind == "item"
+        && child(node, "visItem")
+            .and_then(|vis| child(vis, "module"))
+            .and_then(|module| child(module, "identifier"))
+            .is_some_and(|identifier| name(identifier) == "tests")
 }
 
 fn region(span: &Span, attributes: &[String]) -> Region {
@@ -186,6 +205,25 @@ mod tests {
         assert!(hides(&finding("ward:rust/unwrap-used", "src/testutil.rs")));
         assert!(!hides(&finding("ward:rust/unwrap-used", "src/real.rs")));
         assert!(!hides(&finding("ward:rust/too-many-lines", "src/testutil.rs")));
+    }
+
+    fn hidden(path: &str, rule: &str, source: &str) -> bool {
+        use ward_analysis_api::domain::port::LanguageFrontend;
+        let unit = SourceUnit::new(path, AnalysisLanguage::Rust, source).expect("unit");
+        let tree = ward_frontend::infrastructure::rust::RustFrontend.parse(&unit).tree;
+        RustSuppression.read(&unit, &tree).hides(rule, &tree.span)
+    }
+
+    #[test]
+    fn printing_is_the_job_of_a_build_script_an_example_a_binary_and_a_tests_module() {
+        let print = "ward:rust/print-stdout";
+        assert!(hidden("build.rs", print, "fn main() {}"));
+        assert!(hidden("crates/x/examples/run.rs", print, "fn main() {}"));
+        assert!(hidden("src/bin/tool.rs", print, "fn main() {}"));
+        assert!(!hidden("src/lib.rs", print, "fn f() {}"));
+        assert!(!hidden("build.rs", "ward:rust/unwrap-used", "fn main() {}"));
+        assert!(hidden("src/lib.rs", "ward:rust/wildcard-imports", "pub(crate) mod tests { use super::*; }"));
+        assert!(!hidden("src/lib.rs", "ward:rust/wildcard-imports", "pub(crate) mod other { use super::*; }"));
     }
 
     #[test]
