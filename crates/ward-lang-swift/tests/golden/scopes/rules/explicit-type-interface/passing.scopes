@@ -1,5 +1,6 @@
 module
   class Settings @1:8
+  constant ward1032_0 @22:5
   class @1:1
     variable retries @2:9
     constant label @3:9
@@ -43,3 +44,4 @@ references
   15:21 items read -> function parameter items @8:16
   16:13 print read -> unresolved
   16:19 item read -> block variable item @15:13
+  22:5 ward1032_0 write -> module constant ward1032_0 @22:5

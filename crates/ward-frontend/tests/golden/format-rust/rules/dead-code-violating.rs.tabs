@@ -1,0 +1,8 @@
+fn helper() -> u8 {
+	1
+}
+const LIMIT: u8 = 3;
+struct Unused;
+pub fn exported() -> u8 {
+	2
+}

@@ -2,6 +2,8 @@ module
   class MyClass @4:7
   class Outer @7:8
   class MyClass2 @12:7
+  constant ward1032_0 @16:5
+  constant ward1032Block @27:5
   class @1:1 open
     function Something @2:20
     function @2:3
@@ -18,3 +20,5 @@ module
 references
   5:19 myInt write -> class constant myInt @5:19
   13:24 myInt write -> class variable myInt @13:24
+  16:5 ward1032_0 write -> module constant ward1032_0 @16:5
+  27:5 ward1032Block write -> module constant ward1032Block @27:5
