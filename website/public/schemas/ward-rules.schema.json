@@ -70618,6 +70618,25 @@
         }
       }
     },
+    "ward:swift/array-trailing-comma": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/assign-only-property": {
       "type": "object",
       "additionalProperties": false,
@@ -71872,6 +71891,32 @@
         }
       }
     },
+    "ward:swift/environment-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:swift/executable-statement-count": {
       "type": "object",
       "additionalProperties": false,
@@ -72105,6 +72150,25 @@
         "max": {
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "ward:swift/file-name-no-space": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -72443,6 +72507,32 @@
         }
       }
     },
+    "ward:swift/header-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:swift/hex-literal-case": {
       "type": "object",
       "additionalProperties": false,
@@ -72748,6 +72838,25 @@
       }
     },
     "ward:swift/joined-default-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/jwt-without-verification": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -73078,6 +73187,25 @@
         }
       }
     },
+    "ward:swift/line-ending": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/line-length": {
       "type": "object",
       "additionalProperties": false,
@@ -73171,6 +73299,32 @@
         "pattern": {
           "type": "string",
           "description": "A regular expression."
+        }
+      }
+    },
+    "ward:swift/log-forging": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -73572,6 +73726,25 @@
       }
     },
     "ward:swift/nesting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:swift/newline-at-end-of-file": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -74890,6 +75063,32 @@
         }
       }
     },
+    "ward:swift/regex-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
+        }
+      }
+    },
     "ward:swift/regexp-singleline": {
       "type": "object",
       "additionalProperties": false,
@@ -75043,6 +75242,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:swift/server-side-request-forgery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -75863,6 +76088,25 @@
         }
       }
     },
+    "ward:swift/unsafe-public-function": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:swift/unsafe-reflection": {
       "type": "object",
       "additionalProperties": false,
@@ -75898,6 +76142,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:swift/untrusted-redirect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -76392,6 +76662,32 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "ward:swift/xpath-injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "min-confidence": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "possible"
+          ]
         }
       }
     },
@@ -90482,6 +90778,7 @@
               "swift.annotation-location",
               "swift.anonymous-argument-in-multiline-closure",
               "swift.array-init",
+              "swift.array-trailing-comma",
               "swift.assign-only-property",
               "swift.async-without-await",
               "swift.avoid-inline-conditionals",
@@ -90545,6 +90842,7 @@
               "swift.empty-string",
               "swift.empty-xctest-method",
               "swift.enum-case-associated-values-count",
+              "swift.environment-injection",
               "swift.executable-statement-count",
               "swift.explicit-acl",
               "swift.explicit-enum-raw-value",
@@ -90557,6 +90855,7 @@
               "swift.fallthrough",
               "swift.fatal-error-message",
               "swift.file-length",
+              "swift.file-name-no-space",
               "swift.final-test-case",
               "swift.first-where",
               "swift.flatmap-over-map-reduce",
@@ -90574,6 +90873,7 @@
               "swift.hard-coded-credential",
               "swift.hard-coded-password",
               "swift.hard-coded-secret",
+              "swift.header-injection",
               "swift.hex-literal-case",
               "swift.hidden-field",
               "swift.hostname-verification-disabled",
@@ -90591,6 +90891,7 @@
               "swift.is-disjoint",
               "swift.javadoc-method",
               "swift.joined-default-parameter",
+              "swift.jwt-without-verification",
               "swift.lambda-body-length",
               "swift.lambda-parameter-name",
               "swift.large-tuple",
@@ -90607,10 +90908,12 @@
               "swift.legacy-swiftui-aspect-ratio",
               "swift.legacy-uigraphics-function",
               "swift.let-var-whitespace",
+              "swift.line-ending",
               "swift.line-length",
               "swift.local-doc-comment",
               "swift.local-final-variable-name",
               "swift.local-variable-name",
+              "swift.log-forging",
               "swift.lower-acl-than-parent",
               "swift.magic-number",
               "swift.mark",
@@ -90631,6 +90934,7 @@
               "swift.nested-if-depth",
               "swift.nested-try-depth",
               "swift.nesting",
+              "swift.newline-at-end-of-file",
               "swift.nimble-operator",
               "swift.no-array-trailing-comma",
               "swift.no-code-in-file",
@@ -90698,6 +91002,7 @@
               "swift.redundant-string-enum-value",
               "swift.redundant-type-annotation",
               "swift.redundant-void-return",
+              "swift.regex-injection",
               "swift.regexp-singleline",
               "swift.required-deinit",
               "swift.return-count",
@@ -90706,6 +91011,7 @@
               "swift.script-injection",
               "swift.self-binding",
               "swift.self-in-property-initialization",
+              "swift.server-side-request-forgery",
               "swift.shell-option",
               "swift.shorthand-operator",
               "swift.shorthand-optional-binding",
@@ -90748,8 +91054,10 @@
               "swift.unneeded-throws-rethrows",
               "swift.unowned-variable-capture",
               "swift.unsafe-deserialization-settings",
+              "swift.unsafe-public-function",
               "swift.unsafe-reflection",
               "swift.untrusted-deserialization",
+              "swift.untrusted-redirect",
               "swift.untyped-error-in-catch",
               "swift.unused-closure-parameter",
               "swift.unused-control-flow-label",
@@ -90776,6 +91084,7 @@
               "swift.xct-specific-matcher",
               "swift.xctfail-message",
               "swift.xml-external-entities",
+              "swift.xpath-injection",
               "swift.yoda-condition",
               "typescript.abstract-class-name",
               "typescript.accessor-pairs",
@@ -94876,6 +95185,7 @@
               "swift.annotation-location",
               "swift.anonymous-argument-in-multiline-closure",
               "swift.array-init",
+              "swift.array-trailing-comma",
               "swift.assign-only-property",
               "swift.async-without-await",
               "swift.avoid-inline-conditionals",
@@ -94939,6 +95249,7 @@
               "swift.empty-string",
               "swift.empty-xctest-method",
               "swift.enum-case-associated-values-count",
+              "swift.environment-injection",
               "swift.executable-statement-count",
               "swift.explicit-acl",
               "swift.explicit-enum-raw-value",
@@ -94951,6 +95262,7 @@
               "swift.fallthrough",
               "swift.fatal-error-message",
               "swift.file-length",
+              "swift.file-name-no-space",
               "swift.final-test-case",
               "swift.first-where",
               "swift.flatmap-over-map-reduce",
@@ -94968,6 +95280,7 @@
               "swift.hard-coded-credential",
               "swift.hard-coded-password",
               "swift.hard-coded-secret",
+              "swift.header-injection",
               "swift.hex-literal-case",
               "swift.hidden-field",
               "swift.hostname-verification-disabled",
@@ -94985,6 +95298,7 @@
               "swift.is-disjoint",
               "swift.javadoc-method",
               "swift.joined-default-parameter",
+              "swift.jwt-without-verification",
               "swift.lambda-body-length",
               "swift.lambda-parameter-name",
               "swift.large-tuple",
@@ -95001,10 +95315,12 @@
               "swift.legacy-swiftui-aspect-ratio",
               "swift.legacy-uigraphics-function",
               "swift.let-var-whitespace",
+              "swift.line-ending",
               "swift.line-length",
               "swift.local-doc-comment",
               "swift.local-final-variable-name",
               "swift.local-variable-name",
+              "swift.log-forging",
               "swift.lower-acl-than-parent",
               "swift.magic-number",
               "swift.mark",
@@ -95025,6 +95341,7 @@
               "swift.nested-if-depth",
               "swift.nested-try-depth",
               "swift.nesting",
+              "swift.newline-at-end-of-file",
               "swift.nimble-operator",
               "swift.no-array-trailing-comma",
               "swift.no-code-in-file",
@@ -95092,6 +95409,7 @@
               "swift.redundant-string-enum-value",
               "swift.redundant-type-annotation",
               "swift.redundant-void-return",
+              "swift.regex-injection",
               "swift.regexp-singleline",
               "swift.required-deinit",
               "swift.return-count",
@@ -95100,6 +95418,7 @@
               "swift.script-injection",
               "swift.self-binding",
               "swift.self-in-property-initialization",
+              "swift.server-side-request-forgery",
               "swift.shell-option",
               "swift.shorthand-operator",
               "swift.shorthand-optional-binding",
@@ -95142,8 +95461,10 @@
               "swift.unneeded-throws-rethrows",
               "swift.unowned-variable-capture",
               "swift.unsafe-deserialization-settings",
+              "swift.unsafe-public-function",
               "swift.unsafe-reflection",
               "swift.untrusted-deserialization",
+              "swift.untrusted-redirect",
               "swift.untyped-error-in-catch",
               "swift.unused-closure-parameter",
               "swift.unused-control-flow-label",
@@ -95170,6 +95491,7 @@
               "swift.xct-specific-matcher",
               "swift.xctfail-message",
               "swift.xml-external-entities",
+              "swift.xpath-injection",
               "swift.yoda-condition",
               "typescript.abstract-class-name",
               "typescript.accessor-pairs",
@@ -106465,6 +106787,9 @@
             "array-init": {
               "$ref": "#/$defs/ward:swift~1array-init"
             },
+            "array-trailing-comma": {
+              "$ref": "#/$defs/ward:swift~1array-trailing-comma"
+            },
             "assign-only-property": {
               "$ref": "#/$defs/ward:swift~1assign-only-property"
             },
@@ -106654,6 +106979,9 @@
             "enum-case-associated-values-count": {
               "$ref": "#/$defs/ward:swift~1enum-case-associated-values-count"
             },
+            "environment-injection": {
+              "$ref": "#/$defs/ward:swift~1environment-injection"
+            },
             "executable-statement-count": {
               "$ref": "#/$defs/ward:swift~1executable-statement-count"
             },
@@ -106689,6 +107017,9 @@
             },
             "file-length": {
               "$ref": "#/$defs/ward:swift~1file-length"
+            },
+            "file-name-no-space": {
+              "$ref": "#/$defs/ward:swift~1file-name-no-space"
             },
             "final-test-case": {
               "$ref": "#/$defs/ward:swift~1final-test-case"
@@ -106741,6 +107072,9 @@
             "hard-coded-secret": {
               "$ref": "#/$defs/ward:swift~1hard-coded-secret"
             },
+            "header-injection": {
+              "$ref": "#/$defs/ward:swift~1header-injection"
+            },
             "hex-literal-case": {
               "$ref": "#/$defs/ward:swift~1hex-literal-case"
             },
@@ -106792,6 +107126,9 @@
             "joined-default-parameter": {
               "$ref": "#/$defs/ward:swift~1joined-default-parameter"
             },
+            "jwt-without-verification": {
+              "$ref": "#/$defs/ward:swift~1jwt-without-verification"
+            },
             "lambda-body-length": {
               "$ref": "#/$defs/ward:swift~1lambda-body-length"
             },
@@ -106840,6 +107177,9 @@
             "let-var-whitespace": {
               "$ref": "#/$defs/ward:swift~1let-var-whitespace"
             },
+            "line-ending": {
+              "$ref": "#/$defs/ward:swift~1line-ending"
+            },
             "line-length": {
               "$ref": "#/$defs/ward:swift~1line-length"
             },
@@ -106851,6 +107191,9 @@
             },
             "local-variable-name": {
               "$ref": "#/$defs/ward:swift~1local-variable-name"
+            },
+            "log-forging": {
+              "$ref": "#/$defs/ward:swift~1log-forging"
             },
             "lower-acl-than-parent": {
               "$ref": "#/$defs/ward:swift~1lower-acl-than-parent"
@@ -106911,6 +107254,9 @@
             },
             "nesting": {
               "$ref": "#/$defs/ward:swift~1nesting"
+            },
+            "newline-at-end-of-file": {
+              "$ref": "#/$defs/ward:swift~1newline-at-end-of-file"
             },
             "nimble-operator": {
               "$ref": "#/$defs/ward:swift~1nimble-operator"
@@ -107113,6 +107459,9 @@
             "redundant-void-return": {
               "$ref": "#/$defs/ward:swift~1redundant-void-return"
             },
+            "regex-injection": {
+              "$ref": "#/$defs/ward:swift~1regex-injection"
+            },
             "regexp-singleline": {
               "$ref": "#/$defs/ward:swift~1regexp-singleline"
             },
@@ -107136,6 +107485,9 @@
             },
             "self-in-property-initialization": {
               "$ref": "#/$defs/ward:swift~1self-in-property-initialization"
+            },
+            "server-side-request-forgery": {
+              "$ref": "#/$defs/ward:swift~1server-side-request-forgery"
             },
             "shell-option": {
               "$ref": "#/$defs/ward:swift~1shell-option"
@@ -107263,11 +107615,17 @@
             "unsafe-deserialization-settings": {
               "$ref": "#/$defs/ward:swift~1unsafe-deserialization-settings"
             },
+            "unsafe-public-function": {
+              "$ref": "#/$defs/ward:swift~1unsafe-public-function"
+            },
             "unsafe-reflection": {
               "$ref": "#/$defs/ward:swift~1unsafe-reflection"
             },
             "untrusted-deserialization": {
               "$ref": "#/$defs/ward:swift~1untrusted-deserialization"
+            },
+            "untrusted-redirect": {
+              "$ref": "#/$defs/ward:swift~1untrusted-redirect"
             },
             "untyped-error-in-catch": {
               "$ref": "#/$defs/ward:swift~1untyped-error-in-catch"
@@ -107346,6 +107704,9 @@
             },
             "xml-external-entities": {
               "$ref": "#/$defs/ward:swift~1xml-external-entities"
+            },
+            "xpath-injection": {
+              "$ref": "#/$defs/ward:swift~1xpath-injection"
             },
             "yoda-condition": {
               "$ref": "#/$defs/ward:swift~1yoda-condition"

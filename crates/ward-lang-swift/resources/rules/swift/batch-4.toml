@@ -1,0 +1,85 @@
+# Rules of epic #1092 (batch 4) that read the text of a whole file, its name or the closing bracket of an array literal.
+
+[[rules]]
+id = "ward:swift/array-trailing-comma"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = []
+body = '''
+check = "swift-array-trailing-comma"
+message = "put a trailing comma after the last element of an array literal that closes on its own line"
+'''
+
+[[rules]]
+id = "ward:swift/newline-at-end-of-file"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-newline-at-end-of-file"
+message = "end the file with a line break"
+'''
+
+[[rules]]
+id = "ward:swift/line-ending"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-line-ending"
+message = "end lines with a line feed, not a carriage return and a line feed"
+'''
+
+[[rules]]
+id = "ward:swift/file-name-no-space"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "swift-file-name-no-space"
+message = "the file name holds a space; use letters, digits and underscores"
+'''
+
+[[rules]]
+id = "ward:swift/unsafe-public-function"
+language = "swift"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["function_declaration"]
+shape = [
+  "(function_declaration (function_head .. (declaration_modifiers .. (declaration_modifier (access_level_modifier 'public'|'open')) ..) 'func') .. (function_body (code_block .. (^ #unsafeBitCast|withUnsafePointer|withUnsafeMutablePointer|withUnsafeBytes|withUnsafeMutableBytes|withMemoryRebound|assumingMemoryBound|bindMemory|unsafeDowncast|takeUnretainedValue|takeRetainedValue) ..)))",
+]
+message = "a public function uses unchecked memory, so its callers rely on checks the compiler does not make; keep that code in a private function and check the arguments first"
+'''
+
+[[rules]]
+id = "ward:swift/jwt-without-verification"
+language = "swift"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+certainty = "low"
+kinds = ["postfix_expression", "implicit_member_expression"]
+shape = [
+  "(postfix_expression (postfix_expression _ '.' #unverified) (function_call_argument_clause ..))",
+  "(postfix_expression _ '.' #unsecured)",
+  "(implicit_member_expression '.' #unsecured)",
+]
+message = "the token is read without checking its signature, so anyone can forge its claims; verify it with a key"
+'''

@@ -35,7 +35,7 @@ const ENGINE_ISSUES: [u32; 17] =
     [462, 466, 522, 523, 538, 681, 682, 683, UPSTREAM_UPGRADE_ISSUE, 1084, 1085, 1086, 1087, 1088, 1089, 1090, 1091];
 
 /// The bundled rules that belong to no preset, besides those of `presets/duplicates-dropped.txt`.
-const OPT_IN_ONLY: [&str; 38] = [
+const OPT_IN_ONLY: [&str; 39] = [
     // the formatter puts every annotation on its own line
     "ward:java/annotation-on-same-line",
     // declaring a variable near its use is the usual style, and PMD's quickstart omits it
@@ -45,6 +45,8 @@ const OPT_IN_ONLY: [&str; 38] = [
     "ward:java/interface-member-implied-modifier",
     // the formatter closes an array initializer on its own line, which array-trailing-comma wants
     "ward:java/no-array-trailing-comma",
+    // the opposite of no-array-trailing-comma, which the strict preset of Swift enables
+    "ward:swift/array-trailing-comma",
     // call-super-in-constructor demands the super() call this rule forbids (#701)
     "ward:java/avoid-no-argument-super-constructor-call",
     // an Android-only compatibility rule must not run on every JVM project (#686)

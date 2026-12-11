@@ -39,7 +39,7 @@ errorprone = ["NonOverridingEquals"]
 name = "declaration-order"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java member declaration order; Python class bodies have no declaration-order rule of this kind" }
+not-applicable = { swift = "the type-contents-order row covers the order of the members of a type", python = "Java member declaration order; Python class bodies have no declaration-order rule of this kind" }
 typescript-eslint = ["member-ordering"]
 checkstyle = ["DeclarationOrder"]
 
@@ -56,6 +56,7 @@ biome = ["useDefaultSwitchClauseLast"]
 [[rule]]
 name = "empty-statement"
 ids = { java = "ward:java/empty-statement" }
+not-applicable = { swift = "Swift has no empty statement; a semicolon that ends a line is the trailing-semicolon row" }
 pmd = ["UnnecessarySemicolon"]
 checkstyle = ["EmptyStatement"]
 pylint = ["unnecessary-semicolon"]
@@ -305,7 +306,7 @@ checkstyle = ["PatternVariableAssignment"]
 name = "require-this"
 category = "style"
 presets = ["strict"]
-not-applicable = { kotlin = "Kotlin code reads members without a this qualifier by convention, and the shadowing the qualifier guards against is reported by hidden-field and no-name-shadowing", python = "Java this. qualifier; Python uses self, which is a parameter" }
+not-applicable = { swift = "Swift does not ask for self before a member, and the compiler already requires it where it matters, in an escaping closure", kotlin = "Kotlin code reads members without a this qualifier by convention, and the shadowing the qualifier guards against is reported by hidden-field and no-name-shadowing", python = "Java this. qualifier; Python uses self, which is a parameter" }
 checkstyle = ["RequireThis"]
 swiftlint = ["explicit_self"]
 
@@ -451,7 +452,7 @@ vulture = ["V107"]
 name = "unused-private-field"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java private fields; Python has no private field modifier" }
+not-applicable = { swift = "the unused-declaration row reports private members that nothing reads, stored properties included", python = "Java private fields; Python has no private field modifier" }
 detekt = ["UnusedPrivateProperty"]
 pmd = ["UnusedPrivateField"]
 checkstyle = ["UnusedPrivateField"]

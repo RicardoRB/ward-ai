@@ -6,3 +6,4 @@ ward:java/array-trailing-comma | ward:java/no-array-trailing-comma | one require
 ward:java/call-super-in-constructor | ward:java/avoid-no-argument-super-constructor-call | one requires an explicit super() call, the other forbids it
 ward:rust/separated-literal-suffix | ward:rust/unseparated-literal-suffix | one asks for an underscore before the type suffix, the other forbids it
 ward:rust/pub-with-shorthand | ward:rust/pub-without-shorthand | one asks for pub(crate), the other for pub(in crate)
+ward:swift/array-trailing-comma | ward:swift/no-array-trailing-comma | one requires the trailing comma, the other forbids it

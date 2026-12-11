@@ -55,7 +55,7 @@ fn the_committed_pairs_name_shipped_rules() {
 fn the_pairs_are_read_from_the_committed_file() {
     let committed = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../ward-analysis-engine/resources/rule-conflicts.txt")).expect("rule-conflicts.txt");
     assert_eq!(bundled_conflicts(), parse_conflicts(&committed).as_slice());
-    assert_eq!(bundled_conflicts().len(), 5);
+    assert_eq!(bundled_conflicts().len(), 6);
     assert_eq!(
         bundled_conflicts()[1],
         RuleConflict::new("ward:java/array-trailing-comma", "ward:java/no-array-trailing-comma", "one requires the trailing comma, the other forbids it")
