@@ -130,6 +130,12 @@ impl NameRef {
     pub fn name(&self) -> &str {
         &self.name
     }
+
+    /// Whether the name is declared: it resolves, or it is a dotted name (an enum member, a member
+    /// of a namespace) whose first part does.
+    pub fn is_declared(&self) -> bool {
+        self.sym().is_some() || self.name.split_once('.').is_some_and(|(head, _)| self.scope.as_ref().is_some_and(|scope| scope.find(head).is_some()))
+    }
 }
 
 impl PartialEq for NameRef {
