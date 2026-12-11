@@ -129,6 +129,30 @@ pub fn empty_block(text_allowed: bool) -> FindBoxed {
     })
 }
 
+/// The body of each declaration of kind `owner` (a method or a constructor) that holds no
+/// statement and no comment.
+pub fn uncommented_empty_body(owner: String) -> FindBoxed {
+    Box::new(move |root, _| {
+        visits(root, &|kind| kind == owner)
+            .into_iter()
+            .filter_map(|visit| declaration_block(visit.node))
+            .filter(|block| block.children.iter().all(|c| c.kind.starts_with('\'')))
+            .map(|block| Hit::at(block.span))
+            .collect()
+    })
+}
+
+fn declaration_block(declaration: &SyntaxNode) -> Option<&SyntaxNode> {
+    declaration
+        .children
+        .iter()
+        .find_map(|child| match child.kind.as_str() {
+            BLOCK => Some(child),
+            "methodBody" => child.children.iter().find(|c| c.kind == BLOCK),
+            _ => None,
+        })
+}
+
 fn first_comment(inner: &str) -> Option<&str> {
     let line = inner.find("//");
     let block = inner.find("/*");

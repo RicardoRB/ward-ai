@@ -843,6 +843,12 @@ fn block_checks() -> Vec<(String, CheckFactory)> {
             }),
         ),
         (
+            "uncommented-empty-body".to_owned(),
+            CheckFactory::new(|body: &RuleBody| {
+                built(body, blocks::uncommented_empty_body(body.required("owner")?))
+            }),
+        ),
+        (
             "empty-catch-block".to_owned(),
             CheckFactory::new(|body: &RuleBody| {
                 let find = blocks::empty_catch(

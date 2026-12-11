@@ -58,9 +58,9 @@ clone-method-return-type-must-match-class-name = "implemented"
 close-resource = "implemented"
 collapsible-if-statements = "implemented"
 collection-type-mismatch = "implemented"
-comment-content = { status = "planned", issue = "#313" }
+comment-content = "implemented"
 comment-default-access-modifier = { status = "planned", issue = "#313" }
-comment-size = { status = "planned", issue = "#313" }
+comment-size = "implemented"
 compare-objects-with-equals = "implemented"
 comparison-with-na-n = "implemented"
 confusing-argument-to-varargs-method = "implemented"
@@ -139,7 +139,7 @@ local-interface-session-naming-convention = "implemented"
 local-variable-declaration-should-be-at-start-of-block = "implemented"
 logic-inversion = "implemented"
 long-literal-ending-with-lowercase-l = "implemented"
-long-variable = { status = "planned", issue = "#313" }
+long-variable = "implemented"
 loose-coupling = "implemented"
 loose-package-coupling = "implemented"
 mdb-and-session-bean-naming-convention = "implemented"
@@ -179,8 +179,8 @@ replace-java-util-vector = "implemented"
 return-empty-collection-rather-than-null = "implemented"
 return-from-finally-block = "implemented"
 short-class-name = "implemented"
-short-method-name = { status = "planned", issue = "#313" }
-short-variable = { status = "planned", issue = "#313" }
+short-method-name = "implemented"
+short-variable = "implemented"
 signature-declare-throws-exception = "implemented"
 simple-date-format-needs-locale = "implemented"
 simplifiable-test-assertion = "implemented"
@@ -205,8 +205,8 @@ too-many-methods = "implemented"
 too-many-static-imports = "implemented"
 type-name-mismatch = "implemented"
 type-parameter-naming-conventions = "implemented"
-uncommented-empty-constructor = { status = "planned", issue = "#313" }
-uncommented-empty-method-body = { status = "planned", issue = "#313" }
+uncommented-empty-constructor = "implemented"
+uncommented-empty-method-body = "implemented"
 unconditional-if-statement = "implemented"
 unit-test-assertions-should-include-message = "implemented"
 unit-test-contains-too-many-asserts = "implemented"

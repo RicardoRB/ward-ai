@@ -129,6 +129,7 @@ pub mod string_buffer_capacity;
 pub mod static_imports;
 pub mod static_instantiation;
 pub mod structure;
+pub mod style_checks;
 pub mod support;
 pub mod sync_accessor;
 pub mod sync_model;
