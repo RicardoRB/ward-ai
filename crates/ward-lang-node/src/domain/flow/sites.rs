@@ -4,6 +4,7 @@
 
 use super::accesses::CAPTURERS;
 use super::content_types::content_types;
+use super::declarations::literal_of;
 use super::shapes::{
     argument_values, concat_receiver, is_chain, is_member, is_new, is_parenthesized_list,
     literal_text, operands, parenthesized_values, plain_site, spans, substitutions, template_of,
@@ -16,6 +17,14 @@ use std::collections::HashSet;
 use ward_analysis_api::domain::ir::{FlowSite, FlowSiteKind, Span, SyntaxNode};
 
 const TEST: &str = "<test>";
+/// The name of the site of an argument that is an object or array literal, which no markup is.
+const STRUCTURED: &str = "<structured>";
+
+/// Whether a call argument is an object or an array literal.
+fn is_structured(argument: &SyntaxNode) -> bool {
+    let inner = parts(argument);
+    inner.len() == 1 && literal_of(inner[0]).is_some()
+}
 
 /// The identity of a node of the tree, which the lowering skips once it lowered it apart.
 pub(super) fn identity(node: &SyntaxNode) -> usize {
@@ -162,6 +171,9 @@ impl<'a> SiteWalk<'a> {
         }
         for value in values {
             self.walk(value);
+            if is_structured(value) {
+                self.found.push(plain_site(FlowSiteKind::Literal, STRUCTURED, "", Vec::new(), value.span));
+            }
         }
         if member {
             let site = self.site_of(FlowSiteKind::Call, callee, &callee_parts, values);

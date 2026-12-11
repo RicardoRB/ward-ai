@@ -17,6 +17,7 @@ const JSON: &str = "json";
 const PLAIN: &str = "plain";
 const NOSNIFF: &str = "nosniff";
 const OTHER: &str = "other";
+const STRUCTURED: &str = "<structured>";
 
 /// The argument of a sink in `block`, with the spans inside it that cannot carry taint.
 pub(super) struct GuardedArgument<'a> {
@@ -43,6 +44,9 @@ impl<'a> GuardedArgument<'a> {
         span: Span,
         entry: &TaintEntry,
     ) -> Self {
+        if entry.safe_when_structured() && structured_json(graph, block, sink, span) {
+            return Self { block, span, clean: vec![span] };
+        }
         if entry.safe_in_text_response() && typed_text(graph, block, sink) {
             return Self { block, span, clean: vec![span] };
         }
@@ -172,6 +176,15 @@ fn other_calls(block: &BasicBlock, span: Span, text_calls: &[String]) -> Vec<Spa
         .filter(|site| !text_calls.contains(&site.name))
         .flat_map(|site| std::iter::once(site.span).chain(site.arguments.iter().copied()))
         .collect()
+}
+
+/// Whether the argument at `span` is an object or array literal that the response serialises as
+/// JSON: no other content type is set on the response in the function.
+fn structured_json(graph: &ControlFlowGraph, block: &BasicBlock, sink: &FlowSite, span: Span) -> bool {
+    block.sites.iter().any(|site| site.kind == FlowSiteKind::Literal && site.name == STRUCTURED && site.span == span)
+        && !graph.blocks().iter().flat_map(|other| other.sites.iter()).any(|site| {
+            site.kind == FlowSiteKind::ContentType && site.qualifier == sink.qualifier && (site.name == OTHER || site.name == PLAIN)
+        })
 }
 
 fn typed_text(graph: &ControlFlowGraph, block: &BasicBlock, sink: &FlowSite) -> bool {
