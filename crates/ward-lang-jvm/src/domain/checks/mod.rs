@@ -2,6 +2,7 @@
 pub mod accessors;
 pub mod always_throws;
 pub mod annotated_member;
+pub mod annotation_bugs;
 pub mod annotation_checks;
 pub mod annotation_structure;
 pub mod api_usage;
@@ -9,6 +10,7 @@ pub mod argument_entries;
 pub mod arrays;
 pub mod bean_checks;
 pub mod blocks;
+pub mod bug_shapes;
 pub mod bodies;
 pub mod branches;
 pub mod call_facts;
