@@ -50,7 +50,7 @@ enum Pattern {
 }
 
 /// A `$name` or `$"name` capture; the second form binds the value of a string literal without its
-/// quotes, so `$"a` repeated meets `a` and `"a"`.
+/// quotes, or of a template reference without its `$`, so `$"a` repeated meets `a`, `"a"` and `$a`.
 #[derive(Debug, Clone)]
 struct Capture {
     name: String,
@@ -356,13 +356,17 @@ fn within(shape: &Pattern, node: &SyntaxNode, captures: &mut Captures) -> bool {
             .any(|child| within(shape, child, captures))
 }
 
+/// A string literal without its quotes, or a template reference without its `$`; any other text as it is.
+fn plain(text: &str) -> String {
+    let unquoted = text.strip_prefix('"').and_then(|rest| rest.strip_suffix('"'));
+    unquoted.or_else(|| text.strip_prefix('$')).unwrap_or(text).to_owned()
+}
+
 fn bind(capture: Option<&Capture>, node: &SyntaxNode, captures: &mut Captures) -> bool {
     let Some(Capture { name, unquote }) = capture else { return true };
     let mut text = spaced_text(node);
-    if *unquote
-        && let Some(inner) = text.strip_prefix('"').and_then(|rest| rest.strip_suffix('"'))
-    {
-        text = inner.to_owned();
+    if *unquote {
+        text = plain(&text);
     }
     match captures.iter().find(|(bound, _)| bound == name) {
         Some((_, first)) => *first == text,
@@ -528,6 +532,8 @@ mod tests {
         assert!(holds("(case $\"x $\"x)", &pair(name("a"), text())));
         assert!(!holds("(case $\"x $\"x)", &pair(name("b"), text())));
         assert!(!holds("(case $x $x)", &pair(name("a"), text())));
+        let reference = node("expression", vec![token("LineStrRef", "$a")]);
+        assert!(holds("(case $\"x $\"x)", &pair(name("a"), reference)));
     }
 
     #[test]

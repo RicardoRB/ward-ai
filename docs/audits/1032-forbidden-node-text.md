@@ -7,19 +7,18 @@ Every rule below reads a regex over the text of a node (`text`, `parent-text`, `
 - JAVASCRIPT: 128
 - TYPESCRIPT: 146
 - java: 434
-- kotlin: 51
 - python: 230
-- total: 989
+- total: 938
 
 ## Replacement
 
 The `forbidden-node` check has structured syntax-tree conditions (`crates/ward-analysis-engine/src/domain/check/shape.rs`). A `shape` is a pattern over the tree, never over joined text:
 
 - `(kinds item ..)`: a node whose direct code children match the items in order (comments are not children). `..` is a gap of any number of children. `(| a b)` is an alternative, `(^ a)` matches the node or any descendant.
-- `kind` or `'token'` matches a node or token kind. `#a|b` matches an identifier-like leaf spelled `a` or `b`, so a string literal `"a"` never matches. `kind/regex/` applies a regex to one token leaf only (the value of an identifier, a number or a string literal), never to a whole node. `@chain` matches a name or a field chain. `$x` captures a token that a later `$x` must repeat; `$"x` binds a string literal without its quotes, so it meets both the name `a` and the string `"a"`. `_` is any node.
+- `kind` or `'token'` matches a node or token kind. `#a|b` matches an identifier-like leaf spelled `a` or `b`, so a string literal `"a"` never matches. `kind/regex/` applies a regex to one token leaf only (the value of an identifier, a number or a string literal), never to a whole node. `@chain` matches a name or a field chain. `$x` captures a token that a later `$x` must repeat; `$"x` binds a string literal without its quotes, or a template reference without its `$`, so `$"a` repeated meets the name `a`, the string `"a"` and the reference `$a`. `_` is any node.
 - Keys: `shape` (any of), `not-shape`, `not-parent-shape`, `not-previous-shape` (the sibling before the `previous-of` node), `every-ancestor-shape` and `every-ancestor-not-shape` (for the ancestors named by `every-ancestor-kinds`).
 
-Rust (80 rules), C# (9 rules) and Swift (96 rules) are converted: no allowlist line remains for them. Which condition replaces which regex family:
+Rust (80 rules), C# (9 rules), Swift (96 rules) and Kotlin (51 rules) are converted: no allowlist line remains for them. Which condition replaces which regex family:
 
 | regex family | replaced by |
 |---|---|
@@ -793,62 +792,6 @@ The full list: `git grep -c 'JavaRegex::new' -- 'crates/*/src/*' ':!*semgrep*'`.
 | ward:java/xml-external-entities | expression | `text=^.*\.setFeature\("http://xml\.org/sax/features/external-(?:general\|parameter)-entities",true\)$\|^.*\...` | pending #1032 conversion |
 | ward:java/xor-power | expression | `text=^(?:2\|10)\^\d+$` | pending #1032 conversion |
 | ward:java/zone-id-of-z | expression | `text=^ZoneId\.of\("Z"\)$` | pending #1032 conversion |
-
-### kotlin
-
-| rule | node kinds | text regexes | plan |
-|---|---|---|---|
-| ward:kotlin/array-primitive | type | `text=^Array<(Int\|Long\|Short\|Byte\|Char\|Double\|Float\|Boolean)>$` | pending #1032 conversion |
-| ward:kotlin/double-mutability-for-collection | propertyDeclaration | `text=^(?:(?:override\|open\|final\|public)\s*)*val\w*?\s*(:\s*(MutableList\|MutableMap\|MutableSet\|ArrayLi...` | pending #1032 conversion |
-| ward:kotlin/equals-always-returns-true-or-false | functionDeclaration | `text=funequals\s*\([^)]*\)\s*(:\s*Boolean\s*)?(\{\s*(return\s*)?(true\|false)\s*\}\|=\s*(true\|false)\s*$)` | pending #1032 conversion |
-| ward:kotlin/equals-null-call | postfixUnaryExpression | `text=^(?!return\|throw)[^={};]*?\.equals\s*\(\s*null\s*\)` | pending #1032 conversion |
-| ward:kotlin/exception-raised-in-unexpected-location | functionDeclaration | `text=^(?:@\w+(?:\([^)]*\))?)*[a-z]*fun(?:equals\|finalize\|hashCode\|toString)\([^)]*\)[^{=]*[{=][\s\S]*throw` | pending #1032 conversion |
-| ward:kotlin/explicit-garbage-collection-call | postfixUnaryExpression | `text=^(System\s*\.\s*gc\|Runtime\s*\.\s*getRuntime\s*\(\s*\)\s*\.\s*gc)\s*\(\s*\)$` | pending #1032 conversion |
-| ward:kotlin/explicit-it-lambda-parameter | functionLiteral | `text=^\{\s*(?:it\s*(?::[^->,]*)?\|(?:[^->,]+,\s*)+it\s*(?::[^->,]*)?(?:,[^->]*)?)->` | pending #1032 conversion |
-| ward:kotlin/for-each-on-range | postfixUnaryExpression | `text=^\([^()]*(\.\.\|until\|downTo)[^()]*\)\s*\.\s*forEach\b` | pending #1032 conversion |
-| ward:kotlin/forbidden-void | simpleUserType | `text=^Void$` | pending #1032 conversion |
-| ward:kotlin/function-only-returning-constant | functionDeclaration | `text=^(?:@\w+)*(?:(?:private\|internal\|public\|protected\|final\|inline\|external\|suspend)\s*)*fun\s*(?:<...` | pending #1032 conversion |
-| ward:kotlin/global-coroutine-usage | postfixUnaryExpression | `text=^GlobalScope\.` | pending #1032 conversion |
-| ward:kotlin/illegal-catch | catchBlock | `not-previous-text=^catch\s*\(\s*(\w+)\s*:\s*(?:[\w.]+\.)?CancellationException\s*\)\s*\{[\s\S]*\bthrow\s*\1...` | pending #1032 conversion |
-| ward:kotlin/illegal-token-text | LineStrText,CharacterLiteral | `text=[\t\x0B\f\x85\xA0  -     　]` | pending #1032 conversion |
-| ward:kotlin/inject-dispatcher | postfixUnaryExpression | `not-ancestor-text=^(?:(?:@[\w.]+(?:\([^)]*\))?\|\w+)\s+)*@(?:\w+\.)*Provides\b; text=^Dispatchers\s*\.\s*(I...` | pending #1032 conversion |
-| ward:kotlin/instance-of-check-for-exception | catchBlock | `text=^catch\s*\(\s*(\w+)\s*:[^)]*\)\s*\{[\s\S]*(?:(?<![A-Za-z0-9_.])\1!?is[A-Z]\|when\(\1\)\{[^}]*is[A-Z])` | pending #1032 conversion |
-| ward:kotlin/iterator-has-next-calls-next-method | functionDeclaration | `text=funhasNext\s*\(\s*\)\s*(:\s*Boolean\s*)?\{[^}]*next\s*\(` | pending #1032 conversion |
-| ward:kotlin/iterator-not-throwing-no-such-element-exception | functionDeclaration | `text=^[^{=]*?overridefunnext\s*\(\s*\)(?![\s\S]*(?:NoSuchElementException\|\.next\(\)))` | pending #1032 conversion |
-| ward:kotlin/labeled-expression | LabelDefinition,RETURN_AT,CONTINUE_AT,BREAK_AT | `text=^(?!(?:this\|super)@)` | pending #1032 conversion |
-| ward:kotlin/lateinit-usage | propertyDeclaration | `text=^(?:(?:private\|internal\|protected\|public\|override\|open)\s*)*lateinit` | pending #1032 conversion |
-| ward:kotlin/no-finalizer | functionDeclaration | `text=^[^{=]*?fun\s*finalize\s*\(\s*\)` | pending #1032 conversion |
-| ward:kotlin/not-implemented-declaration | postfixUnaryExpression | `text=^(TODO\(\|throw\s*NotImplementedError\b)` | pending #1032 conversion |
-| ward:kotlin/object-extends-throwable | objectDeclaration | `text=^object\w*:(?:[\w.]+\.)?(\w*Exception\|\w*Error\|Throwable)\(` | pending #1032 conversion |
-| ward:kotlin/object-literal-to-lambda | objectLiteral | `text=^object\s*:\s*(?:Runnable\|Callable\|Comparator\|ThreadFactory\|Supplier\|Consumer\|Predicate\|Functio...` | pending #1032 conversion |
-| ward:kotlin/optional-abstract-keyword | classDeclaration | `text=^(?:@\w+)*(?:(?:public\|private\|protected\|internal)\s*)?abstract\s*interface` | pending #1032 conversion |
-| ward:kotlin/print-stack-trace | postfixUnaryExpression | `text=^printStackTrace\s*\(\s*\)$` | pending #1032 conversion |
-| ward:kotlin/redundant-higher-order-map-usage | postfixUnaryExpression | `text=^(?!\w*(?:[Mm]ap\|entries))\w+\.map\{\s*(?:it\|(\w+)\s*->\s*\1)\s*\}$` | pending #1032 conversion |
-| ward:kotlin/return-from-finally | jumpExpression | `text=^return` | pending #1032 conversion |
-| ward:kotlin/safe-cast | ifExpression | `text=^if\s*\(\s*(\w+)\s*(?:is\s*[^)]+\)\s*\{?\s*\1\s*\}?\s*else\s*\{?\s*null\|!is\s*[^)]+\)\s*\{?\s*null\s*...` | pending #1032 conversion |
-| ward:kotlin/serial-version-uid-in-serializable-class | classDeclaration,objectDeclaration | `text=^(?![\s\S]*serialVersionUID)(?:@\w+(?:\([^)]*\))?\s*)*(?:(?:public\|private\|protected\|internal\|data...` | pending #1032 conversion |
-| ward:kotlin/sleep-instead-of-delay | functionDeclaration | `text=suspendfun[\s\S]*Thread\.sleep\(` | pending #1032 conversion |
-| ward:kotlin/suspend-fun-with-coroutine-scope-receiver | functionDeclaration | `text=suspendfun(?:<[^>]*>)?(?:[\w.]+\.)?CoroutineScope\.` | pending #1032 conversion |
-| ward:kotlin/suspend-fun-with-flow-return-type | type | `text=^(?:[\w.]+\.)?Flow<; parent-text=^[^{=]*suspendfun; not-previous-text=[^:]` | pending #1032 conversion |
-| ward:kotlin/swallowed-exception | catchBlock | `text=^catch\s*\(\s*(?!_\|ignore\|expected)(\w+)\s*:\s*(?!(?:InterruptedException\|MalformedURLException\|Nu...` | pending #1032 conversion |
-| ward:kotlin/throwing-exception-from-finally | jumpExpression | `text=^throw` | pending #1032 conversion |
-| ward:kotlin/throwing-exceptions-without-message-or-cause | postfixUnaryExpression | `text=^(?:throw\s*)?(?:ArrayIndexOutOfBoundsException\|Exception\|IllegalArgumentException\|IllegalMonitorSt...` | pending #1032 conversion |
-| ward:kotlin/throwing-new-instance-of-same-exception | catchBlock | `text=^catch\s*\(\s*(\w+)\s*:\s*(\w+)\s*\)\s*\{[\s\S]*throw\2\(\1\)` | pending #1032 conversion |
-| ward:kotlin/unnecessary-abstract-class | classDeclaration | `text=^(?:@\w+)*(?:(?:public\|private\|protected\|internal)\s*)?abstract\s*class\s*\w+\s*(?:\(\s*\))?\s*\{(?...` | pending #1032 conversion |
-| ward:kotlin/unnecessary-filter | postfixUnaryExpression | `text=\.filter\s*\{[^{}]*\}\s*\.(?:size\|count\s*\(\s*\)\|isEmpty\s*\(\s*\)\|isNotEmpty\s*\(\s*\))$` | pending #1032 conversion |
-| ward:kotlin/unnecessary-inheritance | classDeclaration,objectDeclaration | `text=^[^{]*[:,]\s*(?:Any\|Object)\(\)` | pending #1032 conversion |
-| ward:kotlin/unnecessary-temporary-instantiation | postfixUnaryExpression | `text=^(?:Integer\|Long\|Short\|Byte\|Double\|Float\|Boolean\|Character)\([^()]*\)\.toString\(\)$` | pending #1032 conversion |
-| ward:kotlin/use-any-or-none-instead-of-find | equalityComparison | `text=\.(?:find\|firstOrNull\|lastOrNull)\s*(?:\{[^{}]*\}\|\([^()]*\))?\s*[!=]=\s*null` | pending #1032 conversion |
-| ward:kotlin/use-array-literals-in-annotations | valueArgument | `text=^(?:\w+\s*=\s*)?\w*arrayOf\s*\(` | pending #1032 conversion |
-| ward:kotlin/use-check-not-null | postfixUnaryExpression | `text=\bcheck\s*\(\s*[\w.]+\s*!=\s*null\s*\)` | pending #1032 conversion |
-| ward:kotlin/use-check-or-error | jumpExpression | `text=^throw\s*IllegalStateException\s*\(\s*(?:"[^"]*"\s*)?\)$` | pending #1032 conversion |
-| ward:kotlin/use-is-null-or-empty | disjunction | `text=^(\w+)\s*==\s*null\s*\\|\\|\s*\1\s*\.\s*(?:isEmpty\s*\(\s*\)\|size\s*==\s*0\|length\s*==\s*0)$` | pending #1032 conversion |
-| ward:kotlin/use-or-empty | elvisExpression | `text=\?:\s*(?:(?:emptyList\|emptySet\|emptyMap\|emptySequence\|listOf\|setOf\|mapOf\|sequenceOf\|arrayOf)\s...` | pending #1032 conversion |
-| ward:kotlin/use-require | ifExpression | `text=^if\s*\((?:[^()]\|\([^()]*\))*+\)\s*(?:\{\s*)?throw\s*IllegalArgumentException\s*\(\s*(?:"[^"]*"\s*)?\...` | pending #1032 conversion |
-| ward:kotlin/use-require-not-null | postfixUnaryExpression | `text=\brequire\s*\(\s*[\w.]+\s*!=\s*null\s*\)` | pending #1032 conversion |
-| ward:kotlin/useless-call-on-not-null | postfixUnaryExpression | `text=^(?:(?:"[^"]*"\|(?:listOf\|emptyList\|setOf\|mapOf\|mutableListOf\|mutableSetOf\|mutableMapOf\|sequenc...` | pending #1032 conversion |
-| ward:kotlin/useless-postfix-expression | statement | `text=^(\w+)=\1(?:\+\+\|--)$` | pending #1032 conversion |
-| ward:kotlin/wrong-equals-type-parameter | functionDeclaration | `text=funequals\s*\(\s*\w+\s*:\s*(?!Any\??\))[\w.?<>]+\s*\)` | pending #1032 conversion |
 
 ### python
 
