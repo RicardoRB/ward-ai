@@ -211,3 +211,20 @@ shape = [
 ]
 message = "class reuses the name of a java.lang class"
 '''
+
+[[rules]]
+id = "ward:java/iil-elements-get-length-in-loop"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "performance"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' (methodCall #getElementsByTagName|getElementsByTagNameNS (arguments ..))) '.' (methodCall #getLength (arguments '(' ')')))",
+]
+inside = ["statement>'for'", "statement>'while'", "statement>'do'"]
+message = "the node list is searched again each time through the loop; keep it in a variable before the loop"
+'''

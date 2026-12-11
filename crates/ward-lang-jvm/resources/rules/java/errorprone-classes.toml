@@ -1,0 +1,117 @@
+# Java rules on the shape of a class: what an input stream or a throwable must override together,
+# how equals compares types, and library types that have a better form.
+
+[[rules]]
+id = "ward:java/input-stream-slow-multibyte-read"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "input-stream-slow-multibyte-read"
+message = "this stream overrides read() only, so every multi-byte read goes through it one byte at a time; also override read(byte[], int, int)"
+'''
+
+[[rules]]
+id = "ward:java/override-throwable-to-string"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "override-throwable-to-string"
+message = "to give a throwable its own message, override getMessage() rather than toString()"
+'''
+
+[[rules]]
+id = "ward:java/equals-unsafe-cast"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "equals-unsafe-cast"
+message = "equals casts its argument without checking its type first, so an object of another class throws ClassCastException; test with instanceof or getClass() before the cast"
+'''
+
+[[rules]]
+id = "ward:java/equals-get-class"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+ancestor-kinds = ["methodDeclaration"]
+ancestor-shape = [
+  "(methodDeclaration .. #equals (formalParameters ..) ..)",
+]
+shape = [
+  "(expression (| (expression (methodCall #getClass (arguments '(' ')'))) (expression _ '.' (methodCall #getClass (arguments '(' ')')))) '!='|'==' (| (expression (methodCall #getClass (arguments '(' ')'))) (expression _ '.' (methodCall #getClass (arguments '(' ')')))))",
+]
+message = "comparing getClass() in equals rejects subclasses; prefer instanceof unless subclasses must never equal their parent, and make the class final if so"
+'''
+
+[[rules]]
+id = "ward:java/primitive-atomic-reference"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classType"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util '.' #concurrent '.' #atomic '.' #AtomicReference) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util '.' #concurrent '.' #atomic) '.' '*' ';') ..)",
+]
+shape = [
+  "(classType (typeIdentifier #AtomicReference) (typeArguments '<' (typeArgument (typeType (classOrInterfaceType (classType (typeIdentifier #Integer|Long|Boolean))))) '>'))",
+]
+message = "compareAndSet on a boxed number compares references, not values; use AtomicInteger, AtomicLong or AtomicBoolean"
+'''
+
+[[rules]]
+id = "ward:java/try-with-resources-variable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["resource"]
+certainty = "low"
+shape = [
+  "(resource .. (variableDeclaratorId ..) '=' (expression (primary identifier)))",
+]
+message = "the resource copies a variable into a new one; when the variable is final or never reassigned, name it directly in the try header"
+'''
+
+[[rules]]
+id = "ward:java/lambda-functional-interface"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["classType"]
+ancestor-kinds = ["compilationunit"]
+ancestor-shape = [
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util '.' #function '.' #Function) ';') ..)",
+  "(compilationunit .. (importDeclaration 'import' (qualifiedName #java '.' #util '.' #function) '.' '*' ';') ..)",
+]
+shape = [
+  "(classType (typeIdentifier #Function) (typeArguments '<' (typeArgument (typeType (classOrInterfaceType (classType (typeIdentifier #Integer|Long|Double))))) ',' (typeArgument (typeType (classOrInterfaceType (classType (typeIdentifier #Integer|Long|Double))))) '>'))",
+]
+message = "both type arguments are boxed numbers; use a primitive functional interface such as IntUnaryOperator or IntToLongFunction to avoid boxing"
+'''

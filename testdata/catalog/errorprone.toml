@@ -1301,12 +1301,6 @@ category = "correctness"
 errorprone = ["Interruption"]
 
 [[rule]]
-name = "invalid-block-tag"
-presets = ["strict"]
-category = "correctness"
-errorprone = ["InvalidBlockTag"]
-
-[[rule]]
 name = "invalid-inline-tag"
 errorprone = ["InvalidInlineTag"]
 
@@ -3014,7 +3008,7 @@ errorprone = ["UnnecessaryTypeArgument"]
 name = "unrecognised-javadoc-tag"
 presets = ["strict"]
 category = "correctness"
-errorprone = ["UnrecognisedJavadocTag"]
+errorprone = ["UnrecognisedJavadocTag", "InvalidBlockTag"]
 
 [[rule]]
 name = "unsafe-finalization"

@@ -1,0 +1,70 @@
+# Java rules on nullness annotations that sit where they mean nothing or are missing where the
+# file marks its nullness. A name taken from the file's imports needs no type fact.
+
+[[rules]]
+id = "ward:java/nullable-constructor"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "nullable-constructor"
+message = "a constructor always returns the new object; remove the nullable annotation"
+'''
+
+[[rules]]
+id = "ward:java/nullable-primitive-array"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "nullable-primitive-array"
+message = "a type-use nullable annotation before a primitive array marks the element type, which is never null; write int @Nullable [] to mark the array"
+'''
+
+[[rules]]
+id = "ward:java/return-missing-nullable"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "return-missing-nullable"
+message = "this method returns null but carries no nullable annotation, while the file marks nullness elsewhere"
+'''
+
+[[rules]]
+id = "ward:java/nullable-wildcard"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeArgument"]
+shape = [
+  "(typeArgument (annotation '@' (| #Nullable|NullableDecl|CheckForNull (qualifiedName .. '.' #Nullable|NullableDecl|CheckForNull)) ..) '?' ..)",
+]
+message = "tools read a nullness annotation on a wildcard differently; state the nullness in the bound or on the type argument instead"
+'''
+
+[[rules]]
+id = "ward:java/nullable-type-parameter"
+language = "java"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["typeParameter"]
+shape = [
+  "(typeParameter (annotation '@' (| #Nullable|NullableDecl|CheckForNull (qualifiedName .. '.' #Nullable|NullableDecl|CheckForNull)) ..) ..)",
+]
+message = "tools read a nullness annotation on a type parameter declaration differently; put the nullness in the bound, such as T extends @Nullable Object"
+'''

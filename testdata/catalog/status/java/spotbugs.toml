@@ -186,7 +186,7 @@ icast-int-cast-to-double-passed-to-ceil = "implemented"
 icast-int-cast-to-float-passed-to-round = "implemented"
 icast-integer-multiply-cast-to-long = "implemented"
 icast-questionable-unsigned-right-shift = "implemented"
-iil-elements-get-length-in-loop = { status = "planned", issue = "#316" }
+iil-elements-get-length-in-loop = "implemented"
 iil-pattern-compile-in-loop = "implemented"
 iil-pattern-compile-in-loop-indirect = { status = "planned", issue = "#316" }
 iil-prepare-statement-in-loop = "implemented"
@@ -271,10 +271,6 @@ nm-wrong-package = "implemented"
 nm-wrong-package-intentional = "implemented"
 nn-naked-notify = "implemented"
 no-notify-not-notifyall = "implemented"
-noise-field-reference = { status = "planned", issue = "#316" }
-noise-method-call = { status = "planned", issue = "#316" }
-noise-null-dereference = { status = "planned", issue = "#316" }
-noise-operation = { status = "planned", issue = "#316" }
 np-always-null = "implemented"
 np-always-null-exception = "implemented"
 np-argument-might-be-null = "implemented"
@@ -412,7 +408,6 @@ sing-singleton-implements-cloneable = "implemented"
 sing-singleton-implements-serializable = "implemented"
 sing-singleton-indirectly-implements-cloneable = "implemented"
 sio-superfluous-instanceof = "implemented"
-skipped-class-too-big = { status = "planned", issue = "#316" }
 sp-spin-on-field = "implemented"
 sql-bad-prepared-statement-access = "implemented"
 sql-bad-resultset-access = "implemented"
@@ -428,10 +423,6 @@ sti-interrupted-on-currentthread = "implemented"
 sti-interrupted-on-unknownthread = "implemented"
 sw-swing-methods-invoked-in-swing-thread = "implemented"
 swl-sleep-with-lock-held = "implemented"
-testing = { status = "planned", issue = "#316" }
-testing1 = { status = "planned", issue = "#316" }
-testing2 = { status = "planned", issue = "#316" }
-testing3 = { status = "planned", issue = "#316" }
 throws-method-throws-clause-basic-exception = "implemented"
 throws-method-throws-clause-throwable = "implemented"
 throws-method-throws-runtimeexception = "implemented"
@@ -457,7 +448,6 @@ ul-unreleased-lock = "implemented"
 ul-unreleased-lock-exception-path = "implemented"
 um-unnecessary-math = "implemented"
 umac-uncallable-method-of-anonymous-class = "implemented"
-unknown = { status = "planned", issue = "#316" }
 uns-unsafe-call = { status = "planned", issue = "#932" }
 upm-uncalled-private-method = "implemented"
 ur-uninit-read = "implemented"
@@ -481,7 +471,6 @@ va-format-string-uses-newline = "implemented"
 va-primitive-array-passed-to-object-vararg = "implemented"
 vo-volatile-increment = "implemented"
 vo-volatile-reference-to-array = "implemented"
-vr-unresolvable-reference = { status = "planned", issue = "#314" }
 vsc-vulnerable-security-check-methods = "implemented"
 wa-await-not-in-loop = "implemented"
 wa-not-in-loop = "implemented"
