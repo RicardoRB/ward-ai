@@ -216,6 +216,7 @@ checkstyle = ["SingleLineJavadoc"]
 name = "summary-javadoc"
 not-applicable = { python = "Javadoc; Python docstrings are covered by missing-trailing-period and undocumented-param" }
 checkstyle = ["SummaryJavadoc"]
+errorprone = ["MissingSummary"]
 
 [[rule]]
 name = "write-tag"

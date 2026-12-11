@@ -335,7 +335,6 @@ missing-default = "implemented"
 missing-fail = { status = "planned", issue = "#319" }
 missing-implements-comparable = "implemented"
 missing-runtime-retention = "implemented"
-missing-summary = { status = "planned", issue = "#319" }
 missing-super-call = "implemented"
 missing-test-call = "implemented"
 misused-day-of-year = "implemented"
