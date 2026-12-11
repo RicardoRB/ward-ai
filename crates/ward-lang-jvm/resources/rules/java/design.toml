@@ -247,8 +247,13 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["classBodyDeclaration"]
+# The call passes exactly the parameters, in order (up to four).
 shape = [
-  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration _ $n (formalParameters ..) (methodBody (block '{' (| (statement (expression 'super' '.' (methodCall $n _)) ';') (statement 'return' (expression 'super' '.' (methodCall $n _)) ';')) '}')))))",
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration _ $n (formalParameters '(' ')') (methodBody (block '{' (| (statement (expression 'super' '.' (methodCall $n (arguments '(' ')'))) ';') (statement 'return' (expression 'super' '.' (methodCall $n (arguments '(' ')'))) ';')) '}')))))",
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration _ $n (formalParameters '(' (formalParameter .. (variableDeclaratorId $a)) ')') (methodBody (block '{' (| (statement (expression 'super' '.' (methodCall $n (arguments '(' (expressionList $a) ')'))) ';') (statement 'return' (expression 'super' '.' (methodCall $n (arguments '(' (expressionList $a) ')'))) ';')) '}')))))",
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration _ $n (formalParameters '(' (formalParameter .. (variableDeclaratorId $a)) ',' (formalParameterList (formalParameter .. (variableDeclaratorId $b))) ')') (methodBody (block '{' (| (statement (expression 'super' '.' (methodCall $n (arguments '(' (expressionList $a ',' $b) ')'))) ';') (statement 'return' (expression 'super' '.' (methodCall $n (arguments '(' (expressionList $a ',' $b) ')'))) ';')) '}')))))",
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration _ $n (formalParameters '(' (formalParameter .. (variableDeclaratorId $a)) ',' (formalParameterList (formalParameter .. (variableDeclaratorId $b)) ',' (formalParameter .. (variableDeclaratorId $c))) ')') (methodBody (block '{' (| (statement (expression 'super' '.' (methodCall $n (arguments '(' (expressionList $a ',' $b ',' $c) ')'))) ';') (statement 'return' (expression 'super' '.' (methodCall $n (arguments '(' (expressionList $a ',' $b ',' $c) ')'))) ';')) '}')))))",
+  "(classBodyDeclaration .. (memberDeclaration (methodDeclaration _ $n (formalParameters '(' (formalParameter .. (variableDeclaratorId $a)) ',' (formalParameterList (formalParameter .. (variableDeclaratorId $b)) ',' (formalParameter .. (variableDeclaratorId $c)) ',' (formalParameter .. (variableDeclaratorId $d))) ')') (methodBody (block '{' (| (statement (expression 'super' '.' (methodCall $n (arguments '(' (expressionList $a ',' $b ',' $c ',' $d) ')'))) ';') (statement 'return' (expression 'super' '.' (methodCall $n (arguments '(' (expressionList $a ',' $b ',' $c ',' $d) ')'))) ';')) '}')))))",
 ]
 not-shape = [
   "(classBodyDeclaration .. (memberDeclaration (methodDeclaration .. (formalParameters (^ annotation)) ..)))",

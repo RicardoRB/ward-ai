@@ -35,3 +35,8 @@ spring-petclinic | ward format --check |  50 |   4,297 | 45 files need formattin
 # Before #564 the run did not finish cleanly: one valid file (a fuzz regression test with a string literal of several
 # thousand characters) ended 25 data-flow and taint rules with a StackOverflowError, and ward format refused one
 # PetClinic file as "formatting is not stable".
+
+# Round 2 (#1033): jsoup 1.24.1 (216 files) and spring-petclinic-microservices 4.2.0 (68 files) added; 8,750 files in all.
+# Measured 2026-12-11 with cargo test --release in the test process (rule engine alone, no cache, not the native binary), other
+# sessions building at the same time (1-minute load average above 20), so the time is an upper bound: 197 s for the run over the
+# eight projects, 270 to 390 s for the whole test under heavier load. Files without analysis: 0 of 8,750.

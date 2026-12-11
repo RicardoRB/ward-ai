@@ -86,7 +86,16 @@ fn is_instance_member(up: &[&SyntaxNode]) -> bool {
         && up[size - 1].kind == "memberDeclaration"
         && up[size - 2].kind == MEMBER
         && up[size - BODY_OFFSET].kind == CLASS_BODY
-        && !holder_modifiers(up[size - 2]).iter().any(|m| m == "static")
+        && !holder_modifiers(up[size - 2])
+            .iter()
+            .any(|m| m == "static" || is_nested_annotation(m))
+}
+
+/// JUnit's `@Nested` needs the class to stay an inner class, so it cannot be made static.
+fn is_nested_annotation(modifier: &str) -> bool {
+    modifier
+        .strip_prefix('@')
+        .is_some_and(|name| name == "Nested" || name.ends_with(".Nested"))
 }
 
 fn uses_outer(outer: &SyntaxNode, inner: &SyntaxNode) -> bool {

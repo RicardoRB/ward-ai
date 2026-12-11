@@ -10,7 +10,8 @@ const TEXT: &str = "text";
 const ASSIGN: &str = "=";
 const ASSIGNMENT_PARTS: usize = 3;
 const BACKTICK: char = '`';
-const TYPE_ALIAS: &str = "^[A-Za-z_][\\w.]*\\[.*\\]$|^[A-Za-z_][\\w.]*(?:\\[.*\\])?(?:\\|[A-Za-z_][\\w.]*(?:\\[.*\\])?)+$|^(?:typing\\.)?(?:TypeVar|NewType|TypeAlias)\\(";
+// A type alias, or a call that builds a type: a type variable or a class made by a factory.
+const TYPE_ALIAS: &str = "^[A-Za-z_][\\w.]*\\[.*\\]$|^[A-Za-z_][\\w.]*(?:\\[.*\\])?(?:\\|[A-Za-z_][\\w.]*(?:\\[.*\\])?)+$|^(?:\\w+\\.)*(?:TypeVar|NewType|TypeAlias|ParamSpec|TypeVarTuple|namedtuple|NamedTuple|TypedDict|make_dataclass|new_class|type)\\(";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Measurement {

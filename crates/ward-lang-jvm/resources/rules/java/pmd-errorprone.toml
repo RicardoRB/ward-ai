@@ -799,7 +799,7 @@ body = '''
 check = "forbidden-node"
 kinds = ["literal"]
 shape = [
-  "(literal STRING_LITERAL|CHAR_LITERAL|TEXT_BLOCK/\\\\[4-7][0-7][0-9]/)",
+  "(literal STRING_LITERAL|CHAR_LITERAL|TEXT_BLOCK/(?<!\\\\)(?:\\\\\\\\)*\\\\[4-7][0-7][0-9]/)",
 ]
 message = "octal escape followed by a digit is read as a shorter escape plus that digit"
 '''
@@ -821,6 +821,7 @@ not-shape = [
   "(^ (annotation '@' (qualifiedName .. IDENTIFIER/^(?:Test|ArchTest|ParameterizedTest|RepeatedTest|TestFactory|Nested)$/) ..))",
   "(^ (methodDeclaration 'void' IDENTIFIER/^test\\w*$/ ..))",
   "(classDeclaration .. 'extends' (typeType (^ IDENTIFIER/(?:Test|Tests|TestCase)$/)) ..)",
+  "(^ (classBodyDeclaration .. (modifier (classOrInterfaceModifier (annotation '@' (qualifiedName .. IDENTIFIER/Test$/) ..))) ..))",
 ]
 not-parent-shape = ["(typeDeclaration .. (classOrInterfaceModifier 'abstract') ..)"]
 message = "class named as a test has no test methods"

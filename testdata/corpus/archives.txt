@@ -26,3 +26,5 @@ typescript hono 72d7106eaa2d6787c97547adcb0f93a4243f0e79c8e55bee2ff5a5227289fe84
 typescript zod 61ab877cbc2a76a568011a13847e2c0a81b029d54c84bcbbc8c1c4ad58181752 https://github.com/colinhacks/zod/archive/refs/tags/v4.6.7.tar.gz
 javascript express 5b74d20225ac23c72f8ccf625950b86e94f339ebea5814fc9832da6767a2f58f https://github.com/expressjs/express/archive/refs/tags/v5.3.0.tar.gz
 javascript fastify 08b47512fe93ce19e3530e129abd35f65f027426689a1f7e5edca1e27c97efb2 https://github.com/fastify/fastify/archive/refs/tags/v5.12.8.tar.gz
+java jsoup a65e10cf0392bab6d90f2c8218b6eeebadcc472d09290a4a08e215de1535c1b5 https://github.com/jhy/jsoup/archive/refs/tags/jsoup-1.24.1.tar.gz
+java spring-petclinic-microservices a9b52f9f587dcb8aff8bd475b7c8545daaff2c6a62cb4fbacc8c47f3cc6b2cde https://github.com/spring-petclinic/spring-petclinic-microservices/archive/refs/tags/v4.2.0.tar.gz

@@ -198,8 +198,9 @@ fn positions(
         .chain(project.iter())
         .chain(duplicates.iter())
         .filter(|f| f.rule_id() == rule.id())
-        // a `low` finding is checked by the unknown-type contract, not here (#1030)
-        .filter(|f| f.certainty() == ward_analysis_api::domain::ir::Certainty::High)
+        // a `low` finding of a rule that reads types is checked by the unknown-type contract, not here (#1030);
+        // a rule that declares `certainty = "low"` itself reports it here
+        .filter(|f| rule.capability() != RuleCapability::Types || f.certainty() == ward_analysis_api::domain::ir::Certainty::High)
         .map(|f| format!("{}:{}", f.line().unwrap_or(0), f.column().unwrap_or(0)))
         .collect())
 }

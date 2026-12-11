@@ -355,6 +355,10 @@ parent = ["blockStatement"]
 shape = [
   "(statement (block ..))",
 ]
+not-shape = [
+  "(statement (block .. (blockStatement (localVariableDeclaration ..) ..) ..))",
+  "(statement (block .. (blockStatement (localTypeDeclaration ..) ..) ..))",
+]
 message = "this block only groups statements; remove its braces"
 '''
 
@@ -455,5 +459,6 @@ body = '''
 check = "required-node"
 kinds = ["compilationunit", "compactCompilationUnit"]
 child = ["packageDeclaration"]
+exempt-child = ["modularCompulationUnit"]
 message = "the class is in the default package; declare a package"
 '''

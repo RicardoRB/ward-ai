@@ -221,10 +221,20 @@ impl Condition {
             && (self.ancestor_shapes.is_empty()
                 || ancestor.is_some_and(|a| any(&self.ancestor_shapes, a)))
             && ancestor.is_none_or(|a| !any(&self.not_ancestor_shapes, a))
-            && visit
-                .ancestors
-                .first()
-                .is_none_or(|root| !any(&self.not_root_shapes, root))
+            && self.root_shape_ok(visit)
+    }
+
+    /// No `not-root-shape` fits the file; a `$name` of the shape that matched the node keeps its value.
+    fn root_shape_ok(&self, visit: &Visit<'_>) -> bool {
+        let Some(root) = visit.ancestors.first().filter(|_| !self.not_root_shapes.is_empty()) else {
+            return true;
+        };
+        let bound = self
+            .shapes
+            .iter()
+            .find_map(|shape| shape.bindings(visit.node))
+            .unwrap_or_default();
+        !self.not_root_shapes.iter().any(|shape| shape.matches_with(root, &bound))
     }
 
     fn surrounding_text_ok(&self, visit: &Visit<'_>) -> bool {

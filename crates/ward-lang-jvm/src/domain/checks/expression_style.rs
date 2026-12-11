@@ -153,6 +153,8 @@ pub fn string_concat_to_text_block() -> FindBoxed {
     Box::new(|root, _| {
         let chains: Vec<&SyntaxNode> = visits(root, &|k| k == "expression")
             .into_iter()
+            // the head of a longer `+` chain is not a literal-only chain: the rest decides
+            .filter(|v| !v.parent().is_some_and(|p| binary(p).is_some_and(|(_, op, _)| op.kind == "'+'")))
             .map(|v| v.node)
             .filter(|e| {
                 let mut parts = Vec::new();

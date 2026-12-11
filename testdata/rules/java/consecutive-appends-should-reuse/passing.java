@@ -14,3 +14,13 @@ final class StyleCalls {
     style.append(first, "b", shared, Boolean.TRUE);
   }
 }
+
+class Page {
+  void fill(Panel panel, java.util.List<String> rows) {
+    Panel box = new Panel();
+    box.append("<p>one</p>");
+    box.append("<p>two</p>");
+    panel.append("<b>");
+    panel.append("</b>");
+  }
+}
