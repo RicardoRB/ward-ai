@@ -3,6 +3,6 @@
 annotated-declaration-visibility = { status = "planned", issue = "#294" }
 class-member-implied-modifier = "not-applicable"
 interface-member-implied-modifier = "not-applicable"
-modifier-order = { status = "planned", issue = "#294" }
+modifier-order = "implemented"
 redundant-modifier = { status = "planned", issue = "#294" }
 redundant-modifier-compact-source = "not-applicable"

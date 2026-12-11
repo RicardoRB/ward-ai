@@ -22,7 +22,7 @@ checkstyle = ["MissingDeprecated"]
 
 [[rule]]
 name = "missing-override"
-not-applicable = { python = "Java @Override annotation; Python has no override keyword" }
+not-applicable = { kotlin = "Kotlin requires the override keyword and rejects an override without it at compile time", python = "Java @Override annotation; Python has no override keyword" }
 pmd = ["MissingOverride"]
 checkstyle = ["MissingOverride"]
 errorprone = ["MissingOverride"]

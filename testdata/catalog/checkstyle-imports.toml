@@ -20,7 +20,7 @@ pylint = ["wildcard-import"]
 
 [[rule]]
 name = "avoid-static-import"
-not-applicable = { python = "Python has no static import" }
+not-applicable = { kotlin = "Kotlin has no static import; importing a member of an object is an ordinary import", python = "Python has no static import" }
 ids = { java = "ward:java/static-import" }
 checkstyle = ["AvoidStaticImport"]
 

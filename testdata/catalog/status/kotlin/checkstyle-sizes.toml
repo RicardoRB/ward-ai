@@ -1,9 +1,9 @@
 # Status of the checkstyle-sizes rows in kotlin: "implemented", "not-applicable" (the reason is in the row) or { status = "planned", issue = "#N" }. Keep the rows sorted by name.
 
 anon-inner-length = "not-applicable"
-executable-statement-count = { status = "planned", issue = "#294" }
+executable-statement-count = "implemented"
 file-length = "implemented"
-lambda-body-length = { status = "planned", issue = "#294" }
+lambda-body-length = "implemented"
 line-length = "implemented"
 method-count = { status = "planned", issue = "#294" }
 method-length = "implemented"
