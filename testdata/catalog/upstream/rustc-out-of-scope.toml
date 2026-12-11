@@ -209,3 +209,117 @@ rules = [
   "unsafe-attr-outside-unsafe",
   "unsafe-op-in-unsafe-fn",
 ]
+
+[[group]]
+reason = "a migration lint of edition 2015 paths; Ward analyses edition 2018 and later code, where every path already starts with crate, self, super or a crate name"
+rules = [
+  "absolute-paths-not-starting-with-crate",
+]
+
+[[group]]
+reason = "syntax of edition 2015 only (a trait method parameter without a name); it is a hard error in later editions, so there is no code of Ward's editions to report"
+rules = [
+  "anonymous-parameters",
+]
+
+[[group]]
+reason = "the ... range pattern is a hard error since edition 2021, so there is no code of Ward's editions to report"
+rules = [
+  "ellipsis-inclusive-range-patterns",
+]
+
+[[group]]
+reason = "it needs the definition of each named type to know that it has a hidden lifetime parameter, which takes the compiler's name resolution"
+rules = [
+  "elided-lifetimes-in-paths",
+]
+
+[[group]]
+reason = "it reads the nightly feature gates a crate enables and which of them the compiler used, a fact of the compiler's feature tracking"
+rules = [
+  "unused-features",
+]
+
+[[group]]
+reason = "it depends on the compiler's table of built-in attributes and on macro expansion, which the syntax tree does not hold"
+rules = [
+  "unused-attributes",
+]
+
+[[group]]
+reason = "it needs the borrow checker to know whether a method call or a reborrow mutates the variable, which takes types"
+rules = [
+  "unused-mut",
+]
+
+[[group]]
+reason = "it needs to know which calls and operations are unsafe, which takes the resolved signatures of the callees"
+rules = [
+  "unused-unsafe",
+]
+
+[[group]]
+reason = "it needs the type of the bound expression to know that it is the unit type"
+rules = [
+  "unit-bindings",
+]
+
+[[group]]
+reason = "it needs the effective visibility of each item over the module tree and its re-exports of the whole crate"
+rules = [
+  "unreachable-pub",
+]
+
+[[group]]
+reason = "it needs name resolution to know that the shorter name resolves to the same item"
+rules = [
+  "unused-qualifications",
+]
+
+[[group]]
+reason = "it needs name resolution to know that another import or the prelude already brings the same item in"
+rules = [
+  "redundant-imports",
+]
+
+[[group]]
+reason = "it needs the crate graph and the resolution of every path of the crate"
+rules = [
+  "unused-extern-crates",
+]
+
+[[group]]
+reason = "it needs the macro expansion of the whole crate to know whether a macro is invoked"
+rules = [
+  "unused-macros",
+]
+
+[[group]]
+reason = "it needs the macro expansion of the whole crate to know which rule of a macro is chosen"
+rules = [
+  "unused-macro-rules",
+]
+
+[[group]]
+reason = "it needs name resolution and autoref adjustments to know that a reference is taken to a static mut"
+rules = [
+  "static-mut-refs",
+]
+
+[[group]]
+reason = "it needs the Unicode confusables data of UTS 39, which Ward does not ship"
+rules = [
+  "confusable-idents",
+]
+
+[[group]]
+reason = "it needs the Unicode script and confusables data of UTS 39, which Ward does not ship"
+rules = [
+  "mixed-script-confusables",
+]
+
+[[group]]
+reason = "it needs the Unicode identifier recommendation tables of UTS 39, which Ward does not ship"
+rules = [
+  "uncommon-codepoints",
+]

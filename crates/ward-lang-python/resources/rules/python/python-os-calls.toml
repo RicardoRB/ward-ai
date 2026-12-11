@@ -1,0 +1,530 @@
+# Python rules over calls that the imports of the file resolve: os and glob calls with a pathlib form, process calls, and calls whose missing argument hides a bug.
+
+[[rules]]
+id = "ward:python/os-getcwd"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.getcwd"]
+message = "os.getcwd() returns a string; use pathlib.Path.cwd()"
+'''
+
+[[rules]]
+id = "ward:python/os-listdir"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.listdir"]
+message = "os.listdir() returns names; use pathlib.Path.iterdir()"
+'''
+
+[[rules]]
+id = "ward:python/os-makedirs"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.makedirs"]
+message = "os.makedirs() of a path; use pathlib.Path.mkdir(parents=True)"
+'''
+
+[[rules]]
+id = "ward:python/os-mkdir"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.mkdir"]
+message = "os.mkdir() of a path; use pathlib.Path.mkdir()"
+'''
+
+[[rules]]
+id = "ward:python/os-chmod"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.chmod"]
+message = "os.chmod() of a path; use pathlib.Path.chmod()"
+'''
+
+[[rules]]
+id = "ward:python/os-path-abspath"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.abspath"]
+message = "os.path.abspath() of a path; use pathlib.Path.resolve()"
+'''
+
+[[rules]]
+id = "ward:python/os-path-basename"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.basename"]
+message = "os.path.basename() of a path; use pathlib.Path.name"
+'''
+
+[[rules]]
+id = "ward:python/os-path-dirname"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.dirname"]
+message = "os.path.dirname() of a path; use pathlib.Path.parent"
+'''
+
+[[rules]]
+id = "ward:python/os-path-exists"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.exists"]
+message = "os.path.exists() of a path; use pathlib.Path.exists()"
+'''
+
+[[rules]]
+id = "ward:python/os-path-expanduser"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.expanduser"]
+message = "os.path.expanduser() of a path; use pathlib.Path.expanduser()"
+'''
+
+[[rules]]
+id = "ward:python/os-path-getatime"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.getatime"]
+message = "os.path.getatime() of a path; use pathlib.Path.stat().st_atime"
+'''
+
+[[rules]]
+id = "ward:python/os-path-getctime"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.getctime"]
+message = "os.path.getctime() of a path; use pathlib.Path.stat().st_ctime"
+'''
+
+[[rules]]
+id = "ward:python/os-path-getmtime"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.getmtime"]
+message = "os.path.getmtime() of a path; use pathlib.Path.stat().st_mtime"
+'''
+
+[[rules]]
+id = "ward:python/os-path-getsize"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.getsize"]
+message = "os.path.getsize() of a path; use pathlib.Path.stat().st_size"
+'''
+
+[[rules]]
+id = "ward:python/os-path-isabs"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.isabs"]
+message = "os.path.isabs() of a path; use pathlib.Path.is_absolute()"
+'''
+
+[[rules]]
+id = "ward:python/os-path-isdir"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.isdir"]
+message = "os.path.isdir() of a path; use pathlib.Path.is_dir()"
+'''
+
+[[rules]]
+id = "ward:python/os-path-isfile"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.isfile"]
+message = "os.path.isfile() of a path; use pathlib.Path.is_file()"
+'''
+
+[[rules]]
+id = "ward:python/os-path-islink"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.islink"]
+message = "os.path.islink() of a path; use pathlib.Path.is_symlink()"
+'''
+
+[[rules]]
+id = "ward:python/os-path-join"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.join"]
+message = "os.path.join() of paths; use pathlib.Path with the / operator"
+'''
+
+[[rules]]
+id = "ward:python/os-path-samefile"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.samefile"]
+message = "os.path.samefile() of paths; use pathlib.Path.samefile()"
+'''
+
+[[rules]]
+id = "ward:python/os-path-splitext"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.splitext"]
+message = "os.path.splitext() of a path; use pathlib.Path.stem and suffix"
+'''
+
+[[rules]]
+id = "ward:python/os-readlink"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.readlink"]
+message = "os.readlink() of a path; use pathlib.Path.readlink()"
+'''
+
+[[rules]]
+id = "ward:python/os-remove"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.remove"]
+message = "os.remove() of a path; use pathlib.Path.unlink()"
+'''
+
+[[rules]]
+id = "ward:python/os-unlink"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.unlink"]
+message = "os.unlink() of a path; use pathlib.Path.unlink()"
+'''
+
+[[rules]]
+id = "ward:python/os-rename"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.rename"]
+message = "os.rename() of paths; use pathlib.Path.rename()"
+'''
+
+[[rules]]
+id = "ward:python/os-replace"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.replace"]
+message = "os.replace() of paths; use pathlib.Path.replace()"
+'''
+
+[[rules]]
+id = "ward:python/os-rmdir"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.rmdir"]
+message = "os.rmdir() of a path; use pathlib.Path.rmdir()"
+'''
+
+[[rules]]
+id = "ward:python/os-stat"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.stat"]
+message = "os.stat() of a path; use pathlib.Path.stat()"
+'''
+
+[[rules]]
+id = "ward:python/os-symlink"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.symlink"]
+message = "os.symlink() of paths; use pathlib.Path.symlink_to()"
+'''
+
+[[rules]]
+id = "ward:python/glob"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["glob.glob", "glob.iglob"]
+message = "glob.glob() of a pattern; use pathlib.Path.glob()"
+'''
+
+[[rules]]
+id = "ward:python/py-path"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["py.path.local"]
+message = "py.path.local() is the legacy path type; use pathlib.Path"
+'''
+
+[[rules]]
+id = "ward:python/os-path-commonprefix"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.path.commonprefix"]
+message = "os.path.commonprefix() compares character by character and can return a half path; use os.path.commonpath()"
+'''
+
+[[rules]]
+id = "ward:python/subprocess-run-without-check"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["subprocess.run"]
+positional-below = 100
+keyword = "check"
+message = "subprocess.run() without check= ignores a failing exit code; pass check=True or check=False"
+'''
+
+[[rules]]
+id = "ward:python/logging-warn"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["logging.warn"]
+message = "logging.warn() is deprecated and removed in Python 3.13; use logging.warning()"
+'''
+
+[[rules]]
+id = "ward:python/sys-exit-alias"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["exit", "quit"]
+message = "exit() and quit() come from the site module and may be missing; use sys.exit()"
+'''
+
+[[rules]]
+id = "ward:python/run-process-in-async-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["subprocess.run", "subprocess.call", "subprocess.check_call", "subprocess.check_output", "os.system"]
+in-async = true
+message = "running a process blocks the event loop; use asyncio.create_subprocess_exec()"
+'''
+
+[[rules]]
+id = "ward:python/create-subprocess-in-async-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["subprocess.Popen", "os.popen", "os.spawnl", "os.spawnle", "os.spawnlp", "os.spawnlpe", "os.spawnv", "os.spawnve", "os.spawnvp", "os.spawnvpe", "os.posix_spawn", "os.posix_spawnp"]
+in-async = true
+message = "starting a process synchronously blocks the event loop; use asyncio.create_subprocess_exec()"
+'''
+
+[[rules]]
+id = "ward:python/wait-for-process-in-async-function"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "concurrency"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["os.wait", "os.wait3", "os.wait4", "os.waitid", "os.waitpid"]
+in-async = true
+message = "waiting for a process blocks the event loop; await the asyncio subprocess instead"
+'''
+
+[[rules]]
+id = "ward:python/pytest-raises-without-exception"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["pytest.raises"]
+positional-below = 1
+keyword = "expected_exception"
+message = "pytest.raises() without an exception type catches nothing useful; name the exception"
+'''
+
+[[rules]]
+id = "ward:python/pytest-warns-without-warning"
+language = "python"
+capability = "SYNTAX"
+severity = "error"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "call-to"
+callees = ["pytest.warns"]
+positional-below = 1
+keyword = "expected_warning"
+message = "pytest.warns() without a warning type accepts any warning; name the warning"
+'''

@@ -30,6 +30,7 @@ pub const PYTHON_RULE_FILES: &[(&str, &str)] = &[
     ("rules/python/pylint-flow.toml", include_str!("../../resources/rules/python/pylint-flow.toml")),
     ("rules/python/pylint.toml", include_str!("../../resources/rules/python/pylint.toml")),
     ("rules/python/python-calls.toml", include_str!("../../resources/rules/python/python-calls.toml")),
+    ("rules/python/python-os-calls.toml", include_str!("../../resources/rules/python/python-os-calls.toml")),
     ("rules/python/python-statements.toml", include_str!("../../resources/rules/python/python-statements.toml")),
     ("rules/python/python-style.toml", include_str!("../../resources/rules/python/python-style.toml")),
     ("rules/python/refurb-calls.toml", include_str!("../../resources/rules/python/refurb-calls.toml")),

@@ -84,6 +84,12 @@ rules = [
 reason = "checks a type stub (.pyi) file, and Ward analyses .py sources only"
 rules = [
   "PYI002",
+  "PYI003",
+  "PYI004",
+  "PYI005",
+  "PYI006",
+  "PYI007",
+  "PYI008",
   "PYI009",
   "PYI010",
   "PYI011",
@@ -98,4 +104,5 @@ rules = [
   "PYI048",
   "PYI050",
   "PYI052",
+  "PYI066",
 ]

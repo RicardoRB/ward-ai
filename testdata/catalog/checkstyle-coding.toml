@@ -102,7 +102,7 @@ biome = ["noFallthroughSwitchClause"]
 name = "final-local-variable"
 category = "style"
 presets = ["strict"]
-not-applicable = { python = "Java final local variables; Python has no final modifier" }
+not-applicable = { python = "Java final local variables; Python has no final modifier", swift = "Swift declares a local constant with let, and the compiler warns about a var that is never mutated" }
 pmd = ["LocalVariableCouldBeFinal"]
 checkstyle = ["FinalLocalVariable"]
 
@@ -141,7 +141,7 @@ checkstyle = ["IllegalSymbol"]
 [[rule]]
 name = "illegal-throws"
 ids = { java = "ward:java/illegal-throws" }
-not-applicable = { python = "Java-only construct with no counterpart in this language" }
+not-applicable = { python = "Java-only construct with no counterpart in this language", swift = "a Swift function throws any Error value and names no exception class in its signature" }
 detekt = ["TooGenericExceptionThrown"]
 pmd = ["AvoidThrowingRawExceptionTypes"]
 checkstyle = ["IllegalThrows"]
@@ -205,7 +205,7 @@ eslint = ["default-case"]
 
 [[rule]]
 name = "modified-control-variable"
-not-applicable = { kotlin = "the control variable of a Kotlin for loop is read-only" }
+not-applicable = { kotlin = "the control variable of a Kotlin for loop is read-only", swift = "the control variable of a Swift for-in loop is a constant and the language has no C-style for loop" }
 category = "style"
 presets = ["strict"]
 checkstyle = ["ModifiedControlVariable"]
@@ -277,7 +277,7 @@ checkstyle = ["PackageDeclaration"]
 
 [[rule]]
 name = "parameter-assignment"
-not-applicable = { kotlin = "Kotlin parameters are read-only, so assigning one does not compile" }
+not-applicable = { kotlin = "Kotlin parameters are read-only, so assigning one does not compile", swift = "Swift function parameters are constants, so the compiler rejects an assignment to one" }
 category = "style"
 presets = ["strict"]
 pmd = ["AvoidReassigningParameters"]

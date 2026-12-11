@@ -11,3 +11,6 @@ export function build(scope: any, vpc: any, engine: any) {
   new s3.Bucket(scope, 'Default');
   return { encrypted: false };
 }
+// new s3.Bucket(scope, 'Plain', { encryption: s3.BucketEncryption.UNENCRYPTED });
+const quoted1032 = "new s3.Bucket(scope, 'Plain', { encryption: s3.BucketEncryption.UNENCRYPTED });";
+const templated1032 = `new s3.Bucket(scope, 'Plain', { encryption: s3.BucketEncryption.UNENCRYPTED });`; // ward #1032

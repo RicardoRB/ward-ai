@@ -1,0 +1,359 @@
+# Rust rules for code that a shorter or plainer form replaces, decided by the shape of the syntax tree alone. A rule whose
+# verdict depends on a type that the tree does not show reports with low certainty.
+
+[[rules]]
+id = "ward:rust/manual-clamp"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #max '(' _ ')') '.' #min '(' _ ')')",
+  "(expression (expression _ '.' #min '(' _ ')') '.' #max '(' _ ')')",
+]
+certainty = "low"
+message = "max followed by min (or min followed by max) bounds a value; call clamp"
+'''
+
+[[rules]]
+id = "ward:rust/needless-borrowed-reference"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["referencePattern"]
+shape = [
+  "(referencePattern '&' (identifierPattern 'ref' ..))",
+]
+message = "& followed by ref cancel each other; bind the name without either"
+'''
+
+[[rules]]
+id = "ward:rust/redundant-at-rest-pattern"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["slicePattern"]
+shape = [
+  "(slicePattern '[' (identifierPattern _ '@' '..') ']')",
+]
+message = "name @ .. as the only item of a slice pattern binds the whole slice; bind the name without the brackets"
+'''
+
+[[rules]]
+id = "ward:rust/unneeded-wildcard-pattern"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["tuplePatternItems", "tupleStructItems"]
+shape = [
+  "(tuplePatternItems .. '_' ',' '..')",
+  "(tuplePatternItems '..' ',' '_' ..)",
+  "(tupleStructItems .. '_' ',' '..')",
+  "(tupleStructItems '..' ',' '_' ..)",
+]
+message = "a wildcard next to .. adds nothing, because .. already stands for it"
+'''
+
+[[rules]]
+id = "ward:rust/let-with-type-underscore"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["letStatement"]
+shape = [
+  "(letStatement 'let' _ ':' '_' ..)",
+]
+message = "the type _ lets the compiler infer the type, as no annotation does; remove it"
+'''
+
+[[rules]]
+id = "ward:rust/some-filter"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression #Some '(' _ ')') '.' #filter '(' _ ')')",
+]
+message = "filtering a value just wrapped in Some is an if; test the condition and build the Option from it"
+'''
+
+[[rules]]
+id = "ward:rust/wildcard-in-or-patterns"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["pattern"]
+shape = [
+  "(pattern .. '|' '_' ..)",
+  "(pattern '_' '|' ..)",
+]
+message = "the wildcard in the or-pattern matches every value, so the other alternatives have no effect"
+'''
+
+[[rules]]
+id = "ward:rust/needless-option-take"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression _ '.' #as_ref '(' ')') '.' #take '(' ')')",
+]
+certainty = "low"
+message = "take on a reference to an Option leaves the Option as it was; remove the take"
+'''
+
+[[rules]]
+id = "ward:rust/nonminimal-bool"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression '!' (expression '(' (expression _ '==' _) ')'))",
+  "(expression '!' (expression '(' (expression _ '!=' _) ')'))",
+]
+message = "a negated equality test has a direct form; write != or =="
+'''
+
+[[rules]]
+id = "ward:rust/manual-div-ceil"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (expression '(' (expression (expression _ '+' $d@chain) '-' INTEGER_LITERAL/^1([iu](8|16|32|64|128|size))?$/) ')') '/' $d)",
+  "(expression (expression '(' (expression _ '+' (expression '(' (expression $d@chain '-' INTEGER_LITERAL/^1([iu](8|16|32|64|128|size))?$/) ')')) ')') '/' $d)",
+]
+certainty = "low"
+message = "adding the divisor minus one before dividing rounds up; call div_ceil"
+'''
+
+[[rules]]
+id = "ward:rust/manual-abs-diff"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["ifExpression"]
+shape = [
+  "(ifExpression 'if' (expression $a@chain '>'|'>=' $b@chain) (blockExpression '{' (statements (expression $a '-' $b)) '}') 'else' (blockExpression '{' (statements (expression $b '-' $a)) '}'))",
+  "(ifExpression 'if' (expression $a@chain '<'|'<=' $b@chain) (blockExpression '{' (statements (expression $b '-' $a)) '}') 'else' (blockExpression '{' (statements (expression $a '-' $b)) '}'))",
+]
+certainty = "low"
+message = "the if subtracts the smaller value from the larger; call abs_diff"
+'''
+
+[[rules]]
+id = "ward:rust/manual-isolate-lowest-one"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression $x@chain '&' (expression $x '.' #wrapping_neg '(' ')'))",
+  "(expression (expression $x@chain '.' #wrapping_neg '(' ')') '&' $x)",
+]
+message = "x & x.wrapping_neg() keeps the lowest set bit; call isolate_lowest_one"
+'''
+
+[[rules]]
+id = "ward:rust/useless-concat"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "complexity"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["macroInvocation"]
+shape = [
+  "(macroInvocation (simplePath #concat) '!' (delimTokenTree '(' STRING_LITERAL|INTEGER_LITERAL|FLOAT_LITERAL|CHAR_LITERAL ')'))",
+]
+message = "concat! of one literal gives that literal; write the literal"
+'''
+
+[[rules]]
+id = "ward:rust/unneeded-field-pattern"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["structPatternField"]
+shape = [
+  "(structPatternField _ ':' '_')",
+]
+message = "a field matched with _ can be left out; end the pattern with .. instead"
+'''
+
+[[rules]]
+id = "ward:rust/with-capacity-zero"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression"]
+shape = [
+  "(expression (pathInExpression .. '::' #with_capacity) '(' INTEGER_LITERAL/^0(usize)?$/ ')')",
+]
+message = "a capacity of zero reserves nothing; call new"
+'''
+
+[[rules]]
+id = "ward:rust/same-item-push"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iteratorLoopExpression"]
+shape = [
+  "(iteratorLoopExpression 'for' _ 'in' _ (blockExpression '{' (statements (expressionStatement (expression _ '.' #push '(' INTEGER_LITERAL|FLOAT_LITERAL|CHAR_LITERAL|STRING_LITERAL|'true'|'false' ')') ';')) '}'))",
+]
+certainty = "low"
+message = "the loop pushes the same value every time; build the vector with vec![value; n] or resize"
+'''
+
+[[rules]]
+id = "ward:rust/enum-glob-use"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["useTree"]
+shape = [
+  "(useTree (| (simplePath .. NON_KEYWORD_IDENTIFIER/^[A-Z]/) NON_KEYWORD_IDENTIFIER/^[A-Z]/) '::' '*')",
+]
+certainty = "low"
+message = "the glob import brings every variant of an enum into scope; import the variants you use"
+'''
+
+[[rules]]
+id = "ward:rust/unnecessary-self-imports"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["useTree"]
+shape = [
+  "(useTree _ '::' '{' 'self' '}')",
+]
+message = "use path::{self} imports the same name as use path"
+'''
+
+[[rules]]
+id = "ward:rust/needless-continue"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["infiniteLoopExpression", "predicateLoopExpression", "iteratorLoopExpression"]
+shape = [
+  "(infiniteLoopExpression 'loop' (blockExpression '{' (statements .. (expressionStatement 'continue' ';')) '}'))",
+  "(predicateLoopExpression 'while' _ (blockExpression '{' (statements .. (expressionStatement 'continue' ';')) '}'))",
+  "(iteratorLoopExpression 'for' _ 'in' _ (blockExpression '{' (statements .. (expressionStatement 'continue' ';')) '}'))",
+]
+message = "the continue is the last statement of the loop body; the loop goes on without it"
+'''
+
+[[rules]]
+id = "ward:rust/match-like-matches-macro"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["matchExpression"]
+shape = [
+  "(matchExpression 'match' _ '{' (matchArms (matchArm _) '=>' (matchArmExpression 'true' ',') (matchArm '_') '=>' 'false') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (matchArm _) '=>' (matchArmExpression 'true' ',') (matchArm '_') '=>' 'false' ',') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (matchArm _) '=>' (matchArmExpression 'false' ',') (matchArm '_') '=>' 'true') '}')",
+  "(matchExpression 'match' _ '{' (matchArms (matchArm _) '=>' (matchArmExpression 'false' ',') (matchArm '_') '=>' 'true' ',') '}')",
+]
+message = "the match answers true or false for one pattern; use the matches! macro"
+'''
+
+[[rules]]
+id = "ward:rust/needless-range-loop"
+language = "rust"
+capability = "SYNTAX"
+severity = "warning"
+category = "style"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["iteratorLoopExpression"]
+shape = [
+  "(iteratorLoopExpression 'for' $i@chain 'in' (expression INTEGER_LITERAL/^0$/ '..' (expression $v@chain '.' #len '(' ')')) (^ (expression $v '[' $i ']')))",
+]
+certainty = "low"
+message = "the loop counts through the indexes only to read the items; loop over the items or use enumerate"
+'''
