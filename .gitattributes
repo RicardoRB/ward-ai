@@ -9,3 +9,5 @@ crates/*/resources/** text eol=lf
 # The CLI tests edit the fixtures by matching "\n".
 crates/ward-cli/tests/fixtures/** text eol=lf
 crates/ward-frontend/tests/fixtures/python/layout-crlf.py -text
+# The line-ending rule reads the carriage returns of its violating fixture.
+testdata/rules/swift/line-ending/violating.swift -text
