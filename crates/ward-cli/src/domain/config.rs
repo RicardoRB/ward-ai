@@ -107,16 +107,26 @@ impl Default for LicenseOptions {
     }
 }
 
-/// `minimum-severity` and `max-age-days` of a `vulnerabilities` check.
+/// How the `vulnerabilities` check gets the packages of a Maven or Gradle project.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Resolve {
+    /// The build tool resolves the graph, which runs the build scripts of the project (the default).
+    BuildTool,
+    /// Only lockfiles are read and no build tool is started.
+    LockfileOnly,
+}
+
+/// `minimum-severity`, `max-age-days` and `resolve` of a `vulnerabilities` check.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VulnerabilityOptions {
     pub minimum_severity: String,
     pub max_age_days: u32,
+    pub resolve: Resolve,
 }
 
 impl Default for VulnerabilityOptions {
     fn default() -> VulnerabilityOptions {
-        VulnerabilityOptions { minimum_severity: "low".to_owned(), max_age_days: 7 }
+        VulnerabilityOptions { minimum_severity: "low".to_owned(), max_age_days: 7, resolve: Resolve::BuildTool }
     }
 }
 
