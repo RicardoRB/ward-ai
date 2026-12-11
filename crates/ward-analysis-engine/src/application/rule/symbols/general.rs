@@ -2,7 +2,8 @@
 //! `DependencyArchitectureRule`, `NamingArchitectureRule` and `LocationArchitectureRule` report
 //! them, and the rules that cannot be evaluated (`ArchitectureRuleCheck`).
 
-use crate::domain::rule::architecture::{self, ArchitectureRule, ArchitectureSelector, Bindings, ConstraintKind, ConstraintValue, DEPENDENCIES, LOCATION, NAMING};
+use super::unique_annotation;
+use crate::domain::rule::architecture::{self, ArchitectureRule, ArchitectureSelector, Bindings, ConstraintKind, ConstraintValue, DEPENDENCIES, LOCATION, NAMING, UNIQUENESS};
 use crate::domain::rule::{exclude_glob, substitute_captures, RuleDefinition, RuleExecutionError};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisLanguage, DependencyEdge, FileSummary, FindingDetail, Reference, SourceUnit};
@@ -26,6 +27,7 @@ fn names_project_type(summary: &FileSummary, specifier: &str, declared: &HashSet
 /// What the general rules read of a run: the source files with their language, the files that have
 /// a summary, the edges between them and the imports no edge resolves.
 pub(super) struct ProjectView<'a> {
+    units: &'a [SourceUnit],
     sources: BTreeMap<&'a str, AnalysisLanguage>,
     summarized: BTreeSet<&'a str>,
     edges: &'a [DependencyEdge],
@@ -39,13 +41,13 @@ impl<'a> ProjectView<'a> {
         let declared: HashSet<&str> = summaries.values().flat_map(|summary| summary.declared.iter().map(|symbol| symbol.name.as_str())).collect();
         let is_resolved = |summary: &FileSummary, import: &Reference| resolved.contains(import) || (is_qualified(&import.specifier) && names_project_type(summary, &import.specifier, &declared));
         let unresolved = summaries.iter().map(|(path, summary)| (path.as_str(), summary.imports.iter().filter(|import| !is_resolved(summary, import)).collect())).collect();
-        Self { sources, summarized: summaries.keys().map(String::as_str).collect(), edges, unresolved }
+        Self { units, sources, summarized: summaries.keys().map(String::as_str).collect(), edges, unresolved }
     }
 }
 
 /// Whether `rule` is one of the general architecture rules.
 pub(super) fn is_rule(rule: &RuleDefinition) -> bool {
-    [DEPENDENCIES, NAMING, LOCATION].contains(&rule.id())
+    [DEPENDENCIES, NAMING, LOCATION, UNIQUENESS].contains(&rule.id())
 }
 
 /// The findings of the architecture rules in `rule`'s body that its id reports.
@@ -71,6 +73,7 @@ fn matches(rule: &ArchitectureRule, project: &ProjectView) -> Vec<(String, (usiz
             .filter(|(path, values)| !target.bound(values).matches(path))
             .map(|(path, values)| (path.to_owned(), (1, 1), rule.message(&format!("{path} is not in the expected location"), &values)))
             .collect(),
+        (ConstraintValue::UniqueAnnotation(unique), _) => unique_annotation::findings(rule, unique, project.units),
         (ConstraintValue::Target(_), _) => dependencies(rule, project),
     }
 }

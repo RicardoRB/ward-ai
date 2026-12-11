@@ -6,6 +6,7 @@ mod accessibility;
 pub mod architecture;
 mod cyclic;
 mod general;
+mod unique_annotation;
 mod unused;
 
 use super::body::RuleBody;

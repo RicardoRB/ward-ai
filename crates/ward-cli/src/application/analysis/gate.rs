@@ -232,7 +232,7 @@ fn general_rules(architecture: &ArchitectureFile) -> Vec<RuleDefinition> {
     if !architecture.rules.is_empty() {
         log::debug!("event=architecture-rules file={} rules={}", architecture.name, architecture.rules.len());
     }
-    [general::DEPENDENCIES, general::NAMING, general::LOCATION]
+    [general::DEPENDENCIES, general::NAMING, general::LOCATION, general::UNIQUENESS]
         .into_iter()
         .filter_map(|id| {
             let own: Vec<ArchitectureRule> = architecture.rules.iter().filter(|rule| ConstraintKind::rule_id(rule.kind) == id).cloned().collect();
