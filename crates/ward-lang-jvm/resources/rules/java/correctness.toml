@@ -451,7 +451,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^this\.(\w+)=this\.\1$'
+shape = [
+  "(expression (expression 'this' '.' $f) '=' (expression 'this' '.' $f))",
+]
 message = "{value} assigns a field to itself"
 '''
 
@@ -464,7 +466,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(\w+)=\1$'
+shape = [
+  "(expression $a:IDENTIFIER '=' $a)",
+]
 message = "{value} assigns a variable to itself; assign it to the field"
 '''
 
@@ -478,7 +482,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^this\.(\w+)(==|!=|<=|>=|<|>)this\.\1$'
+shape = [
+  "(expression (expression 'this' '.' $f) '<'|'<='|'>'|'>='|'=='|'!=' (expression 'this' '.' $f))",
+]
 message = "{value} compares a field with itself"
 '''
 
@@ -491,7 +497,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(\w+)(==|!=|<=|>=|<|>)\1$'
+shape = [
+  "(expression $a:IDENTIFIER|DECIMAL_LITERAL|BOOL_LITERAL '<'|'<='|'>'|'>='|'=='|'!=' $a)",
+]
 message = "{value} compares a variable with itself"
 '''
 
@@ -505,7 +513,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^this\.(\w+)(&|\||\^|-|/|%)this\.\1$'
+shape = [
+  "(expression (expression 'this' '.' $f) '&'|'|'|'^'|'-'|'/'|'%' (expression 'this' '.' $f))",
+]
 message = "{value} combines a field with itself"
 '''
 
@@ -518,7 +528,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(?!(?:true|false)\b|\d)(\w+)(&|\||\^|-|/|%)\1$'
+shape = [
+  "(expression $a:IDENTIFIER '&'|'|'|'^'|'-'|'/'|'%' $a)",
+]
 message = "{value} combines a variable with itself"
 '''
 
@@ -532,7 +544,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^Math\.abs\((?:[\w.()\[\]]*\.)?hashCode\(\)\)$'
+shape = [
+  "(expression #Math '.' (methodCall #abs (| (arguments '(' (| (methodCall #hashCode (arguments '(' ')')) (expression _ '.' (methodCall #hashCode (arguments '(' ')')))) ')') (arguments '(' (expressionList (| (methodCall #hashCode (arguments '(' ')')) (expression _ '.' (methodCall #hashCode (arguments '(' ')')))) ',' ..) ')'))))",
+]
 message = "{value} is negative for Integer.MIN_VALUE; mask the sign bit instead"
 '''
 
@@ -546,7 +560,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^Math\.abs\((?:[\w.()\[\]]*\.)?nextInt\(\)\)$'
+shape = [
+  "(expression #Math '.' (methodCall #abs (| (arguments '(' (| (methodCall #nextInt (arguments '(' ')')) (expression _ '.' (methodCall #nextInt (arguments '(' ')')))) ')') (arguments '(' (expressionList (| (methodCall #nextInt (arguments '(' ')')) (expression _ '.' (methodCall #nextInt (arguments '(' ')')))) ',' ..) ')'))))",
+]
 message = "{value} is negative for Integer.MIN_VALUE; use nextInt(bound)"
 '''
 
@@ -559,7 +575,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^\((int|long|byte|short|char)\)(?:[\w.()\[\]]*\.)?(Math\.random|nextDouble|nextFloat)\(\)$'
+shape = [
+  "(expression '(' (typeType 'int'|'long'|'byte'|'short'|'char') ')' (| (methodCall #nextDouble|nextFloat (arguments '(' ')')) (expression _ '.' (methodCall #nextDouble|nextFloat (arguments '(' ')'))) (expression #Math '.' (methodCall #random (arguments '(' ')')))))",
+]
 message = "{value} casts a value from 0 to 1 to the integer 0"
 '''
 
@@ -572,7 +590,9 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^new[\w.]*(Exception|Error|Throwable)\(.*\);$'
+shape = [
+  "(statement (expression 'new' (creator (createdName .. IDENTIFIER/(?:Exception|Error|Throwable)$/) classCreatorRest)) ';')",
+]
 not-parent-path = "blockStatement>switchRuleOutcome>switchLabeledRule>switchExpression>expression"
 message = "exception is created but not thrown"
 '''
@@ -587,7 +607,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^[\w.()\[\]]*\.compareTo\w*\([^()]*\)(==|!=)-?1$'
+shape = [
+  "(expression (| (methodCall IDENTIFIER/^compareTo\\w*$/ ..) (expression _ '.' (methodCall IDENTIFIER/^compareTo\\w*$/ ..))) '=='|'!=' (| DECIMAL_LITERAL/^1$/ (expression '-' DECIMAL_LITERAL/^1$/)))",
+]
 message = "{value} relies on compareTo returning exactly 1 or -1; compare the sign instead"
 '''
 
@@ -601,7 +623,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^(split|replaceAll|replaceFirst|matches)\((?:java\.io\.)?File\.separator[,)]'
+shape = [
+  "(methodCall #split|replaceAll|replaceFirst|matches (| (arguments '(' (| (expression #File '.' #separator) (expression (expression (expression #java '.' #io) '.' #File) '.' #separator)) ')') (arguments '(' (expressionList (| (expression #File '.' #separator) (expression (expression (expression #java '.' #io) '.' #File) '.' #separator)) ',' ..) ')')))",
+]
 message = "File.separator is not a safe regular expression on Windows; quote it"
 '''
 
@@ -615,7 +639,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^(split|replaceAll|replaceFirst)\("(\.|\|)"[,)]'
+shape = [
+  "(methodCall #split|replaceAll|replaceFirst (| (arguments '(' STRING_LITERAL/^\"[.|]\"$/ ')') (arguments '(' (expressionList STRING_LITERAL/^\"[.|]\"$/ ',' ..) ')')))",
+]
 message = "{value} uses a regular expression that matches every character or nothing; escape it"
 '''
 
@@ -629,7 +655,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^(?:if|while)\(\w+=(?:true|false)\)'
+shape = [
+  "(statement 'if'|'while' '(' (expression IDENTIFIER '=' BOOL_LITERAL) ')' ..)",
+]
 message = "condition assigns a boolean literal; use =="
 '''
 
@@ -643,7 +671,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^Thread\.currentThread\(\)\.interrupted\(\)$'
+shape = [
+  "(expression (expression #Thread '.' (methodCall #currentThread (arguments '(' ')'))) '.' (methodCall #interrupted (arguments '(' ')')))",
+]
 message = "interrupted() is static; call Thread.interrupted()"
 '''
 
@@ -700,7 +730,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^(?:int|Integer|long)hashcode\(\)'
+shape = [
+  "(methodDeclaration (| 'int' 'long' (typeType (| (classType (typeIdentifier #Integer)) (classType (typeIdentifier #Integer) typeArguments)))) #hashcode (formalParameters '(' ')') ..)",
+]
 message = "method hashcode() is not hashCode(); it does not override Object.hashCode"
 '''
 
@@ -714,7 +746,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^Stringtostring\(\)'
+shape = [
+  "(methodDeclaration (typeType (| (classType (typeIdentifier #String)) (classType (typeIdentifier #String) typeArguments))) #tostring (formalParameters '(' ')') ..)",
+]
 message = "method tostring() is not toString(); it does not override Object.toString"
 '''
 
@@ -728,7 +762,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodDeclaration"]
-text = '^booleanequal\(Object\w+\)'
+shape = [
+  "(methodDeclaration 'boolean' #equal (formalParameters '(' (formalParameter (typeType (| (classType (typeIdentifier #Object)) (classType (typeIdentifier #Object) typeArguments))) _) ')') ..)",
+]
 message = "method equal(Object) is not equals(Object); it does not override Object.equals"
 '''
 
@@ -978,7 +1014,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^nullinstanceof'
+shape = [
+  "(expression 'null' 'instanceof' ..)",
+]
 message = "instanceof test of a null literal is always false"
 '''
 

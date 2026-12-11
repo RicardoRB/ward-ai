@@ -11,7 +11,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^(\w+)\.getDescriptor\(\)\.findFieldByNumber\((?!\1\.)(?:\w+\.)*\w+_FIELD_NUMBER\)$'
+shape = [
+  "(expression (expression $p:IDENTIFIER '.' (methodCall #getDescriptor (arguments '(' ')'))) '.' (methodCall #findFieldByNumber (arguments '(' (& @chain (expression .. '.' IDENTIFIER/_FIELD_NUMBER$/) (! (^ (expression $p '.' _)))) ')')))",
+]
 message = "the field number belongs to a different proto than the descriptor"
 '''
 
@@ -24,7 +26,13 @@ category = "correctness"
 body = '''
 check = "forbidden-node"
 kinds = ["interfaceBodyDeclaration"]
-text = '^(?:@\w+(?:\([^()]*\))?|public|abstract|strictfp)*(?:default|static)(?!class|interface|enum|record|@interface)(?:<[^>]*>)?[\w.<>,?\[\]]+\('
+shape = [
+  "(interfaceBodyDeclaration .. (modifier 'static') .. (interfaceMethodDeclaration ..))",
+  "(interfaceBodyDeclaration .. (interfaceMethodDeclaration .. (interfaceMethodModifier 'default') ..))",
+]
+scope-shape = [
+  "(compilationunit .. (importDeclaration .. (qualifiedName #android|androidx '.' ..) ..) ..)",
+]
 scope-text = 'import(?:static)?(?:android\.|androidx\.)'
 message = "static and default interface methods are not supported on Android before 7.0"
 '''

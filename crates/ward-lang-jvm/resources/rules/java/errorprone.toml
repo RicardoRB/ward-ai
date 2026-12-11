@@ -12,7 +12,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^ZoneId\.of\("Z"\)$'
+shape = [
+  "(expression #ZoneId '.' (methodCall #of (arguments '(' STRING_LITERAL/^\"Z\"$/ ')')))",
+]
 message = "ZoneId.of(\"Z\") names the UTC zone; use ZoneOffset.UTC instead"
 '''
 
@@ -25,7 +27,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["literal"]
-text = '^(0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)l$'
+shape = [
+  "(literal DECIMAL_LITERAL|HEX_LITERAL/^(?:0[xX][0-9a-fA-F_]+|[0-9][0-9_]*)l$/)",
+]
 message = "long literal {value} uses a lower-case l suffix that reads like the digit 1; use L"
 '''
 
@@ -39,7 +43,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^throw\s*null;?$'
+shape = [
+  "(statement 'throw' 'null' ';')",
+]
 message = "throws null, which fails with a NullPointerException; throw a real exception"
 '''
 
@@ -65,7 +71,9 @@ presets = ["standard"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^new(java\.lang\.)?String(Builder|Buffer)\(\x27[^\x27]\x27\)$'
+shape = [
+  "(expression 'new' (creator (| (createdName #StringBuilder|StringBuffer) (createdName #java '.' #lang '.' #StringBuilder|StringBuffer)) (classCreatorRest (arguments '(' CHAR_LITERAL ')'))))",
+]
 message = "builder created from a char, which is read as a capacity; pass a String instead"
 '''
 

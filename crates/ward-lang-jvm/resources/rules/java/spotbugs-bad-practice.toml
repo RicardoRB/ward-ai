@@ -231,7 +231,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["expression"]
-text = '^-[\w.()]*\.compareTo\([^()]*\)$'
+shape = [
+  "(expression '-' (| (methodCall #compareTo ..) (expression _ '.' (methodCall #compareTo ..))))",
+]
 message = "the result of compareTo is negated; swap the operands instead"
 '''
 

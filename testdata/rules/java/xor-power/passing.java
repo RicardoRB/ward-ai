@@ -4,3 +4,8 @@ final class T {
     int y = n ^ 8;
   }
 }
+
+final class QuotedJavaXorPower {
+  // int x = 2 ^ 8;
+  private String quoted = "int x = 2 ^ 8;";
+}

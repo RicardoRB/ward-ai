@@ -3,3 +3,8 @@ final class T {
     assertEquals(a, n);
   }
 }
+
+final class QuotedJavaSelfAssertion {
+  // assertEquals(a, a);
+  private String quoted = "assertEquals(a, a);";
+}

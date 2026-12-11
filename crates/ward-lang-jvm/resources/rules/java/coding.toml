@@ -96,7 +96,10 @@ body = '''
 check = "forbidden-node"
 kinds = ["expression"]
 with-child = ["'=='", "'!='"]
-text = '^"[^"\\]*+(?:\\.[^"\\]*+)*+"(?:==|!=)|(?:==|!=)"[^"\\]*+(?:\\.[^"\\]*+)*+"$'
+shape = [
+  "(expression STRING_LITERAL '=='|'!=' _)",
+  "(expression _ '=='|'!=' STRING_LITERAL)",
+]
 message = "compares a string literal with == or !=; use equals instead"
 '''
 
@@ -124,7 +127,10 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["statement"]
-text = '^if\([^;]*\)\{?returntrue;\}?else\{?returnfalse;\}?$|^if\([^;]*\)\{?returnfalse;\}?else\{?returntrue;\}?$'
+shape = [
+  "(statement 'if' '(' _ ')' (| (statement 'return' BOOL_LITERAL/^true$/ ';') (statement (block '{' (statement 'return' BOOL_LITERAL/^true$/ ';') '}'))) 'else' (| (statement 'return' BOOL_LITERAL/^false$/ ';') (statement (block '{' (statement 'return' BOOL_LITERAL/^false$/ ';') '}'))))",
+  "(statement 'if' '(' _ ')' (| (statement 'return' BOOL_LITERAL/^false$/ ';') (statement (block '{' (statement 'return' BOOL_LITERAL/^false$/ ';') '}'))) 'else' (| (statement 'return' BOOL_LITERAL/^true$/ ';') (statement (block '{' (statement 'return' BOOL_LITERAL/^true$/ ';') '}'))))",
+]
 message = "if statement only returns true or false; return the condition itself"
 '''
 

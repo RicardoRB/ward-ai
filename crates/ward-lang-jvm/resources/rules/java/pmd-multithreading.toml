@@ -109,7 +109,9 @@ body = '''
 check = "forbidden-node"
 kinds = ["fieldDeclaration"]
 modifiers = ["static"]
-text = '^(?:java\.text\.)?(?:SimpleDateFormat|DateFormat|DecimalFormat|NumberFormat|MessageFormat|ChoiceFormat)\w*[=;]'
+shape = [
+  "(fieldDeclaration (typeType (| (classType (typeIdentifier #SimpleDateFormat|DateFormat|DecimalFormat|NumberFormat|MessageFormat|ChoiceFormat)) (classType (packageName #java '.' #text) '.' (typeIdentifier #SimpleDateFormat|DateFormat|DecimalFormat|NumberFormat|MessageFormat|ChoiceFormat)))) ..)",
+]
 message = "a static formatter is shared across threads but is not thread-safe; synchronize its use"
 '''
 
@@ -123,7 +125,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["methodCall"]
-text = '^notify\(\)$'
+shape = [
+  "(methodCall #notify (arguments '(' ')'))",
+]
 message = "notify wakes one arbitrary waiting thread; call notifyAll unless exactly one is intended"
 '''
 

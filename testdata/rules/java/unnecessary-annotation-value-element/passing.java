@@ -6,3 +6,8 @@ class Passing {
   void go() {
   }
 }
+
+final class QuotedJavaUnnecessaryAnnotationValueElement {
+  // @SuppressWarnings(value = "unchecked")
+  private String quoted = "@SuppressWarnings(value = \"unchecked\")";
+}

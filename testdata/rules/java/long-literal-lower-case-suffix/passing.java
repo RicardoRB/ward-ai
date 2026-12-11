@@ -3,3 +3,8 @@ final class Sizes {
     return 1L;
   }
 }
+
+final class QuotedJavaLongLiteralLowerCaseSuffix {
+  // return 1l;
+  private String quoted = "return 1l;";
+}

@@ -10,3 +10,8 @@ class Branches {
     }
   }
 }
+
+final class QuotedJavaTooFewBranchesForSwitch {
+  // switch (x) {
+  private String quoted = "switch (x) {";
+}

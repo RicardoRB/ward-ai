@@ -26,7 +26,9 @@ presets = ["standard", "strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["localVariableDeclaration"]
-text = '^(?:final)?(?:int|long|short|byte|char|boolean|float|double)\w+=(?:\(\w+\))?\(*(?:[^?;()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\)*\?(?:null:[^;]+|[^:;]+:null\)*);?$'
+shape = [
+  "(| (localVariableDeclaration 'int'|'long'|'short'|'byte'|'char'|'boolean'|'float'|'double' (variableDeclarators (variableDeclarator _ '=' (| (| (expression _ '?' 'null' ':' _) (expression _ '?' _ ':' 'null')) (primary '(' (| (expression _ '?' 'null' ':' _) (expression _ '?' _ ':' 'null')) ')') (expression '(' typeType ')' (| (| (expression _ '?' 'null' ':' _) (expression _ '?' _ ':' 'null')) (primary '(' (| (expression _ '?' 'null' ':' _) (expression _ '?' _ ':' 'null')) ')')))))) ..) (localVariableDeclaration variableModifier 'int'|'long'|'short'|'byte'|'char'|'boolean'|'float'|'double' (variableDeclarators (variableDeclarator _ '=' (| (| (expression _ '?' 'null' ':' _) (expression _ '?' _ ':' 'null')) (primary '(' (| (expression _ '?' 'null' ':' _) (expression _ '?' _ ':' 'null')) ')') (expression '(' typeType ')' (| (| (expression _ '?' 'null' ':' _) (expression _ '?' _ ':' 'null')) (primary '(' (| (expression _ '?' 'null' ':' _) (expression _ '?' _ ':' 'null')) ')')))))) ..))",
+]
 message = "a conditional with a null branch and a primitive branch is unboxed to a primitive here and throws NullPointerException when it yields null"
 '''
 

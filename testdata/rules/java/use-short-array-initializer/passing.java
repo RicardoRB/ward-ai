@@ -10,3 +10,8 @@ class Passing {
     return java.util.Arrays.asList(new Object[] {1, new int[] {2}}).size();
   }
 }
+
+final class QuotedJavaUseShortArrayInitializer {
+  // int[] a = new int[] {1, 2};
+  private String quoted = "int[] a = new int[] {1, 2};";
+}

@@ -9,7 +9,9 @@ category = "style"
 body = '''
 check = "forbidden-node"
 kinds = ["integerLiteral"]
-text = 'l$'
+shape = [
+  "(integerLiteral DECIMAL_LITERAL|HEX_LITERAL|OCT_LITERAL|BINARY_LITERAL/l$/)",
+]
 message = "long literal ends with a lowercase l; use an uppercase L"
 '''
 
