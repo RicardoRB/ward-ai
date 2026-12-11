@@ -12,13 +12,15 @@ use ward_analysis_api::domain::port::{
     SuppressionDeclared,
     WorkLimit,
 };
+use ward_analysis_api::domain::ir::Certainty;
+use ward_analysis_api::domain::types::{FactKind, UnitTypeFacts};
 use ward_analysis_engine::application::rule::{
     BodyError, BuiltCheck, CheckFactory, CheckProvider, CheckRegistry, DeclarativeRuleMatcher,
-    RuleEngine, StageInputs,
+    FixtureTypeFacts, RuleEngine, StageInputs,
 };
 use ward_analysis_engine::domain::check::{ProjectCheck, RuleCheck};
 use ward_analysis_engine::domain::rule::{
-    CompiledRule, ProjectFiles, ProjectMatch, RuleCapability, RuleDefinition, RuleExecutionError,
+    CompiledRule, FactNeed, ProjectFiles, ProjectMatch, RuleCapability, RuleDefinition, RuleExecutionError,
     RuleMatch, RuleMatcher,
 };
 
@@ -181,6 +183,27 @@ impl RuleCheck for FirstToken {
     }
 }
 
+/// Reports a name whose type the facts know, as a rule that reads types does; with no fact it is silent.
+struct ReadsType;
+
+impl RuleCheck for ReadsType {
+    fn matches(&self, _root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
+        Vec::new()
+    }
+
+    fn needs(&self) -> FactNeed {
+        FactNeed::of(&["NAME"], &[FactKind::Type])
+    }
+
+    fn matches_typed(&self, root: &SyntaxNode, _unit: &SourceUnit, types: &UnitTypeFacts) -> Vec<RuleMatch> {
+        root.children
+            .iter()
+            .filter(|node| node.kind == "NAME" && types.type_of(&node.span).is_some())
+            .map(|node| RuleMatch::at(node.span, "known"))
+            .collect()
+    }
+}
+
 struct Provider;
 
 impl CheckProvider for Provider {
@@ -197,6 +220,10 @@ impl CheckProvider for Provider {
             (
                 "manifests".to_owned(),
                 CheckFactory::new(|_| Ok(BuiltCheck::Project(Box::new(Manifests)))),
+            ),
+            (
+                "reads-type".to_owned(),
+                CheckFactory::new(|_| Ok(BuiltCheck::Unit(Box::new(ReadsType)))),
             ),
             (
                 "first-token".to_owned(),
@@ -501,4 +528,47 @@ fn an_edit_to_one_language_leaves_the_cached_project_rules_of_another_untouched(
     assert_eq!(run(&edited).len(), 2);
     assert!(python.parses() > python_parses, "the edited language runs again");
     assert_eq!(java.parses(), java_parses, "the untouched language parses nothing");
+}
+
+/// The findings of the `reads-type` rule on `x` (line 1, column 1), with `facts` as the facts of the
+/// frontend, if any.
+fn type_reading_run(facts: Option<&str>) -> Vec<(Certainty, usize, usize)> {
+    let frontend = frontend(&["a.py"]);
+    let rule = rule_of(
+        "ward:python/reads-type",
+        Python,
+        RuleCapability::Types,
+        "check = \"reads-type\"\nmessage = \"the type of {value} is wrong\"\n",
+    );
+    let mut support = support(Python, &frontend);
+    if let Some(json) = facts {
+        support = support.with_type_facts(Arc::new(FixtureTypeFacts::parse(json).expect("facts")));
+    }
+    let result = provider_engine().run(&[unit("a.py", Python, "x")], &[support], &[rule]);
+    assert!(result.not_run().is_empty() && result.execution_errors().is_empty());
+    result
+        .findings()
+        .iter()
+        .map(|finding| (finding.certainty(), finding.line().unwrap_or(0), finding.column().unwrap_or(0)))
+        .collect()
+}
+
+#[test]
+fn a_types_rule_on_a_frontend_with_no_type_facts_runs_and_reports_low() {
+    assert_eq!(type_reading_run(None), [(Certainty::Low, 1, 1)]);
+}
+
+#[test]
+fn a_types_rule_with_an_empty_fact_set_reports_low() {
+    assert_eq!(type_reading_run(Some("{}")), [(Certainty::Low, 1, 1)]);
+}
+
+#[test]
+fn a_types_rule_reports_high_where_the_type_is_known() {
+    assert_eq!(type_reading_run(Some(r#"{"1:1": {"type": {"name": "int"}}}"#)), [(Certainty::High, 1, 1)]);
+}
+
+#[test]
+fn a_types_rule_stays_silent_where_a_resolver_answered_other_spans_only() {
+    assert!(type_reading_run(Some(r#"{"9:9": {"type": {"name": "int"}}}"#)).is_empty());
 }
