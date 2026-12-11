@@ -122,6 +122,12 @@ impl Overlay {
         }
     }
 
+    #[cfg(test)]
+    /// How many entries the overlay holds itself, not read from the base.
+    pub(super) fn own_len(&self) -> usize {
+        self.layer.iter().map(Vec::len).sum::<usize>() + self.last.len()
+    }
+
     /// Adds source entries after all the others.
     pub(super) fn add_last(&mut self, sources: impl IntoIterator<Item = TaintEntry>) {
         self.last.extend(sources);
@@ -136,6 +142,7 @@ impl Overlay {
         Matches { site, side, members: &self.members, layer, base_next: None, layer_next: None, last }
     }
 
+    #[cfg(any(test, feature = "verify-shared"))]
     /// The entries of one list in its order.
     pub(super) fn entries(&self, entries: Entries) -> Vec<&TaintEntry> {
         let at = entries as usize;
@@ -277,5 +284,77 @@ mod tests {
         assert_eq!(owners(overlay.entries(Entries::Sources).into_iter()), "AZ");
         assert_eq!(owners(overlay.matching(Entries::Sources, &site("run", "Z"))), "Z");
         assert_eq!(overlay.entries(Entries::Sinks).len(), 0);
+    }
+
+    /// A small deterministic generator (xorshift), so a failing seed repeats.
+    struct Seeded(u64);
+
+    impl Seeded {
+        fn below(&mut self, bound: u64) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0 % bound
+        }
+    }
+
+    /// The identity of an entry: the key number and the position it was given at.
+    fn id(entry: &TaintEntry) -> Vec<usize> {
+        entry.arguments.clone()
+    }
+
+    #[test]
+    fn the_overlay_reads_what_the_flat_list_of_the_same_entries_reads() {
+        for seed in 1..=200u64 {
+            let mut random = Seeded(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+            // keys in ascending order; each gives 0-2 sink entries over three names and two owners
+            let keys: Vec<String> = (0..24).map(|number| format!("K{number:02}")).collect();
+            let given = |random: &mut Seeded, number: usize| -> Vec<TaintEntry> {
+                (0..random.below(3) as usize)
+                    .map(|at| {
+                        let owner = ["A", "B"][random.below(2) as usize];
+                        let name = ["x", "y", "z"][random.below(3) as usize];
+                        let mut entry = call(name, owner);
+                        entry.arguments = vec![number, at];
+                        entry
+                    })
+                    .collect()
+            };
+            let all: Vec<Vec<TaintEntry>> = (0..keys.len()).map(|number| given(&mut random, number)).collect();
+            // a key is in the base, or only in the layer (not known by the project)
+            let in_base: Vec<bool> = keys.iter().map(|_| random.below(4) != 0).collect();
+            let base = Arc::new(DerivedBase::of(keys.iter().zip(&all).zip(&in_base).filter(|(_, base)| **base).map(
+                |((key, entries), _)| (key.clone(), [Vec::new(), entries.clone(), Vec::new()]),
+            )));
+            let mut members = Members::of(&base);
+            let mut chosen = vec![false; keys.len()];
+            for (number, key) in keys.iter().enumerate() {
+                let member = random.below(2) == 0;
+                match base.rank(key) {
+                    Some(rank) if member => {
+                        members.insert(rank);
+                        chosen[number] = true;
+                    }
+                    Some(_) => {}
+                    None => chosen[number] = member,
+                }
+            }
+            let mut overlay = Overlay::new(base.clone(), members);
+            for (number, key) in keys.iter().enumerate() {
+                if chosen[number] && base.rank(key).is_none() {
+                    overlay.add(key, [Vec::new(), all[number].clone(), Vec::new()]);
+                }
+            }
+            let flat: Vec<&TaintEntry> = (0..keys.len()).filter(|number| chosen[*number]).flat_map(|number| &all[number]).collect();
+            let found: Vec<Vec<usize>> = overlay.entries(Entries::Sinks).into_iter().map(id).collect();
+            assert_eq!(found, flat.iter().map(|entry| id(entry)).collect::<Vec<_>>(), "seed {seed}");
+            for (name, owner) in [("x", "A"), ("y", "B"), ("z", "A"), ("x", "C")] {
+                let site = site(name, owner);
+                let expected: Vec<Vec<usize>> = flat.iter().filter(|entry| entry.matches(&site)).map(|entry| id(entry)).collect();
+                let read: Vec<Vec<usize>> = overlay.matching(Entries::Sinks, &site).map(id).collect();
+                assert_eq!(read, expected, "seed {seed} site {name} {owner}");
+                assert_eq!(overlay.matching(Entries::Sinks, &site).next().map(id), expected.first().cloned(), "first, seed {seed}");
+            }
+        }
     }
 }

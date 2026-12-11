@@ -3,13 +3,14 @@
 //! files of one dependency component (the files whose closure with themselves is the same set)
 //! share the parts that read every graph of that set, built once by the first file that needs them.
 
+use super::catalog::{GraphCatalog, Quick};
 use super::dispatched::{self, Known};
 use super::file::{call_keys, reach_through};
 use super::local::LocalMethod;
 use super::unfollowed::Declared;
 use super::bound_getters;
 use crate::domain::flow::RelatedGraphs;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::Range;
 use std::sync::{Arc, OnceLock};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -46,11 +47,11 @@ impl ComponentShared {
 #[derive(Debug, Default, PartialEq)]
 pub(super) struct ReachFacts {
     /// The content types each parameter is checked against.
-    pub(super) typed: Vec<BTreeMap<usize, BTreeSet<String>>>,
+    pub(super) typed: Vec<Arc<BTreeMap<usize, BTreeSet<String>>>>,
     /// The parameters each method checks against an allow-list.
-    pub(super) checked: Vec<BTreeSet<usize>>,
+    pub(super) checked: Vec<Arc<BTreeSet<usize>>>,
     /// The names each graph names in a site.
-    pub(super) named: Vec<BTreeSet<String>>,
+    pub(super) named: Vec<Arc<BTreeSet<String>>>,
     /// How many sites each graph has; a marked graph with as many names the same names.
     pub(super) sites: Vec<usize>,
     /// The qualifiers of the reached methods, by `name/arity`.
@@ -58,18 +59,26 @@ pub(super) struct ReachFacts {
 }
 
 impl ReachFacts {
-    pub(super) fn of(reach: &BTreeMap<String, LocalMethod>) -> Self {
+    pub(super) fn of(reach: &BTreeMap<String, LocalMethod>, catalog: Option<&GraphCatalog>) -> Self {
         let mut facts = Self::default();
         for method in reach.values() {
-            facts.typed.push(super::typed_calls::typed_parameters(method));
-            facts.checked.push(super::guarded_calls::checked_parameters(method));
-            facts.named.push(super::summary::named(&method.graph).into_iter().map(str::to_owned).collect());
-            facts.sites.push(site_count(&method.graph));
-            facts
-                .followed
-                .entry(LocalMethod::key_of(&method.name, method.arity))
-                .or_default()
-                .extend(method.qualifiers());
+            let name_key = LocalMethod::key_of(&method.name, method.arity);
+            match catalog.and_then(|catalog| catalog.get(&method.graph)) {
+                Some(known) => {
+                    facts.typed.push(Arc::clone(&known.typed));
+                    facts.checked.push(Arc::clone(&known.checked));
+                    facts.named.push(Arc::clone(&known.named));
+                    facts.sites.push(known.sites);
+                    facts.followed.entry(name_key).or_default().extend(known.qualifiers.iter().cloned());
+                }
+                None => {
+                    facts.typed.push(Arc::new(super::typed_calls::typed_parameters(method)));
+                    facts.checked.push(Arc::new(super::guarded_calls::checked_parameters(method)));
+                    facts.named.push(Arc::new(super::summary::named(&method.graph).into_iter().map(str::to_owned).collect()));
+                    facts.sites.push(site_count(&method.graph));
+                    facts.followed.entry(name_key).or_default().extend(method.qualifiers());
+                }
+            }
         }
         facts
     }
@@ -122,6 +131,8 @@ pub struct FileShared {
     reach: OnceLock<BTreeMap<String, LocalMethod>>,
     facts: OnceLock<ReachFacts>,
     builds: AtomicUsize,
+    /// What the project's graphs hold that no file changes, when the project built it.
+    catalog: Option<Arc<GraphCatalog>>,
 }
 
 impl FileShared {
@@ -130,6 +141,13 @@ impl FileShared {
     #[must_use]
     pub fn within(component: Arc<ComponentShared>) -> Self {
         Self { component: Some(component), ..Self::default() }
+    }
+
+    /// These parts reading the facts of the project's graphs from `catalog`.
+    #[must_use]
+    pub fn with_catalog(mut self, catalog: Arc<GraphCatalog>) -> Self {
+        self.catalog = Some(catalog);
+        self
     }
 
     /// The component's parts when the file has one, else its own, with the graphs to build them from.
@@ -150,7 +168,7 @@ impl FileShared {
     /// The methods and subtypes that the graphs and the related graphs declare.
     pub(super) fn known<'a>(&'a self, graphs: &'a [ControlFlowGraph], related: &'a RelatedGraphs) -> &'a Known {
         let (parts, every) = self.parts(graphs, related);
-        self.built(&parts.known, || dispatched::known(every.iter()))
+        self.built(&parts.known, || dispatched::known(every.iter(), self.catalog.as_deref()))
     }
 
     /// The names of the sites of the graphs and the related graphs.
@@ -168,7 +186,7 @@ impl FileShared {
     /// The methods and owners that the graphs and the related graphs declare.
     pub(super) fn declared<'a>(&'a self, graphs: &'a [ControlFlowGraph], related: &'a RelatedGraphs) -> &'a Declared {
         let (parts, every) = self.parts(graphs, related);
-        self.built(&parts.declared, || Declared::of(every.iter()))
+        self.built(&parts.declared, || Declared::of(every.iter(), self.catalog.as_deref()))
     }
 
     /// The methods of the related files that the graphs call, directly or through each other. The
@@ -178,13 +196,13 @@ impl FileShared {
             let called = call_keys(graphs);
             match &self.component {
                 Some(component) => {
-                    let index = self.built(&component.external, || ExternalIndex::of(component.graphs.iter()));
+                    let index = self.built(&component.external, || ExternalIndex::of(component.graphs.iter(), self.catalog.as_deref()));
                     let (_, skipped) = related.parts();
-                    reach_through(index, |at| &component.graphs[at], &skipped, &called, graphs)
+                    reach_through(index, |at| &component.graphs[at], &skipped, &called, graphs, self.catalog.as_deref())
                 }
                 None => {
                     let around: Vec<&ControlFlowGraph> = related.iter().collect();
-                    reach_through(&ExternalIndex::of(around.iter().copied()), |at| around[at], &(0..0), &called, graphs)
+                    reach_through(&ExternalIndex::of(around.iter().copied(), self.catalog.as_deref()), |at| around[at], &(0..0), &called, graphs, self.catalog.as_deref())
                 }
             }
         })
@@ -194,11 +212,11 @@ impl FileShared {
     pub(super) fn facts(&self, graphs: &[ControlFlowGraph], related: &RelatedGraphs) -> &ReachFacts {
         let reach = self.reach(graphs, related);
         self.built(&self.facts, || {
-            let facts = ReachFacts::of(reach);
+            let facts = ReachFacts::of(reach, self.catalog.as_deref());
             log::debug!(
                 "event=taint-reach-facts methods={} names={}",
                 facts.named.len(),
-                facts.named.iter().map(BTreeSet::len).sum::<usize>()
+                facts.named.iter().map(|named| named.len()).sum::<usize>()
             );
             facts
         })
@@ -268,33 +286,43 @@ impl<'a> Every<'a> {
 /// other graph declares, as an index of the related graphs alone would.
 #[derive(Debug, Default)]
 pub(super) struct ExternalIndex {
-    keys: BTreeMap<String, Vec<usize>>,
+    keys: HashMap<Arc<str>, Vec<usize>, Quick>,
     /// The keys of each `name/arity`, in key order.
-    by_name: BTreeMap<String, Vec<String>>,
+    by_name: HashMap<Arc<str>, Vec<Arc<str>>, Quick>,
 }
 
 impl ExternalIndex {
-    pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>) -> Self {
-        let mut keys: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-        let mut names: BTreeMap<String, String> = BTreeMap::new();
+    pub(super) fn of<'g>(graphs: impl Iterator<Item = &'g ControlFlowGraph>, catalog: Option<&GraphCatalog>) -> Self {
+        let mut keys: HashMap<Arc<str>, Vec<usize>, Quick> = HashMap::default();
+        let mut by_name: HashMap<Arc<str>, Vec<Arc<str>>, Quick> = HashMap::default();
         for (at, graph) in graphs.enumerate() {
-            let Some(signature) = LocalMethod::signature(graph).filter(|signature| !signature.owner.is_empty()) else {
-                continue;
+            let (key, name_key) = match catalog.and_then(|catalog| catalog.get(graph)) {
+                Some(known) => match &known.external {
+                    Some(external) => external.clone(),
+                    None => continue,
+                },
+                None => {
+                    let Some(signature) = LocalMethod::signature(graph).filter(|signature| !signature.owner.is_empty()) else {
+                        continue;
+                    };
+                    let name_key = signature.name_key();
+                    (Arc::from(format!("{}#{name_key}", signature.owner)), Arc::from(name_key))
+                }
             };
-            let name_key = signature.name_key();
-            let key = format!("{}#{name_key}", signature.owner);
-            keys.entry(key.clone()).or_default().push(at);
-            names.entry(key).or_insert(name_key);
+            match keys.get_mut(&key) {
+                Some(places) => places.push(at),
+                None => {
+                    by_name.entry(name_key).or_default().push(key.clone());
+                    keys.insert(key, vec![at]);
+                }
+            }
         }
-        let mut by_name: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for (key, name_key) in names {
-            by_name.entry(name_key).or_default().push(key);
-        }
+        by_name.values_mut().for_each(|named| named.sort_unstable());
         Self { keys, by_name }
     }
 
     /// The keys of `name_key`, in key order.
-    pub(super) fn named(&self, name_key: &str) -> &[String] {
+    pub(super) fn named(&self, name_key: &str) -> &[Arc<str>] {
         self.by_name.get(name_key).map_or(&[], Vec::as_slice)
     }
 

@@ -3,6 +3,7 @@
 mod analysis;
 mod bound_getters;
 mod carried;
+mod catalog;
 mod dispatched;
 mod entry;
 mod fields;
@@ -28,6 +29,7 @@ mod unfollowed;
 pub mod uses;
 mod validating;
 
+pub use catalog::GraphCatalog;
 pub use entry::TaintEntry;
 pub use member_lookups::may_vouch;
 pub use file::{TaintFinding, run, run_shared, run_viewed};
