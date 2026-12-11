@@ -1,8 +1,8 @@
 # Rules on the shape of switches, declarations, expressions and comments that the syntax tree of
 # one file decides. Each is in the strict preset, as its catalog row is, and reads the tree through
 # a check of the Java family; none matches the text of the code. Rules that name a library class
-# (threads, obsolete collections, ThreadLocal, Objects.hash) decide from the name as written, as
-# the file carries no type facts for them.
+# (threads, obsolete collections, ThreadLocal, Objects.hash, fail, general exceptions) decide from
+# the name as written; they are Types rules that report with low certainty.
 
 [[rules]]
 id = "ward:java/modified-control-variable"
@@ -169,7 +169,7 @@ message = "member has package visibility; write /* default */ before it or choos
 [[rules]]
 id = "ward:java/thread-local-usage"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "correctness"
 presets = ["strict"]
@@ -181,7 +181,7 @@ message = "a ThreadLocal belongs in a static field, not in an instance field or 
 [[rules]]
 id = "ward:java/do-not-use-threads"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "concurrency"
 presets = ["strict"]
@@ -193,7 +193,7 @@ message = "threads and executor services are managed by the container; do not us
 [[rules]]
 id = "ward:java/use-concurrent-hash-map"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "concurrency"
 presets = ["strict"]
@@ -205,7 +205,7 @@ message = "the variable is declared as Map; use ConcurrentMap when it is shared 
 [[rules]]
 id = "ward:java/jdk-obsolete"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "correctness"
 presets = ["strict"]
@@ -217,7 +217,7 @@ message = "{value} is obsolete; use a modern collection or builder"
 [[rules]]
 id = "ward:java/hash-code-in-objects-hash"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "correctness"
 presets = ["strict"]
@@ -241,7 +241,7 @@ message = "mixed operators without parentheses; group them to show the intended 
 [[rules]]
 id = "ward:java/throw-specific-exceptions"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "correctness"
 presets = ["strict"]
@@ -303,7 +303,7 @@ message = "the property is set to its own value"
 [[rules]]
 id = "ward:java/catch-fail"
 language = "java"
-capability = "SYNTAX"
+capability = "TYPES"
 severity = "error"
 category = "correctness"
 presets = ["strict"]

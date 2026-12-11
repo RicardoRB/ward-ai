@@ -1,11 +1,12 @@
 //! The factories of the checks on switch forms, declarations, expressions and comments that the
 //! syntax tree of one file decides.
 use super::typed::{Plain, plain};
+use crate::domain::checks::support::{FindBoxed, FindCheck};
 use crate::domain::checks::{comment_style, declaration_style, expression_style, switch_style};
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::CheckFactory;
+use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
 
-const PLAIN: [Plain; 28] = [
+const PLAIN: [Plain; 21] = [
     ("use-enhanced-switch", switch_style::use_enhanced_switch),
     ("traditional-switch-expression", switch_style::traditional_switch_expression),
     ("when-should-be-used", switch_style::when_should_be_used),
@@ -18,24 +19,38 @@ const PLAIN: [Plain; 28] = [
     ("redundant-override", declaration_style::redundant_override),
     ("unnecessary-final", declaration_style::unnecessary_final),
     ("comment-default-access-modifier", declaration_style::comment_default_access_modifier),
-    ("thread-local-usage", declaration_style::thread_local_usage),
-    ("do-not-use-threads", declaration_style::do_not_use_threads),
-    ("use-concurrent-hash-map", declaration_style::use_concurrent_hash_map),
-    ("jdk-obsolete", declaration_style::jdk_obsolete),
     ("modified-control-variable", expression_style::modified_control_variable),
-    ("hash-code-in-objects-hash", expression_style::hash_code_in_objects_hash),
     ("operator-precedence", expression_style::operator_precedence),
-    ("throw-specific-exceptions", expression_style::throw_specific_exceptions),
     ("complex-boolean-constant", expression_style::complex_boolean_constant),
     ("string-concat-to-text-block", expression_style::string_concat_to_text_block),
     ("pattern-matching-instanceof", expression_style::pattern_matching_instanceof),
     ("self-set", expression_style::self_set),
-    ("catch-fail", expression_style::catch_fail),
     ("trailing-comment", comment_style::trailing_comment),
     ("almost-javadoc", comment_style::almost_javadoc),
     ("newline-at-end-of-file", comment_style::newline_at_end_of_file),
 ];
 
+/// Checks that decide from a name as written, so they report with low certainty.
+const NAMED: [Plain; 7] = [
+    ("thread-local-usage", declaration_style::thread_local_usage),
+    ("do-not-use-threads", declaration_style::do_not_use_threads),
+    ("use-concurrent-hash-map", declaration_style::use_concurrent_hash_map),
+    ("jdk-obsolete", declaration_style::jdk_obsolete),
+    ("hash-code-in-objects-hash", expression_style::hash_code_in_objects_hash),
+    ("throw-specific-exceptions", expression_style::throw_specific_exceptions),
+    ("catch-fail", expression_style::catch_fail),
+];
+
+fn low(build: fn() -> FindBoxed) -> CheckFactory {
+    CheckFactory::new(move |body: &RuleBody| {
+        let check = FindCheck::new(body.required("message")?, build()).low();
+        Ok(BuiltCheck::Unit(Box::new(check)))
+    })
+}
+
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
-    PLAIN.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect()
+    let mut all: BTreeMap<String, CheckFactory> =
+        PLAIN.into_iter().map(|(name, build)| (name.to_owned(), plain(build))).collect();
+    all.extend(NAMED.into_iter().map(|(name, build)| (name.to_owned(), low(build))));
+    all
 }

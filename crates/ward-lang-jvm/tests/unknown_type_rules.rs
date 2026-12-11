@@ -24,11 +24,10 @@ use ward_lang_jvm::domain::flow::JavaControlFlow;
 /// `Types` rules whose decision does not rest on a resolved type: the null flow and nullness rules
 /// follow `null` literals and the annotations written in the file, and the others read a
 /// constructor or a package name written in the source.
-const SYNTACTIC: [&str; 46] = [
+const SYNTACTIC: [&str; 45] = [
     "ward:java/avoid-instantiating-objects-in-loops",
     "ward:java/assign-field-nullable",
     "ward:java/internal-api-usage",
-    "ward:java/sun-api",
     "ward:java/method-no-init",
     "ward:java/pass-nullable",
     "ward:java/return-nullable",
