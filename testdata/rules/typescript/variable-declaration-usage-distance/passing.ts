@@ -28,3 +28,17 @@ export async function assigned(task: () => Promise<void>): Promise<unknown> {
   const d = 4;
   return [failure, a, b, c, d];
 }
+export function scan(parts: string[], path: string): number {
+  const lastIndex = parts.length - 1;
+  for (let j = 0, pos = 0, len = parts.length; j < len; j++) {
+    const found = path.indexOf(parts[j], pos);
+    if (found === -1) {
+      return -1;
+    }
+    pos = found + parts[j].length;
+    if (j === lastIndex) {
+      return pos;
+    }
+  }
+  return 0;
+}

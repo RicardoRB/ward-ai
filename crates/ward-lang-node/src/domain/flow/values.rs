@@ -48,6 +48,10 @@ fn pattern(text: &str) -> JavaRegex {
 
 static IDENTIFIER: LazyLock<JavaRegex> = LazyLock::new(|| pattern("[A-Za-z_$][\\w$]*"));
 static ADDRESS_CALL: LazyLock<JavaRegex> = LazyLock::new(|| pattern(".*\\.address\\(\\)"));
+/// A call that starts a server of this machine for the code to talk to: `x.address()` of a Node
+/// server, or the local worker that a worker test starts for itself.
+static LOCAL_SERVER_START: LazyLock<JavaRegex> =
+    LazyLock::new(|| pattern("(?:await)?unstable_dev\\([\\s\\S]*\\)"));
 static NUMERIC_CALL: LazyLock<JavaRegex> =
     LazyLock::new(|| pattern("(?:Number|parseInt|parseFloat|Boolean|Math\\.\\w+|Date\\.now)"));
 static NUMERIC_METHOD: LazyLock<JavaRegex> =
@@ -206,7 +210,7 @@ impl<'g> NodeSafeValues<'g> {
             return self.origin(inner[0], visiting, depth + 1);
         }
         if inner.len() == 2 {
-            return ADDRESS_CALL.is_whole_match(&source);
+            return ADDRESS_CALL.is_whole_match(&source) || LOCAL_SERVER_START.is_whole_match(&source);
         }
         let test = |node: &SyntaxNode, visiting: &mut Visiting, depth: usize| {
             self.origin(node, visiting, depth)
@@ -320,6 +324,11 @@ pub(crate) fn sink_value(expression: &SyntaxNode, first: bool) -> Option<&Syntax
     let inner = parts(expression);
     if inner.len() == 3 && text(inner[1]) == "=" {
         return Some(inner[2]);
+    }
+    if inner.len() == 3 && text(inner[0]) == "new" && inner[2].kind == "arguments" {
+        let values = argument_values(inner[2]);
+        let argument = if first { values.first() } else { values.last() }?;
+        return Some(first_of(&parts(argument), SINGLE).unwrap_or(argument));
     }
     if inner.len() != 2 {
         return None;

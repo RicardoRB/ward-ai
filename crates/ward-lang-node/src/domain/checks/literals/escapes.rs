@@ -2,7 +2,7 @@
 
 use super::{all_leaves, char_span, last_index, leaf_text};
 use std::collections::BTreeSet;
-use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{SourceUnit, Span, SyntaxNode};
 use ward_analysis_engine::domain::check::{RuleCheck, text};
 use ward_analysis_engine::domain::rule::RuleMatch;
 
@@ -237,12 +237,10 @@ impl RuleCheck for UselessEscapeCheck {
     }
 }
 
-const QUOTES: &str = "'\"`";
-
 /// Reports escape sequences in string literals that ESLint's legacy-escape rules report: an octal
 /// escape such as `\1` (at the string's opening quote, as ESLint `no-octal-escape` does), or a
 /// decimal escape `\8` or `\9` (at the backslash, as ESLint `no-nonoctal-decimal-escape` does).
-/// The source is read line by line; strings are single-line.
+/// Each string literal token of the syntax tree is read, so a quote inside a regular expression or a comment starts no string.
 #[derive(Debug, Clone)]
 pub struct StringEscapeCheck {
     decimal: bool,
@@ -256,52 +254,42 @@ impl StringEscapeCheck {
         Self { decimal, message }
     }
 
-    /// Scans one line for the strings on it, and reports the escapes inside each.
-    fn scan(&self, line: &[char], number: usize, start: usize, matches: &mut Vec<RuleMatch>) {
+    /// Reports the escapes of one string literal token.
+    fn token(&self, token: &SyntaxNode, matches: &mut Vec<RuleMatch>) {
+        let chars: Vec<char> = leaf_text(token).chars().collect();
+        let mut position = (token.span.start_line(), token.span.start_column());
         let mut index = 0;
-        while index < line.len() {
-            let Some(open) = (index..line.len()).find(|at| QUOTES.contains(line[*at])) else {
-                return;
-            };
-            index = self.string_end(line, open, (number, start), matches);
-        }
-    }
-
-    /// Reports the escapes of the string opened at `open`; returns the index after it.
-    fn string_end(
-        &self,
-        line: &[char],
-        open: usize,
-        place: (usize, usize),
-        matches: &mut Vec<RuleMatch>,
-    ) -> usize {
-        let quote = line[open];
-        let mut index = open + 1;
-        while index < line.len() {
-            let c = line[index];
-            if c == BACKSLASH && index + 1 < line.len() {
-                if let Some(column) = self.report_column(line, index, open)
-                    && let Some(span) = char_span(place.0, column + 1, place.1 + column)
-                {
-                    matches.push(RuleMatch::at(span, self.message.clone()));
-                }
-                index += ESCAPE_WIDTH;
-            } else if c == quote {
-                return index + 1;
-            } else {
-                index += 1;
+        while index < chars.len() {
+            let escape = chars[index] == BACKSLASH && index + 1 < chars.len();
+            if escape && let Some(span) = self.reported_span(token, &chars, index, position) {
+                matches.push(RuleMatch::at(span, self.message.clone()));
             }
+            let width = if escape { ESCAPE_WIDTH } else { 1 };
+            chars[index..index + width]
+                .iter()
+                .for_each(|step| advance(&mut position, *step));
+            index += width;
         }
-        line.len()
     }
 
-    /// The column to report for the escape at `backslash`, or `None` when it is not reported.
-    fn report_column(&self, line: &[char], backslash: usize, string_start: usize) -> Option<usize> {
+    /// The span to report for the escape at `backslash`, or `None` when it is not reported.
+    fn reported_span(
+        &self,
+        token: &SyntaxNode,
+        chars: &[char],
+        backslash: usize,
+        position: (usize, usize),
+    ) -> Option<Span> {
+        let start = token.span.start_offset();
         if self.decimal {
-            let next = line[backslash + 1];
-            return (next == '8' || next == '9').then_some(backslash);
+            let next = chars[backslash + 1];
+            return (next == '8' || next == '9')
+                .then(|| char_span(position.0, position.1, start + backslash))
+                .flatten();
         }
-        is_octal(line, backslash + 1).then_some(string_start)
+        is_octal(chars, backslash + 1)
+            .then(|| char_span(token.span.start_line(), token.span.start_column(), start))
+            .flatten()
     }
 }
 
@@ -316,13 +304,10 @@ fn is_octal(line: &[char], digit: usize) -> bool {
 }
 
 impl RuleCheck for StringEscapeCheck {
-    fn matches(&self, _root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
+    fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         let mut matches = Vec::new();
-        let mut start = 0;
-        for (index, line) in unit.text().split('\n').enumerate() {
-            let chars: Vec<char> = line.chars().collect();
-            self.scan(&chars, index + 1, start, &mut matches);
-            start += chars.len() + 1;
+        for leaf in all_leaves(root).into_iter().filter(|leaf| leaf.kind == STRING) {
+            self.token(leaf, &mut matches);
         }
         matches
     }

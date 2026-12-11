@@ -450,5 +450,8 @@ shape = [
   "(functionDeclaration .. (callSignature .. ')') ..)",
   "(propertyMemberDeclaration .. (callSignature .. ')') '{' ..)",
 ]
+not-parent-shape = [
+  "(anonymousFunction ..)",
+]
 message = "declare the return type of the function"
 '''

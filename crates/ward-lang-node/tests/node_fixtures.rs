@@ -17,14 +17,13 @@ use ward_analysis_engine::application::rule::{
 };
 use ward_analysis_engine::domain::check::ModifierTable;
 use ward_analysis_engine::domain::rule::{
-    OptionValue, ProjectFiles, RuleCapability, RuleDefinition, apply_options,
+    OptionValue, ProjectFiles, RuleCapability, RuleDefinition, apply_options, is_wanted,
 };
 use ward_frontend::infrastructure::typescript::{JavaScriptFrontend, TypeScriptFrontend};
 use ward_lang_node::application::checks::node_providers;
 use ward_lang_node::application::checks::taint::node_spec_source;
-use ward_lang_node::domain::project::implicit::config_file_names;
 use ward_lang_node::infrastructure::matcher::NodeRuleMatcher;
-use ward_lang_node::infrastructure::support::{javascript_support, typescript_support};
+use ward_lang_node::infrastructure::support::{javascript_support, node_manifests, typescript_support};
 use ward_lang_node::application::NODE_RULE_FILES;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
@@ -185,24 +184,40 @@ fn positions(
     let name = unit_name(file);
     let language = *rule.languages().iter().next().expect("a language");
     let unit = SourceUnit::new(&name, language, &text).expect("unit");
+    let files = manifests(file);
+    let texts: BTreeMap<String, String> = files
+        .paths()
+        .filter_map(|path| files.text(path).map(|text| (path.to_owned(), text.to_owned())))
+        .collect();
     let supports = supports_for(engine, file);
+    let others = other_sources(file, language);
+    let other_paths: Vec<String> = others.iter().map(|o| o.path().to_owned()).collect();
+    let mut units = vec![unit.clone()];
+    units.extend(others);
+    // The gate gives each frontend the manifests of the project, as the runtime globals a config declares.
+    let scoped: Vec<FrontendSupport> = supports
+        .iter()
+        .map(|support| {
+            if texts.is_empty() {
+                support.clone()
+            } else {
+                support.for_units(&units, &texts)
+            }
+        })
+        .collect();
     let result = engine.0.run(
         std::slice::from_ref(&unit),
-        &supports,
+        &scoped,
         std::slice::from_ref(rule),
     );
     if !result.execution_errors().is_empty() || !result.not_run().is_empty() {
         return Err("not run".to_owned());
     }
-    let others = other_sources(file, language);
-    let other_paths: Vec<String> = others.iter().map(|o| o.path().to_owned()).collect();
-    let mut units = vec![unit];
-    units.extend(others);
     let project = engine.0.run_project_with_files(
         &units,
         &supports,
         std::slice::from_ref(rule),
-        &manifests(file),
+        &files,
     );
     let duplicates = engine
         .0
@@ -284,23 +299,24 @@ fn other_sources(file: &Path, language: AnalysisLanguage) -> Vec<SourceUnit> {
 /// folder, installed packages included. A case without the folder has none.
 fn manifests(file: &Path) -> ProjectFiles {
     let project = project_folder(file);
-    let mut names = config_file_names();
-    names.extend(["package.json", "pnpm-workspace.yaml"].map(str::to_owned));
+    let names = node_manifests();
     let mut files = Vec::new();
     walk(&project, &mut files);
-    let texts = files
+    let relatives: Vec<(&PathBuf, String)> = files
         .iter()
-        .filter(|path| {
-            path.file_name()
-                .is_some_and(|name| names.contains(name.to_string_lossy().as_ref()))
-        })
         .map(|path| {
             let relative = path.strip_prefix(&project).expect("inside the project");
-            let text = fs::read_to_string(path).expect("project manifest");
-            (relative.to_string_lossy().replace('\\', "/"), text)
+            (path, relative.to_string_lossy().replace('\\', "/"))
         })
         .collect();
-    ProjectFiles::new(texts)
+    let texts = relatives
+        .iter()
+        .filter(|(_, relative)| is_wanted(&names, relative))
+        .map(|(path, relative)| (relative.clone(), fs::read_to_string(path).expect("project manifest")))
+        .collect();
+    // as the gate does, every file of the folder exists, whether or not its text is read
+    let existing = relatives.into_iter().map(|(_, relative)| relative).collect();
+    ProjectFiles::with_existing(texts, existing)
 }
 
 /// The fixture `<stem>.<ext>` of a folder, whatever its extension.

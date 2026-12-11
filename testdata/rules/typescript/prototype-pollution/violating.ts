@@ -22,3 +22,7 @@ export function spreadLiteral(x: any, payload: any) {
 export function dynamicValue(x: any, payload: any) {
   x.__proto__ = { a: payload };
 }
+
+export function otherReceiver(x: any, proto: any) {
+  (x as any).__proto__ = proto;
+}

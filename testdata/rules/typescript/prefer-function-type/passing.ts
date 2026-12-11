@@ -9,3 +9,13 @@ interface Derived extends Base {
 }
 // interface A { (x: number): void }
 const text = 'interface A { (x: number): void }';
+declare module 'some-lib' {
+  interface Renderer {
+    (content: string): string;
+  }
+}
+declare global {
+  interface Callback {
+    (code: number): void;
+  }
+}

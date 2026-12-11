@@ -52,6 +52,22 @@ impl UnusedBindings {
                 .flat_map(|scope| scope.bindings.iter())
                 .filter(|other| other.name == binding.name && other.declaration != binding.declaration)
                 .all(|other| Self::is_only_written(other, scopes))
+            && !Self::read_through_type(binding, scopes)
+    }
+
+    /// Whether a type of the same name and scope is read: `const x` and `type x` are one name, and
+    /// a use of it, as in `typeof x`, lands on the later declaration.
+    fn read_through_type(binding: &Binding, scopes: &UnitScopes) -> bool {
+        scopes.scopes()[binding.scope]
+            .bindings
+            .iter()
+            .filter(|other| other.kind == BindingKind::Type && other.name == binding.name)
+            .any(|other| {
+                scopes
+                    .uses_of(other)
+                    .iter()
+                    .any(|usage| usage.access != ReferenceAccess::Write)
+            })
     }
 
     /// Whether every use of `binding` is a write. A name declared twice in one scope, as `var`

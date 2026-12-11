@@ -692,6 +692,15 @@ impl B<'_, '_> {
                 children.push(r("typeQueryExpression", vec![self.identifier(*e)]));
             } else if e.kind() == "call_expression" || self.src.text(*e).starts_with("import") {
                 children.push(self.import_type(*e));
+            } else if e.kind() == "instantiation_expression" {
+                // `typeof f<typeof x>`: the name, then its type arguments.
+                let inner = ch(*e);
+                let mut names = Vec::new();
+                self.query_names(inner[0], &mut names);
+                children.push(r("typeQueryExpression", names));
+                if let Some(args) = field(*e, "type_arguments").or_else(|| inner.get(1).copied()) {
+                    children.push(self.type_generic(args));
+                }
             } else {
                 let mut names = Vec::new();
                 self.query_names(*e, &mut names);

@@ -1,0 +1,1 @@
+{ "name": "@acme/app", "dependencies": { "zod": "^3.0.0" } }

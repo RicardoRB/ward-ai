@@ -18,3 +18,20 @@ class Formatter {
 }
 // class A { m() { return 1; } }
 const text = 'class A { m() { return 1; } }';
+
+abstract class Handler {
+  abstract name(): string;
+}
+class Concrete extends Handler {
+  name(): string {
+    return 'concrete';
+  }
+}
+interface Named {
+  name(): string;
+}
+class Plain implements Named {
+  name(): string {
+    return 'plain';
+  }
+}

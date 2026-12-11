@@ -13,6 +13,8 @@ kinds = ["varModifier"]
 shape = [
   "(varModifier 'var')",
 ]
+ancestor-kinds = ["namespaceDeclaration"]
+not-ancestor-shape = ["(namespaceDeclaration 'declare' 'global' ..)"]
 message = "use let or const; var is function-scoped and hoisted"
 '''
 
@@ -520,6 +522,7 @@ shape = [
 ]
 not-shape = [
   "(singleExpression _ _ literal)",
+  "(singleExpression (literal (templateStringLiteral .. (templateStringAtom TemplateStringStartExpression ..) ..)) _ _)",
 ]
 message = "put the variable on the left of the comparison and the literal on the right"
 '''
@@ -539,6 +542,7 @@ shape = [
 ]
 not-shape = [
   "(singleExpression _ _ literal)",
+  "(singleExpression (literal (templateStringLiteral .. (templateStringAtom TemplateStringStartExpression ..) ..)) _ _)",
 ]
 message = "put the variable on the left of the comparison and the literal on the right"
 '''
@@ -627,15 +631,17 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["identifier"]
-every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters"]
+not-parent-shape = ["(singleExpression ..)"]
+every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod"]
 every-ancestor-not-shape = [
   "(formalParameterArg ..)",
   "(requiredParameter ..)",
   "(optionalParameter ..)",
   "(arrowFunctionParameters ..)",
+  "(^ (| (formalParameterArg $n ..) (requiredParameter $n ..) (optionalParameter $n ..) (arrowFunctionParameters $n)))",
 ]
 shape = [
-  "Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
+  "$n:Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
 ]
 message = "the name starts or ends with an underscore"
 '''
@@ -651,15 +657,16 @@ body = '''
 check = "forbidden-node"
 kinds = ["identifier"]
 not-parent-shape = ["(singleExpression ..)"]
-every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters"]
+every-ancestor-kinds = ["formalParameterArg", "requiredParameter", "optionalParameter", "arrowFunctionParameters", "functionDeclaration", "anonymousFunction", "arrowFunctionDeclaration", "propertyMemberDeclaration", "constructorDeclaration", "generatorMethod"]
 every-ancestor-not-shape = [
   "(formalParameterArg ..)",
   "(requiredParameter ..)",
   "(optionalParameter ..)",
   "(arrowFunctionParameters ..)",
+  "(^ (| (formalParameterArg $n ..) (requiredParameter $n ..) (optionalParameter $n ..) (arrowFunctionParameters $n)))",
 ]
 shape = [
-  "Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
+  "$n:Identifier/^(?!(__proto__|__dirname|__filename)$)(_+[A-Za-z0-9$].*|.*[A-Za-z0-9$]_+)$/",
 ]
 message = "the name starts or ends with an underscore"
 '''
@@ -983,6 +990,9 @@ kinds = ["propertyAssignment"]
 shape = [
   "(propertyAssignment (propertyName $k) ':' $k)",
 ]
+not-shape = [
+  "(propertyAssignment (propertyName StringLiteral|numericLiteral) ..)",
+]
 message = "use the shorthand property"
 '''
 
@@ -999,6 +1009,9 @@ kinds = ["propertyAssignment"]
 shape = [
   "(propertyAssignment (propertyName $k:Identifier) ':' $k:Identifier)",
 ]
+not-shape = [
+  "(propertyAssignment (propertyName StringLiteral|numericLiteral) ..)",
+]
 message = "use the shorthand property"
 '''
 
@@ -1011,9 +1024,17 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["identifier"]
+kinds = ["assignable", "variableDeclaration", "requiredParameter", "optionalParameter", "formalParameterArg", "lastFormalParameterArg", "functionDeclaration", "typeParameter", "propertyAssignment", "propertySignatur", "propertyMemberDeclaration", "getter", "setter"]
 shape = [
-  "Identifier/^.$/",
+  "(assignable Identifier/^.$/)",
+  "(variableDeclaration (identifierOrKeyWord Identifier/^.$/) ..)",
+  "(requiredParameter|optionalParameter|formalParameterArg|lastFormalParameterArg .. Identifier/^.$/ ..)",
+  "(functionDeclaration .. Identifier/^.$/ ..)",
+  "(typeParameter .. Identifier/^.$/ ..)",
+  "(propertyAssignment (propertyName Identifier/^.$/) ..)",
+  "(propertySignatur .. (propertyName Identifier/^.$/) ..)",
+  "(propertyMemberDeclaration .. (classElementName Identifier/^.$/) ..)",
+  "(getter|setter .. (classElementName Identifier/^.$/) ..)",
 ]
 message = "the identifier is shorter than two characters"
 '''
@@ -1027,9 +1048,17 @@ category = "style"
 presets = ["strict"]
 body = '''
 check = "forbidden-node"
-kinds = ["identifier"]
+kinds = ["assignable", "variableDeclaration", "requiredParameter", "optionalParameter", "formalParameterArg", "lastFormalParameterArg", "functionDeclaration", "typeParameter", "propertyAssignment", "propertySignatur", "propertyMemberDeclaration", "getter", "setter"]
 shape = [
-  "Identifier/^.$/",
+  "(assignable Identifier/^.$/)",
+  "(variableDeclaration (identifierOrKeyWord Identifier/^.$/) ..)",
+  "(requiredParameter|optionalParameter|formalParameterArg|lastFormalParameterArg .. Identifier/^.$/ ..)",
+  "(functionDeclaration .. Identifier/^.$/ ..)",
+  "(typeParameter .. Identifier/^.$/ ..)",
+  "(propertyAssignment (propertyName Identifier/^.$/) ..)",
+  "(propertySignatur .. (propertyName Identifier/^.$/) ..)",
+  "(propertyMemberDeclaration .. (classElementName Identifier/^.$/) ..)",
+  "(getter|setter .. (classElementName Identifier/^.$/) ..)",
 ]
 message = "the identifier is shorter than two characters"
 '''
@@ -1049,6 +1078,7 @@ shape = [
 ]
 not-shape = [
   "(propertyName '[' (singleExpression (literal StringLiteral/^['\"](__proto__|constructor|prototype)['\"]$/)) ']')",
+  "(propertyName '[' (singleExpression (literal templateStringLiteral)) ']')",
 ]
 message = "the computed key is a literal; write the key directly"
 '''
@@ -1068,6 +1098,7 @@ shape = [
 ]
 not-shape = [
   "(propertyName '[' (singleExpression (literal StringLiteral/^['\"](__proto__|constructor|prototype)['\"]$/)) ']')",
+  "(propertyName '[' (singleExpression (literal templateStringLiteral)) ']')",
 ]
 message = "the computed key is a literal; write the key directly"
 '''

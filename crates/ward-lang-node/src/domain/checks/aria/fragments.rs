@@ -68,7 +68,7 @@ impl RuleCheck for UselessFragmentsCheck {
     }
 }
 
-fn references_by_start(scopes: &UnitScopes) -> BTreeMap<usize, &NameReference> {
+pub(super) fn references_by_start(scopes: &UnitScopes) -> BTreeMap<usize, &NameReference> {
     scopes
         .references()
         .iter()
@@ -105,7 +105,7 @@ fn named_react_fragment(binding: &Binding) -> bool {
             .is_some_and(|origin| origin.member == FRAGMENT_NAME)
 }
 
-fn react_module(binding: &Binding) -> bool {
+pub(super) fn react_module(binding: &Binding) -> bool {
     binding.kind == BindingKind::Import
         && binding
             .origin
@@ -211,7 +211,9 @@ fn single_child_reported(child: &SyntaxNode, context: Context, ancestors: &[&Syn
     if child.kind == jsx::TEXT {
         return text_child_reported(context, ancestors);
     }
-    !(child.kind == jsx::EXPRESSION_CHILD && context == Context::Returned)
+    // `<>{value}</>` outside a list of children turns a bare value into an element: it is needed
+    !(child.kind == jsx::EXPRESSION_CHILD
+        && matches!(context, Context::Returned | Context::Logical | Context::Other))
 }
 
 fn text_child_reported(context: Context, ancestors: &[&SyntaxNode]) -> bool {

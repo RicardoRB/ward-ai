@@ -27,3 +27,15 @@ export class Shelf {
     return items <= this.#limit;
   }
 }
+
+export class Registry {
+  private value = 0;
+
+  static total(items: number[]): number {
+    let sum = 0;
+    for (const value of items) {
+      sum += value;
+    }
+    return sum;
+  }
+}

@@ -12,11 +12,13 @@ use crate::domain::checks::project::unresolved::UnresolvedImportCheck;
 use crate::domain::checks::project::unused_exports::UnusedExportCheck;
 use crate::domain::checks::project::unused_files::UnusedFileCheck;
 use std::collections::BTreeMap;
-use ward_analysis_engine::application::rule::{BuiltCheck, CheckFactory, RuleBody};
+use crate::domain::checks::project::framework::FrameworkNodeCheck;
+use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody, forbidden_node};
 use ward_analysis_engine::domain::check::ProjectCheck;
 
 const MESSAGE: &str = "message";
 const SECTION: &str = "section";
+const FRAMEWORK: &str = "framework";
 
 /// A factory of a project check built from its message alone.
 fn from_message<C: ProjectCheck + 'static>(
@@ -25,6 +27,22 @@ fn from_message<C: ProjectCheck + 'static>(
     CheckFactory::new(move |body: &RuleBody| {
         Ok(BuiltCheck::Project(Box::new(build(
             body.required(MESSAGE)?,
+        ))))
+    })
+}
+
+/// A `forbidden-node` rule whose advice holds only in the packages that declare the dependency
+/// `framework` of its body.
+fn framework_forbidden_node() -> CheckFactory {
+    CheckFactory::with_modifiers(|body: &RuleBody, table| {
+        let mut rest = body.clone();
+        let framework = rest
+            .take_string(FRAMEWORK)
+            .ok_or_else(|| BodyError::Invalid(format!("{FRAMEWORK} is required")))?;
+        let inner = forbidden_node(&rest, table.clone())?;
+        Ok(BuiltCheck::Project(Box::new(FrameworkNodeCheck::new(
+            framework,
+            Box::new(inner),
         ))))
     })
 }
@@ -49,6 +67,7 @@ pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
                 ))))
             }),
         ),
+        ("node-framework-forbidden-node".to_owned(), framework_forbidden_node()),
         (
             "node-optional-peer".to_owned(),
             from_message(OptionalPeerCheck::new),

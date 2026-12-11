@@ -4,6 +4,14 @@ export function sign(value) {
   }
   return 'other';
 }
+export function pick(parts, strict) {
+  let token;
+  if (strict) {
+    throw new Error('strict');
+  } else {
+    token = parts[0];
+  }
+  return token;
 
 export function check(value) {
   if (value < 0) {

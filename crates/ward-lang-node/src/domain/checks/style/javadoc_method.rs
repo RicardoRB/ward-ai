@@ -92,8 +92,13 @@ impl<'t> Gathered<'t> {
     }
 }
 
-/// The kinds of a function nested in another: its parameters and returns are its own.
-const NESTED: [&str; 5] = [
+/// The parts of a function that hold the parameters of other functions: the body and the types, and
+/// the kinds of a function nested in another, whose parameters and returns are its own.
+const NESTED: [&str; 9] = [
+    "functionBody",
+    "arrowFunctionBody",
+    "typeAnnotation",
+    "typeParameters",
     "functionDeclaration",
     "anonymousFunction",
     "arrowFunctionDeclaration",

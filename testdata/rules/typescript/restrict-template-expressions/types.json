@@ -94,5 +94,37 @@
       "name": "number",
       "primitive": true
     }
+  },
+  "34:14-34:18": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "string | undefined",
+      "primitive": false
+    }
+  },
+  "36:14-36:15": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "Readonly<string>",
+      "primitive": false
+    }
+  },
+  "38:17-38:17": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "{ a: number; }",
+      "primitive": false
+    }
+  },
+  "3:16-3:18": {
+    "type": {
+      "args": [],
+      "array": 0,
+      "name": "{ a: number; }",
+      "primitive": false
+    }
   }
 }

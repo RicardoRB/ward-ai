@@ -82,14 +82,26 @@ fn property_parameters(constructor: &SyntaxNode) -> Vec<&SyntaxNode> {
         .collect()
 }
 
+/// Whether the element is declared `static`: a modifier before the name says so.
+fn is_static(element: &SyntaxNode) -> bool {
+    leaf_texts(element)
+        .iter()
+        .take_while(|word| {
+            MODIFIERS.contains(&word.as_str())
+                || ["static", "async", "override", "abstract", "declare"].contains(&word.as_str())
+        })
+        .any(|word| word == "static")
+}
+
 /// The names of the fields: field declarations, and the parameter properties of constructors.
-fn field_names(members: &[&SyntaxNode]) -> BTreeSet<String> {
+/// A static member sees only the static fields, because an instance field is out of its reach.
+fn field_names(members: &[&SyntaxNode], from_static: bool) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     for element in members {
-        if is_field(element) {
+        if is_field(element) && (!from_static || is_static(element)) {
             names.extend(first_identifier(element).map(text));
         }
-        if is_constructor(element) {
+        if is_constructor(element) && !from_static {
             names.extend(property_parameters(element).into_iter().map(text));
         }
     }
@@ -172,13 +184,14 @@ impl HiddenFieldCheck {
 
     fn hides(&self, declared: &SyntaxNode, scope: &Scope, binding: &Binding) -> bool {
         let members = elements(declared);
-        if !field_names(&members).contains(&binding.name) {
-            return false;
-        }
-        members
+        let Some(member) = members
             .iter()
             .find(|element| holds_offset(&element.span, scope.span.start_offset()))
-            .is_some_and(|member| !self.skipped(member, binding))
+        else {
+            return false;
+        };
+        field_names(&members, is_static(member)).contains(&binding.name)
+            && !self.skipped(member, binding)
     }
 
     /// Whether a member keeps the binding out of the findings: its own parameter property, a

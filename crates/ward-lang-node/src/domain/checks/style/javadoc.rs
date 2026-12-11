@@ -88,13 +88,15 @@ impl RuleCheck for JavadocAlignCheck {
 
 /// The kinds whose comments are never a declaration's javadoc.
 const BODIES: [&str; 3] = ["functionBody", "block", "statementList"];
-/// The kinds a javadoc may document.
-const DECLARATIONS: [&str; 13] = [
+/// The kinds a javadoc may document: the declarations and the parameters and export or import
+/// specifiers that TypeScript attaches a doc comment to.
+const DECLARATIONS: [&str; 19] = [
     "classDeclaration",
     "functionDeclaration",
     "interfaceDeclaration",
     "typeAliasDeclaration",
     "enumDeclaration",
+    "namespaceDeclaration",
     "exportStatement",
     "variableStatement",
     "constructorDeclaration",
@@ -103,6 +105,11 @@ const DECLARATIONS: [&str; 13] = [
     "typeMember",
     "propertyAssignment",
     "fieldDefinition",
+    "formalParameterArg",
+    "requiredParameter",
+    "optionalParameter",
+    "exportAliasName",
+    "importAliasName",
 ];
 
 /// Whether `node` is a statement `target.name = function () {}` (or an arrow function), which
@@ -164,9 +171,24 @@ impl<'t> Positions<'t> {
             return;
         }
         let body = in_body || BODIES.contains(&node.kind.as_str());
+        let namespace = node.kind == "namespaceDeclaration";
         for child in &node.children {
-            self.collect(child, body);
+            // The statements of a namespace are declarations, so its list opens no body.
+            if namespace && child.kind == "statementList" {
+                for statement in &child.children {
+                    self.collect(statement, in_body);
+                }
+            } else {
+                self.collect(child, body);
+            }
         }
+    }
+
+    /// Whether no token comes before the comment: the description of the file, as `@module` has.
+    fn heads_file(&self, javadoc: &SyntaxNode) -> bool {
+        self.tokens
+            .first()
+            .is_none_or(|token| token.span.start_offset() >= javadoc.span.end_offset())
     }
 
     fn starts_declaration(&self, javadoc: &SyntaxNode) -> bool {
@@ -187,6 +209,15 @@ impl<'t> Positions<'t> {
     }
 }
 
+/// Whether the comment is a directive for a tool, such as `/** @jsxImportSource x */` or
+/// `/** @ts-ignore */`, which the tool needs in the form of a doc comment and which documents
+/// nothing.
+fn is_directive(comment: &str) -> bool {
+    let body = comment.trim_start_matches("/**").trim_start();
+    body.strip_prefix('@')
+        .is_some_and(|tag| tag.starts_with("jsx") || tag.starts_with("ts-"))
+}
+
 impl JavadocPositionCheck {
     /// The check with the message of each finding; with `low_outside_body`, a javadoc outside a body
     /// that precedes no declaration is a `low` finding.
@@ -203,7 +234,12 @@ impl RuleCheck for JavadocPositionCheck {
         positions
             .javadocs
             .iter()
-            .filter(|(javadoc, _)| !positions.starts_declaration(javadoc) && !is_type_annotation(javadoc))
+            .filter(|(javadoc, _)| {
+                !is_directive(raw_text(javadoc))
+                    && !positions.heads_file(javadoc)
+                    && !positions.starts_declaration(javadoc)
+                    && !is_type_annotation(javadoc)
+            })
             .map(|(javadoc, in_body)| {
                 let certainty = if *in_body || !self.low_outside_body { Certainty::High } else { Certainty::Low };
                 RuleMatch::at(javadoc.span, self.message.clone()).with_certainty(certainty)

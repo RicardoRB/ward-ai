@@ -8,3 +8,6 @@ if ('red' == x) {
 if (0 < x) {
   console.info('c');
 }
+if (`red` === x) {
+  console.info('d');
+}

@@ -81,7 +81,12 @@ fn collect_own<'t>(node: &'t SyntaxNode, tokens: &mut Vec<&'t str>, root: bool) 
 
 fn own_uses(function: &SyntaxNode) -> Uses {
     let mut tokens = Vec::new();
-    collect_own(function, &mut tokens, true);
+    // A named function expression holds its declaration, which is the function itself.
+    let own = match function.children.as_slice() {
+        [declaration] if declaration.kind == "functionDeclaration" => declaration,
+        _ => function,
+    };
+    collect_own(own, &mut tokens, true);
     let mut uses = Uses::default();
     for (i, token) in tokens.iter().enumerate() {
         uses.this_used |= *token == "this";

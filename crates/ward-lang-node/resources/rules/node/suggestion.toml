@@ -611,6 +611,11 @@ kinds = ["variableDeclaration"]
 shape = [
   "(variableDeclaration .. '=' (| #undefined 'undefined'))",
 ]
+ancestor-kinds = ["variableStatement", "forVariableDeclarationList"]
+not-ancestor-shape = [
+  "(variableStatement (varModifier 'const') ..)",
+  "(forVariableDeclarationList (varModifier 'const') ..)",
+]
 message = "do not initialize a variable to undefined"
 '''
 
@@ -626,6 +631,12 @@ check = "forbidden-node"
 kinds = ["variableDeclaration"]
 shape = [
   "(variableDeclaration .. '=' (| #undefined 'undefined'))",
+]
+ancestor-kinds = ["variableStatement", "variableDeclarationList", "forVariableDeclarationList"]
+not-ancestor-shape = [
+  "(variableStatement (varModifier 'const') ..)",
+  "(variableDeclarationList (varModifier 'const') ..)",
+  "(forVariableDeclarationList (varModifier 'const') ..)",
 ]
 message = "do not initialize a variable to undefined"
 '''
@@ -1691,6 +1702,11 @@ kinds = ["interfaceDeclaration"]
 shape = [
   "(interfaceDeclaration 'interface' _ .. (objectType '{' (typeBody (typeMemberList (typeMember (callSignature .. typeAnnotation))) ..) '}') ..)",
 ]
+ancestor-kinds = ["namespaceDeclaration"]
+not-ancestor-shape = [
+  "(namespaceDeclaration .. 'module' StringLiteral ..)",
+  "(namespaceDeclaration .. 'global' ..)",
+]
 message = "use a function type instead of an interface with one call signature"
 '''
 
@@ -1888,6 +1904,12 @@ kinds = ["objectType"]
 shape = [
   "(objectType '{' '}')",
 ]
+previous-of = "unionOrIntersectionOrPrimaryType"
+not-previous-shape = [
+  "'&'",
+]
+next-of = "unionOrIntersectionOrPrimaryType"
+not-next-token = ["&"]
 message = "the empty object type {} accepts any non-nullish value; use a specific type"
 '''
 
@@ -1904,6 +1926,9 @@ kinds = ["singleExpression", "importEqualsDeclaration"]
 shape = [
   "(singleExpression 'require' arguments)",
   "(importEqualsDeclaration 'import' _ '=' 'require' ..)",
+]
+not-root-shape = [
+  "(^ (variableDeclaration (| #require 'require') ..))",
 ]
 message = "use an ES import instead of require()"
 '''

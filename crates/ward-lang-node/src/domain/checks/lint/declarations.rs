@@ -256,6 +256,16 @@ impl RuleCheck for MisusedNewCheck {
 }
 
 const NAMESPACE: &str = "namespaceDeclaration";
+const STATEMENT: &str = "statement";
+const JSX_NAMESPACE: &str = "JSX";
+const TYPE_DECLARATIONS: [&str; 2] = ["interfaceDeclaration", "typeAliasDeclaration"];
+/// The declarations that a namespace of types merges with, and the keyword before their name.
+const MERGEABLE: [(&str, &str); 4] = [
+    ("interfaceDeclaration", "interface"),
+    ("typeAliasDeclaration", "type"),
+    ("classDeclaration", "class"),
+    ("functionDeclaration", "function"),
+];
 
 static GLOBAL: LazyLock<JavaRegex> =
     LazyLock::new(|| JavaRegex::new("^(declare)?global\\b").expect("the global pattern"));
@@ -315,16 +325,79 @@ fn declared_spans(root: &SyntaxNode) -> Vec<Span> {
         .collect()
 }
 
+/// The name that the namespace declares, after `namespace` or `module`.
+fn namespace_name(node: &SyntaxNode) -> Option<String> {
+    after_keyword(node, "namespace")
+        .or_else(|| after_keyword(node, "module"))
+        .map(text_of)
+}
+
+/// The declaration that a statement holds, through the statements that wrap it after `export`.
+fn declaration_of(statement: &SyntaxNode) -> Option<&SyntaxNode> {
+    let last = statement.children.last()?;
+    if last.kind == STATEMENT {
+        declaration_of(last)
+    } else {
+        Some(last)
+    }
+}
+
+/// Whether the statement is `export {};`, which declares nothing.
+fn is_empty_export(node: &SyntaxNode) -> bool {
+    node.kind == "exportStatement" && without_spaces(node) == "export{};"
+}
+
+/// Whether the namespace holds only interfaces, type aliases and namespaces of the same kind, so
+/// that it has no value and is no module in disguise.
+fn declares_only_types(namespace: &SyntaxNode) -> bool {
+    children_of(namespace, "statementList")
+        .into_iter()
+        .flat_map(|list| list.children.iter())
+        .filter(|statement| statement.kind == STATEMENT)
+        .all(|statement| match declaration_of(statement) {
+            Some(inner) if inner.kind == NAMESPACE => declares_only_types(inner),
+            Some(inner) => {
+                TYPE_DECLARATIONS.contains(&inner.kind.as_str()) || is_empty_export(inner)
+            }
+            None => false,
+        })
+}
+
+/// Whether the file declares a type, class or function called `name` besides `namespace`.
+fn merges_with(root: &SyntaxNode, namespace: &SyntaxNode, name: &str) -> bool {
+    MERGEABLE.iter().any(|(kind, keyword)| {
+        nodes_of(root, kind).into_iter().any(|other| {
+            other.span != namespace.span
+                && after_keyword(other, keyword).is_some_and(|found| text_of(found) == name)
+        })
+    })
+}
+
+/// A namespace of types that cannot be an ES module: it merges with a type, class or function of
+/// its name, or it is the `JSX` namespace that the compiler reads the element types from.
+fn is_type_namespace(root: &SyntaxNode, namespace: &SyntaxNode) -> bool {
+    declares_only_types(namespace)
+        && namespace_name(namespace)
+            .is_some_and(|name| name == JSX_NAMESPACE || merges_with(root, namespace, &name))
+}
+
+fn type_namespace_spans(root: &SyntaxNode) -> Vec<Span> {
+    nodes_of(root, NAMESPACE)
+        .into_iter()
+        .filter(|node| is_type_namespace(root, node))
+        .map(|node| node.span)
+        .collect()
+}
+
 impl RuleCheck for NoNamespaceCheck {
     fn matches(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<RuleMatch> {
         if self.allow_definition_files && DEFINITION_FILE.is_match(&unit.path().to_lowercase()) {
             return Vec::new();
         }
-        let declared = if self.allow_declarations {
-            declared_spans(root)
-        } else {
-            Vec::new()
-        };
+        let mut declared = type_namespace_spans(root);
+        if self.allow_declarations {
+            declared.extend(declared_spans(root));
+        }
         nodes_of(root, NAMESPACE)
             .into_iter()
             .filter(|node| reportable(node) && !is_within(&node.span, &declared))

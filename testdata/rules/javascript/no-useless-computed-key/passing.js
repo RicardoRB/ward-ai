@@ -4,3 +4,6 @@ class C {
   ['constructor']() {}
   [key]() {}
 }
+export function keyed(index, prefix) {
+  return { [`--item-${index}`]: 1, [`${prefix}a`]: 2, [`plain`]: 3 };
+}

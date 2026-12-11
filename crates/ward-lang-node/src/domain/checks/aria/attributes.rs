@@ -347,7 +347,12 @@ impl RuleCheck for JsxHandlerPairCheck {
             .filter(|element| jsx::is_dom_element(element))
             .filter(|element| !selected_by(&self.exempt, element))
             .filter(|element| {
-                let names = jsx::names(element);
+                // a handler set to null or undefined is no handler
+                let names: Vec<String> = jsx::attributes(element)
+                    .into_iter()
+                    .filter(|attribute| !super::elements::null_value(attribute))
+                    .map(jsx::name)
+                    .collect();
                 self.pairs.iter().any(|pair| pair.unpaired(&names))
             })
             .collect();

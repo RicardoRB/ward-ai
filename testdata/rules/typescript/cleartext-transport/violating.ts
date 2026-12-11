@@ -31,3 +31,9 @@ export function literalHost(id: number) {
 export function pathOnly(server: any, port: string) {
   return fetch(`http://api.example.com:${port}/x`);
 }
+
+// The address of a value that is no local server is any host.
+export async function otherAddress(start: any) {
+  const remote = await start("./entry.ts");
+  return fetch(`http://${remote.address}:${remote.port}/x`);
+}

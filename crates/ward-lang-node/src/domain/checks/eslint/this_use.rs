@@ -63,22 +63,40 @@ impl ClassMethodsUseThisCheck {
         has_child(function, "functionBody").then_some(function.children.as_slice())
     }
 
-    fn collect(&self, node: &SyntaxNode, matches: &mut Vec<RuleMatch>) {
+    /// `inherits` tells that the class around the node extends or implements a type: its methods
+    /// may carry out the contract of that type, which needs an instance method.
+    fn collect(&self, node: &SyntaxNode, inherits: bool, matches: &mut Vec<RuleMatch>) {
+        let inherits = if is_class(node) { has_heritage(node) } else { inherits };
         if node.kind == "classElement"
+            && !inherits
             && Self::body_of(node).is_some_and(|body| !reads_this(body))
         {
             matches.push(RuleMatch::at(node.span, self.message.clone()));
         }
         for child in &node.children {
-            self.collect(child, matches);
+            self.collect(child, inherits, matches);
         }
     }
+}
+
+fn is_class(node: &SyntaxNode) -> bool {
+    node.kind == "classDeclaration" || node.kind == "classExpression"
+}
+
+/// Whether the class names a base class or an implemented type before its elements.
+fn has_heritage(class: &SyntaxNode) -> bool {
+    fn names_type(node: &SyntaxNode) -> bool {
+        node.kind == "classExtendsClause"
+            || node.kind == "implementsClause"
+            || (node.kind != "classElement" && node.children.iter().any(names_type))
+    }
+    class.children.iter().any(names_type)
 }
 
 impl RuleCheck for ClassMethodsUseThisCheck {
     fn matches(&self, root: &SyntaxNode, _unit: &SourceUnit) -> Vec<RuleMatch> {
         let mut matches = Vec::new();
-        self.collect(root, &mut matches);
+        self.collect(root, false, &mut matches);
         matches
     }
 }

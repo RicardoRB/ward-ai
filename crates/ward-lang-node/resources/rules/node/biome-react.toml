@@ -74,7 +74,8 @@ severity = "WARNING"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-framework-forbidden-node"
+framework = "next"
 kinds = ["jsxElementName"]
 shape = [
   "#head",
@@ -91,7 +92,8 @@ severity = "WARNING"
 category = "style"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-framework-forbidden-node"
+framework = "next"
 kinds = ["jsxElementName"]
 shape = [
   "#head",
@@ -108,12 +110,15 @@ severity = "WARNING"
 category = "performance"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-framework-forbidden-node"
+framework = "next"
 kinds = ["jsxElementName"]
 shape = [
   "#img",
 ]
 parent = ["jsxOpeningElement", "jsxSelfClosingElement"]
+every-ancestor-kinds = ["singleExpression"]
+every-ancestor-not-shape = ["(singleExpression 'new' #ImageResponse ..)"]
 message = "use the image component of the framework instead of the img element"
 '''
 
@@ -125,12 +130,15 @@ severity = "WARNING"
 category = "performance"
 presets = ["strict"]
 body = '''
-check = "forbidden-node"
+check = "node-framework-forbidden-node"
+framework = "next"
 kinds = ["jsxElementName"]
 shape = [
   "#img",
 ]
 parent = ["jsxOpeningElement", "jsxSelfClosingElement"]
+every-ancestor-kinds = ["singleExpression"]
+every-ancestor-not-shape = ["(singleExpression 'new' #ImageResponse ..)"]
 message = "use the image component of the framework instead of the img element"
 '''
 
@@ -144,9 +152,15 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["jsxAttribute"]
+sources = "main"
 shape = [
   "(jsxAttribute #style ..)",
 ]
+not-shape = [
+  "(jsxAttribute #style .. (^ (propertyAssignment .. (| (singleExpression _ _ ..) (singleExpression identifierName) (singleExpression templateStringLiteral)))))",
+]
+every-ancestor-kinds = ["singleExpression"]
+every-ancestor-not-shape = ["(singleExpression 'new' #ImageResponse ..)"]
 message = "move the style to a class or a style sheet instead of an inline style prop"
 '''
 
@@ -160,9 +174,15 @@ presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["jsxAttribute"]
+sources = "main"
 shape = [
   "(jsxAttribute #style ..)",
 ]
+not-shape = [
+  "(jsxAttribute #style .. (^ (propertyAssignment .. (| (singleExpression _ _ ..) (singleExpression identifierName) (singleExpression templateStringLiteral)))))",
+]
+every-ancestor-kinds = ["singleExpression"]
+every-ancestor-not-shape = ["(singleExpression 'new' #ImageResponse ..)"]
 message = "move the style to a class or a style sheet instead of an inline style prop"
 '''
 

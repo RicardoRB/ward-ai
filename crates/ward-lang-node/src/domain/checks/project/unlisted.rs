@@ -1,11 +1,13 @@
-//! Reports a bare import of a package that the nearest `package.json` of the importing file does
-//! not list in any dependency section, as knip reports an unlisted dependency. A file with no
-//! manifest above it, a Node built-in and a `#` subpath import are never findings.
+//! Reports a bare import of a package that no `package.json` at or above the importing file lists
+//! in any dependency section, as knip reports an unlisted dependency: Node resolves a package
+//! through the `node_modules` of every folder above the file, so a workspace package may use what
+//! its parent workspaces declare, and a `deno.json` `imports` map declares a name for the files
+//! below it. A file with no manifest above it, a Node built-in, a scheme specifier (`npm:`, `jsr:`,
+//! `bun:`) and a `#` subpath import are never findings. A package that only a sibling workspace
+//! lists is still reported.
 //!
-//! shortcut: checks the nearest manifest only, so a dependency that only the root manifest lists is
-//! reported in a workspace package; a workspace-aware check would read the root manifest too. An
-//! import through a tsconfig `paths` alias, or one that `baseUrl` resolves to a file, is not a
-//! package and is never reported.
+//! shortcut: an import through a tsconfig `paths` alias, or one that `baseUrl` resolves to a
+//! file, is not a package and is never reported.
 
 use super::reported;
 use crate::domain::project::manifest::NodeManifest;
@@ -67,15 +69,17 @@ impl ProjectCheck for UnlistedImportCheck {
         files: &ProjectFiles,
     ) -> Vec<ProjectMatch> {
         let listed = listed_by_directory(files);
+        let denos = deno_imports_by_directory(files);
         let mut known: BTreeSet<String> = trees.keys().cloned().collect();
         known.extend(files.existing_paths().into_iter().map(str::to_owned));
         let resolver = ModuleResolver::of_project(known, files);
         trees
             .iter()
             .filter_map(|(path, tree)| {
-                nearest(path, &listed).map(|declared| (path, tree, declared))
+                nearest(path, &listed)?;
+                Some((path, tree, declared_above(path, &listed, &denos)))
             })
-            .flat_map(|(path, tree, declared)| self.unlisted_in(path, tree, declared, &resolver))
+            .flat_map(|(path, tree, declared)| self.unlisted_in(path, tree, &declared, &resolver))
             .collect()
     }
 }
@@ -95,6 +99,46 @@ fn listed_by_directory(files: &ProjectFiles) -> BTreeMap<String, BTreeSet<String
             Some((directory_of(path).to_owned(), listed_names(&manifest)))
         })
         .collect()
+}
+
+/// Each folder with a `deno.json` (or `deno.<name>.json`), with the package names its `imports` map declares.
+fn deno_imports_by_directory(files: &ProjectFiles) -> BTreeMap<String, BTreeSet<String>> {
+    files
+        .paths()
+        .filter(|path| {
+            let name = path.rsplit('/').next().unwrap_or(path);
+            name == "deno.jsonc" || (name.starts_with("deno.") && name.ends_with(".json"))
+        })
+        .filter_map(|path| {
+            let manifest = NodeManifest::parse(files.text(path)?)?;
+            let declared = manifest
+                .entries("imports")
+                .iter()
+                .map(|entry| package_name(entry.key.trim_end_matches('/')))
+                .filter(|name| !name.is_empty())
+                .collect();
+            Some((directory_of(path).to_owned(), declared))
+        })
+        .collect()
+}
+
+/// The names declared by the manifests of every folder at or above `path`, the folder itself
+/// first: the package, then its parent workspaces up to the root.
+fn declared_above(
+    path: &str,
+    listed: &BTreeMap<String, BTreeSet<String>>,
+    denos: &BTreeMap<String, BTreeSet<String>>,
+) -> BTreeSet<String> {
+    let mut declared = BTreeSet::new();
+    let mut directory = directory_of(path);
+    loop {
+        declared.extend(listed.get(directory).into_iter().flatten().cloned());
+        declared.extend(denos.get(directory).into_iter().flatten().cloned());
+        if directory.is_empty() {
+            return declared;
+        }
+        directory = directory_of(directory);
+    }
 }
 
 /// The names a manifest lists, and its own name, which a file of the package may import.

@@ -10,7 +10,7 @@ use crate::domain::check::{
 use crate::domain::regex::JavaRegex;
 use crate::domain::rule::RuleMatch;
 use std::collections::{BTreeMap, BTreeSet};
-use ward_analysis_api::domain::ir::{SourceUnit, SyntaxNode};
+use ward_analysis_api::domain::ir::{Certainty, SourceUnit, SyntaxNode};
 
 /// The shared checks: the generic kinds a rule body selects with `check = "<kind>"`.
 #[derive(Debug, Clone, Copy, Default)]
@@ -131,7 +131,9 @@ fn required_node(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, B
     if requirement.child.is_empty() && requirement.descendant.is_empty() && requirement.sibling.is_empty() {
         return Err(BodyError::Invalid("a requirement needs a child, descendant or sibling".to_owned()));
     }
-    Ok(unit(RequiredNodeCheck { filter: filter(body, table.clone())?, requirement, message: body.required("message")? }))
+    let certainty = body.string_or("certainty", "high")?;
+    let certainty = Certainty::by_key(&certainty).ok_or_else(|| BodyError::Invalid(format!("certainty must be high or low, not {certainty}")))?;
+    Ok(unit(RequiredNodeCheck { filter: filter(body, table.clone())?, requirement, message: body.required("message")?, certainty }))
 }
 
 fn literal(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, BodyError> {
@@ -317,6 +319,7 @@ fn text_target(body: &RuleBody, table: &ModifierTable) -> Result<BuiltCheck, Bod
         limit: body.integer_or("limit", usize::from(required))?,
         header_lines: body.integer_or("header-lines", 1)?,
         at_match,
+        skip_inside: body.optional_strings("skip-inside")?,
     };
     Ok(unit(TextMatchCheck::new(
         filter(body, table.clone())?,

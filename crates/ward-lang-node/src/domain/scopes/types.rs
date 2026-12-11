@@ -9,7 +9,7 @@ use crate::domain::syntax::{all_of, first_of, leaves, parts, text};
 use std::collections::BTreeSet;
 use std::ptr;
 use ward_analysis_api::domain::ir::SyntaxNode;
-use ward_analysis_api::domain::scope::{BindingFlag, BindingKind, MODULE_ID, ScopeKind};
+use ward_analysis_api::domain::scope::{BindingFlag, BindingKind, ScopeKind};
 
 const SIGNATURES: [&str; 4] = [
     "callSignature",
@@ -29,7 +29,7 @@ fn type_only() -> BTreeSet<BindingFlag> {
 
 impl Walk {
     fn exported_flags(&self, mut flags: BTreeSet<BindingFlag>) -> BTreeSet<BindingFlag> {
-        if self.exporting && self.builder.current() == MODULE_ID {
+        if self.exporting && self.exports_from(self.builder.current()) {
             flags.insert(BindingFlag::Exported);
         }
         flags
@@ -84,9 +84,13 @@ impl Walk {
         let ambient = usize::from(is_declared(&found));
         self.ambient += ambient;
         self.builder.open(ScopeKind::Block, node.span);
+        self.namespaces.push(self.builder.current());
+        let outer = std::mem::replace(&mut self.exporting, false);
         for part in found.into_iter().filter(|part| !is_same(part, name)) {
             self.visit(part);
         }
+        self.exporting = outer;
+        self.namespaces.pop();
         self.builder.close();
         self.ambient -= ambient;
     }
@@ -154,6 +158,10 @@ impl Walk {
             .find(|leaf| is_name(leaf) && text(leaf) != "typeof")
         {
             self.read(name);
+        }
+        // `typeof f<typeof x>` reads `x` in its type arguments.
+        for argument in node.children.iter().filter(|child| child.kind == "typeGeneric") {
+            self.types(argument);
         }
     }
 
@@ -248,10 +256,12 @@ impl Walk {
             return;
         }
         let found = parts(node);
-        if let Some(name) = found.first().and_then(|first| name_of(first)) {
+        // `const T` and `in out T` put a modifier before the name
+        let name = found.iter().find(|part| part.kind == "identifier").copied();
+        if let Some(name) = name.and_then(name_of) {
             self.declare_type_name(name);
         }
-        for part in found.iter().skip(1) {
+        for part in found.iter().filter(|part| !is_same(part, name)) {
             self.types(part);
         }
     }

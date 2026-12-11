@@ -20,5 +20,5 @@ pub use glob::{capture_glob, capture_names, exclude_glob, substitute_captures};
 pub use option::{OptionValue, RuleOption, RuleOptionType};
 pub use options_apply::apply_options;
 pub use preset::RulePreset;
-pub use project_files::ProjectFiles;
+pub use project_files::{ProjectFiles, is_wanted, leads_to_wanted};
 pub use result::{ProjectMatch, RuleExecutionError, RuleMatch, RuleNotRun, RuleRunResult};

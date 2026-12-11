@@ -56,6 +56,32 @@ pub struct UnusedExpressionsCheck {
     message: String,
 }
 
+/// The operand of an unparenthesized cast that a member chain follows: `value satisfies A.B.C` reads
+/// as the cast to `A.B` and a member `.C` when the type has three names, and a member can never
+/// follow a cast in TypeScript, so the chain belongs to the type.
+fn cast_operand(node: &SyntaxNode) -> Option<&SyntaxNode> {
+    let parts = &node.children;
+    let cast = parts
+        .last()
+        .is_some_and(|last| last.kind == "satisfiesClause" || last.kind == "asExpression");
+    if cast && !parts.is_empty() && !is_parenthesized(node) {
+        return parts.first();
+    }
+    match parts.as_slice() {
+        [chain, dot, _] if MEMBERS.contains(&leaf_text(dot).as_str()) => cast_operand(chain),
+        _ => None,
+    }
+}
+
+/// Whether the expression starts with `await`: the tree reads `await tag`x`` as a template after
+/// the awaited tag, and the awaited call is the effect.
+fn awaits(expression: &SyntaxNode) -> bool {
+    expression
+        .children
+        .first()
+        .is_some_and(|first| first.children.is_empty() && leaf_text(first) == "await")
+}
+
 impl UnusedExpressionsCheck {
     /// The check.
     #[must_use]
@@ -138,7 +164,10 @@ impl UnusedExpressionsCheck {
             return false;
         }
         if operator.kind == TEMPLATE {
-            return !self.options.allow_tagged_templates;
+            return !self.options.allow_tagged_templates && !awaits(&children[0]);
+        }
+        if operator.kind == "satisfiesClause" {
+            return self.disallowed(&children[0]);
         }
         let text = leaf_text(operator);
         if text == "++" || text == "--" {
@@ -160,7 +189,7 @@ impl UnusedExpressionsCheck {
             return Some(false);
         }
         if operator.kind == TEMPLATE {
-            return Some(!self.options.allow_tagged_templates);
+            return Some(!self.options.allow_tagged_templates && !awaits(&children[0]));
         }
         let optional_call = leaf_text(operator) == "?."
             && children.len() > CALL_SIZE
@@ -171,7 +200,7 @@ impl UnusedExpressionsCheck {
     /// A member, an assignment, a logical or cast or conditional operator, or a binary operator.
     fn operator_use(&self, text: &str, children: &[SyntaxNode]) -> bool {
         if MEMBERS.contains(&text) {
-            return true;
+            return cast_operand(&children[0]).is_none_or(|operand| self.disallowed(operand));
         }
         if ASSIGNMENTS.contains(&text) {
             return false;

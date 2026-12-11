@@ -63,6 +63,18 @@ impl RuleBody {
         }
     }
 
+    /// Removes `key` and returns its value when it is a string; a body that is not a string keeps it.
+    pub fn take_string(&mut self, key: &str) -> Option<String> {
+        match self.table.get(key) {
+            Some(Value::String(value)) => {
+                let value = value.clone();
+                self.table.remove(key);
+                Some(value)
+            }
+            _ => None,
+        }
+    }
+
     /// The keys the body sets.
     pub fn keys(&self) -> impl Iterator<Item = &str> {
         self.table.keys().map(String::as_str)

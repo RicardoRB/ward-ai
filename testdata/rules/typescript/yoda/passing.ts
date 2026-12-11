@@ -9,3 +9,6 @@ if (x < 0) {
   console.info('c');
 }
 const y = 3 + x;
+export function same(prefixNum: number, prefix: string): boolean {
+  return `${prefixNum}` !== prefix;
+}

@@ -11,7 +11,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = '^/\*\*[^\n]*(?<!\{)@[a-zA-Z][^\n]*\*/$'
+pattern = '^/\*\*[^\n]*(?<!\{)@(?!jsx|ts-)[a-zA-Z][^\n]*\*/$'
 message = "block tags are not allowed in a single-line javadoc"
 '''
 
@@ -26,7 +26,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = '^/\*\*[^\n]*(?<!\{)@[a-zA-Z][^\n]*\*/$'
+pattern = '^/\*\*[^\n]*(?<!\{)@(?!jsx|ts-)[a-zA-Z][^\n]*\*/$'
 message = "block tags are not allowed in a single-line javadoc"
 '''
 
@@ -101,7 +101,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = '\n[ \t]*\*[ \t]*[^\s*][^\n]*\n[ \t]*\*[ \t]*<p>|<p>[ \t]+\S'
+pattern = '\n[ \t]*\*[ \t]*[^\s*][^\n]*\n[ \t]*\*[ \t]?<p>|<p>[ \t]+\S'
 message = "<p> must follow an empty line and be followed directly by the text"
 '''
 
@@ -116,7 +116,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = '\n[ \t]*\*[ \t]*[^\s*][^\n]*\n[ \t]*\*[ \t]*<p>|<p>[ \t]+\S'
+pattern = '\n[ \t]*\*[ \t]*[^\s*][^\n]*\n[ \t]*\*[ \t]?<p>|<p>[ \t]+\S'
 message = "<p> must follow an empty line and be followed directly by the text"
 '''
 
@@ -131,7 +131,7 @@ presets = ["standard", "strict"]
 body = '''
 check = "text-pattern"
 target = "comments"
-pattern = '\n[ \t]*\*[ \t]*[^\s*@][^\n]*\n[ \t]*\*[ \t]*@[a-zA-Z]'
+pattern = '^/\*\*(?:(?!\n[ \t]*\*[ \t]*@)[\s\S])*?\n[ \t]*\*[ \t]*[^\s*@][^\n]*\n[ \t]*\*[ \t]*@[a-zA-Z]'
 message = "block tags must follow an empty line"
 '''
 

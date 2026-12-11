@@ -14,3 +14,8 @@ export function run(req: any) {
   const name = req.query.name;
   return execa(name);
 }
+
+import { spawnSync } from 'child_process';
+export function relay() {
+  spawnSync(process.argv[2], []);
+}

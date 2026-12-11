@@ -24,7 +24,7 @@ const SHARED: [&str; 9] = [
 ];
 
 /// The parameters `forbidden-node` accepts besides the shared keys.
-const PARAMETERS: [&str; 36] = [
+const PARAMETERS: [&str; 38] = [
     "high-shape",
     "every-ancestor-shape",
     "every-ancestor-not-shape",
@@ -52,6 +52,8 @@ const PARAMETERS: [&str; 36] = [
     "last-in",
     "not-previous-text",
     "previous-of",
+    "not-next-token",
+    "next-of",
     "every-ancestor-kinds",
     "every-ancestor-text",
     "implicit-ancestor-in",
@@ -165,6 +167,8 @@ pub(super) fn position(body: &RuleBody) -> Result<Position, BodyError> {
         not_previous_text: regex(body, "not-previous-text")?,
         previous_of: body.string_or("previous-of", "")?,
         not_previous_shapes: shapes(body, "not-previous-shape")?,
+        next_of: body.string_or("next-of", "")?,
+        not_next_tokens: body.optional_strings("not-next-token")?,
         every_ancestor_kinds: body.optional_strings("every-ancestor-kinds")?,
         every_ancestor_text: regex(body, "every-ancestor-text")?,
         every_ancestor_shapes: shapes(body, "every-ancestor-shape")?,

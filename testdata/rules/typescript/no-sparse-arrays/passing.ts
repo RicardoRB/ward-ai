@@ -6,3 +6,6 @@ export const pairs = Object.entries({a: 1}).filter(([, value]) => value !== unde
 // const values = [1, , 3];
 const quoted1032 = "const values = [1, , 3];";
 const templated1032 = `const values = [1, , 3];`; // ward #1032
+export const nested = [[[1, 2]]].map(([[, route]]) => route);
+export const [[, inner]] = [[1, 2]];
+function pick([[, deep]]: number[][]): number { return deep; }

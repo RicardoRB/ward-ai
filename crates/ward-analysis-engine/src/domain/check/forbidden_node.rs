@@ -59,6 +59,11 @@ pub struct Position {
     pub previous_of: String,
     /// Shapes of which the sibling before the `previous_of` node must have none.
     pub not_previous_shapes: Vec<Shape>,
+    /// The kind whose next sibling `not_next_tokens` is tested on; a lone child is looked at through
+    /// its single-child wrappers, so the next statement of a top-level statement is found.
+    pub next_of: String,
+    /// The spellings of the first token that the sibling after the `next_of` node must not start with.
+    pub not_next_tokens: BTreeSet<String>,
     /// The kinds of the ancestors that `every_ancestor_text` reads.
     pub every_ancestor_kinds: BTreeSet<String>,
     /// A pattern that the text of every ancestor of those kinds must match.
@@ -458,6 +463,7 @@ impl Position {
             && self.ancestors_ok(visit, bound)
             && (self.last_in.is_empty() || self.is_last(visit))
             && (self.previous_of.is_empty() || self.previous_ok(visit))
+            && (self.next_of.is_empty() || self.next_ok(visit))
     }
 
     fn spaced_ok(&self, node: &SyntaxNode) -> bool {
@@ -522,6 +528,23 @@ impl Position {
                     .iter()
                     .any(|shape| shape.matches_through_wrappers(before))
         })
+    }
+}
+
+impl Position {
+    fn next_ok(&self, visit: &Visit<'_>) -> bool {
+        let chain = visit.chain();
+        let Some(mut at) = index_of(&chain, &self.next_of).filter(|at| *at > 0) else {
+            return true;
+        };
+        while at > 1 && chain[at - 1].children.len() == 1 {
+            at -= 1;
+        }
+        let siblings = &chain[at - 1].children;
+        let own = siblings.iter().position(|s| std::ptr::eq(s, chain[at]));
+        own.and_then(|n| siblings.get(n + 1))
+            .and_then(first_leaf)
+            .is_none_or(|first| !self.not_next_tokens.contains(leaf_text(first)))
     }
 }
 

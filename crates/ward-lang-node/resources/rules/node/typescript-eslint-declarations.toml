@@ -17,6 +17,10 @@ shape = [
 not-shape = [
   "(objectType '{' (typeBody (typeMemberList (typeMember _) .. (typeMember _) ..) ..) '}')",
 ]
+ancestor-kinds = ["typeAliasDeclaration"]
+not-ancestor-shape = [
+  "(typeAliasDeclaration .. 'type' $n .. (^ (indexSignature .. (^ $n) ..)) ..)",
+]
 message = "write Record<K, V> instead of an object type with only an index signature"
 '''
 
@@ -200,6 +204,11 @@ not-shape = [
   "(interfaceDeclaration 'interface' _ .. interfaceExtendsClause ..)",
   "(interfaceDeclaration 'interface' _ .. (objectType '{' (typeBody (typeMemberList (typeMember _) .. (typeMember _) ..) ..) '}'))",
 ]
+ancestor-kinds = ["namespaceDeclaration"]
+not-ancestor-shape = [
+  "(namespaceDeclaration .. 'module' StringLiteral ..)",
+  "(namespaceDeclaration .. 'global' ..)",
+]
 message = "write a function type instead of an interface with only a call signature"
 '''
 
@@ -255,6 +264,8 @@ kinds = ["templateStringAtom"]
 shape = [
   "(templateStringAtom TemplateStringStartExpression (singleExpression (literal StringLiteral|numericLiteral)) TemplateCloseBrace)",
 ]
+ancestor-kinds = ["singleExpression"]
+not-ancestor-shape = ["(singleExpression _ templateStringLiteral)"]
 message = "the value in this template placeholder is a literal; write it in the text of the template"
 '''
 
@@ -271,6 +282,8 @@ kinds = ["templateStringAtom"]
 shape = [
   "(templateStringAtom TemplateStringStartExpression (singleExpression (literal StringLiteral|numericLiteral)) TemplateCloseBrace)",
 ]
+ancestor-kinds = ["singleExpression"]
+not-ancestor-shape = ["(singleExpression _ templateStringLiteral)"]
 message = "the value in this template placeholder is a literal; write it in the text of the template"
 '''
 

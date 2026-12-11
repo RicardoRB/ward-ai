@@ -13,6 +13,8 @@ kinds = ["emptyStatement_"]
 shape = [
   "(emptyStatement_ ';')",
 ]
+next-of = "statement"
+not-next-token = ["(", "[", "`", "+", "-", "<"]
 message = "remove the empty statement"
 '''
 
@@ -29,6 +31,8 @@ kinds = ["emptyStatement_"]
 shape = [
   "(emptyStatement_ ';')",
 ]
+next-of = "statement"
+not-next-token = ["(", "[", "`", "+", "-", "<"]
 message = "remove the empty statement"
 '''
 
@@ -78,7 +82,8 @@ check = "forbidden-node"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression '!' BooleanLiteral)",
-  "(singleExpression _ '&&'|'||' BooleanLiteral)",
+  "(singleExpression (singleExpression '!' _) '&&'|'||' BooleanLiteral)",
+  "(singleExpression (singleExpression _ '=='|'==='|'!='|'!=='|'<'|'>'|'<='|'>='|'instanceof'|'in' _) '&&'|'||' BooleanLiteral)",
   "(singleExpression BooleanLiteral '&&'|'||' _)",
 ]
 message = "drop the boolean literal from the expression"
@@ -96,6 +101,8 @@ check = "forbidden-node"
 kinds = ["singleExpression"]
 shape = [
   "(singleExpression '!' BooleanLiteral)",
+  "(singleExpression (singleExpression '!' _) '&&'|'||' BooleanLiteral)",
+  "(singleExpression (singleExpression _ '=='|'==='|'!='|'!=='|'<'|'>'|'<='|'>='|'instanceof'|'in' _) '&&'|'||' BooleanLiteral)",
   "(singleExpression _ '&&' BooleanLiteral/false/)",
   "(singleExpression _ '||' BooleanLiteral/true/)",
   "(singleExpression BooleanLiteral '&&'|'||' _)",
@@ -176,6 +183,7 @@ shape = [
   "(singleExpression (singleExpression _ '.' #then) (arguments '(' (argument _) ',' (argument (| (anonymousFunction 'function' '(' (formalParameterList (formalParameterArg (assignable _))) ')' ..) (anonymousFunction (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable _))) ')') ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable _))) ')') ..)) (anonymousFunction (arrowFunctionParameters _) ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters _) ..)))) ')'))",
   "(singleExpression (singleExpression _ '.' #then) (arguments '(' (argumentList (argument _) ',' (argument (| (anonymousFunction 'function' '(' (formalParameterList (formalParameterArg (assignable _))) ')' ..) (anonymousFunction (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable _))) ')') ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters '(' (formalParameterList (formalParameterArg (assignable _))) ')') ..)) (anonymousFunction (arrowFunctionParameters _) ..) (anonymousFunction (arrowFunctionDeclaration (arrowFunctionParameters _) ..))))) ')'))",
 ]
+certainty = "low"
 message = "type the rejection reason of the callback as unknown"
 '''
 

@@ -45,6 +45,9 @@ pub struct TextRule {
     pub header_lines: usize,
     /// Whether a match is reported at the matched text instead of the line.
     pub at_match: bool,
+    /// The kinds of node whose inner lines are data, not code: the `lines` target leaves out the
+    /// lines between the first and the last line of such a node.
+    pub skip_inside: BTreeSet<String>,
 }
 
 /// Reports the items of a file that match, or the file when too few do.
@@ -74,7 +77,7 @@ impl TextMatchCheck {
 
     fn items(&self, root: &SyntaxNode, unit: &SourceUnit) -> Vec<Item> {
         match self.rule.target {
-            Target::Lines => line_items(&lines_of(unit.text())),
+            Target::Lines => self.outside_nodes(line_items(&lines_of(unit.text())), root),
             Target::Code => line_items(&code_lines(root, unit.text())),
             Target::Filename => vec![Item {
                 text: unit
@@ -89,6 +92,24 @@ impl TextMatchCheck {
             Target::Comments | Target::Strings => self.node_items(root),
             Target::Trailing => trailing_items(root, unit.text()),
         }
+    }
+
+    /// The lines that are not inside a node of the `skip_inside` kinds.
+    fn outside_nodes(&self, items: Vec<Item>, root: &SyntaxNode) -> Vec<Item> {
+        if self.rule.skip_inside.is_empty() {
+            return items;
+        }
+        let inner: Vec<(usize, usize)> = visits(root, &|kind| self.rule.skip_inside.contains(kind))
+            .into_iter()
+            .map(|visit| (visit.node.span.start_line(), visit.node.span.end_line()))
+            .collect();
+        items
+            .into_iter()
+            .filter(|item| {
+                let line = item.span.start_line();
+                !inner.iter().any(|&(first, last)| first < line && line < last)
+            })
+            .collect()
     }
 
     fn node_items(&self, root: &SyntaxNode) -> Vec<Item> {

@@ -14,9 +14,14 @@ use ward_analysis_engine::application::rule::FrontendSupport;
 use ward_analysis_engine::domain::rule::RuleCapability;
 
 /// The configs read as text for what they declare (no-undef knows their globals), besides the
-/// config files of the implicit-use table.
-const MANIFESTS: [&str; 11] = [
+/// config files of the implicit-use table, and the README files whose code blocks name the files a
+/// project runs.
+const MANIFESTS: [&str; 20] = [
     "package.json",
+    "README.md",
+    "deno.json",
+    "deno.jsonc",
+    "deno.*.json",
     "pnpm-workspace.yaml",
     "index.html",
     "biome.json",
@@ -27,6 +32,12 @@ const MANIFESTS: [&str; 11] = [
     ".mocharc.cjs",
     "vitest.workspace.ts",
     "vitest.workspace.js",
+    // read for the packages they import or run: MDX and CSS imports, CI workflows, Git hooks
+    "*.mdx",
+    "*.css",
+    ".github/workflows/*.yml",
+    ".github/workflows/*.yaml",
+    ".husky/*",
 ];
 
 /// The manifest names the TypeScript and JavaScript project checks read.
