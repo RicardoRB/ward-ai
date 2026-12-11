@@ -133,9 +133,7 @@ language = "kotlin"
 capability = "SYNTAX"
 severity = "warning"
 category = "concurrency"
-# Off by default: without types the rule cannot tell a suspending call from a plain one inside
-# the block, and a block with no suspending call cannot swallow a cancellation.
-presets = []
+presets = ["strict"]
 body = '''
 check = "forbidden-node"
 kinds = ["postfixUnaryExpression"]
@@ -143,6 +141,9 @@ shape = ["(postfixUnaryExpression #runCatching ..)"]
 inside = ["functionDeclaration"]
 every-ancestor-kinds = ["functionDeclaration"]
 every-ancestor-shape = ["(functionDeclaration (functionModifierList .. 'suspend' ..) ..)"]
+# Without types the rule cannot prove that the block suspends, and a block that does not suspend
+# cannot swallow a cancellation, so it reports with low certainty.
+certainty = "low"
 message = "runCatching in a suspend function catches CancellationException and so swallows the cancellation; use try and catch, and rethrow CancellationException"
 '''
 

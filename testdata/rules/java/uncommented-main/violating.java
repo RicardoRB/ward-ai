@@ -7,3 +7,13 @@ class Violating {
     }
   }
 }
+
+@SpringBootApplication
+class Application {
+}
+
+class Second {
+  public static void main(String[] args) {
+    System.out.println(args.length);
+  }
+}
