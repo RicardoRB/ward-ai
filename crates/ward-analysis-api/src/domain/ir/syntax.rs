@@ -97,6 +97,11 @@ impl Fields {
         self.0.iter().map(|(_, value)| value)
     }
 
+    /// Drops every fact.
+    pub fn clear(&mut self) {
+        self.0.clear();
+    }
+
     /// How many facts there are.
     #[must_use]
     pub fn len(&self) -> usize {
