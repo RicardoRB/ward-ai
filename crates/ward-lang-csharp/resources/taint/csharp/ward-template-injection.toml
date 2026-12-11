@@ -1,0 +1,126 @@
+# Template engines of C# code, written for Ward from the documentation of the Scriban, Handlebars.Net, Fluid and
+# RazorLight template libraries: the text of a template is a program of its engine, so a value that comes from a request
+# and becomes template text runs expressions of the engine.
+
+[[sinks]]
+kind = "call"
+name = "Parse"
+receiver = "Template"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Compile"
+receiver = "Handlebars"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Parse"
+receiver = "FluidParser"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "CompileRenderStringAsync"
+arguments = [1]
+
+[[sinks]]
+kind = "call"
+name = "CompileRenderAsync"
+arguments = [1]
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "short"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "double"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "decimal"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "byte"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "bool"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "Guid"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt32"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt64"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt16"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDouble"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDecimal"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToBoolean"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToByte"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "Guid"

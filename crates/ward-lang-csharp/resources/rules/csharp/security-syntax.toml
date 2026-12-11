@@ -1,0 +1,583 @@
+# Security rules for C# that read the syntax tree: cookies, TLS and cryptography settings, CORS and anti-forgery switches,
+# XML parsing, cloud-infrastructure code and SQL text built by interpolation. Each is written from the .NET, ASP.NET Core
+# and AWS CDK documentation of the types it names, and matches nodes and tokens, so the same characters in a string
+# literal or a comment never report. A property set in an object initializer is either `(expression name '=' value)`
+# (`new T { A = 1 }`, which the grammar reads as an array initializer) or `(member_initializer name '=' value)`
+# (`new T() { A = 1 }`); a property set after construction is `(expression (primary_expression x '.' name) '=' value)`.
+
+[[rules]]
+id = "ward:csharp/cookie-missing-secure"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["array_creation_expression", "object_creation_expression"]
+shape = [
+  "(array_creation_expression 'new' #CookieOptions array_initializer)",
+  "(object_creation_expression 'new' #CookieOptions '(' ')' object_initializer)",
+]
+not-shape = [
+  "(^ #Secure)",
+]
+message = "the cookie options do not set Secure, so the browser sends the cookie over plain HTTP; set Secure = true"
+'''
+
+[[rules]]
+id = "ward:csharp/cookie-missing-http-only"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["array_creation_expression", "object_creation_expression"]
+shape = [
+  "(array_creation_expression 'new' #CookieOptions array_initializer)",
+  "(object_creation_expression 'new' #CookieOptions '(' ')' object_initializer)",
+]
+not-shape = [
+  "(^ #HttpOnly)",
+]
+message = "the cookie options do not set HttpOnly, so a script on the page can read the cookie; set HttpOnly = true"
+'''
+
+[[rules]]
+id = "ward:csharp/cookie-missing-same-site"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["array_creation_expression", "object_creation_expression"]
+shape = [
+  "(array_creation_expression 'new' #CookieOptions array_initializer)",
+  "(object_creation_expression 'new' #CookieOptions '(' ')' object_initializer)",
+]
+not-shape = [
+  "(^ #SameSite)",
+]
+message = "the cookie options do not set SameSite, so the browser decides whether other sites may send the cookie; set SameSite = SameSiteMode.Lax or Strict"
+'''
+
+[[rules]]
+id = "ward:csharp/insecure-cookie"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #Secure #HttpOnly (primary_expression _ '.' #Secure|HttpOnly)) '=' 'false')",
+  "(member_initializer #Secure|HttpOnly '=' 'false')",
+  "(expression (| #SecurePolicy (primary_expression _ '.' #SecurePolicy)) '=' (primary_expression #CookieSecurePolicy '.' #None|SameAsRequest))",
+  "(member_initializer #SecurePolicy '=' (primary_expression #CookieSecurePolicy '.' #None|SameAsRequest))",
+  "(expression (| #HttpOnly (primary_expression _ '.' #HttpOnly)) '=' (primary_expression #HttpOnlyPolicy '.' #None))",
+  "(member_initializer #HttpOnly '=' (primary_expression #HttpOnlyPolicy '.' #None))",
+]
+message = "this cookie setting turns off a protection of the cookie; set Secure and HttpOnly to true and SecurePolicy to Always"
+'''
+
+[[rules]]
+id = "ward:csharp/cookie-broad-scope"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #Domain (primary_expression _ '.' #Domain)) '=' String_Literal/^@?\"[.]/)",
+  "(member_initializer #Domain '=' String_Literal/^@?\"[.]/)",
+]
+message = "a cookie domain that starts with a dot shares the cookie with every subdomain; set the narrowest host name"
+'''
+
+[[rules]]
+id = "ward:csharp/weak-tls-protocol"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (| #SslProtocols (primary_expression .. '.' #SslProtocols)) '.' #Ssl2|Ssl3|Tls|Tls11)",
+  "(primary_expression (| #SecurityProtocolType (primary_expression .. '.' #SecurityProtocolType)) '.' #Ssl3|Tls|Tls11)",
+]
+message = "this protocol version is obsolete and has known attacks; use TLS 1.2 or later, or let the system choose"
+'''
+
+[[rules]]
+id = "ward:csharp/cleartext-url"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["literal"]
+shape = [
+  "(literal String_Literal/^@?\"http:\\/\\/(?!localhost|127[.]|0[.]0[.]0[.]0|schemas[.]|www[.]w3[.]org|www[.]example[.]|example[.](?:com|org|net))/)",
+]
+message = "this address uses http, so the traffic can be read and changed on the way; use https"
+'''
+
+[[rules]]
+id = "ward:csharp/weak-key-size"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression", "primary_expression"]
+shape = [
+  "(object_creation_expression 'new' #RSACryptoServiceProvider|DSACryptoServiceProvider '(' (argument_list Integer_Literal/^(?:[0-9]{1,3}|1[0-9]{3}|20[0-3][0-9]|204[0-7])$/) ')')",
+  "(primary_expression (primary_expression #RSA|DSA '.' #Create) '(' (argument_list Integer_Literal/^(?:[0-9]{1,3}|1[0-9]{3}|20[0-3][0-9]|204[0-7])$/) ')')",
+]
+message = "this RSA or DSA key is shorter than 2048 bits and can be factored; use at least 2048 bits"
+'''
+
+[[rules]]
+id = "ward:csharp/rsa-without-padding"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (| #RSAEncryptionPadding (primary_expression .. '.' #RSAEncryptionPadding)) '.' #Pkcs1)",
+]
+message = "PKCS#1 v1.5 padding leaks whether a message decrypted, which lets an attacker recover it; use RSAEncryptionPadding.OaepSHA256"
+'''
+
+[[rules]]
+id = "ward:csharp/static-iv"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "primary_expression"]
+shape = [
+  "(expression (primary_expression _ '.' #IV) '=' array_creation_expression)",
+  "(primary_expression (primary_expression _ '.' #CreateEncryptor|CreateDecryptor) '(' (argument_list _ ',' array_creation_expression) ')')",
+]
+message = "the initialization vector is a fixed array, so equal messages give equal ciphertext; generate a random IV for each message"
+'''
+
+[[rules]]
+id = "ward:csharp/weak-gcm-tag-length"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression"]
+shape = [
+  "(object_creation_expression 'new' #AesGcm|AesCcm '(' (argument_list _ ',' Integer_Literal/^(?:[0-9]|1[01])$/) ')')",
+]
+message = "an authentication tag shorter than 12 bytes can be guessed; use a tag of 16 bytes"
+'''
+
+[[rules]]
+id = "ward:csharp/permissive-cors"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression .. '.' #AllowAnyOrigin) '(' ')')",
+  "(primary_expression (primary_expression .. '.' #WithOrigins) '(' (argument_list (^ String_Literal/^@?\"[*]\"$/)) ')')",
+  "(primary_expression (primary_expression .. '.' #SetIsOriginAllowed) '(' (argument_list (lambda_expression .. 'true')) ')')",
+]
+message = "this policy lets every site call the service from a browser; list the origins that may"
+'''
+
+[[rules]]
+id = "ward:csharp/csrf-protection-disabled"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["attribute", "object_creation_expression", "primary_expression"]
+shape = [
+  "(attribute #IgnoreAntiforgeryToken|IgnoreAntiforgeryTokenAttribute ..)",
+  "(object_creation_expression 'new' #IgnoreAntiforgeryTokenAttribute ..)",
+  "(primary_expression (primary_expression .. '.' #DisableAntiforgery) '(' ')')",
+]
+message = "this turns off the anti-forgery check, so another site can make a signed-in user send this request; remove it"
+'''
+
+[[rules]]
+id = "ward:csharp/jwt-without-verification"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #ValidateIssuerSigningKey|RequireSignedTokens (primary_expression _ '.' #ValidateIssuerSigningKey|RequireSignedTokens)) '=' 'false')",
+  "(member_initializer #ValidateIssuerSigningKey|RequireSignedTokens '=' 'false')",
+]
+message = "the token signature is not checked, so anyone can forge a token; set ValidateIssuerSigningKey and RequireSignedTokens to true"
+'''
+
+[[rules]]
+id = "ward:csharp/xml-external-entities"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression", "object_creation_expression", "expression", "member_initializer"]
+shape = [
+  "(primary_expression #DtdProcessing '.' #Parse)",
+  "(object_creation_expression 'new' #XmlUrlResolver '(' ')')",
+  "(expression (| #ProhibitDtd (primary_expression _ '.' #ProhibitDtd)) '=' 'false')",
+  "(member_initializer #ProhibitDtd '=' 'false')",
+]
+message = "the parser reads external entities or document type definitions, so crafted XML can read files or call servers; prohibit DTD processing and drop the resolver"
+'''
+
+[[rules]]
+id = "ward:csharp/cdk-public-bucket"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer", "primary_expression"]
+shape = [
+  "(expression (| #PublicReadAccess (primary_expression _ '.' #PublicReadAccess)) '=' 'true')",
+  "(member_initializer #PublicReadAccess '=' 'true')",
+  "(primary_expression (primary_expression .. '.' #GrantPublicAccess) '(' ..)",
+]
+message = "this bucket is readable by anyone on the internet; keep it private and grant access to named principals"
+'''
+
+[[rules]]
+id = "ward:csharp/cdk-unencrypted-storage"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer", "primary_expression"]
+shape = [
+  "(expression (| #Encrypted|StorageEncrypted (primary_expression _ '.' #Encrypted|StorageEncrypted)) '=' 'false')",
+  "(member_initializer #Encrypted|StorageEncrypted '=' 'false')",
+  "(primary_expression #BucketEncryption '.' #UNENCRYPTED)",
+]
+message = "this storage is not encrypted at rest; turn encryption on"
+'''
+
+[[rules]]
+id = "ward:csharp/cdk-wildcard-iam-policy"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #Actions|Resources (primary_expression _ '.' #Actions|Resources)) '=' (^ String_Literal/^@?\"[*]\"$/))",
+  "(member_initializer #Actions|Resources '=' (^ String_Literal/^@?\"[*]\"$/))",
+]
+message = "this policy statement allows every action or every resource; list the actions and resources that are needed"
+'''
+
+[[rules]]
+id = "ward:csharp/cdk-open-security-group"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression .. '.' #AddIngressRule) '(' (argument_list (^ (primary_expression (primary_expression #Peer '.' #AnyIpv4|AnyIpv6) '(' ')')) ',' (^ (primary_expression (primary_expression #Port '.' #AllTraffic|AllTcp|AllUdp) '(' ')')) ..) ')')",
+  "(primary_expression (primary_expression .. '.' #AddIngressRule) '(' (argument_list (^ (primary_expression (primary_expression #Peer '.' #AnyIpv4|AnyIpv6) '(' ')')) ',' (^ (primary_expression (primary_expression #Port '.' #Tcp) '(' (argument_list Integer_Literal/^(?:22|3389|3306|5432|1433|6379|27017)$/) ')')) ..) ')')",
+]
+message = "this rule opens a sensitive port or every port to the whole internet; allow only the addresses that need access"
+'''
+
+[[rules]]
+id = "ward:csharp/sql-string-formatting"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression", "primary_expression"]
+shape = [
+  "(object_creation_expression 'new' #SqlCommand|OleDbCommand|OdbcCommand|NpgsqlCommand|SqliteCommand|MySqlCommand|OracleCommand '(' (argument_list (^ regular_interpolation) ..) ')')",
+  "(primary_expression (primary_expression .. '.' #ExecuteSqlRaw|FromSqlRaw|ExecuteSqlRawAsync) '(' (argument_list (^ regular_interpolation) ..) ')')",
+]
+message = "the SQL text is built by interpolation, so a value can change the statement; pass values as parameters"
+'''
+
+[[rules]]
+id = "ward:csharp/ecb-mode"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression .. '.' #EncryptEcb|DecryptEcb) '(' ..)",
+]
+message = "ECB encrypts equal blocks to equal ciphertext, which shows the structure of the data; use AES-GCM"
+'''
+
+[[rules]]
+id = "ward:csharp/constant-gcm-nonce"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression (primary_expression .. '.' #Encrypt|Decrypt) '(' (argument_list array_creation_expression ',' _ ',' _ ',' _ ..) ')')",
+  "(primary_expression (primary_expression .. '.' #Encrypt|Decrypt) '(' (argument_list array_creation_expression ',' _ ',' _ ',' _) ')')",
+]
+message = "the nonce is a fixed array, and one key must never use a nonce twice; generate a random nonce for each message"
+'''
+
+[[rules]]
+id = "ward:csharp/cleartext-transport"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["expression", "member_initializer"]
+shape = [
+  "(expression (| #EnableSsl|RequireHttpsMetadata (primary_expression _ '.' #EnableSsl|RequireHttpsMetadata)) '=' 'false')",
+  "(member_initializer #EnableSsl|RequireHttpsMetadata '=' 'false')",
+]
+message = "this connection or metadata request goes over plain text; turn TLS on"
+'''
+
+[[rules]]
+id = "ward:csharp/hard-coded-password"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variable_declarator", "local_variable_declarator", "constant_declarator", "property_declaration", "expression", "member_initializer"]
+shape = [
+  "(variable_declarator Simple_Identifier/(?i)^_?[a-z0-9_]*(?:password|passwd|pwd)$/ '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
+  "(local_variable_declarator Simple_Identifier/(?i)^_?[a-z0-9_]*(?:password|passwd|pwd)$/ '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
+  "(constant_declarator Simple_Identifier/(?i)^_?[a-z0-9_]*(?:password|passwd|pwd)$/ '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
+  "(property_declaration .. Simple_Identifier/(?i)^[a-z0-9_]*(?:password|passwd|pwd)$/ (property_body .. '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/ ';'))",
+  "(expression (| Simple_Identifier/(?i)^_?[a-z0-9_]*(?:password|passwd|pwd)$/ (primary_expression _ '.' Simple_Identifier/(?i)^[a-z0-9_]*(?:password|passwd|pwd)$/)) '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
+  "(member_initializer Simple_Identifier/(?i)^[a-z0-9_]*(?:password|passwd|pwd)$/ '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
+]
+message = "a password is written in the code; read it from a secret store or the environment"
+'''
+
+[[rules]]
+id = "ward:csharp/hard-coded-secret"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variable_declarator", "local_variable_declarator", "constant_declarator", "property_declaration", "expression", "member_initializer"]
+shape = [
+  "(variable_declarator Simple_Identifier/(?i)^_?[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
+  "(local_variable_declarator Simple_Identifier/(?i)^_?[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
+  "(constant_declarator Simple_Identifier/(?i)^_?[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
+  "(property_declaration .. Simple_Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ (property_body .. '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/ ';'))",
+  "(expression (| Simple_Identifier/(?i)^_?[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ (primary_expression _ '.' Simple_Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/)) '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
+  "(member_initializer Simple_Identifier/(?i)^[a-z0-9_]*(?:secret|apikey|accesskey|privatekey|signingkey|authtoken|accesstoken)$/ '=' String_Literal/^@?\"[^\"\\s:{}]+\"$/)",
+]
+message = "a secret key or token is written in the code; read it from a secret store or the environment"
+'''
+
+[[rules]]
+id = "ward:csharp/hard-coded-credential"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression", "literal"]
+shape = [
+  "(object_creation_expression 'new' #NetworkCredential '(' (argument_list _ ',' String_Literal/^@?\"[^\"]+\"$/ ..) ')')",
+  "(literal String_Literal/(?i)(?:password|pwd)\\s*=\\s*[^;\"{\\s]+/)",
+]
+message = "a credential is written in the code; read it from a secret store or the environment"
+'''
+
+[[rules]]
+id = "ward:csharp/weak-password-hash"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression", "primary_expression"]
+shape = [
+  "(object_creation_expression 'new' #Rfc2898DeriveBytes '(' (argument_list _ ',' _ ',' Integer_Literal/^(?:[0-9]{1,5}|[0-9]{1,2}_[0-9]{3})$/ ..) ')')",
+  "(primary_expression (primary_expression #Rfc2898DeriveBytes '.' #Pbkdf2) '(' (argument_list _ ',' _ ',' Integer_Literal/^(?:[0-9]{1,5}|[0-9]{1,2}_[0-9]{3})$/ ..) ')')",
+]
+message = "this key derivation runs fewer than 100000 iterations, so passwords can be guessed quickly; raise the iteration count or use a memory-hard password hash"
+'''
+
+[[rules]]
+id = "ward:csharp/unauthenticated-cbc"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["primary_expression"]
+shape = [
+  "(primary_expression #CipherMode '.' #CBC)",
+]
+every-ancestor-kinds = ["type_declaration"]
+every-ancestor-not-shape = [
+  "(^ #HMACSHA1|HMACSHA256|HMACSHA384|HMACSHA512|HMACMD5|HMAC|AesGcm|AesCcm|ChaCha20Poly1305)",
+]
+message = "CBC does not detect changed ciphertext, and this class computes no message authentication code; use AES-GCM or add an HMAC"
+'''
+
+[[rules]]
+id = "ward:csharp/sql-built-from-parameter"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression", "expression"]
+shape = [
+  "(object_creation_expression 'new' #SqlCommand|OleDbCommand|OdbcCommand|NpgsqlCommand|SqliteCommand|MySqlCommand|OracleCommand '(' (argument_list (^ (| (shift_expression String_Literal '+' Simple_Identifier) (shift_expression Simple_Identifier '+' String_Literal))) ..) ')')",
+  "(expression (primary_expression _ '.' #CommandText) '=' (^ (| (shift_expression String_Literal '+' Simple_Identifier) (shift_expression Simple_Identifier '+' String_Literal))))",
+]
+message = "the SQL text is joined from a variable, so a value can change the statement; pass values as parameters"
+'''
+
+[[rules]]
+id = "ward:csharp/insecure-random"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression", "primary_expression"]
+shape = [
+  "(object_creation_expression 'new' #Random '(' ..)",
+  "(primary_expression #Random '.' #Shared)",
+]
+every-ancestor-kinds = ["member_declaration"]
+every-ancestor-shape = [
+  "(^ Simple_Identifier/(?i)^[a-z0-9_]*(?:token|secret|password|nonce|salt|otp|apikey|sessionid|csrf)[a-z0-9_]*$/)",
+]
+message = "System.Random is predictable, so a value that guards access can be guessed; use RandomNumberGenerator"
+'''
+
+[[rules]]
+id = "ward:csharp/missing-frame-protection"
+language = "csharp"
+capability = "SYNTAX"
+severity = "warning"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["compilation_unit"]
+shape = [
+  "(^ (primary_expression #WebApplication|WebHost|Host '.' #CreateBuilder|CreateDefaultBuilder))",
+]
+not-shape = [
+  "(^ String_Literal/(?i)x-frame-options|frame-ancestors/)",
+  "(^ #UseXfo|XFrameOptions)",
+]
+message = "the startup code of this web application never sets X-Frame-Options or a frame-ancestors policy, so other sites can show its pages in a frame; add the header to every response"
+'''
+
+[[rules]]
+id = "ward:csharp/weak-argon2-parameters"
+language = "csharp"
+capability = "SYNTAX"
+severity = "error"
+category = "security"
+presets = ["standard", "strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["object_creation_expression"]
+shape = [
+  "(object_creation_expression 'new' #Argon2id|Argon2i|Argon2d '(' .. ')' (^ (member_initializer #MemorySize '=' Integer_Literal/^(?:[0-9]{1,4}|1[0-8][0-9]{3}|19[0-3][0-9]{2}|194[0-4][0-9]|1945[0-5])$/)))",
+  "(object_creation_expression 'new' #Argon2id|Argon2i|Argon2d '(' .. ')' (^ (member_initializer #Iterations '=' Integer_Literal/^1$/)))",
+]
+message = "this Argon2 setting is below the minimum for password hashing (19 MiB of memory and 2 iterations); raise it"
+'''

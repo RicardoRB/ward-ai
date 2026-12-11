@@ -1,0 +1,140 @@
+# XPath queries of C# code, written for Ward from the System.Xml and System.Xml.XPath documentation: the text of an
+# expression is parsed as XPath, so a value that holds XPath syntax changes which nodes the query selects.
+
+[[sinks]]
+kind = "call"
+name = "SelectNodes"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "SelectSingleNode"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "XPathSelectElements"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "XPathSelectElement"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "XPathEvaluate"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Evaluate"
+receiver = "XPathNavigator"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Compile"
+receiver = "XPathExpression"
+arguments = [0]
+
+[[sinks]]
+kind = "call"
+name = "Select"
+receiver = "XPathNavigator"
+arguments = [0]
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "short"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "double"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "decimal"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "float"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "byte"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "bool"
+
+[[sanitizers]]
+kind = "call"
+name = "Parse"
+qualifier = "Guid"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt32"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt64"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToInt16"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDouble"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToDecimal"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToBoolean"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "ToByte"
+qualifier = "Convert"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "int"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "long"
+
+[[sanitizers]]
+kind = "call"
+name = "TryParse"
+qualifier = "Guid"
