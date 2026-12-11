@@ -37382,6 +37382,25 @@
         }
       }
     },
+    "ward:kotlin/also-could-be-apply": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/annotation-use-style": {
       "type": "object",
       "additionalProperties": false,
@@ -37592,6 +37611,82 @@
         "pattern": {
           "type": "string",
           "description": "A regular expression."
+        }
+      }
+    },
+    "ward:kotlin/cdk-open-security-group": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/cdk-public-bucket": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/cdk-unencrypted-storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/cdk-wildcard-iam-policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -37869,7 +37964,45 @@
         }
       }
     },
+    "ward:kotlin/cookie-broad-scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/cookie-missing-http-only": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/cookie-missing-same-site": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -38990,6 +39123,25 @@
         "pattern": {
           "type": "string",
           "description": "A regular expression."
+        }
+      }
+    },
+    "ward:kotlin/hard-coded-credential": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -41611,6 +41763,25 @@
         }
       }
     },
+    "ward:kotlin/sql-built-from-parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/sql-injection": {
       "type": "object",
       "additionalProperties": false,
@@ -41634,6 +41805,25 @@
             "proven",
             "possible"
           ]
+        }
+      }
+    },
+    "ward:kotlin/sql-string-formatting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -41696,6 +41886,25 @@
       }
     },
     "ward:kotlin/string-literal-equality": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/string-should-be-raw-string": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -42227,6 +42436,25 @@
       }
     },
     "ward:kotlin/unnecessary-abstract-class": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/unnecessary-annotation-use-site-target": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -43159,6 +43387,25 @@
         }
       }
     },
+    "ward:kotlin/weak-argon2-parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "ward:kotlin/weak-cipher": {
       "type": "object",
       "additionalProperties": false,
@@ -43217,6 +43464,25 @@
       }
     },
     "ward:kotlin/weak-key-size": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "exclude-paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ward:kotlin/weak-password-hash": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -89504,6 +89770,7 @@
               "javascript.yoda",
               "kotlin.abbreviation-as-word-in-name",
               "kotlin.abstract-class-name",
+              "kotlin.also-could-be-apply",
               "kotlin.annotation-use-style",
               "kotlin.array-primitive",
               "kotlin.atclause-order",
@@ -89515,6 +89782,10 @@
               "kotlin.boolean-property-naming",
               "kotlin.cast-to-nullable-type",
               "kotlin.catch-parameter-name",
+              "kotlin.cdk-open-security-group",
+              "kotlin.cdk-public-bucket",
+              "kotlin.cdk-unencrypted-storage",
+              "kotlin.cdk-wildcard-iam-policy",
               "kotlin.class-type-parameter-name",
               "kotlin.cleartext-transport",
               "kotlin.cleartext-url",
@@ -89528,7 +89799,9 @@
               "kotlin.constant-name",
               "kotlin.constructor-parameter-naming",
               "kotlin.constructors-declaration-grouping",
+              "kotlin.cookie-broad-scope",
               "kotlin.cookie-missing-http-only",
+              "kotlin.cookie-missing-same-site",
               "kotlin.cookie-missing-secure",
               "kotlin.covariant-equals",
               "kotlin.cross-site-scripting",
@@ -89583,6 +89856,7 @@
               "kotlin.global-coroutine-usage",
               "kotlin.google-method-name",
               "kotlin.google-non-constant-field-name",
+              "kotlin.hard-coded-credential",
               "kotlin.hard-coded-password",
               "kotlin.hard-coded-secret",
               "kotlin.has-platform-type",
@@ -89710,10 +89984,13 @@
               "kotlin.sleep-instead-of-delay",
               "kotlin.spacing-between-package-and-imports",
               "kotlin.spread-operator",
+              "kotlin.sql-built-from-parameter",
               "kotlin.sql-injection",
+              "kotlin.sql-string-formatting",
               "kotlin.static-iv",
               "kotlin.string-literal-duplication",
               "kotlin.string-literal-equality",
+              "kotlin.string-should-be-raw-string",
               "kotlin.string-template",
               "kotlin.summary-javadoc",
               "kotlin.super-clone",
@@ -89740,6 +90017,7 @@
               "kotlin.underscores-in-numeric-literals",
               "kotlin.undocumented-public-property",
               "kotlin.unnecessary-abstract-class",
+              "kotlin.unnecessary-annotation-use-site-target",
               "kotlin.unnecessary-apply",
               "kotlin.unnecessary-backticks",
               "kotlin.unnecessary-braces-around-trailing-lambda",
@@ -89787,10 +90065,12 @@
               "kotlin.var-could-be-val",
               "kotlin.variable-declaration-usage-distance",
               "kotlin.variable-max-length",
+              "kotlin.weak-argon2-parameters",
               "kotlin.weak-cipher",
               "kotlin.weak-gcm-tag-length",
               "kotlin.weak-hash",
               "kotlin.weak-key-size",
+              "kotlin.weak-password-hash",
               "kotlin.weak-tls-protocol",
               "kotlin.wrong-equals-type-parameter",
               "kotlin.xml-external-entities",
@@ -93935,6 +94215,7 @@
               "javascript.yoda",
               "kotlin.abbreviation-as-word-in-name",
               "kotlin.abstract-class-name",
+              "kotlin.also-could-be-apply",
               "kotlin.annotation-use-style",
               "kotlin.array-primitive",
               "kotlin.atclause-order",
@@ -93946,6 +94227,10 @@
               "kotlin.boolean-property-naming",
               "kotlin.cast-to-nullable-type",
               "kotlin.catch-parameter-name",
+              "kotlin.cdk-open-security-group",
+              "kotlin.cdk-public-bucket",
+              "kotlin.cdk-unencrypted-storage",
+              "kotlin.cdk-wildcard-iam-policy",
               "kotlin.class-type-parameter-name",
               "kotlin.cleartext-transport",
               "kotlin.cleartext-url",
@@ -93959,7 +94244,9 @@
               "kotlin.constant-name",
               "kotlin.constructor-parameter-naming",
               "kotlin.constructors-declaration-grouping",
+              "kotlin.cookie-broad-scope",
               "kotlin.cookie-missing-http-only",
+              "kotlin.cookie-missing-same-site",
               "kotlin.cookie-missing-secure",
               "kotlin.covariant-equals",
               "kotlin.cross-site-scripting",
@@ -94014,6 +94301,7 @@
               "kotlin.global-coroutine-usage",
               "kotlin.google-method-name",
               "kotlin.google-non-constant-field-name",
+              "kotlin.hard-coded-credential",
               "kotlin.hard-coded-password",
               "kotlin.hard-coded-secret",
               "kotlin.has-platform-type",
@@ -94141,10 +94429,13 @@
               "kotlin.sleep-instead-of-delay",
               "kotlin.spacing-between-package-and-imports",
               "kotlin.spread-operator",
+              "kotlin.sql-built-from-parameter",
               "kotlin.sql-injection",
+              "kotlin.sql-string-formatting",
               "kotlin.static-iv",
               "kotlin.string-literal-duplication",
               "kotlin.string-literal-equality",
+              "kotlin.string-should-be-raw-string",
               "kotlin.string-template",
               "kotlin.summary-javadoc",
               "kotlin.super-clone",
@@ -94171,6 +94462,7 @@
               "kotlin.underscores-in-numeric-literals",
               "kotlin.undocumented-public-property",
               "kotlin.unnecessary-abstract-class",
+              "kotlin.unnecessary-annotation-use-site-target",
               "kotlin.unnecessary-apply",
               "kotlin.unnecessary-backticks",
               "kotlin.unnecessary-braces-around-trailing-lambda",
@@ -94218,10 +94510,12 @@
               "kotlin.var-could-be-val",
               "kotlin.variable-declaration-usage-distance",
               "kotlin.variable-max-length",
+              "kotlin.weak-argon2-parameters",
               "kotlin.weak-cipher",
               "kotlin.weak-gcm-tag-length",
               "kotlin.weak-hash",
               "kotlin.weak-key-size",
+              "kotlin.weak-password-hash",
               "kotlin.weak-tls-protocol",
               "kotlin.wrong-equals-type-parameter",
               "kotlin.xml-external-entities",
@@ -102169,6 +102463,9 @@
             "abstract-class-name": {
               "$ref": "#/$defs/ward:kotlin~1abstract-class-name"
             },
+            "also-could-be-apply": {
+              "$ref": "#/$defs/ward:kotlin~1also-could-be-apply"
+            },
             "annotation-use-style": {
               "$ref": "#/$defs/ward:kotlin~1annotation-use-style"
             },
@@ -102201,6 +102498,18 @@
             },
             "catch-parameter-name": {
               "$ref": "#/$defs/ward:kotlin~1catch-parameter-name"
+            },
+            "cdk-open-security-group": {
+              "$ref": "#/$defs/ward:kotlin~1cdk-open-security-group"
+            },
+            "cdk-public-bucket": {
+              "$ref": "#/$defs/ward:kotlin~1cdk-public-bucket"
+            },
+            "cdk-unencrypted-storage": {
+              "$ref": "#/$defs/ward:kotlin~1cdk-unencrypted-storage"
+            },
+            "cdk-wildcard-iam-policy": {
+              "$ref": "#/$defs/ward:kotlin~1cdk-wildcard-iam-policy"
             },
             "class-type-parameter-name": {
               "$ref": "#/$defs/ward:kotlin~1class-type-parameter-name"
@@ -102241,8 +102550,14 @@
             "constructors-declaration-grouping": {
               "$ref": "#/$defs/ward:kotlin~1constructors-declaration-grouping"
             },
+            "cookie-broad-scope": {
+              "$ref": "#/$defs/ward:kotlin~1cookie-broad-scope"
+            },
             "cookie-missing-http-only": {
               "$ref": "#/$defs/ward:kotlin~1cookie-missing-http-only"
+            },
+            "cookie-missing-same-site": {
+              "$ref": "#/$defs/ward:kotlin~1cookie-missing-same-site"
             },
             "cookie-missing-secure": {
               "$ref": "#/$defs/ward:kotlin~1cookie-missing-secure"
@@ -102405,6 +102720,9 @@
             },
             "google-non-constant-field-name": {
               "$ref": "#/$defs/ward:kotlin~1google-non-constant-field-name"
+            },
+            "hard-coded-credential": {
+              "$ref": "#/$defs/ward:kotlin~1hard-coded-credential"
             },
             "hard-coded-password": {
               "$ref": "#/$defs/ward:kotlin~1hard-coded-password"
@@ -102787,8 +103105,14 @@
             "spread-operator": {
               "$ref": "#/$defs/ward:kotlin~1spread-operator"
             },
+            "sql-built-from-parameter": {
+              "$ref": "#/$defs/ward:kotlin~1sql-built-from-parameter"
+            },
             "sql-injection": {
               "$ref": "#/$defs/ward:kotlin~1sql-injection"
+            },
+            "sql-string-formatting": {
+              "$ref": "#/$defs/ward:kotlin~1sql-string-formatting"
             },
             "static-iv": {
               "$ref": "#/$defs/ward:kotlin~1static-iv"
@@ -102798,6 +103122,9 @@
             },
             "string-literal-equality": {
               "$ref": "#/$defs/ward:kotlin~1string-literal-equality"
+            },
+            "string-should-be-raw-string": {
+              "$ref": "#/$defs/ward:kotlin~1string-should-be-raw-string"
             },
             "string-template": {
               "$ref": "#/$defs/ward:kotlin~1string-template"
@@ -102876,6 +103203,9 @@
             },
             "unnecessary-abstract-class": {
               "$ref": "#/$defs/ward:kotlin~1unnecessary-abstract-class"
+            },
+            "unnecessary-annotation-use-site-target": {
+              "$ref": "#/$defs/ward:kotlin~1unnecessary-annotation-use-site-target"
             },
             "unnecessary-apply": {
               "$ref": "#/$defs/ward:kotlin~1unnecessary-apply"
@@ -103018,6 +103348,9 @@
             "variable-max-length": {
               "$ref": "#/$defs/ward:kotlin~1variable-max-length"
             },
+            "weak-argon2-parameters": {
+              "$ref": "#/$defs/ward:kotlin~1weak-argon2-parameters"
+            },
             "weak-cipher": {
               "$ref": "#/$defs/ward:kotlin~1weak-cipher"
             },
@@ -103029,6 +103362,9 @@
             },
             "weak-key-size": {
               "$ref": "#/$defs/ward:kotlin~1weak-key-size"
+            },
+            "weak-password-hash": {
+              "$ref": "#/$defs/ward:kotlin~1weak-password-hash"
             },
             "weak-tls-protocol": {
               "$ref": "#/$defs/ward:kotlin~1weak-tls-protocol"
