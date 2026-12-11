@@ -9,5 +9,6 @@ pub mod literals;
 pub mod modules;
 pub mod project;
 pub mod scoped;
+pub mod sequence;
 pub mod statements;
 pub mod style;

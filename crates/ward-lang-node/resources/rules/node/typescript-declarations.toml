@@ -1,0 +1,23 @@
+# TypeScript declaration rules of the catalog rows of #1088. Each rule runs on the shared syntax tree.
+
+[[rules]]
+id = "ward:typescript/no-evolving-types"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "forbidden-node"
+kinds = ["variableDeclaration"]
+ancestor-kinds = ["variableStatement"]
+ancestor-shape = [
+  "(variableStatement (varModifier 'let'|'var') ..)",
+]
+shape = [
+  "(variableDeclaration identifierOrKeyWord)",
+  "(variableDeclaration identifierOrKeyWord '=' 'null')",
+  "(variableDeclaration identifierOrKeyWord '=' 'undefined')",
+]
+message = "a variable declared without a type or a value takes the type of each later assignment; give it a type annotation"
+'''

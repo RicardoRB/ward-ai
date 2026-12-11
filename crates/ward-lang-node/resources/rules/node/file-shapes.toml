@@ -1,0 +1,67 @@
+# File-level rules of the catalog rows of #1088. Each rule runs on the shared syntax tree.
+
+[[rules]]
+id = "ward:typescript/no-code-in-file"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "required-node"
+kinds = ["program"]
+child = ["sourceElements"]
+message = "the file holds no code, only comments or nothing"
+'''
+
+[[rules]]
+id = "ward:javascript/no-code-in-file"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "required-node"
+kinds = ["program"]
+child = ["sourceElements"]
+message = "the file holds no code, only comments or nothing"
+'''
+
+[[rules]]
+id = "ward:typescript/multiple-string-literals"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+options.max-repeats = { type = "integer", min = 0 }
+options.min-length = { type = "integer", min = 0 }
+body = '''
+check = "literal"
+kinds = ["StringLiteral"]
+ignore = ['""', "''"]
+ignore-contexts = ["importFrom", "importStatement", "exportFromBlock", "typeAnnotation", "type_", "typeArguments", "typeAliasDeclaration"]
+max-repeats = 3
+min-length = 3
+message = "string literal {value} is repeated {count} times; declare it as a constant"
+'''
+
+[[rules]]
+id = "ward:javascript/multiple-string-literals"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+options.max-repeats = { type = "integer", min = 0 }
+options.min-length = { type = "integer", min = 0 }
+body = '''
+check = "literal"
+kinds = ["StringLiteral"]
+ignore = ['""', "''"]
+ignore-contexts = ["importFrom", "importStatement", "exportFromBlock", "typeAnnotation", "type_", "typeArguments", "typeAliasDeclaration"]
+max-repeats = 3
+min-length = 3
+message = "string literal {value} is repeated {count} times; declare it as a constant"
+'''

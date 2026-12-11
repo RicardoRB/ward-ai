@@ -1,0 +1,171 @@
+# Rules about the order of the statements of a block (catalog rows of #1088). Each rule runs on the shared syntax tree.
+
+[[rules]]
+id = "ward:typescript/one-var"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-sibling-sequence"
+kinds = ["sourceElements", "statementList"]
+first = [
+  "(sourceElement (statement (variableStatement (varModifier $k) ..)))",
+  "(statement (variableStatement (varModifier $k) ..))",
+]
+then = [
+  "(sourceElement (statement (variableStatement (varModifier $k) ..)))",
+  "(statement (variableStatement (varModifier $k) ..))",
+]
+adjacent = true
+message = "this declaration has the kind of the declaration before it; declare the variables in one statement"
+'''
+
+[[rules]]
+id = "ward:javascript/one-var"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-sibling-sequence"
+kinds = ["sourceElements", "statementList"]
+first = [
+  "(sourceElement (statement (variableStatement (variableDeclarationList (varModifier $k) ..) ..)))",
+  "(statement (variableStatement (variableDeclarationList (varModifier $k) ..) ..))",
+]
+then = [
+  "(sourceElement (statement (variableStatement (variableDeclarationList (varModifier $k) ..) ..)))",
+  "(statement (variableStatement (variableDeclarationList (varModifier $k) ..) ..))",
+]
+adjacent = true
+message = "this declaration has the kind of the declaration before it; declare the variables in one statement"
+'''
+
+[[rules]]
+id = "ward:typescript/vars-on-top"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-sibling-sequence"
+kinds = ["sourceElements", "statementList"]
+first = [
+  "(& sourceElement (! (sourceElement (statement (variableStatement (varModifier 'var') ..)))) (! (sourceElement (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..)))) (! (sourceElement (statement (importStatement ..)))))",
+  "(& (! sourceElement) statement (! (statement (variableStatement (varModifier 'var') ..))) (! (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..))) (! (statement (importStatement ..))))",
+]
+then = [
+  "(sourceElement (statement (variableStatement (varModifier 'var') ..)))",
+  "(statement (variableStatement (varModifier 'var') ..))",
+]
+message = "a var declaration comes before every other statement of its block"
+'''
+
+[[rules]]
+id = "ward:javascript/vars-on-top"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-sibling-sequence"
+kinds = ["sourceElements", "statementList"]
+first = [
+  "(& sourceElement (! (sourceElement (statement (variableStatement (variableDeclarationList (varModifier 'var') ..) ..)))) (! (sourceElement (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..)))) (! (sourceElement (statement (importStatement ..)))))",
+  "(& (! sourceElement) statement (! (statement (variableStatement (variableDeclarationList (varModifier 'var') ..) ..))) (! (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..))) (! (statement (importStatement ..))))",
+]
+then = [
+  "(sourceElement (statement (variableStatement (variableDeclarationList (varModifier 'var') ..) ..)))",
+  "(statement (variableStatement (variableDeclarationList (varModifier 'var') ..) ..))",
+]
+message = "a var declaration comes before every other statement of its block"
+'''
+
+[[rules]]
+id = "ward:typescript/use-imports-first"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "node-sibling-sequence"
+kinds = ["sourceElements"]
+first = [
+  "(& sourceElement (! (sourceElement (statement (importStatement ..)))) (! (sourceElement (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..)))))",
+  "(& (! sourceElement) statement (! (statement (importStatement ..))) (! (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..))))",
+]
+then = [
+  "(sourceElement (statement (importStatement ..)))",
+  "(statement (importStatement ..))",
+]
+message = "an import comes before every other statement of the file"
+'''
+
+[[rules]]
+id = "ward:javascript/use-imports-first"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "experimental"
+presets = ["strict"]
+body = '''
+check = "node-sibling-sequence"
+kinds = ["sourceElements"]
+first = [
+  "(& sourceElement (! (sourceElement (statement (importStatement ..)))) (! (sourceElement (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..)))))",
+  "(& (! sourceElement) statement (! (statement (importStatement ..))) (! (statement (expressionStatement (expressionSequence (singleExpression (literal StringLiteral))) ..))))",
+]
+then = [
+  "(sourceElement (statement (importStatement ..)))",
+  "(statement (importStatement ..))",
+]
+message = "an import comes before every other statement of the file"
+'''
+
+[[rules]]
+id = "ward:typescript/use-exports-last"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-sibling-sequence"
+kinds = ["sourceElements"]
+first = [
+  "(sourceElement 'export' ..)",
+  "(sourceElement (statement (exportStatement ..)))",
+]
+then = [
+  "(& sourceElement (! (sourceElement 'export' ..)) (! (sourceElement (statement (exportStatement ..)))))",
+]
+report = "first"
+message = "an export comes after every statement that is not an export"
+'''
+
+[[rules]]
+id = "ward:javascript/use-exports-last"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "node-sibling-sequence"
+kinds = ["sourceElements"]
+first = [
+  "(sourceElement 'export' ..)",
+  "(sourceElement (statement (exportStatement ..)))",
+]
+then = [
+  "(& sourceElement (! (sourceElement 'export' ..)) (! (sourceElement (statement (exportStatement ..)))))",
+]
+report = "first"
+message = "an export comes after every statement that is not an export"
+'''

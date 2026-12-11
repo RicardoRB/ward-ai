@@ -239,6 +239,7 @@ biome = ["noEnum"]
 
 [[rule]]
 name = "no-evolving-types"
+not-applicable = { javascript = "an evolving type comes from a TypeScript declaration without a type annotation; JavaScript declares no types" }
 presets = ["strict"]
 category = "correctness"
 biome = ["noEvolvingTypes"]
@@ -446,10 +447,6 @@ name = "no-multiline-string"
 presets = ["strict"]
 category = "style"
 biome = ["noMultilineString"]
-
-[[rule]]
-name = "no-namespace-import"
-biome = ["noNamespaceImport"]
 
 [[rule]]
 name = "no-negation-in-equality-check"

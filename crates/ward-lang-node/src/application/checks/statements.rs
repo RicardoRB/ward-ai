@@ -6,6 +6,7 @@ use crate::domain::checks::expressions::{
 use crate::domain::checks::modules::{
     ConstantClampCheck, ConstructorGroupCheck, GlobalDirnameFilenameCheck, UselessEmptyExportCheck,
 };
+use crate::domain::checks::sequence::{Reported, SiblingSequenceCheck};
 use crate::domain::checks::statements::{
     ConfusingLabelsCheck, ConstructorReturnCheck, ElseAfterJumpCheck, ExtraLabelCheck,
     FinallyReturnCheck, IllegalTokenCheck, OneStatementPerLineCheck, UnexpectedMultilineCheck,
@@ -13,7 +14,7 @@ use crate::domain::checks::statements::{
 };
 use std::collections::BTreeMap;
 use ward_analysis_engine::application::rule::{BodyError, BuiltCheck, CheckFactory, RuleBody};
-use ward_analysis_engine::domain::check::RuleCheck;
+use ward_analysis_engine::domain::check::{RuleCheck, Shape};
 use ward_analysis_engine::domain::regex::JavaRegex;
 
 /// A factory of a check whose only parameter is its message.
@@ -58,9 +59,33 @@ fn illegal_token(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
     ))))
 }
 
+fn shapes(body: &RuleBody, key: &str) -> Result<Vec<Shape>, BodyError> {
+    body.strings(key)?
+        .iter()
+        .map(|text| Shape::parse(text).map_err(BodyError::Invalid))
+        .collect()
+}
+
+fn sibling_sequence(body: &RuleBody) -> Result<BuiltCheck, BodyError> {
+    let reported = match body.string("report")?.as_deref() {
+        None | Some("then") => Reported::Then,
+        Some("first") => Reported::First,
+        Some(other) => return Err(BodyError::Invalid(format!("report must be first or then, not {other}"))),
+    };
+    Ok(BuiltCheck::Unit(Box::new(SiblingSequenceCheck::new(
+        body.strings("kinds")?,
+        shapes(body, "first")?,
+        shapes(body, "then")?,
+        body.boolean_or("adjacent", false)?,
+        reported,
+        body.required("message")?,
+    ))))
+}
+
 /// The checks of this family by name.
 pub(super) fn checks() -> BTreeMap<String, CheckFactory> {
     BTreeMap::from([
+        ("node-sibling-sequence".to_owned(), CheckFactory::new(sibling_sequence)),
         (
             "node-no-dupe-class-members".to_owned(),
             message_only(DupeClassMembersCheck::new),

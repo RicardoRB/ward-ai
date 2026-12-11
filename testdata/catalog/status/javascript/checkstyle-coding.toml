@@ -30,7 +30,7 @@ missing-ctor = "not-applicable"
 missing-null-case-in-switch = "not-applicable"
 missing-switch-default = "implemented"
 modified-control-variable = { status = "planned", issue = "#296" }
-multiple-string-literals = { status = "planned", issue = "#296" }
+multiple-string-literals = "implemented"
 multiple-variable-declarations = "implemented"
 nested-for-depth = "implemented"
 nested-if-depth = "implemented"

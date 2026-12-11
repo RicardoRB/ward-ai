@@ -1,0 +1,57 @@
+# Comment rules of the catalog rows of #1088. Each rule runs on the comment tokens of the syntax tree.
+
+[[rules]]
+id = "ward:typescript/use-single-js-doc-asterisk"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = '(?s)^/\*\*.*?\n[ \t]*\*{2,}(?![*/])'
+message = "a line of a JSDoc comment starts with a single asterisk"
+'''
+
+[[rules]]
+id = "ward:javascript/use-single-js-doc-asterisk"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "ERROR"
+category = "correctness"
+presets = ["strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = '(?s)^/\*\*.*?\n[ \t]*\*{2,}(?![*/])'
+message = "a line of a JSDoc comment starts with a single asterisk"
+'''
+
+[[rules]]
+id = "ward:typescript/capitalized-comments"
+language = "TYPESCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = '^(?://|/\*+)[ \t]*(?!(?:eslint|istanbul|jscs|jshint|jslint|globals?|exported|c8|prettier|biome|ward|tslint)\b)(?![^\s:/?#]+://)[a-z]'
+message = "a comment starts with a capital letter"
+'''
+
+[[rules]]
+id = "ward:javascript/capitalized-comments"
+language = "JAVASCRIPT"
+capability = "SYNTAX"
+severity = "WARNING"
+category = "style"
+presets = ["strict"]
+body = '''
+check = "text-pattern"
+target = "comments"
+pattern = '^(?://|/\*+)[ \t]*(?!(?:eslint|istanbul|jscs|jshint|jslint|globals?|exported|c8|prettier|biome|ward|tslint)\b)(?![^\s:/?#]+://)[a-z]'
+message = "a comment starts with a capital letter"
+'''

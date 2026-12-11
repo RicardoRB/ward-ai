@@ -23,6 +23,7 @@ checkstyle = ["ClassTypeParameterName"]
 # Swift (#596): lowerCamelCase, as the Swift API Design Guidelines name every property.
 [[rule]]
 name = "constant-name"
+not-applicable = { javascript = "JavaScript has no readonly modifier, so a field is never declared constant; static-variable-name covers static fields" }
 detekt = ["TopLevelPropertyNaming"]
 checkstyle = ["ConstantName"]
 ktlint = ["property-naming"]
