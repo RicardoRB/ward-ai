@@ -4,9 +4,10 @@
 //! them: the file and the project runs, without type facts, each finding counted once per line.
 //! The test compares every line of the report but its `#` header, so the labels of
 //! `swift-corpus-labels.txt` (their tp, fp and un per rule) and the formatter line are compared too.
-//! It also fails when a label names no finding, when a rule has fewer than 3 labels (or fewer than
-//! its findings), and when a finding labelled fp is not listed with an open issue in
-//! `swift-corpus-approximations.txt`.
+//! It also fails when a label names no finding, when a finding of the seeded sample of 20 per rule has no label,
+//! when a label has no reason, when a finding labelled fp is not listed in
+//! `swift-corpus-approximations.txt` and when a rule is below its precision minimum
+//! (`tests/support/precision.rs` of `ward-analysis-engine`).
 //!
 //! Skipped unless `WARD_CORPUS_SWIFT` is set. The sources sit in the fixed folder
 //! `target/corpus/out/swift` of the repository (see `ward-frontend/tests/swift_corpus.rs`):
@@ -18,11 +19,15 @@
 mod common;
 
 use common::{engine, repository, rules};
+
+#[path = "../../ward-analysis-engine/tests/support/precision.rs"]
+mod precision;
+use precision::{Place, label_problems, parse_labels, rule_line};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use ward_analysis_api::domain::format::{FormatOptions, FormatResult, SourceFormatter};
-use ward_analysis_api::domain::ir::{AnalysisLanguage, SourceUnit};
+use ward_analysis_api::domain::ir::{AnalysisLanguage, Certainty, SourceUnit};
 use ward_analysis_api::domain::port::LanguageFrontend;
 use ward_analysis_engine::application::rule::CheckRegistry;
 use ward_analysis_engine::domain::format::FormatSafety;
@@ -32,8 +37,6 @@ use ward_analysis_engine::domain::rule::{RuleDefinition, RulePreset};
 use ward_lang_swift::application::checks::swift_providers;
 
 const SECURITY: &str = "security";
-const SAMPLE: usize = 3;
-const LABELS: [&str; 3] = ["tp", "fp", "un"];
 const BENCHMARK: &str = "testdata/benchmark";
 const CORPORA: [(&str, &str); 2] = [
     ("alamofire", "Alamofire-5.12.2"),
@@ -81,9 +84,6 @@ fn sources(base: &Path) -> Vec<SourceUnit> {
         .collect()
 }
 
-/// A finding's rule and its `file:line`.
-type Place = (String, String);
-
 fn benchmark(name: &str) -> String {
     fs::read_to_string(repository().join(BENCHMARK).join(name)).unwrap_or_default()
 }
@@ -96,13 +96,9 @@ fn rows(text: &str) -> Vec<Vec<String>> {
         .collect()
 }
 
-/// The label of each labelled place.
+/// The label of each labelled place; a label without a reason, or with another verdict, fails.
 fn labels() -> BTreeMap<Place, String> {
-    rows(&benchmark("swift-corpus-labels.txt"))
-        .into_iter()
-        .filter(|row| row.len() >= SAMPLE)
-        .map(|row| ((row[0].clone(), row[1].clone()), row[2].clone()))
-        .collect()
+    parse_labels(&benchmark("swift-corpus-labels.txt")).unwrap_or_else(|error| panic!("swift-corpus-labels.txt: {error}"))
 }
 
 /// The places an approximation lists with a reason and an issue number.
@@ -136,14 +132,6 @@ fn format_line(units: &[SourceUnit], problems: &mut Vec<String>) -> String {
     format!("ward format | files {} | need formatting {changed} | refused or broken {}", units.len(), problems.len())
 }
 
-fn rule_line(rule: &RuleDefinition, found: &BTreeSet<Place>, labels: &BTreeMap<Place, String>) -> String {
-    let places: Vec<&Place> = found.iter().filter(|place| place.0 == rule.id()).collect();
-    let count = |label: &str| places.iter().filter(|place| labels.get(**place).is_some_and(|l| l == label)).count();
-    let [tp, fp, un] = LABELS.map(count);
-    let prefix = if rule.category() == SECURITY { "security | " } else { "" };
-    format!("{prefix}{} | findings {} | labelled {} | tp {tp} | fp {fp} | un {un}", rule.id(), places.len(), tp + fp + un)
-}
-
 #[test]
 fn the_corpora_give_the_committed_report() {
     if std::env::var_os("WARD_CORPUS_SWIFT").is_none() {
@@ -158,6 +146,13 @@ fn the_corpora_give_the_committed_report() {
         .findings()
         .iter()
         .chain(&project)
+        .map(|f| (f.rule_id().to_owned(), format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0))))
+        .collect();
+    let low: BTreeSet<Place> = result
+        .findings()
+        .iter()
+        .chain(&project)
+        .filter(|f| f.certainty() == Certainty::Low)
         .map(|f| (f.rule_id().to_owned(), format!("{}:{}", f.file().unwrap_or_default(), f.line().unwrap_or(0))))
         .collect();
     // `WARD_CORPUS_RULE=<id>` prints the places of one rule, to label them.
@@ -179,7 +174,7 @@ fn the_corpora_give_the_committed_report() {
         .collect();
     report.push(format!("rules {} | not run (need type facts) {} | findings {}", rules.len(), not_run.len(), found.len()));
     report.extend(rules.iter().map(|rule| {
-        if not_run.contains(rule.id()) { format!("{} | not run", rule.id()) } else { rule_line(rule, &found, &labels) }
+        if not_run.contains(rule.id()) { format!("{} | not run", rule.id()) } else { rule_line(rule, &found, &low, &labels) }
     }));
     let mut problems = Vec::new();
     report.push(format_line(&units, &mut problems));
@@ -192,22 +187,9 @@ fn the_corpora_give_the_committed_report() {
         .map(|(ours, theirs)| format!("ours {ours} | committed {theirs}"))
         .collect();
     differing.iter().for_each(|line| eprintln!("  differs: {line}"));
-    let without_finding: Vec<&Place> = labels.keys().filter(|place| !found.contains(*place)).collect();
-    let under_labelled: Vec<&str> = rules
-        .iter()
-        .map(RuleDefinition::id)
-        .filter(|id| {
-            let labelled = labels.keys().filter(|place| place.0 == *id).count();
-            labelled < SAMPLE.min(found.iter().filter(|place| place.0 == *id).count())
-        })
-        .collect();
-    let listed = approximated();
-    let unlisted: Vec<&Place> =
-        found.iter().filter(|place| labels.get(*place).is_some_and(|l| l == "fp") && !listed.contains(*place)).collect();
+    let unmet = label_problems(&rules, &found, &low, &labels, &approximated(), |_| true);
     assert!(failed.is_empty(), "files left without analysis: {failed:?}");
     assert!(problems.is_empty(), "files the formatter refuses or breaks: {problems:?}");
-    assert!(without_finding.is_empty(), "labels without a finding: {without_finding:?}");
-    assert!(under_labelled.is_empty(), "rules with too few labels: {under_labelled:?}");
-    assert!(unlisted.is_empty(), "false positives without an approximation with a reason and an open issue: {unlisted:?}");
+    assert!(unmet.is_empty(), "labels and precision: {unmet:#?}");
     assert!(differing.is_empty() && report.len() == committed.len(), "report lines that differ: {differing:?}");
 }
