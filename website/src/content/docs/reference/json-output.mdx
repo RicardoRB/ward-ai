@@ -28,11 +28,11 @@ diagnostics go to stderr.
       "tool": "string", "rule": "string", "severity": "error|warning|note", "message": "string",
       "file": "string", "line": "number", "column": "number", "helpUri": "string",
       "path": [{ "file": "string", "line": "number", "column": "number", "message": "string" }],
-      "confidence": "low", "flowConfidence": "proven|possible", "assumptions": ["string"]
+      "scope": "production|test", "confidence": "low", "flowConfidence": "proven|possible", "assumptions": ["string"]
     }],
     "findingsTotal": "number", "findingsHidden": "number", "findingsTruncated": "boolean",
     "findingsLow": "number?",
-    "skippedFiles": [{ "file": "string", "reason": "minified" }],
+    "skippedFiles": [{ "file": "string", "reason": "minified|vendored" }],
     "scope": "skipped|narrowed|full",
     "prerequisite": {
       "kind": "executable|runtime", "executable": "string?", "required": "string?",
@@ -53,7 +53,8 @@ diagnostics go to stderr.
 | `project` | Enum names such as `JAVA`, `MAVEN`, and `SPRING_BOOT`. |
 | `languageVersion` | The target Node major version, such as `"22"`, for TypeScript and JavaScript projects; see [detect](/commands/detect/#node-version). For Python projects, the target `major.minor` version, such as `"3.12"`; see [detect](/commands/detect/#python-version). For Swift projects, the target Swift `major.minor` version, such as `"6.1"`; see [detect](/commands/detect/#swift-version). Omitted for other projects. |
 | `checks[].type` | The built-in tool type that decides the check's behavior, such as `coverage`. `command` means Ward does not recognize the command. Added in the version 2 configuration. |
-| `checks[].skippedFiles` | The files the `ward` gate left out without analysing them, each with its reason; present only when it left one out. See [minified scripts](/commands/check/#minified-scripts). |
+| `checks[].findings[].scope` | `test` when the finding's file is a test source, else `production`. See [production and test findings](/commands/check/#production-and-test-findings). |
+| `checks[].skippedFiles` | The files the `ward` gate left out without analysing them, each with its reason; present only when it left one out. See [minified scripts](/commands/check/#minified-scripts) and [vendored code](/commands/check/#vendored-code). |
 | `partial`, `scope` | Present only when `--path` is used. See [Partial checks](#partial-checks). |
 
 Omitted fields are intentional in schema v2.

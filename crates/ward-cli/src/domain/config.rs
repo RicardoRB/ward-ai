@@ -70,6 +70,8 @@ pub struct AnalysisSettings {
     /// Not a key: the project-relative files this run names (`--path`, or edited by an agent),
     /// which the gate analyses even when they look minified.
     pub named: Vec<String>,
+    /// Not a key: `--scope production` leaves the findings in test files out of the gate.
+    pub production_only: bool,
 }
 
 /// The `report`, `minimum-branches` and `max` keys of a `coverage` or `crap` check.

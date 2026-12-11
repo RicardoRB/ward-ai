@@ -124,6 +124,7 @@ fn finding_json(finding: &Finding) -> Value {
     if !finding.assumptions.is_empty() {
         map.insert("assumptions".to_owned(), json!(finding.assumptions));
     }
+    map.insert("scope".to_owned(), json!(finding.scope().label()));
     Value::Object(map)
 }
 
@@ -183,6 +184,13 @@ mod tests {
     }
 
     #[test]
+    fn every_finding_has_a_scope() {
+        let at = |file: &str| Finding { tool: "ward".to_owned(), rule_id: "ward:x/y".to_owned(), severity: crate::domain::finding::FindingSeverity::Error, message: "m".to_owned(), file: Some(file.to_owned()), line: None, column: None, help_uri: None, path: Vec::new(), flow_confidence: None, assumptions: Vec::new(), certainty: Certainty::High };
+        assert!(finding_json(&at("src/a.js")).to_string().ends_with("\"scope\":\"production\"}"));
+        assert!(finding_json(&at("tests/a.test.js")).to_string().ends_with("\"scope\":\"test\"}"));
+    }
+
+    #[test]
     fn a_failed_gate_has_output_scope_prerequisite_and_the_strict_policy_name() {
         let failed = GateResult {
             stderr: "boom\n".to_owned(),
@@ -228,7 +236,7 @@ mod tests {
             ..GateResult::new("ward", GateStatus::Failed)
         };
         let json = render(&report(vec![result]), false, false, SeverityThreshold::Warning, None);
-        assert!(json.contains("\"errors\":0,\"warnings\":2,\"findings\":[{\"tool\":\"ward\",\"rule\":\"ward:python/x\",\"severity\":\"warning\",\"message\":\"m\",\"file\":\"a.py\",\"line\":2}],\"findingsTotal\":2,\"findingsHidden\":0,\"findingsTruncated\":true"), "{json}");
+        assert!(json.contains("\"errors\":0,\"warnings\":2,\"findings\":[{\"tool\":\"ward\",\"rule\":\"ward:python/x\",\"severity\":\"warning\",\"message\":\"m\",\"file\":\"a.py\",\"line\":2,\"scope\":\"production\"}],\"findingsTotal\":2,\"findingsHidden\":0,\"findingsTruncated\":true"), "{json}");
         let all = GateResult { findings: GateFindings::of(vec![Finding { path: vec![FindingStep { file: "a.py".to_owned(), line: 1, column: 2, message: "source".to_owned() }], flow_confidence: Some("possible".to_owned()), assumptions: vec!["assumed".to_owned()], help_uri: Some("https://x".to_owned()), ..finding_of("a.py") }]), ..GateResult::new("g", GateStatus::Failed) };
         let flow_json = render(&report(vec![all]), false, false, SeverityThreshold::Warning, None);
         assert!(flow_json.contains("\"helpUri\":\"https://x\",\"path\":[{\"file\":\"a.py\",\"line\":1,\"column\":2,\"message\":\"source\"}],\"flowConfidence\":\"possible\",\"assumptions\":[\"assumed\"]"), "{flow_json}");

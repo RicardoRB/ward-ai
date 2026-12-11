@@ -764,7 +764,8 @@ the other gates.
 The gate skips hidden folders, build output (`target`, `build`, `dist`, `node_modules`, `mutants`),
 and Java or Kotlin files under a `src/<set>/resources` folder, which Maven and Gradle never compile.
 It also leaves out [minified JavaScript and TypeScript files](/commands/check/#minified-scripts) and
-lists each one in the report.
+[vendored code](/commands/check/#vendored-code) (`vendor/`, `third_party/`) and lists each one in
+the report.
 
 Select rules with `rules`. Unknown rule ids and unknown keys are configuration errors:
 

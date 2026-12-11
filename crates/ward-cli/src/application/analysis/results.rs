@@ -3,6 +3,7 @@
 
 use crate::domain::finding::{Certainty, Finding, FindingSeverity, FindingStep, GateFindings, GateSection};
 use crate::domain::gate::{GateResult, GateStatus, SkippedFile};
+use crate::domain::minified;
 use std::collections::BTreeMap;
 use ward_analysis_api::domain::ir::{AnalysisFinding, AnalysisSeverity};
 use ward_analysis_engine::domain::rule::{RuleCapability, RuleDefinition, RuleExecutionError, RuleNotRun, RuleRunResult};
@@ -42,7 +43,13 @@ pub fn with_skipped(result: GateResult, skipped: Vec<SkippedFile>) -> GateResult
     if skipped.is_empty() {
         return result;
     }
-    let summary = result.summary.map(|summary| format!("{summary}, {} minified file(s) skipped", skipped.len()));
+    let counted: Vec<String> = [minified::MINIFIED, minified::VENDORED]
+        .into_iter()
+        .map(|reason| (reason, skipped.iter().filter(|file| file.reason == reason).count()))
+        .filter(|(_, files)| *files > 0)
+        .map(|(reason, files)| format!(", {files} {reason} file(s) skipped"))
+        .collect();
+    let summary = result.summary.map(|summary| format!("{summary}{}", counted.concat()));
     GateResult { summary, skipped_files: skipped, ..result }
 }
 
@@ -171,6 +178,14 @@ mod tests {
         let result = with_skipped(passed.clone(), skipped.clone());
         assert_eq!((result.summary.as_deref(), result.skipped_files), (Some("2 rule(s), 0 finding(s), 1 minified file(s) skipped"), skipped));
         assert_eq!(with_skipped(passed.clone(), Vec::new()), passed);
+    }
+
+    #[test]
+    fn vendored_files_are_counted_apart_from_minified_ones() {
+        let passed = GateResult { summary: Some("2 rule(s), 0 finding(s)".to_owned()), ..GateResult::new("ward", GateStatus::Passed) };
+        let skipped = ["a.min.js", "vendor/b.js", "third_party/c.py"].map(|path| SkippedFile { path: path.to_owned(), reason: if path.ends_with(".min.js") { "minified" } else { "vendored" } });
+        let result = with_skipped(passed, skipped.to_vec());
+        assert_eq!(result.summary.as_deref(), Some("2 rule(s), 0 finding(s), 1 minified file(s) skipped, 2 vendored file(s) skipped"));
     }
 
     fn finding(rule: &str, severity: AnalysisSeverity, file: &str, line: usize) -> AnalysisFinding {

@@ -42,6 +42,7 @@ pub fn parse(at: &str, gate_type: &str, gate: &Table) -> Result<AnalysisSettings
         cycle_roots: cycle_roots(at, gate)?,
         independence: independence(at, gate)?,
         named: Vec::new(),
+        production_only: false,
     })
 }
 

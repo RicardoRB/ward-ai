@@ -2,6 +2,7 @@
 //! of them a report lists.
 
 pub use ward_analysis_api::domain::ir::Certainty;
+use ward_analysis_engine::domain::check::Sources;
 
 /// Severity of one finding, aligned with the SARIF result levels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,6 +50,34 @@ pub struct Finding {
     pub assumptions: Vec<String>,
     /// How sure Ward is of the finding; a `Low` one never fails a gate.
     pub certainty: Certainty,
+}
+
+/// Whether a finding is in production code or in test code (#973).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FindingScope {
+    Production,
+    Test,
+}
+
+impl FindingScope {
+    /// The lowercase label of the JSON and text reports.
+    pub fn label(self) -> &'static str {
+        match self {
+            FindingScope::Production => "production",
+            FindingScope::Test => "test",
+        }
+    }
+}
+
+impl Finding {
+    /// `Test` when the file is a test source by the recognition of the `sources = "test"` rule
+    /// parameter; a finding without a file is production.
+    pub fn scope(&self) -> FindingScope {
+        match &self.file {
+            Some(file) if Sources::Test.admits(file) => FindingScope::Test,
+            _ => FindingScope::Production,
+        }
+    }
 }
 
 /// The findings a report shows for one gate.
@@ -189,6 +218,17 @@ mod tests {
             flow_confidence: None, certainty: Certainty::High,
             assumptions: Vec::new(),
         }
+    }
+
+    #[test]
+    fn a_finding_in_a_test_file_has_the_test_scope() {
+        let at = |file: Option<&str>| Finding { file: file.map(str::to_owned), ..finding(FindingSeverity::Error) };
+        assert_eq!(at(Some("src/main/java/A.java")).scope(), FindingScope::Production);
+        for test in ["src/test/java/ATest.java", "tests/a.test.js", "pkg/test_a.py", "a.spec.ts"] {
+            assert_eq!(at(Some(test)).scope(), FindingScope::Test, "{test}");
+        }
+        assert_eq!(at(None).scope(), FindingScope::Production);
+        assert_eq!([FindingScope::Production.label(), FindingScope::Test.label()], ["production", "test"]);
     }
 
     fn findings(limit: usize) -> GateFindings {

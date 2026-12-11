@@ -1,6 +1,6 @@
 //! Runs a parsed command line: the usage and help paths, and `ward check`.
 
-use super::args::{self, Action, CheckArgs, Format, Topic};
+use super::args::{self, Action, CheckArgs, Format, ScopeFilter, Topic};
 use super::integrate_command::AgentServices;
 use super::doctor_command::{self, DoctorServices};
 use super::{init_command, hook_command, integrate_command, detect_command, document_command, emit, format_command, loop_command, help, json, rules_command, sarif, text, vulnerabilities_command};
@@ -179,6 +179,7 @@ fn execute(check: &CheckArgs, env: &Environment, service: &CheckService, progres
         max_findings: check.max_findings.and_then(|max| usize::try_from(max).ok()),
         offline: check.offline,
         named: Vec::new(),
+        production_only: check.scope == ScopeFilter::Production,
     };
     let start = check.directory.clone().unwrap_or_else(|| env.directory.clone());
     if check.paths.is_empty() {
